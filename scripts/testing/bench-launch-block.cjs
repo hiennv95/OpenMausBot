@@ -25,14 +25,17 @@ if (!globalThis[LOADED]) {
     if (stallMs) setTimeout(refuse, stallMs); else process.nextTick(refuse);
     return this;
   };
-  // The CPU a server has used when it says it listens: a start's cost that a busy machine does not stretch.
-  const cpuOut = process.env.OMB_BENCH_CPU_OUT;
-  if (cpuOut) {
+  const resourcesOut = process.env.OMB_BENCH_RESOURCES_OUT;
+  if (resourcesOut) {
     const write = process.stdout.write;
     process.stdout.write = function (chunk, ...rest) {
       if (String(chunk).includes("openmausbot server on ")) {
-        const used = process.cpuUsage();
-        try { fs.writeFileSync(cpuOut, String((used.user + used.system) / 1000)); } catch {}
+        const { userCPUTime, systemCPUTime, maxRSS } = process.resourceUsage();
+        fs.writeFileSync(resourcesOut, JSON.stringify({
+          pid: process.pid,
+          cpu: (userCPUTime + systemCPUTime) / 1000,
+          startupPeakRssKiB: maxRSS,
+        }));
         process.stdout.write = write;
       }
       return write.call(this, chunk, ...rest);

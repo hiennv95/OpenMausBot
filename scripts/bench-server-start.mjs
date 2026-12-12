@@ -39,9 +39,8 @@ const entryOf = (appRoot) => {
 const apps = [resolve(values.app), ...(values.against ? [resolve(values.against)] : [])].map((appRoot, index) => ({
   appRoot, entry: entryOf(appRoot), cache: join(dirname(data), `compile-cache-${values.label}-${index}`),
 }));
-const cpuFile = join(dirname(data), `cpu-${values.label}.txt`);
-const electron = createRequire(import.meta.url)("electron");
-const runtime = values.node ? process.execPath : electron;
+const resourcesFile = join(dirname(data), `resources-${values.label}.json`);
+const runtime = values.node ? process.execPath : createRequire(import.meta.url)("electron");
 const port = Number(values.port);
 const blocker = join(HERE, "testing", "bench-launch-block.cjs");
 
@@ -58,8 +57,18 @@ function slowEngines() {
 
 const agent = new Agent({ keepAlive: true });
 const probe = () => new Promise((done) => {
-  const req = request({ host: "127.0.0.1", port, path: "/api/health", agent }, (res) => { res.resume(); res.on("end", () => done(res.statusCode)); });
-  req.on("error", () => done(0));
+  const req = request({ host: "127.0.0.1", port, path: "/api/health", agent }, (res) => {
+    let body = "";
+    res.setEncoding("utf8");
+    res.on("data", (chunk) => { body += chunk; });
+    res.on("error", () => done({ status: 0 }));
+    res.on("end", () => {
+      let health;
+      try { health = JSON.parse(body); } catch {}
+      done({ status: res.statusCode, health });
+    });
+  });
+  req.on("error", () => done({ status: 0 }));
   req.end();
 });
 
@@ -74,7 +83,7 @@ function once({ appRoot, entry, cache }) {
     const env = {
       PATH: dirname(process.execPath), HOME: data, TMPDIR: join(data, "tmp"), LANG: "en_US.UTF-8", OMB_DATA_DIR: data, OMB_PORT: String(port),
       OMB_WEBHOOK_PORT: String(port + 1), OMB_TEST_SEALED_PATH: "1", OMB_DISABLE_ANNOUNCEMENTS: "1", OMB_STATIC_DIR: join(appRoot, "dist"),
-      OMB_BENCH_EGRESS_LOG: join(dirname(data), "egress-server-start.log"), OMB_BENCH_CPU_OUT: cpuFile,
+      OMB_BENCH_EGRESS_LOG: join(dirname(data), "egress-server-start.log"), OMB_BENCH_RESOURCES_OUT: resourcesFile,
       ...(values.node ? {} : { ELECTRON_RUN_AS_NODE: "1" }),
       ...(values["stall-ms"] ? { OMB_BENCH_EGRESS_STALL_MS: values["stall-ms"] } : {}),
       ...(values["slow-engines"] ? { PATH: `${slowEngines()}:${dirname(process.execPath)}` } : {}),
@@ -91,12 +100,16 @@ function once({ appRoot, entry, cache }) {
       output += chunk;
       if (listening !== undefined || !String(chunk).includes("openmausbot server on ")) return;
       listening = performance.now() - at;
-      const status = await probe();
+      const { status, health } = await probe();
       const answered = performance.now() - at;
       clearTimeout(timer);
-      let cpu = NaN;
-      try { cpu = Number(readFileSync(cpuFile, "utf8")); } catch {}
-      stop({ spawned, listening, answered, status, cpu });
+      let resources;
+      try { resources = JSON.parse(readFileSync(resourcesFile, "utf8")); } catch {}
+      const validHealth = status === 200 && health?.app === "openmausbot" && (health.pid === undefined || health.pid === child.pid);
+      const measuredChild = resources?.pid === child.pid && resources.startupPeakRssKiB > 0;
+      stop(validHealth && measuredChild
+        ? { spawned, listening, answered, status, cpu: resources.cpu, startupPeakRssKiB: resources.startupPeakRssKiB }
+        : { failed: true, status, validHealth, measuredChild, output: output.slice(-2000) });
     });
     child.once("exit", (code) => { if (listening === undefined) { clearTimeout(timer); done({ failed: true, code, output: output.slice(-2000) }); } });
   });
@@ -126,5 +139,9 @@ process.stdout.write(`${JSON.stringify({
   label: values.label, entry: values.source ? "source" : "bundle", runtime: values.node ? `node ${process.version}` : "electron's node", cache: !values["no-cache"] && !values.source,
   runs: runs[0].length, status: runs[0].at(-1)?.status, load: loadavg().map((v) => Math.round(v * 10) / 10),
   medianMs: Object.fromEntries(apps.map((app, index) => [app.appRoot, summary(runs[index])])),
+  startupPeakRssKiB: Object.fromEntries(apps.map((app, index) => {
+    const values = runs[index].map((run) => run.startupPeakRssKiB);
+    return [app.appRoot, { median: median(values), min: Math.min(...values), max: Math.max(...values) }];
+  })),
   ...(apps.length === 2 ? { firstMinusSecondMs: { listening: paired("listening"), answered: paired("answered"), cpu: paired("cpu") } } : {}),
 })}\n`);
