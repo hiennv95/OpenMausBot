@@ -19,7 +19,7 @@ Write a comment only for what the code cannot say:
 - a security invariant or a known open risk.
 
 Do not narrate what the next line does, restate a name, record history ("used
-to", "no longer", PR or issue numbers, plan or slice names: git has it), point
+to", "no longer", plan or slice names), point
 at other files, draw banners or leave commented-out code. When our own code
 needs a paragraph to explain a surprise, change the code instead: a better
 name, a type, an extracted function, one shared helper. A rule ("never X",
