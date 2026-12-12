@@ -1,0 +1,99 @@
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use std::collections::VecDeque;
+
+const MAX_FRAMES: usize = 500;
+const MAX_CHARS: usize = 8_000_000;
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BotFrameForm {
+    Thread,
+    Whole,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReplayFrame {
+    pub seq: u64,
+    pub kind: String,
+    pub json: Option<String>,
+    pub client_json: Option<String>,
+    pub payload: Option<Map<String, Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub person: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub frames: Option<BotFrameForm>,
+}
+
+impl ReplayFrame {
+    fn retained_chars(&self) -> usize {
+        // The upstream budget counts JavaScript string length in UTF-16 code units.
+        let chars = self
+            .json
+            .as_deref()
+            .map_or(0, |text| text.encode_utf16().count());
+        let client_chars = if self.client_json == self.json {
+            0
+        } else {
+            self.client_json
+                .as_deref()
+                .map_or(0, |text| text.encode_utf16().count())
+        };
+        chars + client_chars + if self.payload.is_some() { chars } else { 0 }
+    }
+}
+
+pub struct ReplayBuffer {
+    frames: VecDeque<(ReplayFrame, usize)>,
+    chars: usize,
+    max_frames: usize,
+    max_chars: usize,
+}
+
+impl Default for ReplayBuffer {
+    fn default() -> Self {
+        Self::with_limits(MAX_FRAMES, MAX_CHARS)
+    }
+}
+
+impl ReplayBuffer {
+    pub fn with_limits(max_frames: usize, max_chars: usize) -> Self {
+        Self {
+            frames: VecDeque::new(),
+            chars: 0,
+            max_frames,
+            max_chars,
+        }
+    }
+
+    pub fn push(&mut self, mut frame: ReplayFrame) {
+        if matches!(frame.kind.as_str(), "screen" | "power") {
+            frame.json = None;
+            frame.client_json = None;
+            frame.payload = None;
+        }
+        let chars = frame.retained_chars();
+        self.chars += chars;
+        self.frames.push_back((frame, chars));
+        while self.frames.len() > 1
+            && (self.frames.len() > self.max_frames || self.chars > self.max_chars)
+        {
+            if let Some((_, evicted_chars)) = self.frames.pop_front() {
+                self.chars -= evicted_chars;
+            }
+        }
+    }
+
+    /// Sequence coverage for a cursor already validated against this stream's ID.
+    pub fn can_resume_from(&self, since: u64, last_seq: u64) -> bool {
+        since <= last_seq
+            && self.frames.front().map_or(since == last_seq, |(frame, _)| {
+                frame.seq <= since.saturating_add(1)
+            })
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = &ReplayFrame> {
+        self.frames.iter().map(|(frame, _)| frame)
+    }
+}

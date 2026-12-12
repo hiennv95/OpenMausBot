@@ -1,0 +1,39 @@
+name: Backend (Rust)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - backend/rust/**
+      - server/host/sse-replay.ts
+      - .github/workflows/backend-rust.yml
+  pull_request:
+    paths:
+      - backend/rust/**
+      - server/host/sse-replay.ts
+      - .github/workflows/backend-rust.yml
+
+permissions:
+  contents: read
+
+jobs:
+  replay-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend/rust
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked --release
