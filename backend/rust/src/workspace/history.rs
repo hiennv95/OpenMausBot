@@ -128,6 +128,66 @@ impl History {
         ))
     }
 
+    pub(super) fn open_approvals(&self) -> io::Result<Vec<(String, Value)>> {
+        let guard = self.database.lock().expect("message database lock");
+        let Some(db) = guard.as_ref() else {
+            return Ok(Vec::new());
+        };
+        let mut query = sql(db.prepare(
+            "SELECT thread_id, json FROM messages WHERE kind = 'options' AND role = 'bot'
+             AND json_valid(json)
+             AND json_extract(json, '$.card.requestId') = 'fixture-tool-' || id
+             AND json_extract(json, '$.card.answered') IS NULL",
+        ))?;
+        let rows = sql(query.query_map([], |row| {
+            let thread: String = row.get(0)?;
+            let raw: String = row.get(1)?;
+            Ok((thread, raw))
+        }))?;
+        let mut approvals = Vec::new();
+        for row in rows {
+            let (thread, raw) = sql(row)?;
+            let message: Value = serde_json::from_str(&raw).map_err(io::Error::other)?;
+            approvals.push((thread, message));
+        }
+        Ok(approvals)
+    }
+
+    pub(super) fn latest_message_id(&self, thread: &str) -> io::Result<Option<String>> {
+        let guard = self.database.lock().expect("message database lock");
+        let Some(db) = guard.as_ref() else {
+            return Ok(None);
+        };
+        sql(db
+            .query_row(
+                "SELECT id FROM messages WHERE thread_id = ?1 ORDER BY at DESC, rowid DESC LIMIT 1",
+                [thread],
+                |row| row.get(0),
+            )
+            .optional())
+        .map_err(io::Error::other)
+    }
+
+    pub(super) fn user_replied_after(
+        &self,
+        thread: &str,
+        at: u64,
+        reply_to: Option<&str>,
+    ) -> io::Result<bool> {
+        let guard = self.database.lock().expect("message database lock");
+        let Some(db) = guard.as_ref() else {
+            return Ok(false);
+        };
+        let mut statement = sql(db.prepare(
+            "SELECT EXISTS(SELECT 1 FROM messages WHERE thread_id = ?1 AND role = 'user' AND at >= ?2
+             AND json_extract(json, '$.peerAsk') IS NULL
+             AND json_extract(json, '$.relayed') IS NULL
+             AND json_extract(json, '$.via') IS NULL
+             AND (?3 IS NULL OR json_extract(json, '$.replyToId') = ?3))",
+        ))?;
+        sql(statement.query_row((thread, at, reply_to), |row| row.get(0)))
+    }
+
     fn message(&self, thread: &str, id: &str, limit: Option<usize>) -> io::Result<Option<Value>> {
         let guard = self.database.lock().expect("message database lock");
         let db = guard

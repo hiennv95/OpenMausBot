@@ -1,6 +1,6 @@
 use super::{
-    FixtureRouter, OrderedState, Workspace, audit, fixture_turn, history, owned_read_router,
-    projection,
+    FixtureRouter, OrderedState, Workspace, audit, compat, fixture_turn, history,
+    owned_read_router, projection,
 };
 use crate::desktop::Desktop;
 use axum::extract::{DefaultBodyLimit, FromRequest, Path, Request, State};
@@ -405,6 +405,12 @@ pub(super) fn router(
     let live = Arc::new(fixture_turn::TurnSlot::default());
     let routes = reads
         .merge(audit::decision_router(app.clone(), audit.clone()))
+        .merge(compat::router(compat::Compat::new(
+            app.clone(),
+            dir.to_path_buf(),
+            lease.clone(),
+            history.clone(),
+        )))
         .merge(fixture_turn::router(
             app.clone(),
             audit.clone(),

@@ -1,10 +1,12 @@
 #[cfg(unix)]
 mod audit;
 #[cfg(unix)]
+mod compat;
+#[cfg(unix)]
 mod fixture_turn;
 #[cfg(unix)]
 mod history;
-#[cfg(all(test, unix))]
+#[cfg(unix)]
 mod inbox;
 #[cfg(unix)]
 mod projection;

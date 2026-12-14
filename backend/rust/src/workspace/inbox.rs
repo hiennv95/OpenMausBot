@@ -5,7 +5,7 @@ use std::{collections::HashSet, io};
 
 use super::task_writes::folder;
 
-const FILE: &str = "place-inbox.json";
+pub(super) const FILE: &str = "place-inbox.json";
 const MAX_ROWS: usize = 2_000;
 const ID_CHARS: usize = 512;
 const NAME_CHARS: usize = 200;
@@ -14,54 +14,62 @@ const TEXT_CHARS: usize = 2_000;
 const MAX_BYTES: usize = 512 + MAX_ROWS * (6 * (8 * ID_CHARS + 2 * NAME_CHARS + TEXT_CHARS) + 512);
 
 #[derive(Debug)]
-struct DurableInbox {
+pub(super) struct DurableInbox {
     lines: Vec<Line>,
     seen_asks: HashSet<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Line {
-    id: String,
-    bot_id: String,
-    thread_id: String,
+pub(super) struct Line {
+    pub(super) id: String,
+    pub(super) bot_id: String,
+    pub(super) thread_id: String,
     #[serde(default, deserialize_with = "present")]
-    group_id: Option<String>,
-    kind: LineKind,
-    from: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) group_id: Option<String>,
+    pub(super) kind: LineKind,
+    pub(super) from: String,
     #[serde(default, deserialize_with = "present")]
-    working_for: Option<WorkingFor>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) working_for: Option<WorkingFor>,
     #[serde(default, deserialize_with = "present")]
-    guest: Option<String>,
-    text: String,
-    at: Number,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) guest: Option<String>,
+    pub(super) text: String,
+    pub(super) at: Number,
     #[serde(default, deserialize_with = "present")]
-    seen: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) seen: Option<bool>,
     #[serde(default, deserialize_with = "present")]
-    done: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) done: Option<bool>,
     #[serde(default, deserialize_with = "present")]
-    job: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) job: Option<String>,
     #[serde(default, deserialize_with = "present")]
-    until_reply: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) until_reply: Option<bool>,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Deserialize, serde::Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
-enum LineKind {
+pub(super) enum LineKind {
     Message,
     Result,
     Notice,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
-struct WorkingFor {
-    bot_id: String,
-    name: String,
+pub(super) struct WorkingFor {
+    pub(super) bot_id: String,
+    pub(super) name: String,
 }
 
 #[derive(Clone, Copy)]
-enum Viewer<'a> {
+#[allow(dead_code)]
+pub(super) enum Viewer<'a> {
     Owner,
     Guest(&'a str),
     Nobody,
@@ -95,7 +103,7 @@ impl Line {
 }
 
 impl DurableInbox {
-    fn read(lease: &WorkspaceLease) -> io::Result<Option<Self>> {
+    pub(super) fn read(lease: &WorkspaceLease) -> io::Result<Option<Self>> {
         let (directory, canonical) = folder::selected_dir(lease.directory())
             .map_err(|_| io::Error::other("inbox workspace is unavailable"))?;
         if canonical != lease.directory() {
@@ -141,7 +149,7 @@ impl DurableInbox {
         })
     }
 
-    fn visible<'a>(
+    pub(super) fn visible<'a>(
         &'a self,
         viewer: Viewer<'a>,
         sees: impl Fn(&str) -> bool + 'a,
@@ -154,6 +162,106 @@ impl DurableInbox {
             };
             belongs && sees(&line.thread_id)
         })
+    }
+
+    pub(super) fn empty() -> Self {
+        Self {
+            lines: Vec::new(),
+            seen_asks: HashSet::new(),
+        }
+    }
+
+    pub(super) fn seen_asks(&self) -> &HashSet<String> {
+        &self.seen_asks
+    }
+
+    pub(super) fn mark_line_read(
+        &mut self,
+        id: &str,
+        read: bool,
+        shown: impl Fn(&Line) -> bool,
+    ) -> bool {
+        let Some(line) = self
+            .lines
+            .iter_mut()
+            .find(|line| line.id == id && shown(line))
+        else {
+            return false;
+        };
+        if line.seen != Some(read) {
+            line.seen = Some(read);
+        }
+        true
+    }
+
+    pub(super) fn mark_all_read(&mut self, shown: impl Fn(&Line) -> bool) -> usize {
+        let mut changed = 0;
+        for line in self.lines.iter_mut().filter(|line| shown(line)) {
+            if line.seen != Some(true) {
+                line.seen = Some(true);
+                changed += 1;
+            }
+        }
+        changed
+    }
+
+    pub(super) fn mark_line_done(&mut self, id: &str, shown: impl Fn(&Line) -> bool) -> bool {
+        let Some(line) = self
+            .lines
+            .iter_mut()
+            .find(|line| line.id == id && shown(line))
+        else {
+            return false;
+        };
+        line.done = Some(true);
+        line.seen = Some(true);
+        true
+    }
+
+    pub(super) fn mark_ask_read(&mut self, id: &str, read: bool) {
+        if read {
+            if self.seen_asks.len() < MAX_ROWS {
+                self.seen_asks.insert(id.to_owned());
+            }
+        } else {
+            self.seen_asks.remove(id);
+        }
+    }
+
+    pub(super) fn save(&self, lease: &WorkspaceLease) -> io::Result<()> {
+        let (_, canonical) = folder::selected_dir(lease.directory())
+            .map_err(|_| io::Error::other("inbox workspace is unavailable"))?;
+        if canonical != lease.directory() {
+            return Err(io::Error::other("inbox workspace has moved"));
+        }
+        let mut seen: Vec<&String> = self.seen_asks.iter().collect();
+        seen.sort();
+        let bytes = serde_json::to_vec(&serde_json::json!({
+            "version": 1,
+            "lines": self.lines,
+            "seenAsks": seen.into_iter().take(MAX_ROWS).collect::<Vec<_>>(),
+        }))
+        .map_err(io::Error::other)?;
+        if bytes.len() > MAX_BYTES {
+            return Err(io::Error::new(
+                io::ErrorKind::FileTooLarge,
+                "inbox file exceeds size limit",
+            ));
+        }
+        let mut staged = tempfile::NamedTempFile::new_in(&canonical).map_err(io::Error::other)?;
+        use std::io::Write;
+        staged.write_all(&bytes).map_err(io::Error::other)?;
+        staged.as_file().sync_all().map_err(io::Error::other)?;
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(staged.path(), std::fs::Permissions::from_mode(0o600))
+            .map_err(io::Error::other)?;
+        staged
+            .persist(canonical.join(FILE))
+            .map_err(|error| io::Error::other(error.error))?;
+        std::fs::File::open(&canonical)
+            .and_then(|dir| dir.sync_all())
+            .map_err(io::Error::other)?;
+        Ok(())
     }
 }
 
