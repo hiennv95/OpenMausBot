@@ -71,8 +71,34 @@ pub(super) fn load(lease: &WorkspaceLease, history: &History) -> io::Result<Fixt
         read_leased_part(lease, part)
             .map_err(|error| io::Error::other(format!("cannot read fixture registry: {error:?}")))
     };
-    let sections = department_names(lease)?;
-    let mut bots = Vec::<Value>::deserialize(read(Part::Bots)?)?;
+    project_roster(
+        Vec::<Value>::deserialize(read(Part::Bots)?)?,
+        Vec::<Value>::deserialize(read(Part::Rooms)?)?,
+        department_names(lease)?,
+        history,
+        false,
+    )
+}
+
+#[cfg(test)]
+fn load_inline_read(lease: &WorkspaceLease, history: &History) -> io::Result<Fixture> {
+    let roster = omb_backend::registry::read_inline_workspace(lease)?;
+    project_roster(
+        roster.bots,
+        roster.rooms,
+        department_names(lease)?,
+        history,
+        true,
+    )
+}
+
+fn project_roster(
+    mut bots: Vec<Value>,
+    groups: Vec<Value>,
+    sections: Vec<String>,
+    history: &History,
+    read_only: bool,
+) -> io::Result<Fixture> {
     let mut computer_control = Map::new();
     for bot in &mut bots {
         if let Some(section) = bot.get("section")
@@ -89,7 +115,7 @@ pub(super) fn load(lease: &WorkspaceLease, history: &History) -> io::Result<Fixt
         {
             return Err(outside_scope());
         }
-        *bot = project_bot(std::mem::take(bot), |active| {
+        *bot = project_bot(std::mem::take(bot), read_only, |active| {
             history
                 .page(active, SNAPSHOT_TAIL, Anchor::Latest)
                 .map_err(|_| outside_scope())?
@@ -97,7 +123,7 @@ pub(super) fn load(lease: &WorkspaceLease, history: &History) -> io::Result<Fixt
         })?;
     }
     let queues = history.queued_chips(|owner, thread| owns_thread(&bots, owner, thread))?;
-    let groups = Vec::<Value>::deserialize(read(Part::Rooms)?)?
+    let groups = groups
         .into_iter()
         .map(|group| {
             let active = fixture_id(&group["threadId"])?;
@@ -127,7 +153,7 @@ pub(super) fn load(lease: &WorkspaceLease, history: &History) -> io::Result<Fixt
 }
 
 pub(super) fn project_empty_bot(bot: Value) -> io::Result<Value> {
-    project_bot(bot, |_| {
+    project_bot(bot, false, |_| {
         Ok(Page {
             messages: Vec::new(),
             has_more: false,
@@ -282,14 +308,19 @@ impl MainProjection {
     }
 }
 
-fn project_bot(bot: Value, read_page: impl FnOnce(&str) -> io::Result<Page>) -> io::Result<Value> {
+fn project_bot(
+    bot: Value,
+    read_only: bool,
+    read_page: impl FnOnce(&str) -> io::Result<Page>,
+) -> io::Result<Value> {
     let active = fixture_id(&bot["threadId"])?.to_owned();
     let model = serde_json::to_value(Model::deserialize(bot["modelSelection"].clone())?)?;
     let mut record = Map::deserialize(bot)?;
     let tasks = Vec::<Value>::deserialize(record.remove("tasks").ok_or_else(outside_scope)?)?;
     let main = main_thread(&mut record, &tasks, &active)?;
-    if record.get("approvalMode").and_then(Value::as_str) != Some("ask")
-        || record.get("autoApprove").is_some_and(|auto| auto != false)
+    if (!read_only
+        && (record.get("approvalMode").and_then(Value::as_str) != Some("ask")
+            || record.get("autoApprove").is_some_and(|auto| auto != false)))
         || record
             .get("defaultBot")
             .is_some_and(|value| value != &json!({}))
@@ -394,7 +425,9 @@ fn project_bot(bot: Value, read_page: impl FnOnce(&str) -> io::Result<Page>) -> 
         || record
             .get("chiefOfStaff")
             .is_some_and(|value| !value.is_boolean())
-        || record.get("chiefOfStaff") == Some(&Value::Bool(true)) && record.get("section").is_none()
+        || !read_only
+            && record.get("chiefOfStaff") == Some(&Value::Bool(true))
+            && record.get("section").is_none()
         || record
             .get("connectorTools")
             .is_some_and(|value| value != &json!({}))
@@ -416,11 +449,28 @@ fn project_bot(bot: Value, read_page: impl FnOnce(&str) -> io::Result<Page>) -> 
             "rewound",
         ],
     )?;
+    if read_only {
+        let approval = match record.get("approvalMode") {
+            Some(mode)
+                if matches!(
+                    mode.as_str(),
+                    Some("ask" | "edits" | "auto" | "full" | "custom")
+                ) =>
+            {
+                mode.clone()
+            }
+            _ if record.get("autoApprove") == Some(&Value::Bool(true)) => json!("auto"),
+            None => json!("full"),
+            Some(_) => json!("ask"),
+        };
+        record.insert("approvalMode".into(), approval);
+    } else {
+        record.insert("activity".into(), json!("idle"));
+        record.insert("busy".into(), json!(false));
+    }
     let page = read_page(&active)?;
     record.extend([
         ("unread".into(), json!(shown.iter().any(counts_as_unread))),
-        ("activity".into(), json!("idle")),
-        ("busy".into(), json!(false)),
         ("waitingForTeammates".into(), json!(false)),
         ("mainThreadId".into(), json!(main)),
         ("avatarUrl".into(), Value::Null),
@@ -686,6 +736,144 @@ fn outside_scope() -> io::Error {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn reads_a_pinned_inline_workspace_with_the_same_phone_snapshot() {
+        use crate::{desktop::Desktop, workspace::owned_read_router};
+        use axum::{
+            body::{Body, to_bytes},
+            http::{Request, StatusCode, header},
+        };
+        use std::{fs, path::Path, process::Command, sync::Arc};
+        use tokio::sync::{Mutex, watch};
+        use tower::ServiceExt;
+
+        let directory = tempfile::tempdir().unwrap();
+        let script = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../verification/fixtures/workspace-projection.mjs");
+        let status = Command::new("node")
+            .arg(script)
+            .arg(directory.path())
+            .status()
+            .unwrap();
+        assert!(status.success());
+        let workspace = directory.path();
+        let expected: Value =
+            serde_json::from_slice(&fs::read(workspace.join("expected.json")).unwrap()).unwrap();
+        let files = [
+            "data-format.json",
+            "bots.json",
+            "messages.db",
+            "messages.db-wal",
+            "registry.db",
+            "registry.db-wal",
+        ];
+        let persisted = || {
+            files.map(|name| match fs::read(workspace.join(name)) {
+                Ok(bytes) => Some(bytes),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => None,
+                Err(error) => panic!("read {name}: {error}"),
+            })
+        };
+        let before = persisted();
+        let lease = WorkspaceLease::acquire(workspace).unwrap();
+        assert!(validate_task_workspace(&lease).is_err());
+        let history = Arc::new(History::open(&lease).unwrap());
+        let fixture = load_inline_read(&lease, &history).unwrap();
+        let (_running, stopping) = watch::channel(());
+        let (app, routes) = owned_read_router(
+            Arc::new(Desktop::for_fixture_test([b'a'; 43])),
+            stopping,
+            fixture,
+            history,
+            Arc::new(Mutex::new(lease)),
+        );
+        drop(app);
+        let request = |path: &str| {
+            Request::builder()
+                .uri(path)
+                .header(header::HOST, "127.0.0.1")
+                .header("sec-fetch-site", "same-origin")
+        };
+        let snapshot_path = "/api/bots?messages=50";
+        let denied = request(snapshot_path).body(Body::empty()).unwrap();
+        assert_eq!(
+            routes.clone().oneshot(denied).await.unwrap().status(),
+            StatusCode::UNAUTHORIZED
+        );
+        let thread = expected["snapshot"]["bots"][0]["threadId"]
+            .as_str()
+            .unwrap();
+        let history_path = format!("/api/threads/{thread}/messages");
+        let mut cursor = String::new();
+        for (path, key) in [
+            (snapshot_path, "snapshot"),
+            (history_path.as_str(), "thread"),
+        ] {
+            let granted = request(path)
+                .header("x-openmausbot-desktop-owner", "a".repeat(43))
+                .body(Body::empty())
+                .unwrap();
+            let response = routes.clone().oneshot(granted).await.unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+            let mut result: Value = serde_json::from_slice(&body).unwrap();
+            if key == "snapshot" {
+                cursor = result
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("cursor")
+                    .unwrap()
+                    .as_str()
+                    .unwrap()
+                    .to_owned();
+            }
+            assert_eq!(result, expected[key]);
+        }
+        for (since, expected) in [cursor.as_str(), "stale:0"]
+            .into_iter()
+            .zip(expected["events"].as_array().unwrap())
+        {
+            let path = format!("/api/events?window=1&frames=thread&since={since}");
+            let granted = request(&path)
+                .header("x-openmausbot-desktop-owner", "a".repeat(43))
+                .body(Body::empty())
+                .unwrap();
+            let response = routes.clone().oneshot(granted).await.unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            let mut stream = response.into_body().into_data_stream();
+            let frame = tokio::time::timeout(
+                std::time::Duration::from_secs(5),
+                futures_util::StreamExt::next(&mut stream),
+            )
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+            let data = std::str::from_utf8(&frame)
+                .unwrap()
+                .trim()
+                .strip_prefix("data: ")
+                .unwrap();
+            let mut result: Value = serde_json::from_str(data).unwrap();
+            assert_eq!(
+                result.as_object_mut().unwrap().remove("cursor").unwrap(),
+                cursor
+            );
+            assert_eq!(&result, expected);
+        }
+        drop(routes);
+        for ((name, before), after) in files.into_iter().zip(before).zip(persisted()) {
+            let initialized_wal = name.ends_with("-wal")
+                && before.is_none()
+                && after.as_ref().is_some_and(Vec::is_empty);
+            assert!(
+                initialized_wal || before == after,
+                "{name} changed during read"
+            );
+        }
+        WorkspaceLease::acquire(workspace).unwrap();
+    }
 
     #[test]
     fn a_row_already_loaded_by_navigation_keeps_its_position_and_active_leaf() {

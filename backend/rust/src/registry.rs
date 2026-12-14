@@ -72,6 +72,72 @@ pub fn read_leased_part(
 }
 
 #[cfg(unix)]
+pub struct InlineWorkspaceRoster {
+    pub bots: Vec<Value>,
+    pub rooms: Vec<Value>,
+}
+
+/// Load the authoritative inline rosters of a leased, unflipped format-2 workspace.
+/// SQLite may initialize missing WAL sidecars while checking the shadow database's layout.
+#[cfg(unix)]
+pub fn read_inline_workspace(
+    lease: &crate::workspace_lease::WorkspaceLease,
+) -> io::Result<InlineWorkspaceRoster> {
+    let directory = lease.directory();
+    let marker = std::fs::read_to_string(directory.join("data-format.json"))?;
+    let marker: Value = serde_json::from_str(marker.trim_start_matches('\u{feff}'))?;
+    if marker["format"] != 2 {
+        return Err(invalid_layout("inline workspace requires format 2"));
+    }
+    match std::fs::symlink_metadata(directory.join("registry-stop.json")) {
+        Ok(_) => return Err(invalid_layout("workspace requires registry recovery")),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+
+    let database = directory.join("registry.db");
+    if database.try_exists()? {
+        let db = open_owned_registry_read(&database).map_err(io::Error::other)?;
+        if is_flipped(&db).map_err(io::Error::other)? {
+            return Err(invalid_layout(
+                "workspace registry requires row-backed storage",
+            ));
+        }
+    }
+
+    Ok(InlineWorkspaceRoster {
+        bots: read_inline_part(directory, Part::Bots)?,
+        rooms: read_inline_part(directory, Part::Rooms)?,
+    })
+}
+
+#[cfg(unix)]
+fn read_inline_part(directory: &Path, part: Part) -> io::Result<Vec<Value>> {
+    let file = match File::open(directory.join(part.file())) {
+        Ok(file) => file,
+        Err(error) if matches!(part, Part::Rooms) && error.kind() == io::ErrorKind::NotFound => {
+            return Ok(Vec::new());
+        }
+        Err(error) => return Err(error),
+    };
+    let records: Vec<Value> = serde_json::from_reader(BufReader::new(file))?;
+    if records
+        .iter()
+        .any(|record| !record.is_object() || part.needs_rows(record))
+    {
+        return Err(invalid_layout(
+            "workspace roster does not hold all threads inline",
+        ));
+    }
+    Ok(records)
+}
+
+#[cfg(unix)]
+fn invalid_layout(message: &'static str) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, message)
+}
+
+#[cfg(unix)]
 fn open_owned_registry_read(path: &Path) -> rusqlite::Result<Connection> {
     use rusqlite::config::DbConfig;
 

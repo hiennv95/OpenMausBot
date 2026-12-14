@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { stampDataFormat } from "../../../../server/data-format.ts";
 import { readRegistryFolder } from "../../../../server/registry-folder.ts";
 import { plainBots, seedFlipped } from "../../../../server/testing/flipped-folder.ts";
 
@@ -37,6 +38,18 @@ fixtures("legacy-json", (dir) => {
 });
 fixtures("legacy-optional-tasks", (dir) => {
   write(dir, "bots.json", [{ id: "legacy", label: "Optional tasks" }]);
+});
+fixtures("format-2-inline", (dir) => {
+  stampDataFormat(dir, "registry fixture");
+  write(dir, "bots.json", plainBots());
+});
+fixtures("format-2-shadow", (dir) => {
+  stampDataFormat(dir, "registry fixture");
+  seedFlipped(dir, { layout: "json", userVersion: 2, stripFiles: false, generationFile: false, groups });
+  const db = new DatabaseSync(join(dir, "registry.db"));
+  db.prepare("INSERT INTO threads(thread_id, owner_kind, owner_id, seq, record) VALUES (?, 'bot', 'b1', -1, ?)")
+    .run("shadow-only", JSON.stringify({ threadId: "shadow-only", title: "Stale shadow" }));
+  db.close();
 });
 fixtures("shadow-rows-disagree", (dir) => {
   seedFlipped(dir, { layout: "json", userVersion: 2, stripFiles: false, groups });

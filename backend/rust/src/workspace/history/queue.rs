@@ -69,7 +69,7 @@ impl SteeringBatch {
 
 impl QueuedSend {
     pub fn chip(&self) -> Value {
-        json!({ "queueId": self.id, "text": self.text.text })
+        queue_chip(&self.id, &self.text.text)
     }
 
     pub fn visible_to(&self, peer: FixturePeer) -> bool {
@@ -78,6 +78,44 @@ impl QueuedSend {
 
     pub(super) fn from_payload(id: String, raw: &str) -> io::Result<Option<Self>> {
         let payload: Value = serde_json::from_str(raw)?;
+        let Some(QueueRow {
+            text,
+            context,
+            at,
+            first,
+        }) = QueueRow::read(&payload)?
+        else {
+            return Ok(None);
+        };
+        let text = TurnText {
+            text: text.to_owned(),
+            context,
+        };
+        let has_supported_prompt = match payload.get("prompt") {
+            Some(prompt) => prompt.as_str() == Some(text.prompt().as_ref()),
+            None => text.context.is_none(),
+        };
+        Ok(Some(Self {
+            id,
+            text,
+            at,
+            reply_to_id: payload["replyToId"].as_str().map(str::to_owned),
+            first,
+            send_id: payload["sendId"].as_str().map(str::to_owned),
+            has_supported_prompt,
+        }))
+    }
+}
+
+struct QueueRow<'a> {
+    text: &'a str,
+    context: Option<DataContext>,
+    at: u64,
+    first: bool,
+}
+
+impl<'a> QueueRow<'a> {
+    fn read(payload: &'a Value) -> io::Result<Option<Self>> {
         if [
             "sender",
             "rowId",
@@ -99,33 +137,28 @@ impl QueuedSend {
         let Ok(context) = DataContext::parse(payload.get("dataContext")) else {
             return Ok(None);
         };
-        let text = TurnText {
-            text: text.to_owned(),
-            context,
-        };
-        let has_supported_prompt = match payload.get("prompt") {
-            Some(prompt) => prompt.as_str() == Some(text.prompt().as_ref()),
-            None => text.context.is_none(),
-        };
         Ok(Some(Self {
-            id,
             text,
+            context,
             at: payload["queuedAt"].as_u64().unwrap_or(0),
-            reply_to_id: payload["replyToId"].as_str().map(str::to_owned),
             first: payload["first"] == true,
-            send_id: payload["sendId"].as_str().map(str::to_owned),
-            has_supported_prompt,
         }))
     }
+}
+
+fn queue_chip(id: &str, text: &str) -> Value {
+    json!({ "queueId": id, "text": text })
 }
 
 fn queue_visible_to(id: &str, peer: FixturePeer) -> bool {
     matches!(peer, FixturePeer::Local) || companion_queue_id(id)
 }
 
-fn place(queue: &mut Vec<QueuedSend>, item: QueuedSend) {
-    let index = if item.first {
-        queue.iter().position(|other| other.at > item.at)
+fn place<T>(queue: &mut Vec<T>, first: bool, item: T, queued_at: impl Fn(&T) -> u64) {
+    let index = if first {
+        queue
+            .iter()
+            .position(|other| queued_at(other) > queued_at(&item))
     } else {
         None
     };
@@ -159,7 +192,7 @@ fn supported_pending(
             };
             context_budget = remaining;
         }
-        place(&mut queue, item);
+        place(&mut queue, item.first, item, |item| item.at);
     }
     Ok(Some(queue))
 }
@@ -281,7 +314,7 @@ impl History {
              WHERE kind = 'bot' AND status = 'pending' ORDER BY rowid",
         ))?;
         let mut rows = sql(stmt.query([]))?;
-        let mut queues = std::collections::BTreeMap::<String, Vec<QueuedSend>>::new();
+        let mut queues = std::collections::BTreeMap::<String, Vec<(u64, Value)>>::new();
         while let Some(row) = sql(rows.next())? {
             let owner: String = sql(row.get(0))?;
             let thread: String = sql(row.get(1))?;
@@ -289,11 +322,20 @@ impl History {
                 continue;
             }
             let raw: String = sql(row.get(3))?;
-            let Some(mut item) = QueuedSend::from_payload(sql(row.get(2))?, &raw)? else {
+            let id: String = sql(row.get(2))?;
+            let payload = serde_json::from_str(&raw)?;
+            let Some(QueueRow {
+                text, at, first, ..
+            }) = QueueRow::read(&payload)?
+            else {
                 continue;
             };
-            item.text.context = None;
-            place(queues.entry(thread).or_default(), item);
+            place(
+                queues.entry(thread).or_default(),
+                first,
+                (at, queue_chip(&id, text)),
+                |entry| entry.0,
+            );
         }
         Ok(Value::Object(
             queues
@@ -301,7 +343,7 @@ impl History {
                 .map(|(thread, queue)| {
                     (
                         thread,
-                        Value::Array(queue.iter().map(QueuedSend::chip).collect()),
+                        Value::Array(queue.into_iter().map(|(_, chip)| chip).collect()),
                     )
                 })
                 .collect(),
@@ -591,6 +633,58 @@ mod tests {
                 status TEXT, payload TEXT);",
         ))?;
         Ok((root, db))
+    }
+
+    #[test]
+    fn queued_chips_keep_row_validation_and_order_without_rendering_prompts() -> io::Result<()> {
+        let (root, db) = queue_db()?;
+        let query = "INSERT INTO chat_followups VALUES (?1, 'bot', ?2, 't', NULL, 'pending', ?3)";
+        for (id, payload) in [
+            ("later", json!({ "text": "later", "queuedAt": 20 })),
+            (
+                "valid",
+                json!({
+                    "text": "show only this", "queuedAt": 10, "first": true,
+                    "prompt": "a different prompt", "replyToId": "reply",
+                    "dataContext": { "cardId": "c_1", "draftSql": "é".repeat(50 * 1024) }
+                }),
+            ),
+            (
+                "oversized",
+                json!({ "text": "hide", "dataContext": { "cardId": "c_1", "draftSql": "é".repeat(50 * 1024 + 1) } }),
+            ),
+            (
+                "extra",
+                json!({ "text": "hide", "dataContext": { "cardId": "c_1", "extra": true } }),
+            ),
+            ("private", json!({ "sender": "other" })),
+            (
+                "old",
+                json!({ "text": "old", "first": true, "dataContext": null }),
+            ),
+            (
+                "same-time",
+                json!({ "text": "same time", "queuedAt": 10, "first": true }),
+            ),
+        ] {
+            sql(db.execute(query, (id, "b", payload.to_string())))?;
+        }
+        sql(db.execute(query, ("foreign", "other", "invalid json")))?;
+        let lease = WorkspaceLease::acquire(root.path())?;
+        let history = History::open(&lease)?;
+        let chips = || history.queued_chips(|bot, thread| bot == "b" && thread == "t");
+        assert_eq!(
+            chips()?,
+            json!({ "t": [
+                { "queueId": "old", "text": "old" },
+                { "queueId": "valid", "text": "show only this" },
+                { "queueId": "same-time", "text": "same time" },
+                { "queueId": "later", "text": "later" },
+            ] })
+        );
+        sql(db.execute(query, ("missing-text", "b", "{}")))?;
+        assert_eq!(chips().unwrap_err().to_string(), "queued text is absent");
+        Ok(())
     }
 
     #[test]
