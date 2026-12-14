@@ -1,0 +1,25 @@
+Mutation source /private/tmp/omb-repair-mutation.Xs0se7
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-repair-mutation.Xs0se7)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.71s
+     Running unittests src/main.rs (/private/tmp/omb-ticket-mutation-target/debug/deps/omb_backend-2d0478a0e6c7581b)
+
+running 1 test
+test standalone_sessions::tests::pairing_again_rolls_back_until_the_session_store_is_published ... FAILED
+
+failures:
+
+---- standalone_sessions::tests::pairing_again_rolls_back_until_the_session_store_is_published stdout ----
+
+thread 'standalone_sessions::tests::pairing_again_rolls_back_until_the_session_store_is_published' (16523084) panicked at src/standalone_sessions.rs:2968:9:
+assertion `left == right` failed
+  left: 2
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standalone_sessions::tests::pairing_again_rolls_back_until_the_session_store_is_published
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 147 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--bin omb-backend`

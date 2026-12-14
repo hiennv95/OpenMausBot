@@ -1,0 +1,26 @@
+template installation failed: fixture import rejected
+template installation failed: fixture department second row
+✔ a personal BotMRR package runs in Rust, downloads for Node reimport, and survives Node switchback (7227.987917ms)
+✔ a mentions-only room records unaddressed text without starting a turn (6428.197375ms)
+✔ room follow-ups keep durable receipts, cancel, and drain consecutive lines once (6384.59ms)
+✔ room steer resolves the addressed bot across the queued lines (3762.336292ms)
+fixture task write failed: fixture rejected insert
+HTTP shutdown deadline reached
+✔ owned SQLite snapshot, task POST, SSE and restart match Node (14967.483291ms)
+✔ Rust opens an archived Node conversation without making it main or unread (4997.873584ms)
+fixture main conversation save failed: fixture rejected main choice journal
+✔ desktop chooses and clears main without switching the active conversation (5642.883667ms)
+✔ bot read uses the active branch, preserves a held mark on seen, and survives Node switchback (4956.300083ms)
+✔ Bot API transcripts remain readable without admitting execution or consuming their queues (3276.311083ms)
+✔ desktop startup opens a Node workspace with a selected conversation separate from main (3254.098084ms)
+✔ decision history reads Node journals, keeps the newest rows in storage order, and denies remote readers (2645.423541ms)
+✔ a committed live reply survives abrupt backend exit and receipt retry (1190.643875ms)
+✔ desktop Steer now sends one live message and leaves the queue intact (7178.361375ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 72554.68075

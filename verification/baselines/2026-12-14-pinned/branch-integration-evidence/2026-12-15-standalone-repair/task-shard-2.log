@@ -1,0 +1,24 @@
+✔ a BotMRR team with skills and paused routines installs on Rust and reads back on Node (6450.837708ms)
+✔ room mentions select the longest Unicode bot name and keep the receipt (6018.318958ms)
+✔ room queue dispatch rolls back together and a restart drains the pending batch (4013.344375ms)
+✔ room Stop settles the committed reply behind steered lines (5546.269708ms)
+✔ paired phones rename, pin and archive an existing conversation through either Companion (6208.8135ms)
+conversation edit failed: fixture rejected archive journal
+✔ desktop archives and restores the main conversation across Rust restart and Node switchback (4699.092ms)
+fixture thread selection failed: fixture rejected selection
+✔ desktop switches a saved conversation and Node reopens the Rust selection (5363.2005ms)
+fixture branch selection failed: fixture rejected rewind
+✔ choosing a conversation version persists its leaf and protects a busy thread (6608.598292ms)
+✔ retry keeps an automation line and its wait identity only when the words match (7086.630791ms)
+✔ desktop startup opens the last bot at full depth and keeps the default snapshot cached (4935.926792ms)
+✔ journal retention expires whole UTC months and old legacy files on fixture startup (2790.903584ms)
+✔ Rust restores and cancels a durable Node follow-up (4712.516417ms)
+✔ desktop Restart turn queues once, interrupts the old turn and leaves its successor running (5191.322084ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70279.67125

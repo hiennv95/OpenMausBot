@@ -1,0 +1,48 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 234
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.3s using pnpm v11.25.0
+pairing refused from 127.0.0.1: exchange refused
+✖ the default Rust standalone typed-code session matches pinned Node over HTTP (7715.0115ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8084.748834
+
+✖ failing tests:
+
+test at verification/mobile-standalone-baseline.test.mjs:281:1
+✖ the default Rust standalone typed-code session matches pinned Node over HTTP (7715.0115ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /stream closed/. Input:
+  
+  'Error: no matching frame within 5000ms; saw: hello'
+  
+      at runNextTicks (node:internal/process/task_queues:65:5)
+      at listOnTimeout (node:internal/timers:644:9)
+      at process.processTimers (node:internal/timers:618:7)
+      at async Promise.all (index 1)
+      at async standaloneContracts (file:///Volumes/CORSAIR/projects/openmuse/verification/mobile-standalone-baseline.test.mjs:230:21)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/mobile-standalone-baseline.test.mjs:318:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: no matching frame within 5000ms; saw: hello
+        at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/server/testing/sse.ts:85:13)
+        at listOnTimeout (node:internal/timers:685:17)
+        at process.processTimers (node:internal/timers:618:7),
+    expected: /stream closed/,
+    operator: 'rejects',
+    diff: 'simple'
+  }

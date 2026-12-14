@@ -1,0 +1,145 @@
+{
+  "upstream": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "gitBase": "959c6c842fee",
+  "verifiedBranchTips": 22,
+  "artifactSha256": {
+    "default": "5efaaa7f24be4e073aaee4591111bda8ab0d766d0e0fac5aa9f464e87ddb63db",
+    "contractFixture": "3f8ce9b9963b03f8d767965b42764836bc47addd87e906aeabbf3509bbaa9cf2"
+  },
+  "rustRelease": {
+    "passed": 369,
+    "failed": 0,
+    "ignored": 6,
+    "log": "release-final.log"
+  },
+  "quality": {
+    "format": true,
+    "clippy": [
+      "default",
+      "all-features",
+      "no-default-features"
+    ],
+    "repeatedDependencyPolicy": "pass",
+    "logs": [
+      "quality-final.log",
+      "dependency-policy.log"
+    ]
+  },
+  "http": {
+    "focused": {
+      "tests": 16,
+      "pass": 12,
+      "fail": 4,
+      "skipped": 0,
+      "wallSeconds": 17.36,
+      "countIncludesParent": true,
+      "log": "focused-final.log"
+    },
+    "full": {
+      "tests": 119,
+      "pass": 115,
+      "fail": 4,
+      "skipped": 0,
+      "wallSeconds": 276.3,
+      "countIncludesParent": true,
+      "log": "full-final.log"
+    },
+    "initialRerun": {
+      "tests": 119,
+      "pass": 115,
+      "fail": 4,
+      "skipped": 0,
+      "wallSeconds": 302.32,
+      "countIncludesParent": true,
+      "log": "full-http.log",
+      "qualification": "Intermediate run began before the retry fix and fixture teardown changes. Use full-final.log for the final artifacts."
+    },
+    "reproducedOnOldArtifact": "The replaced cookie kept an open SSE connection until the timeout. See before.log.",
+    "openDifferences": [
+      "environment move/link capabilities",
+      "initial snapshot cursor",
+      "startup replay"
+    ],
+    "knownUnverifiedRoutesObservedInBroaderMobileCheck": [
+      "/api/live/call",
+      "/api/instances",
+      "/api/push/activity",
+      "/api/config",
+      "/api/limit-resets"
+    ],
+    "fixtureShutdown": "The conversation-write focused run exited without lease-release or session-persistence warnings. Other files in the full run still emitted these warnings."
+  },
+  "faultsAndMutations": {
+    "passedControl": "pairing_again_rolls_back_until_the_session_store_is_published in release-final.log",
+    "faults": [
+      "real filesystem rename failure",
+      "injected post-rename directory-sync failure while the published file remains readable"
+    ],
+    "caught": {
+      "previous session stays live": "mutation.log",
+      "retry receipt dropped on a post-rename error": "mutation-post-rename.log"
+    }
+  },
+  "decisions": [
+    "Only a cookie on a request with same-origin proof replaces an old session. Pinned Node runs this side effect whenever the public typed route receives a valid session cookie.",
+    "Publish the new session and old session revocation in a single replacement of sessions.json. The direct response uses the pre-replacement public view and the admin list includes pairedAgainAt, matching pinned Node.",
+    "Only a still-live session can be returned from an attempt retry. An attempt replay does not replace a different previous cookie. If directory sync failed after publication, a retry with the same live attempt must successfully sync the directory before returning the original result.",
+    "Attempt receipts are held in process memory and expire on the existing replay interval. The sync fault check does not prove power-loss durability or recovery of a response after process exit.",
+    "Close streams and stop test children before removing the isolated conversation-write fixture root."
+  ],
+  "review": {
+    "name": "Muse CLI read-only",
+    "modelCalls": {
+      "initialStartupReview": 6,
+      "sessionChangeReview": 4,
+      "pinnedStartupTrace": 7
+    },
+    "findings": "Accepted retry loss after rename and added a controlled test. Rechecked public response shape and the cookie-token contract directly at the frozen revision because the session review cited a different revision. The pinned startup trace showed distinct producers and client projections, so a synthetic startup snapshot frame will not establish replay parity."
+  },
+  "assuranceOverhead": {
+    "releaseBuildSecondsReportedByCargo": {
+      "allFeaturesTestsCompile": 23.34,
+      "defaultCompile": 8.28,
+      "fixtureCompile": 15.83
+    },
+    "clippyCargoSeconds": [
+      5.54,
+      4.69,
+      5.34
+    ],
+    "focusedHttpWallSeconds": 17.36,
+    "fullHttpWallSeconds": 276.3
+  },
+  "hardware": {
+    "androidAdbDevices": 0,
+    "physicalIPhoneAvailable": false
+  },
+  "worktrees": {
+    "branch": "codex/rust-backend-replay-baseline",
+    "gitWorktrees": 9,
+    "newGitWorktrees": 0,
+    "isolatedMutationCopies": 2
+  },
+  "newQualifyingBenchmarks": 0,
+  "releaseReady": false,
+  "commands": {
+    "upstreamWrapper": "node verification/with-upstream.mjs <command>",
+    "rust": "CARGO_PROFILE_RELEASE_STRIP=none cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features",
+    "buildDefault": "CARGO_PROFILE_RELEASE_STRIP=none cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "buildFixture": "CARGO_PROFILE_RELEASE_STRIP=none cargo build --manifest-path backend/rust/Cargo.toml --locked --release --features contract-fixture --target-dir backend/rust/target/contract-fixture",
+    "clippy": "cargo clippy --manifest-path backend/rust/Cargo.toml --locked --all-targets [feature flags] -- -D warnings",
+    "fullHttp": "node verification/with-upstream.mjs bash -e -c 'node --test verification/*.test.mjs backend/rust/tests/differential/*.test.mjs'",
+    "focusedHttp": "node verification/with-upstream.mjs node --test --test-name-pattern='default Rust standalone typed-code|only its allowlisted write routes|desktop conversation writes match|a Rust write survives SIGKILL' verification/mobile-standalone-baseline.test.mjs backend/rust/tests/differential/desktop-readiness.test.mjs backend/rust/tests/differential/conversation-writes.test.mjs",
+    "dependencyPolicy": "/Volumes/CORSAIR/dotfiles/cargo/bin/cargo-deny --manifest-path backend/rust/Cargo.toml --locked check"
+  },
+  "taskRunnerTrial": {
+    "passed": 51,
+    "workers": 4,
+    "serialTestDurationsSumSeconds": 241.78,
+    "runnerSeconds": 73.43,
+    "wrapperWallSeconds": 82.31,
+    "log": "task-shards.log",
+    "comparison": "The serial number sums test durations from full-final.log. The sharded runner number is wall time. Both runs used the same release artifacts and pinned revision, and overlapped briefly. This is test execution evidence only.",
+    "command": "node verification/with-upstream.mjs python3 verification/baselines/2026-12-14-pinned/branch-integration-evidence/2026-12-15-standalone-repair/compare-task-shards.py verification/baselines/2026-12-14-pinned/branch-integration-evidence/2026-12-15-standalone-repair"
+  }
+}

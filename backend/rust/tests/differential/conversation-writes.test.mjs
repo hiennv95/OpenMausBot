@@ -57,11 +57,23 @@ async function copyWorkspace(source, target) {
   });
 }
 
-async function startRust(t, dir, owner) {
+async function fixture(t, prefix) {
+  const root = await mkdtemp(join(tmpdir(), prefix));
+  const children = [];
+  const streams = [];
+  t.after(async () => {
+    streams.forEach((stream) => stream.close());
+    await Promise.all(children.map((child) => waitForExit(child, { signal: "SIGTERM" })));
+    await removeTempDir(root);
+  });
+  return { root, children, streams };
+}
+
+async function startRust(children, dir, owner) {
   const child = spawn(binary, [], { stdio: ["pipe", "pipe", "inherit"], env: { OMB_DATA_DIR: dir, OMB_DESKTOP_PARENT: "1" } });
-  t.after(() => waitForExit(child, { signal: "SIGTERM" }));
+  children.push(child);
   const stdout = createInterface({ input: child.stdout });
-  t.after(() => stdout.close());
+  child.once("close", () => stdout.close());
   const [line] = await Promise.race([
     once(stdout, "line", { signal: AbortSignal.timeout(10_000) }),
     once(child, "exit").then(([code, signal]) => assert.fail(`Rust exited before listening: ${code ?? signal}`)),
@@ -74,14 +86,14 @@ async function startRust(t, dir, owner) {
   return { child, url };
 }
 
-async function startNode(t, dir, owner) {
+async function startNode(children, dir, owner) {
   const port = await freePortBlock([0, 1]);
   const env = verificationServerEnvironment({
     OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", OMB_VERIFY_LOOPBACK_ONLY: "1",
   }, dir, port);
   const source = upstreamPath(".");
   const child = spawn(process.execPath, verificationServerArgs(env, source), { cwd: source, env, stdio: ["ignore", "ignore", "inherit"] });
-  t.after(() => waitForExit(child, { signal: "SIGTERM" }));
+  children.push(child);
   const url = `http://127.0.0.1:${port}`;
   await waitFor(async () => {
     assert.equal(child.exitCode, null, "pinned Node exited before serving the workspace");
@@ -177,8 +189,7 @@ async function replay(server, script) {
 test("desktop conversation writes match pinned Node and survive switchback", {
   skip: process.platform === "win32", timeout: 180_000,
 }, async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "omb-conversation-writes-"));
-  t.after(() => removeTempDir(root));
+  const { root, children, streams } = await fixture(t, "omb-conversation-writes-");
   const source = await mkdtemp(join(root, "seed-"));
   const seeded = await seed(source);
   const owner = randomBytes(32).toString("base64url");
@@ -186,15 +197,16 @@ test("desktop conversation writes match pinned Node and survive switchback", {
   await copyWorkspace(source, nodeDir);
   await copyWorkspace(source, rustDir);
 
-  const node = { ...await startNode(t, nodeDir, owner), owner };
-  const rust = { ...await startRust(t, rustDir, owner), owner };
+  const node = { ...await startNode(children, nodeDir, owner), owner };
+  const rust = { ...await startRust(children, rustDir, owner), owner };
   const before = await Promise.all([node, rust].map((server) => views(server, seeded)));
   assert.deepEqual(before[1], before[0]);
   assert.equal(before[0].inbox.body.rows.filter((row) => row.unread).length >= 3, true);
   const desktop = { [ownerHeader]: owner, "sec-fetch-site": "same-origin" };
-  const streams = await Promise.all(["", "?frames=thread"].flatMap((query) => [node, rust].map(
-    (server) => openSse(`${server.url}/api/events${query}`, desktop))));
-  t.after(() => streams.forEach((stream) => stream.close()));
+  await Promise.all(["", "?frames=thread"].flatMap((query) => [node, rust].map(async (server, index) => {
+    const position = (query ? 2 : 0) + index;
+    streams[position] = await openSse(`${server.url}/api/events${query}`, desktop);
+  })));
   await Promise.all(streams.map((stream) => stream.until((frame) => frame.kind === "hello")));
 
   const script = writeScript(seeded, owner);
@@ -226,7 +238,7 @@ test("desktop conversation writes match pinned Node and survive switchback", {
   streams.forEach((stream) => stream.close());
   await waitForExit(rust.child, { signal: "SIGTERM" });
   assert.equal(rust.child.exitCode, 0);
-  const reopened = { ...await startNode(t, rustDir, owner), owner };
+  const reopened = { ...await startNode(children, rustDir, owner), owner };
   assert.deepEqual(await views(reopened, seeded), after[0]);
   const next = await call(reopened, "PATCH", `/api/bots/${seeded.bot}/tasks/${seeded.firstTask}`, { pinned: true });
   assert.equal(next.status, 200);
@@ -236,13 +248,12 @@ test("desktop conversation writes match pinned Node and survive switchback", {
 test("a Rust write survives SIGKILL and both backends reopen the same workspace", {
   skip: process.platform === "win32", timeout: 120_000,
 }, async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "omb-conversation-kill-"));
-  t.after(() => removeTempDir(root));
+  const { root, children } = await fixture(t, "omb-conversation-kill-");
   const seeded = await seed(root);
   const owner = randomBytes(32).toString("base64url");
   const { conversation: { unread } } = seeded;
 
-  const rust = { ...await startRust(t, root, owner), owner };
+  const rust = { ...await startRust(children, root, owner), owner };
   const marked = await call(rust, "POST", `/api/bots/${seeded.bot}/read`, { threadId: unread });
   assert.equal(marked.status, 200);
   assert.equal(marked.body.bot.tasks.find((task) => task.threadId === unread).unread, false);
@@ -252,7 +263,7 @@ test("a Rust write survives SIGKILL and both backends reopen the same workspace"
   rust.child.kill("SIGKILL");
   await once(rust.child, "exit");
 
-  const restarted = { ...await startRust(t, root, owner), owner };
+  const restarted = { ...await startRust(children, root, owner), owner };
   const rustViews = await views(restarted, seeded);
   const task = rustViews.snapshot.body.bots[0].tasks.find((one) => one.threadId === unread);
   assert.equal(task.unread, false);
@@ -261,6 +272,6 @@ test("a Rust write survives SIGKILL and both backends reopen the same workspace"
   restarted.child.kill("SIGKILL");
   await once(restarted.child, "exit");
 
-  const node = { ...await startNode(t, root, owner), owner };
+  const node = { ...await startNode(children, root, owner), owner };
   assert.deepEqual(await views(node, seeded), rustViews);
 });

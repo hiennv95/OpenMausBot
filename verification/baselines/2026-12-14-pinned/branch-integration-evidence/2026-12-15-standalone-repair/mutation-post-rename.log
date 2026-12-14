@@ -1,0 +1,24 @@
+Mutation source /private/tmp/omb-repair-dirsync.fpdWY1
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-repair-dirsync.fpdWY1)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.20s
+     Running unittests src/main.rs (/private/tmp/omb-ticket-mutation-target/debug/deps/omb_backend-2d0478a0e6c7581b)
+
+running 1 test
+test standalone_sessions::tests::pairing_again_rolls_back_until_the_session_store_is_published ... FAILED
+
+failures:
+
+---- standalone_sessions::tests::pairing_again_rolls_back_until_the_session_store_is_published stdout ----
+
+thread 'standalone_sessions::tests::pairing_again_rolls_back_until_the_session_store_is_published' (16537348) panicked at src/standalone_sessions.rs:2987:9:
+assertion failed: matches!(store.exchange_with_cookie(input(), Some(&previous.token)),
+    Err(ExchangeRefusal::Storage))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standalone_sessions::tests::pairing_again_rolls_back_until_the_session_store_is_published
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 147 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `--bin omb-backend`

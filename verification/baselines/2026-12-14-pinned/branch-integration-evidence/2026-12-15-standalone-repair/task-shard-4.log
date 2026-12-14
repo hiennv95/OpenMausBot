@@ -1,0 +1,23 @@
+fixture room selection failed: fixture selection rejected
+✔ switching room threads reads the chosen branch and survives a Node rollback (5238.701ms)
+✔ a room Stop retry cannot interrupt a replacement turn (4313.095333ms)
+✔ pinned Node exposes the order, context and cancellation of a room round (3908.9655ms)
+✔ paired phones can answer a one-time tool card through either Companion (6137.900708ms)
+conversation edit failed: fixture rejected metadata
+✔ desktop renames and pins a saved conversation without moving it (5023.746042ms)
+✔ conversation snoozes expire in cached snapshots and wake on unread activity (7145.335125ms)
+✔ desktop notification actions match Node and leave imported private notifications untouched (4329.28925ms)
+Could not append Bot API settings activity
+✔ desktop Bot API key changes remain private and Node can use or revoke the same keys (2717.934291ms)
+✔ desktop holds unread on the active branch and a live reply releases it (6071.293458ms)
+✔ Rust refuses Claude permission requests before interactive approval is available (3741.355167ms)
+✔ Rust persists a multipart desktop reply and Node can replay its receipt (5977.992042ms)
+✔ boot recovers an uncertain queue claim and runs each still-pending send once (4700.625917ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 59956.926958

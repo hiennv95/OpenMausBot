@@ -1,0 +1,26 @@
+template installation failed: fixture room rejected
+fixture room task write failed: fixture task rejected
+✔ a BotMRR team installs its rooms atomically and Node can resume them (6215.367125ms)
+✔ a room streams its configured lead's answer on the requested thread and keeps its receipt (5702.359ms)
+✔ a room steers its queue head through the live engine exactly once (8017.02125ms)
+✔ room steer recovery preserves uncertain words and never resends them to the engine (3161.334667ms)
+conversation edit failed: fixture rejected clearing pin
+✔ message pins belong to their conversation and follow its selection through Node rollback (5083.03175ms)
+✔ conversation links follow successful replies until the person sets or clears one (5784.65575ms)
+✔ desktop presence activation matches Node through either Companion and leaves state untouched (5428.300416ms)
+✔ editing a request reruns a sibling once and Node can retry the Rust receipt (5582.820208ms)
+✔ Data drafts reach the engine as context and survive send, edit, retry and rollback (7231.912083ms)
+✔ Rust pages real Node chat history with older branches and a fake engine reply (3706.446084ms)
+Could not append Claude approval decision
+Could not append Claude approval decision
+✔ owner approval reaches the exact Claude turn once, and Stop closes its card (6732.916375ms)
+✔ explicit desktop follow-ups queue, cancel and drain together (5525.215458ms)
+✔ desktop and paired phones record presence arrivals without opening the brief (4518.444209ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 73328.108708

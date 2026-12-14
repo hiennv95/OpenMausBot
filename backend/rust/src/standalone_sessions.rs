@@ -351,7 +351,6 @@ struct Pairing {
     browser: bool,
 }
 
-#[derive(Clone)]
 struct Replay {
     code_hash: String,
     attempt_id: String,
@@ -359,6 +358,7 @@ struct Replay {
     token: String,
     session: PublicSession,
     expires_at: u64,
+    sync_pending: bool,
 }
 
 #[derive(Default)]
@@ -385,6 +385,8 @@ struct PublicSession {
     installation: Option<String>,
     #[serde(rename = "token", skip_serializing_if = "Option::is_none")]
     access_token: Option<bool>,
+    #[serde(rename = "pairedAgainAt", skip_serializing_if = "Option::is_none")]
+    paired_again_at: Option<u64>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -430,6 +432,8 @@ struct SessionStore {
     session_ttl_ms: u64,
     session_max_ms: u64,
     revisions: watch::Sender<u64>,
+    #[cfg(test)]
+    fail_directory_sync: bool,
 }
 
 struct OpenedPairing {
@@ -489,6 +493,8 @@ impl SessionStore {
             session_ttl_ms: days_ms(std::env::var("OMB_SESSION_TTL_DAYS").ok(), 30),
             session_max_ms: days_ms(std::env::var("OMB_SESSION_MAX_DAYS").ok(), 180),
             revisions: watch::channel(0).0,
+            #[cfg(test)]
+            fail_directory_sync: false,
         };
         store.load()?;
         Ok(store)
@@ -613,6 +619,14 @@ impl SessionStore {
         *published = true;
         self.revisions
             .send_modify(|revision| *revision = revision.wrapping_add(1));
+        self.sync_directory(directory)
+    }
+
+    fn sync_directory(&self, directory: &Path) -> io::Result<()> {
+        #[cfg(test)]
+        if self.fail_directory_sync {
+            return Err(io::Error::other("session store directory sync failed"));
+        }
         #[cfg(unix)]
         {
             std::fs::File::open(directory)?.sync_all()?;
@@ -744,6 +758,14 @@ impl SessionStore {
     }
 
     fn exchange(&mut self, input: ExchangeInput) -> Result<ExchangeResult, ExchangeRefusal> {
+        self.exchange_with_cookie(input, None)
+    }
+
+    fn exchange_with_cookie(
+        &mut self,
+        input: ExchangeInput,
+        previous_cookie: Option<&str>,
+    ) -> Result<ExchangeResult, ExchangeRefusal> {
         self.prune();
         let now = (self.now)();
         let read = read_pairing_input(&input.code);
@@ -777,21 +799,27 @@ impl SessionStore {
             PairingInput::Code(code) => code,
             _ => &normalized,
         });
-        if let Some(replay) = input
-            .attempt_id
-            .as_ref()
-            .and_then(|attempt| {
-                self.replays.iter().find(|replay| {
-                    replay.attempt_id == *attempt
-                        && replay.browser == input.browser
-                        && same_digest(&replay.code_hash, &presented)
-                })
+        if let Some(index) = input.attempt_id.as_ref().and_then(|attempt| {
+            self.replays.iter().position(|replay| {
+                replay.attempt_id == *attempt
+                    && replay.browser == input.browser
+                    && same_digest(&replay.code_hash, &presented)
+                    && self
+                        .sessions
+                        .iter()
+                        .any(|record| record.id == replay.session.id)
             })
-            .cloned()
-        {
+        }) {
+            if self.replays[index].sync_pending {
+                let directory = self.path.parent().ok_or(ExchangeRefusal::Storage)?;
+                self.sync_directory(directory)
+                    .map_err(|_| ExchangeRefusal::Storage)?;
+                self.replays[index].sync_pending = false;
+            }
+            let replay = &self.replays[index];
             return Ok(ExchangeResult {
-                token: replay.token,
-                session: replay.session,
+                token: replay.token.clone(),
+                session: replay.session.clone(),
             });
         }
         let unnamed = unnamed_source(&input.source);
@@ -813,13 +841,14 @@ impl SessionStore {
             }
             return Err(ExchangeRefusal::WrongCode);
         };
-        let pairing = self.pairings.remove(index);
-        self.code_failures.remove(&input.source);
+        let pairing = &self.pairings[index];
         if let Some(installation) = &pairing.installation
             && self.removals.iter().any(|removed| {
                 removed["installation"] == *installation && removed.get("email").is_none()
             })
         {
+            self.pairings.remove(index);
+            self.code_failures.remove(&input.source);
             return Err(ExchangeRefusal::BadInput {
                 status: StatusCode::FORBIDDEN,
                 code: "installation_removed",
@@ -845,7 +874,7 @@ impl SessionStore {
             &label,
         );
         let browser_session = pairing.browser && input.browser;
-        let record = StoredSession {
+        let mut record = StoredSession {
             id: uuid::Uuid::new_v4().to_string(),
             token_hash: sha_hex(&token),
             label: label.clone(),
@@ -865,8 +894,31 @@ impl SessionStore {
             extra: serde_json::Map::new(),
         };
         let session = public_session(&record, false);
+        let previous = previous_cookie.map(sha_hex).and_then(|hash| {
+            self.sessions
+                .iter()
+                .position(|row| local_session(row) && same_digest(&row.token_hash, &hash))
+        });
+        let replaced = previous.map(|previous| {
+            let row = self.sessions.remove(previous);
+            let ended = self.ended.clone();
+            self.record_end(&row.token_hash, SessionEnd::Revoked);
+            record.extra.insert("pairedAgainAt".into(), json!(now));
+            (previous, row, ended)
+        });
         self.sessions.push(record);
-        self.persist().map_err(|_| ExchangeRefusal::Storage)?;
+        let mut published = false;
+        let persisted = self.persist_record(&mut published);
+        if !published {
+            self.sessions.pop();
+            if let Some((previous, row, ended)) = replaced {
+                self.sessions.insert(previous, row);
+                self.ended = ended;
+            }
+            return Err(ExchangeRefusal::Storage);
+        }
+        self.pairings.remove(index);
+        self.code_failures.remove(&input.source);
         let result = ExchangeResult { token, session };
         if let Some(attempt) = input.attempt_id {
             self.replays.push(Replay {
@@ -876,8 +928,10 @@ impl SessionStore {
                 token: result.token.clone(),
                 session: result.session.clone(),
                 expires_at: now + EXCHANGE_REPLAY_MS,
+                sync_pending: persisted.is_err(),
             });
         }
+        persisted.map_err(|_| ExchangeRefusal::Storage)?;
         Ok(result)
     }
 
@@ -1197,6 +1251,11 @@ fn public_session(record: &StoredSession, listed: bool) -> PublicSession {
             }
         }),
         access_token: record.access_token,
+        paired_again_at: record
+            .extra
+            .get("pairedAgainAt")
+            .and_then(Value::as_u64)
+            .filter(|at| *at > 0),
     }
 }
 
@@ -2595,7 +2654,12 @@ pub(super) async fn exchange_pair(
         attempt_id,
         browser,
     };
-    let result = match auth.lock().exchange(input) {
+    let previous_cookie = if wants_cookie && proves_same_origin(&headers) {
+        cookie_value(&headers, auth.desktop.cookie_name())
+    } else {
+        None
+    };
+    let result = match auth.lock().exchange_with_cookie(input, previous_cookie) {
         Ok(result) => result,
         Err(refusal) => return exchange_failure(refusal, &source, "exchange refused"),
     };
@@ -2876,6 +2940,80 @@ mod tests {
             attempt_id: attempt.map(str::to_owned),
             browser: false,
         })
+    }
+
+    #[test]
+    fn pairing_again_rolls_back_until_the_session_store_is_published() {
+        let (dir, mut store) = store();
+        let opened = open(&mut store, vec![Scope::Client]);
+        let previous = exchange_credential(&mut store, &opened.credential, None).unwrap();
+        let invitation = open(&mut store, vec![Scope::Client]);
+        let input = || ExchangeInput {
+            code: invitation.credential.clone(),
+            label: "Replacement browser".into(),
+            source: "192.0.2.42".into(),
+            user_agent: None,
+            platform: None,
+            installation: None,
+            attempt_id: Some("replace-browser".into()),
+            browser: false,
+        };
+        let path = dir.path().join("sessions.json");
+        let saved = dir.path().join("sessions.saved");
+        let revisions = store.revisions.subscribe();
+        std::fs::rename(&path, &saved).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        assert!(matches!(
+            store.exchange_with_cookie(input(), Some(&previous.token)),
+            Err(ExchangeRefusal::Storage)
+        ));
+        assert_eq!(store.sessions.len(), 1);
+        assert_eq!(store.sessions[0].id, previous.session.id);
+        assert!(store.ended.is_empty());
+        assert!(!revisions.has_changed().unwrap());
+
+        std::fs::remove_dir(&path).unwrap();
+        std::fs::rename(&saved, &path).unwrap();
+        store.fail_directory_sync = true;
+        assert!(matches!(
+            store.exchange_with_cookie(input(), Some(&previous.token)),
+            Err(ExchangeRefusal::Storage)
+        ));
+        assert!(revisions.has_changed().unwrap());
+        assert_eq!(store.sessions.len(), 1);
+        assert_eq!(store.session_end(&previous.token), "session_revoked");
+        let published = std::fs::read(&path).unwrap();
+        assert!(matches!(
+            store.exchange_with_cookie(input(), Some(&previous.token)),
+            Err(ExchangeRefusal::Storage)
+        ));
+        store.fail_directory_sync = false;
+        let next = store
+            .exchange_with_cookie(input(), Some(&previous.token))
+            .unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), published);
+        let replay = store
+            .exchange_with_cookie(input(), Some(&next.token))
+            .unwrap();
+        assert_eq!(replay.token, next.token);
+        assert_eq!(store.sessions.len(), 1);
+        let mut reopened = SessionStore::open(dir.path()).unwrap();
+        assert!(reopened.authenticate(&previous.token).is_none());
+        assert_eq!(reopened.session_end(&previous.token), "session_revoked");
+        assert_eq!(
+            reopened.authenticate(&next.token).unwrap().id,
+            next.session.id
+        );
+        assert!(
+            public_session(&reopened.sessions[0], true)
+                .paired_again_at
+                .is_some()
+        );
+        assert!(store.revoke_session(&next.session.id, false).unwrap());
+        assert!(matches!(
+            store.exchange(input()),
+            Err(ExchangeRefusal::WrongCode)
+        ));
     }
 
     fn read_auth(scopes: Vec<Scope>) -> (tempfile::TempDir, Arc<StandaloneAuth>, String) {
