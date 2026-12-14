@@ -1,0 +1,34 @@
+TLC2 Version 2026.12.13.190036 (rev: 5b5eae3)
+Running breadth-first search Model-Checking with fp 50 and seed 6918560677411625601 with 8 workers on 8 cores with 5461MB heap and 64MB offheap memory [pid: 39204] (Mac OS X 27.2.1 aarch64, JetBrains s.r.o. 21.0.10 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /private/tmp/omb-agents/formal/WorkspaceLease.tla
+Parsing file /private/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/tlc-15576776843387082809/Naturals.tla (jar:file:/private/tmp/omb-agents/formal/tools/v1.8.0/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /private/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/tlc-15576776843387082809/Sequences.tla (jar:file:/private/tmp/omb-agents/formal/tools/v1.8.0/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /private/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/tlc-15576776843387082809/FiniteSets.tla (jar:file:/private/tmp/omb-agents/formal/tools/v1.8.0/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /private/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/tlc-15576776843387082809/_TLCTrace.tla (jar:file:/private/tmp/omb-agents/formal/tools/v1.8.0/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /private/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/tlc-15576776843387082809/TLC.tla (jar:file:/private/tmp/omb-agents/formal/tools/v1.8.0/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /private/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/tlc-15576776843387082809/TLCExt.tla (jar:file:/private/tmp/omb-agents/formal/tools/v1.8.0/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /private/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/tlc-15576776843387082809/Integers.tla (jar:file:/private/tmp/omb-agents/formal/tools/v1.8.0/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module Integers
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module WorkspaceLease
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module WorkspaceLease
+Starting... (2026-12-14 13:29:50)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-14 13:29:51.
+Progress(19) at 2026-12-14 13:29:54: 767,097 states generated (767,097 s/min), 284,199 distinct states found (284,199 ds/min), 67,797 states left on queue.
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 2.4E-7
+  based on the actual fingerprints:  val = 2.0E-7
+4330819 states generated, 1636117 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 56.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 8 and the 95th percentile is 3).
+Finished in 14s at (2026-12-14 13:30:05)

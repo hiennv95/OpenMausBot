@@ -9,7 +9,7 @@ pub mod template_privacy;
 pub mod thread_link;
 #[cfg(unix)]
 pub mod workspace_lease;
-#[cfg(feature = "contract-fixture")]
+#[cfg(feature = "companion-direct")]
 pub mod write_deadline;
 
 #[cfg(test)]

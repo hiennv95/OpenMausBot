@@ -97,6 +97,7 @@ if (["seed", "seed-local", "seed-fleet"].includes(process.argv[2])) {
 
   const session = await dial(options);
   const snapshotPath = "/api/bots?messages=200&tail=20";
+  const unmounted = process.argv[3] === "without-workspace";
   const checks = [
     ["GET", "/api/health", {}, 200],
     ["GET", snapshotPath, {}, 401],
@@ -111,6 +112,11 @@ if (["seed", "seed-local", "seed-fleet"].includes(process.argv[2])) {
     assert.equal(result.status, status, `${method} ${path}: ${result.body}`);
     if (path === "/api/health") assert.deepEqual(json(result), { app: "openmausbot" });
   }));
+  if (unmounted) {
+    assert.equal((await http(session, "GET", snapshotPath, { token })).status, 404);
+    session.close(1000);
+    process.exit(0);
+  }
   const snapshot = await http(session, "GET", snapshotPath, { token });
   assert.equal(snapshot.status, 200);
   assert.deepEqual(json(snapshot), {

@@ -1,0 +1,1446 @@
+{
+ "budgetBytes": 1000000000,
+ "fits": {
+  "claude": {
+   "rss": {
+    "slope": 194425344.93830177,
+    "intercept": 180953067.98289552,
+    "points": 6,
+    "projectedAt34": 6791414795.885156,
+    "maxRuntimesUnderBudget": 4
+   },
+   "footprint": {
+    "slope": 112701546.78069639,
+    "intercept": 80024227.34514363,
+    "points": 6,
+    "projectedAt34": 3911876817.888821,
+    "maxRuntimesUnderBudget": 8
+   },
+   "n34": {
+    "runs": 3,
+    "peakBytes": [
+     6776258560,
+     6804914176,
+     6695092224
+    ],
+    "max": 6804914176,
+    "footprintBytes": [
+     3902677744,
+     3896467992,
+     3908084392
+    ],
+    "underBudget": false
+   }
+  },
+  "codex": {
+   "rss": {
+    "slope": 96389353.94990838,
+    "intercept": 3367382.401954651,
+    "points": 6,
+    "projectedAt34": 3280605416.698839,
+    "maxRuntimesUnderBudget": 10
+   },
+   "footprint": {
+    "slope": 25349161.957238853,
+    "intercept": 510618.2455711365,
+    "points": 6,
+    "projectedAt34": 862382124.7916921,
+    "maxRuntimesUnderBudget": 39
+   },
+   "n34": {
+    "runs": 3,
+    "peakBytes": [
+     3282124800,
+     3280945152,
+     3278798848
+    ],
+    "max": 3282124800,
+    "footprintBytes": [
+     860294448,
+     864423264,
+     862408200
+    ],
+    "underBudget": false
+   }
+  },
+  "gemini": {
+   "rss": {
+    "slope": 420284708.5714286,
+    "intercept": 144815835.42857122,
+    "points": 2,
+    "projectedAt34": 14434495926.857143,
+    "maxRuntimesUnderBudget": 2
+   },
+   "footprint": {
+    "slope": 494756190.85714287,
+    "intercept": -2246814.8571429253,
+    "points": 2,
+    "projectedAt34": 16819463674.285713,
+    "maxRuntimesUnderBudget": 2
+   },
+   "n34": null
+  }
+ },
+ "rows": [
+  {
+   "label": "claude-n1",
+   "engine": "claude",
+   "N": 1,
+   "timel": false,
+   "ok": 1,
+   "peakBytes": 228114432,
+   "peakRelMs": 20400,
+   "processesAtPeak": 1,
+   "aliveAtPeak": 1,
+   "streamsAtPeak": 0,
+   "peakAllAliveBytes": 228114432,
+   "peakAllStreamsBytes": 227999744,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 20122,
+   "samples": 954,
+   "maxGapMs": 53,
+   "meanGapMs": 25.6,
+   "p99GapMs": 36,
+   "perRuntimePeak": {
+    "min": 228114432,
+    "median": 228114432,
+    "max": 228114432
+   },
+   "firstEventLatencyMs": {
+    "median": 244,
+    "max": 244
+   },
+   "wallMs": 20405,
+   "mockPeakBytes": 56836096,
+   "mockRequests": {
+    "unhandled": 1,
+    "messages_stream": 1
+   },
+   "footprint": {
+    "totalBytes": 131056864,
+    "rssAtSameSnapshotBytes": 222642176,
+    "pids": 1
+   },
+   "timelSum": null,
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 1,
+   "minFreePct": 63,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "2.1.332": {
+     "count": 1,
+     "bytes": 228114432
+    }
+   }
+  },
+  {
+   "label": "claude-n8",
+   "engine": "claude",
+   "N": 8,
+   "timel": false,
+   "ok": 8,
+   "peakBytes": 1813086208,
+   "peakRelMs": 11077,
+   "processesAtPeak": 8,
+   "aliveAtPeak": 8,
+   "streamsAtPeak": 8,
+   "peakAllAliveBytes": 1813086208,
+   "peakAllStreamsBytes": 1813086208,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 20052,
+   "samples": 957,
+   "maxGapMs": 53,
+   "meanGapMs": 25.9,
+   "p99GapMs": 42,
+   "perRuntimePeak": {
+    "min": 226213888,
+    "median": 226934784,
+    "max": 228311040
+   },
+   "firstEventLatencyMs": {
+    "median": 600,
+    "max": 649
+   },
+   "wallMs": 20825,
+   "mockPeakBytes": 60801024,
+   "mockRequests": {
+    "unhandled": 8,
+    "messages_stream": 8
+   },
+   "footprint": {
+    "totalBytes": 1037625160,
+    "rssAtSameSnapshotBytes": 1777106944,
+    "pids": 8
+   },
+   "timelSum": null,
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 8,
+   "minFreePct": 61,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "claude": {
+     "count": 8,
+     "bytes": 1813086208
+    }
+   }
+  },
+  {
+   "label": "claude-n17",
+   "engine": "claude",
+   "N": 17,
+   "timel": false,
+   "ok": 17,
+   "peakBytes": 3654696960,
+   "peakRelMs": 21110,
+   "processesAtPeak": 17,
+   "aliveAtPeak": 17,
+   "streamsAtPeak": 17,
+   "peakAllAliveBytes": 3654696960,
+   "peakAllStreamsBytes": 3654696960,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 19626,
+   "samples": 1033,
+   "maxGapMs": 65,
+   "meanGapMs": 25.7,
+   "p99GapMs": 38,
+   "perRuntimePeak": {
+    "min": 212877312,
+    "median": 217284608,
+    "max": 219267072
+   },
+   "firstEventLatencyMs": {
+    "median": 1883,
+    "max": 2147
+   },
+   "wallMs": 22584,
+   "mockPeakBytes": 63963136,
+   "mockRequests": {
+    "unhandled": 17,
+    "messages_stream": 17
+   },
+   "footprint": {
+    "totalBytes": 2030031200,
+    "rssAtSameSnapshotBytes": 3546677248,
+    "pids": 17
+   },
+   "timelSum": null,
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 17,
+   "minFreePct": 59,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "claude": {
+     "count": 17,
+     "bytes": 3654696960
+    }
+   }
+  },
+  {
+   "label": "claude-n34-r1",
+   "engine": "claude",
+   "N": 34,
+   "timel": false,
+   "ok": 34,
+   "peakBytes": 6776258560,
+   "peakRelMs": 19275,
+   "processesAtPeak": 34,
+   "aliveAtPeak": 34,
+   "streamsAtPeak": 34,
+   "peakAllAliveBytes": 6776258560,
+   "peakAllStreamsBytes": 6776258560,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 19220,
+   "samples": 1038,
+   "maxGapMs": 172,
+   "meanGapMs": 27.1,
+   "p99GapMs": 65,
+   "perRuntimePeak": {
+    "min": 197771264,
+    "median": 199933952,
+    "max": 206290944
+   },
+   "firstEventLatencyMs": {
+    "median": 3310,
+    "max": 4098
+   },
+   "wallMs": 24235,
+   "mockPeakBytes": 64684032,
+   "mockRequests": {
+    "unhandled": 34,
+    "messages_stream": 34
+   },
+   "footprint": {
+    "totalBytes": 3902677744,
+    "rssAtSameSnapshotBytes": 6672695296,
+    "pids": 34
+   },
+   "timelSum": null,
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 34,
+   "minFreePct": 47,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "claude": {
+     "count": 34,
+     "bytes": 6776258560
+    }
+   }
+  },
+  {
+   "label": "claude-n34-r2",
+   "engine": "claude",
+   "N": 34,
+   "timel": false,
+   "ok": 34,
+   "peakBytes": 6804914176,
+   "peakRelMs": 4943,
+   "processesAtPeak": 34,
+   "aliveAtPeak": 34,
+   "streamsAtPeak": 34,
+   "peakAllAliveBytes": 6804914176,
+   "peakAllStreamsBytes": 6804914176,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 19518,
+   "samples": 966,
+   "maxGapMs": 145,
+   "meanGapMs": 28.8,
+   "p99GapMs": 75,
+   "perRuntimePeak": {
+    "min": 197558272,
+    "median": 201113600,
+    "max": 210141184
+   },
+   "firstEventLatencyMs": {
+    "median": 3072,
+    "max": 3491
+   },
+   "wallMs": 23895,
+   "mockPeakBytes": 67305472,
+   "mockRequests": {
+    "unhandled": 34,
+    "messages_stream": 34
+   },
+   "footprint": {
+    "totalBytes": 3896467992,
+    "rssAtSameSnapshotBytes": 5898518528,
+    "pids": 34
+   },
+   "timelSum": null,
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 34,
+   "minFreePct": 44,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "claude": {
+     "count": 34,
+     "bytes": 6804914176
+    }
+   }
+  },
+  {
+   "label": "claude-n34-r3",
+   "engine": "claude",
+   "N": 34,
+   "timel": false,
+   "ok": 34,
+   "peakBytes": 6695092224,
+   "peakRelMs": 23375,
+   "processesAtPeak": 34,
+   "aliveAtPeak": 34,
+   "streamsAtPeak": 34,
+   "peakAllAliveBytes": 6695092224,
+   "peakAllStreamsBytes": 6695092224,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 18845,
+   "samples": 992,
+   "maxGapMs": 203,
+   "meanGapMs": 30.3,
+   "p99GapMs": 114,
+   "perRuntimePeak": {
+    "min": 194068480,
+    "median": 197427200,
+    "max": 202391552
+   },
+   "firstEventLatencyMs": {
+    "median": 5143,
+    "max": 5915
+   },
+   "wallMs": 26490,
+   "mockPeakBytes": 63700992,
+   "mockRequests": {
+    "unhandled": 34,
+    "messages_stream": 34
+   },
+   "footprint": {
+    "totalBytes": 3908084392,
+    "rssAtSameSnapshotBytes": 6540230656,
+    "pids": 34
+   },
+   "timelSum": null,
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 34,
+   "minFreePct": 47,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "claude": {
+     "count": 34,
+     "bytes": 6695092224
+    }
+   }
+  },
+  {
+   "label": "claude-n1-timel",
+   "engine": "claude",
+   "N": 1,
+   "timel": true,
+   "ok": 1,
+   "peakBytes": 229720064,
+   "peakRelMs": 20633,
+   "processesAtPeak": 2,
+   "aliveAtPeak": 1,
+   "streamsAtPeak": 0,
+   "peakAllAliveBytes": 229720064,
+   "peakAllStreamsBytes": 228769792,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 20141,
+   "samples": 900,
+   "maxGapMs": 74,
+   "meanGapMs": 27.3,
+   "p99GapMs": 61,
+   "perRuntimePeak": {
+    "min": 229720064,
+    "median": 229720064,
+    "max": 229720064
+   },
+   "firstEventLatencyMs": {
+    "median": 403,
+    "max": 403
+   },
+   "wallMs": 20635,
+   "mockPeakBytes": 56655872,
+   "mockRequests": {
+    "unhandled": 1,
+    "messages_stream": 1
+   },
+   "footprint": {
+    "totalBytes": 131384808,
+    "rssAtSameSnapshotBytes": 222855168,
+    "pids": 2
+   },
+   "timelSum": {
+    "maxRssBytes": 229490688,
+    "peakFootprintBytes": 138773752
+   },
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 1,
+   "minFreePct": 50,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "time": {
+     "count": 1,
+     "bytes": 966656
+    },
+    "2.1.332": {
+     "count": 1,
+     "bytes": 228753408
+    }
+   }
+  },
+  {
+   "label": "claude-n8-timel",
+   "engine": "claude",
+   "N": 8,
+   "timel": true,
+   "ok": 8,
+   "peakBytes": 1734508544,
+   "peakRelMs": 21965,
+   "processesAtPeak": 16,
+   "aliveAtPeak": 6,
+   "streamsAtPeak": 5,
+   "peakAllAliveBytes": 1728364544,
+   "peakAllStreamsBytes": 1728282624,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": false,
+   "commonStreamWindowMs": 19941,
+   "samples": 993,
+   "maxGapMs": 72,
+   "meanGapMs": 26.3,
+   "p99GapMs": 49,
+   "perRuntimePeak": {
+    "min": 217284608,
+    "median": 217989120,
+    "max": 220545024
+   },
+   "firstEventLatencyMs": {
+    "median": 1688,
+    "max": 1807
+   },
+   "wallMs": 22124,
+   "mockPeakBytes": 62849024,
+   "mockRequests": {
+    "unhandled": 8,
+    "messages_stream": 8
+   },
+   "footprint": {
+    "totalBytes": 976596488,
+    "rssAtSameSnapshotBytes": 1680965632,
+    "pids": 16
+   },
+   "timelSum": {
+    "maxRssBytes": 1739472896,
+    "peakFootprintBytes": 999827080
+   },
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 8,
+   "minFreePct": 53,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "time": {
+     "count": 8,
+     "bytes": 7733248
+    },
+    "2.1.332": {
+     "count": 3,
+     "bytes": 651427840
+    },
+    "claude": {
+     "count": 5,
+     "bytes": 1075347456
+    }
+   }
+  },
+  {
+   "label": "claude-n17-timel",
+   "engine": "claude",
+   "N": 17,
+   "timel": true,
+   "ok": 17,
+   "peakBytes": 3713613824,
+   "peakRelMs": 21256,
+   "processesAtPeak": 34,
+   "aliveAtPeak": 17,
+   "streamsAtPeak": 17,
+   "peakAllAliveBytes": 3713613824,
+   "peakAllStreamsBytes": 3713613824,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 19722,
+   "samples": 1005,
+   "maxGapMs": 48,
+   "meanGapMs": 25.6,
+   "p99GapMs": 34,
+   "perRuntimePeak": {
+    "min": 215613440,
+    "median": 218497024,
+    "max": 229277696
+   },
+   "firstEventLatencyMs": {
+    "median": 1434,
+    "max": 1569
+   },
+   "wallMs": 21812,
+   "mockPeakBytes": 64749568,
+   "mockRequests": {
+    "unhandled": 17,
+    "messages_stream": 17
+   },
+   "footprint": {
+    "totalBytes": 2094227864,
+    "rssAtSameSnapshotBytes": 3610001408,
+    "pids": 34
+   },
+   "timelSum": {
+    "maxRssBytes": 3735027712,
+    "peakFootprintBytes": 2160742824
+   },
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 17,
+   "minFreePct": 53,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "time": {
+     "count": 17,
+     "bytes": 16433152
+    },
+    "claude": {
+     "count": 17,
+     "bytes": 3697180672
+    }
+   }
+  },
+  {
+   "label": "claude-n34-timel",
+   "engine": "claude",
+   "N": 34,
+   "timel": true,
+   "ok": 34,
+   "peakBytes": 6732578816,
+   "peakRelMs": 8517,
+   "processesAtPeak": 68,
+   "aliveAtPeak": 34,
+   "streamsAtPeak": 34,
+   "peakAllAliveBytes": 6732578816,
+   "peakAllStreamsBytes": 6732578816,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 19531,
+   "samples": 1023,
+   "maxGapMs": 147,
+   "meanGapMs": 27.3,
+   "p99GapMs": 77,
+   "perRuntimePeak": {
+    "min": 196476928,
+    "median": 197935104,
+    "max": 203931648
+   },
+   "firstEventLatencyMs": {
+    "median": 3250,
+    "max": 3594
+   },
+   "wallMs": 24037,
+   "mockPeakBytes": 64929792,
+   "mockRequests": {
+    "unhandled": 34,
+    "messages_stream": 34
+   },
+   "footprint": {
+    "totalBytes": 3922527072,
+    "rssAtSameSnapshotBytes": 6680821760,
+    "pids": 68
+   },
+   "timelSum": {
+    "maxRssBytes": 6721798144,
+    "peakFootprintBytes": 4149765928
+   },
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 34,
+   "minFreePct": 42,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "time": {
+     "count": 34,
+     "bytes": 11386880
+    },
+    "claude": {
+     "count": 34,
+     "bytes": 6721191936
+    }
+   }
+  },
+  {
+   "label": "codex-n1",
+   "engine": "codex",
+   "N": 1,
+   "timel": false,
+   "ok": 1,
+   "peakBytes": 99237888,
+   "peakRelMs": 20827,
+   "processesAtPeak": 1,
+   "aliveAtPeak": 1,
+   "streamsAtPeak": 0,
+   "peakAllAliveBytes": 99237888,
+   "peakAllStreamsBytes": 96845824,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 20106,
+   "samples": 987,
+   "maxGapMs": 37,
+   "meanGapMs": 25.1,
+   "p99GapMs": 28,
+   "perRuntimePeak": {
+    "min": 99237888,
+    "median": 99237888,
+    "max": 99237888
+   },
+   "firstEventLatencyMs": {
+    "median": 659,
+    "max": 659
+   },
+   "wallMs": 20831,
+   "mockPeakBytes": 56590336,
+   "mockRequests": {
+    "responses_stream": 1
+   },
+   "footprint": {
+    "totalBytes": 25756680,
+    "rssAtSameSnapshotBytes": 96747520,
+    "pids": 1
+   },
+   "timelSum": null,
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 1,
+   "minFreePct": 51,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "codex": {
+     "count": 1,
+     "bytes": 99237888
+    }
+   }
+  },
+  {
+   "label": "codex-n8",
+   "engine": "codex",
+   "N": 8,
+   "timel": false,
+   "ok": 8,
+   "peakBytes": 775503872,
+   "peakRelMs": 20451,
+   "processesAtPeak": 8,
+   "aliveAtPeak": 5,
+   "streamsAtPeak": 5,
+   "peakAllAliveBytes": 772128768,
+   "peakAllStreamsBytes": 772128768,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": false,
+   "commonStreamWindowMs": 20006,
+   "samples": 972,
+   "maxGapMs": 47,
+   "meanGapMs": 25.2,
+   "p99GapMs": 30,
+   "perRuntimePeak": {
+    "min": 96272384,
+    "median": 97206272,
+    "max": 99401728
+   },
+   "firstEventLatencyMs": {
+    "median": 372,
+    "max": 419
+   },
+   "wallMs": 20529,
+   "mockPeakBytes": 64962560,
+   "mockRequests": {
+    "responses_stream": 8
+   },
+   "footprint": {
+    "totalBytes": 203448552,
+    "rssAtSameSnapshotBytes": 771522560,
+    "pids": 8
+   },
+   "timelSum": null,
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 8,
+   "minFreePct": 52,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "codex": {
+     "count": 8,
+     "bytes": 775503872
+    }
+   }
+  },
+  {
+   "label": "codex-n17",
+   "engine": "codex",
+   "N": 17,
+   "timel": false,
+   "ok": 17,
+   "peakBytes": 1641431040,
+   "peakRelMs": 20625,
+   "processesAtPeak": 17,
+   "aliveAtPeak": 15,
+   "streamsAtPeak": 15,
+   "peakAllAliveBytes": 1639563264,
+   "peakAllStreamsBytes": 1639563264,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": false,
+   "commonStreamWindowMs": 19580,
+   "samples": 982,
+   "maxGapMs": 81,
+   "meanGapMs": 25.5,
+   "p99GapMs": 42,
+   "perRuntimePeak": {
+    "min": 95518720,
+    "median": 97042432,
+    "max": 107184128
+   },
+   "firstEventLatencyMs": {
+    "median": 840,
+    "max": 1017
+   },
+   "wallMs": 21145,
+   "mockPeakBytes": 64372736,
+   "mockRequests": {
+    "responses_stream": 17
+   },
+   "footprint": {
+    "totalBytes": 431425296,
+    "rssAtSameSnapshotBytes": 1638432768,
+    "pids": 17
+   },
+   "timelSum": null,
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 17,
+   "minFreePct": 53,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "codex": {
+     "count": 17,
+     "bytes": 1641431040
+    }
+   }
+  },
+  {
+   "label": "codex-n34-r1",
+   "engine": "codex",
+   "N": 34,
+   "timel": false,
+   "ok": 34,
+   "peakBytes": 3282124800,
+   "peakRelMs": 2768,
+   "processesAtPeak": 39,
+   "aliveAtPeak": 34,
+   "streamsAtPeak": 34,
+   "peakAllAliveBytes": 3282124800,
+   "peakAllStreamsBytes": 3282124800,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 18115,
+   "samples": 970,
+   "maxGapMs": 169,
+   "meanGapMs": 27.6,
+   "p99GapMs": 63,
+   "perRuntimePeak": {
+    "min": 95649792,
+    "median": 96583680,
+    "max": 111476736
+   },
+   "firstEventLatencyMs": {
+    "median": 2312,
+    "max": 2687
+   },
+   "wallMs": 22911,
+   "mockPeakBytes": 68927488,
+   "mockRequests": {
+    "responses_stream": 34
+   },
+   "footprint": {
+    "totalBytes": 860294448,
+    "rssAtSameSnapshotBytes": 3274424320,
+    "pids": 34
+   },
+   "timelSum": null,
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 34,
+   "minFreePct": 54,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "codex": {
+     "count": 34,
+     "bytes": 3269640192
+    },
+    "git": {
+     "count": 2,
+     "bytes": 9633792
+    },
+    "zsh": {
+     "count": 1,
+     "bytes": 2850816
+    },
+    "git-remote-http": {
+     "count": 1,
+     "bytes": 0
+    },
+    "sed": {
+     "count": 1,
+     "bytes": 0
+    }
+   }
+  },
+  {
+   "label": "codex-n34-r2",
+   "engine": "codex",
+   "N": 34,
+   "timel": false,
+   "ok": 34,
+   "peakBytes": 3280945152,
+   "peakRelMs": 10712,
+   "processesAtPeak": 34,
+   "aliveAtPeak": 34,
+   "streamsAtPeak": 34,
+   "peakAllAliveBytes": 3280945152,
+   "peakAllStreamsBytes": 3280945152,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 18893,
+   "samples": 985,
+   "maxGapMs": 187,
+   "meanGapMs": 26.4,
+   "p99GapMs": 54,
+   "perRuntimePeak": {
+    "min": 95682560,
+    "median": 97239040,
+    "max": 107675648
+   },
+   "firstEventLatencyMs": {
+    "median": 1663,
+    "max": 2018
+   },
+   "wallMs": 22169,
+   "mockPeakBytes": 69156864,
+   "mockRequests": {
+    "responses_stream": 34
+   },
+   "footprint": {
+    "totalBytes": 864423264,
+    "rssAtSameSnapshotBytes": 3278651392,
+    "pids": 34
+   },
+   "timelSum": null,
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 34,
+   "minFreePct": 55,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "codex": {
+     "count": 34,
+     "bytes": 3280945152
+    }
+   }
+  },
+  {
+   "label": "codex-n34-r3",
+   "engine": "codex",
+   "N": 34,
+   "timel": false,
+   "ok": 34,
+   "peakBytes": 3278798848,
+   "peakRelMs": 2137,
+   "processesAtPeak": 41,
+   "aliveAtPeak": 34,
+   "streamsAtPeak": 34,
+   "peakAllAliveBytes": 3278798848,
+   "peakAllStreamsBytes": 3278798848,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 18830,
+   "samples": 989,
+   "maxGapMs": 96,
+   "meanGapMs": 26.4,
+   "p99GapMs": 56,
+   "perRuntimePeak": {
+    "min": 95567872,
+    "median": 98304000,
+    "max": 112033792
+   },
+   "firstEventLatencyMs": {
+    "median": 1761,
+    "max": 2064
+   },
+   "wallMs": 22249,
+   "mockPeakBytes": 70139904,
+   "mockRequests": {
+    "responses_stream": 34
+   },
+   "footprint": {
+    "totalBytes": 862408200,
+    "rssAtSameSnapshotBytes": 3276570624,
+    "pids": 34
+   },
+   "timelSum": null,
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 34,
+   "minFreePct": 58,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "codex": {
+     "count": 34,
+     "bytes": 3273392128
+    },
+    "<defunct>": {
+     "count": 2,
+     "bytes": 0
+    },
+    "zsh": {
+     "count": 3,
+     "bytes": 4734976
+    },
+    "wc": {
+     "count": 1,
+     "bytes": 0
+    },
+    "tr": {
+     "count": 1,
+     "bytes": 671744
+    }
+   }
+  },
+  {
+   "label": "codex-n1-timel",
+   "engine": "codex",
+   "N": 1,
+   "timel": true,
+   "ok": 1,
+   "peakBytes": 116588544,
+   "peakRelMs": 199,
+   "processesAtPeak": 9,
+   "aliveAtPeak": 1,
+   "streamsAtPeak": 1,
+   "peakAllAliveBytes": 116588544,
+   "peakAllStreamsBytes": 116588544,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 20105,
+   "samples": 953,
+   "maxGapMs": 57,
+   "meanGapMs": 25.5,
+   "p99GapMs": 31,
+   "perRuntimePeak": {
+    "min": 116588544,
+    "median": 116588544,
+    "max": 116588544
+   },
+   "firstEventLatencyMs": {
+    "median": 177,
+    "max": 177
+   },
+   "wallMs": 20313,
+   "mockPeakBytes": 56360960,
+   "mockRequests": {
+    "responses_stream": 1
+   },
+   "footprint": {
+    "totalBytes": 26723600,
+    "rssAtSameSnapshotBytes": 97665024,
+    "pids": 2
+   },
+   "timelSum": {
+    "maxRssBytes": 103940096,
+    "peakFootprintBytes": 28115856
+   },
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 1,
+   "minFreePct": 58,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "time": {
+     "count": 1,
+     "bytes": 966656
+    },
+    "codex": {
+     "count": 1,
+     "bytes": 93552640
+    },
+    "git": {
+     "count": 2,
+     "bytes": 9633792
+    },
+    "zsh": {
+     "count": 3,
+     "bytes": 4702208
+    },
+    "git-remote-http": {
+     "count": 1,
+     "bytes": 6897664
+    },
+    "tr": {
+     "count": 1,
+     "bytes": 835584
+    }
+   }
+  },
+  {
+   "label": "codex-n8-timel",
+   "engine": "codex",
+   "N": 8,
+   "timel": true,
+   "ok": 8,
+   "peakBytes": 790609920,
+   "peakRelMs": 570,
+   "processesAtPeak": 21,
+   "aliveAtPeak": 8,
+   "streamsAtPeak": 8,
+   "peakAllAliveBytes": 790609920,
+   "peakAllStreamsBytes": 790609920,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 19922,
+   "samples": 972,
+   "maxGapMs": 54,
+   "meanGapMs": 25.3,
+   "p99GapMs": 34,
+   "perRuntimePeak": {
+    "min": 99762176,
+    "median": 101351424,
+    "max": 110542848
+   },
+   "firstEventLatencyMs": {
+    "median": 524,
+    "max": 546
+   },
+   "wallMs": 20668,
+   "mockPeakBytes": 62685184,
+   "mockRequests": {
+    "responses_stream": 8
+   },
+   "footprint": {
+    "totalBytes": 209463424,
+    "rssAtSameSnapshotBytes": 776880128,
+    "pids": 16
+   },
+   "timelSum": {
+    "maxRssBytes": 827179008,
+    "peakFootprintBytes": 221044104
+   },
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 8,
+   "minFreePct": 58,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "git": {
+     "count": 2,
+     "bytes": 9568256
+    },
+    "zsh": {
+     "count": 1,
+     "bytes": 2834432
+    },
+    "git-remote-http": {
+     "count": 1,
+     "bytes": 5521408
+    },
+    "sed": {
+     "count": 1,
+     "bytes": 458752
+    },
+    "time": {
+     "count": 8,
+     "bytes": 7733248
+    },
+    "codex": {
+     "count": 8,
+     "bytes": 764493824
+    }
+   }
+  },
+  {
+   "label": "codex-n17-timel",
+   "engine": "codex",
+   "N": 17,
+   "timel": true,
+   "ok": 17,
+   "peakBytes": 1659158528,
+   "peakRelMs": 20829,
+   "processesAtPeak": 34,
+   "aliveAtPeak": 15,
+   "streamsAtPeak": 15,
+   "peakAllAliveBytes": 1655603200,
+   "peakAllStreamsBytes": 1655603200,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": false,
+   "commonStreamWindowMs": 19718,
+   "samples": 975,
+   "maxGapMs": 90,
+   "meanGapMs": 25.8,
+   "p99GapMs": 36,
+   "perRuntimePeak": {
+    "min": 97058816,
+    "median": 101040128,
+    "max": 112476160
+   },
+   "firstEventLatencyMs": {
+    "median": 938,
+    "max": 1077
+   },
+   "wallMs": 21207,
+   "mockPeakBytes": 67665920,
+   "mockRequests": {
+    "responses_stream": 17
+   },
+   "footprint": {
+    "totalBytes": 448386672,
+    "rssAtSameSnapshotBytes": 1654046720,
+    "pids": 34
+   },
+   "timelSum": {
+    "maxRssBytes": 1760919552,
+    "peakFootprintBytes": 472940216
+   },
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 17,
+   "minFreePct": 58,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "time": {
+     "count": 17,
+     "bytes": 16465920
+    },
+    "codex": {
+     "count": 17,
+     "bytes": 1642692608
+    }
+   }
+  },
+  {
+   "label": "codex-n34-timel",
+   "engine": "codex",
+   "N": 34,
+   "timel": true,
+   "ok": 34,
+   "peakBytes": 3308077056,
+   "peakRelMs": 8459,
+   "processesAtPeak": 68,
+   "aliveAtPeak": 34,
+   "streamsAtPeak": 34,
+   "peakAllAliveBytes": 3308077056,
+   "peakAllStreamsBytes": 3308077056,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 19074,
+   "samples": 978,
+   "maxGapMs": 124,
+   "meanGapMs": 26.8,
+   "p99GapMs": 67,
+   "perRuntimePeak": {
+    "min": 96174080,
+    "median": 97796096,
+    "max": 111640576
+   },
+   "firstEventLatencyMs": {
+    "median": 1850,
+    "max": 2156
+   },
+   "wallMs": 22325,
+   "mockPeakBytes": 69451776,
+   "mockRequests": {
+    "responses_stream": 34
+   },
+   "footprint": {
+    "totalBytes": 894660072,
+    "rssAtSameSnapshotBytes": 3305881600,
+    "pids": 68
+   },
+   "timelSum": {
+    "maxRssBytes": 3519086592,
+    "peakFootprintBytes": 942800096
+   },
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 34,
+   "minFreePct": 58,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "time": {
+     "count": 34,
+     "bytes": 32915456
+    },
+    "codex": {
+     "count": 34,
+     "bytes": 3275161600
+    }
+   }
+  },
+  {
+   "label": "gemini-n1",
+   "engine": "gemini",
+   "N": 1,
+   "timel": false,
+   "ok": 1,
+   "peakBytes": 565100544,
+   "peakRelMs": 23377,
+   "processesAtPeak": 2,
+   "aliveAtPeak": 1,
+   "streamsAtPeak": 0,
+   "peakAllAliveBytes": 565100544,
+   "peakAllStreamsBytes": 564707328,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 20103,
+   "samples": 1084,
+   "maxGapMs": 47,
+   "meanGapMs": 25.2,
+   "p99GapMs": 29,
+   "perRuntimePeak": {
+    "min": 565100544,
+    "median": 565100544,
+    "max": 565100544
+   },
+   "firstEventLatencyMs": {
+    "median": 3247,
+    "max": 3247
+   },
+   "wallMs": 23380,
+   "mockPeakBytes": 56197120,
+   "mockRequests": {
+    "gemini_stream": 1
+   },
+   "footprint": {
+    "totalBytes": 492509376,
+    "rssAtSameSnapshotBytes": 555302912,
+    "pids": 2
+   },
+   "timelSum": null,
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 1,
+   "minFreePct": 57,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "node": {
+     "count": 2,
+     "bytes": 565100544
+    }
+   }
+  },
+  {
+   "label": "gemini-n8",
+   "engine": "gemini",
+   "N": 8,
+   "timel": false,
+   "ok": 8,
+   "peakBytes": 3507093504,
+   "peakRelMs": 4289,
+   "processesAtPeak": 16,
+   "aliveAtPeak": 8,
+   "streamsAtPeak": 0,
+   "peakAllAliveBytes": 3507093504,
+   "peakAllStreamsBytes": 3295887360,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 19135,
+   "samples": 1173,
+   "maxGapMs": 187,
+   "meanGapMs": 27.7,
+   "p99GapMs": 75,
+   "perRuntimePeak": {
+    "min": 423624704,
+    "median": 436715520,
+    "max": 455753728
+   },
+   "firstEventLatencyMs": {
+    "median": 7889,
+    "max": 8314
+   },
+   "wallMs": 28520,
+   "mockPeakBytes": 53952512,
+   "mockRequests": {
+    "gemini_stream": 8
+   },
+   "footprint": {
+    "totalBytes": 3955802712,
+    "rssAtSameSnapshotBytes": 3244752896,
+    "pids": 16
+   },
+   "timelSum": null,
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 8,
+   "minFreePct": 42,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "node": {
+     "count": 16,
+     "bytes": 3507093504
+    }
+   }
+  },
+  {
+   "label": "gemini-n8-timel",
+   "engine": "gemini",
+   "N": 8,
+   "timel": true,
+   "ok": 8,
+   "peakBytes": 3915104256,
+   "peakRelMs": 10862,
+   "processesAtPeak": 24,
+   "aliveAtPeak": 8,
+   "streamsAtPeak": 0,
+   "peakAllAliveBytes": 3915104256,
+   "peakAllStreamsBytes": 3466510336,
+   "allProcessIntervalsOverlap": true,
+   "allStreamIntervalsOverlap": true,
+   "peakInsideCommonWindow": true,
+   "commonStreamWindowMs": 18273,
+   "samples": 1361,
+   "maxGapMs": 79,
+   "meanGapMs": 27.5,
+   "p99GapMs": 56,
+   "perRuntimePeak": {
+    "min": 484229120,
+    "median": 486948864,
+    "max": 531709952
+   },
+   "firstEventLatencyMs": {
+    "median": 12977,
+    "max": 13271
+   },
+   "wallMs": 33441,
+   "mockPeakBytes": 59473920,
+   "mockRequests": {
+    "gemini_stream": 8
+   },
+   "footprint": {
+    "totalBytes": 3949592696,
+    "rssAtSameSnapshotBytes": 2994667520,
+    "pids": 24
+   },
+   "timelSum": {
+    "maxRssBytes": 2189967360,
+    "peakFootprintBytes": 1886589544
+   },
+   "nonLoopbackRemotes": 0,
+   "loopbackConnections": 8,
+   "minFreePct": 44,
+   "aborted": false,
+   "leftovers": 0,
+   "byCommAtPeak": {
+    "time": {
+     "count": 8,
+     "bytes": 7733248
+    },
+    "node": {
+     "count": 16,
+     "bytes": 3907371008
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,887 @@
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with fp 31 and seed -8261627365073430257 with 8 workers on 8 cores with 5461MB heap and 64MB offheap memory [pid: 25928] (Mac OS X 27.2.1 aarch64, JetBrains s.r.o. 21.0.10 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /private/tmp/omb-agents/formal/WorkspaceLease.tla
+Parsing file /private/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/Naturals.tla
+Parsing file /private/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/Sequences.tla
+Parsing file /private/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/FiniteSets.tla
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module WorkspaceLease
+Starting... (2026-12-14 13:16:36)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-14 13:16:36.
+Progress(16) at 2026-12-14 13:16:39: 282,090 states generated (282,090 s/min), 106,738 distinct states found (106,738 ds/min), 32,544 states left on queue.
+Error: Invariant MutualExclusion is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 1
+/\ rootL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> FALSE, X |-> TRUE]
+/\ childL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ everRoot = {}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 999]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 0,
+        pc |-> "idle",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 0,
+        pc |-> "idle",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 0,
+        pc |-> "dead",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 0, X |-> 1]
+/\ spawns = 0
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 0
+
+State 2: <Start line 122, col 5 to line 128, col 71 of module WorkspaceLease>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 2
+/\ rootL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> FALSE, X |-> TRUE]
+/\ childL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ everRoot = {}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 999]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 1,
+        pc |-> "ck_read",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 0,
+        pc |-> "idle",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 0,
+        pc |-> "dead",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 0, X |-> 1]
+/\ spawns = 0
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 0
+
+State 3: <CkRead line 135, col 5 to line 146, col 60 of module WorkspaceLease>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 2
+/\ rootL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> FALSE, X |-> TRUE]
+/\ childL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ everRoot = {}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 999]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 1,
+        pc |-> "link",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 0,
+        pc |-> "idle",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 0,
+        pc |-> "dead",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 0, X |-> 1]
+/\ spawns = 0
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 0
+
+State 4: <Start line 122, col 5 to line 128, col 71 of module WorkspaceLease>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 3
+/\ rootL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> FALSE, X |-> TRUE]
+/\ childL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ everRoot = {}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 999]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 1,
+        pc |-> "link",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 2,
+        pc |-> "ck_read",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 0,
+        pc |-> "dead",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 0, X |-> 1]
+/\ spawns = 0
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 0
+
+State 5: <CkRead line 135, col 5 to line 146, col 60 of module WorkspaceLease>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 3
+/\ rootL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> FALSE, X |-> TRUE]
+/\ childL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ everRoot = {}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 999]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 1,
+        pc |-> "link",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 2,
+        pc |-> "link",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 0,
+        pc |-> "dead",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 0, X |-> 1]
+/\ spawns = 0
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 0
+
+State 6: <Link line 169, col 5 to line 176, col 71 of module WorkspaceLease>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 3
+/\ rootL = [pid |-> "P", inc |-> 1, tok |-> 2]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> FALSE, X |-> TRUE]
+/\ childL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ everRoot = {[pid |-> "P", inc |-> 1, tok |-> 2]}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 999]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 1,
+        pc |-> "link",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 2,
+        pc |-> "owner",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 0,
+        pc |-> "dead",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 0, X |-> 1]
+/\ spawns = 0
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 0
+
+State 7: <Release line 242, col 5 to line 244, col 42 of module WorkspaceLease>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 3
+/\ rootL = [pid |-> "P", inc |-> 1, tok |-> 2]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> FALSE, X |-> TRUE]
+/\ childL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ everRoot = {[pid |-> "P", inc |-> 1, tok |-> 2]}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 999]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 1,
+        pc |-> "link",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 2,
+        pc |-> "nrel_read",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 0,
+        pc |-> "dead",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 0, X |-> 1]
+/\ spawns = 0
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 0
+
+State 8: <NRelRead line 247, col 5 to line 250, col 42 of module WorkspaceLease>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 3
+/\ rootL = [pid |-> "P", inc |-> 1, tok |-> 2]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> FALSE, X |-> TRUE]
+/\ childL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ everRoot = {[pid |-> "P", inc |-> 1, tok |-> 2]}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 999]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 1,
+        pc |-> "link",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 2,
+        pc |-> "rel_read",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 0,
+        pc |-> "dead",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 0, X |-> 1]
+/\ spawns = 0
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 0
+
+State 9: <RelRead line 258, col 5 to line 261, col 35 of module WorkspaceLease>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 3
+/\ rootL = [pid |-> "P", inc |-> 1, tok |-> 2]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> FALSE, X |-> TRUE]
+/\ childL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ everRoot = {[pid |-> "P", inc |-> 1, tok |-> 2]}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 999]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 1,
+        pc |-> "link",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 2,
+        pc |-> "rel_unlink",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 0,
+        pc |-> "dead",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 0, X |-> 1]
+/\ spawns = 0
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 0
+
+State 10: <Spawn line 284, col 5 to line 297, col 80 of module WorkspaceLease>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 4
+/\ rootL = [pid |-> "P", inc |-> 1, tok |-> 2]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> TRUE, X |-> TRUE]
+/\ childL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ everRoot = {[pid |-> "P", inc |-> 1, tok |-> 2]}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 2]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 1,
+        pc |-> "link",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 2,
+        pc |-> "rel_unlink",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 3,
+        pc |-> "ck_read",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 1, X |-> 1]
+/\ spawns = 1
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 1
+
+State 11: <CkRead line 135, col 5 to line 146, col 60 of module WorkspaceLease>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 4
+/\ rootL = [pid |-> "P", inc |-> 1, tok |-> 2]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> TRUE, X |-> TRUE]
+/\ childL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ everRoot = {[pid |-> "P", inc |-> 1, tok |-> 2]}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 2]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 1,
+        pc |-> "link",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 2,
+        pc |-> "rel_unlink",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 3,
+        pc |-> "ck_probe",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "P", inc |-> 1, tok |-> 2],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 1, X |-> 1]
+/\ spawns = 1
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 1
+
+State 12: <CkProbe line 157, col 5 to line 165, col 60 of module WorkspaceLease>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 4
+/\ rootL = [pid |-> "P", inc |-> 1, tok |-> 2]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> TRUE, X |-> TRUE]
+/\ childL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ everRoot = {[pid |-> "P", inc |-> 1, tok |-> 2]}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 2]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 1,
+        pc |-> "link",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 2,
+        pc |-> "rel_unlink",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 3,
+        pc |-> "link",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "P", inc |-> 1, tok |-> 2],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 1, X |-> 1]
+/\ spawns = 1
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 1
+
+State 13: <Link line 169, col 5 to line 176, col 71 of module WorkspaceLease>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 4
+/\ rootL = [pid |-> "P", inc |-> 1, tok |-> 2]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> TRUE, X |-> TRUE]
+/\ childL = [pid |-> "C", inc |-> 1, tok |-> 3]
+/\ everRoot = {[pid |-> "P", inc |-> 1, tok |-> 2]}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 2]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 1,
+        pc |-> "link",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 2,
+        pc |-> "rel_unlink",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 3,
+        pc |-> "ck_read",
+        ret |-> "owner",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "P", inc |-> 1, tok |-> 2],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 1, X |-> 1]
+/\ spawns = 1
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 1
+
+State 14: <CkRead line 135, col 5 to line 146, col 60 of module WorkspaceLease>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 4
+/\ rootL = [pid |-> "P", inc |-> 1, tok |-> 2]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> TRUE, X |-> TRUE]
+/\ childL = [pid |-> "C", inc |-> 1, tok |-> 3]
+/\ everRoot = {[pid |-> "P", inc |-> 1, tok |-> 2]}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 2]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 1,
+        pc |-> "link",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 2,
+        pc |-> "rel_unlink",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 3,
+        pc |-> "ck_probe",
+        ret |-> "owner",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "P", inc |-> 1, tok |-> 2],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 1, X |-> 1]
+/\ spawns = 1
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 1
+
+State 15: <RelUnlink line 264, col 5 to line 269, col 58 of module WorkspaceLease>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 4
+/\ rootL = [pid |-> "none", inc |-> 0, tok |-> 0]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> TRUE, X |-> TRUE]
+/\ childL = [pid |-> "C", inc |-> 1, tok |-> 3]
+/\ everRoot = {[pid |-> "P", inc |-> 1, tok |-> 2]}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 2]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 1,
+        pc |-> "link",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 2,
+        pc |-> "idle",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 3,
+        pc |-> "ck_probe",
+        ret |-> "owner",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "P", inc |-> 1, tok |-> 2],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 1, X |-> 1]
+/\ spawns = 1
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 1
+
+State 16: <Link line 169, col 5 to line 176, col 71 of module WorkspaceLease>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 4
+/\ rootL = [pid |-> "N", inc |-> 1, tok |-> 1]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> TRUE, X |-> TRUE]
+/\ childL = [pid |-> "C", inc |-> 1, tok |-> 3]
+/\ everRoot = {[pid |-> "N", inc |-> 1, tok |-> 1], [pid |-> "P", inc |-> 1, tok |-> 2]}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 2]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 1,
+        pc |-> "owner",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 2,
+        pc |-> "idle",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 3,
+        pc |-> "ck_probe",
+        ret |-> "owner",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "P", inc |-> 1, tok |-> 2],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 1, X |-> 1]
+/\ spawns = 1
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 1
+
+State 17: <CkProbe line 157, col 5 to line 165, col 60 of module WorkspaceLease>
+/\ phase = "run"
+/\ entryLive = TRUE
+/\ nextTok = 4
+/\ rootL = [pid |-> "N", inc |-> 1, tok |-> 1]
+/\ alive = [N |-> TRUE, P |-> TRUE, C |-> TRUE, X |-> TRUE]
+/\ childL = [pid |-> "C", inc |-> 1, tok |-> 3]
+/\ everRoot = {[pid |-> "N", inc |-> 1, tok |-> 1], [pid |-> "P", inc |-> 1, tok |-> 2]}
+/\ stolen = FALSE
+/\ cap = [pid |-> "P", tok |-> 2]
+/\ chain = <<<<>>, <<>>, <<>>, <<>>, <<>>, <<>>>>
+/\ entryParent = TRUE
+/\ st = [ N |->
+      [ tok |-> 1,
+        pc |-> "owner",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  P |->
+      [ tok |-> 2,
+        pc |-> "idle",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ],
+  C |->
+      [ tok |-> 3,
+        pc |-> "owner",
+        ret |-> "owner",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "P", inc |-> 1, tok |-> 2],
+        tgt |-> 0,
+        gen |-> 0 ],
+  X |->
+      [ tok |-> 0,
+        pc |-> "off",
+        ret |-> "link",
+        snap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        csnap |-> [pid |-> "none", inc |-> 0, tok |-> 0],
+        tgt |-> 0,
+        gen |-> 0 ] ]
+/\ inc = [N |-> 1, P |-> 1, C |-> 1, X |-> 1]
+/\ spawns = 1
+/\ crashes = 0
+/\ restarts = 0
+/\ wrongUnlink = FALSE
+/\ spawnInc = 1
+
+357762 states generated, 134206 distinct states found, 38545 states left on queue.
+The depth of the complete state graph search is 17.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 7 and the 95th percentile is 4).
+Finished in 04s at (2026-12-14 13:16:40)

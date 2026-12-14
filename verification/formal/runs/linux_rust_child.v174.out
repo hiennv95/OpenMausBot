@@ -1,0 +1,21 @@
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with fp 65 and seed -5808328735813591169 with 8 workers on 8 cores with 5461MB heap and 64MB offheap memory [pid: 25625] (Mac OS X 27.2.1 aarch64, JetBrains s.r.o. 21.0.10 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /private/tmp/omb-agents/formal/WorkspaceLease.tla
+Parsing file /private/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/Naturals.tla
+Parsing file /private/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/Sequences.tla
+Parsing file /private/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/FiniteSets.tla
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module WorkspaceLease
+Starting... (2026-12-14 13:16:12)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-14 13:16:12.
+Progress(22) at 2026-12-14 13:16:15: 1,259,499 states generated (1,259,499 s/min), 463,972 distinct states found (463,972 ds/min), 90,859 states left on queue.
+Error: TLC threw an unexpected exception.
+This was probably caused by an error in the spec or model.
+See the User Output or TLC Console for clues to what happened.
+The exception was a java.lang.ArithmeticException
+: Division by zero
+4330819 states generated, 1636117 distinct states found, 0 states left on queue.
+Finished in 12s at (2026-12-14 13:16:25)

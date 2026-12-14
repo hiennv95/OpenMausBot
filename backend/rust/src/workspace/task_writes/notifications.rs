@@ -17,7 +17,7 @@ pub(super) async fn read_one(
                 .bytes()
                 .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
         {
-            return Err(StatusCode::NOT_FOUND.into_response());
+            return Err(StatusCode::NOT_FOUND.into_response().into());
         }
         Ok(NotificationEdit::ReadOne(id))
     })
@@ -52,14 +52,14 @@ pub(super) async fn clear(
 async fn write(
     writes: TaskWrites,
     headers: &HeaderMap,
-    command: impl FnOnce() -> Result<NotificationEdit<'static>, Response>,
+    command: impl FnOnce() -> Result<NotificationEdit<'static>, Box<Response>>,
 ) -> Response {
     if let Err(refusal) = writes.app.desktop.authorize_fixture_write(headers) {
         return crate::protocol::refusal_response(refusal);
     }
     let edit = match command() {
         Ok(command) => command,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let Ok(permit) = writes.pending.clone().try_acquire_owned() else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
