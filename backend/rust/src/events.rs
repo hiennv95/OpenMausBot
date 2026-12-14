@@ -98,6 +98,16 @@ impl ReplayBuffer {
     }
 }
 
+/// Whether a frame reaches a stream, mirroring the pinned Node `streamFor`
+/// rule: a frame without a person reaches every stream, while a frame for
+/// one person reaches only that person's streams.
+pub fn delivers_to(frame_person: Option<&str>, stream_person: Option<&str>) -> bool {
+    match frame_person {
+        None => true,
+        Some(person) => stream_person.is_some_and(|viewer| viewer == person),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -112,6 +122,16 @@ mod tests {
             person: None,
             frames: None,
         }
+    }
+
+    #[test]
+    fn person_frames_reach_only_that_persons_streams() {
+        assert!(delivers_to(None, None));
+        assert!(delivers_to(None, Some("p_ada")));
+        assert!(delivers_to(Some("p_ada"), Some("p_ada")));
+        assert!(!delivers_to(Some("p_ada"), None));
+        assert!(!delivers_to(Some("p_ada"), Some("p_ben")));
+        assert!(!delivers_to(Some("p_ada"), Some("")));
     }
 
     #[test]
