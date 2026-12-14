@@ -1,8 +1,8 @@
-use super::{TaskWrites, error, history, selection::settings};
+use super::{ConversationWrites, Gate, error, publish_task_change, settings};
 use crate::{
     desktop::FixturePeer,
     workspace::{
-        DEFAULT_PAGE,
+        DEFAULT_PAGE, history,
         projection::{MainProjection, counts_as_unread, mirror_active_task},
         snapshot_cache::expire_snooze,
     },
@@ -13,7 +13,7 @@ use axum::response::{IntoResponse, Response};
 use axum::{Json, body::Bytes};
 use omb_backend::workspace_lease::WorkspaceLease;
 use omb_backend::{
-    companion::direct::origin::{CompanionThreadMetadata, scrub},
+    companion::scrub,
     registry::{
         BotThreadMetadata, MessagePin, ThreadArchive, ThreadLinkChange, ThreadSnooze,
         ThreadTimestamp,
@@ -23,25 +23,20 @@ use omb_backend::{
 use serde_json::{Map, Value, json};
 
 pub(super) async fn patch(
-    State(writes): State<TaskWrites>,
+    State(writes): State<ConversationWrites>,
     Path((bot, thread)): Path<(String, String)>,
     request: Request,
 ) -> Response {
-    let peer = if request
+    #[cfg(feature = "contract-fixture")]
+    let companion = request
         .extensions()
-        .get::<CompanionThreadMetadata>()
-        .is_some()
-    {
-        FixturePeer::Companion
-    } else {
-        match writes
-            .app
-            .desktop
-            .authorize_fixture_mutation(request.headers())
-        {
-            Ok(peer) => peer,
-            Err(refusal) => return crate::protocol::refusal_response(refusal),
-        }
+        .get::<omb_backend::companion::direct::origin::CompanionThreadMetadata>()
+        .is_some();
+    #[cfg(not(feature = "contract-fixture"))]
+    let companion = false;
+    let peer = match writes.peer(request.headers(), companion) {
+        Ok(peer) => peer,
+        Err(refusal) => return crate::protocol::refusal_response(refusal),
     };
     let bytes = match Bytes::from_request(request, &()).await {
         Ok(bytes) => bytes,
@@ -50,14 +45,13 @@ pub(super) async fn patch(
     let Ok(Value::Object(body)) = serde_json::from_slice(&bytes) else {
         return error(StatusCode::BAD_REQUEST, "body must be a JSON object");
     };
-    let Ok(permit) = writes.pending.clone().try_acquire_owned() else {
+    let Some(slot) = writes.slot() else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
     tokio::task::spawn_blocking(move || {
-        let _permit = permit;
+        let _slot = slot;
         writes
-            .live
-            .with_write_lease(&writes.lease, |lease| {
+            .with_lease(Gate::Write, |lease| {
                 persist(&writes, lease, &bot, &thread, &body, peer)
             })
             .unwrap_or_else(|| StatusCode::SERVICE_UNAVAILABLE.into_response())
@@ -67,7 +61,7 @@ pub(super) async fn patch(
 }
 
 fn persist(
-    writes: &TaskWrites,
+    writes: &ConversationWrites,
     lease: &WorkspaceLease,
     id: &str,
     thread: &str,
@@ -101,6 +95,7 @@ fn persist(
         return error(StatusCode::BAD_REQUEST, "unsupported thread setting");
     }
     let title = body.get("title").and_then(Value::as_str);
+    let title_changed = title.is_some();
     if body.contains_key("title") && title.is_none() {
         return error(StatusCode::BAD_REQUEST, "title must be a string");
     }
@@ -129,12 +124,7 @@ fn persist(
         );
     };
 
-    let history = &writes
-        .app
-        .snapshot_history
-        .as_ref()
-        .expect("stored workspace")
-        .history;
+    let history = &writes.history;
     if let Some(raw) = body.get("snoozedUntil") {
         let snooze = match raw {
             Value::Null => Some(ThreadSnooze::Clear),
@@ -218,6 +208,9 @@ fn persist(
     let mut result = task.clone();
     expire_snooze(&mut result);
     if let Some(title) = stored_title {
+        if title_changed {
+            writes.followers.retitle(id, thread, &title);
+        }
         result["title"] = title;
     }
     if let Some(plan) = plan {
@@ -238,10 +231,7 @@ fn persist(
     response["activeLeafId"] = json!(page.active_leaf_id);
     response["hasMore"] = json!(page.has_more);
     let whole = settings(bot);
-    let mut changed = whole.clone();
-    let changed_task = whole["tasks"][index].clone();
-    changed["tasks"] = json!([changed_task]);
-    workspace.publish_thread_change(&mut state, changed, whole);
+    publish_task_change(workspace, &mut state, &whole, thread);
     let mut output = json!({ "bot": response, "task": result });
     if matches!(peer, FixturePeer::Companion) {
         scrub(&mut output);

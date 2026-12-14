@@ -64,7 +64,7 @@ impl ParentMessage {
     }
 }
 
-#[cfg(feature = "contract-fixture")]
+#[cfg(any(unix, feature = "contract-fixture"))]
 #[derive(Clone, Copy)]
 pub(super) enum FixturePeer {
     Local,
@@ -95,11 +95,24 @@ impl Desktop {
     }
 
     pub fn from_env(port: u16, read_parent: bool) -> io::Result<Option<Self>> {
-        if std::env::var("OMB_DESKTOP_PARENT").as_deref() != Ok("1") {
+        Self::from_settings(
+            std::env::var("OMB_DESKTOP_PARENT").as_deref() == Ok("1"),
+            std::env::var_os("OMB_DATA_DIR").map(PathBuf::from),
+            port,
+            read_parent,
+        )
+    }
+
+    fn from_settings(
+        desktop_parent: bool,
+        data_dir: Option<PathBuf>,
+        port: u16,
+        read_parent: bool,
+    ) -> io::Result<Option<Self>> {
+        if !desktop_parent {
             return Ok(None);
         }
-        let dir = std::env::var_os("OMB_DATA_DIR")
-            .map(PathBuf::from)
+        let dir = data_dir
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "missing OMB_DATA_DIR"))?;
         let contents = std::fs::read_to_string(dir.join("environment-id"))?;
         let environment_id = contents.trim().to_owned();
@@ -337,7 +350,7 @@ fn loopback(authority: &Authority) -> bool {
 
 pub(super) enum Refusal {
     UnknownSession,
-    #[cfg(feature = "contract-fixture")]
+    #[cfg(any(unix, feature = "contract-fixture"))]
     UnknownTicket,
     Proxied,
     NonLoopback,
@@ -351,7 +364,7 @@ impl Refusal {
     pub fn wire(&self) -> (StatusCode, &'static str, &'static str) {
         use StatusCode as Status;
         match self {
-            #[cfg(feature = "contract-fixture")]
+            #[cfg(any(unix, feature = "contract-fixture"))]
             Self::UnknownTicket => (
                 Status::UNAUTHORIZED,
                 "sessionExpired",
@@ -580,40 +593,32 @@ mod tests {
     }
 
     #[test]
-    fn from_env_validates_the_desktop_identity() {
-        // SAFETY: this test is the only reader of these variables in the suite.
-        unsafe {
-            std::env::remove_var("OMB_DESKTOP_PARENT");
-        }
-        assert!(Desktop::from_env(1, false).unwrap().is_none());
+    fn desktop_settings_validate_the_environment_identity() {
+        assert!(
+            Desktop::from_settings(false, None, 1, false)
+                .unwrap()
+                .is_none()
+        );
+        assert!(Desktop::from_settings(true, None, 1, false).is_err());
 
         let dir = tempfile::tempdir().expect("data dir");
-        // SAFETY: see above.
-        unsafe {
-            std::env::set_var("OMB_DESKTOP_PARENT", "1");
-            std::env::set_var("OMB_DATA_DIR", dir.path());
-        }
-        assert!(Desktop::from_env(1, false).is_err());
+        let settings =
+            |port| Desktop::from_settings(true, Some(dir.path().to_owned()), port, false);
+        assert!(settings(1).is_err());
 
         std::fs::write(dir.path().join("environment-id"), "not-a-uuid").expect("identity");
-        assert!(Desktop::from_env(1, false).is_err());
+        assert!(settings(1).is_err());
 
         std::fs::write(
             dir.path().join("environment-id"),
             "123e4567-e89b-42d3-a456-426614174000\n",
         )
         .expect("identity");
-        let desktop = Desktop::from_env(9431, false).unwrap().expect("desktop");
+        let desktop = settings(9431).unwrap().expect("desktop");
         assert_eq!(
             desktop.environment_id,
             "123e4567-e89b-42d3-a456-426614174000"
         );
         assert_eq!(desktop.cookie_name, "omb_session_9431_123e4567e89b");
-
-        // SAFETY: see above.
-        unsafe {
-            std::env::remove_var("OMB_DESKTOP_PARENT");
-            std::env::remove_var("OMB_DATA_DIR");
-        }
     }
 }

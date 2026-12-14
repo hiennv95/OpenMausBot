@@ -57,6 +57,7 @@ impl History {
         })
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub(in crate::workspace) fn held_from(&self, thread: &str) -> io::Result<String> {
         let mut guard = self.database.lock().expect("message database lock");
         let Some(db) = guard.as_mut() else {

@@ -1,18 +1,27 @@
+#[cfg(feature = "contract-fixture")]
 mod branch;
+#[cfg(feature = "contract-fixture")]
 mod edits;
+mod inbox_reads;
 mod notifications;
+#[cfg(feature = "contract-fixture")]
 mod queue;
+mod queued;
 mod read_position;
+#[cfg(feature = "contract-fixture")]
 mod room_queue;
 mod room_summary;
+#[cfg(feature = "contract-fixture")]
 mod room_turn;
+pub(super) mod search;
+#[cfg(feature = "contract-fixture")]
 pub(super) use room_queue::{RoomDrain, RoomQueued, RoomRoute, RoomStart, RoomSteerClaim};
+#[cfg(feature = "contract-fixture")]
 pub(super) use room_turn::RoomTurn;
 
-use super::{
-    FixtureRouter, message_limit, now_ms, timestamp,
-    turn_text::{DataContext, TurnText},
-};
+use super::{FixtureRouter, message_limit, turn_text::DataContext};
+#[cfg(feature = "contract-fixture")]
+use super::{now_ms, timestamp, turn_text::TurnText};
 use axum::extract::{Path as RoutePath, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -22,11 +31,15 @@ use axum::{
     body::{Body, Bytes},
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
+#[cfg(feature = "contract-fixture")]
 pub(super) use branch::BranchSelection;
+#[cfg(feature = "contract-fixture")]
 pub(super) use edits::EditSource;
 pub(super) use notifications::NotificationEdit;
 use omb_backend::workspace_lease::WorkspaceLease;
+#[cfg(feature = "contract-fixture")]
 use queue::QueuedSend;
+#[cfg(feature = "contract-fixture")]
 pub(super) use queue::{QueueCancellation, QueueRecovery, StartedTurn, SteerClaim, SteeringBatch};
 pub(super) use read_position::ReadPosition;
 use rusqlite::config::DbConfig;
@@ -42,6 +55,7 @@ use tokio::sync::{Mutex as LeaseMutex, OwnedSemaphorePermit, Semaphore};
 
 const MAX_ROW_BYTES: usize = 256 * 1024;
 const MAX_PAGE_BYTES: usize = 1024 * 1024;
+#[cfg(feature = "contract-fixture")]
 pub(super) const FIXTURE_APPROVAL_COMMAND: &str = "echo fixture-approval";
 const PAGE_ROWS: &str = "WHEN kind = 'screen'
     AND json_type(json, '$.png') = 'text' AND json_extract(json, '$.png') <> ''
@@ -53,6 +67,65 @@ pub(super) struct History {
     database: Mutex<Option<Connection>>,
 }
 
+/// The read-write `messages.db` connection, opened only for a writable workspace.
+pub(super) struct MessageWriter {
+    file: PathBuf,
+    db: Mutex<Option<Connection>>,
+}
+
+impl MessageWriter {
+    pub(super) fn open(
+        _settled: &super::projection::SettledRows,
+        lease: &WorkspaceLease,
+    ) -> io::Result<Self> {
+        let file = lease.directory().join("messages.db");
+        let db = if exists(&file)? {
+            Some(Self::connect(&file)?)
+        } else {
+            None
+        };
+        Ok(Self {
+            file,
+            db: Mutex::new(db),
+        })
+    }
+
+    fn connect(file: &Path) -> io::Result<Connection> {
+        let db = sql(Connection::open_with_flags(
+            file,
+            OpenFlags::SQLITE_OPEN_READ_WRITE,
+        ))?;
+        sql(db.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true))?;
+        sql(db.busy_timeout(std::time::Duration::from_millis(250)))?;
+        if sql(db.pragma_query_value(None, "journal_mode", |row| row.get::<_, String>(0)))? != "wal"
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "unsupported workspace layout: messages.db is not in WAL mode",
+            ));
+        }
+        sql(db.pragma_update(None, "synchronous", "FULL"))?;
+        Ok(db)
+    }
+
+    pub(super) fn write<T>(
+        &self,
+        _held: &WorkspaceLease,
+        write: impl FnOnce(&Connection) -> io::Result<T>,
+    ) -> io::Result<T> {
+        let mut guard = self.db.lock().expect("message writer lock");
+        if guard.is_none() {
+            *guard = Some(Self::connect(&self.file)?);
+        }
+        let db = guard.as_mut().expect("connected message writer");
+        let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
+        let result = write(&tx)?;
+        sql(tx.commit())?;
+        Ok(result)
+    }
+}
+
+#[cfg(feature = "contract-fixture")]
 pub(super) enum SendReceipt {
     Cancelled,
     Accepted(Value),
@@ -85,24 +158,14 @@ enum RowView {
 impl History {
     pub(super) fn open(lease: &WorkspaceLease) -> io::Result<Self> {
         let directory = lease.directory().to_owned();
-        let file = directory.join("messages.db");
-        let database = if exists(&file)? {
-            let db = sql(Connection::open_with_flags(
-                file,
-                OpenFlags::SQLITE_OPEN_READ_WRITE,
-            ))?;
-            sql(db.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true))?;
-            sql(db.pragma_update(None, "query_only", true))?;
-            Some(db)
-        } else {
-            None
-        };
+        let database = open_reader(&directory)?;
         Ok(Self {
             directory,
             database: Mutex::new(database),
         })
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub(super) fn receipt(
         &self,
         bot: &str,
@@ -151,6 +214,7 @@ impl History {
         }
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub(super) fn append_turn(
         lease: &WorkspaceLease,
         thread: &str,
@@ -173,6 +237,7 @@ impl History {
         })
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub(super) fn start_turn(
         lease: &WorkspaceLease,
         thread: &str,
@@ -186,6 +251,7 @@ impl History {
         })
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub(super) fn append_live_answer(
         lease: &WorkspaceLease,
         thread: &str,
@@ -205,6 +271,7 @@ impl History {
         })
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub(super) fn open_fixture_approval(
         lease: &WorkspaceLease,
         thread: &str,
@@ -228,6 +295,7 @@ impl History {
         })
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub(super) fn close_fixture_approval(
         lease: &WorkspaceLease,
         thread: &str,
@@ -236,6 +304,7 @@ impl History {
         write_messages(lease, |tx| update_message(tx, thread, row))
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub(super) fn settle_turn(
         lease: &WorkspaceLease,
         thread: &str,
@@ -498,6 +567,7 @@ fn active_leaf(tx: &Connection, thread: &str) -> io::Result<Option<String>> {
     .or(last))
 }
 
+#[cfg(feature = "contract-fixture")]
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct TurnUsage {
@@ -507,16 +577,19 @@ pub(super) struct TurnUsage {
     pub cached_input: Option<u64>,
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(super) struct Completion {
     pub usage: Option<TurnUsage>,
     pub cost: Option<f64>,
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(super) enum LiveOutcome {
     Answered(Completion),
     Stopped,
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(super) struct Settlement {
     pub user: Value,
     pub terminal: Option<Value>,
@@ -525,11 +598,13 @@ pub(super) struct Settlement {
     pub created_at: String,
 }
 
+#[cfg(feature = "contract-fixture")]
 enum ReceiptOwner<'a> {
     Bot(&'a str),
     Room(&'a str),
 }
 
+#[cfg(feature = "contract-fixture")]
 fn read_receipt(
     db: &Connection,
     owner: ReceiptOwner<'_>,
@@ -582,6 +657,7 @@ fn read_receipt(
     })
 }
 
+#[cfg(feature = "contract-fixture")]
 fn write_messages<T>(
     lease: &WorkspaceLease,
     write: impl FnOnce(&Connection) -> io::Result<T>,
@@ -598,6 +674,7 @@ fn write_messages<T>(
     Ok(result)
 }
 
+#[cfg(feature = "contract-fixture")]
 fn set_leaf(tx: &Connection, thread: &str, id: &str) -> io::Result<()> {
     sql(tx.execute(
         "INSERT INTO thread_state (thread_id, active_leaf_id) VALUES (?1, ?2)
@@ -607,6 +684,7 @@ fn set_leaf(tx: &Connection, thread: &str, id: &str) -> io::Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "contract-fixture")]
 fn insert_request(
     tx: &Connection,
     thread: &str,
@@ -636,6 +714,7 @@ fn insert_request(
     Ok(user)
 }
 
+#[cfg(feature = "contract-fixture")]
 fn insert_answers(
     tx: &Connection,
     thread: &str,
@@ -663,6 +742,7 @@ fn insert_answers(
     Ok(answers)
 }
 
+#[cfg(feature = "contract-fixture")]
 fn new_answer(user: &str, turn: &str, parent: &str, at: u64, reply: &str) -> Value {
     json!({
         "id": uuid::Uuid::new_v4().to_string(), "at": at, "parentId": parent,
@@ -671,6 +751,7 @@ fn new_answer(user: &str, turn: &str, parent: &str, at: u64, reply: &str) -> Val
     })
 }
 
+#[cfg(feature = "contract-fixture")]
 fn update_message(tx: &Connection, thread: &str, row: &Value) -> io::Result<()> {
     sql(tx.execute(
         "UPDATE messages SET json = ?3 WHERE thread_id = ?1 AND id = ?2",
@@ -679,6 +760,7 @@ fn update_message(tx: &Connection, thread: &str, row: &Value) -> io::Result<()> 
     Ok(())
 }
 
+#[cfg(feature = "contract-fixture")]
 fn recover_fixture_approvals(tx: &Connection) -> io::Result<bool> {
     let changed = sql(tx.execute(
         "UPDATE messages SET json = json_set(json, '$.card.answered', 'deny',
@@ -691,6 +773,7 @@ fn recover_fixture_approvals(tx: &Connection) -> io::Result<bool> {
     Ok(changed != 0)
 }
 
+#[cfg(feature = "contract-fixture")]
 fn reply_excerpt(reply: &str) -> String {
     let mut units = 0;
     let mut sentence = String::new();
@@ -716,6 +799,7 @@ fn reply_excerpt(reply: &str) -> String {
     sentence
 }
 
+#[cfg(feature = "contract-fixture")]
 fn insert_live_summary(tx: &Connection, thread: &str, row: &Value) -> io::Result<()> {
     let text = row["text"].as_str();
     sql(tx.execute(
@@ -734,6 +818,7 @@ fn insert_live_summary(tx: &Connection, thread: &str, row: &Value) -> io::Result
     Ok(())
 }
 
+#[cfg(feature = "contract-fixture")]
 fn insert_text(
     tx: &Connection,
     thread: &str,
@@ -759,6 +844,7 @@ fn insert_text(
     Ok(())
 }
 
+#[cfg(feature = "contract-fixture")]
 fn search_text(text: &str) -> Option<String> {
     use std::sync::LazyLock;
     static CJK: LazyLock<regex::Regex> = LazyLock::new(|| {
@@ -885,6 +971,20 @@ fn normalize_parents<'a>(messages: &'a mut [Value], mut previous: Option<&'a str
     }
 }
 
+fn open_reader(directory: &Path) -> io::Result<Option<Connection>> {
+    let file = directory.join("messages.db");
+    if !exists(&file)? {
+        return Ok(None);
+    }
+    let db = sql(Connection::open_with_flags(
+        file,
+        OpenFlags::SQLITE_OPEN_READ_WRITE,
+    ))?;
+    sql(db.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true))?;
+    sql(db.pragma_update(None, "query_only", true))?;
+    Ok(Some(db))
+}
+
 pub(super) fn exists(path: &Path) -> io::Result<bool> {
     match fs::symlink_metadata(path) {
         Ok(_) => Ok(true),
@@ -898,8 +998,36 @@ struct Reads {
     app: FixtureRouter,
     history: Arc<History>,
     lease: Arc<LeaseMutex<WorkspaceLease>>,
-    slots: Arc<Semaphore>,
-    asset_slots: Arc<Semaphore>,
+    slots: ReadSlots,
+    asset_slots: ReadSlots,
+}
+
+const READ_QUEUE_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
+
+#[derive(Clone)]
+pub(super) struct ReadSlots {
+    running: Arc<Semaphore>,
+    waiting: Arc<Semaphore>,
+}
+
+impl ReadSlots {
+    pub(super) fn new(running: usize, waiting: usize) -> Self {
+        Self {
+            running: Arc::new(Semaphore::new(running)),
+            waiting: Arc::new(Semaphore::new(waiting)),
+        }
+    }
+
+    pub(super) async fn acquire(&self) -> Option<OwnedSemaphorePermit> {
+        if let Ok(permit) = self.running.clone().try_acquire_owned() {
+            return Some(permit);
+        }
+        let _waiting = self.waiting.clone().try_acquire_owned().ok()?;
+        tokio::time::timeout(READ_QUEUE_WAIT, self.running.clone().acquire_owned())
+            .await
+            .ok()?
+            .ok()
+    }
 }
 
 pub(super) fn router(
@@ -918,8 +1046,8 @@ pub(super) fn router(
             app,
             history,
             lease,
-            slots: Arc::new(Semaphore::new(2)),
-            asset_slots: Arc::new(Semaphore::new(2)),
+            slots: ReadSlots::new(2, 64),
+            asset_slots: ReadSlots::new(2, 16),
         })
 }
 
@@ -988,7 +1116,7 @@ async fn bot(
             limit,
         )
     };
-    let Ok(permit) = reads.slots.clone().try_acquire_owned() else {
+    let Some(permit) = reads.slots.acquire().await else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
     let failed = || {
@@ -1113,7 +1241,7 @@ async fn messages(
             "before and around cannot be combined",
         );
     }
-    let Ok(permit) = reads.slots.clone().try_acquire_owned() else {
+    let Some(permit) = reads.slots.acquire().await else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
     tokio::task::spawn_blocking(move || {
@@ -1263,7 +1391,7 @@ async fn read_asset(
     if !known_thread(&reads, &thread) {
         return asset.missing_thread();
     }
-    let Ok(permit) = reads.asset_slots.clone().try_acquire_owned() else {
+    let Some(permit) = reads.asset_slots.acquire().await else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
     tokio::task::spawn_blocking(move || {
@@ -1295,7 +1423,7 @@ fn sql<T, E: std::error::Error + Send + Sync + 'static>(value: Result<T, E>) -> 
     value.map_err(io::Error::other)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "contract-fixture"))]
 mod tests {
     use super::*;
     use serde_json::Map;
@@ -1532,6 +1660,37 @@ mod tests {
         assert_eq!(page.messages[3]["png"], Value::Null);
         assert!(page.messages[3].get("hasImage").is_none());
         Ok(())
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn read_slots_queue_a_bounded_number_of_waiters_until_a_deadline() {
+        let slots = ReadSlots::new(1, 1);
+        let running = slots.acquire().await.expect("free slot");
+        let queued = tokio::spawn({
+            let slots = slots.clone();
+            async move { slots.acquire().await }
+        });
+        tokio::task::yield_now().await;
+        assert!(
+            slots.acquire().await.is_none(),
+            "a second waiter exceeds the bound"
+        );
+        drop(running);
+        let granted = queued
+            .await
+            .unwrap()
+            .expect("the waiter takes the released slot");
+        let late = tokio::spawn({
+            let slots = slots.clone();
+            async move { slots.acquire().await }
+        });
+        tokio::time::advance(READ_QUEUE_WAIT + std::time::Duration::from_millis(1)).await;
+        assert!(
+            late.await.unwrap().is_none(),
+            "a waiter gives up after the deadline"
+        );
+        drop(granted);
+        assert!(slots.acquire().await.is_some());
     }
 
     #[tokio::test]

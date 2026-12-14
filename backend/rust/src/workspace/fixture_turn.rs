@@ -4,6 +4,7 @@ use omb_backend::companion::direct::origin::{
 mod edit;
 mod live;
 mod room;
+pub(super) use super::writable::{is_task_id, unpinned_client_refusal};
 pub(super) use live::Slot as TurnSlot;
 
 use super::{
@@ -750,7 +751,7 @@ async fn send(
     };
     let raw = match chat_body(request).await {
         Ok(raw) => raw,
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let Ok(body) = serde_json::from_value::<Send>(raw) else {
         return error(StatusCode::BAD_REQUEST, MESSAGE_BODY_ERROR);
@@ -776,7 +777,7 @@ async fn send(
         }
         let target = match inspect_send(&app, &bot, &body, text, &peer, !direct_steer).await {
             Ok(target) => target,
-            Err(response) => return response,
+            Err(response) => return *response,
         };
         if direct_steer && let Some(response) = live::steer_direct(&app, &target, peer).await {
             return response;
@@ -793,7 +794,7 @@ async fn send(
     };
     let target = match inspect_send(&app, &bot, &body, text, &peer, true).await {
         Ok(target) => target,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     start_prepared(app, lease, slot, target).await
 }
@@ -823,7 +824,7 @@ async fn inspect_send(
     text: &str,
     peer: &FixturePeer,
     look_up_receipt: bool,
-) -> Result<PreparedSend, Response> {
+) -> Result<PreparedSend, Box<Response>> {
     let (thread, send_id, target) = {
         let state = app.app.workspace.state.lock().expect("workspace lock");
         let Some(bot) = state.snapshot["bots"]
@@ -832,17 +833,19 @@ async fn inspect_send(
             .iter()
             .find(|bot| bot["id"] == bot_id)
         else {
-            return Err(error(StatusCode::NOT_FOUND, "no such bot"));
+            return Err(error(StatusCode::NOT_FOUND, "no such bot").into());
         };
         let current = bot["threadId"].as_str().expect("validated selected thread");
         let tasks = bot["tasks"].as_array().expect("validated task array");
         let companion = matches!(peer, FixturePeer::Companion);
         let thread = match body.thread_id.as_ref() {
             Some(Value::String(thread)) if is_task_id(thread) => thread,
-            Some(_) => return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id")),
+            Some(_) => {
+                return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id").into());
+            }
             None => {
                 if let Some(response) = unpinned_client_refusal(peer, tasks.len()) {
-                    return Err(response);
+                    return Err(response.into());
                 }
                 current
             }
@@ -853,7 +856,8 @@ async fn inspect_send(
                 return Err(error(
                     StatusCode::BAD_REQUEST,
                     "sendId must be a client-generated id",
-                ));
+                )
+                .into());
             }
         };
         let Some(task) = tasks.iter().find(|task| task["threadId"] == thread) else {
@@ -864,7 +868,8 @@ async fn inspect_send(
                 )
             } else {
                 error(StatusCode::NOT_FOUND, "no such task")
-            });
+            }
+            .into());
         };
         (thread.to_owned(), send_id, TurnTarget::local(bot_id, task))
     };
@@ -882,10 +887,10 @@ async fn inspect_send(
             tokio::task::spawn_blocking(move || history.receipt(&lookup_bot, &lookup_thread, &key))
                 .await
         else {
-            return Err(failed());
+            return Err(failed().into());
         };
         if let Some(response) = send_receipt(receipt, &thread, text, *peer, SendScope::Bot) {
-            return Err(response);
+            return Err(response.into());
         }
     }
     Ok(PreparedSend {
@@ -1055,7 +1060,7 @@ async fn interrupt(
     };
     let body = match interrupt_body(request, 8192).await {
         Ok(body) => body,
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let (thread, turn) = {
         let state = app.app.workspace.state.lock().expect("workspace lock");
@@ -1113,7 +1118,7 @@ async fn interrupt(
     (StatusCode::OK, Json(json!({ "ok": true }))).into_response()
 }
 
-async fn interrupt_body(request: Request, limit: usize) -> Result<Value, Response> {
+async fn interrupt_body(request: Request, limit: usize) -> Result<Value, Box<Response>> {
     let bytes = axum::body::to_bytes(request.into_body(), limit)
         .await
         .map_err(|_| error(StatusCode::PAYLOAD_TOO_LARGE, "body too large"))?;
@@ -1122,8 +1127,8 @@ async fn interrupt_body(request: Request, limit: usize) -> Result<Value, Respons
     }
     match serde_json::from_slice(&bytes) {
         Ok(body @ (Value::Object(_) | Value::Null)) => Ok(body),
-        Ok(_) => Err(error(StatusCode::BAD_REQUEST, "body must be a JSON object")),
-        Err(_) => Err(error(StatusCode::BAD_REQUEST, "invalid JSON body")),
+        Ok(_) => Err(error(StatusCode::BAD_REQUEST, "body must be a JSON object").into()),
+        Err(_) => Err(error(StatusCode::BAD_REQUEST, "invalid JSON body").into()),
     }
 }
 
@@ -1148,28 +1153,12 @@ fn interrupt_selection(body: &Value) -> Result<(Option<String>, Option<String>),
     Ok((thread, turn))
 }
 
-pub(super) fn unpinned_client_refusal(peer: &FixturePeer, task_count: usize) -> Option<Response> {
-    (matches!(peer, FixturePeer::Companion) && task_count > 1).then(|| {
-        error(
-            StatusCode::CONFLICT,
-            "This bot has more than one thread. Update the OpenMausBot app on this device, then choose a thread and try again.",
-        )
-    })
-}
-
-pub(super) fn is_task_id(thread: &str) -> bool {
-    !thread.is_empty()
-        && thread
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-}
-
 async fn queue_target(
     app: &TurnRouter,
     bot: &str,
     queue: &str,
     request: Request,
-) -> Result<(FixturePeer, String), Response> {
+) -> Result<(FixturePeer, String), Box<Response>> {
     let peer = if request.extensions().get::<CompanionQueue>().is_some() {
         FixturePeer::Companion
     } else {
@@ -1179,28 +1168,28 @@ async fn queue_target(
             .authorize_fixture_mutation(request.headers())
         {
             Ok(peer) => peer,
-            Err(refusal) => return Err(crate::protocol::refusal_response(refusal)),
+            Err(refusal) => return Err(crate::protocol::refusal_response(refusal).into()),
         }
     };
     let steer = request.method() == axum::http::Method::POST;
     let Ok(bytes) = axum::body::to_bytes(request.into_body(), 8192).await else {
-        return Err(error(StatusCode::PAYLOAD_TOO_LARGE, "body too large"));
+        return Err(error(StatusCode::PAYLOAD_TOO_LARGE, "body too large").into());
     };
     let body = if bytes.is_empty() {
         Value::Null
     } else {
         match serde_json::from_slice(&bytes) {
             Ok(body) => body,
-            Err(_) => return Err(error(StatusCode::BAD_REQUEST, "invalid JSON body")),
+            Err(_) => return Err(error(StatusCode::BAD_REQUEST, "invalid JSON body").into()),
         }
     };
     let thread = match body.get("threadId") {
         None => None,
         Some(Value::String(thread)) if is_task_id(thread) => Some(thread.clone()),
-        _ => return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id")),
+        _ => return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id").into()),
     };
     if !is_task_id(queue) {
-        return Err(error(StatusCode::NOT_FOUND, "no such queued message"));
+        return Err(error(StatusCode::NOT_FOUND, "no such queued message").into());
     }
     let thread = {
         let state = app.app.workspace.state.lock().expect("workspace lock");
@@ -1210,30 +1199,30 @@ async fn queue_target(
             .iter()
             .find(|candidate| candidate["id"] == bot)
         else {
-            return Err(error(StatusCode::NOT_FOUND, "no such bot"));
+            return Err(error(StatusCode::NOT_FOUND, "no such bot").into());
         };
         let tasks = stored["tasks"].as_array().expect("validated task array");
         if thread.is_none()
             && let Some(refusal) = unpinned_client_refusal(&peer, tasks.len())
         {
-            return Err(refusal);
+            return Err(refusal.into());
         }
         let Ok(thread) = task_thread(stored, thread) else {
-            return Err(error(StatusCode::NOT_FOUND, "no such task"));
+            return Err(error(StatusCode::NOT_FOUND, "no such task").into());
         };
         let task = tasks
             .iter()
             .find(|task| task["threadId"] == thread)
             .expect("resolved task");
         if steer && task["botApi"] == true {
-            return Err(api_thread_refusal());
+            return Err(api_thread_refusal().into());
         }
         thread
     };
     if matches!(peer, FixturePeer::Companion) && !companion_queue_id(queue) {
-        return Err(crate::protocol::refusal_response(
-            crate::desktop::Refusal::InvalidCompanion,
-        ));
+        return Err(
+            crate::protocol::refusal_response(crate::desktop::Refusal::InvalidCompanion).into(),
+        );
     }
     Ok((peer, thread))
 }
@@ -1245,7 +1234,7 @@ async fn cancel_queued(
 ) -> Response {
     let (peer, thread) = match queue_target(&app, &bot, &queue, request).await {
         Ok(target) => target,
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let Ok(slot) = app.pending.clone().try_acquire_owned() else {
         return error(
@@ -1347,7 +1336,7 @@ async fn steer_queued(
 ) -> Response {
     let (peer, thread) = match queue_target(&app, &bot, &queue, request).await {
         Ok(target) => target,
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let Ok(_slot) = app.pending.clone().try_acquire_owned() else {
         return error(
@@ -1689,7 +1678,7 @@ mod tests {
             .expect("node on PATH");
         let lease = omb_backend::workspace_lease::WorkspaceLease::acquire(&dir).expect("lease");
         let history = std::sync::Arc::new(History::open(&lease).expect("history"));
-        let fixture = super::super::projection::load(&lease, &history).expect("projection");
+        let (fixture, _) = super::super::projection::load(&lease, &history).expect("projection");
         let audit = Arc::new(Audit::open(&lease).expect("audit"));
         let app = TurnRouter {
             app: super::super::FixtureRouter {

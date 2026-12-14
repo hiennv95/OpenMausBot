@@ -1,6 +1,5 @@
 use super::{
-    TaskWrites, error, invalid_send_id, parse_send_id, publish_read_notifications,
-    selection::settings,
+    TaskWrites, error, invalid_send_id, parse_send_id, publish_read_notifications, settings,
 };
 use crate::workspace::{
     DEFAULT_PAGE, MESSAGE_PAGE_MAX,
@@ -259,7 +258,13 @@ fn switch_room(
         .expect("room stable under lease");
     *stored = room;
     workspace.publish_frame(&mut state, "group", json!({ "group": first_event }));
-    let notified = publish_read_notifications(workspace, &mut state, lease, thread);
+    let notified = publish_read_notifications(
+        workspace,
+        &mut state,
+        writes.conversation.writable.messages(),
+        lease,
+        thread,
+    );
     workspace.publish_frame(&mut state, "group", json!({ "group": read_event }));
     drop(state);
     if let Err(cause) = notified {

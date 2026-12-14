@@ -1,0 +1,121 @@
+1	TLC arguments:-workers 1 -debug -metadir runs/meta-lx1 WorkspaceLease.tla -config cfg/linux_rust_child.cfg
+
+1	entering printMessage(int, String[]) with errorCode 2262
+1	entering MP.getMessage() with error code 2262 and 1 parameters
+1	param 0: 'Version 2.19 of 08 August 2024 (rev: 5a47802)'
+1	Leaving getMessage()
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+1	leaving printError(int, String[]) with errorCode 
+1	entering printMessage(int, String[]) with errorCode 2187
+1	entering MP.getMessage() with error code 2187 and 16 parameters
+1	param 0: '1'
+1	param 1: ''
+1	param 2: '8'
+1	param 3: 'Mac OS X'
+1	param 4: '27.2.1'
+1	param 5: 'aarch64'
+1	param 6: 'JetBrains s.r.o.'
+1	param 7: '21.0.10'
+1	param 8: 'x86_64'
+1	param 9: '5461'
+1	param 10: '64'
+1	param 11: '8697254314336872666'
+1	param 12: '52'
+1	param 13: '28003'
+1	param 14: 'MSBDiskFPSet'
+1	param 15: 'DiskStateQueue'
+1	Leaving getMessage()
+Running breadth-first search Model-Checking with fp 52 and seed 8697254314336872666 with 1 worker on 8 cores with 5461MB heap and 64MB offheap memory [pid: 28003] (Mac OS X 27.2.1 aarch64, JetBrains s.r.o. 21.0.10 x86_64, MSBDiskFPSet, DiskStateQueue).
+1	leaving printError(int, String[]) with errorCode 
+Parsing file /private/tmp/omb-agents/formal/WorkspaceLease.tla
+Parsing file /private/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/Naturals.tla
+Parsing file /private/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/Sequences.tla
+Parsing file /private/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/FiniteSets.tla
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module WorkspaceLease
+1	entering printMessage(int, String[]) with errorCode 2185
+1	entering MP.getMessage() with error code 2185 and 0 parameters
+1	Leaving getMessage()
+Starting... (2026-12-14 13:20:10)
+1	leaving printError(int, String[]) with errorCode 
+1	entering modelCheck()
+1	doInit(false)
+1	entering printMessage(int, String[]) with errorCode 2189
+1	entering MP.getMessage() with error code 2189 and 0 parameters
+1	Leaving getMessage()
+Computing initial states...
+1	leaving printError(int, String[]) with errorCode 
+1	entering printMessage(int, String[]) with errorCode 2190
+1	entering MP.getMessage() with error code 2190 and 2 parameters
+1	param 0: '1'
+1	param 1: ''
+1	Leaving getMessage()
+Finished computing initial states: 1 distinct state generated at 2026-12-14 13:20:11.
+1	leaving printError(int, String[]) with errorCode 
+1	init processed
+1	running TLC
+1	entering printMessage(int, String[]) with errorCode 2200
+1	entering MP.getMessage() with error code 2200 and 6 parameters
+1	param 0: '12'
+1	param 1: '77,545'
+1	param 2: '31,392'
+1	param 3: '12,348'
+1	param 4: '77,545'
+1	param 5: '31,392'
+1	Leaving getMessage()
+Progress(12) at 2026-12-14 13:20:14: 77,545 states generated (77,545 s/min), 31,392 distinct states found (31,392 ds/min), 12,348 states left on queue.
+1	leaving printError(int, String[]) with errorCode 
+1	entering printMessage(int, String[]) with errorCode 2200
+1	entering MP.getMessage() with error code 2200 and 6 parameters
+1	param 0: '27'
+1	param 1: '2,985,305'
+1	param 2: '1,099,410'
+1	param 3: '99,886'
+1	param 4: '2,907,760'
+1	param 5: '1,068,018'
+1	Leaving getMessage()
+Progress(27) at 2026-12-14 13:21:14: 2,985,305 states generated (2,907,760 s/min), 1,099,410 distinct states found (1,068,018 ds/min), 99,886 states left on queue.
+1	leaving printError(int, String[]) with errorCode 
+1	entering printMessage(int, String[]) with errorCode 2193
+1	entering MP.getMessage() with error code 2193 and 2 parameters
+1	param 0: 'val = 2.4E-7'
+1	param 1: 'val = 5.2E-8'
+1	Leaving getMessage()
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 2.4E-7
+  based on the actual fingerprints:  val = 5.2E-8
+1	leaving printError(int, String[]) with errorCode 
+1	entering printMessage(int, String[]) with errorCode 2199
+1	entering MP.getMessage() with error code 2199 and 3 parameters
+1	param 0: '4330819'
+1	param 1: '1636117'
+1	param 2: '0'
+1	Leaving getMessage()
+4330819 states generated, 1636117 distinct states found, 0 states left on queue.
+1	leaving printError(int, String[]) with errorCode 
+1	entering printMessage(int, String[]) with errorCode 2194
+1	entering MP.getMessage() with error code 2194 and 1 parameters
+1	param 0: '56'
+1	Leaving getMessage()
+The depth of the complete state graph search is 56.
+1	leaving printError(int, String[]) with errorCode 
+1	entering printMessage(int, String[]) with errorCode 2268
+1	entering MP.getMessage() with error code 2268 and 4 parameters
+1	param 0: '0'
+1	param 1: '1'
+1	param 2: '3'
+1	param 3: '8'
+1	Leaving getMessage()
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 8 and the 95th percentile is 3).
+1	leaving printError(int, String[]) with errorCode 
+1	exiting modelCheck()
+1	entering printMessage(int, String[]) with errorCode 2186
+1	entering MP.getMessage() with error code 2186 and 1 parameters
+1	param 0: '01min 23s'
+1	Leaving getMessage()
+Finished in 01min 23s at (2026-12-14 13:21:31)
+1	leaving printError(int, String[]) with errorCode 

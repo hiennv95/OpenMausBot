@@ -577,6 +577,104 @@ mod tests {
     }
 
     #[test]
+    fn a_claim_that_fails_its_post_link_check_removes_its_own_record() {
+        let dir = tempfile::tempdir().unwrap();
+        let directory = dir.path().canonicalize().unwrap();
+        let slot = open_directory(CWD, &directory).unwrap();
+        let checks = std::cell::Cell::new(0);
+        let refused = WorkspaceLease::claim(directory.clone(), slot, &record(), |_, _| {
+            checks.set(checks.get() + 1);
+            if checks.get() == 3 {
+                Err(busy("a delegated child appeared while linking"))
+            } else {
+                Ok(())
+            }
+        });
+        assert_eq!(checks.get(), 3, "the third check runs after the link");
+        assert_eq!(refused.err().unwrap().kind(), io::ErrorKind::AlreadyExists);
+        assert!(!directory.join(LEASE).exists());
+        let lease = WorkspaceLease::acquire(&directory).unwrap();
+        assert!(directory.join(LEASE).exists());
+        drop(lease);
+        assert!(!directory.join(LEASE).exists());
+    }
+
+    fn exited_pid() -> i32 {
+        let mut child = std::process::Command::new("/usr/bin/true").spawn().unwrap();
+        child.wait().unwrap();
+        child.id() as i32
+    }
+
+    fn dead_record(target: Option<&str>) -> Record {
+        let mut dead = record();
+        dead.pid = exited_pid();
+        dead.token = Uuid::new_v4().to_string();
+        dead.target_token = target.map(str::to_owned);
+        dead
+    }
+
+    fn write_record(directory: &Path, name: &str, record: &Record) {
+        let mut bytes = serde_json::to_vec(record).unwrap();
+        bytes.push(b'\n');
+        std::fs::write(directory.join(name), bytes).unwrap();
+    }
+
+    fn crashed_reapers(directory: &Path, target: &str, generations: usize) {
+        let mut name = format!("{LEASE}.reap-{target}");
+        for _ in 0..generations {
+            let reaper = dead_record(Some(target));
+            write_record(directory, &name, &reaper);
+            name = format!("{LEASE}.reap-{target}-{}", hash_prefix(&reaper.token));
+        }
+    }
+
+    #[test]
+    fn recovery_continues_past_a_reaper_that_crashed() {
+        let dir = tempfile::tempdir().unwrap();
+        let directory = dir.path().canonicalize().unwrap();
+        let stale = dead_record(None);
+        write_record(&directory, LEASE, &stale);
+        crashed_reapers(&directory, &stale.token, 3);
+        let lease = WorkspaceLease::acquire(&directory).unwrap();
+        let owner: Record =
+            serde_json::from_slice(&std::fs::read(directory.join(LEASE)).unwrap()).unwrap();
+        assert_eq!(owner.pid, std::process::id() as i32);
+        drop(lease);
+    }
+
+    #[test]
+    fn recovery_waits_for_a_live_reaper() {
+        let dir = tempfile::tempdir().unwrap();
+        let directory = dir.path().canonicalize().unwrap();
+        let stale = dead_record(None);
+        write_record(&directory, LEASE, &stale);
+        let before = std::fs::read(directory.join(LEASE)).unwrap();
+        let mut live = record();
+        live.token = Uuid::new_v4().to_string();
+        live.target_token = Some(stale.token.clone());
+        write_record(&directory, &format!("{LEASE}.reap-{}", stale.token), &live);
+        let refused = WorkspaceLease::acquire(&directory).err().unwrap();
+        assert!(refused.to_string().contains("still active"), "{refused}");
+        assert_eq!(std::fs::read(directory.join(LEASE)).unwrap(), before);
+    }
+
+    #[test]
+    fn recovery_stops_at_the_generation_limit_without_touching_the_stale_record() {
+        let dir = tempfile::tempdir().unwrap();
+        let directory = dir.path().canonicalize().unwrap();
+        let stale = dead_record(None);
+        write_record(&directory, LEASE, &stale);
+        let before = std::fs::read(directory.join(LEASE)).unwrap();
+        crashed_reapers(&directory, &stale.token, MAX_REAPER_GENERATIONS);
+        let refused = WorkspaceLease::acquire(&directory).err().unwrap();
+        assert!(
+            refused.to_string().contains("generation limit"),
+            "{refused}"
+        );
+        assert_eq!(std::fs::read(directory.join(LEASE)).unwrap(), before);
+    }
+
+    #[test]
     fn record_validation_matrix() {
         let base = record();
         assert!(base.valid());

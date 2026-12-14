@@ -1,16 +1,20 @@
+use super::writable::{
+    self, ConversationWrites, Followers, WritableWorkspace, apply_thread_read,
+    publish_read_notifications, settings,
+};
 use super::{
     FixtureRouter, OrderedState, Workspace, audit, fixture_turn, history, owned_read_router,
     projection,
 };
 use crate::desktop::Desktop;
-use axum::extract::{DefaultBodyLimit, FromRequest, Path, Request, State};
+use axum::extract::{DefaultBodyLimit, FromRef, FromRequest, Path, Request, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use omb_backend::registry::{
-    BotReadChange, DesktopSendId, TaskSave, change_bot_thread_read, create_unselected_ask_task,
-    recover_pending_bot_append, suggest_bot_thread_link,
+    BotReadChange, DesktopSendId, TaskSave, create_unselected_ask_task, recover_pending_bot_append,
+    suggest_bot_thread_link,
 };
 use omb_backend::{thread_link::ThreadLink, workspace_lease::WorkspaceLease};
 use serde::Deserialize;
@@ -24,15 +28,11 @@ mod admin_activity;
 mod bot_api;
 mod branch;
 pub(super) mod folder;
-mod notifications;
 mod room_tasks;
 mod selection;
 mod template;
 mod template_export;
-mod thread_metadata;
 mod thread_read;
-
-const MAX_PENDING_WRITES: usize = 16;
 
 #[derive(Clone)]
 struct TaskWrites {
@@ -41,6 +41,13 @@ struct TaskWrites {
     lease: Arc<Mutex<WorkspaceLease>>,
     pending: Arc<Semaphore>,
     live: Arc<fixture_turn::TurnSlot>,
+    conversation: ConversationWrites,
+}
+
+impl FromRef<TaskWrites> for ConversationWrites {
+    fn from_ref(writes: &TaskWrites) -> Self {
+        writes.conversation.clone()
+    }
 }
 
 #[derive(Deserialize)]
@@ -216,28 +223,6 @@ fn invalid_send_id() -> Response {
     )
 }
 
-pub(super) fn apply_thread_read(
-    lease: &WorkspaceLease,
-    bot: &mut Value,
-    thread: &str,
-    change: BotReadChange<'_>,
-) -> io::Result<bool> {
-    let bot_id = bot["id"].as_str().expect("projected bot").to_owned();
-    let tasks = bot["tasks"].as_array_mut().expect("projected tasks");
-    let Some(task) = tasks.iter_mut().find(|task| task["threadId"] == thread) else {
-        return Err(io::Error::new(io::ErrorKind::NotFound, "no such task"));
-    };
-    let record = task.as_object_mut().expect("projected task");
-    let mut replacement = record.clone();
-    if !change.apply(&mut replacement) {
-        return Ok(false);
-    }
-    change_bot_thread_read(lease, &bot_id, thread, change)?;
-    *record = replacement;
-    bot["unread"] = json!(tasks.iter().any(projection::counts_as_unread));
-    Ok(true)
-}
-
 pub(super) fn publish_thread_activity_read_state(
     workspace: &Workspace,
     state: &mut OrderedState,
@@ -256,7 +241,7 @@ pub(super) fn publish_thread_activity_read_state(
     };
     match apply_thread_read(lease, bot, thread, change) {
         Ok(true) => {
-            let visible = selection::settings(bot);
+            let visible = settings(bot);
             workspace.publish(state, visible);
         }
         Ok(false) => (),
@@ -288,7 +273,7 @@ pub(super) fn publish_selected_branch(
         bot["activeLeafId"] = json!(leaf);
         projection::mirror_active_task(bot);
     }
-    let whole = selection::settings(bot);
+    let whole = settings(bot);
     let mut changed = whole.clone();
     changed["tasks"] = json!([whole["tasks"][index].clone()]);
     let event = json!({ "threadId": thread, "activeLeafId": leaf });
@@ -335,27 +320,10 @@ pub(super) fn publish_suggested_link(
             return;
         }
     }
-    let whole = selection::settings(bot);
+    let whole = settings(bot);
     let mut changed = whole.clone();
     changed["tasks"] = json!([whole["tasks"][index].clone()]);
     workspace.publish_thread_change(state, changed, whole);
-}
-
-fn publish_read_notifications(
-    workspace: &Workspace,
-    state: &mut OrderedState,
-    lease: &WorkspaceLease,
-    thread: &str,
-) -> io::Result<()> {
-    let ids = history::History::read_thread_notifications(lease, thread)?;
-    if !ids.is_empty() {
-        workspace.publish_frame(
-            state,
-            "notifications.read",
-            json!({ "threadId": thread, "ids": ids }),
-        );
-    }
-    Ok(())
 }
 
 fn error(status: StatusCode, message: &'static str) -> Response {
@@ -370,7 +338,7 @@ pub(super) fn router(
     let mut lease = WorkspaceLease::acquire(dir)?;
     recover_pending_bot_append(&mut lease)?;
     let history = Arc::new(history::History::open(&lease)?);
-    let mut fixture = projection::load(&lease, &history)?;
+    let (mut fixture, mut settled) = projection::load(&lease, &history)?;
     let bots = fixture.snapshot["bots"].as_array().expect("projected bots");
     let recovered_bots = history.recover_interrupted_work(&lease, |owner, thread| {
         use history::QueueRecovery;
@@ -394,15 +362,28 @@ pub(super) fn router(
         })
     })?;
     if recovered_bots || recovered_rooms {
-        fixture = projection::load(&lease, &history)?;
+        (fixture, settled) = projection::load(&lease, &history)?;
     }
     let audit = Arc::new(audit::Audit::open(&lease)?);
+    let messages = history::MessageWriter::open(&settled, &lease)?;
     let lease = Arc::new(Mutex::new(lease));
     audit.start_retention(&lease, stopping.clone());
     let (app, reads) =
         owned_read_router(desktop, stopping, fixture, history.clone(), lease.clone());
-    let pending = Arc::new(Semaphore::new(MAX_PENDING_WRITES));
+    let pending = Arc::new(Semaphore::new(writable::MAX_PENDING_WRITES));
     let live = Arc::new(fixture_turn::TurnSlot::default());
+    let conversation = ConversationWrites::new(
+        app.clone(),
+        history.clone(),
+        Arc::new(WritableWorkspace::new(
+            settled,
+            messages,
+            lease.clone(),
+            pending.clone(),
+        )),
+        Followers::default(),
+    )
+    .sharing_turns(live.clone());
     let routes = reads
         .merge(audit::decision_router(app.clone(), audit.clone()))
         .merge(fixture_turn::router(
@@ -414,24 +395,14 @@ pub(super) fn router(
             live.clone(),
         )?);
     Ok(routes.merge(
-        Router::new()
+        writable::routes()
             .route(
                 "/api/bots/{id}",
                 patch(thread_read::patch_bot).layer(DefaultBodyLimit::max(8192)),
             )
             .route(
-                "/api/bots/{id}/read",
-                post(thread_read::mark).layer(DefaultBodyLimit::max(8192)),
-            )
-            .route(
                 "/api/bots/{id}/active-branch",
                 post(branch::select).layer(DefaultBodyLimit::max(8192)),
-            )
-            .route("/api/notifications/read-all", post(notifications::read_all))
-            .route("/api/notifications/clear", post(notifications::clear))
-            .route(
-                "/api/notifications/{id}/read",
-                post(notifications::read_one),
             )
             .route(
                 "/api/bots/{id}/bot-api",
@@ -460,9 +431,7 @@ pub(super) fn router(
             )
             .route(
                 "/api/bots/{id}/tasks/{thread}",
-                post(selection::switch)
-                    .patch(thread_metadata::patch)
-                    .layer(DefaultBodyLimit::max(8192)),
+                post(selection::switch).layer(DefaultBodyLimit::max(8192)),
             )
             .with_state(TaskWrites {
                 app,
@@ -470,6 +439,7 @@ pub(super) fn router(
                 lease,
                 pending,
                 live,
+                conversation,
             }),
     ))
 }
