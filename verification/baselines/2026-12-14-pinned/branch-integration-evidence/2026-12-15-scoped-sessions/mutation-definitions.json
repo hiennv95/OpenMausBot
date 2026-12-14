@@ -1,0 +1,51 @@
+{
+  "candidateRevision": "b8c96177b012f2cbabdee710301d7df594279aa7",
+  "application": "Apply each mutation separately to an isolated copy of this revision; require one site match, passing original control and an assertion failure in the named test. Restore original source between cases.",
+  "mutants": [
+    {
+      "case": "expiry",
+      "file": "backend/rust/src/standalone_sessions.rs",
+      "from": "record.expires_at > (store.now)() && self.authority.matches(record)",
+      "to": "self.authority.matches(record)"
+    },
+    {
+      "case": "authority",
+      "file": "backend/rust/src/standalone_sessions.rs",
+      "from": "record.expires_at > (store.now)() && self.authority.matches(record)",
+      "to": "record.expires_at > (store.now)()"
+    },
+    {
+      "case": "revocation-watch",
+      "file": "backend/rust/src/standalone_sessions.rs",
+      "from": "        self.revisions\n            .send_modify(|revision| *revision = revision.wrapping_add(1));",
+      "to": ""
+    },
+    {
+      "case": "inbox-no-authorization",
+      "file": "backend/rust/src/workspace/read_grant.rs",
+      "replaceBetween": [
+        "    pub(super) fn inbox_row(",
+        "    pub(super) fn notification("
+      ],
+      "to": "    pub(super) fn inbox_row(&self, _row: &Map<String, Value>) -> bool { true }\n\n"
+    },
+    {
+      "case": "spend-visible",
+      "file": "backend/rust/src/workspace/read_grant.rs",
+      "from": "(!self.member || row[\"kind\"] != \"spend\") && self.row(row)",
+      "to": "self.row(row)"
+    },
+    {
+      "case": "hidden-help-visible",
+      "file": "backend/rust/src/workspace/read_grant.rs",
+      "from": "            control.remove(\"help\");",
+      "to": ""
+    },
+    {
+      "case": "duplicate-transcript-visible",
+      "file": "backend/rust/src/workspace/read_grant.rs",
+      "from": "        self.narrow_conversation(bot);",
+      "to": ""
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +360 ++++++++++++++++++++++++++++++++
+Progress: resolved 360, reused 360, downloaded 0, added 360, done
+Done in 1.3s using pnpm v11.25.0

@@ -1,0 +1,8 @@
+   Compiling tokio v1.54.2
+   Compiling hyper v1.9.0
+   Compiling tower v0.5.3
+   Compiling tokio-tungstenite v0.29.0
+   Compiling hyper-util v0.1.20
+   Compiling axum v0.8.9
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-combined-clean-a2ou1j4k/backend/rust)
+    Finished `release` profile [optimized] target(s) in 12.97s

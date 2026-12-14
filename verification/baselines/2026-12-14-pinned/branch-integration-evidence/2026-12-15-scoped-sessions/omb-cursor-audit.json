@@ -1,0 +1,3115 @@
+{
+  "reference": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "snapshotCursor": "8d83a8b0:11",
+  "replayRequested": "8d83a8b0:0",
+  "status": 200,
+  "observationMilliseconds": 1000,
+  "frames": [
+    {
+      "frame": {
+        "kind": "hello",
+        "cursor": "8d83a8b0:11",
+        "resumed": true
+      }
+    },
+    {
+      "id": "8d83a8b0:1",
+      "frame": {
+        "kind": "config",
+        "cloudStarter": false,
+        "waitingForRoom": false,
+        "pausedBots": [],
+        "pausedByPerson": {
+          "bots": [],
+          "departments": []
+        },
+        "heldBots": [],
+        "xai": {
+          "configured": false
+        },
+        "mistral": {
+          "configured": false
+        },
+        "minimax": {
+          "configured": false
+        },
+        "cerebras": {
+          "configured": false
+        },
+        "groq": {
+          "configured": false
+        },
+        "greenference": {
+          "configured": false
+        },
+        "modelgo": {
+          "configured": false
+        },
+        "meta": {
+          "configured": false
+        },
+        "deepseek": {
+          "configured": false
+        },
+        "xResearch": {
+          "included": false
+        },
+        "treg": {
+          "configured": false
+        },
+        "postiz": {
+          "configured": false
+        },
+        "anthropic": {
+          "configured": false,
+          "everyClaudeBot": true
+        },
+        "openai": {
+          "configured": false
+        },
+        "openrouter": {
+          "configured": false
+        },
+        "fleet": {
+          "available": false
+        },
+        "toolGroups": [
+          "data",
+          "pages",
+          "images"
+        ],
+        "edition": {
+          "edition": "oss",
+          "features": []
+        },
+        "budgets": {},
+        "billing": {
+          "currency": "USD",
+          "prices": {}
+        },
+        "decisions": {
+          "retentionDays": 180
+        },
+        "safetyFloor": {
+          "enabled": false
+        },
+        "privacy": {
+          "offTheGrid": false,
+          "usageDataChoice": true,
+          "dailyCheckinChoice": true,
+          "usageData": true,
+          "dailyCheckin": true
+        },
+        "openaiCompat": {
+          "configured": false,
+          "url": ""
+        },
+        "composio": {
+          "configured": false,
+          "mode": "unavailable"
+        },
+        "box": {
+          "configured": false
+        },
+        "vps": {
+          "configured": false,
+          "sshAlias": "",
+          "servers": [],
+          "memoryGb": 4,
+          "cpus": 2
+        },
+        "opencodeGo": {
+          "configured": false,
+          "providerKeys": []
+        },
+        "tts": {
+          "configured": false,
+          "ready": false,
+          "voice": "",
+          "provider": "elevenlabs",
+          "baseUrl": "",
+          "model": ""
+        },
+        "decider": {
+          "provider": "jev",
+          "configured": false,
+          "enabled": false,
+          "jobs": {
+            "roomRouting": true
+          },
+          "timeouts": {
+            "roomRoutingMs": 1500,
+            "turnEffortMs": 1500
+          }
+        },
+        "helpers": {
+          "own": {
+            "jev": false,
+            "workersAi": false,
+            "openrouter": false
+          },
+          "extraction": {
+            "ready": false
+          }
+        },
+        "imageGen": {
+          "provider": "openai",
+          "configured": false,
+          "model": "gpt-image-2",
+          "primary": {
+            "provider": "openai",
+            "model": "gpt-image-2",
+            "configured": false
+          },
+          "fallback": null,
+          "ready": false,
+          "auto": true,
+          "maxPerTurn": 4,
+          "customUrl": "",
+          "customModel": "",
+          "openaiConfigured": false,
+          "xaiConfigured": false,
+          "customKeyConfigured": false,
+          "geminiConfigured": false,
+          "openrouterConfigured": false,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          }
+        },
+        "videoGen": {
+          "provider": "openrouter",
+          "model": "google/gemini-omni-1.2-flash",
+          "ready": false,
+          "auto": true,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          },
+          "maxPerTurn": 12,
+          "dailyUsd": 20
+        },
+        "savedKeys": {
+          "ttsKey": {
+            "configured": false
+          },
+          "fishAudioKey": {
+            "configured": false
+          },
+          "geminiTtsKey": {
+            "configured": false
+          },
+          "cartesiaTtsKey": {
+            "configured": false
+          },
+          "jevApiKey": {
+            "configured": false
+          },
+          "openrouterDeciderKey": {
+            "configured": false
+          },
+          "workersAiToken": {
+            "configured": false
+          },
+          "customDeciderKey": {
+            "configured": false
+          },
+          "openaiImageApiKey": {
+            "configured": false
+          },
+          "customImageApiKey": {
+            "configured": false
+          },
+          "geminiImageApiKey": {
+            "configured": false
+          },
+          "openaiLiveKey": {
+            "configured": false
+          }
+        },
+        "live": {
+          "configured": false,
+          "voice": "",
+          "readTypedReplies": true,
+          "idleMinutes": 5
+        },
+        "profile": {
+          "name": "",
+          "email": ""
+        },
+        "managedPolicy": null,
+        "language": "",
+        "computerName": "",
+        "rooms": {
+          "turnTimeoutMinutes": 5
+        },
+        "mcp": {
+          "callTimeoutMinutes": 10
+        },
+        "automaticRecovery": {
+          "enabled": false
+        },
+        "threadTitles": {
+          "model": null,
+          "followUp": false,
+          "instances": [
+            "claude",
+            "openaiCompat",
+            "mistral",
+            "minimax",
+            "cerebras",
+            "groq",
+            "greenference",
+            "modelgo",
+            "meta",
+            "openai",
+            "claudeApi",
+            "xaiApi",
+            "openrouter"
+          ]
+        },
+        "cacheKeepWarm": {
+          "enabled": false,
+          "windowMinutes": 180
+        },
+        "teammateSkills": "apply",
+        "newBots": {},
+        "threads": {
+          "maxConcurrentPerBot": 12
+        },
+        "localVm": {
+          "mode": "shared",
+          "maxInstances": 2,
+          "idleTimeoutMinutes": 480,
+          "preserveInstalledApps": false
+        },
+        "features": {
+          "skillAuthoring": true,
+          "skillReview": false,
+          "skillReviewSteps": 10,
+          "skillsLibrary": false,
+          "shareLearnedSkills": "off",
+          "showToolCalls": false,
+          "browser": true,
+          "sharedComputers": false,
+          "claudeUserMcp": false,
+          "continueAfterLimit": false,
+          "claudeUserSkills": false,
+          "autoRecall": true,
+          "roomMemoryCapture": false,
+          "parallelRoomJobs": true,
+          "savedSteps": true,
+          "savedStepsHere": true,
+          "skillBurger": true,
+          "threadTabs": false,
+          "suggestedReplies": true,
+          "promotions": true,
+          "pointAndAsk": false,
+          "roomFeed": true,
+          "roomFeedSince": 1797287928465,
+          "usbPhoneTakeover": false
+        },
+        "onboarding": {
+          "completedAt": "",
+          "version": 0,
+          "reelSeen": false,
+          "hintsSeen": []
+        },
+        "browserEngine": {
+          "kind": "unavailable",
+          "reason": "agent-browser is not installed on this machine yet",
+          "installable": true,
+          "myChrome": true,
+          "engine": "agent-browser"
+        },
+        "browserProfiles": [],
+        "signIn": {
+          "admins": [],
+          "members": []
+        },
+        "membership": {
+          "authority": "local",
+          "pairingCodes": true
+        },
+        "workspaceBanner": null,
+        "seq": 1
+      }
+    },
+    {
+      "id": "8d83a8b0:2",
+      "frame": {
+        "kind": "config",
+        "cloudStarter": false,
+        "waitingForRoom": false,
+        "pausedBots": [],
+        "pausedByPerson": {
+          "bots": [],
+          "departments": []
+        },
+        "heldBots": [],
+        "xai": {
+          "configured": false
+        },
+        "mistral": {
+          "configured": false
+        },
+        "minimax": {
+          "configured": false
+        },
+        "cerebras": {
+          "configured": false
+        },
+        "groq": {
+          "configured": false
+        },
+        "greenference": {
+          "configured": false
+        },
+        "modelgo": {
+          "configured": false
+        },
+        "meta": {
+          "configured": false
+        },
+        "deepseek": {
+          "configured": false
+        },
+        "xResearch": {
+          "included": false
+        },
+        "treg": {
+          "configured": false
+        },
+        "postiz": {
+          "configured": false
+        },
+        "anthropic": {
+          "configured": false,
+          "everyClaudeBot": true
+        },
+        "openai": {
+          "configured": false
+        },
+        "openrouter": {
+          "configured": false
+        },
+        "fleet": {
+          "available": false
+        },
+        "toolGroups": [
+          "data",
+          "pages",
+          "images"
+        ],
+        "edition": {
+          "edition": "oss",
+          "features": []
+        },
+        "budgets": {},
+        "billing": {
+          "currency": "USD",
+          "prices": {}
+        },
+        "decisions": {
+          "retentionDays": 180
+        },
+        "safetyFloor": {
+          "enabled": false
+        },
+        "privacy": {
+          "offTheGrid": false,
+          "usageDataChoice": true,
+          "dailyCheckinChoice": true,
+          "usageData": true,
+          "dailyCheckin": true
+        },
+        "openaiCompat": {
+          "configured": false,
+          "url": ""
+        },
+        "composio": {
+          "configured": false,
+          "mode": "unavailable"
+        },
+        "box": {
+          "configured": false
+        },
+        "vps": {
+          "configured": false,
+          "sshAlias": "",
+          "servers": [],
+          "memoryGb": 4,
+          "cpus": 2
+        },
+        "opencodeGo": {
+          "configured": false,
+          "providerKeys": []
+        },
+        "tts": {
+          "configured": false,
+          "ready": false,
+          "voice": "",
+          "provider": "elevenlabs",
+          "baseUrl": "",
+          "model": ""
+        },
+        "decider": {
+          "provider": "jev",
+          "configured": false,
+          "enabled": false,
+          "jobs": {
+            "roomRouting": true
+          },
+          "timeouts": {
+            "roomRoutingMs": 1500,
+            "turnEffortMs": 1500
+          }
+        },
+        "helpers": {
+          "own": {
+            "jev": false,
+            "workersAi": false,
+            "openrouter": false
+          },
+          "extraction": {
+            "ready": false
+          }
+        },
+        "imageGen": {
+          "provider": "openai",
+          "configured": false,
+          "model": "gpt-image-2",
+          "primary": {
+            "provider": "openai",
+            "model": "gpt-image-2",
+            "configured": false
+          },
+          "fallback": null,
+          "ready": false,
+          "auto": true,
+          "maxPerTurn": 4,
+          "customUrl": "",
+          "customModel": "",
+          "openaiConfigured": false,
+          "xaiConfigured": false,
+          "customKeyConfigured": false,
+          "geminiConfigured": false,
+          "openrouterConfigured": false,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          }
+        },
+        "videoGen": {
+          "provider": "openrouter",
+          "model": "google/gemini-omni-1.2-flash",
+          "ready": false,
+          "auto": true,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          },
+          "maxPerTurn": 12,
+          "dailyUsd": 20
+        },
+        "savedKeys": {
+          "ttsKey": {
+            "configured": false
+          },
+          "fishAudioKey": {
+            "configured": false
+          },
+          "geminiTtsKey": {
+            "configured": false
+          },
+          "cartesiaTtsKey": {
+            "configured": false
+          },
+          "jevApiKey": {
+            "configured": false
+          },
+          "openrouterDeciderKey": {
+            "configured": false
+          },
+          "workersAiToken": {
+            "configured": false
+          },
+          "customDeciderKey": {
+            "configured": false
+          },
+          "openaiImageApiKey": {
+            "configured": false
+          },
+          "customImageApiKey": {
+            "configured": false
+          },
+          "geminiImageApiKey": {
+            "configured": false
+          },
+          "openaiLiveKey": {
+            "configured": false
+          }
+        },
+        "live": {
+          "configured": false,
+          "voice": "",
+          "readTypedReplies": true,
+          "idleMinutes": 5
+        },
+        "profile": {
+          "name": "",
+          "email": ""
+        },
+        "managedPolicy": null,
+        "language": "",
+        "computerName": "",
+        "rooms": {
+          "turnTimeoutMinutes": 5
+        },
+        "mcp": {
+          "callTimeoutMinutes": 10
+        },
+        "automaticRecovery": {
+          "enabled": false
+        },
+        "threadTitles": {
+          "model": null,
+          "followUp": false,
+          "instances": [
+            "claude",
+            "openaiCompat",
+            "mistral",
+            "minimax",
+            "cerebras",
+            "groq",
+            "greenference",
+            "modelgo",
+            "meta",
+            "openai",
+            "claudeApi",
+            "xaiApi",
+            "openrouter"
+          ]
+        },
+        "cacheKeepWarm": {
+          "enabled": false,
+          "windowMinutes": 180
+        },
+        "teammateSkills": "apply",
+        "newBots": {},
+        "threads": {
+          "maxConcurrentPerBot": 12
+        },
+        "localVm": {
+          "mode": "shared",
+          "maxInstances": 2,
+          "idleTimeoutMinutes": 480,
+          "preserveInstalledApps": false
+        },
+        "features": {
+          "skillAuthoring": true,
+          "skillReview": false,
+          "skillReviewSteps": 10,
+          "skillsLibrary": false,
+          "shareLearnedSkills": "off",
+          "showToolCalls": false,
+          "browser": true,
+          "sharedComputers": false,
+          "claudeUserMcp": false,
+          "continueAfterLimit": false,
+          "claudeUserSkills": false,
+          "autoRecall": true,
+          "roomMemoryCapture": false,
+          "parallelRoomJobs": true,
+          "savedSteps": true,
+          "savedStepsHere": true,
+          "skillBurger": true,
+          "threadTabs": false,
+          "suggestedReplies": true,
+          "promotions": true,
+          "pointAndAsk": false,
+          "roomFeed": true,
+          "roomFeedSince": 1797287928465,
+          "usbPhoneTakeover": false
+        },
+        "onboarding": {
+          "completedAt": "",
+          "version": 0,
+          "reelSeen": false,
+          "hintsSeen": []
+        },
+        "browserEngine": {
+          "kind": "unavailable",
+          "reason": "agent-browser is not installed on this machine yet",
+          "installable": true,
+          "myChrome": true,
+          "engine": "agent-browser"
+        },
+        "browserProfiles": [],
+        "signIn": {
+          "admins": [],
+          "members": []
+        },
+        "membership": {
+          "authority": "local",
+          "pairingCodes": true
+        },
+        "workspaceBanner": null,
+        "seq": 2
+      }
+    },
+    {
+      "id": "8d83a8b0:3",
+      "frame": {
+        "kind": "config",
+        "cloudStarter": false,
+        "waitingForRoom": false,
+        "pausedBots": [],
+        "pausedByPerson": {
+          "bots": [],
+          "departments": []
+        },
+        "heldBots": [],
+        "xai": {
+          "configured": false
+        },
+        "mistral": {
+          "configured": false
+        },
+        "minimax": {
+          "configured": false
+        },
+        "cerebras": {
+          "configured": false
+        },
+        "groq": {
+          "configured": false
+        },
+        "greenference": {
+          "configured": false
+        },
+        "modelgo": {
+          "configured": false
+        },
+        "meta": {
+          "configured": false
+        },
+        "deepseek": {
+          "configured": false
+        },
+        "xResearch": {
+          "included": false
+        },
+        "treg": {
+          "configured": false
+        },
+        "postiz": {
+          "configured": false
+        },
+        "anthropic": {
+          "configured": false,
+          "everyClaudeBot": true
+        },
+        "openai": {
+          "configured": false
+        },
+        "openrouter": {
+          "configured": false
+        },
+        "fleet": {
+          "available": false
+        },
+        "toolGroups": [
+          "data",
+          "pages",
+          "images"
+        ],
+        "edition": {
+          "edition": "oss",
+          "features": []
+        },
+        "budgets": {},
+        "billing": {
+          "currency": "USD",
+          "prices": {}
+        },
+        "decisions": {
+          "retentionDays": 180
+        },
+        "safetyFloor": {
+          "enabled": false
+        },
+        "privacy": {
+          "offTheGrid": false,
+          "usageDataChoice": true,
+          "dailyCheckinChoice": true,
+          "usageData": true,
+          "dailyCheckin": true
+        },
+        "openaiCompat": {
+          "configured": false,
+          "url": ""
+        },
+        "composio": {
+          "configured": false,
+          "mode": "unavailable"
+        },
+        "box": {
+          "configured": false
+        },
+        "vps": {
+          "configured": false,
+          "sshAlias": "",
+          "servers": [],
+          "memoryGb": 4,
+          "cpus": 2
+        },
+        "opencodeGo": {
+          "configured": false,
+          "providerKeys": []
+        },
+        "tts": {
+          "configured": false,
+          "ready": false,
+          "voice": "",
+          "provider": "elevenlabs",
+          "baseUrl": "",
+          "model": ""
+        },
+        "decider": {
+          "provider": "jev",
+          "configured": false,
+          "enabled": false,
+          "jobs": {
+            "roomRouting": true
+          },
+          "timeouts": {
+            "roomRoutingMs": 1500,
+            "turnEffortMs": 1500
+          }
+        },
+        "helpers": {
+          "own": {
+            "jev": false,
+            "workersAi": false,
+            "openrouter": false
+          },
+          "extraction": {
+            "ready": false
+          }
+        },
+        "imageGen": {
+          "provider": "openai",
+          "configured": false,
+          "model": "gpt-image-2",
+          "primary": {
+            "provider": "openai",
+            "model": "gpt-image-2",
+            "configured": false
+          },
+          "fallback": null,
+          "ready": false,
+          "auto": true,
+          "maxPerTurn": 4,
+          "customUrl": "",
+          "customModel": "",
+          "openaiConfigured": false,
+          "xaiConfigured": false,
+          "customKeyConfigured": false,
+          "geminiConfigured": false,
+          "openrouterConfigured": false,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          }
+        },
+        "videoGen": {
+          "provider": "openrouter",
+          "model": "google/gemini-omni-1.2-flash",
+          "ready": false,
+          "auto": true,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          },
+          "maxPerTurn": 12,
+          "dailyUsd": 20
+        },
+        "savedKeys": {
+          "ttsKey": {
+            "configured": false
+          },
+          "fishAudioKey": {
+            "configured": false
+          },
+          "geminiTtsKey": {
+            "configured": false
+          },
+          "cartesiaTtsKey": {
+            "configured": false
+          },
+          "jevApiKey": {
+            "configured": false
+          },
+          "openrouterDeciderKey": {
+            "configured": false
+          },
+          "workersAiToken": {
+            "configured": false
+          },
+          "customDeciderKey": {
+            "configured": false
+          },
+          "openaiImageApiKey": {
+            "configured": false
+          },
+          "customImageApiKey": {
+            "configured": false
+          },
+          "geminiImageApiKey": {
+            "configured": false
+          },
+          "openaiLiveKey": {
+            "configured": false
+          }
+        },
+        "live": {
+          "configured": false,
+          "voice": "",
+          "readTypedReplies": true,
+          "idleMinutes": 5
+        },
+        "profile": {
+          "name": "",
+          "email": ""
+        },
+        "managedPolicy": null,
+        "language": "",
+        "computerName": "",
+        "rooms": {
+          "turnTimeoutMinutes": 5
+        },
+        "mcp": {
+          "callTimeoutMinutes": 10
+        },
+        "automaticRecovery": {
+          "enabled": false
+        },
+        "threadTitles": {
+          "model": null,
+          "followUp": false,
+          "instances": [
+            "claude",
+            "openaiCompat",
+            "mistral",
+            "minimax",
+            "cerebras",
+            "groq",
+            "greenference",
+            "modelgo",
+            "meta",
+            "openai",
+            "claudeApi",
+            "xaiApi",
+            "openrouter"
+          ]
+        },
+        "cacheKeepWarm": {
+          "enabled": false,
+          "windowMinutes": 180
+        },
+        "teammateSkills": "apply",
+        "newBots": {},
+        "threads": {
+          "maxConcurrentPerBot": 12
+        },
+        "localVm": {
+          "mode": "shared",
+          "maxInstances": 2,
+          "idleTimeoutMinutes": 480,
+          "preserveInstalledApps": false
+        },
+        "features": {
+          "skillAuthoring": true,
+          "skillReview": false,
+          "skillReviewSteps": 10,
+          "skillsLibrary": false,
+          "shareLearnedSkills": "off",
+          "showToolCalls": false,
+          "browser": true,
+          "sharedComputers": false,
+          "claudeUserMcp": false,
+          "continueAfterLimit": false,
+          "claudeUserSkills": false,
+          "autoRecall": true,
+          "roomMemoryCapture": false,
+          "parallelRoomJobs": true,
+          "savedSteps": true,
+          "savedStepsHere": true,
+          "skillBurger": true,
+          "threadTabs": false,
+          "suggestedReplies": true,
+          "promotions": true,
+          "pointAndAsk": false,
+          "roomFeed": true,
+          "roomFeedSince": 1797287928465,
+          "usbPhoneTakeover": false
+        },
+        "onboarding": {
+          "completedAt": "",
+          "version": 0,
+          "reelSeen": false,
+          "hintsSeen": []
+        },
+        "browserEngine": {
+          "kind": "unavailable",
+          "reason": "agent-browser is not installed on this machine yet",
+          "installable": true,
+          "myChrome": true,
+          "engine": "agent-browser"
+        },
+        "browserProfiles": [],
+        "signIn": {
+          "admins": [],
+          "members": []
+        },
+        "membership": {
+          "authority": "local",
+          "pairingCodes": true
+        },
+        "workspaceBanner": null,
+        "seq": 3
+      }
+    },
+    {
+      "id": "8d83a8b0:4",
+      "frame": {
+        "kind": "config",
+        "cloudStarter": false,
+        "waitingForRoom": false,
+        "pausedBots": [],
+        "pausedByPerson": {
+          "bots": [],
+          "departments": []
+        },
+        "heldBots": [],
+        "xai": {
+          "configured": false
+        },
+        "mistral": {
+          "configured": false
+        },
+        "minimax": {
+          "configured": false
+        },
+        "cerebras": {
+          "configured": false
+        },
+        "groq": {
+          "configured": false
+        },
+        "greenference": {
+          "configured": false
+        },
+        "modelgo": {
+          "configured": false
+        },
+        "meta": {
+          "configured": false
+        },
+        "deepseek": {
+          "configured": false
+        },
+        "xResearch": {
+          "included": false
+        },
+        "treg": {
+          "configured": false
+        },
+        "postiz": {
+          "configured": false
+        },
+        "anthropic": {
+          "configured": false,
+          "everyClaudeBot": true
+        },
+        "openai": {
+          "configured": false
+        },
+        "openrouter": {
+          "configured": false
+        },
+        "fleet": {
+          "available": false
+        },
+        "toolGroups": [
+          "data",
+          "pages",
+          "images"
+        ],
+        "edition": {
+          "edition": "oss",
+          "features": []
+        },
+        "budgets": {},
+        "billing": {
+          "currency": "USD",
+          "prices": {}
+        },
+        "decisions": {
+          "retentionDays": 180
+        },
+        "safetyFloor": {
+          "enabled": false
+        },
+        "privacy": {
+          "offTheGrid": false,
+          "usageDataChoice": true,
+          "dailyCheckinChoice": true,
+          "usageData": true,
+          "dailyCheckin": true
+        },
+        "openaiCompat": {
+          "configured": false,
+          "url": ""
+        },
+        "composio": {
+          "configured": false,
+          "mode": "unavailable"
+        },
+        "box": {
+          "configured": false
+        },
+        "vps": {
+          "configured": false,
+          "sshAlias": "",
+          "servers": [],
+          "memoryGb": 4,
+          "cpus": 2
+        },
+        "opencodeGo": {
+          "configured": false,
+          "providerKeys": []
+        },
+        "tts": {
+          "configured": false,
+          "ready": false,
+          "voice": "",
+          "provider": "elevenlabs",
+          "baseUrl": "",
+          "model": ""
+        },
+        "decider": {
+          "provider": "jev",
+          "configured": false,
+          "enabled": false,
+          "jobs": {
+            "roomRouting": true
+          },
+          "timeouts": {
+            "roomRoutingMs": 1500,
+            "turnEffortMs": 1500
+          }
+        },
+        "helpers": {
+          "own": {
+            "jev": false,
+            "workersAi": false,
+            "openrouter": false
+          },
+          "extraction": {
+            "ready": false
+          }
+        },
+        "imageGen": {
+          "provider": "openai",
+          "configured": false,
+          "model": "gpt-image-2",
+          "primary": {
+            "provider": "openai",
+            "model": "gpt-image-2",
+            "configured": false
+          },
+          "fallback": null,
+          "ready": false,
+          "auto": true,
+          "maxPerTurn": 4,
+          "customUrl": "",
+          "customModel": "",
+          "openaiConfigured": false,
+          "xaiConfigured": false,
+          "customKeyConfigured": false,
+          "geminiConfigured": false,
+          "openrouterConfigured": false,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          }
+        },
+        "videoGen": {
+          "provider": "openrouter",
+          "model": "google/gemini-omni-1.2-flash",
+          "ready": false,
+          "auto": true,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          },
+          "maxPerTurn": 12,
+          "dailyUsd": 20
+        },
+        "savedKeys": {
+          "ttsKey": {
+            "configured": false
+          },
+          "fishAudioKey": {
+            "configured": false
+          },
+          "geminiTtsKey": {
+            "configured": false
+          },
+          "cartesiaTtsKey": {
+            "configured": false
+          },
+          "jevApiKey": {
+            "configured": false
+          },
+          "openrouterDeciderKey": {
+            "configured": false
+          },
+          "workersAiToken": {
+            "configured": false
+          },
+          "customDeciderKey": {
+            "configured": false
+          },
+          "openaiImageApiKey": {
+            "configured": false
+          },
+          "customImageApiKey": {
+            "configured": false
+          },
+          "geminiImageApiKey": {
+            "configured": false
+          },
+          "openaiLiveKey": {
+            "configured": false
+          }
+        },
+        "live": {
+          "configured": false,
+          "voice": "",
+          "readTypedReplies": true,
+          "idleMinutes": 5
+        },
+        "profile": {
+          "name": "",
+          "email": ""
+        },
+        "managedPolicy": null,
+        "language": "",
+        "computerName": "",
+        "rooms": {
+          "turnTimeoutMinutes": 5
+        },
+        "mcp": {
+          "callTimeoutMinutes": 10
+        },
+        "automaticRecovery": {
+          "enabled": false
+        },
+        "threadTitles": {
+          "model": null,
+          "followUp": false,
+          "instances": [
+            "claude",
+            "openaiCompat",
+            "mistral",
+            "minimax",
+            "cerebras",
+            "groq",
+            "greenference",
+            "modelgo",
+            "meta",
+            "openai",
+            "claudeApi",
+            "xaiApi",
+            "openrouter"
+          ]
+        },
+        "cacheKeepWarm": {
+          "enabled": false,
+          "windowMinutes": 180
+        },
+        "teammateSkills": "apply",
+        "newBots": {},
+        "threads": {
+          "maxConcurrentPerBot": 12
+        },
+        "localVm": {
+          "mode": "shared",
+          "maxInstances": 2,
+          "idleTimeoutMinutes": 480,
+          "preserveInstalledApps": false
+        },
+        "features": {
+          "skillAuthoring": true,
+          "skillReview": false,
+          "skillReviewSteps": 10,
+          "skillsLibrary": false,
+          "shareLearnedSkills": "off",
+          "showToolCalls": false,
+          "browser": true,
+          "sharedComputers": false,
+          "claudeUserMcp": false,
+          "continueAfterLimit": false,
+          "claudeUserSkills": false,
+          "autoRecall": true,
+          "roomMemoryCapture": false,
+          "parallelRoomJobs": true,
+          "savedSteps": true,
+          "savedStepsHere": true,
+          "skillBurger": true,
+          "threadTabs": false,
+          "suggestedReplies": true,
+          "promotions": true,
+          "pointAndAsk": false,
+          "roomFeed": true,
+          "roomFeedSince": 1797287928465,
+          "usbPhoneTakeover": false
+        },
+        "onboarding": {
+          "completedAt": "",
+          "version": 0,
+          "reelSeen": false,
+          "hintsSeen": []
+        },
+        "browserEngine": {
+          "kind": "unavailable",
+          "reason": "agent-browser is not installed on this machine yet",
+          "installable": true,
+          "myChrome": true,
+          "engine": "agent-browser"
+        },
+        "browserProfiles": [],
+        "signIn": {
+          "admins": [],
+          "members": []
+        },
+        "membership": {
+          "authority": "local",
+          "pairingCodes": true
+        },
+        "workspaceBanner": null,
+        "seq": 4
+      }
+    },
+    {
+      "id": "8d83a8b0:5",
+      "frame": {
+        "kind": "config",
+        "cloudStarter": false,
+        "waitingForRoom": false,
+        "pausedBots": [],
+        "pausedByPerson": {
+          "bots": [],
+          "departments": []
+        },
+        "heldBots": [],
+        "xai": {
+          "configured": false
+        },
+        "mistral": {
+          "configured": false
+        },
+        "minimax": {
+          "configured": false
+        },
+        "cerebras": {
+          "configured": false
+        },
+        "groq": {
+          "configured": false
+        },
+        "greenference": {
+          "configured": false
+        },
+        "modelgo": {
+          "configured": false
+        },
+        "meta": {
+          "configured": false
+        },
+        "deepseek": {
+          "configured": false
+        },
+        "xResearch": {
+          "included": false
+        },
+        "treg": {
+          "configured": false
+        },
+        "postiz": {
+          "configured": false
+        },
+        "anthropic": {
+          "configured": false,
+          "everyClaudeBot": true
+        },
+        "openai": {
+          "configured": false
+        },
+        "openrouter": {
+          "configured": false
+        },
+        "fleet": {
+          "available": false
+        },
+        "toolGroups": [
+          "data",
+          "pages",
+          "images"
+        ],
+        "edition": {
+          "edition": "oss",
+          "features": []
+        },
+        "budgets": {},
+        "billing": {
+          "currency": "USD",
+          "prices": {}
+        },
+        "decisions": {
+          "retentionDays": 180
+        },
+        "safetyFloor": {
+          "enabled": false
+        },
+        "privacy": {
+          "offTheGrid": false,
+          "usageDataChoice": true,
+          "dailyCheckinChoice": true,
+          "usageData": true,
+          "dailyCheckin": true
+        },
+        "openaiCompat": {
+          "configured": false,
+          "url": ""
+        },
+        "composio": {
+          "configured": false,
+          "mode": "unavailable"
+        },
+        "box": {
+          "configured": false
+        },
+        "vps": {
+          "configured": false,
+          "sshAlias": "",
+          "servers": [],
+          "memoryGb": 4,
+          "cpus": 2
+        },
+        "opencodeGo": {
+          "configured": false,
+          "providerKeys": []
+        },
+        "tts": {
+          "configured": false,
+          "ready": false,
+          "voice": "",
+          "provider": "elevenlabs",
+          "baseUrl": "",
+          "model": ""
+        },
+        "decider": {
+          "provider": "jev",
+          "configured": false,
+          "enabled": false,
+          "jobs": {
+            "roomRouting": true
+          },
+          "timeouts": {
+            "roomRoutingMs": 1500,
+            "turnEffortMs": 1500
+          }
+        },
+        "helpers": {
+          "own": {
+            "jev": false,
+            "workersAi": false,
+            "openrouter": false
+          },
+          "extraction": {
+            "ready": false
+          }
+        },
+        "imageGen": {
+          "provider": "openai",
+          "configured": false,
+          "model": "gpt-image-2",
+          "primary": {
+            "provider": "openai",
+            "model": "gpt-image-2",
+            "configured": false
+          },
+          "fallback": null,
+          "ready": false,
+          "auto": true,
+          "maxPerTurn": 4,
+          "customUrl": "",
+          "customModel": "",
+          "openaiConfigured": false,
+          "xaiConfigured": false,
+          "customKeyConfigured": false,
+          "geminiConfigured": false,
+          "openrouterConfigured": false,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          }
+        },
+        "videoGen": {
+          "provider": "openrouter",
+          "model": "google/gemini-omni-1.2-flash",
+          "ready": false,
+          "auto": true,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          },
+          "maxPerTurn": 12,
+          "dailyUsd": 20
+        },
+        "savedKeys": {
+          "ttsKey": {
+            "configured": false
+          },
+          "fishAudioKey": {
+            "configured": false
+          },
+          "geminiTtsKey": {
+            "configured": false
+          },
+          "cartesiaTtsKey": {
+            "configured": false
+          },
+          "jevApiKey": {
+            "configured": false
+          },
+          "openrouterDeciderKey": {
+            "configured": false
+          },
+          "workersAiToken": {
+            "configured": false
+          },
+          "customDeciderKey": {
+            "configured": false
+          },
+          "openaiImageApiKey": {
+            "configured": false
+          },
+          "customImageApiKey": {
+            "configured": false
+          },
+          "geminiImageApiKey": {
+            "configured": false
+          },
+          "openaiLiveKey": {
+            "configured": false
+          }
+        },
+        "live": {
+          "configured": false,
+          "voice": "",
+          "readTypedReplies": true,
+          "idleMinutes": 5
+        },
+        "profile": {
+          "name": "",
+          "email": ""
+        },
+        "managedPolicy": null,
+        "language": "",
+        "computerName": "",
+        "rooms": {
+          "turnTimeoutMinutes": 5
+        },
+        "mcp": {
+          "callTimeoutMinutes": 10
+        },
+        "automaticRecovery": {
+          "enabled": false
+        },
+        "threadTitles": {
+          "model": null,
+          "followUp": false,
+          "instances": [
+            "claude",
+            "openaiCompat",
+            "mistral",
+            "minimax",
+            "cerebras",
+            "groq",
+            "greenference",
+            "modelgo",
+            "meta",
+            "openai",
+            "claudeApi",
+            "xaiApi",
+            "openrouter"
+          ]
+        },
+        "cacheKeepWarm": {
+          "enabled": false,
+          "windowMinutes": 180
+        },
+        "teammateSkills": "apply",
+        "newBots": {},
+        "threads": {
+          "maxConcurrentPerBot": 12
+        },
+        "localVm": {
+          "mode": "shared",
+          "maxInstances": 2,
+          "idleTimeoutMinutes": 480,
+          "preserveInstalledApps": false
+        },
+        "features": {
+          "skillAuthoring": true,
+          "skillReview": false,
+          "skillReviewSteps": 10,
+          "skillsLibrary": false,
+          "shareLearnedSkills": "off",
+          "showToolCalls": false,
+          "browser": true,
+          "sharedComputers": false,
+          "claudeUserMcp": false,
+          "continueAfterLimit": false,
+          "claudeUserSkills": false,
+          "autoRecall": true,
+          "roomMemoryCapture": false,
+          "parallelRoomJobs": true,
+          "savedSteps": true,
+          "savedStepsHere": true,
+          "skillBurger": true,
+          "threadTabs": false,
+          "suggestedReplies": true,
+          "promotions": true,
+          "pointAndAsk": false,
+          "roomFeed": true,
+          "roomFeedSince": 1797287928465,
+          "usbPhoneTakeover": false
+        },
+        "onboarding": {
+          "completedAt": "",
+          "version": 0,
+          "reelSeen": false,
+          "hintsSeen": []
+        },
+        "browserEngine": {
+          "kind": "unavailable",
+          "reason": "agent-browser is not installed on this machine yet",
+          "installable": true,
+          "myChrome": true,
+          "engine": "agent-browser"
+        },
+        "browserProfiles": [],
+        "signIn": {
+          "admins": [],
+          "members": []
+        },
+        "membership": {
+          "authority": "local",
+          "pairingCodes": true
+        },
+        "workspaceBanner": null,
+        "seq": 5
+      }
+    },
+    {
+      "id": "8d83a8b0:6",
+      "frame": {
+        "kind": "config",
+        "cloudStarter": false,
+        "waitingForRoom": false,
+        "pausedBots": [],
+        "pausedByPerson": {
+          "bots": [],
+          "departments": []
+        },
+        "heldBots": [],
+        "xai": {
+          "configured": false
+        },
+        "mistral": {
+          "configured": false
+        },
+        "minimax": {
+          "configured": false
+        },
+        "cerebras": {
+          "configured": false
+        },
+        "groq": {
+          "configured": false
+        },
+        "greenference": {
+          "configured": false
+        },
+        "modelgo": {
+          "configured": false
+        },
+        "meta": {
+          "configured": false
+        },
+        "deepseek": {
+          "configured": false
+        },
+        "xResearch": {
+          "included": false
+        },
+        "treg": {
+          "configured": false
+        },
+        "postiz": {
+          "configured": false
+        },
+        "anthropic": {
+          "configured": false,
+          "everyClaudeBot": true
+        },
+        "openai": {
+          "configured": false
+        },
+        "openrouter": {
+          "configured": false
+        },
+        "fleet": {
+          "available": false
+        },
+        "toolGroups": [
+          "data",
+          "pages",
+          "images"
+        ],
+        "edition": {
+          "edition": "oss",
+          "features": []
+        },
+        "budgets": {},
+        "billing": {
+          "currency": "USD",
+          "prices": {}
+        },
+        "decisions": {
+          "retentionDays": 180
+        },
+        "safetyFloor": {
+          "enabled": false
+        },
+        "privacy": {
+          "offTheGrid": false,
+          "usageDataChoice": true,
+          "dailyCheckinChoice": true,
+          "usageData": true,
+          "dailyCheckin": true
+        },
+        "openaiCompat": {
+          "configured": false,
+          "url": ""
+        },
+        "composio": {
+          "configured": false,
+          "mode": "unavailable"
+        },
+        "box": {
+          "configured": false
+        },
+        "vps": {
+          "configured": false,
+          "sshAlias": "",
+          "servers": [],
+          "memoryGb": 4,
+          "cpus": 2
+        },
+        "opencodeGo": {
+          "configured": false,
+          "providerKeys": []
+        },
+        "tts": {
+          "configured": false,
+          "ready": false,
+          "voice": "",
+          "provider": "elevenlabs",
+          "baseUrl": "",
+          "model": ""
+        },
+        "decider": {
+          "provider": "jev",
+          "configured": false,
+          "enabled": false,
+          "jobs": {
+            "roomRouting": true
+          },
+          "timeouts": {
+            "roomRoutingMs": 1500,
+            "turnEffortMs": 1500
+          }
+        },
+        "helpers": {
+          "own": {
+            "jev": false,
+            "workersAi": false,
+            "openrouter": false
+          },
+          "extraction": {
+            "ready": false
+          }
+        },
+        "imageGen": {
+          "provider": "openai",
+          "configured": false,
+          "model": "gpt-image-2",
+          "primary": {
+            "provider": "openai",
+            "model": "gpt-image-2",
+            "configured": false
+          },
+          "fallback": null,
+          "ready": false,
+          "auto": true,
+          "maxPerTurn": 4,
+          "customUrl": "",
+          "customModel": "",
+          "openaiConfigured": false,
+          "xaiConfigured": false,
+          "customKeyConfigured": false,
+          "geminiConfigured": false,
+          "openrouterConfigured": false,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          }
+        },
+        "videoGen": {
+          "provider": "openrouter",
+          "model": "google/gemini-omni-1.2-flash",
+          "ready": false,
+          "auto": true,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          },
+          "maxPerTurn": 12,
+          "dailyUsd": 20
+        },
+        "savedKeys": {
+          "ttsKey": {
+            "configured": false
+          },
+          "fishAudioKey": {
+            "configured": false
+          },
+          "geminiTtsKey": {
+            "configured": false
+          },
+          "cartesiaTtsKey": {
+            "configured": false
+          },
+          "jevApiKey": {
+            "configured": false
+          },
+          "openrouterDeciderKey": {
+            "configured": false
+          },
+          "workersAiToken": {
+            "configured": false
+          },
+          "customDeciderKey": {
+            "configured": false
+          },
+          "openaiImageApiKey": {
+            "configured": false
+          },
+          "customImageApiKey": {
+            "configured": false
+          },
+          "geminiImageApiKey": {
+            "configured": false
+          },
+          "openaiLiveKey": {
+            "configured": false
+          }
+        },
+        "live": {
+          "configured": false,
+          "voice": "",
+          "readTypedReplies": true,
+          "idleMinutes": 5
+        },
+        "profile": {
+          "name": "",
+          "email": ""
+        },
+        "managedPolicy": null,
+        "language": "",
+        "computerName": "",
+        "rooms": {
+          "turnTimeoutMinutes": 5
+        },
+        "mcp": {
+          "callTimeoutMinutes": 10
+        },
+        "automaticRecovery": {
+          "enabled": false
+        },
+        "threadTitles": {
+          "model": null,
+          "followUp": false,
+          "instances": [
+            "claude",
+            "openaiCompat",
+            "mistral",
+            "minimax",
+            "cerebras",
+            "groq",
+            "greenference",
+            "modelgo",
+            "meta",
+            "openai",
+            "claudeApi",
+            "xaiApi",
+            "openrouter"
+          ]
+        },
+        "cacheKeepWarm": {
+          "enabled": false,
+          "windowMinutes": 180
+        },
+        "teammateSkills": "apply",
+        "newBots": {},
+        "threads": {
+          "maxConcurrentPerBot": 12
+        },
+        "localVm": {
+          "mode": "shared",
+          "maxInstances": 2,
+          "idleTimeoutMinutes": 480,
+          "preserveInstalledApps": false
+        },
+        "features": {
+          "skillAuthoring": true,
+          "skillReview": false,
+          "skillReviewSteps": 10,
+          "skillsLibrary": false,
+          "shareLearnedSkills": "off",
+          "showToolCalls": false,
+          "browser": true,
+          "sharedComputers": false,
+          "claudeUserMcp": false,
+          "continueAfterLimit": false,
+          "claudeUserSkills": false,
+          "autoRecall": true,
+          "roomMemoryCapture": false,
+          "parallelRoomJobs": true,
+          "savedSteps": true,
+          "savedStepsHere": true,
+          "skillBurger": true,
+          "threadTabs": false,
+          "suggestedReplies": true,
+          "promotions": true,
+          "pointAndAsk": false,
+          "roomFeed": true,
+          "roomFeedSince": 1797287928465,
+          "usbPhoneTakeover": false
+        },
+        "onboarding": {
+          "completedAt": "",
+          "version": 0,
+          "reelSeen": false,
+          "hintsSeen": []
+        },
+        "browserEngine": {
+          "kind": "unavailable",
+          "reason": "agent-browser is not installed on this machine yet",
+          "installable": true,
+          "myChrome": true,
+          "engine": "agent-browser"
+        },
+        "browserProfiles": [],
+        "signIn": {
+          "admins": [],
+          "members": []
+        },
+        "membership": {
+          "authority": "local",
+          "pairingCodes": true
+        },
+        "workspaceBanner": null,
+        "seq": 6
+      }
+    },
+    {
+      "id": "8d83a8b0:7",
+      "frame": {
+        "kind": "config",
+        "cloudStarter": false,
+        "waitingForRoom": false,
+        "pausedBots": [],
+        "pausedByPerson": {
+          "bots": [],
+          "departments": []
+        },
+        "heldBots": [],
+        "xai": {
+          "configured": false
+        },
+        "mistral": {
+          "configured": false
+        },
+        "minimax": {
+          "configured": false
+        },
+        "cerebras": {
+          "configured": false
+        },
+        "groq": {
+          "configured": false
+        },
+        "greenference": {
+          "configured": false
+        },
+        "modelgo": {
+          "configured": false
+        },
+        "meta": {
+          "configured": false
+        },
+        "deepseek": {
+          "configured": false
+        },
+        "xResearch": {
+          "included": false
+        },
+        "treg": {
+          "configured": false
+        },
+        "postiz": {
+          "configured": false
+        },
+        "anthropic": {
+          "configured": false,
+          "everyClaudeBot": true
+        },
+        "openai": {
+          "configured": false
+        },
+        "openrouter": {
+          "configured": false
+        },
+        "fleet": {
+          "available": false
+        },
+        "toolGroups": [
+          "data",
+          "pages",
+          "images"
+        ],
+        "edition": {
+          "edition": "oss",
+          "features": []
+        },
+        "budgets": {},
+        "billing": {
+          "currency": "USD",
+          "prices": {}
+        },
+        "decisions": {
+          "retentionDays": 180
+        },
+        "safetyFloor": {
+          "enabled": false
+        },
+        "privacy": {
+          "offTheGrid": false,
+          "usageDataChoice": true,
+          "dailyCheckinChoice": true,
+          "usageData": true,
+          "dailyCheckin": true
+        },
+        "openaiCompat": {
+          "configured": false,
+          "url": ""
+        },
+        "composio": {
+          "configured": false,
+          "mode": "unavailable"
+        },
+        "box": {
+          "configured": false
+        },
+        "vps": {
+          "configured": false,
+          "sshAlias": "",
+          "servers": [],
+          "memoryGb": 4,
+          "cpus": 2
+        },
+        "opencodeGo": {
+          "configured": false,
+          "providerKeys": []
+        },
+        "tts": {
+          "configured": false,
+          "ready": false,
+          "voice": "",
+          "provider": "elevenlabs",
+          "baseUrl": "",
+          "model": ""
+        },
+        "decider": {
+          "provider": "jev",
+          "configured": false,
+          "enabled": false,
+          "jobs": {
+            "roomRouting": true
+          },
+          "timeouts": {
+            "roomRoutingMs": 1500,
+            "turnEffortMs": 1500
+          }
+        },
+        "helpers": {
+          "own": {
+            "jev": false,
+            "workersAi": false,
+            "openrouter": false
+          },
+          "extraction": {
+            "ready": false
+          }
+        },
+        "imageGen": {
+          "provider": "openai",
+          "configured": false,
+          "model": "gpt-image-2",
+          "primary": {
+            "provider": "openai",
+            "model": "gpt-image-2",
+            "configured": false
+          },
+          "fallback": null,
+          "ready": false,
+          "auto": true,
+          "maxPerTurn": 4,
+          "customUrl": "",
+          "customModel": "",
+          "openaiConfigured": false,
+          "xaiConfigured": false,
+          "customKeyConfigured": false,
+          "geminiConfigured": false,
+          "openrouterConfigured": false,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          }
+        },
+        "videoGen": {
+          "provider": "openrouter",
+          "model": "google/gemini-omni-1.2-flash",
+          "ready": false,
+          "auto": true,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          },
+          "maxPerTurn": 12,
+          "dailyUsd": 20
+        },
+        "savedKeys": {
+          "ttsKey": {
+            "configured": false
+          },
+          "fishAudioKey": {
+            "configured": false
+          },
+          "geminiTtsKey": {
+            "configured": false
+          },
+          "cartesiaTtsKey": {
+            "configured": false
+          },
+          "jevApiKey": {
+            "configured": false
+          },
+          "openrouterDeciderKey": {
+            "configured": false
+          },
+          "workersAiToken": {
+            "configured": false
+          },
+          "customDeciderKey": {
+            "configured": false
+          },
+          "openaiImageApiKey": {
+            "configured": false
+          },
+          "customImageApiKey": {
+            "configured": false
+          },
+          "geminiImageApiKey": {
+            "configured": false
+          },
+          "openaiLiveKey": {
+            "configured": false
+          }
+        },
+        "live": {
+          "configured": false,
+          "voice": "",
+          "readTypedReplies": true,
+          "idleMinutes": 5
+        },
+        "profile": {
+          "name": "",
+          "email": ""
+        },
+        "managedPolicy": null,
+        "language": "",
+        "computerName": "",
+        "rooms": {
+          "turnTimeoutMinutes": 5
+        },
+        "mcp": {
+          "callTimeoutMinutes": 10
+        },
+        "automaticRecovery": {
+          "enabled": false
+        },
+        "threadTitles": {
+          "model": null,
+          "followUp": false,
+          "instances": [
+            "claude",
+            "openaiCompat",
+            "mistral",
+            "minimax",
+            "cerebras",
+            "groq",
+            "greenference",
+            "modelgo",
+            "meta",
+            "openai",
+            "claudeApi",
+            "xaiApi",
+            "openrouter"
+          ]
+        },
+        "cacheKeepWarm": {
+          "enabled": false,
+          "windowMinutes": 180
+        },
+        "teammateSkills": "apply",
+        "newBots": {},
+        "threads": {
+          "maxConcurrentPerBot": 12
+        },
+        "localVm": {
+          "mode": "shared",
+          "maxInstances": 2,
+          "idleTimeoutMinutes": 480,
+          "preserveInstalledApps": false
+        },
+        "features": {
+          "skillAuthoring": true,
+          "skillReview": false,
+          "skillReviewSteps": 10,
+          "skillsLibrary": false,
+          "shareLearnedSkills": "off",
+          "showToolCalls": false,
+          "browser": true,
+          "sharedComputers": false,
+          "claudeUserMcp": false,
+          "continueAfterLimit": false,
+          "claudeUserSkills": false,
+          "autoRecall": true,
+          "roomMemoryCapture": false,
+          "parallelRoomJobs": true,
+          "savedSteps": true,
+          "savedStepsHere": true,
+          "skillBurger": true,
+          "threadTabs": false,
+          "suggestedReplies": true,
+          "promotions": true,
+          "pointAndAsk": false,
+          "roomFeed": true,
+          "roomFeedSince": 1797287928465,
+          "usbPhoneTakeover": false
+        },
+        "onboarding": {
+          "completedAt": "",
+          "version": 0,
+          "reelSeen": false,
+          "hintsSeen": []
+        },
+        "browserEngine": {
+          "kind": "unavailable",
+          "reason": "agent-browser is not installed on this machine yet",
+          "installable": true,
+          "myChrome": true,
+          "engine": "agent-browser"
+        },
+        "browserProfiles": [],
+        "signIn": {
+          "admins": [],
+          "members": []
+        },
+        "membership": {
+          "authority": "local",
+          "pairingCodes": true
+        },
+        "workspaceBanner": null,
+        "seq": 7
+      }
+    },
+    {
+      "id": "8d83a8b0:8",
+      "frame": {
+        "kind": "config",
+        "cloudStarter": false,
+        "waitingForRoom": false,
+        "pausedBots": [],
+        "pausedByPerson": {
+          "bots": [],
+          "departments": []
+        },
+        "heldBots": [],
+        "xai": {
+          "configured": false
+        },
+        "mistral": {
+          "configured": false
+        },
+        "minimax": {
+          "configured": false
+        },
+        "cerebras": {
+          "configured": false
+        },
+        "groq": {
+          "configured": false
+        },
+        "greenference": {
+          "configured": false
+        },
+        "modelgo": {
+          "configured": false
+        },
+        "meta": {
+          "configured": false
+        },
+        "deepseek": {
+          "configured": false
+        },
+        "xResearch": {
+          "included": false
+        },
+        "treg": {
+          "configured": false
+        },
+        "postiz": {
+          "configured": false
+        },
+        "anthropic": {
+          "configured": false,
+          "everyClaudeBot": true
+        },
+        "openai": {
+          "configured": false
+        },
+        "openrouter": {
+          "configured": false
+        },
+        "fleet": {
+          "available": false
+        },
+        "toolGroups": [
+          "data",
+          "pages",
+          "images"
+        ],
+        "edition": {
+          "edition": "oss",
+          "features": []
+        },
+        "budgets": {},
+        "billing": {
+          "currency": "USD",
+          "prices": {}
+        },
+        "decisions": {
+          "retentionDays": 180
+        },
+        "safetyFloor": {
+          "enabled": false
+        },
+        "privacy": {
+          "offTheGrid": false,
+          "usageDataChoice": true,
+          "dailyCheckinChoice": true,
+          "usageData": true,
+          "dailyCheckin": true
+        },
+        "openaiCompat": {
+          "configured": false,
+          "url": ""
+        },
+        "composio": {
+          "configured": false,
+          "mode": "unavailable"
+        },
+        "box": {
+          "configured": false
+        },
+        "vps": {
+          "configured": false,
+          "sshAlias": "",
+          "servers": [],
+          "memoryGb": 4,
+          "cpus": 2
+        },
+        "opencodeGo": {
+          "configured": false,
+          "providerKeys": []
+        },
+        "tts": {
+          "configured": false,
+          "ready": false,
+          "voice": "",
+          "provider": "elevenlabs",
+          "baseUrl": "",
+          "model": ""
+        },
+        "decider": {
+          "provider": "jev",
+          "configured": false,
+          "enabled": false,
+          "jobs": {
+            "roomRouting": true
+          },
+          "timeouts": {
+            "roomRoutingMs": 1500,
+            "turnEffortMs": 1500
+          }
+        },
+        "helpers": {
+          "own": {
+            "jev": false,
+            "workersAi": false,
+            "openrouter": false
+          },
+          "extraction": {
+            "ready": false
+          }
+        },
+        "imageGen": {
+          "provider": "openai",
+          "configured": false,
+          "model": "gpt-image-2",
+          "primary": {
+            "provider": "openai",
+            "model": "gpt-image-2",
+            "configured": false
+          },
+          "fallback": null,
+          "ready": false,
+          "auto": true,
+          "maxPerTurn": 4,
+          "customUrl": "",
+          "customModel": "",
+          "openaiConfigured": false,
+          "xaiConfigured": false,
+          "customKeyConfigured": false,
+          "geminiConfigured": false,
+          "openrouterConfigured": false,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          }
+        },
+        "videoGen": {
+          "provider": "openrouter",
+          "model": "google/gemini-omni-1.2-flash",
+          "ready": false,
+          "auto": true,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          },
+          "maxPerTurn": 12,
+          "dailyUsd": 20
+        },
+        "savedKeys": {
+          "ttsKey": {
+            "configured": false
+          },
+          "fishAudioKey": {
+            "configured": false
+          },
+          "geminiTtsKey": {
+            "configured": false
+          },
+          "cartesiaTtsKey": {
+            "configured": false
+          },
+          "jevApiKey": {
+            "configured": false
+          },
+          "openrouterDeciderKey": {
+            "configured": false
+          },
+          "workersAiToken": {
+            "configured": false
+          },
+          "customDeciderKey": {
+            "configured": false
+          },
+          "openaiImageApiKey": {
+            "configured": false
+          },
+          "customImageApiKey": {
+            "configured": false
+          },
+          "geminiImageApiKey": {
+            "configured": false
+          },
+          "openaiLiveKey": {
+            "configured": false
+          }
+        },
+        "live": {
+          "configured": false,
+          "voice": "",
+          "readTypedReplies": true,
+          "idleMinutes": 5
+        },
+        "profile": {
+          "name": "",
+          "email": ""
+        },
+        "managedPolicy": null,
+        "language": "",
+        "computerName": "",
+        "rooms": {
+          "turnTimeoutMinutes": 5
+        },
+        "mcp": {
+          "callTimeoutMinutes": 10
+        },
+        "automaticRecovery": {
+          "enabled": false
+        },
+        "threadTitles": {
+          "model": null,
+          "followUp": false,
+          "instances": [
+            "claude",
+            "openaiCompat",
+            "mistral",
+            "minimax",
+            "cerebras",
+            "groq",
+            "greenference",
+            "modelgo",
+            "meta",
+            "openai",
+            "claudeApi",
+            "xaiApi",
+            "openrouter"
+          ]
+        },
+        "cacheKeepWarm": {
+          "enabled": false,
+          "windowMinutes": 180
+        },
+        "teammateSkills": "apply",
+        "newBots": {},
+        "threads": {
+          "maxConcurrentPerBot": 12
+        },
+        "localVm": {
+          "mode": "shared",
+          "maxInstances": 2,
+          "idleTimeoutMinutes": 480,
+          "preserveInstalledApps": false
+        },
+        "features": {
+          "skillAuthoring": true,
+          "skillReview": false,
+          "skillReviewSteps": 10,
+          "skillsLibrary": false,
+          "shareLearnedSkills": "off",
+          "showToolCalls": false,
+          "browser": true,
+          "sharedComputers": false,
+          "claudeUserMcp": false,
+          "continueAfterLimit": false,
+          "claudeUserSkills": false,
+          "autoRecall": true,
+          "roomMemoryCapture": false,
+          "parallelRoomJobs": true,
+          "savedSteps": true,
+          "savedStepsHere": true,
+          "skillBurger": true,
+          "threadTabs": false,
+          "suggestedReplies": true,
+          "promotions": true,
+          "pointAndAsk": false,
+          "roomFeed": true,
+          "roomFeedSince": 1797287928465,
+          "usbPhoneTakeover": false
+        },
+        "onboarding": {
+          "completedAt": "",
+          "version": 0,
+          "reelSeen": false,
+          "hintsSeen": []
+        },
+        "browserEngine": {
+          "kind": "unavailable",
+          "reason": "agent-browser is not installed on this machine yet",
+          "installable": true,
+          "myChrome": true,
+          "engine": "agent-browser"
+        },
+        "browserProfiles": [],
+        "signIn": {
+          "admins": [],
+          "members": []
+        },
+        "membership": {
+          "authority": "local",
+          "pairingCodes": true
+        },
+        "workspaceBanner": null,
+        "seq": 8
+      }
+    },
+    {
+      "id": "8d83a8b0:9",
+      "frame": {
+        "kind": "config",
+        "cloudStarter": false,
+        "waitingForRoom": false,
+        "pausedBots": [],
+        "pausedByPerson": {
+          "bots": [],
+          "departments": []
+        },
+        "heldBots": [],
+        "xai": {
+          "configured": false
+        },
+        "mistral": {
+          "configured": false
+        },
+        "minimax": {
+          "configured": false
+        },
+        "cerebras": {
+          "configured": false
+        },
+        "groq": {
+          "configured": false
+        },
+        "greenference": {
+          "configured": false
+        },
+        "modelgo": {
+          "configured": false
+        },
+        "meta": {
+          "configured": false
+        },
+        "deepseek": {
+          "configured": false
+        },
+        "xResearch": {
+          "included": false
+        },
+        "treg": {
+          "configured": false
+        },
+        "postiz": {
+          "configured": false
+        },
+        "anthropic": {
+          "configured": false,
+          "everyClaudeBot": true
+        },
+        "openai": {
+          "configured": false
+        },
+        "openrouter": {
+          "configured": false
+        },
+        "fleet": {
+          "available": false
+        },
+        "toolGroups": [
+          "data",
+          "pages",
+          "images"
+        ],
+        "edition": {
+          "edition": "oss",
+          "features": []
+        },
+        "budgets": {},
+        "billing": {
+          "currency": "USD",
+          "prices": {}
+        },
+        "decisions": {
+          "retentionDays": 180
+        },
+        "safetyFloor": {
+          "enabled": false
+        },
+        "privacy": {
+          "offTheGrid": false,
+          "usageDataChoice": true,
+          "dailyCheckinChoice": true,
+          "usageData": true,
+          "dailyCheckin": true
+        },
+        "openaiCompat": {
+          "configured": false,
+          "url": ""
+        },
+        "composio": {
+          "configured": false,
+          "mode": "unavailable"
+        },
+        "box": {
+          "configured": false
+        },
+        "vps": {
+          "configured": false,
+          "sshAlias": "",
+          "servers": [],
+          "memoryGb": 4,
+          "cpus": 2
+        },
+        "opencodeGo": {
+          "configured": false,
+          "providerKeys": []
+        },
+        "tts": {
+          "configured": false,
+          "ready": false,
+          "voice": "",
+          "provider": "elevenlabs",
+          "baseUrl": "",
+          "model": ""
+        },
+        "decider": {
+          "provider": "jev",
+          "configured": false,
+          "enabled": false,
+          "jobs": {
+            "roomRouting": true
+          },
+          "timeouts": {
+            "roomRoutingMs": 1500,
+            "turnEffortMs": 1500
+          }
+        },
+        "helpers": {
+          "own": {
+            "jev": false,
+            "workersAi": false,
+            "openrouter": false
+          },
+          "extraction": {
+            "ready": false
+          }
+        },
+        "imageGen": {
+          "provider": "openai",
+          "configured": false,
+          "model": "gpt-image-2",
+          "primary": {
+            "provider": "openai",
+            "model": "gpt-image-2",
+            "configured": false
+          },
+          "fallback": null,
+          "ready": false,
+          "auto": true,
+          "maxPerTurn": 4,
+          "customUrl": "",
+          "customModel": "",
+          "openaiConfigured": false,
+          "xaiConfigured": false,
+          "customKeyConfigured": false,
+          "geminiConfigured": false,
+          "openrouterConfigured": false,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          }
+        },
+        "videoGen": {
+          "provider": "openrouter",
+          "model": "google/gemini-omni-1.2-flash",
+          "ready": false,
+          "auto": true,
+          "connections": {
+            "openai": false,
+            "gemini": false,
+            "openrouter": false,
+            "xai": false,
+            "modelgo": false
+          },
+          "maxPerTurn": 12,
+          "dailyUsd": 20
+        },
+        "savedKeys": {
+          "ttsKey": {
+            "configured": false
+          },
+          "fishAudioKey": {
+            "configured": false
+          },
+          "geminiTtsKey": {
+            "configured": false
+          },
+          "cartesiaTtsKey": {
+            "configured": false
+          },
+          "jevApiKey": {
+            "configured": false
+          },
+          "openrouterDeciderKey": {
+            "configured": false
+          },
+          "workersAiToken": {
+            "configured": false
+          },
+          "customDeciderKey": {
+            "configured": false
+          },
+          "openaiImageApiKey": {
+            "configured": false
+          },
+          "customImageApiKey": {
+            "configured": false
+          },
+          "geminiImageApiKey": {
+            "configured": false
+          },
+          "openaiLiveKey": {
+            "configured": false
+          }
+        },
+        "live": {
+          "configured": false,
+          "voice": "",
+          "readTypedReplies": true,
+          "idleMinutes": 5
+        },
+        "profile": {
+          "name": "",
+          "email": ""
+        },
+        "managedPolicy": null,
+        "language": "",
+        "computerName": "",
+        "rooms": {
+          "turnTimeoutMinutes": 5
+        },
+        "mcp": {
+          "callTimeoutMinutes": 10
+        },
+        "automaticRecovery": {
+          "enabled": false
+        },
+        "threadTitles": {
+          "model": null,
+          "followUp": false,
+          "instances": [
+            "claude",
+            "openaiCompat",
+            "mistral",
+            "minimax",
+            "cerebras",
+            "groq",
+            "greenference",
+            "modelgo",
+            "meta",
+            "openai",
+            "claudeApi",
+            "xaiApi",
+            "openrouter"
+          ]
+        },
+        "cacheKeepWarm": {
+          "enabled": false,
+          "windowMinutes": 180
+        },
+        "teammateSkills": "apply",
+        "newBots": {},
+        "threads": {
+          "maxConcurrentPerBot": 12
+        },
+        "localVm": {
+          "mode": "shared",
+          "maxInstances": 2,
+          "idleTimeoutMinutes": 480,
+          "preserveInstalledApps": false
+        },
+        "features": {
+          "skillAuthoring": true,
+          "skillReview": false,
+          "skillReviewSteps": 10,
+          "skillsLibrary": false,
+          "shareLearnedSkills": "off",
+          "showToolCalls": false,
+          "browser": true,
+          "sharedComputers": false,
+          "claudeUserMcp": false,
+          "continueAfterLimit": false,
+          "claudeUserSkills": false,
+          "autoRecall": true,
+          "roomMemoryCapture": false,
+          "parallelRoomJobs": true,
+          "savedSteps": true,
+          "savedStepsHere": true,
+          "skillBurger": true,
+          "threadTabs": false,
+          "suggestedReplies": true,
+          "promotions": true,
+          "pointAndAsk": false,
+          "roomFeed": true,
+          "roomFeedSince": 1797287928465,
+          "usbPhoneTakeover": false
+        },
+        "onboarding": {
+          "completedAt": "",
+          "version": 0,
+          "reelSeen": false,
+          "hintsSeen": []
+        },
+        "browserEngine": {
+          "kind": "unavailable",
+          "reason": "agent-browser is not installed on this machine yet",
+          "installable": true,
+          "myChrome": true,
+          "engine": "agent-browser"
+        },
+        "browserProfiles": [],
+        "signIn": {
+          "admins": [],
+          "members": []
+        },
+        "membership": {
+          "authority": "local",
+          "pairingCodes": true
+        },
+        "workspaceBanner": null,
+        "seq": 9
+      }
+    },
+    {
+      "id": "8d83a8b0:10",
+      "frame": {
+        "kind": "bot",
+        "bot": {
+          "id": "b1c0798d-a37a-40ef-affa-e55f9109ffff",
+          "threadId": "8d9ea036-6b1d-4bcd-82a1-77dfefaaa1ff",
+          "name": "Fixture Starter",
+          "title": "",
+          "description": "",
+          "soul": "",
+          "soulHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "notifications": true,
+          "color": "green",
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-sonnet-5"
+          },
+          "createdAt": 1797287927059,
+          "defaultBot": {},
+          "approvalMode": "ask",
+          "autoApprove": false,
+          "busy": false,
+          "activity": "idle",
+          "unread": false,
+          "waitingForTeammates": false,
+          "mainThreadId": "8d9ea036-6b1d-4bcd-82a1-77dfefaaa1ff",
+          "avatarUrl": null,
+          "tasks": [
+            {
+              "threadId": "5ee92d46-10c5-4a88-a995-96714255ffde",
+              "title": "First Node task",
+              "createdAt": 1797287927069,
+              "updatedAt": 1797287927069,
+              "creationKey": "xdSn-ydQpX9ZvrkSljVfR7Eh7NdnQVjsCKrLMhbC9iE",
+              "approvalMode": "ask",
+              "autoApprove": false,
+              "alwaysAllow": [],
+              "unread": false,
+              "busy": false,
+              "activity": "idle",
+              "modelSelection": {
+                "instanceId": "claude",
+                "model": "claude-sonnet-5"
+              },
+              "followsBotModel": true,
+              "waitingForTeammates": false
+            },
+            {
+              "threadId": "8d9ea036-6b1d-4bcd-82a1-77dfefaaa1ff",
+              "title": "Main",
+              "createdAt": 1797287927059,
+              "updatedAt": 1797287927088,
+              "unread": false,
+              "lastThreadOrderAt": 1797287927088,
+              "busy": false,
+              "activity": "idle",
+              "modelSelection": {
+                "instanceId": "claude",
+                "model": "claude-sonnet-5"
+              },
+              "followsBotModel": true,
+              "waitingForTeammates": false
+            }
+          ]
+        },
+        "seq": 10
+      }
+    },
+    {
+      "id": "8d83a8b0:11",
+      "frame": {
+        "kind": "bot",
+        "bot": {
+          "id": "b1c0798d-a37a-40ef-affa-e55f9109ffff",
+          "threadId": "8d9ea036-6b1d-4bcd-82a1-77dfefaaa1ff",
+          "name": "Fixture Starter",
+          "title": "",
+          "description": "",
+          "soul": "",
+          "soulHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "notifications": true,
+          "color": "green",
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-sonnet-5"
+          },
+          "createdAt": 1797287927059,
+          "defaultBot": {},
+          "approvalMode": "ask",
+          "autoApprove": false,
+          "busy": false,
+          "activity": "idle",
+          "unread": false,
+          "waitingForTeammates": false,
+          "mainThreadId": "8d9ea036-6b1d-4bcd-82a1-77dfefaaa1ff",
+          "avatarUrl": null,
+          "tasks": [
+            {
+              "threadId": "5ee92d46-10c5-4a88-a995-96714255ffde",
+              "title": "First Node task",
+              "createdAt": 1797287927069,
+              "updatedAt": 1797287927069,
+              "creationKey": "xdSn-ydQpX9ZvrkSljVfR7Eh7NdnQVjsCKrLMhbC9iE",
+              "approvalMode": "ask",
+              "autoApprove": false,
+              "alwaysAllow": [],
+              "unread": false,
+              "busy": false,
+              "activity": "idle",
+              "modelSelection": {
+                "instanceId": "claude",
+                "model": "claude-sonnet-5"
+              },
+              "followsBotModel": true,
+              "waitingForTeammates": false
+            },
+            {
+              "threadId": "8d9ea036-6b1d-4bcd-82a1-77dfefaaa1ff",
+              "title": "Main",
+              "createdAt": 1797287927059,
+              "updatedAt": 1797287927088,
+              "unread": false,
+              "lastThreadOrderAt": 1797287927088,
+              "busy": false,
+              "activity": "idle",
+              "modelSelection": {
+                "instanceId": "claude",
+                "model": "claude-sonnet-5"
+              },
+              "followsBotModel": true,
+              "waitingForTeammates": false
+            }
+          ]
+        },
+        "seq": 11
+      }
+    }
+  ]
+}

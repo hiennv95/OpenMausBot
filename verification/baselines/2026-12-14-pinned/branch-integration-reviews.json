@@ -25,7 +25,7 @@
     "securityDeviation": {
       "reason": "Pinned standalone memberBot embeds selected transcript despite the host refusing the first-owner thread when imported state contains conflicting ownership. Independently reviewed privacy defect; do not copy it.",
       "resolution": "Retain supported imported layout, strip unauthorized embedded transcript/tasks, and use the pinned host first-owner resolver for explicit transcript access.",
-      "status": "Regression and integrated production-candidate qualification pending"
+      "status": "Implemented; release regression passes and removing sanitation is caught by the controlled duplicate-transcript mutation. Pinned source defect independently reviewed; a socket reproduction of the corrupt imported upstream layout was not performed. Full production release qualification remains open."
     }
   },
   {

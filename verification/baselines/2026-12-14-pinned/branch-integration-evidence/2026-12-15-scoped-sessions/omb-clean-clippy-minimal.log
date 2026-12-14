@@ -1,0 +1,9 @@
+    Checking slab v0.4.12
+   Compiling thiserror v2.0.21
+    Checking futures-task v0.3.34
+    Checking futures-util v0.3.34
+    Checking saphyr-parser v0.4.1
+    Checking tower v0.5.3
+    Checking axum v0.8.9
+    Checking omb-backend v0.1.0 (/private/tmp/omb-combined-clean-a2ou1j4k/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.98s
