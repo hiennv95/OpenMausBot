@@ -79,6 +79,18 @@ node verification/with-upstream.mjs bash -e -c '
 
 Build the default executable after the all-features tests. Cargo builds an all-features executable for its integration tests at the same default release path.
 
+For a quicker local HTTP pass after building both binaries, run the task-write cases with four concurrent isolated fixtures. The same test module registers all its cases, including those with generated names.
+
+```sh
+node verification/with-upstream.mjs bash -e -c '
+  tests=(verification/*.test.mjs)
+  for file in backend/rust/tests/differential/*.test.mjs; do
+    [[ "$file" = */task-writes.test.mjs ]] || tests+=("$file")
+  done
+  node --test "${tests[@]}" verification/fixtures/task-writes-concurrent.mjs
+'
+```
+
 Homebrew's cargo 1.99.1 strips release artifacts and fails every release build when its `rust-objcopy` is missing. Prefix the `cargo test` and `cargo build` lines above with `CARGO_PROFILE_RELEASE_STRIP=none` on such a toolchain; upstream CI cargo does not strip, so the local result matches.
 
 The reference launcher prepares a separate OSS Git archive from the revision in the upstream lock and installs the reference dependencies from its own frozen lockfile. The HTTP tests use fresh workspace copies and run the reference server from that archive. The fake engine is controlled by the verification harness. See the [implementation plan](../../tasks/plan.md) for production acceptance and packaged client checks.

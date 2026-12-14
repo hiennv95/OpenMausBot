@@ -1,0 +1,143 @@
+{
+  "upstream": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "parent": "7597b3fe",
+  "artifacts": {
+    "default": "ab05adc94db49470e08ff0b938f189b19be2a3a1422a4dd2ac1327973850b4e4",
+    "fixture": "8b4933f8deb261789808fd9605d5f8f9ff3212061517e73c94c75de6386e86b9"
+  },
+  "startup": {
+    "beforeHarnessFix": {
+      "config": 9,
+      "bot": 2
+    },
+    "afterHarnessFix": {
+      "config": 9,
+      "bot": 0
+    },
+    "candidate": {
+      "config": 0,
+      "bot": 0
+    },
+    "diagnostic": "Instrumented a separate copy of the pinned archive. No payload values were recorded. The unmodified oracle reproduced nine config frames and no bot frames after the harness fix.",
+    "catalogCompletionsObserved": [
+      {
+        "instanceId": "grokBuild",
+        "driverKind": "grokBuild",
+        "upcomingSequence": 1
+      },
+      {
+        "instanceId": "chatgpt",
+        "driverKind": "codex",
+        "upcomingSequence": 2
+      },
+      {
+        "instanceId": "cline",
+        "driverKind": "clineAgent",
+        "upcomingSequence": 3
+      },
+      {
+        "instanceId": "grok",
+        "driverKind": "grokAgent",
+        "upcomingSequence": 4
+      },
+      {
+        "instanceId": "qwen",
+        "driverKind": "qwenAgent",
+        "upcomingSequence": 5
+      },
+      {
+        "instanceId": "hermes",
+        "driverKind": "hermesAgent",
+        "upcomingSequence": 6
+      },
+      {
+        "instanceId": "pi",
+        "driverKind": "piAgent",
+        "upcomingSequence": 7
+      },
+      {
+        "instanceId": "claude",
+        "driverKind": "claudeAgent",
+        "upcomingSequence": 8
+      },
+      {
+        "instanceId": "claudeApi",
+        "driverKind": "claudeAgent",
+        "upcomingSequence": 9
+      }
+    ],
+    "botFrames": "Both came from the verification launcher issuing a no-op PATCH /api/bots/{id}/profile for the seeded starter.",
+    "open": "Port engine registry startup and the actual public config projection, then validate owner and client replay."
+  },
+  "verification": {
+    "rust": {
+      "passed": 370,
+      "failed": 0,
+      "ignored": 6,
+      "log": "release.log"
+    },
+    "clippy": [
+      "all-features",
+      "no-default-features"
+    ],
+    "focusedHttp": {
+      "passed": 11,
+      "failed": 4,
+      "includesFailingParent": true,
+      "log": "release.log"
+    },
+    "liveAndResumedScopedReplay": "live-replay.log",
+    "reproducedTombstonePanic": "before.log",
+    "caughtByTests": [
+      "unprojected-mutant.log",
+      "owner-payload-mutant.log"
+    ],
+    "vitest": {
+      "launcherTestsPassed": 14,
+      "docsSuiteLoadBlockedBy": "enterprise/server/workspace-access.ts (absent in this OSS checkout)",
+      "log": "vitest.log"
+    },
+    "fullHttp": {
+      "passed": 115,
+      "tests": 119,
+      "failed": 4,
+      "includesFailingParent": true,
+      "wallSeconds": 101.34,
+      "priorStandardRunWallSeconds": 276.3,
+      "full": "concurrent-full.log",
+      "sameCaseNamesAndMultiplicitiesAsPriorSerialRun": true,
+      "taskWriteCases": 55,
+      "partialNameSplit": {
+        "log": "full-http.log",
+        "coverage": 115,
+        "notes": "The initial name parser saw only 51 literal task-write cases. Four generated cases were absent and later passed in generated-cases.log. The subsequent Node-registered run includes all 55 in one complete suite."
+      }
+    },
+    "openParityComparisons": [
+      "move/link capabilities",
+      "snapshot cursor",
+      "startup config replay"
+    ],
+    "worktrees": {
+      "newGitWorktrees": 0,
+      "temporaryDiagnosticCopies": 1,
+      "temporaryMutationCopies": 1
+    },
+    "review": "Muse CLI read-only review agreed with the no-op PATCH diagnosis. Added checks of live delivery and frames after a suppressed config. Per-instance refresh order remains part of parity; no coalescing or inferred config frames were added."
+  },
+  "decisions": [
+    "Start the isolated Node and Rust comparison from the same seed roster and config.",
+    "Under replay pressure, advance over screen and power sequence entries without retaining their payloads. A live screen/power producer is a separate open contract.",
+    "Require an explicit client projection for config frames. No general claim is made for other frame families.",
+    "Run four concurrent task-write cases in a Node suite that imports the original test module. Node registers all cases, including four dynamically named cases. Compare each reported name and multiplicity to the earlier serial run."
+  ],
+  "commands": {
+    "rust": "node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features (CARGO_PROFILE_RELEASE_STRIP=none on this host)",
+    "defaultBuild": "CARGO_PROFILE_RELEASE_STRIP=none cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "fixtureBuild": "CARGO_PROFILE_RELEASE_STRIP=none cargo build --manifest-path backend/rust/Cargo.toml --locked --release --features contract-fixture --target-dir backend/rust/target/contract-fixture",
+    "harness": "pnpm exec vitest run scripts/control-omb.test.ts scripts/testing/verification-docs.test.ts",
+    "fullHttp": "Run the fast local HTTP command in backend/rust/README.md. The full timing log uses an equivalent temporary import wrapper, and checked-wrapper.log validates the repository wrapper on a generated case."
+  },
+  "releaseReady": false,
+  "newQualifiedProductBenchmarks": 0
+}

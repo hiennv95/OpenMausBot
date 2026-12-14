@@ -1,0 +1,30 @@
+--- pinned/server/index.ts
++++ diagnostic/server/index.ts
+@@ -2806,13 +2806,14 @@
+   await refreshUnsetModelSelections(engines); if (changed) broadcast({ kind: "config", ...configStatus() });
+ }).catch((error) => console.warn(`[engines] reading the engines at start failed: ${error instanceof Error ? error.message : String(error)}`)).finally(() => { enginesRead = null; });
+ const startupCatalogs = registry.instances().flatMap((instance) =>
+-  instance.startupModelRefresh ? [instance.startupModelRefresh] : []);
+-for (const pending of startupCatalogs) {
++  instance.startupModelRefresh ? [{ pending: instance.startupModelRefresh, instanceId: instance.instanceId, driverKind: instance.driverKind }] : []);
++for (const { pending, instanceId, driverKind } of startupCatalogs) {
+   void pending.then(async () => {
+     try { await refreshUnsetModelSelections(); }
+     catch (error) {
+       console.warn(`[engines] refreshing the new-bot default after model discovery failed: ${error instanceof Error ? error.message : String(error)}`);
+     }
++    console.error("OMB_BOOT_CATALOG " + JSON.stringify({ instanceId, driverKind, upcomingSequence: lastSeq + 1 }));
+     broadcast({ kind: "config", ...configStatus() });
+   }, () => {});
+ }
+@@ -4663,6 +4664,10 @@
+   sessions.recheckMembership();
+   const seq = ++lastSeq;
+   const kind = String(payload.kind ?? "");
++  if (kind === "config" || kind === "bot") {
++    const origin = new Error().stack?.split("\n").slice(2, 8).map((line) => line.replace(process.cwd(), ""));
++    console.error("OMB_BOOT_TRACE " + JSON.stringify({ kind, seq, origin, keys: Object.keys(payload).sort() }));
++  }
+   const json = numberedJson(payload, seq);
+   // Members get config as configured-or-not and every bot without its server alias.
+   const clientPayload = options.adminOnly ? null : kind === "config" ? configForAccess(payload as ReturnType<typeof configStatus>, false) : memberFramePayload(payload);

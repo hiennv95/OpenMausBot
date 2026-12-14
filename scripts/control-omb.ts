@@ -485,7 +485,7 @@ export async function launchVerificationServer(
       headers,
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
-    const body = list.ok ? await list.json() as { bots?: Array<{ id: string }> } : null;
+    const body = list.ok ? await list.json() as { bots?: Array<{ id: string; name: string }> } : null;
     const seeded = body?.bots;
     if (!Array.isArray(seeded) || (!roster && seeded.length !== 1)) {
       throw new Error(`verification fixture did not seed exactly one starter bot; see ${logPath}`);
@@ -495,14 +495,16 @@ export async function launchVerificationServer(
     if (!starter || (expected && (!seeded.every(({ id }) => expected.delete(id)) || expected.size))) {
       throw new Error(`verification fixture roster differs from its seed; see ${logPath}`);
     }
-    const renameTimeout = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
-    const rename = await fetch(`${url}/api/bots/${starter.id}/profile`, {
-      method: "PATCH",
-      headers: { ...headers, "content-type": "application/json" },
-      body: JSON.stringify({ name: FIXTURE_STARTER_BOT_NAME }),
-      signal: signal ? AbortSignal.any([signal, renameTimeout]) : renameTimeout,
-    });
-    if (!rename.ok) throw new Error(`verification starter rename failed (${rename.status}); see ${logPath}`);
+    if (starter.name !== FIXTURE_STARTER_BOT_NAME) {
+      const renameTimeout = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
+      const rename = await fetch(`${url}/api/bots/${starter.id}/profile`, {
+        method: "PATCH",
+        headers: { ...headers, "content-type": "application/json" },
+        body: JSON.stringify({ name: FIXTURE_STARTER_BOT_NAME }),
+        signal: signal ? AbortSignal.any([signal, renameTimeout]) : renameTimeout,
+      });
+      if (!rename.ok) throw new Error(`verification starter rename failed (${rename.status}); see ${logPath}`);
+    }
   } catch (error) {
     await waitForExit(child, { signal: "SIGTERM" });
     await removeTempDir(dataDir);

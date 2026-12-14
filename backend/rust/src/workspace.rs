@@ -714,10 +714,9 @@ impl Subscriber {
                     if self.reader.companion() && !companion_frame {
                         continue;
                     }
-                    let data = frame
-                        .json
-                        .as_deref()
-                        .expect("fixture publishes JSON frames");
+                    let Some(data) = frame.json.as_deref() else {
+                        continue;
+                    };
                     let event = Event::default().id(self.workspace.cursor(frame.seq));
                     #[cfg(unix)]
                     if self.reader.companion() {
@@ -736,6 +735,11 @@ impl Subscriber {
                         break;
                     }
                     if self.reader.member() {
+                        let data = match frame.client_json.as_deref() {
+                            Some(client) => client,
+                            None if frame.kind == "config" => continue,
+                            None => data,
+                        };
                         let Ok(value) = serde_json::from_str(data) else {
                             continue;
                         };
@@ -1435,6 +1439,98 @@ mod tests {
             .expect("the public frame must reach the companion")
             .expect("the replay must remain open");
         assert_eq!(subscriber.sequence, 3);
+    }
+
+    #[tokio::test]
+    #[cfg(unix)]
+    async fn resume_uses_the_client_config_and_advances_past_unretained_events() {
+        use axum::{body::Body, http::Request};
+        use tower::ServiceExt;
+
+        let directory = tempfile::tempdir().unwrap();
+        let desktop = Arc::new(Desktop::for_fixture_test([b'a'; 43]));
+        let (authority, token, _) = crate::standalone_sessions::StandaloneAuth::read_test_session(
+            desktop.clone(),
+            directory.path(),
+        );
+        desktop.bind_sessions(&authority).unwrap();
+        let (_running, stopping) = watch::channel(());
+        let workspace = Arc::new(Workspace::from_fixture(Fixture {
+            epoch: "fixture".into(),
+            snapshot: Map::new(),
+        }));
+        let routes = read_router(FixtureRouter {
+            workspace: workspace.clone(),
+            desktop,
+            stopping,
+            snapshot_history: None,
+        });
+        let subscribe = |path: &str, credential: Option<&str>| {
+            let mut request = Request::builder()
+                .uri(path)
+                .header(header::HOST, "127.0.0.1");
+            if let Some(token) = credential {
+                request = request.header(header::AUTHORIZATION, format!("Bearer {token}"));
+            }
+            routes.clone().oneshot(request.body(Body::empty()).unwrap())
+        };
+        let data = async |stream: &mut axum::body::BodyDataStream| {
+            let frame = tokio::time::timeout(Duration::from_secs(1), stream.next())
+                .await
+                .unwrap()
+                .unwrap()
+                .unwrap();
+            String::from_utf8(frame.to_vec()).unwrap()
+        };
+        let mut live = Vec::new();
+        for credential in [Some(token.as_str()), None] {
+            let reply = subscribe("/api/events", credential).await.unwrap();
+            assert_eq!(reply.status(), StatusCode::OK);
+            let mut stream = reply.into_body().into_data_stream();
+            assert!(data(&mut stream).await.contains("fixture:0"));
+            live.push((credential, stream));
+        }
+        {
+            let mut state = workspace.state.lock().unwrap();
+            workspace.publish_frame(&mut state, "screen", json!({ "data": "old-screen" }));
+            workspace.publish_frame(&mut state, "config", json!({ "sshAlias": "owner-only" }));
+            workspace.publish_event(
+                &mut state,
+                "config",
+                json!({ "configured": true, "sshAlias": "owner-address" }),
+                Some(json!({ "configured": true })),
+                None,
+                None,
+            );
+            workspace.publish_frame(
+                &mut state,
+                "config",
+                json!({ "sshAlias": "later-owner-only" }),
+            );
+            workspace.publish_frame(&mut state, "runtime", json!({ "event": "after-config" }));
+        }
+        for credential in [Some(token.as_str()), None] {
+            let reply = subscribe("/api/events?since=fixture:0", credential)
+                .await
+                .unwrap();
+            assert_eq!(reply.status(), StatusCode::OK);
+            let mut stream = reply.into_body().into_data_stream();
+            assert!(data(&mut stream).await.contains("fixture:5"));
+            live.push((credential, stream));
+        }
+        for (credential, mut stream) in live {
+            if credential.is_none() {
+                assert!(data(&mut stream).await.contains("owner-only"));
+            }
+            let frame = data(&mut stream).await;
+            assert!(frame.contains("fixture:3"));
+            assert!(frame.contains("\"configured\":true"));
+            assert_eq!(frame.contains("owner-address"), credential.is_none());
+            if credential.is_none() {
+                assert!(data(&mut stream).await.contains("later-owner-only"));
+            }
+            assert!(data(&mut stream).await.contains("fixture:5"));
+        }
     }
 
     #[tokio::test]

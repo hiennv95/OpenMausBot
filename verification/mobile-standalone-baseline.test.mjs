@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
+import { writeFileSync } from "node:fs";
 import { mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createInterface } from "node:readline";
@@ -302,7 +303,10 @@ test("the default Rust standalone typed-code session matches pinned Node over HT
   });
   await writeFile(join(directory, "environment-id"), randomUUID());
   node = await launchVerificationServer({ OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0" },
-    undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (_config, copy) => copyVerificationWorkspace(directory, copy));
+    undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (config, copy) => {
+      copyVerificationWorkspace(directory, copy);
+      writeFileSync(join(directory, "config.json"), JSON.stringify(config, null, 2), { mode: 0o600 });
+    });
   const reference = await standaloneContracts(node.info.url, owner, node.info.dataDir);
   const binary = process.env.OMB_RUST_BIN ?? fileURLToPath(new URL("../backend/rust/target/release/omb-backend", import.meta.url));
   rust = spawn(binary, [], {

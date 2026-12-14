@@ -1,0 +1,25 @@
+
+ RUN  v4.1.11 /Volumes/CORSAIR/projects/openmuse
+
+ ❯ scripts/testing/verification-docs.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  scripts/testing/verification-docs.test.ts [ scripts/testing/verification-docs.test.ts ]
+Error: ENOENT: no such file or directory, open '/Volumes/CORSAIR/projects/openmuse/enterprise/server/workspace-access.ts'
+ ❯ scripts/testing/verification-docs.test.ts:41:22
+     39|   .map((file) => readFileSync(file, "utf8")).join("\n");
+     40| const hooksSource = readFileSync(join(ROOT, "server", "webhook-ingress…
+     41| const hostedSource = readFileSync(join(ROOT, "enterprise", "server", "…
+       |                      ^
+     42| // Only constants named in the public handler's accepted-path guard ar…
+     43| // Outbound post("/api/handoff/...") calls belong to the identity serv…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  14 passed (14)
+   Start at  06:17:31
+   Duration  2.00s (transform 1.07s, setup 75ms, import 1.35s, tests 6ms, environment 0ms)
+

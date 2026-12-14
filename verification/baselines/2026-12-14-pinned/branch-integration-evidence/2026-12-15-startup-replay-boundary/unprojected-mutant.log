@@ -1,0 +1,23 @@
+Mutation source /private/tmp/omb-replay-mutant.KQOyTE
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-replay-mutant.KQOyTE)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.68s
+     Running unittests src/main.rs (/private/tmp/omb-ticket-mutation-target/debug/deps/omb_backend-2d0478a0e6c7581b)
+
+running 1 test
+test workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events ... FAILED
+
+failures:
+
+---- workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events stdout ----
+
+thread 'workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events' (16580885) panicked at src/workspace.rs:1506:13:
+assertion failed: frame.contains("fixture:3")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 148 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `--bin omb-backend`
