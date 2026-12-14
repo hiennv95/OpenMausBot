@@ -1,0 +1,22 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-hidden-auth-mutation.YyvsdE)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.93s
+     Running unittests src/main.rs (/private/tmp/omb-hidden-auth-mutation.YyvsdE/target/debug/deps/omb_backend-2d0478a0e6c7581b)
+
+running 1 test
+test standalone_sessions::tests::refusing_admin_reads_preserves_client_expiry_and_registry_bytes ... FAILED
+
+failures:
+
+---- standalone_sessions::tests::refusing_admin_reads_preserves_client_expiry_and_registry_bytes stdout ----
+
+thread 'standalone_sessions::tests::refusing_admin_reads_preserves_client_expiry_and_registry_bytes' (16663684) panicked at src/standalone_sessions.rs:3190:13:
+assertion `left == right` failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standalone_sessions::tests::refusing_admin_reads_preserves_client_expiry_and_registry_bytes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 149 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--bin omb-backend`

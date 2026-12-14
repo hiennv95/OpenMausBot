@@ -1,0 +1,57 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 46
+Progress: resolved 606, reused 606, downloaded 0, added 191
+Progress: resolved 606, reused 606, downloaded 0, added 546
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 4.3s using pnpm v11.25.0
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (1413.708958ms)
+✔ Rust preserves upstream's public health response (5223.09725ms)
+✔ the default Rust binary serves paired phones the reads Node Companion serves (6401.624584ms)
+ℹ published-app routes that differ from Node: /api/bots 200->200, /api/live/call 200->404, /api/instances 200->404, /api/push/activity 200->404, /api/config 200->404, /api/limit-resets 200->404
+✖ the default Rust backend projects hidden providers to owners and admins (6063.595583ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7601.490416
+
+✖ failing tests:
+
+test at verification/mobile-standalone-baseline.test.mjs:333:1
+✖ the default Rust backend projects hidden providers to owners and admins (6063.595583ms)
+  Error: verification server exited before it was ready; see /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/openmausbot-verification-evidence/server-1797291838370-43616.log
+  [doctor] secret-modes: Others can read config.json (0644). Fixed: Made config.json owner-only.
+  [doctor] first start of 0.1.204: 11 checks, 1 fixed, 0 need a person; what was changed was copied to /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/openmausbot-verify-data-iaP8pP/doctor-backups/2026-12-14T23-44-01Z first.
+  bot box: off (not-cloud)
+  config: ignoring invalid values in /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/openmausbot-verify-data-iaP8pP/config.json and using their defaults: instances.invalid-name.displayName; instances.invalid-hidden.hidden; instances.invalid-driver.driver; instances.invalid-driver (needed for instances.invalid-driver.driver)
+  chatgpt plan: restored its own sign-in
+  config: ignoring invalid values in /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/openmausbot-verify-data-iaP8pP/config.json and using their defaults: instances.invalid-name.displayName; instances.invalid-hidden.hidden; instances.invalid-driver.driver; instances.invalid-driver (needed for instances.invalid-driver.driver)
+  openmausbot webhook receiver on http://127.0.0.1:21471
+  openmausbot open-source edition
+  local requests: owner trust (desktop app)
+  brand: default
+  crash guard: uncaught exception outside any turn [EADDRINUSE]: Error: listen EADDRINUSE: address already in use 127.0.0.1:21470 — the server closes and starts again
+      at Server.setupListenHandle [as _listen2] (node:net:2390:16)
+      at listenInCluster (node:net:2499:12)
+      at node:net:2728:7
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+  
+      at launchVerificationServer (file:///Volumes/CORSAIR/projects/openmuse/scripts/control-omb.ts:458:15)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/mobile-standalone-baseline.test.mjs:368:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+real 20.33
+user 21.08
+sys 13.49

@@ -3,14 +3,14 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
 import { writeFileSync } from "node:fs";
-import { mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, stat, symlink, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { join } from "node:path";
 import { test } from "node:test";
-import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } from "./upstream-source.mjs";
+import { copyVerificationWorkspace, importUpstream, launchVerificationServer, upstreamPath } from "./upstream-source.mjs";
 import { removeTempDir, waitForExit } from "../server/testing/cleanup.ts";
 import { openSse } from "../server/testing/sse.ts";
 import { waitFor } from "../companion/test/e2e/wait.ts";
@@ -328,4 +328,124 @@ test("the default Rust standalone typed-code session matches pinned Node over HT
   for (const contract of Object.keys(reference)) {
     await t.test(contract, () => assert.deepEqual(candidate[contract], reference[contract]));
   }
+});
+
+test("the default Rust backend projects hidden providers to owners and admins", {
+  skip: process.platform === "win32", timeout: 60_000,
+}, async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "omb-hidden-providers-"));
+  const owner = randomBytes(32).toString("base64url");
+  const secret = randomBytes(32).toString("base64url");
+  const { BUILT_IN_DRIVERS } = await importUpstream("server/drivers/builtIn.ts");
+  let node;
+  let rust;
+  let lines;
+  t.after(async () => {
+    if (rust) await waitForExit(rust, { signal: "SIGTERM" });
+    lines?.close();
+    if (node) await node.close();
+    await removeTempDir(directory);
+  });
+  const hidden = (driver, rest = {}) => ({ driver, hidden: true, ...rest });
+  const configured = {
+    "10": hidden("piAgent"),
+    "2": hidden("qwenAgent"),
+    "01": hidden("unregistered", { displayName: "" }),
+    "remembered-🐭": hidden("unregistered"),
+    "deleted": hidden("boxAgent"),
+    "computer": hidden("claudeAgent", { enabled: false, displayName: "Reused id" }),
+    "off": { driver: "claudeAgent", hidden: false, enabled: false },
+    "openai": hidden("openai-compat", { environment: { API_KEY: secret }, config: { authorization: secret } }),
+    "openrouter": hidden("openai-compat"),
+    "claudeApi": hidden("claudeAgent"),
+    "xaiApi": hidden("grok"),
+    "chatgpt": hidden("codex"),
+    "invalid-name": hidden("codex", { displayName: false }),
+    "invalid-hidden": hidden("qwenAgent", { hidden: "true" }),
+    "invalid-driver": hidden(42),
+    ...Object.fromEntries(BUILT_IN_DRIVERS.map(({ driverKind }, index) => [`driver-${index}`, hidden(driverKind)])),
+  };
+  node = await launchVerificationServer({ OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0" },
+    undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (config) => {
+      config.instances = { ...config.instances, ...configured };
+      writeFileSync(join(directory, "config.json"), "\ufeff" + JSON.stringify(config), { mode: 0o600 });
+    });
+  await writeFile(join(directory, "environment-id"), randomUUID());
+  const binary = process.env.OMB_RUST_BIN ?? fileURLToPath(new URL("../backend/rust/target/release/omb-backend", import.meta.url));
+  rust = spawn(binary, [], {
+    stdio: ["pipe", "pipe", "inherit"],
+    env: { HOME: directory, OMB_DATA_DIR: directory, OMB_DESKTOP_PARENT: "1" },
+  });
+  rust.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
+  lines = createInterface({ input: rust.stdout });
+  const [line] = await Promise.race([
+    once(lines, "line", { signal: AbortSignal.timeout(10_000) }),
+    once(rust, "exit").then(([code, signal]) => assert.fail(`Rust exited before listening: ${code ?? signal}`)),
+  ]);
+  assert.match(line, /^openmausbot server on http:\/\/127\.0\.0\.1:[1-9]\d*$/);
+  const rustUrl = line.split(" ").at(-1);
+
+  const projection = async (url) => {
+    const request = (path, options) => fetch(url + path, { signal: AbortSignal.timeout(5_000), ...options });
+    const path = "/api/instances/hidden";
+    const forwarded = { "x-forwarded-for": "192.0.2.42", "x-forwarded-proto": "https" };
+    assert.ok([401, 403].includes((await request(path, { headers: forwarded })).status));
+    const desktop = { origin: url, "x-openmausbot-desktop-owner": owner };
+    const response = await request(path, { headers: desktop });
+    assert.equal(response.status, 200);
+    const raw = await response.text();
+    assert.ok(!raw.includes(secret));
+    const ownerProjection = JSON.parse(raw);
+    assert.deepEqual(Object.keys(ownerProjection), ["instances"]);
+    assert.ok(ownerProjection.instances.length >= BUILT_IN_DRIVERS.length);
+    for (const instance of ownerProjection.instances) {
+      assert.deepEqual(Object.keys(instance).sort(), ["displayName", "driverKind", "instanceId"]);
+    }
+    for (const scope of ["client", "admin"]) {
+      const invite = await request("/api/auth/pairing", {
+        method: "POST", headers: { ...desktop, "content-type": "application/json" },
+        body: JSON.stringify({ scopes: [scope] }),
+      });
+      assert.equal(invite.status, 200);
+      const pair = await request("/api/auth/pair", {
+        method: "POST", headers: { ...forwarded, "content-type": "application/json" },
+        body: JSON.stringify({ code: (await invite.json()).code, label: "Provider reader", cookie: false, attemptId: randomUUID() }),
+      });
+      assert.equal(pair.status, 200);
+      const { token, session } = await pair.json();
+      const client = { headers: { ...forwarded, authorization: `Bearer ${token}` } };
+      const clientResponse = await request(path, client);
+      if (scope === "admin") {
+        assert.equal(clientResponse.status, 200);
+        assert.deepEqual(await clientResponse.json(), ownerProjection);
+      } else {
+        assert.equal(clientResponse.status, 403);
+        const refusal = await clientResponse.json();
+        assert.equal(refusal.errorKey, "serverError.auth.lacksScope");
+        assert.deepEqual(refusal.errorParams, { scope: "admin" });
+      }
+      assert.equal((await request(`/api/auth/sessions/${session.id}`, { method: "DELETE", headers: desktop })).status, 200);
+      assert.equal((await request(path, client)).status, 401);
+    }
+    return ownerProjection;
+  };
+
+  const [expected, got] = await Promise.all([projection(node.info.url), projection(rustUrl)]);
+  assert.deepEqual(got, expected);
+  assert.deepEqual(got.instances.slice(0, 2).map(({ instanceId }) => instanceId), ["2", "10"]);
+
+  const config = join(directory, "config.json");
+  const original = await readFile(config);
+  const ownerHeaders = { origin: rustUrl, "x-openmausbot-desktop-owner": owner };
+  const fetchRust = () => fetch(`${rustUrl}/api/instances/hidden`, { headers: ownerHeaders, signal: AbortSignal.timeout(5_000) });
+  const outside = join(directory, "outside.json");
+  await writeFile(outside, original);
+  await unlink(config);
+  await symlink(outside, config);
+  assert.equal((await fetchRust()).status, 503);
+  assert.deepEqual(await readFile(outside), original);
+  await unlink(config);
+  assert.deepEqual(await (await fetchRust()).json(), { instances: [] });
+  await writeFile(config, Buffer.alloc(4 * 1024 * 1024 + 1, 0x20));
+  assert.equal((await fetchRust()).status, 503);
 });

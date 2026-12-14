@@ -65,6 +65,8 @@ impl Compat {
 }
 
 pub(super) fn router(compat: Compat) -> Router {
+    let settings =
+        super::provider_settings::router(compat.app.desktop.clone(), compat.lease.clone());
     let reads = inbox::router(
         compat.app.clone(),
         compat.history.clone(),
@@ -75,7 +77,6 @@ pub(super) fn router(compat: Compat) -> Router {
         .route("/api/inbox/{id}/{action}", any(inbox_line))
         .route("/api/config", any(config))
         .route("/api/instances", any(instances))
-        .route("/api/instances/hidden", any(instances_hidden))
         .route("/api/push/activity", any(push_activity))
         .route("/api/limit-resets", any(limit_resets))
         .route("/api/limit-resets/continue", any(limit_continue))
@@ -89,7 +90,7 @@ pub(super) fn router(compat: Compat) -> Router {
             authorize_writes,
         ))
         .with_state(compat);
-    reads.merge(writes)
+    reads.merge(writes).merge(settings)
 }
 
 async fn authorize_writes(
@@ -118,7 +119,7 @@ fn peer(
     headers: &HeaderMap,
     companion: Option<Extension<CompanionRead>>,
 ) -> Fallible<FixturePeer> {
-    fixture_reader(&compat.app, headers, companion)
+    fixture_reader(&compat.app.desktop, headers, companion)
         .map_err(|refusal| Box::new(crate::protocol::refusal_response(refusal)))
 }
 
@@ -1016,26 +1017,6 @@ async fn instances(
         return *boxed;
     }
     Json(json!({ "instances": [], "claudeSignIn": "in-app" })).into_response()
-}
-
-async fn instances_hidden(
-    State(compat): State<Compat>,
-    headers: HeaderMap,
-    companion: Option<Extension<CompanionRead>>,
-    device: Option<Extension<CompanionDevice>>,
-    request: Request,
-) -> Response {
-    let _ = device;
-    if request.method() != axum::http::Method::GET {
-        return bad(
-            StatusCode::NOT_FOUND,
-            &format!("no route: {} /api/instances/hidden", request.method()),
-        );
-    }
-    if let Err(boxed) = peer(&compat, &headers, companion) {
-        return *boxed;
-    }
-    Json(json!({ "instances": [] })).into_response()
 }
 
 const SELF_ONLY: &str = "Only a paired phone can register for alerts, and only for itself.";

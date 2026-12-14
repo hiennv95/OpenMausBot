@@ -10,6 +10,8 @@ mod history;
 mod inbox;
 #[cfg(unix)]
 mod projection;
+#[cfg(unix)]
+mod provider_settings;
 mod read_grant;
 mod snapshot_cache;
 use read_grant::ReadGrant;
@@ -384,7 +386,7 @@ struct SnapshotHistory {
 }
 
 fn fixture_reader(
-    app: &FixtureRouter,
+    desktop: &Desktop,
     headers: &HeaderMap,
     #[cfg(unix)] companion: Option<Extension<CompanionRead>>,
 ) -> Result<FixturePeer, crate::desktop::Refusal> {
@@ -393,11 +395,9 @@ fn fixture_reader(
         return Ok(FixturePeer::Companion);
     }
     #[cfg(feature = "contract-fixture")]
-    return app.desktop.authorize_fixture_read(headers);
+    return desktop.authorize_fixture_read(headers);
     #[cfg(not(feature = "contract-fixture"))]
-    app.desktop
-        .authorize_read(headers)
-        .map(|_| FixturePeer::Local)
+    desktop.authorize_read(headers).map(|_| FixturePeer::Local)
 }
 
 fn workspace_reader(
@@ -405,18 +405,38 @@ fn workspace_reader(
     headers: &HeaderMap,
     #[cfg(unix)] companion: Option<Extension<CompanionRead>>,
 ) -> Result<ReadGrant, Box<Response>> {
+    workspace_grant(
+        &app.desktop,
+        headers,
+        #[cfg(unix)]
+        false,
+        #[cfg(unix)]
+        companion,
+    )
+}
+
+fn workspace_grant(
+    desktop: &Desktop,
+    headers: &HeaderMap,
+    #[cfg(unix)] admin: bool,
+    #[cfg(unix)] companion: Option<Extension<CompanionRead>>,
+) -> Result<ReadGrant, Box<Response>> {
     #[cfg(unix)]
     if companion.is_some() {
         return Ok(ReadGrant::Companion);
     }
     #[cfg(unix)]
-    if let Some(authority) = app.desktop.session_authority()
-        && let Some(session) = authority.read_session(headers)?
+    if let Some(authority) = desktop.session_authority()
+        && let Some(session) = if admin {
+            authority.read_admin_session(headers)?
+        } else {
+            authority.read_session(headers)?
+        }
     {
         return Ok(ReadGrant::Session(session));
     }
     fixture_reader(
-        app,
+        desktop,
         headers,
         #[cfg(unix)]
         companion,
@@ -957,9 +977,10 @@ pub(super) async fn owned_reads(
     desktop: Arc<Desktop>,
     lease: Arc<tokio::sync::Mutex<omb_backend::workspace_lease::WorkspaceLease>>,
     stopping: watch::Receiver<()>,
-) -> io::Result<Option<Router>> {
+) -> io::Result<Router> {
     let held = lease.clone().lock_owned().await;
     let directory = held.directory();
+    let settings = provider_settings::router(desktop.clone(), lease.clone());
     let mut present = false;
     for name in [
         "data-format.json",
@@ -970,7 +991,7 @@ pub(super) async fn owned_reads(
         present |= history::exists(&directory.join(name))?;
     }
     if !present {
-        return Ok(None);
+        return Ok(settings);
     }
     refuse_unsettled_databases(directory)?;
     let history = Arc::new(history::History::open(&held)?);
@@ -992,6 +1013,7 @@ pub(super) async fn owned_reads(
     let (app, routes) =
         owned_read_router(desktop, stopping, fixture, history.clone(), lease.clone());
     let mut routes = routes
+        .merge(settings)
         .merge(inbox::router(app.clone(), history.clone(), inbox.clone()))
         .merge(history::search::router(
             app.clone(),
@@ -1016,7 +1038,7 @@ pub(super) async fn owned_reads(
             },
         )));
     }
-    Ok(Some(routes))
+    Ok(routes)
 }
 
 #[cfg(feature = "contract-fixture")]
@@ -1213,8 +1235,9 @@ mod tests {
 
     #[cfg(unix)]
     #[tokio::test]
-    async fn an_empty_workspace_keeps_the_callers_lease_without_mounting_reads() {
+    async fn an_empty_workspace_keeps_the_callers_lease_without_mounting_roster_reads() {
         use omb_backend::workspace_lease::WorkspaceLease;
+        use tower::ServiceExt;
 
         let directory = tempfile::tempdir().unwrap();
         let lease = Arc::new(tokio::sync::Mutex::new(
@@ -1228,7 +1251,16 @@ mod tests {
         )
         .await
         .unwrap();
-        assert!(routes.is_none());
+        let response = routes
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/bots")
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
         assert!(WorkspaceLease::acquire(directory.path()).is_err());
         assert!(lease.try_lock().is_ok());
         drop(lease);

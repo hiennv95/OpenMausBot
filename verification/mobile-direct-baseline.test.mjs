@@ -3,7 +3,8 @@ import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { DatabaseSync } from "node:sqlite";
-import { access, copyFile, mkdir, mkdtemp, readFile, rename, rmdir, unlink, writeFile } from "node:fs/promises";
+import { copyFileSync } from "node:fs";
+import { access, mkdir, mkdtemp, readFile, rename, rmdir, unlink, writeFile } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -1233,13 +1234,17 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
     { id: "phone-news", botId: "gone-bot", threadId: "gone-thread", kind: "notice", from: "Gone", text: "News for the phone", at },
     { id: "phone-done", botId: "gone-bot", threadId: "gone-thread", kind: "message", from: "Gone", text: "Settled", at: at - 1, done: true, seen: true },
   ] }), { mode: 0o600 });
+  const hiddenProvider = { driver: "claudeAgent", displayName: "Hidden fixture provider", hidden: true };
+  const instances = { "hidden-fixture": hiddenProvider };
+  await writeFile(join(directory, "config.json"), JSON.stringify({ instances }), { mode: 0o600 });
   const owner = randomBytes(32).toString("base64url");
   const companionToken = randomBytes(32).toString("base64url");
   const upstream = await launchVerificationServer({
     OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken,
-  }, t.signal, undefined, undefined, undefined, undefined, [], undefined, undefined, async (_config, target) => {
+  }, t.signal, undefined, undefined, undefined, undefined, [], undefined, undefined, (config, target) => {
     copyVerificationWorkspace(directory, target);
-    await copyFile(join(directory, "place-inbox.json"), join(target, "place-inbox.json"));
+    copyFileSync(join(directory, "place-inbox.json"), join(target, "place-inbox.json"));
+    config.instances = { ...config.instances, ...instances };
   });
   t.after(() => upstream.close());
   const nodePhone = await pairReferencePhone(t, upstream.info.url, companionToken);
@@ -1320,7 +1325,7 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
     `/api/threads/${assetThread}/messages/alternate-screen/image`,
     `/api/threads/${assetThread}/messages/alternate-step/tool`,
     `/api/threads/${mainThread}/messages/alternate-screen/image`,
-    "/api/inbox", "/api/inbox/count",
+    "/api/inbox", "/api/inbox/count", "/api/instances/hidden",
     "/api/search?q=persisted", "/api/search?q=Persisted&limit=1", `/api/search?q=reply&threadId=${mainThread}`,
     "/api/search?q=reply&threadId=missing-conversation", "/api/search?q=",
     "/api/companion/pairing", "/api/devices", "/api/teams/x", "/api/auth/session", "/api/%62ots",
@@ -1332,6 +1337,11 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
     compared.push([path, ours.status]);
   }
   assert.ok(compared.filter(([, status]) => status === 200).length >= 10, JSON.stringify(compared));
+  const hidden = await read(rustPhone, "/api/instances/hidden");
+  assert.equal(hidden.status, 200);
+  assert.deepEqual(hidden.body, {
+    instances: [{ instanceId: "hidden-fixture", driverKind: hiddenProvider.driver, displayName: hiddenProvider.displayName }],
+  });
   for (const path of [snapshotPath, `${transcript}?limit=1`]) {
     const phone = JSON.stringify((await read(rustPhone, path)).body);
     assert.ok(phone.includes("phone-private-row") && !phone.includes("held-"), path);
@@ -1354,7 +1364,7 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   }
   const unpaired = await rustPhone.connect(rustPhone.token);
   try {
-    for (const path of [snapshotPath, "/api/inbox", "/api/search?q=persisted"]) {
+    for (const path of [snapshotPath, "/api/inbox", "/api/instances/hidden", "/api/search?q=persisted"]) {
       assert.equal((await http(unpaired, "GET", path)).status, 401, path);
       assert.equal((await http(unpaired, "GET", path, { token: rustPhone.token, headers: { Origin: "https://example.invalid" } })).status, 403, path);
     }

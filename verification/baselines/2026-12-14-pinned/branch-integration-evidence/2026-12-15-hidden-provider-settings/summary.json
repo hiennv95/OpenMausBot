@@ -1,0 +1,126 @@
+{
+  "upstream": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "parent": "e69d4a2e",
+  "scope": "Production read-only hidden-provider view on the leased standalone backend.",
+  "decisions": [
+    "Use the saved settings projection for this GET, with no provider startup, network requests, or settings mutations.",
+    "Preserve standalone admin scope and authenticated Companion ingress as distinct authorities. Recheck session revocation before returning settings and do not extend a rejected session.",
+    "Keep the workspace lease in route state. Read regular config files up to 4 MiB and refuse linked config files. Pinned Node has no equivalent bound and can follow links, so supported-size and linked-config compatibility remain open.",
+    "Apply pinned driver names, the built-in aliases, omission of the removed Computer driver, and JavaScript instance order. This read loads the current disk projection. Pinned Node normally uses its loaded config; arbitrary external edits and malformed stored documents still need broader config lifecycle verification."
+  ],
+  "verification": {
+    "clientScopeReproduction": "client-scope-reproduction.log",
+    "mutationControl": "mutation-control.log",
+    "mutation": "renew-refused-admin-read.log",
+    "mutationLogRedaction": "Omitted byte-array dumps of temporary session records. The failure and assertion location are retained.",
+    "review": "muse-review.md",
+    "reviewDisposition": "Retained live lease ownership, removed the fixture startup lock assumption, restricted mounting to GET, and skipped unrelated provider fields in the typed projection. The pinned loader falls back on invalid stored JSON at startup. The dynamic disk read and 4 MiB and symlink boundaries remain open compatibility items.",
+    "lint": "lint.log",
+    "rustBeforeGetOnlyMount": {
+      "passed": 373,
+      "failed": 0,
+      "ignored": 6,
+      "log": "release.log"
+    },
+    "rustAfterGetOnlyMount": {
+      "passed": 249,
+      "failed": 0,
+      "ignored": 1,
+      "log": "final-bin.log"
+    },
+    "isolatedFinalFocus": {
+      "passed": 4,
+      "failed": 0,
+      "log": "isolated-final-focused.log",
+      "tests": [
+        "hidden provider standalone read with owner, admin, client and revoked sessions",
+        "hidden provider encrypted Companion projection and unauthenticated refusal",
+        "default backend write surface",
+        "public health"
+      ]
+    },
+    "finalMountClippy": "final-lint.log",
+    "invalidFirstHttpArtifact": {
+      "log": "http.log",
+      "issue": "A copied Cargo target was in an all-features test build state. Three default-binary tests detected the wrong artifact. This run does not qualify the default binary."
+    },
+    "httpBeforeFixtureCorrection": {
+      "log": "final-http.log",
+      "passed": 115,
+      "failed": 5,
+      "tests": 120,
+      "wallSeconds": 119.98,
+      "issue": "The Companion setup hook modified config after an awaited copy; the launcher had already written the config. The synchronous fixture correction passed the same case on the rebuilt default binary."
+    },
+    "concurrentFocusedPortConflict": {
+      "log": "scoped-final.log",
+      "issue": "The Node fixture lost its loopback port while running beside the full suite. It passed on a disjoint port range."
+    },
+    "artifacts": {
+      "default": {
+        "sha256": "7435f9d89e3a203ed934e7656de318593a1602f595dc63146d70bb195c022051"
+      },
+      "fixture": {
+        "sha256": "b6727edc50d64a0e2887c6756ff3fa37ae8040482e366b800fc09bc128f4b484"
+      }
+    },
+    "incorporatedSourceAndTestDiff": {
+      "files": 11,
+      "linesAdded": 519,
+      "linesRemoved": 71
+    },
+    "projectionCorpus": {
+      "passed": 8,
+      "failed": 0,
+      "wallSeconds": 57.76,
+      "leaseOrShutdownWarnings": false,
+      "log": "corpus-teardown.log"
+    },
+    "integratedHttp": {
+      "tests": 120,
+      "passed": 116,
+      "failed": 4,
+      "wallSeconds": 106.43,
+      "log": "integrated-http.log",
+      "failures": [
+        "unimplemented move/link descriptor capabilities",
+        "snapshot cursor",
+        "startup config replay",
+        "parent containing the three failures"
+      ],
+      "remainingDiagnostics": "Other suites still print lease-release and session-persistence teardown warnings."
+    }
+  },
+  "commands": {
+    "standalone": "node verification/with-upstream.mjs node --test --test-name-pattern='projects hidden providers' verification/mobile-standalone-baseline.test.mjs",
+    "paired": "node verification/with-upstream.mjs node --test --test-name-pattern='projects hidden providers|serves paired phones the reads' verification/mobile-direct-baseline.test.mjs verification/mobile-standalone-baseline.test.mjs",
+    "rust": "CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features",
+    "finalRust": "Repeat the Rust release command with --bin omb-backend after the GET-only route registration change, then rebuild the default binary.",
+    "defaultBuild": "CARGO_PROFILE_RELEASE_STRIP=none cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "fixtureBuild": "CARGO_PROFILE_RELEASE_STRIP=none cargo build --manifest-path backend/rust/Cargo.toml --locked --release --features contract-fixture --target-dir backend/rust/target/contract-fixture",
+    "fullHttp": "Use the opt-in concurrent HTTP wrapper command in backend/rust/README.md with OMB_TEST_PORTS=27100-32400 and node --test --test-concurrency=4, after rebuilding the default and fixture binaries.",
+    "mutation": "In an isolated copy of the Cargo package, cargo test --locked --bin omb-backend refusing_admin_reads_preserves_client_expiry_and_registry_bytes with and without the bearer scope condition on session renewal.",
+    "isolatedFinalFocus": "OMB_TEST_PORTS=25300-26900 node verification/with-upstream.mjs node --test --test-concurrency=1 --test-name-pattern='projects hidden providers|serves paired phones the reads|accepts only its allowlisted write routes|preserves upstream' verification/mobile-direct-baseline.test.mjs verification/mobile-standalone-baseline.test.mjs backend/rust/tests/differential/desktop-readiness.test.mjs backend/rust/tests/differential/public-health.test.mjs",
+    "corpus": "OMB_TEST_WORKER_BASE=17 node verification/with-upstream.mjs node --test backend/rust/tests/differential/projection-corpus.test.mjs",
+    "offlineDiscovery": "Through the pinned launcher, run the Node readCodexAppServerModelCatalog function with the installed codex binary under sandbox-exec (deny network*) and env -i with temporary HOME and CODEX_HOME. Verify socket EPERM before probing the CLI."
+  },
+  "worktrees": {
+    "newGitWorktrees": 0,
+    "isolatedMutationSourceCopies": 1
+  },
+  "releaseReady": false,
+  "newQualifiedProductBenchmarks": 0,
+  "physicalDevices": {
+    "android": "adb found no connected device",
+    "ios": "the physical iPhone is unavailable"
+  },
+  "rawLogsNote": "The Node test reporter\u2019s console whitespace is retained.",
+  "pinnedOfflineDiscovery": {
+    "cli": "codex-cli 0.166.0",
+    "environment": "temporary HOME and CODEX_HOME; macOS sandbox denied network; preflight socket returned EPERM",
+    "models": 16,
+    "default": "gpt-6.1-sol",
+    "log": "pinned-offline-codex-discovery.log",
+    "scope": "Ran the pinned Node driver against the installed CLI with no account credentials. This verifies a local model discovery path. Rust provider discovery and real account-backed turns remain open."
+  }
+}

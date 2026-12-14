@@ -993,6 +993,14 @@ impl SessionStore {
     }
 
     fn authenticate(&mut self, token: &str) -> Option<AuthenticatedSession> {
+        self.authenticate_when(token, |_| true)
+    }
+
+    fn authenticate_when(
+        &mut self,
+        token: &str,
+        renew: impl FnOnce(&AuthenticatedSession) -> bool,
+    ) -> Option<AuthenticatedSession> {
         let now = (self.now)();
         let index = self
             .sessions
@@ -1009,6 +1017,9 @@ impl SessionStore {
             expires_at: record.expires_at,
             cookie_only: record.cookie_only.unwrap_or(false),
         };
+        if !renew(&authenticated) {
+            return Some(authenticated);
+        }
         if now.saturating_sub(record.last_seen_at) >= LAST_SEEN_WRITE_MS {
             if let Some(stored) = self.sessions.get_mut(index) {
                 stored.last_seen_at = now;
@@ -1593,6 +1604,21 @@ impl StandaloneAuth {
         self: &Arc<Self>,
         headers: &HeaderMap,
     ) -> Result<Option<SessionRead>, Box<Response>> {
+        self.read_session_for(headers, None)
+    }
+
+    pub(super) fn read_admin_session(
+        self: &Arc<Self>,
+        headers: &HeaderMap,
+    ) -> Result<Option<SessionRead>, Box<Response>> {
+        self.read_session_for(headers, Some(Scope::Admin))
+    }
+
+    fn read_session_for(
+        self: &Arc<Self>,
+        headers: &HeaderMap,
+        scope: Option<Scope>,
+    ) -> Result<Option<SessionRead>, Box<Response>> {
         let session_bearer = has_session_bearer(headers);
         let session_cookie = cookie_value(headers, self.desktop.cookie_name())
             .is_some_and(|value| !value.is_empty());
@@ -1604,7 +1630,7 @@ impl StandaloneAuth {
         {
             return Err(session_end_body("session_unknown").into());
         }
-        let caller = authenticate_caller(self, headers, &Method::GET)?;
+        let caller = authenticate_caller_for(self, headers, &Method::GET, scope)?;
         let Caller::Session { id, .. } = caller else {
             return Err(session_end_body("session_unknown").into());
         };
@@ -1858,11 +1884,24 @@ fn authenticate_caller(
     headers: &HeaderMap,
     method: &Method,
 ) -> Result<Caller, Box<Response>> {
+    authenticate_caller_for(auth, headers, method, None)
+}
+
+fn authenticate_caller_for(
+    auth: &StandaloneAuth,
+    headers: &HeaderMap,
+    method: &Method,
+    scope: Option<Scope>,
+) -> Result<Caller, Box<Response>> {
+    let has_scope =
+        |session: &AuthenticatedSession| scope.is_none_or(|scope| session.scopes.contains(&scope));
     if let Some(token) = bearer_token(headers)
         && token.starts_with(SESSION_PREFIX)
     {
         let mut store = auth.lock();
-        return match store.authenticate(token) {
+        return match store.authenticate_when(token, |session| {
+            scope.is_none() || (!session.cookie_only && has_scope(session))
+        }) {
             Some(session) if session.cookie_only => Err(Box::new((
                 StatusCode::UNAUTHORIZED,
                 Json(json!({
@@ -1871,6 +1910,7 @@ fn authenticate_caller(
                 })),
             )
                 .into_response())),
+            Some(session) if !has_scope(&session) => Err(scope_refusal().into()),
             Some(session) => Ok(Caller::Session {
                 id: session.id,
                 scopes: session.scopes,
@@ -1886,7 +1926,9 @@ fn authenticate_caller(
     {
         let mut store = auth.lock();
         let end = store.session_end(token);
-        return match store.authenticate(token) {
+        return match store.authenticate_when(token, |session| {
+            scope.is_none() || (same_origin(headers) && has_scope(session))
+        }) {
             Some(session) => {
                 if !same_origin(headers) {
                     return Err(Box::new(
@@ -1899,6 +1941,9 @@ fn authenticate_caller(
                         )
                             .into_response(),
                     ));
+                }
+                if !has_scope(&session) {
+                    return Err(scope_refusal().into());
                 }
                 Ok(Caller::Session {
                     id: session.id,
@@ -3118,6 +3163,33 @@ mod tests {
                 .status(),
             StatusCode::UNAUTHORIZED
         );
+    }
+
+    #[test]
+    fn refusing_admin_reads_preserves_client_expiry_and_registry_bytes() {
+        let (dir, auth, token) = read_auth(vec![Scope::Client]);
+        let expires = system_now_ms() + 60_000;
+        {
+            let mut store = auth.lock();
+            store.sessions[0].expires_at = expires;
+            store.sessions[0].last_seen_at = 0;
+            store.persist().unwrap();
+        }
+        let path = dir.path().join("sessions.json");
+        let bytes = std::fs::read(&path).unwrap();
+        let mut cookie = HeaderMap::new();
+        cookie.insert(
+            header::COOKIE,
+            HeaderValue::from_str(&format!("{}={token}", auth.desktop.cookie_name())).unwrap(),
+        );
+        for headers in [bearer_headers(&token), cookie] {
+            assert_eq!(
+                auth.read_admin_session(&headers).err().unwrap().status(),
+                StatusCode::FORBIDDEN
+            );
+            assert_eq!(std::fs::read(&path).unwrap(), bytes);
+        }
+        assert_eq!(auth.lock().sessions[0].expires_at, expires);
     }
 
     #[test]

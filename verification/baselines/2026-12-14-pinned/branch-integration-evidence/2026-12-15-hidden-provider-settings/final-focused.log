@@ -1,0 +1,63 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 65
+Progress: resolved 606, reused 606, downloaded 0, added 283
+Progress: resolved 606, reused 606, downloaded 0, added 514
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 4.2s using pnpm v11.25.0
+✔ backend/rust/tests/differential/desktop-readiness.test.mjs (1525.835167ms)
+✔ Rust preserves upstream's public health response (5711.990791ms)
+✖ the default Rust binary serves paired phones the reads Node Companion serves (7776.528375ms)
+✔ the default Rust backend projects hidden providers to owners and admins (7787.680416ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9123.686958
+
+✖ failing tests:
+
+test at verification/mobile-direct-baseline.test.mjs:1206:1
+✖ the default Rust binary serves paired phones the reads Node Companion serves (7776.528375ms)
+  AssertionError [ERR_ASSERTION]: /api/instances/hidden
+  + actual - expected
+  
+    {
+      body: {
+  +     instances: [
+  +       {
+  +         displayName: 'Hidden fixture provider',
+  +         driverKind: 'claudeAgent',
+  +         instanceId: 'hidden-fixture'
+  +       }
+  +     ]
+  -     instances: []
+      },
+      cache: 'private, no-store',
+      status: 200,
+      type: 'application/json'
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/mobile-direct-baseline.test.mjs:1335:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, type: 'application/json', cache: 'private, no-store', body: { instances: [Array] } },
+    expected: { status: 200, type: 'application/json', cache: 'private, no-store', body: { instances: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+real 26.55
+user 19.08
+sys 14.13

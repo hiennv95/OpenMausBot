@@ -81,11 +81,11 @@ async function send(url, method, path, body, headers) {
   return { status: response.status, body: parsed };
 }
 
-async function startRust(t, dir, owner) {
+async function startRust(fixture, dir, owner) {
   const child = spawn(binary, [], { stdio: ["pipe", "pipe", "inherit"], env: { OMB_DATA_DIR: dir, OMB_DESKTOP_PARENT: "1" } });
-  t.after(() => waitForExit(child, { signal: "SIGTERM" }));
+  fixture.children.push(child);
   const stdout = createInterface({ input: child.stdout });
-  t.after(() => stdout.close());
+  fixture.readers.push(stdout);
   const [line] = await Promise.race([
     once(stdout, "line", { signal: AbortSignal.timeout(10_000) }),
     once(child, "exit").then(([code, signal]) => assert.fail(`Rust refused the workspace: ${code ?? signal}`)),
@@ -98,14 +98,14 @@ async function startRust(t, dir, owner) {
   return { child, url };
 }
 
-async function startNode(t, dir, owner) {
+async function startNode(fixture, dir, owner) {
   const port = await freePortBlock([0, 1]);
   const env = verificationServerEnvironment({
     OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", OMB_VERIFY_LOOPBACK_ONLY: "1",
   }, dir, port);
   const source = upstreamPath(".");
   const child = spawn(process.execPath, verificationServerArgs(env, source), { cwd: source, env, stdio: ["ignore", "ignore", "inherit"] });
-  t.after(() => waitForExit(child, { signal: "SIGTERM" }));
+  fixture.children.push(child);
   const url = `http://127.0.0.1:${port}`;
   await waitFor(async () => {
     assert.equal(child.exitCode, null, "pinned Node exited before serving the workspace");
@@ -158,26 +158,33 @@ function threadIds(snapshot) {
 
 async function generate(t, scenario) {
   const base = await mkdtemp(join(tmpdir(), "omb-projection-corpus-"));
-  t.after(() => removeTempDir(base));
   const seed = join(base, "seed");
+  const fixture = { base, seed, streams: [], children: [], readers: [] };
+  t.after(async () => {
+    for (const stream of fixture.streams) stream.close();
+    await Promise.all(fixture.children.map((child) => waitForExit(child, { signal: "SIGTERM" })));
+    for (const reader of fixture.readers) reader.close();
+    await removeTempDir(base);
+  });
   await mkdir(seed);
   await run(process.execPath, [generator, seed, scenario], {
     env: { ...process.env, HOME: seed, OMB_DATA_DIR: seed, OMB_THREAD_ROWS: "off" }, timeout: 60_000,
   });
   await writeFile(join(seed, "environment-id"), randomUUID());
-  return { base, seed };
+  return fixture;
 }
 
-async function compareCorpusWorkspace(t, scenario, { base, seed }) {
+async function compareCorpusWorkspace(scenario, fixture) {
+  const { base, seed } = fixture;
   const rustDir = join(base, "rust");
   await cp(seed, rustDir, { recursive: true, filter: copyable(seed) });
   const owner = randomBytes(32).toString("base64url");
   const desktop = { "sec-fetch-site": "same-origin", [ownerHeader]: owner };
   const nodeDir = join(base, "node");
   await cp(seed, nodeDir, { recursive: true, filter: copyable(seed) });
-  const node = await startNode(t, nodeDir, owner);
+  const node = await startNode(fixture, nodeDir, owner);
   const before = await digests(rustDir);
-  const rust = await startRust(t, rustDir, owner);
+  const rust = await startRust(fixture, rustDir, owner);
 
   let snapshot;
   for (const path of SNAPSHOTS) {
@@ -250,17 +257,24 @@ function writeScript(snapshot, notifications) {
 
 const frameShape = ({ seq: _seq, cursor: _cursor, ...frame }) => frame;
 
-async function compareCorpusWrites(t, scenario, { base, seed }) {
+async function compareCorpusWrites(scenario, fixture) {
+  const { base, seed } = fixture;
   const owner = randomBytes(32).toString("base64url");
   const desktop = { "sec-fetch-site": "same-origin", [ownerHeader]: owner };
   const nodeDir = join(base, "node-writes"), rustDir = join(base, "rust-writes");
   await cp(seed, nodeDir, { recursive: true, filter: copyable(seed) });
   await cp(seed, rustDir, { recursive: true, filter: copyable(seed) });
-  const [node, rust] = await Promise.all([startNode(t, nodeDir, owner), startRust(t, rustDir, owner)]);
+  const [node, rust] = await Promise.all([startNode(fixture, nodeDir, owner), startRust(fixture, rustDir, owner)]);
   const before = await views(node.url, desktop);
-  const streams = await Promise.all(["", "?frames=thread"].flatMap((query) => [node, rust].map(
+  const opened = await Promise.allSettled(["", "?frames=thread"].flatMap((query) => [node, rust].map(
     (server) => openSse(`${server.url}/api/events${query}`, desktop))));
-  t.after(() => streams.forEach((stream) => stream.close()));
+  for (const connection of opened) {
+    if (connection.status === "fulfilled") fixture.streams.push(connection.value);
+  }
+  const streams = opened.map((connection) => {
+    if (connection.status === "rejected") throw connection.reason;
+    return connection.value;
+  });
   await Promise.all(streams.map((stream) => stream.until((frame) => frame.kind === "hello")));
 
   const script = writeScript(before[SNAPSHOTS[0]].body, before["/api/notifications"].body.notifications);
@@ -286,7 +300,7 @@ async function compareCorpusWrites(t, scenario, { base, seed }) {
   streams.forEach((stream) => stream.close());
   await waitForExit(rust.child, { signal: "SIGTERM" });
   assert.equal(rust.child.exitCode, 0);
-  const reopened = await startNode(t, rustDir, owner);
+  const reopened = await startNode(fixture, rustDir, owner);
   assert.deepEqual(await views(reopened.url, desktop), after, `${scenario} Node reopening the Rust-written workspace`);
   return script.length;
 }
@@ -296,7 +310,7 @@ for (const scenario of SCENARIOS) {
     skip: process.platform === "win32", timeout: 240_000,
   }, async (t) => {
     const generated = await generate(t, scenario);
-    COVERAGE[scenario.split(":")[0]](await compareCorpusWorkspace(t, scenario, generated));
-    if (WRITABLE.has(scenario)) assert.ok(await compareCorpusWrites(t, scenario, generated) > 10);
+    COVERAGE[scenario.split(":")[0]](await compareCorpusWorkspace(scenario, generated));
+    if (WRITABLE.has(scenario)) assert.ok(await compareCorpusWrites(scenario, generated) > 10);
   });
 }

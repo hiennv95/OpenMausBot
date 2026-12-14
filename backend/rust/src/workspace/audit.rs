@@ -220,7 +220,7 @@ impl DecisionReads {
         headers: &HeaderMap,
         companion: Option<Extension<super::CompanionRead>>,
     ) -> Result<(), crate::desktop::Refusal> {
-        match super::fixture_reader(&self.app, headers, companion)? {
+        match super::fixture_reader(&self.app.desktop, headers, companion)? {
             super::FixturePeer::Local => Ok(()),
             super::FixturePeer::Companion => Err(crate::desktop::Refusal::InvalidCompanion),
         }
