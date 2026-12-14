@@ -34,7 +34,7 @@ failure as the result, do not work around it.
 | Node, pnpm | `node --version`, `pnpm --version`; `pnpm install --frozen-lockfile` once | versions |
 | Phone | the **published** app from the store, unchanged | app name, version and build, OS version, device model; a screenshot of the store or About page |
 | Android only | `adb devices`, `adb reverse --list` empty | the output |
-| Designated predecessor Node binary | none is designated or recorded yet (`tasks/plan.md`: record it separately) | **MISSING**, Part 2 phase 3 cannot be completed without it |
+| Designated predecessor Node binary | official OSS npm package 0.1.204 (tag `13e23f8e82a80d8d22c9dab1f092b9985a1b3555`, archive SHA-256 `21c491931bab2b7862e05c7b9fbb22056eadc925799c264ac4d7e1b6da37b0c2`, server entry SHA-256 `2b3a75951e8b51ba1edf30f57d14c64b93342079099af5794966b3d7d6c3979d`) | designated; the production-candidate rehearsal is still open |
 
 The default build `backend/rust/target/release/omb-backend` has no fixture
 routes; use only the `contract-fixture` binary here (`backend/rust/README.md`).
@@ -430,7 +430,7 @@ Gaps and failures, each with its observed value
 6. A production Rust backend that serves owned-workspace routes (the default
    build has no fixture routes), with production packaging and Rust-side
    backup and restore.
-7. The designated predecessor Node binary, its recorded SHA-256, and a driver
+7. A driver for the designated predecessor (npm 0.1.204)
    that runs it against a workspace copy with automated read-back of receipts,
    pending approvals, device trust and config, and interruption injection.
 8. A workspace inspector for pending approvals and credentials; the decision
