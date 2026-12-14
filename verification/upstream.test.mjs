@@ -84,6 +84,59 @@ test("the inventory covers the pinned desktop bridge, CLI declarations and MCP s
   expectCoverage("mcpStdioTools", [...stdio[1].matchAll(/^    name: "(\w+)",$/gm)].map((entry) => entry[1]));
 });
 
+function schemaKeys(source, opener) {
+  const start = source.indexOf(opener);
+  assert.ok(start >= 0, opener);
+  const keys = [];
+  const lines = source.slice(start + opener.length).split("\n").slice(1);
+  for (const [index, line] of lines.entries()) {
+    const own = /^  ([A-Za-z_$][\w$]*)\??:/.exec(line);
+    if (own) keys.push(own[1]);
+    if (!/^\}/.test(line)) continue;
+    if (line.includes(".extend({")) {
+      const rest = [line.slice(line.indexOf(".extend({")), ...lines.slice(index + 1)].join("\n");
+      const extension = rest.slice(0, rest.indexOf("})") + 2);
+      keys.push(...[...extension.matchAll(/([A-Za-z_$][\w$]*)\??:\s*z\./g)].map((match) => match[1]));
+    }
+    return keys;
+  }
+  assert.fail(`unterminated ${opener}`);
+}
+
+test("the inventory names every pinned config.json field and feature switch", () => {
+  const config = git("show", `${revision}:server/config.ts`);
+  const expected = [
+    ...schemaKeys(config, "const appConfigSchema = z.object({").map((key) => `app.${key}`),
+    ...schemaKeys(config, "const storedAppConfigSchema = appConfigSchema.extend(helperStoredShape).extend({").map((key) => `app.${key}`),
+    ...schemaKeys(git("show", `${revision}:server/side-jobs.ts`), "export const helperStoredShape = {").map((key) => `app.${key}`),
+    ...schemaKeys(config, "const featureConfigSchema = z.object({").map((key) => `features.${key}`),
+  ];
+  assert.ok(expected.length > 60);
+  const classified = features.flatMap(({ contracts }) => contracts?.configFields ?? []);
+  assert.deepEqual([...new Set(classified)].sort(), [...new Set(expected)].sort());
+});
+
+test("the inventory names every data-directory entry the pinned code joins by literal name", () => {
+  const roots = "DATA_DIR|dataDir|this\\.dataDir|deps\\.dataDir|opts\\.dataDir|options\\.dataDir";
+  const output = git("grep", "-h", "-E", `join\\((${roots}), "[^"]+"`, revision, "--", "server", "electron", "companion/src", "shared", "packages",
+    ":!*.test.ts", ":!*.test.mjs", ":!*.node-test.mjs", ":!**/testing/**", ":!enterprise");
+  const expected = new Set([...output.matchAll(new RegExp(`join\\((?:${roots}), "([^"]+)"`, "g"))].map((match) => match[1].split("/")[0]));
+  assert.ok(expected.size > 100);
+  const classified = features.flatMap(({ contracts }) => contracts?.durableFiles ?? []);
+  assert.equal(new Set(classified).size, classified.length, "each durable entry belongs to one row");
+  assert.deepEqual(classified.sort(), [...expected].sort());
+});
+
+test("the inventory names every OMB_ environment variable in pinned product code", () => {
+  const output = git("grep", "-h", "-o", "-E", "OMB_[A-Z0-9_]*[A-Z0-9]", revision, "--", "server", "electron", "companion/src", "shared", "packages", "src",
+    ":!*.test.ts", ":!*.test.tsx", ":!*.test.mjs", ":!*.node-test.mjs", ":!**/testing/**", ":!enterprise", ":!**/*.md");
+  const expected = new Set(output.trim().split("\n"));
+  assert.ok(expected.size > 300);
+  const classified = features.flatMap(({ contracts }) => contracts?.environment ?? []);
+  assert.equal(new Set(classified).size, classified.length, "each variable belongs to one row");
+  assert.deepEqual(classified.sort(), [...expected].sort());
+});
+
 test("pinned MCP stdio advertises all inventoried tools", {
   skip: !process.env.OMB_VERIFY_UPSTREAM_SOURCE && "run through verification/with-upstream.mjs",
 }, () => {

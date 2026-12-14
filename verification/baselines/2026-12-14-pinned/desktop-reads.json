@@ -1,0 +1,505 @@
+{
+  "workload": "Desktop owner reads: 8 concurrent clients, 2000 reads (60% snapshots, 40% transcripts) with 4 held SSE streams on 160 conversations",
+  "referenceRevision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "binary": "/Users/hiennv/projects/OpenMausBot/.worktrees/reads/backend/rust/target/release/omb-backend",
+  "platform": "darwin",
+  "arch": "arm64",
+  "release": "27.2.0",
+  "node": "v26.13.0",
+  "logicalCores": 8,
+  "physicalMemoryBytes": 17179869184,
+  "loadAtStart": [
+    5.33349609375,
+    4.44873046875,
+    4.251953125
+  ],
+  "loadAtEnd": [
+    5.220703125,
+    4.49169921875,
+    4.2724609375
+  ],
+  "sampleIntervalMs": 25,
+  "backendBudgetBytes": 30000000,
+  "bootstrapSeed": 195911405,
+  "summary": {
+    "node": {
+      "readyMs": 1578.4801669999997,
+      "firstByteMs": 1.6731660000000375,
+      "readsPerSecond": 3198.9908233221395,
+      "p50": 1.9983329999995476,
+      "p95": 4.676250000000437,
+      "p99": 9.742624999998952,
+      "p999": 53.10766700000022,
+      "max": 55.24754199999734,
+      "cpuSeconds": 0.7299999999999998,
+      "peakRssBytes": 576897024,
+      "kernelPeakBytes": null
+    },
+    "rust": {
+      "readyMs": 41.86675000000105,
+      "firstByteMs": 0.5217919999995502,
+      "readsPerSecond": 13906.936519180652,
+      "p50": 0.43995800000084273,
+      "p95": 1.41399999999976,
+      "p99": 3.0248329999994894,
+      "p999": 4.7178750000020955,
+      "max": 5.765417000002344,
+      "cpuSeconds": 0.13999999999999999,
+      "peakRssBytes": 10076160,
+      "kernelPeakBytes": 9109504
+    }
+  },
+  "comparison": {
+    "readyMs": {
+      "medianRustMinusNode": -1534.2583330000016,
+      "ci95": [
+        -1540.273916000002,
+        -1530.1060419999994
+      ],
+      "verdict": "confirmed improvement"
+    },
+    "firstByteMs": {
+      "medianRustMinusNode": -1.0067500000004657,
+      "ci95": [
+        -3.0591669999994338,
+        -0.9346660000010161
+      ],
+      "verdict": "confirmed improvement"
+    },
+    "p50": {
+      "medianRustMinusNode": -1.522791999999754,
+      "ci95": [
+        -1.6216249999997672,
+        -1.453125
+      ],
+      "verdict": "confirmed improvement"
+    },
+    "p95": {
+      "medianRustMinusNode": -3.220459000000119,
+      "ci95": [
+        -4.071083999999246,
+        -3.0618750000003274
+      ],
+      "verdict": "confirmed improvement"
+    },
+    "p99": {
+      "medianRustMinusNode": -6.353541999998924,
+      "ci95": [
+        -9.139416000001802,
+        -5.4760000000023865
+      ],
+      "verdict": "confirmed improvement"
+    },
+    "p999": {
+      "medianRustMinusNode": -48.492042000001675,
+      "ci95": [
+        -50.678124999999454,
+        -48.101166000000376
+      ],
+      "verdict": "confirmed improvement"
+    },
+    "max": {
+      "medianRustMinusNode": -50.57191700000112,
+      "ci95": [
+        -52.963874999999916,
+        -49.067832999997336
+      ],
+      "verdict": "confirmed improvement"
+    },
+    "cpuSeconds": {
+      "medianRustMinusNode": -0.5699999999999997,
+      "ci95": [
+        -0.61,
+        -0.4299999999999998
+      ],
+      "verdict": "confirmed improvement"
+    },
+    "inverseThroughput": {
+      "medianRustMinusNode": -0.24098289599999956,
+      "ci95": [
+        -0.2550019375000011,
+        -0.21500749949999998
+      ],
+      "verdict": "confirmed improvement"
+    }
+  },
+  "gate": {
+    "rule": "Predefined before measurement: paired Rust minus Node differences on the same host and data, alternating order; a metric regresses when the 95% bootstrap interval of the median difference lies above zero; inconclusive metrics stay unverified; Rust's peak sampled process-tree RSS (including the /usr/bin/time wrapper) and the kernel's maximum resident set size must both stay at or below 30,000,000 bytes.",
+    "confirmedRegressions": [],
+    "unverified": [],
+    "rustPeakWithinBudget": true
+  },
+  "pairs": [
+    {
+      "order": [
+        "node",
+        "rust"
+      ],
+      "node": {
+        "readyMs": 1737.73,
+        "firstByteMs": 1.6731660000000375,
+        "reads": 2000,
+        "elapsedMs": 584.1939160000002,
+        "readsPerSecond": 3423.5207612124454,
+        "latencyMs": {
+          "count": 2000,
+          "p50": 1.7454999999999927,
+          "p95": 4.634458999999879,
+          "p99": 13.77554199999986,
+          "p999": 53.10766700000022,
+          "max": 57.83179199999995
+        },
+        "cpuSecondsDuringReads": 0.5499999999999998,
+        "rss": {
+          "samples": 16,
+          "maxSampleGapMs": 51.896124999999756,
+          "peakBytes": 566984704,
+          "processes": 3,
+          "withinBackendBudget": false
+        }
+      },
+      "rust": {
+        "readyMs": 51.45379200000025,
+        "firstByteMs": 0.778374999999869,
+        "reads": 2000,
+        "elapsedMs": 154.17891700000018,
+        "readsPerSecond": 12971.942201410051,
+        "latencyMs": {
+          "count": 2000,
+          "p50": 0.4750420000000304,
+          "p95": 1.41399999999976,
+          "p99": 3.7631249999999454,
+          "p999": 4.712416999999732,
+          "max": 4.867917000000034
+        },
+        "cpuSecondsDuringReads": 0.15,
+        "rss": {
+          "samples": 5,
+          "maxSampleGapMs": 41.78495800000019,
+          "peakBytes": 10027008,
+          "processes": 2,
+          "withinBackendBudget": true,
+          "kernelPeakBytes": 9060352
+        }
+      }
+    },
+    {
+      "order": [
+        "rust",
+        "node"
+      ],
+      "rust": {
+        "readyMs": 44.832792000000154,
+        "firstByteMs": 0.6287499999998545,
+        "reads": 2000,
+        "elapsedMs": 179.27291700000023,
+        "readsPerSecond": 11156.174805812958,
+        "latencyMs": {
+          "count": 2000,
+          "p50": 0.5134170000001177,
+          "p95": 1.9007080000001224,
+          "p99": 3.761457999999948,
+          "p999": 6.285917000000154,
+          "max": 7.356999999999971
+        },
+        "cpuSecondsDuringReads": 0.16999999999999998,
+        "rss": {
+          "samples": 6,
+          "maxSampleGapMs": 44.307292000000416,
+          "peakBytes": 10076160,
+          "processes": 2,
+          "withinBackendBudget": true,
+          "kernelPeakBytes": 9109504
+        }
+      },
+      "node": {
+        "readyMs": 1574.3508749999992,
+        "firstByteMs": 3.6631250000000364,
+        "reads": 2000,
+        "elapsedMs": 625.1971670000003,
+        "readsPerSecond": 3198.9908233221395,
+        "latencyMs": {
+          "count": 2000,
+          "p50": 1.9665420000001177,
+          "p95": 4.96258300000045,
+          "p99": 10.059583000000202,
+          "p999": 56.96404199999961,
+          "max": 58.948583000000326
+        },
+        "cpuSecondsDuringReads": 0.7199999999999998,
+        "rss": {
+          "samples": 17,
+          "maxSampleGapMs": 48.82983400000012,
+          "peakBytes": 511868928,
+          "processes": 3,
+          "withinBackendBudget": false
+        }
+      }
+    },
+    {
+      "order": [
+        "node",
+        "rust"
+      ],
+      "node": {
+        "readyMs": 1578.4801669999997,
+        "firstByteMs": 3.7820000000010623,
+        "reads": 2000,
+        "elapsedMs": 604.9769589999996,
+        "readsPerSecond": 3305.9110272660832,
+        "latencyMs": {
+          "count": 2000,
+          "p50": 1.9983329999995476,
+          "p95": 4.484375,
+          "p99": 9.108916000001045,
+          "p999": 52.157750000000306,
+          "max": 54.17924999999923
+        },
+        "cpuSecondsDuringReads": 0.7299999999999998,
+        "rss": {
+          "samples": 17,
+          "maxSampleGapMs": 44.26179199999933,
+          "peakBytes": 509247488,
+          "processes": 3,
+          "withinBackendBudget": false
+        }
+      },
+      "rust": {
+        "readyMs": 48.37412500000028,
+        "firstByteMs": 0.6057500000006257,
+        "reads": 2000,
+        "elapsedMs": 184.86604100000113,
+        "readsPerSecond": 10818.644620620116,
+        "latencyMs": {
+          "count": 2000,
+          "p50": 0.5097919999989244,
+          "p95": 2.133750000000873,
+          "p99": 4.642458000000261,
+          "p999": 6.123458000000028,
+          "max": 7.090625000000728
+        },
+        "cpuSecondsDuringReads": 0.16,
+        "rss": {
+          "samples": 6,
+          "maxSampleGapMs": 45.83845800000017,
+          "peakBytes": 9453568,
+          "processes": 2,
+          "withinBackendBudget": true,
+          "kernelPeakBytes": 8519680
+        }
+      }
+    },
+    {
+      "order": [
+        "rust",
+        "node"
+      ],
+      "rust": {
+        "readyMs": 41.82666699999936,
+        "firstByteMs": 0.4749580000006972,
+        "reads": 2000,
+        "elapsedMs": 136.71791699999994,
+        "readsPerSecond": 14628.660558074484,
+        "latencyMs": {
+          "count": 2000,
+          "p50": 0.43995800000084273,
+          "p95": 1.1659159999999247,
+          "p99": 3.023624999999811,
+          "p999": 4.085624999999709,
+          "max": 4.29149999999936
+        },
+        "cpuSecondsDuringReads": 0.13999999999999999,
+        "rss": {
+          "samples": 5,
+          "maxSampleGapMs": 43.714749999999185,
+          "peakBytes": 9699328,
+          "processes": 2,
+          "withinBackendBudget": true,
+          "kernelPeakBytes": 8732672
+        }
+      },
+      "node": {
+        "readyMs": 1579.3202920000003,
+        "firstByteMs": 3.534125000000131,
+        "reads": 2000,
+        "elapsedMs": 618.9000419999993,
+        "readsPerSecond": 3231.5396094285647,
+        "latencyMs": {
+          "count": 2000,
+          "p50": 1.9627500000005966,
+          "p95": 4.62670799999978,
+          "p99": 9.377166999998735,
+          "p999": 52.577667000001384,
+          "max": 53.91179199999897
+        },
+        "cpuSecondsDuringReads": 0.73,
+        "rss": {
+          "samples": 17,
+          "maxSampleGapMs": 42.77729100000033,
+          "peakBytes": 555204608,
+          "processes": 3,
+          "withinBackendBudget": false
+        }
+      }
+    },
+    {
+      "order": [
+        "node",
+        "rust"
+      ],
+      "node": {
+        "readyMs": 1578.9763330000023,
+        "firstByteMs": 1.3851660000000265,
+        "reads": 2000,
+        "elapsedMs": 635.2052500000027,
+        "readsPerSecond": 3148.5885861302177,
+        "latencyMs": {
+          "count": 2000,
+          "p50": 2.0029580000009446,
+          "p95": 5.246624999999767,
+          "p99": 9.742624999998952,
+          "p999": 50.80658300000141,
+          "max": 53.46466700000019
+        },
+        "cpuSecondsDuringReads": 0.74,
+        "rss": {
+          "samples": 17,
+          "maxSampleGapMs": 43.731292000000394,
+          "peakBytes": 576897024,
+          "processes": 3,
+          "withinBackendBudget": false
+        }
+      },
+      "rust": {
+        "readyMs": 38.70241700000042,
+        "firstByteMs": 0.45049999999901047,
+        "reads": 2000,
+        "elapsedMs": 125.20137500000055,
+        "readsPerSecond": 15974.265458346534,
+        "latencyMs": {
+          "count": 2000,
+          "p50": 0.3813330000011774,
+          "p95": 1.1755410000005213,
+          "p99": 1.942083999998431,
+          "p999": 2.7054170000010345,
+          "max": 2.8927499999990687
+        },
+        "cpuSecondsDuringReads": 0.13,
+        "rss": {
+          "samples": 5,
+          "maxSampleGapMs": 40.202000000001135,
+          "peakBytes": 9388032,
+          "processes": 2,
+          "withinBackendBudget": true,
+          "kernelPeakBytes": 8421376
+        }
+      }
+    },
+    {
+      "order": [
+        "rust",
+        "node"
+      ],
+      "rust": {
+        "readyMs": 41.86675000000105,
+        "firstByteMs": 0.5217919999995502,
+        "reads": 2000,
+        "elapsedMs": 143.81312500000058,
+        "readsPerSecond": 13906.936519180652,
+        "latencyMs": {
+          "count": 2000,
+          "p50": 0.4334999999991851,
+          "p95": 1.5253750000010768,
+          "p99": 3.0248329999994894,
+          "p999": 4.7178750000020955,
+          "max": 6.179709000000003
+        },
+        "cpuSecondsDuringReads": 0.13999999999999999,
+        "rss": {
+          "samples": 5,
+          "maxSampleGapMs": 43.08574999999837,
+          "peakBytes": 9846784,
+          "processes": 2,
+          "withinBackendBudget": true,
+          "kernelPeakBytes": 8880128
+        }
+      },
+      "node": {
+        "readyMs": 1573.4861249999994,
+        "firstByteMs": 1.5285420000000158,
+        "reads": 2000,
+        "elapsedMs": 625.7789169999996,
+        "readsPerSecond": 3196.016908955725,
+        "latencyMs": {
+          "count": 2000,
+          "p50": 2.0089999999981956,
+          "p95": 4.676250000000437,
+          "p99": 8.500833000001876,
+          "p999": 53.48204100000294,
+          "max": 55.24754199999734
+        },
+        "cpuSecondsDuringReads": 0.5699999999999998,
+        "rss": {
+          "samples": 17,
+          "maxSampleGapMs": 45.810584000002564,
+          "peakBytes": 525434880,
+          "processes": 3,
+          "withinBackendBudget": false
+        }
+      }
+    },
+    {
+      "order": [
+        "node",
+        "rust"
+      ],
+      "node": {
+        "readyMs": 1575.054082999999,
+        "firstByteMs": 1.4608750000006694,
+        "reads": 2000,
+        "elapsedMs": 676.6714170000014,
+        "readsPerSecond": 2955.6442754253294,
+        "latencyMs": {
+          "count": 2000,
+          "p50": 2.0115420000001905,
+          "p95": 6.120417000001908,
+          "p99": 11.798500000000786,
+          "p999": 63.78041600000142,
+          "max": 66.40850000000137
+        },
+        "cpuSecondsDuringReads": 0.75,
+        "rss": {
+          "samples": 17,
+          "maxSampleGapMs": 56.01925000000119,
+          "peakBytes": 483606528,
+          "processes": 3,
+          "withinBackendBudget": false
+        }
+      },
+      "rust": {
+        "readyMs": 40.7957499999975,
+        "firstByteMs": 0.4656250000007276,
+        "reads": 2000,
+        "elapsedMs": 134.83566599999904,
+        "readsPerSecond": 14832.870703512632,
+        "latencyMs": {
+          "count": 2000,
+          "p50": 0.38254199999937555,
+          "p95": 1.3462079999990237,
+          "p99": 2.659083999998984,
+          "p999": 5.5659579999992275,
+          "max": 5.765417000002344
+        },
+        "cpuSecondsDuringReads": 0.13,
+        "rss": {
+          "samples": 5,
+          "maxSampleGapMs": 40.75050000000192,
+          "peakBytes": 9388032,
+          "processes": 2,
+          "withinBackendBudget": true,
+          "kernelPeakBytes": 8421376
+        }
+      }
+    }
+  ]
+}
