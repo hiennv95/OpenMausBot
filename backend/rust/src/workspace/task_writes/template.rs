@@ -1,7 +1,7 @@
 use super::{
     TaskWrites, error,
     folder::{DIR, SelectionError, read, selected_dir},
-    projection,
+    projection, template_files,
 };
 use crate::{
     botmrr::{self, InstallTemplate, ManifestKind},
@@ -281,7 +281,12 @@ pub(super) async fn install(State(writes): State<TaskWrites>, request: Request) 
                 Ok(folder) => folder,
                 Err(response) => return *response,
             };
-            InstallTemplate::parse(folder.kind, &folder.content)
+            InstallTemplate::parse(folder.kind, &folder.content, &mut |name, limit| {
+                folder.asset(name, limit).map_err(|error| match error.kind() {
+                    io::ErrorKind::FileTooLarge => botmrr::PreviewError::TooLarge,
+                    _ => botmrr::PreviewError::Invalid,
+                })
+            })
         } else {
             InstallTemplate::uploaded(&body)
         };
@@ -311,16 +316,86 @@ pub(super) async fn install(State(writes): State<TaskWrites>, request: Request) 
                 "The fixture has no configured default model",
             );
         };
+        let routines_backup = match template_files::read_routines_file(lease.directory()) {
+            Ok(backup) => backup,
+            Err(cause) => {
+                eprintln!("template installation failed: {cause}");
+                return error(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "Template installation failed",
+                );
+            }
+        };
+        let directory = lease.directory().to_owned();
+        let agent_keys = template.agent_keys();
+        let room_keys = template.room_keys();
+        let package_id = template.package_id().unwrap_or_default().to_owned();
         let selection = ModelChoice {
             instance_id: &model.instance_id,
             model: &model.model,
         };
-        let project = |section, bots: Vec<CreatedBot>, rooms: Vec<Value>| {
+        let mut written: Vec<std::path::PathBuf> = Vec::new();
+        let now_ms = match template_files::now_ms() {
+            Ok(now) => now,
+            Err(cause) => {
+                eprintln!("template installation failed: {cause}");
+                return error(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "Template installation failed",
+                );
+            }
+        };
+        let mut project = |section, bots: Vec<CreatedBot>, rooms: Vec<Value>| {
             let bots = bots.into_iter().map(|bot| projection::project_empty_bot(bot.record))
                 .collect::<io::Result<Vec<_>>>()?;
             let rooms = rooms.into_iter().map(|room| projection::project_group(room, &bots))
                 .collect::<io::Result<Vec<_>>>()?;
-            Ok((section, bots, rooms))
+            let mut targets: Vec<template_files::SkillTarget<'_>> = Vec::new();
+            for (index, _) in agent_keys.iter().enumerate() {
+                let Some(bot) = bots.get(index) else {
+                    continue;
+                };
+                let Some(bot_id) = bot["id"].as_str() else {
+                    continue;
+                };
+                for name in template.agent_skill_names(index) {
+                    if let Some(skill) = template.skills().iter().find(|skill| skill.name == name) {
+                        targets.push(template_files::SkillTarget { bot_id, skill });
+                    }
+                }
+            }
+            let by_key: std::collections::HashMap<&str, &str> = agent_keys
+                .iter()
+                .enumerate()
+                .filter_map(|(index, key)| Some((*key, bots.get(index)?["id"].as_str()?)))
+                .collect();
+            let group_of: std::collections::HashMap<&str, &str> = room_keys
+                .iter()
+                .enumerate()
+                .filter_map(|(index, key)| Some((*key, rooms.get(index)?["id"].as_str()?)))
+                .collect();
+            let plans: Vec<template_files::RoutineTarget<'_>> = template
+                .routine_plans()
+                .iter()
+                .filter_map(|plan| {
+                    let target = template_files::RoutineTarget {
+                        plan,
+                        bot_id: by_key.get(plan.agent.as_str()).copied()?,
+                        group_id: plan.room.as_deref().and_then(|room| group_of.get(room).copied()),
+                    };
+                    (target.plan.room.is_none() == target.group_id.is_none()).then_some(target)
+                })
+                .collect();
+            let rows = template_files::write_package_files(
+                &directory,
+                now_ms,
+                &template_files::imported_at(now_ms),
+                &package_id,
+                &targets,
+                &plans,
+                &mut written,
+            )?;
+            Ok((section, bots, rooms, rows))
         };
         let saved = match template.department() {
             None => add_personal_bots(&mut lease, &drafts, &selection, |bots| {
@@ -333,9 +408,10 @@ pub(super) async fn install(State(writes): State<TaskWrites>, request: Request) 
                 project,
             ),
         };
-        let (section, bots, rooms) = match saved {
+        let (section, bots, rooms, routines) = match saved {
             Ok(saved) => saved,
             Err(cause) => {
+                template_files::remove_package_files(&directory, &written, &routines_backup);
                 eprintln!("template installation failed: {cause}");
                 return error(
                     StatusCode::INTERNAL_SERVER_ERROR,
@@ -368,8 +444,9 @@ pub(super) async fn install(State(writes): State<TaskWrites>, request: Request) 
         (
             StatusCode::CREATED,
             Json(json!({
-                "name": template.name(), "section": section, "bots": bots, "groups": rooms, "routines": [],
-                "offeredSkills": [], "connections": [], "skipped": [], "brief": false,
+                "name": template.name(), "section": section, "bots": bots, "groups": rooms, "routines": routines,
+                "offeredSkills": template.offered_skills(), "connections": [],
+                "skipped": template_files::skip_list(template.skipped()), "brief": false,
                 "appsToConnect": template.apps_to_connect(),
             })),
         )

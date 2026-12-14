@@ -35,6 +35,7 @@ mod room_tasks;
 mod selection;
 mod template;
 mod template_export;
+mod template_files;
 mod thread_read;
 
 #[derive(Clone)]
