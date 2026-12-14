@@ -3,12 +3,14 @@ use omb_backend::thread_link::ThreadLink;
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use std::collections::{HashMap, HashSet};
+#[cfg(feature = "contract-fixture")]
+use std::collections::HashMap;
+use std::collections::HashSet;
 use std::io;
 
 use super::{
     Fixture, MESSAGE_PAGE_MAX, SNAPSHOT_TAIL,
-    history::{Anchor, History, Page},
+    history::{Anchor, History, Page, search::ThreadOwners},
 };
 
 const BOT_FIELDS: &[&str] = &[
@@ -65,6 +67,7 @@ const TASK_FIELDS: &[&str] = &[
     "outside",
 ];
 
+#[cfg(feature = "contract-fixture")]
 pub(super) fn load(lease: &WorkspaceLease, history: &History) -> io::Result<Fixture> {
     validate_task_workspace(lease)?;
     let read = |part| {
@@ -78,10 +81,41 @@ pub(super) fn load(lease: &WorkspaceLease, history: &History) -> io::Result<Fixt
         history,
         false,
     )
+    .map(|(fixture, _)| fixture)
 }
 
-#[cfg(test)]
-fn load_inline_read(lease: &WorkspaceLease, history: &History) -> io::Result<Fixture> {
+pub(super) fn load_read_only(
+    lease: &WorkspaceLease,
+    history: &History,
+) -> io::Result<(Fixture, ThreadOwners)> {
+    let settled = match validate_task_workspace(lease) {
+        Ok(()) => {
+            let read = |part| {
+                read_leased_part(lease, part)
+                    .map_err(|error| io::Error::other(format!("cannot read registry: {error:?}")))
+            };
+            return project_roster(
+                Vec::<Value>::deserialize(read(Part::Bots)?)?,
+                Vec::<Value>::deserialize(read(Part::Rooms)?)?,
+                department_names(lease)?,
+                history,
+                true,
+            );
+        }
+        Err(error) => error,
+    };
+    load_inline_read(lease, history).map_err(|inline| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("unsupported workspace layout: {settled}; {inline}"),
+        )
+    })
+}
+
+fn load_inline_read(
+    lease: &WorkspaceLease,
+    history: &History,
+) -> io::Result<(Fixture, ThreadOwners)> {
     let roster = omb_backend::registry::read_inline_workspace(lease)?;
     project_roster(
         roster.bots,
@@ -98,7 +132,8 @@ fn project_roster(
     sections: Vec<String>,
     history: &History,
     read_only: bool,
-) -> io::Result<Fixture> {
+) -> io::Result<(Fixture, ThreadOwners)> {
+    let owners = ThreadOwners::from_roster(&bots, &groups);
     let mut computer_control = Map::new();
     for bot in &mut bots {
         if let Some(section) = bot.get("section")
@@ -135,7 +170,7 @@ fn project_roster(
             Ok(room)
         })
         .collect::<io::Result<Vec<_>>>()?;
-    Ok(Fixture {
+    let fixture = Fixture {
         epoch: uuid::Uuid::new_v4().simple().to_string(),
         snapshot: Map::from_iter([
             ("bots".into(), json!(bots)),
@@ -149,9 +184,11 @@ fn project_roster(
             ("computerControl".into(), json!(computer_control)),
             ("together".into(), json!({ "newBot": true })),
         ]),
-    })
+    };
+    Ok((fixture, owners))
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(super) fn project_empty_bot(bot: Value) -> io::Result<Value> {
     project_bot(bot, false, |_| {
         Ok(Page {
@@ -260,12 +297,14 @@ fn visible_task_title(task: &Map<String, Value>, main: bool) -> Option<Value> {
     }
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(super) struct MainProjection {
     main: String,
     pub(super) kept: Option<String>,
     titles: HashMap<String, Value>,
 }
 
+#[cfg(feature = "contract-fixture")]
 impl MainProjection {
     pub(super) fn read(
         lease: &WorkspaceLease,
@@ -464,10 +503,9 @@ fn project_bot(
             Some(_) => json!("ask"),
         };
         record.insert("approvalMode".into(), approval);
-    } else {
-        record.insert("activity".into(), json!("idle"));
-        record.insert("busy".into(), json!(false));
     }
+    record.insert("activity".into(), json!("idle"));
+    record.insert("busy".into(), json!(false));
     let page = read_page(&active)?;
     record.extend([
         ("unread".into(), json!(shown.iter().any(counts_as_unread))),
@@ -633,6 +671,7 @@ pub(super) fn group_snapshot_page(group: &mut Value, page: Page) {
     group["activeLeafId"] = json!(page.active_leaf_id);
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(super) fn append_snapshot(bot: &mut Value, row: &Value) {
     let messages = bot["messages"].as_array_mut().expect("validated messages");
     if let Some(existing) = messages
@@ -779,7 +818,7 @@ mod tests {
         let lease = WorkspaceLease::acquire(workspace).unwrap();
         assert!(validate_task_workspace(&lease).is_err());
         let history = Arc::new(History::open(&lease).unwrap());
-        let fixture = load_inline_read(&lease, &history).unwrap();
+        let (fixture, _) = load_inline_read(&lease, &history).unwrap();
         let (_running, stopping) = watch::channel(());
         let (app, routes) = owned_read_router(
             Arc::new(Desktop::for_fixture_test([b'a'; 43])),
@@ -875,6 +914,7 @@ mod tests {
         WorkspaceLease::acquire(workspace).unwrap();
     }
 
+    #[cfg(feature = "contract-fixture")]
     #[test]
     fn a_row_already_loaded_by_navigation_keeps_its_position_and_active_leaf() {
         let mut bot = json!({

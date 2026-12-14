@@ -139,7 +139,7 @@ pub(in crate::workspace::fixture_turn) async fn steer(
     };
     let body = match interrupt_body(request, 1_000_000).await {
         Ok(body) => body,
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let thread = body["threadId"].as_str();
     if thread.is_some_and(|thread| !is_task_id(thread)) {

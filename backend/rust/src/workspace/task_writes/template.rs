@@ -264,7 +264,7 @@ pub(super) async fn install(State(writes): State<TaskWrites>, request: Request) 
     }
     let (body, permit) = match protocol::template_body(request).await {
         Ok(content) => content,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let Ok(slot) = writes.pending.clone().try_acquire_owned() else {
         return error(
