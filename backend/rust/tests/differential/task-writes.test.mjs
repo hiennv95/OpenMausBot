@@ -12,7 +12,7 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { importUpstream, launchVerificationServer, upstreamPath } from "../../../../verification/upstream-source.mjs";
+import { copyVerificationWorkspace, importUpstream, launchVerificationServer, upstreamPath } from "../../../../verification/upstream-source.mjs";
 import { removeTempDir, waitForExit } from "../../../../server/testing/cleanup.ts";
 import { openSse } from "../../../../server/testing/sse.ts";
 import { waitFor } from "../../../../companion/test/e2e/wait.ts";
@@ -81,16 +81,7 @@ async function nodeFixture(t, root, owner, env = {}, configure, roster) {
   const server = await launchVerificationServer({
     OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", ...env,
   }, undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (config, dir) => {
-    for (const name of ["bots.json", "groups.json", "registry.db", "registry.generation", "data-format.json", "messages.db"]) {
-      copyFileSync(join(root, name), join(dir, name));
-    }
-    for (const name of ["registry.db-wal", "messages.db-wal"]) {
-      try {
-        copyFileSync(join(root, name), join(dir, name));
-      } catch (error) {
-        if (error.code !== "ENOENT") throw error;
-      }
-    }
+    copyVerificationWorkspace(root, dir);
     configure?.(config, dir);
   }, roster);
   t.after(() => server.close());

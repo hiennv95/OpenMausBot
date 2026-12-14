@@ -1,3 +1,4 @@
+import { copyFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { launchVerificationServer as launchFixture } from "../scripts/control-omb.ts";
@@ -14,4 +15,17 @@ export function importUpstream(path) {
 
 export function launchVerificationServer(env = {}, ...args) {
   return launchFixture({ ...env, OMB_VERIFY_LOOPBACK_ONLY: "1", OMB_VERIFY_UPSTREAM_SOURCE: upstreamPath(".") }, ...args);
+}
+
+export function copyVerificationWorkspace(source, target) {
+  for (const name of ["bots.json", "groups.json", "registry.db", "registry.generation", "data-format.json", "messages.db"]) {
+    copyFileSync(join(source, name), join(target, name));
+  }
+  for (const name of ["registry.db-wal", "messages.db-wal"]) {
+    try {
+      copyFileSync(join(source, name), join(target, name));
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
 }

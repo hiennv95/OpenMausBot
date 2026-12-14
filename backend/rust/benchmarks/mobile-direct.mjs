@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { copyFileSync } from "node:fs";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { arch, cpus, loadavg, platform, release, tmpdir, totalmem } from "node:os";
 import { join } from "node:path";
@@ -15,7 +14,7 @@ import { credentialHash, keyId, psk } from "../../../companion/src/e2e/credentia
 import { TRANSPORT_DIRECT } from "../../../companion/src/e2e/noise.ts";
 import { dial } from "../../../companion/src/e2e/phone.ts";
 import { http, json } from "../../../companion/test/e2e/rig.ts";
-import { launchVerificationServer, upstreamPath } from "../../../verification/upstream-source.mjs";
+import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } from "../../../verification/upstream-source.mjs";
 import { removeTempDir, waitForExit } from "../../../server/testing/cleanup.ts";
 import { pairReferencePhone, REFERENCE_PHONE_APP } from "../../../verification/fixtures/mobile-direct.mjs";
 import { rssSnapshot, treeRss } from "./process-rss.mjs";
@@ -48,12 +47,6 @@ const seed = upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs");
 const companionSeed = upstreamPath("backend/rust/tests/fixtures/companion-direct.mjs");
 const referenceRevision = (await readFile(new URL("../../../verification/upstream.lock", import.meta.url), "utf8")).trim();
 
-function copyWorkspace(source, target) {
-  for (const name of ["bots.json", "groups.json", "registry.db", "registry.generation", "data-format.json", "messages.db"]) {
-    copyFileSync(join(source, name), join(target, name));
-  }
-}
-
 async function launchRust(scope, template, owner, executable) {
   const directory = await mkdtemp(join(tmpdir(), "omb-mobile-rss-rust-"));
   let child;
@@ -61,7 +54,7 @@ async function launchRust(scope, template, owner, executable) {
     await waitForExit(child, { signal: "SIGTERM" });
     await removeTempDir(directory);
   });
-  copyWorkspace(template, directory);
+  copyVerificationWorkspace(template, directory);
   await writeFile(join(directory, "environment-id"), randomUUID());
   const companionDir = join(directory, "companion");
   const { stdout } = await promisify(execFile)(process.execPath, [companionSeed, "seed-fleet", String(pairedDevices), values.pairing], {
@@ -137,7 +130,7 @@ async function benchmark(kind, template, checkSnapshot) {
         OMB_TEST_DESKTOP_OWNER_TOKEN: owner,
         OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken,
       }, AbortSignal.timeout(25_000), undefined, undefined, undefined, undefined, [], undefined, undefined,
-      (_config, target) => copyWorkspace(template, target));
+      (_config, target) => copyVerificationWorkspace(template, target));
       scope.after(() => server.close());
       harness = server.info;
     } else {

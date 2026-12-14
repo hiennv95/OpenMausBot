@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { copyFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { access, mkdir, mkdtemp, readFile, rename, rmdir, unlink, writeFile } from "node:fs/promises";
 import { createConnection } from "node:net";
@@ -14,7 +13,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { http, json, waitFor } from "../companion/test/e2e/rig.ts";
-import { importUpstream, launchVerificationServer, upstreamPath } from "./upstream-source.mjs";
+import { copyVerificationWorkspace, importUpstream, launchVerificationServer, upstreamPath } from "./upstream-source.mjs";
 import { removeTempDir, waitForExit } from "../server/testing/cleanup.ts";
 import { freePortBlock } from "../server/testing/ports.ts";
 import { openEvents, pairReferencePhone, replay } from "./fixtures/mobile-direct.mjs";
@@ -168,9 +167,7 @@ test("the reference phone pairs, sends, retries and replays chat through Node an
     OMB_TEST_DESKTOP_OWNER_TOKEN: owner,
     OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken,
   }, t.signal, undefined, undefined, undefined, undefined, [], undefined, undefined, (_config, target) => {
-    for (const name of ["bots.json", "groups.json", "registry.db", "registry.generation", "data-format.json", "messages.db"]) {
-      copyFileSync(join(directory, name), join(target, name));
-    }
+    copyVerificationWorkspace(directory, target);
   });
 
   const companionDir = join(directory, "rust-companion");
@@ -749,9 +746,7 @@ test("a paired phone can mark a bot read while the engine is still working", {
     FAKE_CLAUDE_MODE: "hang", FAKE_CLAUDE_RELEASE: release, FAKE_CLAUDE_TOOL_CALLS: "[]",
     OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken,
   }, t.signal, undefined, undefined, undefined, undefined, [], undefined, undefined, (_, target) => {
-    for (const name of ["bots.json", "groups.json", "registry.db", "registry.generation", "data-format.json", "messages.db"]) {
-      copyFileSync(join(directory, name), join(target, name));
-    }
+    copyVerificationWorkspace(directory, target);
   });
   rust = spawn(binary, [], {
     env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: directory, OMB_CONTRACT_TASK_WRITES: "1",
@@ -816,9 +811,7 @@ test("a paired phone can cancel or steer queued sends and stop or restart a pinn
   const owner = randomBytes(32).toString("base64url");
   const companionToken = randomBytes(32).toString("base64url");
   const copyWorkspace = (_config, target) => {
-    for (const name of ["bots.json", "groups.json", "registry.db", "registry.generation", "data-format.json", "messages.db"]) {
-      copyFileSync(join(root, name), join(target, name));
-    }
+    copyVerificationWorkspace(root, target);
   };
   upstream = await launchVerificationServer({
     OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken,
