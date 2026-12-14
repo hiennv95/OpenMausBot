@@ -25,7 +25,7 @@ use axum::{Json, Router};
 use futures_util::StreamExt;
 #[cfg(unix)]
 use omb_backend::companion::direct::origin::{CompanionRead, scrub};
-use omb_backend::events::{BotFrameForm, ReplayBuffer, ReplayFrame};
+use omb_backend::events::{BotFrameForm, ReplayBuffer, ReplayFrame, delivers_to};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use snapshot_cache::Snapshot;
@@ -234,7 +234,7 @@ impl Workspace {
     }
 
     fn publish_frame(&self, state: &mut OrderedState, kind: &str, payload: Value) -> u64 {
-        self.publish_event(state, kind, payload, None, None)
+        self.publish_event(state, kind, payload, None, None, None)
     }
 
     fn publish_frame_to(
@@ -244,7 +244,7 @@ impl Workspace {
         payload: Value,
         client: Option<Value>,
     ) -> u64 {
-        self.publish_event(state, kind, payload, client, None)
+        self.publish_event(state, kind, payload, client, None, None)
     }
 
     #[cfg(unix)]
@@ -255,6 +255,7 @@ impl Workspace {
             json!({ "bot": changed, "tasksPartial": true }),
             None,
             Some(BotFrameForm::Thread),
+            None,
         );
         if Arc::strong_count(&self.whole_listeners) > 1 {
             self.publish_event(
@@ -263,6 +264,7 @@ impl Workspace {
                 json!({ "bot": whole }),
                 None,
                 Some(BotFrameForm::Whole),
+                None,
             );
         } else {
             state.whole_skipped_at = partial;
@@ -276,6 +278,7 @@ impl Workspace {
         mut payload: Value,
         client: Option<Value>,
         frames: Option<BotFrameForm>,
+        person: Option<String>,
     ) -> u64 {
         let seq = state.sequence + 1;
         payload["seq"] = json!(seq);
@@ -291,7 +294,7 @@ impl Workspace {
                 value.to_string()
             }),
             payload: None,
-            person: None,
+            person,
             frames,
         });
         self.updates.send_replace(seq);
@@ -589,6 +592,7 @@ struct Subscriber {
     whole_listener: Option<Arc<()>>,
     next_heartbeat: Instant,
     reader: FixturePeer,
+    person: Option<String>,
     _slot: OwnedSemaphorePermit,
 }
 
@@ -626,14 +630,15 @@ impl Subscriber {
                     {
                         continue;
                     }
+                    if !delivers_to(frame.person.as_deref(), self.person.as_deref()) {
+                        continue;
+                    }
                     let companion_frame = match frame.kind.as_str() {
                         "bot" | "group" | "message" | "message.patch" => true,
                         "bot.queued" | "thread" => frame.client_json.is_some(),
                         _ => false,
                     };
-                    if matches!(self.reader, FixturePeer::Companion)
-                        && (frame.person.is_some() || !companion_frame)
-                    {
+                    if matches!(self.reader, FixturePeer::Companion) && !companion_frame {
                         continue;
                     }
                     let data = frame
@@ -727,6 +732,7 @@ async fn events(
         hello: Some(hello),
         whole_listener,
         reader,
+        person: None,
         _slot: slot,
     };
     let mut stopping = app.stopping;
@@ -921,6 +927,7 @@ mod tests {
             whole_listener: Some(workspace.whole_listeners.clone()),
             next_heartbeat: Instant::now() + DEFAULT_HEARTBEAT,
             reader: FixturePeer::Local,
+            person: None,
             _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
         };
         assert_eq!(workspace.slots.available_permits(), MAX_STREAMS - 1);
@@ -1008,6 +1015,7 @@ mod tests {
             whole_listener: Some(workspace.whole_listeners.clone()),
             next_heartbeat: Instant::now() + DEFAULT_HEARTBEAT,
             reader: FixturePeer::Companion,
+            person: None,
             _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
         };
         {
@@ -1034,6 +1042,64 @@ mod tests {
             .expect("the public frame must reach the companion")
             .expect("the replay must remain open");
         assert_eq!(subscriber.sequence, 3);
+    }
+
+    #[tokio::test]
+    async fn person_frames_reach_only_the_named_person() {
+        let workspace = Arc::new(Workspace::from_fixture(Fixture {
+            epoch: "fixture".into(),
+            snapshot: Map::new(),
+        }));
+        {
+            let mut state = workspace.state.lock().expect("workspace lock");
+            workspace.publish_frame(&mut state, "bot", json!({ "bot": { "id": "shared" } }));
+            for person in ["p_ada", "p_ben"] {
+                workspace.publish_event(
+                    &mut state,
+                    "bot",
+                    json!({ "bot": { "id": person } }),
+                    None,
+                    None,
+                    Some(person.to_owned()),
+                );
+            }
+        }
+        let subscribe = |person: Option<String>| Subscriber {
+            workspace: workspace.clone(),
+            updates: workspace.updates.subscribe(),
+            sequence: 0,
+            hello: None,
+            whole_listener: None,
+            next_heartbeat: Instant::now() + DEFAULT_HEARTBEAT,
+            reader: FixturePeer::Local,
+            person,
+            _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
+        };
+        for (viewer, first, second) in [
+            (None, 1, None),
+            (Some("p_ada".to_owned()), 1, Some(2)),
+            (Some("p_ben".to_owned()), 1, Some(3)),
+        ] {
+            let (_, subscriber) =
+                tokio::time::timeout(Duration::from_secs(1), subscribe(viewer).next())
+                    .await
+                    .expect("the shared frame must be delivered")
+                    .expect("the replay must remain open");
+            assert_eq!(subscriber.sequence, first);
+            let timed = tokio::time::timeout(Duration::from_millis(100), subscriber.next()).await;
+            match second {
+                Some(sequence) => {
+                    let (_, subscriber) = timed
+                        .expect("the named frame must follow the shared frame")
+                        .expect("the replay must remain open");
+                    assert_eq!(subscriber.sequence, sequence);
+                }
+                None => assert!(
+                    timed.is_err(),
+                    "no person frame may reach an unnamed stream"
+                ),
+            }
+        }
     }
 
     #[test]

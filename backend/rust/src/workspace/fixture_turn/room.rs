@@ -34,7 +34,7 @@ pub(super) async fn send(
     let mut body = match chat_body(request).await {
         Ok(Value::Object(body)) => body,
         Ok(_) => return error(StatusCode::BAD_REQUEST, "body must be a JSON object"),
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let raw_text = body.remove("text");
     let text = match send_text(&raw_text) {
@@ -96,8 +96,7 @@ pub(super) async fn send(
             send_id.as_ref(),
             peer,
             &app.history,
-        )
-        .map_err(|response| *response)?;
+        )?;
         let active = app
             .room_control
             .lock()
@@ -112,20 +111,24 @@ pub(super) async fn send(
                 picks,
                 send_id.as_ref().map(DesktopSendId::as_str),
             )
-            .map_err(|_| failed())?;
+            .map_err(|_| Box::new(failed()))?;
             return Ok(queued_response(&target.thread, &queued));
         }
-        let lease = app.lease.clone().try_lock_owned().map_err(|_| busy())?;
+        let lease = app
+            .lease
+            .clone()
+            .try_lock_owned()
+            .map_err(|_| Box::new(busy()))?;
         let send_id = send_id.as_ref().map(DesktopSendId::as_str);
         let RoomRoute::Speak(speaker) = target.route else {
             let row = History::record_room_message(&lease, &target.thread, &text, send_id)
-                .map_err(|_| failed())?;
+                .map_err(|_| Box::new(failed()))?;
             let response = accepted(&target.thread, &row);
             publish_room_message(workspace, &mut state, &room, &target.thread, "message", row);
             return Ok(response);
         };
         let (turn, row) = History::start_room_turn(&lease, target.thread, speaker, &text, send_id)
-            .map_err(|_| failed())?;
+            .map_err(|_| Box::new(failed()))?;
         let response = accepted(&turn.thread, &row);
         let start = RoomStart {
             turn,
@@ -141,11 +144,12 @@ pub(super) async fn send(
         let armed = worker.arm(&mut state, start);
         drop(state);
         tokio::spawn(worker.run(armed));
-        Ok::<_, Response>(response)
+        Ok::<_, Box<Response>>(response)
     })
     .await
     {
-        Ok(Ok(response) | Err(response)) => response,
+        Ok(Ok(response)) => response,
+        Ok(Err(response)) => *response,
         Err(_) => failed(),
     }
 }

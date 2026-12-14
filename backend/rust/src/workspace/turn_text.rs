@@ -107,17 +107,19 @@ impl From<&str> for TurnText {
     }
 }
 
-pub(super) async fn chat_body(request: Request) -> Result<Value, Response> {
+pub(super) async fn chat_body(request: Request) -> Result<Value, Box<Response>> {
     let companion_send = request.extensions().get::<CompanionSend>().is_some();
     let bytes = Bytes::from_request(request, &())
         .await
-        .map_err(IntoResponse::into_response)?;
+        .map_err(|rejection| Box::new(rejection.into_response()))?;
     let mut raw: Value = serde_json::from_slice(&bytes).map_err(|_| {
-        (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": MESSAGE_BODY_ERROR })),
+        Box::new(
+            (
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "error": MESSAGE_BODY_ERROR })),
+            )
+                .into_response(),
         )
-            .into_response()
     })?;
     if bytes.len() > MESSAGE_BODY_LIMIT {
         // Only the Data context gets the additional body budget.
@@ -125,10 +127,10 @@ pub(super) async fn chat_body(request: Request) -> Result<Value, Response> {
             .as_object_mut()
             .and_then(|fields| fields.remove("dataContext"));
         let Some(context) = context.filter(|context| !context.is_null()) else {
-            return Err(body_too_large(companion_send));
+            return Err(Box::new(body_too_large(companion_send)));
         };
         if serde_json::to_vec(&raw).is_ok_and(|encoded| encoded.len() > MESSAGE_BODY_LIMIT) {
-            return Err(body_too_large(companion_send));
+            return Err(Box::new(body_too_large(companion_send)));
         }
         raw["dataContext"] = context;
     }
