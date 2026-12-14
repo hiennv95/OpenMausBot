@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { mkdir, mkdtemp, readFile, readdir, rename, rmdir, stat, symlink, truncate, writeFile } from "node:fs/promises";
+import { get as getHttp } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -457,6 +458,30 @@ test("Electron's existing probe verifies the Rust child and its mounted assets",
     assert.deepEqual(await get(rust, target, browser(rust, token)), expected);
   }
   assert.deepEqual(await get(rust, "/api/auth/session"), await get(node, "/api/auth/session"));
+  const { sessionCookieName } = await importUpstream("server/request-auth.ts");
+  const sessionWithCookies = (server, cookies) => {
+    const origin = new URL(server.url);
+    const name = sessionCookieName(Number(origin.port), environmentId.trim());
+    const headers = ["Host", origin.host, ...cookies.flatMap((cookie) => ["Cookie", cookie(name)])];
+    return new Promise((resolve, reject) => {
+      const request = getHttp(new URL("/api/auth/session", origin), { headers, signal: AbortSignal.timeout(3000) }, (response) => {
+        response.resume();
+        response.once("end", () => resolve(response.statusCode));
+        response.once("error", reject);
+      });
+      request.once("error", reject);
+    });
+  };
+  const expired = (name) => `${name}=omb_sess_fixture_expired`;
+  const empty = (name) => `${name}=`;
+  for (const [cookies, expected] of [
+    [[() => "preference=compact", expired], 401],
+    [[empty, expired], 401],
+    [[expired, empty], 200],
+  ]) {
+    assert.equal(await sessionWithCookies(node, cookies), expected);
+    assert.equal(await sessionWithCookies(rust, cookies), expected);
+  }
 
   for (const target of ["/api/edition", "/api/edition?probe=1"]) {
     const expected = await get(node, target);

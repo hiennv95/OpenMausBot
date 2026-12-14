@@ -239,6 +239,15 @@ impl Desktop {
             (scheme.eq_ignore_ascii_case("bearer") && !value.contains(char::is_whitespace))
                 .then_some(value)
         });
+        let session_cookie = headers
+            .get_all(header::COOKIE)
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+            .flat_map(|value| value.split(';'))
+            .filter_map(|cookie| cookie.split_once('='))
+            .filter(|(name, _)| name.trim() == self.cookie_name)
+            .map(|(_, value)| value.trim())
+            .last();
         if [header::AUTHORIZATION, header::COOKIE].iter().any(|name| {
             headers.contains_key(name)
                 && headers
@@ -246,13 +255,7 @@ impl Desktop {
                     .iter()
                     .any(|value| value.to_str().is_err())
         }) || bearer.is_some_and(|value| value.starts_with("omb_sess_"))
-            || text(headers, "cookie").is_some_and(|value| {
-                value.split(';').any(|cookie| {
-                    cookie.split_once('=').is_some_and(|(name, value)| {
-                        name.trim() == self.cookie_name && !value.trim().is_empty()
-                    })
-                })
-            })
+            || session_cookie.is_some_and(|value| !value.is_empty())
         {
             return Err(Refusal::UnknownSession);
         }

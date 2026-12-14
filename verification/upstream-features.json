@@ -90,8 +90,12 @@
       "server/request-auth.e2e.test.ts",
       "server/live-config-auth.e2e.test.ts"
     ],
-    "status": "Upstream evidence identified",
+    "status": "The Rust desktop probe matches pinned Node's local CLI and authenticated browser session behavior for the exercised routes. Repeated Cookie fields retain the last session value, so an expired cookie in a later field cannot fall back to the loopback owner. Production workspace ingress, member and remote sessions, and hosted authorization equivalence remain open.",
     "disposition": "unverified",
+    "referenceEvidence": [
+      "backend/rust/tests/differential/desktop-readiness.test.mjs",
+      "backend/rust/tests/electron-desktop-session.mjs"
+    ],
     "contracts": {
       "headlessCommands": [
         "login",
