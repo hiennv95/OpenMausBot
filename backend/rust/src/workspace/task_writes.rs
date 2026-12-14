@@ -21,6 +21,7 @@ use std::sync::Arc;
 use tokio::sync::{Mutex, OwnedMutexGuard, Semaphore, watch};
 
 mod admin_activity;
+mod attachments;
 mod bot_api;
 mod branch;
 pub(super) mod folder;
@@ -403,8 +404,10 @@ pub(super) fn router(
         owned_read_router(desktop, stopping, fixture, history.clone(), lease.clone());
     let pending = Arc::new(Semaphore::new(MAX_PENDING_WRITES));
     let live = Arc::new(fixture_turn::TurnSlot::default());
+    let uploads = attachments::router(app.desktop.clone(), dir, history.clone());
     let routes = reads
         .merge(audit::decision_router(app.clone(), audit.clone()))
+        .merge(uploads)
         .merge(fixture_turn::router(
             app.clone(),
             audit.clone(),

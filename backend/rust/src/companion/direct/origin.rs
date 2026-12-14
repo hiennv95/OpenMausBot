@@ -77,6 +77,11 @@ pub struct CompanionQueue(());
 #[derive(Clone)]
 pub struct CompanionApproval(());
 
+#[derive(Clone)]
+pub struct CompanionUpload(pub ());
+
+pub const UPLOAD_BODY_LIMIT: usize = 100 * 1024 * 1024 + 64 * 1024;
+
 enum Route {
     Health,
     Pair,
@@ -91,6 +96,7 @@ enum Route {
     Stop,
     Queue,
     Approval,
+    Upload,
 }
 
 pub fn scrub(value: &mut Value) {
@@ -406,6 +412,8 @@ async fn forward(
     };
     let body_limit = if extended {
         DATA_MESSAGE_BODY_LIMIT
+    } else if matches!(route, Route::Upload) {
+        UPLOAD_BODY_LIMIT
     } else {
         MESSAGE_BODY_LIMIT
     };
@@ -420,7 +428,8 @@ async fn forward(
         | Route::RoomTask(_)
         | Route::ThreadMetadata
         | Route::Branch
-        | Route::Edit => {
+        | Route::Edit
+        | Route::Upload => {
             let bytes =
                 tokio::time::timeout(REQUEST_TIMEOUT, to_bytes(Body::new(incoming), body_limit))
                     .await
@@ -438,7 +447,8 @@ async fn forward(
                         | Route::RoomTask(_)
                         | Route::ThreadMetadata
                         | Route::Branch
-                        | Route::Edit => (
+                        | Route::Edit
+                        | Route::Upload => (
                             StatusCode::PAYLOAD_TOO_LARGE,
                             Cow::Borrowed("body too large"),
                         ),
@@ -472,6 +482,9 @@ async fn forward(
                 }
                 Route::Approval => {
                     parts.extensions.insert(CompanionApproval(()));
+                }
+                Route::Upload => {
+                    parts.extensions.insert(CompanionUpload(()));
                 }
                 _ => {
                     parts.extensions.insert(CompanionSend(()));
@@ -512,6 +525,47 @@ fn item_route(path: &str, prefix: &str, collection: &str) -> bool {
     path.strip_prefix(prefix)
         .and_then(|path| path.split_once(collection))
         .is_some_and(|(bot, item)| resource_id(bot) && resource_id(item))
+}
+
+fn attachment_name(path: &str) -> Option<&str> {
+    path.strip_prefix("/api/attachments/")
+        .filter(|name| !name.contains('/'))
+}
+
+fn attachment_stem(name: &str) -> Option<(&str, &str)> {
+    let dot = name.rfind('.')?;
+    let (stem, extension) = (&name[..dot], &name[dot + 1..]);
+    if stem.is_empty()
+        || !stem
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+    {
+        return None;
+    }
+    Some((stem, extension))
+}
+
+fn attachment_download(path: &str) -> bool {
+    let Some(name) = attachment_name(path) else {
+        return false;
+    };
+    attachment_stem(name).is_some_and(|(_, extension)| {
+        matches!(
+            extension,
+            "png" | "jpg" | "jpeg" | "gif" | "webp" | "mp3" | "wav"
+        )
+    })
+}
+
+fn attachment_delete(path: &str) -> bool {
+    let Some(name) = attachment_name(path) else {
+        return false;
+    };
+    attachment_stem(name).is_some_and(|(_, extension)| {
+        !extension.is_empty()
+            && extension.len() <= 10
+            && extension.bytes().all(|byte| byte.is_ascii_alphanumeric())
+    })
 }
 
 fn transcript_route(path: &str) -> bool {
@@ -659,6 +713,9 @@ fn authorize_locked(
             {
                 Route::Approval
             }
+            Method::POST if path == "/api/attachments" || path == "/api/files" => Route::Upload,
+            Method::DELETE if attachment_delete(path) => Route::Upload,
+            Method::GET if attachment_download(path) => Route::Read,
             _ => {
                 return Err((
                     StatusCode::NOT_FOUND,
@@ -679,6 +736,7 @@ fn authorize_locked(
             | Route::ThreadMetadata
             | Route::Branch
             | Route::Edit
+            | Route::Upload
     ) && (headers.contains_key(header::TRANSFER_ENCODING)
         || headers
             .get(header::CONTENT_LENGTH)
@@ -831,6 +889,88 @@ mod tests {
             .await
             .expect("the blocked HTTP writer must release the pipe without more credit"),
             Io::Fault
+        ));
+    }
+
+    #[test]
+    fn attachment_paths_match_the_pinned_companion_allowlist() {
+        assert!(attachment_download("/api/attachments/3f2c9a1e-photo.jpg"));
+        assert!(attachment_download("/api/attachments/voice-note-1.mp3"));
+        assert!(attachment_download("/api/attachments/voice-note-1.wav"));
+        assert!(attachment_download("/api/attachments/avatar-123.webp"));
+        for path in [
+            "/api/attachments/../config.json",
+            "/api/attachments/..%2Fconfig.json",
+            "/api/attachments/sub/photo.jpg",
+            "/api/attachments/photo",
+            "/api/attachments/.hidden",
+            "/api/attachments/photo.jpg.",
+        ] {
+            assert!(!attachment_download(path), "refuse {path}");
+            assert!(!attachment_delete(path), "refuse {path}");
+        }
+        assert!(attachment_delete("/api/attachments/3f2c9a1e-photo.jpg"));
+        assert!(attachment_delete("/api/attachments/photo.jpeg"));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn upload_routes_reach_the_fixture_as_uploads() {
+        use super::super::{Endpoints, now_ms, router};
+        use crate::{companion::HostKey, devices::DeviceStore};
+
+        let directory = tempfile::tempdir().unwrap();
+        let now = now_ms().unwrap();
+        let mut devices = DeviceStore::open(directory.path(), now).unwrap();
+        let code = devices.open_pairing(now).unwrap().token().to_owned();
+        let device = devices
+            .redeem_encrypted_pairing(&code, "Phone", None, None, now)
+            .unwrap()
+            .receipt;
+        let (_, control) = router(
+            HostKey::from_private(&[1; 32]).unwrap(),
+            devices,
+            Endpoints::new("127.0.0.1:1".parse().unwrap(), None, None),
+            |_| async {},
+        );
+        let peer = control
+            .0
+            .store
+            .lock()
+            .unwrap()
+            .device_peer(device.device.id.clone());
+        let (identity, _) = watch::channel(peer);
+        let authorize = |method: &Method, target: &str| {
+            let mut headers = axum::http::HeaderMap::new();
+            headers.insert(
+                header::AUTHORIZATION,
+                format!("Bearer {}", device.token()).parse().unwrap(),
+            );
+            let uri: axum::http::Uri = target.parse().unwrap();
+            authorize(&control.0, &identity, method, &uri, &headers)
+        };
+        assert!(matches!(
+            authorize(&Method::POST, "/api/attachments"),
+            Ok(Route::Upload)
+        ));
+        assert!(matches!(
+            authorize(&Method::POST, "/api/files?name=note.txt"),
+            Ok(Route::Upload)
+        ));
+        assert!(matches!(
+            authorize(&Method::GET, "/api/attachments/3f2c9a1e-photo.jpg"),
+            Ok(Route::Read)
+        ));
+        assert!(matches!(
+            authorize(&Method::DELETE, "/api/attachments/3f2c9a1e-photo.jpg"),
+            Ok(Route::Upload)
+        ));
+        assert!(matches!(
+            authorize(&Method::DELETE, "/api/attachments/../config.json"),
+            Err((StatusCode::NOT_FOUND, _))
+        ));
+        assert!(matches!(
+            authorize(&Method::POST, "/api/attachments/stale"),
+            Err((StatusCode::NOT_FOUND, _))
         ));
     }
 
