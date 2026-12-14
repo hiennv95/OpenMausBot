@@ -15,12 +15,14 @@ import { persistedTask } from "../../../../server/registry-store.ts";
 import { flushLaterSaves } from "../../../../server/save-batch.ts";
 import { Store } from "../../../../server/store.ts";
 import { createShareHost } from "../../../../server/share.ts";
+import { writeSectionContext } from "../../../../server/section-context.ts";
+import { installSkill, setSkillEnabled } from "../../../../server/skills.ts";
 import { handFlip, metaOf } from "../../../../server/testing/flipped-folder.ts";
 
 const [directory, operation, title, extraTasks] = process.argv.slice(2);
 assert.equal(realpathSync(DATA_DIR), realpathSync(directory));
 assert.equal(process.env.HOME, directory);
-const seed = ["seed", "seed-http", "seed-model", "seed-history", "seed-snapshot", "seed-room-switch", "seed-room-chat", "seed-room-multi-chat", "seed-room-mentions", "seed-room-mention-routing", "seed-switched", "seed-archived", "seed-message-pin", "seed-automation-retry", "seed-bot-api-threads", "seed-search", "seed-conversation-writes"].includes(operation);
+const seed = ["seed", "seed-http", "seed-model", "seed-history", "seed-snapshot", "seed-room-switch", "seed-room-chat", "seed-room-multi-chat", "seed-room-mentions", "seed-room-mention-routing", "seed-switched", "seed-archived", "seed-message-pin", "seed-automation-retry", "seed-bot-api-threads", "seed-search", "seed-conversation-writes", "seed-prompt-soul", "seed-prompt-department", "seed-prompt-skills"].includes(operation);
 const lease = acquireDataDirLease(DATA_DIR);
 let result;
 try {
@@ -40,6 +42,19 @@ try {
         store.appendMessage(bot.threadId, { role: "user", kind: "text", text: "Persisted request" });
         store.appendMessage(bot.threadId, { role: "bot", kind: "text", text: "Persisted reply" });
       }
+    }
+    if (operation === "seed-prompt-soul") {
+      store.patchBot(bot.id, { soul: "Answer in short haiku when asked for a poem.\nSign every report as Fixture Starter. \u00e9t\u00e9 \ud83d\udc2d" });
+    }
+    if (operation === "seed-prompt-department") {
+      writeSectionContext("Research", "The Research department studies engine invocations.\nPrefer primary sources.");
+      store.patchBot(bot.id, { section: "Research" });
+      assert.ok(store.createBot({ name: "Peer Analyst", title: "Analyst", section: "Research" }, { seedMessages: false }));
+    }
+    if (operation === "seed-prompt-skills") {
+      const content = "---\nname: weekly-recap\ndescription: Use when writing the weekly recap.\n---\n# Weekly recap\n\n1. List shipped work.\n";
+      assert.ok(!("error" in installSkill(bot.id, "local:fixture", [{ path: "SKILL.md", content }])));
+      assert.ok(!("error" in setSkillEnabled(bot.id, "weekly-recap", true)));
     }
     if (operation === "seed-model") store.patchBot(bot.id, { modelSelection: { instanceId: "claude", model: "claude-opus-5", effort: "high" } });
     if (operation === "seed-http" && extraTasks !== undefined) {

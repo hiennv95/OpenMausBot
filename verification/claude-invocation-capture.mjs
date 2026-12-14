@@ -7,7 +7,9 @@ import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } from "./upstream-source.mjs";
+import { cpSync } from "node:fs";
+import { readdir } from "node:fs/promises";
+import { launchVerificationServer, upstreamPath } from "./upstream-source.mjs";
 import { removeTempDir } from "../server/testing/cleanup.ts";
 import { verificationServerEnvironment } from "../scripts/control-omb.ts";
 
@@ -27,6 +29,20 @@ async function seed(operation) {
   return root;
 }
 
+/** What the Rust prompt builder reads from a data directory: records, settings, department contexts, skills and memory. */
+const PROMPT_INPUTS = [/^bots\.json$/, /^config\.json$/, /^section-contexts\.json$/, /^skill-state\/[^/]+\/skills\.json$/,
+  /^workspaces\/[^/]+\/skills\/[^/]+\/SKILL\.md$/, /^workspaces\/[^/]+\/MEMORY\.md$/, /^workspaces\/[^/]+\/memory\/[^/]+$/];
+
+async function promptInputs(dataDir) {
+  const files = {};
+  for (const entry of await readdir(dataDir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const path = join(entry.parentPath, entry.name).slice(dataDir.length + 1);
+    if (PROMPT_INPUTS.some((pattern) => pattern.test(path))) files[path] = await readFile(join(dataDir, path), "utf8");
+  }
+  return Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
 async function lines(path) {
   try {
     return (await readFile(path, "utf8")).split("\n").filter(Boolean).map((line) => JSON.parse(line));
@@ -38,7 +54,7 @@ async function lines(path) {
 
 /** Turns on a fresh pinned Node server over a copy of `workspace`, each in a process of its own: each turn's process and
  * what it was handed. */
-async function turns(workspace, texts) {
+async function turns(workspace, texts, configure = () => {}) {
   const owner = randomBytes(32).toString("base64url");
   const logs = await mkdtemp(join(tmpdir(), "omb-claude-invocation-logs-"));
   const files = {
@@ -49,11 +65,19 @@ async function turns(workspace, texts) {
     FAKE_CLAUDE_TOOL_CALLS: "[]", FAKE_CLAUDE_REPLIES: JSON.stringify([reply]), FAKE_CLAUDE_LAUNCH_FILES: "1",
     FAKE_CLAUDE_LAUNCHES: files.launches, FAKE_CLAUDE_STDIN_LOG: files.stdin, FAKE_CLAUDE_INIT_DUMP: files.init,
   };
-  const node = await launchVerificationServer(parentEnv, undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (_config, dir) => copyVerificationWorkspace(workspace, dir));
+  const seeded = JSON.parse(await readFile(join(workspace, "bots.json"), "utf8"));
+  const roster = seeded.length > 1
+    ? { starter: seeded.find((record) => record.name === "Fixture Starter").id, members: seeded.map((record) => record.id) }
+    : undefined;
+  const node = await launchVerificationServer(parentEnv, undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (config, dir) => {
+    configure(config);
+    cpSync(workspace, dir, { recursive: true, force: true, filter: (path) => !/data-dir-lease|\.lock$|-shm$/.test(path) });
+  }, roster);
   try {
     const url = node.info.url;
     const headers = { "sec-fetch-site": "same-origin", [ownerHeader]: owner, "content-type": "application/json" };
-    const bot = (await (await fetch(`${url}/api/bots?messages=50`, { headers })).json()).bots[0];
+    const bots = (await (await fetch(`${url}/api/bots?messages=50`, { headers })).json()).bots;
+    const bot = bots.find((record) => record.name === "Fixture Starter");
     const recorded = [];
     for (const text of texts) {
       const sent = await fetch(`${url}/api/bots/${bot.id}/messages`, {
@@ -85,6 +109,8 @@ async function turns(workspace, texts) {
         await delay(50);
       }
     }
+    const inputs = await promptInputs(node.info.dataDir);
+    const others = bots.filter((record) => record.id !== bot.id).flatMap((record) => [record.id, record.threadId]);
     const launches = await lines(files.launches);
     const stdin = await lines(files.stdin);
     const port = Number(new URL(url).port);
@@ -97,7 +123,7 @@ async function turns(workspace, texts) {
         stdin: stdin.filter((entry) => entry.pid === dump.pid).map((entry) => entry.chunk).join(""),
         otherLaunches: launches.filter((launch) => !recorded.some((turn) => turn.dump.pid === launch.pid)).map((launch) => launch.argv),
       },
-      known: { dataDir: node.info.dataDir, realData, logs, realLogs, port, botId: bot.id, threadId: bot.threadId, launcherEnv },
+      known: { dataDir: node.info.dataDir, realData, logs, realLogs, port, botId: bot.id, threadId: bot.threadId, launcherEnv, inputs, others },
     }));
   } finally {
     await node.close();
@@ -114,6 +140,18 @@ try {
   const model = await seed("seed-model");
   roots.push(model);
   [scenarios["model-selection"]] = await turns(model, ["Describe the engine invocation"]);
+  const soul = await seed("seed-prompt-soul");
+  roots.push(soul);
+  [scenarios["soul-and-rules"]] = await turns(soul, ["Describe the engine invocation"], (config) => {
+    config.everyBotRules = "Reply in British English.\nNever schedule meetings before 10:00.";
+    config.profile = { ...config.profile, name: "Ada Fixture", aboutMe: "Ada runs the \"fixture\" lab and prefers metric units." };
+  });
+  const department = await seed("seed-prompt-department");
+  roots.push(department);
+  [scenarios.department] = await turns(department, ["Describe the engine invocation"]);
+  const skills = await seed("seed-prompt-skills");
+  roots.push(skills);
+  [scenarios.skills] = await turns(skills, ["Describe the engine invocation"]);
 } finally {
   for (const root of roots) await removeTempDir(root);
 }
@@ -188,7 +226,7 @@ async function golden(name, { raw, known }, sessionOf) {
     [known.realLogs, "<logs>"], [known.logs, "<logs>"], [fakeCli, "<fake cli>"], [process.execPath, "<node>"],
     [dirname(process.execPath), "<node dir>"], [`127.0.0.1:${known.port}`, "127.0.0.1:<port>"],
     [digest(known.botId, known.threadId), digest("<bot id>", "<thread id>")],
-    [known.botId, "<bot id>"], [known.threadId, "<thread id>"], [sessionId, sessionOf(sessionId)],
+    [known.botId, "<bot id>"], [known.threadId, "<thread id>"], ...known.others.map((id, index) => [id, `<other id ${index + 1}>`]), [sessionId, sessionOf(sessionId)],
     [privateDir.slice(privateDir.lastIndexOf("/") + 1), "omb-claude-<private>"], [env.OMB_ENGINE_TAG, "<engine tag>"],
     [initialize.request_id, "<request id>"], ...tokens,
   ];
@@ -227,6 +265,7 @@ async function golden(name, { raw, known }, sessionOf) {
       engineTag: env.OMB_ENGINE_TAG,
       privateDir,
       requestId: initialize.request_id,
+      promptFiles: known.inputs,
     },
     invocation: {
       program: launch.script,
