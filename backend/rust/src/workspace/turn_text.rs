@@ -107,7 +107,7 @@ impl From<&str> for TurnText {
     }
 }
 
-pub(super) async fn chat_body(request: Request) -> Result<Value, Response> {
+pub(super) async fn chat_body(request: Request) -> Result<Value, Box<Response>> {
     let companion_send = request.extensions().get::<CompanionSend>().is_some();
     let bytes = Bytes::from_request(request, &())
         .await
@@ -125,10 +125,10 @@ pub(super) async fn chat_body(request: Request) -> Result<Value, Response> {
             .as_object_mut()
             .and_then(|fields| fields.remove("dataContext"));
         let Some(context) = context.filter(|context| !context.is_null()) else {
-            return Err(body_too_large(companion_send));
+            return Err(body_too_large(companion_send).into());
         };
         if serde_json::to_vec(&raw).is_ok_and(|encoded| encoded.len() > MESSAGE_BODY_LIMIT) {
-            return Err(body_too_large(companion_send));
+            return Err(body_too_large(companion_send).into());
         }
         raw["dataContext"] = context;
     }
