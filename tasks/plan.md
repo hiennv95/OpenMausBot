@@ -19,6 +19,7 @@ The execution deadline is 23:59 UTC+7 on 2026-12-14. Prioritize the released-app
 
 ## Decisions during implementation
 
+- Decision (user, 2026-12-14): fetch every remote branch and integrate all 22 afternoon work branches into `codex/rust-backend-replay-baseline`. Preserve later production implementations when an incoming WIP snapshot is subsumed; retain every branch tip in merge ancestry and record exact tips in the existing evidence directory. Integration does not qualify WIP behavior for production; fix confirmed security/data-integrity defects and revalidate the combined candidate.
 - Use the existing Cargo package and verified modules as the starting point. Require measured benefit or a concrete security, deployment or ownership need before committing to a crate layout, desktop host, process topology, new storage format or runtime architecture.
 - Keep one authoritative writer per workspace and preserve the existing storage and recovery contracts during the rollback window. Layer new contracts onto the existing suite rather than replacing proven tests.
 - Reconcile differences in outstanding worktrees against the same behavioral contract before importing changes. Preserve each source tree and its uncommitted work until the integrated candidate has been verified. Keep a record of incorporated changes, duplicate implementations and unresolved differences in the checklist.

@@ -1,0 +1,33 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-attachment-mutations-128eo520)
+warning: field `lease` is never read
+   --> src/workspace/task_writes/attachments.rs:418:5
+    |
+413 | struct Uploads {
+    |        ------- field in this struct
+...
+418 |     lease: Arc<tokio::sync::Mutex<WorkspaceLease>>,
+    |     ^^^^^
+    |
+    = note: `Uploads` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (bin "omb-backend" test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.28s
+     Running unittests src/main.rs (/private/tmp/omb-attachment-mutations-128eo520/target/debug/deps/omb_backend-ade00c829068a8ac)
+
+running 1 test
+
+thread 'workspace::task_writes::attachments::tests::discard_waits_for_leased_message_publication' (16166090) panicked at src/workspace/task_writes/attachments.rs:1869:9:
+assertion failed: tokio::time::timeout(std::time::Duration::from_millis(50),
+            &mut pending).await.is_err()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test workspace::task_writes::attachments::tests::discard_waits_for_leased_message_publication ... FAILED
+
+failures:
+
+failures:
+    workspace::task_writes::attachments::tests::discard_waits_for_leased_message_publication
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 231 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `--bin omb-backend`

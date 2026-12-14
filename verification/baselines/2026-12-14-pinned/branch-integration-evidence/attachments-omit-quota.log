@@ -1,0 +1,20 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-attachment-mutations-128eo520)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.06s
+     Running unittests src/main.rs (/private/tmp/omb-attachment-mutations-128eo520/target/debug/deps/omb_backend-ade00c829068a8ac)
+
+running 1 test
+
+thread 'workspace::task_writes::attachments::tests::streaming_quota_includes_other_partial_uploads_and_cancellation_cleans_them' (16168470) panicked at src/workspace/task_writes/attachments.rs:1825:14:
+quota refusal must precede the next body chunk: Elapsed(())
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+workspace lease release failed: workspace lease owner changed
+test workspace::task_writes::attachments::tests::streaming_quota_includes_other_partial_uploads_and_cancellation_cleans_them ... FAILED
+
+failures:
+
+failures:
+    workspace::task_writes::attachments::tests::streaming_quota_includes_other_partial_uploads_and_cancellation_cleans_them
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 231 filtered out; finished in 1.05s
+
+error: test failed, to rerun pass `--bin omb-backend`

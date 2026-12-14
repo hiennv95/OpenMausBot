@@ -7,13 +7,17 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use futures_util::StreamExt;
-use omb_backend::companion::direct::origin::CompanionUpload;
+use omb_backend::companion::direct::origin::{
+    CompanionDevice, CompanionUpload, CompanionUploadGrant,
+};
+use omb_backend::workspace_lease::WorkspaceLease;
+use rustix::fs::{AtFlags, Dir, FileType, Mode, OFlags, linkat, open, openat, statat, unlinkat};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::convert::Infallible;
-use std::io;
-use std::os::unix::fs::OpenOptionsExt;
+use std::fs::File;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use tokio::io::{AsyncSeekExt, AsyncWriteExt};
@@ -23,6 +27,7 @@ const FILE_MAX_BYTES: u64 = 100 * 1024 * 1024;
 const IMAGE_MAX_BYTES: u64 = 10 * 1024 * 1024;
 const DEFAULT_ATTACHMENTS_MAX_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_UPLOAD_OWNERS: usize = 5_000;
+const MAX_UPLOADS: usize = 2;
 const STREAM_CHUNK_BYTES: u64 = 64 * 1024;
 
 fn error(status: StatusCode, message: String) -> Response {
@@ -276,15 +281,15 @@ fn store_full(max: u64) -> Rejection {
     )
 }
 
-fn store_usage(dir: &Path) -> u64 {
-    let Ok(entries) = std::fs::read_dir(dir) else {
+fn store_usage(dir: &File) -> u64 {
+    let Ok(entries) = Dir::read_from(dir) else {
         return 0;
     };
     entries
         .filter_map(|entry| entry.ok())
-        .filter_map(|entry| entry.metadata().ok())
-        .filter(|metadata| metadata.is_file())
-        .map(|metadata| metadata.len())
+        .filter_map(|entry| statat(dir, entry.file_name(), AtFlags::SYMLINK_NOFOLLOW).ok())
+        .filter(|stat| FileType::from_raw_mode(stat.st_mode) == FileType::RegularFile)
+        .map(|stat| stat.st_size.max(0) as u64)
         .fold(0, u64::saturating_add)
 }
 
@@ -373,13 +378,19 @@ fn parse_audio_range(header: Option<&str>, size: u64) -> AudioRange {
     }
 }
 
+#[derive(Clone, PartialEq, Eq)]
+enum UploadOwner {
+    Desktop,
+    Companion(String),
+}
+
 struct OwnerIndex {
-    entries: HashMap<String, (FixturePeer, u64)>,
+    entries: HashMap<String, (UploadOwner, u64)>,
     next: u64,
 }
 
 impl OwnerIndex {
-    fn note(&mut self, name: String, peer: FixturePeer) {
+    fn note(&mut self, name: String, peer: UploadOwner) {
         self.next += 1;
         self.entries.insert(name, (peer, self.next));
         if self.entries.len() > MAX_UPLOAD_OWNERS
@@ -393,10 +404,10 @@ impl OwnerIndex {
         }
     }
 
-    fn owns(&self, name: &str, peer: FixturePeer) -> bool {
+    fn owns(&self, name: &str, peer: &UploadOwner) -> bool {
         self.entries
             .get(name)
-            .is_some_and(|(owner, _)| *owner == peer)
+            .is_some_and(|(owner, _)| owner == peer)
     }
 }
 
@@ -406,14 +417,25 @@ struct Uploads {
     dir: PathBuf,
     history: Arc<History>,
     owners: Arc<Mutex<OwnerIndex>>,
-    locks: Arc<tokio::sync::Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>>,
+    lease: Arc<tokio::sync::Mutex<WorkspaceLease>>,
+    quota: Arc<tokio::sync::Mutex<()>>,
+    slots: Arc<tokio::sync::Semaphore>,
+    locks: Arc<tokio::sync::Mutex<HashMap<String, std::sync::Weak<tokio::sync::Mutex<()>>>>>,
 }
 
-pub(super) fn router(desktop: Arc<Desktop>, data_dir: &Path, history: Arc<History>) -> Router {
+pub(super) fn router(
+    desktop: Arc<Desktop>,
+    data_dir: &Path,
+    history: Arc<History>,
+    lease: Arc<tokio::sync::Mutex<WorkspaceLease>>,
+) -> Router {
     let state = Uploads {
         desktop,
         dir: data_dir.join("attachments"),
         history,
+        lease,
+        quota: Arc::new(tokio::sync::Mutex::new(())),
+        slots: Arc::new(tokio::sync::Semaphore::new(MAX_UPLOADS)),
         owners: Arc::new(Mutex::new(OwnerIndex {
             entries: HashMap::new(),
             next: 0,
@@ -428,20 +450,42 @@ pub(super) fn router(desktop: Arc<Desktop>, data_dir: &Path, history: Arc<Histor
         .with_state(state)
 }
 
-fn peer(request: &Request, uploads: &Uploads) -> Result<FixturePeer, Rejection> {
+fn peer(request: &Request, uploads: &Uploads) -> Result<UploadOwner, Rejection> {
     if request.extensions().get::<CompanionUpload>().is_some() {
-        return Ok(FixturePeer::Companion);
+        return request
+            .extensions()
+            .get::<CompanionDevice>()
+            .map(|device| UploadOwner::Companion(device.id().to_owned()))
+            .ok_or_else(not_found);
     }
     match uploads
         .desktop
         .authorize_fixture_mutation(request.headers())
     {
-        Ok(peer) => Ok(peer),
+        Ok(FixturePeer::Local) => Ok(UploadOwner::Desktop),
+        Ok(FixturePeer::Companion) => Err(not_found()),
         Err(refusal) => {
             let (status, _, message) = refusal.wire();
             Err((status, message.to_owned()))
         }
     }
+}
+
+fn upload_slot(uploads: &Uploads) -> Result<tokio::sync::OwnedSemaphorePermit, Rejection> {
+    uploads.slots.clone().try_acquire_owned().map_err(|_| {
+        reject(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "attachment upload in progress",
+        )
+    })
+}
+
+fn upload_owner(uploads: &Uploads, name: &str, owner: &UploadOwner) -> Result<(), Rejection> {
+    let owners = uploads.owners.lock().expect("upload owner lock");
+    if owners.entries.contains_key(name) && !owners.owns(name, owner) {
+        return Err(not_found());
+    }
+    Ok(())
 }
 
 fn query_value(query: Option<&str>, key: &str) -> Option<String> {
@@ -500,20 +544,31 @@ async fn collect_image(body: Body) -> Result<Vec<u8>, Rejection> {
 
 async fn lock_for(uploads: &Uploads, id: &str) -> Arc<tokio::sync::Mutex<()>> {
     let mut locks = uploads.locks.lock().await;
-    locks.get(id).cloned().unwrap_or_else(|| {
-        let lock = Arc::new(tokio::sync::Mutex::new(()));
-        locks.insert(id.to_owned(), lock.clone());
-        lock
-    })
+    if let Some(lock) = locks.get(id).and_then(std::sync::Weak::upgrade) {
+        return lock;
+    }
+    locks.retain(|_, lock| lock.strong_count() > 0);
+    let lock = Arc::new(tokio::sync::Mutex::new(()));
+    locks.insert(id.to_owned(), Arc::downgrade(&lock));
+    lock
 }
 
-fn ensure_dir(dir: &Path) -> io::Result<()> {
-    use std::os::unix::fs::DirBuilderExt;
-    match std::fs::DirBuilder::new().mode(0o700).create(dir) {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Ok(()),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => std::fs::create_dir_all(dir),
-        Err(error) => Err(error),
+fn ensure_dir(dir: &Path) -> io::Result<File> {
+    let parent = File::from(open(
+        dir.parent().ok_or(io::ErrorKind::InvalidInput)?,
+        super::folder::DIR,
+        Mode::empty(),
+    )?);
+    let name = dir
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or(io::ErrorKind::InvalidInput)?;
+    super::folder::ensure_private_dir(&parent, name)
+}
+
+fn remove_upload(dir: &File, path: &Path) {
+    if let Some(name) = path.file_name() {
+        let _ = unlinkat(dir, name, AtFlags::empty());
     }
 }
 
@@ -524,34 +579,79 @@ fn partial_path(dir: &Path, id: &str) -> PathBuf {
     ))
 }
 
-fn cleanup_partials_for_upload(dir: &Path, upload_id: &str) {
+fn cleanup_partials_for_upload(dir: &File, upload_id: &str) {
     let prefix = format!(".openmaus-upload-{upload_id}-");
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Ok(entries) = Dir::read_from(dir) else {
         return;
     };
     for entry in entries.filter_map(|entry| entry.ok()) {
-        let name = entry.file_name().to_string_lossy().into_owned();
+        let name = entry.file_name().to_string_lossy();
         if name.starts_with(&prefix) && name.ends_with(".partial") {
-            let _ = std::fs::remove_file(entry.path());
+            let _ = unlinkat(dir, entry.file_name(), AtFlags::empty());
         }
     }
 }
 
-fn conflicting_extension(dir: &Path, id: &str, extension: &str, known: &[&str]) -> bool {
-    known
-        .iter()
-        .any(|other| *other != extension && dir.join(format!("{id}{other}")).is_file())
+fn conflicting_extension(dir: &File, id: &str, extension: &str, known: &[&str]) -> bool {
+    known.iter().any(|other| {
+        *other != extension
+            && statat(dir, format!("{id}{other}"), AtFlags::SYMLINK_NOFOLLOW).is_ok()
+    })
 }
 
-fn digest(path: &Path) -> io::Result<String> {
-    let bytes = std::fs::read(path)?;
-    Ok(hex_digest(&bytes))
+fn open_attachment(path: &Path) -> io::Result<std::fs::File> {
+    let directory = open(
+        path.parent().ok_or(io::ErrorKind::InvalidInput)?,
+        super::folder::DIR,
+        Mode::empty(),
+    )?;
+    let file = std::fs::File::from(openat(
+        directory,
+        path.file_name().ok_or(io::ErrorKind::InvalidInput)?,
+        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
+        Mode::empty(),
+    )?);
+    let metadata = file.metadata()?;
+    if !metadata.is_file() {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    Ok(file)
 }
 
-fn hex_digest(bytes: &[u8]) -> String {
+fn read_image(path: &Path) -> io::Result<Vec<u8>> {
+    let file = open_attachment(path)?;
+    if file.metadata()?.len() > IMAGE_MAX_BYTES {
+        return Err(io::ErrorKind::FileTooLarge.into());
+    }
+    let mut bytes = Vec::new();
+    file.take(IMAGE_MAX_BYTES + 1).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > IMAGE_MAX_BYTES {
+        return Err(io::ErrorKind::FileTooLarge.into());
+    }
+    Ok(bytes)
+}
+
+fn digest(path: &Path) -> io::Result<(u64, String)> {
+    let file = open_attachment(path)?;
+    if file.metadata()?.len() > FILE_MAX_BYTES {
+        return Err(io::ErrorKind::FileTooLarge.into());
+    }
+    let mut file = file.take(FILE_MAX_BYTES + 1);
     let mut hash = Sha256::new();
-    hash.update(bytes);
-    format!("{:x}", hash.finalize())
+    let mut bytes = 0;
+    let mut buffer = [0; STREAM_CHUNK_BYTES as usize];
+    loop {
+        let read = file.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        bytes += read as u64;
+        if bytes > FILE_MAX_BYTES {
+            return Err(io::ErrorKind::FileTooLarge.into());
+        }
+        hash.update(&buffer[..read]);
+    }
+    Ok((bytes, format!("{:x}", hash.finalize())))
 }
 
 async fn upload_image(State(uploads): State<Uploads>, request: Request) -> Response {
@@ -559,6 +659,11 @@ async fn upload_image(State(uploads): State<Uploads>, request: Request) -> Respo
         Ok(peer) => peer,
         Err(refusal) => return refused(refusal),
     };
+    let _slot = match upload_slot(&uploads) {
+        Ok(slot) => slot,
+        Err(refusal) => return refused(refusal),
+    };
+    let grant = request.extensions().get::<CompanionUploadGrant>().cloned();
     let (parts, body) = request.into_parts();
     let query = parts.uri.query();
     let upload = match upload_id(query_value(query, "uploadId").as_deref()) {
@@ -592,10 +697,24 @@ async fn upload_image(State(uploads): State<Uploads>, request: Request) -> Respo
         None => None,
     };
     let _guard = guard;
+    if let Some(id) = &upload
+        && let Err(refusal) = upload_owner(&uploads, &format!("{id}{extension}"), &peer)
+    {
+        return refused(refusal);
+    }
+    let quota = uploads.quota.clone().lock_owned().await;
     let dir = uploads.dir.clone();
     let name_hint = upload.clone();
     let saved = tokio::task::spawn_blocking(move || {
-        commit_image(&dir, name_hint.as_deref(), extension, &mime, &bytes)
+        let _quota = quota;
+        commit_image(
+            &dir,
+            name_hint.as_deref(),
+            extension,
+            &mime,
+            &bytes,
+            grant.as_ref(),
+        )
     })
     .await
     .unwrap_or_else(|_| {
@@ -606,11 +725,14 @@ async fn upload_image(State(uploads): State<Uploads>, request: Request) -> Respo
     });
     match saved {
         Ok(saved) => {
-            uploads
-                .owners
-                .lock()
-                .expect("upload owner lock")
-                .note(saved.name.clone(), peer);
+            uploads.owners.lock().expect("upload owner lock").note(
+                Path::new(&saved.path)
+                    .file_name()
+                    .expect("stored upload filename")
+                    .to_string_lossy()
+                    .into_owned(),
+                peer,
+            );
             (
                 StatusCode::CREATED,
                 Json(json!({
@@ -646,18 +768,19 @@ fn commit_image(
     extension: &str,
     mime: &str,
     bytes: &[u8],
+    grant: Option<&CompanionUploadGrant>,
 ) -> Result<SavedUpload, Rejection> {
-    if ensure_dir(dir).is_err() {
-        return Err(reject(
+    let directory = ensure_dir(dir).map_err(|_| {
+        reject(
             StatusCode::INTERNAL_SERVER_ERROR,
             "couldn't save that image",
-        ));
-    }
+        )
+    })?;
     if let Some(id) = upload {
-        cleanup_partials_for_upload(dir, id);
+        cleanup_partials_for_upload(&directory, id);
         let target = dir.join(format!("{id}{extension}"));
         if target.is_file() {
-            let existing = std::fs::read(&target).map_err(|_| {
+            let existing = read_image(&target).map_err(|_| {
                 reject(
                     StatusCode::INTERNAL_SERVER_ERROR,
                     "couldn't save that image",
@@ -671,8 +794,8 @@ fn commit_image(
             }
             return stored_upload(&target, mime, bytes.len() as u64);
         }
-        if conflicting_extension(dir, id, extension, KNOWN_IMAGE_EXTENSIONS)
-            || conflicting_extension(dir, id, extension, KNOWN_FILE_EXTENSIONS)
+        if conflicting_extension(&directory, id, extension, KNOWN_IMAGE_EXTENSIONS)
+            || conflicting_extension(&directory, id, extension, KNOWN_FILE_EXTENSIONS)
         {
             return Err(reject(
                 StatusCode::CONFLICT,
@@ -680,7 +803,7 @@ fn commit_image(
             ));
         }
     }
-    if store_usage(dir).saturating_add(bytes.len() as u64) > attachments_max_bytes() {
+    if store_usage(&directory).saturating_add(bytes.len() as u64) > attachments_max_bytes() {
         return Err(store_full(attachments_max_bytes()));
     }
     let id = upload
@@ -688,19 +811,40 @@ fn commit_image(
         .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
     let target = dir.join(format!("{id}{extension}"));
     let partial = partial_path(dir, &id);
-    if write_new(&partial, bytes).is_err() {
+    if write_new(&directory, &partial, bytes).is_err() {
         return Err(reject(
             StatusCode::INTERNAL_SERVER_ERROR,
             "couldn't save that image",
         ));
     }
-    match std::fs::hard_link(&partial, &target) {
+    if grant.is_some_and(|grant| !grant.is_authorized()) {
+        remove_upload(&directory, &partial);
+        return Err(reject(
+            StatusCode::UNAUTHORIZED,
+            "paired device was revoked",
+        ));
+    }
+    match linkat(
+        &directory,
+        partial.file_name().expect("upload filename"),
+        &directory,
+        target.file_name().expect("upload filename"),
+        AtFlags::empty(),
+    )
+    .map_err(io::Error::from)
+    {
         Ok(()) => {
-            let _ = std::fs::remove_file(&partial);
+            remove_upload(&directory, &partial);
         }
         Err(link) if link.kind() == io::ErrorKind::AlreadyExists => {
-            let existing = std::fs::read(&target).unwrap_or_default();
-            let _ = std::fs::remove_file(&partial);
+            let existing = read_image(&target);
+            remove_upload(&directory, &partial);
+            let existing = existing.map_err(|_| {
+                reject(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "couldn't save that image",
+                )
+            })?;
             if existing != bytes {
                 return Err(reject(
                     StatusCode::CONFLICT,
@@ -709,7 +853,7 @@ fn commit_image(
             }
         }
         Err(_) => {
-            let _ = std::fs::remove_file(&partial);
+            remove_upload(&directory, &partial);
             return Err(reject(
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "couldn't save that image",
@@ -738,12 +882,13 @@ fn stored_upload(target: &Path, mime: &str, bytes: u64) -> Result<SavedUpload, R
     })
 }
 
-fn write_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let mut file = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(path)?;
+fn write_new(dir: &File, path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut file = File::from(openat(
+        dir,
+        path.file_name().ok_or(io::ErrorKind::InvalidInput)?,
+        OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+        Mode::RUSR | Mode::WUSR,
+    )?);
     use std::io::Write;
     file.write_all(bytes)?;
     file.sync_all()
@@ -754,6 +899,11 @@ async fn upload_file(State(uploads): State<Uploads>, request: Request) -> Respon
         Ok(peer) => peer,
         Err(refusal) => return refused(refusal),
     };
+    let _slot = match upload_slot(&uploads) {
+        Ok(slot) => slot,
+        Err(refusal) => return refused(refusal),
+    };
+    let grant = request.extensions().get::<CompanionUploadGrant>().cloned();
     let (parts, body) = request.into_parts();
     let query = parts.uri.query();
     let upload = match upload_id(query_value(query, "uploadId").as_deref()) {
@@ -790,11 +940,16 @@ async fn upload_file(State(uploads): State<Uploads>, request: Request) -> Respon
         None => None,
     };
     let _guard = guard;
-    let dir = uploads.dir.clone();
+    if let Some(id) = &upload
+        && let Err(refusal) = upload_owner(&uploads, &format!("{id}{storage_extension}"), &peer)
+    {
+        return refused(refusal);
+    }
     let name_hint = upload.clone();
     let stream = body.into_data_stream();
     let saved = stream_file(
-        &dir,
+        &uploads,
+        grant.as_ref(),
         name_hint.as_deref(),
         &name,
         storage_extension,
@@ -804,11 +959,14 @@ async fn upload_file(State(uploads): State<Uploads>, request: Request) -> Respon
     .await;
     match saved {
         Ok(saved) => {
-            uploads
-                .owners
-                .lock()
-                .expect("upload owner lock")
-                .note(saved.name.clone(), peer);
+            uploads.owners.lock().expect("upload owner lock").note(
+                Path::new(&saved.path)
+                    .file_name()
+                    .expect("stored upload filename")
+                    .to_string_lossy()
+                    .into_owned(),
+                peer,
+            );
             (
                 StatusCode::CREATED,
                 Json(json!({
@@ -825,18 +983,18 @@ async fn upload_file(State(uploads): State<Uploads>, request: Request) -> Respon
 }
 
 async fn stream_file(
-    dir: &Path,
+    uploads: &Uploads,
+    grant: Option<&CompanionUploadGrant>,
     upload: Option<&str>,
     name: &str,
     extension: &str,
     mime: &str,
     stream: impl futures_util::Stream<Item = Result<Bytes, axum::Error>> + Unpin,
 ) -> Result<SavedUpload, Rejection> {
-    if ensure_dir(dir).is_err() {
-        return Err(failed_save());
-    }
+    let dir = &uploads.dir;
+    let directory = ensure_dir(dir).map_err(|_| failed_save())?;
     if let Some(id) = upload {
-        cleanup_partials_for_upload(dir, id);
+        cleanup_partials_for_upload(&directory, id);
     }
     let id = upload
         .map(str::to_owned)
@@ -846,8 +1004,8 @@ async fn stream_file(
         return retry_file(&target, name, mime, stream).await;
     }
     if let Some(id) = upload
-        && (conflicting_extension(dir, id, extension, KNOWN_FILE_EXTENSIONS)
-            || conflicting_extension(dir, id, extension, KNOWN_IMAGE_EXTENSIONS))
+        && (conflicting_extension(&directory, id, extension, KNOWN_FILE_EXTENSIONS)
+            || conflicting_extension(&directory, id, extension, KNOWN_IMAGE_EXTENSIONS))
     {
         drain(stream).await;
         return Err(reject(
@@ -855,7 +1013,16 @@ async fn stream_file(
             "uploadId was already used for another content type",
         ));
     }
-    receive_new(dir, &id, &target, name, mime, stream).await
+    receive_new(
+        &directory,
+        &uploads.quota,
+        grant,
+        &target,
+        name,
+        mime,
+        stream,
+    )
+    .await
 }
 
 async fn drain(mut stream: impl futures_util::Stream<Item = Result<Bytes, axum::Error>> + Unpin) {
@@ -888,15 +1055,9 @@ async fn retry_file(
     if bytes == 0 {
         return Err(bad_request("empty file"));
     }
-    let existing = std::fs::metadata(target).map_err(|_| failed_save())?;
-    if existing.len() != bytes {
-        return Err(conflict(
-            "uploadId was already used for different file bytes",
-        ));
-    }
+    let (existing_bytes, current) = digest(target).map_err(|_| failed_save())?;
     let incoming = format!("{:x}", hash.finalize());
-    let current = digest(target).map_err(|_| failed_save())?;
-    if current != incoming {
+    if existing_bytes != bytes || current != incoming {
         return Err(conflict(
             "uploadId was already used for different file bytes",
         ));
@@ -919,26 +1080,52 @@ fn conflict(message: &str) -> Rejection {
     reject(StatusCode::CONFLICT, message)
 }
 
+struct PartialUpload {
+    directory: File,
+    name: std::ffi::OsString,
+}
+
+impl Drop for PartialUpload {
+    fn drop(&mut self) {
+        let _ = unlinkat(&self.directory, &self.name, AtFlags::empty());
+    }
+}
+
 async fn receive_new(
-    dir: &Path,
-    id: &str,
+    directory: &File,
+    quota: &tokio::sync::Mutex<()>,
+    grant: Option<&CompanionUploadGrant>,
     target: &Path,
     name: &str,
     mime: &str,
     mut stream: impl futures_util::Stream<Item = Result<Bytes, axum::Error>> + Unpin,
 ) -> Result<SavedUpload, Rejection> {
-    if store_usage(dir) > attachments_max_bytes() {
+    if store_usage(directory) > attachments_max_bytes() {
         drain(stream).await;
         return Err(store_full(attachments_max_bytes()));
     }
-    let partial = partial_path(dir, id);
-    let file = tokio::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(&partial)
-        .await
-        .map_err(|_| failed_save())?;
+    let partial = partial_path(
+        target.parent().expect("upload directory"),
+        target
+            .file_stem()
+            .and_then(|id| id.to_str())
+            .expect("upload id"),
+    );
+    let cleanup_directory = directory.try_clone().map_err(|_| failed_save())?;
+    let file = File::from(
+        openat(
+            directory,
+            partial.file_name().expect("upload filename"),
+            OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+            Mode::RUSR | Mode::WUSR,
+        )
+        .map_err(|_| failed_save())?,
+    );
+    let _partial = PartialUpload {
+        directory: cleanup_directory,
+        name: partial.file_name().expect("upload filename").to_owned(),
+    };
+    let file = tokio::fs::File::from_std(file);
     let mut file = file;
     let mut hash = Sha256::new();
     let mut bytes: u64 = 0;
@@ -958,7 +1145,12 @@ async fn receive_new(
             failed = Some(file_too_large());
             break;
         }
-        if file.write_all(&chunk).await.is_err() {
+        let _quota = quota.lock().await;
+        if store_usage(directory).saturating_add(chunk.len() as u64) > attachments_max_bytes() {
+            failed = Some(store_full(attachments_max_bytes()));
+            break;
+        }
+        if file.write_all(&chunk).await.is_err() || file.flush().await.is_err() {
             failed = Some(failed_save());
             break;
         }
@@ -967,41 +1159,52 @@ async fn receive_new(
     }
     drop(file);
     if let Some(refusal) = failed {
-        let _ = tokio::fs::remove_file(&partial).await;
+        remove_upload(directory, &partial);
         return Err(refusal);
     }
     if bytes == 0 {
-        let _ = tokio::fs::remove_file(&partial).await;
+        remove_upload(directory, &partial);
         return Err(bad_request("empty file"));
     }
-    if store_usage(dir).saturating_add(bytes) > attachments_max_bytes() {
-        let _ = tokio::fs::remove_file(&partial).await;
+    if store_usage(directory) > attachments_max_bytes() {
+        remove_upload(directory, &partial);
         return Err(store_full(attachments_max_bytes()));
     }
-    match tokio::fs::hard_link(&partial, &target).await {
+    if grant.is_some_and(|grant| !grant.is_authorized()) {
+        return Err(reject(
+            StatusCode::UNAUTHORIZED,
+            "paired device was revoked",
+        ));
+    }
+    match linkat(
+        directory,
+        partial.file_name().expect("upload filename"),
+        directory,
+        target.file_name().expect("upload filename"),
+        AtFlags::empty(),
+    )
+    .map_err(io::Error::from)
+    {
         Ok(()) => {
-            let _ = tokio::fs::remove_file(&partial).await;
+            remove_upload(directory, &partial);
         }
         Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
-            let existing = tokio::fs::metadata(&target)
-                .await
-                .map_err(|_| failed_save())?;
-            let current = tokio::task::spawn_blocking({
+            let existing = tokio::task::spawn_blocking({
                 let target = target.to_owned();
                 move || digest(&target)
             })
             .await
-            .unwrap_or_else(|_| Err(io::Error::other("join failed")))
-            .map_err(|_| failed_save())?;
-            let _ = tokio::fs::remove_file(&partial).await;
-            if existing.len() != bytes || current != format!("{:x}", hash.finalize()) {
+            .unwrap_or_else(|_| Err(io::Error::other("join failed")));
+            remove_upload(directory, &partial);
+            let (existing_bytes, current) = existing.map_err(|_| failed_save())?;
+            if existing_bytes != bytes || current != format!("{:x}", hash.finalize()) {
                 return Err(conflict(
                     "uploadId was already used for different file bytes",
                 ));
             }
         }
         Err(_) => {
-            let _ = tokio::fs::remove_file(&partial).await;
+            remove_upload(directory, &partial);
             return Err(failed_save());
         }
     }
@@ -1033,9 +1236,13 @@ async fn download(State(uploads): State<Uploads>, request: Request) -> Response 
     if path.parent() != Some(uploads.dir.as_path()) {
         return refused(not_found());
     }
-    let size = match tokio::fs::metadata(&path).await {
-        Ok(metadata) if metadata.is_file() => metadata.len(),
-        _ => return refused(not_found()),
+    let file = match open_attachment(&path) {
+        Ok(file) => file,
+        Err(_) => return refused(not_found()),
+    };
+    let size = match file.metadata() {
+        Ok(metadata) => metadata.len(),
+        Err(_) => return refused(not_found()),
     };
     let range = if mime.starts_with("audio/") {
         parse_audio_range(
@@ -1070,15 +1277,10 @@ async fn download(State(uploads): State<Uploads>, request: Request) -> Response 
         headers.insert(header::CONTENT_LENGTH, HeaderValue::from(0));
         return (status, headers, Body::empty()).into_response();
     }
-    let file = match tokio::fs::File::open(&path).await {
-        Ok(mut file) => {
-            if file.seek(std::io::SeekFrom::Start(start)).await.is_err() {
-                return refused(not_found());
-            }
-            file
-        }
-        Err(_) => return refused(not_found()),
-    };
+    let mut file = tokio::fs::File::from_std(file);
+    if file.seek(std::io::SeekFrom::Start(start)).await.is_err() {
+        return refused(not_found());
+    }
     let mut headers = download_headers(mime);
     headers.insert(header::CONTENT_LENGTH, HeaderValue::from(end - start + 1));
     if status == StatusCode::PARTIAL_CONTENT {
@@ -1093,7 +1295,12 @@ async fn download(State(uploads): State<Uploads>, request: Request) -> Response 
             return None;
         }
         let mut chunk = Vec::with_capacity(left.min(STREAM_CHUNK_BYTES) as usize);
-        match tokio::io::AsyncReadExt::read_buf(&mut file, &mut chunk).await {
+        match tokio::io::AsyncReadExt::read_buf(
+            &mut tokio::io::AsyncReadExt::take(&mut file, left),
+            &mut chunk,
+        )
+        .await
+        {
             Ok(0) => None,
             Ok(_) => {
                 left -= chunk.len() as u64;
@@ -1149,37 +1356,44 @@ async fn discard(State(uploads): State<Uploads>, request: Request) -> Response {
         .owners
         .lock()
         .expect("upload owner lock")
-        .owns(&name, peer)
+        .owns(&name, &peer)
     {
         return refused(not_found());
     }
-    let referenced = tokio::task::spawn_blocking({
-        let history = uploads.history.clone();
-        let name = name.clone();
-        move || history.references_attachment(&name)
+    let lease = uploads.lease.clone().lock_owned().await;
+    let quota = uploads.quota.clone().lock_owned().await;
+    tokio::task::spawn_blocking(move || {
+        let _lease = lease;
+        let _quota = quota;
+        match uploads.history.references_attachment(&name) {
+            Ok(true) => {
+                return refused(reject(
+                    StatusCode::CONFLICT,
+                    "This file is already in a message, so it stays.",
+                ));
+            }
+            Ok(false) => (),
+            Err(_) => {
+                return refused(reject(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "couldn't discard that upload",
+                ));
+            }
+        }
+        let directory = match open(&uploads.dir, super::folder::DIR, Mode::empty()) {
+            Ok(directory) => directory,
+            Err(_) => return refused(not_found()),
+        };
+        let _ = unlinkat(directory, name.as_str(), AtFlags::empty());
+        (StatusCode::OK, Json(json!({ "ok": true }))).into_response()
     })
     .await
-    .unwrap_or_else(|_| Err(io::Error::other("join failed")));
-    match referenced {
-        Ok(true) => {
-            return refused(reject(
-                StatusCode::CONFLICT,
-                "This file is already in a message, so it stays.",
-            ));
-        }
-        Ok(false) => {}
-        Err(_) => {
-            return refused(reject(
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "couldn't discard that upload",
-            ));
-        }
-    }
-    let path = uploads.dir.join(&name);
-    if path.parent() == Some(uploads.dir.as_path()) {
-        let _ = tokio::fs::remove_file(&path).await;
-    }
-    (StatusCode::OK, Json(json!({ "ok": true }))).into_response()
+    .unwrap_or_else(|_| {
+        refused(reject(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "couldn't discard that upload",
+        ))
+    })
 }
 
 #[cfg(test)]
@@ -1194,9 +1408,12 @@ mod tests {
         let lease =
             omb_backend::workspace_lease::WorkspaceLease::acquire(dir).expect("fixture lease");
         let history = Arc::new(History::open(&lease).expect("history"));
-        drop(lease);
+        let lease = Arc::new(tokio::sync::Mutex::new(lease));
         let desktop = Arc::new(Desktop::for_fixture_test([b'a'; 43]));
-        (router(desktop, dir, history), dir.join("attachments"))
+        (
+            router(desktop, dir, history, lease),
+            dir.join("attachments"),
+        )
     }
 
     fn owned(method: &str, uri: &str, content_type: &str, body: Vec<u8>) -> Request {
@@ -1437,6 +1654,293 @@ mod tests {
             .expect("request");
         let (status, _, _, _) = respond(router, get).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn attachment_reads_and_retries_refuse_symlinks() {
+        let root = tempfile::tempdir().expect("temp dir");
+        let (router, attachments) = state(root.path());
+        std::fs::create_dir(&attachments).unwrap();
+        let secret = root.path().join("secret");
+        let bytes = b"private attachment target";
+        std::fs::write(&secret, bytes).unwrap();
+        for (id, extension, mime, uri) in [
+            (
+                "01234567-89ab-4def-8aaa-0123456789ab",
+                "png",
+                "image/png",
+                "/api/attachments?uploadId=01234567-89ab-4def-8aaa-0123456789ab",
+            ),
+            (
+                "11234567-89ab-4def-8aaa-0123456789ab",
+                "mp3",
+                "audio/mpeg",
+                "/api/files?name=clip.mp3&uploadId=11234567-89ab-4def-8aaa-0123456789ab",
+            ),
+        ] {
+            let name = format!("{id}.{extension}");
+            let target = attachments.join(&name);
+            std::os::unix::fs::symlink(&secret, &target).unwrap();
+            let download = Request::builder()
+                .uri(format!("/api/attachments/{name}"))
+                .header(header::HOST, "127.0.0.1:9")
+                .body(Body::empty())
+                .unwrap();
+            let (status, _, _, body) = respond(router.clone(), download).await;
+            assert_eq!(status, StatusCode::NOT_FOUND, "download {extension}");
+            assert_ne!(body, bytes);
+            let (status, _, _, _) =
+                respond(router.clone(), owned("POST", uri, mime, bytes.to_vec())).await;
+            assert_eq!(
+                status,
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "retry {extension}"
+            );
+            assert!(
+                std::fs::symlink_metadata(&target)
+                    .unwrap()
+                    .file_type()
+                    .is_symlink()
+            );
+            assert_eq!(std::fs::read(&secret).unwrap(), bytes);
+        }
+        assert_eq!(std::fs::read_dir(&attachments).unwrap().count(), 2);
+    }
+
+    #[tokio::test]
+    async fn uploads_refuse_linked_directories_without_cleaning_or_writing_targets() {
+        let root = tempfile::tempdir().unwrap();
+        let (router, attachments) = state(root.path());
+        let outside = root.path().join("outside");
+        std::fs::create_dir(&outside).unwrap();
+        std::os::unix::fs::symlink(&outside, &attachments).unwrap();
+        let id = "01234567-89ab-4def-8aaa-0123456789ab";
+        let partial = outside.join(format!(".openmaus-upload-{id}-sentinel.partial"));
+        std::fs::write(&partial, b"private partial").unwrap();
+        for (uri, mime) in [
+            (format!("/api/attachments?uploadId={id}"), "image/png"),
+            (
+                format!("/api/files?name=note.txt&uploadId={id}"),
+                "text/plain",
+            ),
+        ] {
+            let (status, _, _, _) = respond(
+                router.clone(),
+                owned("POST", &uri, mime, b"new upload".to_vec()),
+            )
+            .await;
+            assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+            assert_eq!(std::fs::read(&partial).unwrap(), b"private partial");
+            assert_eq!(std::fs::read_dir(&outside).unwrap().count(), 1);
+        }
+    }
+
+    #[tokio::test]
+    async fn upload_writes_stay_on_the_open_directory_after_replacement() {
+        let root = tempfile::tempdir().unwrap();
+        let attachments = root.path().join("attachments");
+        let directory = ensure_dir(&attachments).unwrap();
+        let preserved = root.path().join("preserved");
+        let outside = root.path().join("outside");
+        std::fs::create_dir(&outside).unwrap();
+        std::fs::rename(&attachments, &preserved).unwrap();
+        std::os::unix::fs::symlink(&outside, &attachments).unwrap();
+        let id = "01234567-89ab-4def-8aaa-0123456789ab";
+        let target = attachments.join(format!("{id}.txt"));
+        let stream = futures_util::stream::iter([Ok(Bytes::from_static(b"new upload"))]);
+        receive_new(
+            &directory,
+            &tokio::sync::Mutex::new(()),
+            None,
+            &target,
+            "note.txt",
+            "text/plain",
+            stream,
+        )
+        .await
+        .ok()
+        .unwrap();
+        assert_eq!(
+            std::fs::read(preserved.join(format!("{id}.txt"))).unwrap(),
+            b"new upload"
+        );
+        assert_eq!(std::fs::read_dir(&outside).unwrap().count(), 0);
+    }
+
+    #[tokio::test]
+    async fn upload_slots_are_bounded_and_cancelled_bodies_release_them() {
+        let root = tempfile::tempdir().unwrap();
+        let (router, _) = state(root.path());
+        let mut pending = Vec::new();
+        for _ in 0..MAX_UPLOADS {
+            let (ready, polled) = tokio::sync::oneshot::channel();
+            let request = Request::builder()
+                .method("POST")
+                .uri("/api/attachments")
+                .header(header::HOST, "127.0.0.1:9")
+                .header("x-openmausbot-desktop-owner", OWNER)
+                .header(header::CONTENT_TYPE, "image/png")
+                .body(Body::from_stream(futures_util::stream::once(async move {
+                    ready.send(()).unwrap();
+                    std::future::pending::<Result<Bytes, io::Error>>().await
+                })))
+                .unwrap();
+            pending.push(tokio::spawn(respond(router.clone(), request)));
+            tokio::time::timeout(std::time::Duration::from_secs(1), polled)
+                .await
+                .unwrap()
+                .unwrap();
+        }
+        let (status, _, _, _) = respond(
+            router.clone(),
+            owned("POST", "/api/attachments", "image/png", vec![1]),
+        )
+        .await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        for task in pending {
+            task.abort();
+            assert!(task.await.unwrap_err().is_cancelled());
+        }
+        let (status, _, _, _) = respond(
+            router,
+            owned("POST", "/api/attachments", "image/png", vec![1]),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
+    }
+
+    #[tokio::test]
+    async fn streaming_quota_includes_other_partial_uploads_and_cancellation_cleans_them() {
+        let root = tempfile::tempdir().unwrap();
+        let (router, attachments) = state(root.path());
+        std::fs::create_dir(&attachments).unwrap();
+        let filler = File::create(attachments.join("filler.bin")).unwrap();
+        filler.set_len(attachments_max_bytes() - 6).unwrap();
+        let (ready, first_chunk) = tokio::sync::oneshot::channel();
+        let stream = futures_util::stream::iter([Ok::<_, io::Error>(Bytes::from_static(b"abc"))])
+            .chain(futures_util::stream::once(async move {
+                ready.send(()).unwrap();
+                std::future::pending::<Result<Bytes, io::Error>>().await
+            }));
+        let request = Request::builder()
+            .method("POST")
+            .uri("/api/files?name=first.txt")
+            .header(header::HOST, "127.0.0.1:9")
+            .header("x-openmausbot-desktop-owner", OWNER)
+            .header(header::CONTENT_TYPE, "text/plain")
+            .body(Body::from_stream(stream))
+            .unwrap();
+        let pending = tokio::spawn(respond(router.clone(), request));
+        tokio::time::timeout(std::time::Duration::from_secs(1), first_chunk)
+            .await
+            .unwrap()
+            .unwrap();
+        let (status, _, _, _) = respond(
+            router.clone(),
+            owned(
+                "POST",
+                "/api/files?name=second.txt",
+                "text/plain",
+                b"def".to_vec(),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
+        let stream = futures_util::stream::iter([Ok::<_, io::Error>(Bytes::from_static(b"x"))])
+            .chain(futures_util::stream::pending());
+        let request = Request::builder()
+            .method("POST")
+            .uri("/api/files?name=third.txt")
+            .header(header::HOST, "127.0.0.1:9")
+            .header("x-openmausbot-desktop-owner", OWNER)
+            .header(header::CONTENT_TYPE, "text/plain")
+            .body(Body::from_stream(stream))
+            .unwrap();
+        let mut third = tokio::spawn(respond(router, request));
+        let result = tokio::time::timeout(std::time::Duration::from_secs(1), &mut third).await;
+        if result.is_err() {
+            third.abort();
+        }
+        let (status, _, _, _) = result
+            .expect("quota refusal must precede the next body chunk")
+            .unwrap();
+        assert_eq!(status, StatusCode::INSUFFICIENT_STORAGE);
+        let directory = ensure_dir(&attachments).unwrap();
+        assert_eq!(store_usage(&directory), attachments_max_bytes());
+        pending.abort();
+        assert!(pending.await.unwrap_err().is_cancelled());
+        assert_eq!(store_usage(&directory), attachments_max_bytes() - 3);
+        assert_eq!(std::fs::read_dir(&attachments).unwrap().count(), 2);
+    }
+
+    #[tokio::test]
+    async fn discard_waits_for_leased_message_publication() {
+        let root = tempfile::tempdir().unwrap();
+        let database = rusqlite::Connection::open(root.path().join("messages.db")).unwrap();
+        database
+            .execute_batch("CREATE TABLE messages(thread_id TEXT, id TEXT, kind TEXT, json TEXT)")
+            .unwrap();
+        let lease = Arc::new(tokio::sync::Mutex::new(
+            WorkspaceLease::acquire(root.path()).unwrap(),
+        ));
+        let history = Arc::new(History::open(&*lease.lock().await).unwrap());
+        let router = router(
+            Arc::new(Desktop::for_fixture_test([b'a'; 43])),
+            root.path(),
+            history,
+            lease.clone(),
+        );
+        let (status, _, saved, _) = respond(
+            router.clone(),
+            owned("POST", "/api/attachments", "image/png", vec![1]),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
+        let path = saved["path"].as_str().unwrap();
+        let name = Path::new(path).file_name().unwrap().to_str().unwrap();
+        let held = lease.lock().await;
+        let request = owned(
+            "DELETE",
+            &format!("/api/attachments/{name}"),
+            "",
+            Vec::new(),
+        );
+        let mut pending = tokio::spawn(respond(router, request));
+        assert!(
+            tokio::time::timeout(std::time::Duration::from_millis(50), &mut pending)
+                .await
+                .is_err()
+        );
+        database.execute(
+            "INSERT INTO messages(thread_id, id, kind, json) VALUES ('thread', 'message', 'text', ?1)",
+            [json!({ "attachments": [{ "path": format!("/api/attachments/{name}") }] }).to_string()],
+        ).unwrap();
+        drop(held);
+        let (status, _, _, _) = pending.await.unwrap();
+        assert_eq!(status, StatusCode::CONFLICT);
+        assert!(Path::new(path).is_file());
+    }
+
+    #[test]
+    fn attachment_reads_refuse_linked_directories_and_bound_existing_files() {
+        let root = tempfile::tempdir().unwrap();
+        let directory = root.path().join("attachments");
+        let linked = root.path().join("linked");
+        std::fs::create_dir(&directory).unwrap();
+        std::os::unix::fs::symlink(&directory, &linked).unwrap();
+        let name = "01234567-89ab-4def-8aaa-0123456789ab.png";
+        std::fs::write(directory.join(name), b"image").unwrap();
+        assert!(open_attachment(&linked.join(name)).is_err());
+        assert_eq!(read_image(&directory.join(name)).unwrap(), b"image");
+        let file = std::fs::OpenOptions::new()
+            .write(true)
+            .open(directory.join(name))
+            .unwrap();
+        file.set_len(IMAGE_MAX_BYTES + 1).unwrap();
+        assert!(read_image(&directory.join(name)).is_err());
+        file.set_len(FILE_MAX_BYTES + 1).unwrap();
+        assert!(open_attachment(&directory.join(name)).is_ok());
+        assert!(digest(&directory.join(name)).is_err());
     }
 
     #[tokio::test]
@@ -1711,6 +2215,7 @@ mod tests {
             .header(header::ORIGIN, "http://127.0.0.1:9")
             .header("x-openmausbot-desktop-owner", OWNER)
             .extension(CompanionUpload(()))
+            .extension(CompanionDevice("phone-one".into()))
             .body(Body::empty())
             .expect("request");
         let (status, _, _, _) = respond(router.clone(), stranger).await;
@@ -1831,6 +2336,63 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn companion_devices_cannot_claim_or_discard_each_others_uploads() {
+        let root = tempfile::tempdir().unwrap();
+        let (router, _) = state(root.path());
+        let id = "01234567-89ab-4def-8aaa-0123456789ab";
+        for (uri, mime, extension) in [
+            (
+                format!("/api/attachments?uploadId={id}"),
+                "image/png",
+                "png",
+            ),
+            (
+                format!("/api/files?name=clip.mp3&uploadId={id}"),
+                "audio/mpeg",
+                "mp3",
+            ),
+        ] {
+            let phone_request = |method: &str, uri: &str, device: &str, bytes: Vec<u8>| {
+                Request::builder()
+                    .method(method)
+                    .uri(uri)
+                    .header(header::HOST, "127.0.0.1:9")
+                    .header(header::CONTENT_TYPE, mime)
+                    .extension(CompanionUpload(()))
+                    .extension(CompanionDevice(device.to_owned()))
+                    .body(Body::from(bytes))
+                    .unwrap()
+            };
+            let (status, _, saved, _) = respond(
+                router.clone(),
+                phone_request("POST", &uri, "phone-one", vec![1]),
+            )
+            .await;
+            assert_eq!(status, StatusCode::CREATED);
+            let (status, _, _, _) = respond(
+                router.clone(),
+                phone_request("POST", &uri, "phone-two", vec![1]),
+            )
+            .await;
+            assert_eq!(status, StatusCode::NOT_FOUND);
+            let discard = format!("/api/attachments/{id}.{extension}");
+            let (status, _, _, _) = respond(
+                router.clone(),
+                phone_request("DELETE", &discard, "phone-two", Vec::new()),
+            )
+            .await;
+            assert_eq!(status, StatusCode::NOT_FOUND);
+            assert!(Path::new(saved["path"].as_str().unwrap()).is_file());
+            let (status, _, _, _) = respond(
+                router.clone(),
+                phone_request("DELETE", &discard, "phone-one", Vec::new()),
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK);
+        }
+    }
+
+    #[tokio::test]
     async fn companion_uploads_belong_to_the_companion() {
         let root = tempfile::tempdir().expect("temp dir");
         let (router, _) = state(root.path());
@@ -1840,6 +2402,7 @@ mod tests {
             .header(header::HOST, "127.0.0.1:9")
             .header(header::CONTENT_TYPE, "image/png")
             .extension(CompanionUpload(()))
+            .extension(CompanionDevice("phone-one".into()))
             .body(Body::from(vec![8; 8]))
             .expect("request");
         let (status, _, saved, _) = respond(router.clone(), phone).await;
@@ -1866,6 +2429,7 @@ mod tests {
             .uri(format!("/api/attachments/{name}"))
             .header(header::HOST, "127.0.0.1:9")
             .extension(CompanionUpload(()))
+            .extension(CompanionDevice("phone-one".into()))
             .body(Body::empty())
             .expect("request");
         let (status, _, body, _) = respond(router, phone).await;

@@ -111,7 +111,7 @@ struct Fixture {
     snapshot: Map<String, Value>,
 }
 
-#[cfg(feature = "contract-fixture")]
+#[cfg(any(feature = "contract-fixture", test))]
 #[derive(Deserialize)]
 struct Change {
     snapshot: Map<String, Value>,
@@ -240,7 +240,7 @@ impl Workspace {
         }
     }
 
-    #[cfg(feature = "contract-fixture")]
+    #[cfg(any(feature = "contract-fixture", test))]
     fn replace(&self, change: Change) -> u64 {
         let mut state = self.state.lock().expect("workspace lock");
         state.snapshot = Snapshot::new(change.snapshot);
@@ -853,12 +853,13 @@ fn refuse_unsettled_databases(directory: &Path) -> io::Result<()> {
 }
 
 #[cfg(unix)]
-pub(super) fn owned_reads(
+pub(super) async fn owned_reads(
     desktop: Arc<Desktop>,
-    directory: &Path,
-    delegation: Option<&str>,
+    lease: Arc<tokio::sync::Mutex<omb_backend::workspace_lease::WorkspaceLease>>,
     stopping: watch::Receiver<()>,
 ) -> io::Result<Option<Router>> {
+    let held = lease.clone().lock_owned().await;
+    let directory = held.directory();
     let mut present = false;
     for name in [
         "data-format.json",
@@ -871,29 +872,23 @@ pub(super) fn owned_reads(
     if !present {
         return Ok(None);
     }
-    let lease = match delegation {
-        Some(capability) => {
-            omb_backend::workspace_lease::WorkspaceLease::acquire_delegated(directory, capability)?
-        }
-        None => omb_backend::workspace_lease::WorkspaceLease::acquire(directory)?,
-    };
     refuse_unsettled_databases(directory)?;
-    let history = Arc::new(history::History::open(&lease)?);
-    let (fixture, roster, owners, layout) = projection::load_read_only(&lease, &history)?;
+    let history = Arc::new(history::History::open(&held)?);
+    let (fixture, roster, owners, layout) = projection::load_read_only(&held, &history)?;
     let inbox = Arc::new(std::sync::RwLock::new(inbox::Inbox::load(
-        &lease,
+        &held,
         inbox::Roster::new(&roster.bots, &roster.rooms),
     )));
     drop(roster);
     let owners = Arc::new(std::sync::RwLock::new(owners));
     let writer = match layout {
         projection::Layout::Settled(rows) => {
-            let messages = history::MessageWriter::open(&rows, &lease)?;
+            let messages = history::MessageWriter::open(&rows, &held)?;
             Some((rows, messages))
         }
         projection::Layout::Inline => None,
     };
-    let lease = Arc::new(tokio::sync::Mutex::new(lease));
+    drop(held);
     let (app, routes) =
         owned_read_router(desktop, stopping, fixture, history.clone(), lease.clone());
     let mut routes = routes
@@ -955,6 +950,30 @@ fn start_replay_fixture(workspace: &Arc<Workspace>) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn an_empty_workspace_keeps_the_callers_lease_without_mounting_reads() {
+        use omb_backend::workspace_lease::WorkspaceLease;
+
+        let directory = tempfile::tempdir().unwrap();
+        let lease = Arc::new(tokio::sync::Mutex::new(
+            WorkspaceLease::acquire(directory.path()).unwrap(),
+        ));
+        let (_running, stopping) = watch::channel(());
+        let routes = owned_reads(
+            Arc::new(Desktop::for_fixture_test([b'a'; 43])),
+            lease.clone(),
+            stopping,
+        )
+        .await
+        .unwrap();
+        assert!(routes.is_none());
+        assert!(WorkspaceLease::acquire(directory.path()).is_err());
+        assert!(lease.try_lock().is_ok());
+        drop(lease);
+        WorkspaceLease::acquire(directory.path()).unwrap();
+    }
 
     #[cfg(unix)]
     #[tokio::test]
@@ -1029,7 +1048,6 @@ mod tests {
         assert_eq!(heartbeat_interval(None), DEFAULT_HEARTBEAT);
     }
 
-    #[cfg(feature = "contract-fixture")]
     #[tokio::test]
     async fn stalled_subscriber_releases_its_slot_when_replay_evicts_its_cursor() {
         let workspace = Arc::new(Workspace::from_fixture(Fixture {
@@ -1061,7 +1079,6 @@ mod tests {
         assert_eq!(workspace.slots.available_permits(), MAX_STREAMS);
     }
 
-    #[cfg(feature = "contract-fixture")]
     #[test]
     fn snapshot_bytes_stay_separate_and_follow_updates() {
         let workspace = Workspace::from_fixture(Fixture {
@@ -1119,7 +1136,6 @@ mod tests {
         assert_eq!(payload(&cached)["bots"][0]["name"], "Before");
     }
 
-    #[cfg(feature = "contract-fixture")]
     #[tokio::test]
     async fn companion_advances_past_private_and_unclassified_frames() {
         let workspace = Arc::new(Workspace::from_fixture(Fixture {
@@ -1296,7 +1312,6 @@ mod tests {
         }
     }
 
-    #[cfg(feature = "contract-fixture")]
     #[test]
     fn resume_prefers_last_event_id_and_rejects_uncovered_cursors() {
         let workspace = Workspace::from_fixture(Fixture {
@@ -1351,7 +1366,6 @@ mod tests {
         );
     }
 
-    #[cfg(feature = "contract-fixture")]
     #[test]
     fn resume_rejects_a_cursor_pushed_out_of_replay() {
         let workspace = Workspace::from_fixture(Fixture {

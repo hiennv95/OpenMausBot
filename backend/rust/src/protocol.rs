@@ -814,6 +814,22 @@ pub(super) fn router(
     community_catalog: Option<&Path>,
     workspace_installs: bool,
 ) -> io::Result<Router> {
+    router_with_data_dir(
+        desktop,
+        static_dir,
+        community_catalog,
+        workspace_installs,
+        std::env::var_os("OMB_DATA_DIR").map(PathBuf::from),
+    )
+}
+
+fn router_with_data_dir(
+    desktop: Option<Arc<Desktop>>,
+    static_dir: Option<PathBuf>,
+    community_catalog: Option<&Path>,
+    workspace_installs: bool,
+    data_dir: Option<PathBuf>,
+) -> io::Result<Router> {
     let static_ui = static_dir.and_then(|dir| {
         let root = std::fs::canonicalize(&dir).ok()?;
         let index = resolve_inside(&root, "/index.html")?;
@@ -822,7 +838,6 @@ pub(super) fn router(
         }
         Some(root)
     });
-    let data_dir = std::env::var_os("OMB_DATA_DIR").map(PathBuf::from);
     #[cfg(unix)]
     let standalone = desktop
         .clone()
@@ -1717,7 +1732,12 @@ mod tests {
 
         let invite = sessions::pairing_collection(
             State(Arc::clone(&state)),
-            standalone_request(Method::POST, "/api/auth/pairing", &[], Vec::new()),
+            standalone_request(
+                Method::POST,
+                "/api/auth/pairing",
+                &[("x-openmausbot-desktop-owner", &"k".repeat(43))],
+                br#"{"scopes":["client"]}"#.to_vec(),
+            ),
         )
         .await;
         assert_eq!(invite.status(), StatusCode::OK);
@@ -1865,7 +1885,7 @@ mod tests {
             standalone_request(
                 Method::DELETE,
                 &format!("/api/auth/sessions/{id}"),
-                &[],
+                &[("x-openmausbot-desktop-owner", &"k".repeat(43))],
                 Vec::new(),
             ),
         )
@@ -1877,7 +1897,7 @@ mod tests {
             standalone_request(
                 Method::DELETE,
                 &format!("/api/auth/sessions/{id}"),
-                &[],
+                &[("x-openmausbot-desktop-owner", &"k".repeat(43))],
                 Vec::new(),
             ),
         )
@@ -1898,7 +1918,7 @@ mod tests {
             standalone_request(
                 Method::DELETE,
                 "/api/auth/pairing/no-such-id",
-                &[],
+                &[("x-openmausbot-desktop-owner", &"k".repeat(43))],
                 Vec::new(),
             ),
         )
@@ -1912,25 +1932,14 @@ mod tests {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
         let dir = tempfile::tempdir().expect("data dir");
-        let previous_data_dir = std::env::var_os("OMB_DATA_DIR");
-        unsafe {
-            std::env::set_var("OMB_DATA_DIR", dir.path());
-        }
-        let app = router(
+        let app = router_with_data_dir(
             Some(Arc::new(Desktop::for_fixture_test([b'k'; 43]))),
             None,
             None,
             false,
+            Some(dir.path().to_owned()),
         )
         .expect("router");
-        match previous_data_dir {
-            Some(previous) => unsafe {
-                std::env::set_var("OMB_DATA_DIR", previous);
-            },
-            None => unsafe {
-                std::env::remove_var("OMB_DATA_DIR");
-            },
-        }
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("listener");
@@ -1953,8 +1962,11 @@ mod tests {
             serde_json::from_str::<Value>(body).expect("json")
         };
 
+        let owner = "k".repeat(43);
+        let invite_body = r#"{"scopes":["client"]}"#;
         let invite = call(format!(
-            "POST /api/auth/pairing HTTP/1.1\r\nhost: {address}\r\ncontent-type: application/json\r\ncontent-length: 19\r\nconnection: close\r\n\r\n{{\"scopes\":[\"client\"]}}"
+            "POST /api/auth/pairing HTTP/1.1\r\nhost: {address}\r\nx-openmausbot-desktop-owner: {owner}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{invite_body}",
+            invite_body.len(),
         ))
         .await;
         assert!(invite.contains("200 OK"), "{invite}");
@@ -1991,7 +2003,7 @@ mod tests {
         assert_eq!(body_of(&identity)["id"], id);
 
         let revoked = call(format!(
-            "DELETE /api/auth/sessions/{id} HTTP/1.1\r\nhost: {address}\r\nconnection: close\r\n\r\n"
+            "DELETE /api/auth/sessions/{id} HTTP/1.1\r\nhost: {address}\r\nx-openmausbot-desktop-owner: {owner}\r\nconnection: close\r\n\r\n"
         ))
         .await;
         assert!(revoked.contains("200 OK"), "{revoked}");

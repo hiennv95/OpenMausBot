@@ -1,0 +1,11 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.31s
+     Running unittests src/main.rs (backend/rust/target/debug/deps/omb_backend-ade00c829068a8ac)
+
+running 2 tests
+pairing refused from unknown: exchange refused
+test protocol::tests::standalone_pairing_redeems_lists_and_revokes ... ok
+test protocol::tests::standalone_pairing_served_over_a_real_socket ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 230 filtered out; finished in 0.05s
+

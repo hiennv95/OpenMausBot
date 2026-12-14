@@ -1,0 +1,136 @@
+{
+  "startingRevision": "cb13860",
+  "integratedRevision": "5b02ca2a00aeb8830f404c0f579ba2f30e8eeeb5",
+  "remote": "origin",
+  "branches": [
+    {
+      "branch": "origin/claude/t3-write-authz",
+      "tip": "7c68c35871a51302aaea2ee314c94eee3ed49043",
+      "integrated": true
+    },
+    {
+      "branch": "origin/codex/muse-lease-tests",
+      "tip": "e85e8065d3b517f60fae3004170c8ddb83c217c2",
+      "integrated": true
+    },
+    {
+      "branch": "origin/codex/rust-backend-replay-baseline",
+      "tip": "986b2d89f679bf052751ef913205f7b5e94c2009",
+      "integrated": true
+    },
+    {
+      "branch": "origin/codex/rust-companion-prod",
+      "tip": "857ff3e8c689a14a4caa08510c401c5a4266a1c1",
+      "integrated": true
+    },
+    {
+      "branch": "origin/codex/rust-engine",
+      "tip": "afbd79932c813018fbfa3ca0aa6463a151ca0f31",
+      "integrated": true
+    },
+    {
+      "branch": "origin/codex/rust-inbox-reads",
+      "tip": "fc463cb343a7598f8bd710467ca20e7e442593c3",
+      "integrated": true
+    },
+    {
+      "branch": "origin/codex/rust-mcp-harness",
+      "tip": "8d2401b93573bb4f46ec8aa2eb7bf256d16a0a60",
+      "integrated": true
+    },
+    {
+      "branch": "origin/codex/rust-production-reads",
+      "tip": "c40474235439804bfb629a267469ec11be5779ec",
+      "integrated": true
+    },
+    {
+      "branch": "origin/codex/rust-projection-scope",
+      "tip": "7b30cc2c73699f98c322c9d7bb6a28767c17c81d",
+      "integrated": true
+    },
+    {
+      "branch": "origin/codex/rust-prompt",
+      "tip": "48f0e41a4b631e1ce9a739e6b3ae612978b3b3b4",
+      "integrated": true
+    },
+    {
+      "branch": "origin/codex/rust-search-reads",
+      "tip": "d5ecca0fd541681292a8eefafb7a2ed91851b878",
+      "integrated": true
+    },
+    {
+      "branch": "origin/codex/rust-writes",
+      "tip": "d29efdd7f5a0a43f3f6552502b98079e6cd77c8c",
+      "integrated": true
+    },
+    {
+      "branch": "origin/muse/A2e",
+      "tip": "605edde5d76796ef81cbd55b81c296511ba61cb6",
+      "integrated": true
+    },
+    {
+      "branch": "origin/muse/A4",
+      "tip": "b01cbcc51100b1b34cd0dc1876b7df68ad87d965",
+      "integrated": true
+    },
+    {
+      "branch": "origin/muse/B3",
+      "tip": "34947b2a77f079c84f4fca7c86aeabb552a415dd",
+      "integrated": true
+    },
+    {
+      "branch": "origin/muse/B4d",
+      "tip": "f499970100f8aa488a652ea60fcd146acc6a62dc",
+      "integrated": true
+    },
+    {
+      "branch": "origin/muse/T1",
+      "tip": "1b9474b353ee144d75e9e09712249dc00a28d477",
+      "integrated": true
+    },
+    {
+      "branch": "origin/muse/T2",
+      "tip": "6d1a62d8466d9a518080ad8af2e438e707c67e16",
+      "integrated": true
+    },
+    {
+      "branch": "origin/muse/T3",
+      "tip": "f945faa307132ed7f98b7ee3538167054e8b3df1",
+      "integrated": true
+    },
+    {
+      "branch": "origin/muse/T4",
+      "tip": "1ca3437c4ead77968e7dedd74a4399b230d6db69",
+      "integrated": true
+    },
+    {
+      "branch": "origin/worktree-agent-a5cf36072aa1cc9e8",
+      "tip": "f68ca1d6d9b16137467cbe7dbcd52220bb1af62a",
+      "integrated": true
+    },
+    {
+      "branch": "origin/worktree-agent-ae0e2bce411e3ba93",
+      "tip": "faa11053568274e6eeba19970306096141dfb2c3",
+      "integrated": true
+    }
+  ],
+  "branchCount": 22,
+  "resolutionReview": {
+    "subsumedSnapshots": [
+      "codex/muse-lease-tests",
+      "codex/rust-projection-scope",
+      "codex/rust-inbox-reads",
+      "codex/rust-search-reads",
+      "codex/rust-companion-prod",
+      "codex/rust-engine",
+      "codex/rust-writes"
+    ],
+    "basis": "Read-only independent tree comparison against origin/codex/rust-production-reads; preserve later production projections, writable state, Companion, prompt/MCP and verification. Retain unique T1/T2/T3/A2e/B4d/T4/Tauri code; fixes and integrated acceptance are separate.",
+    "releaseReady": false
+  },
+  "preservedUntracked": [
+    ".agents/",
+    ".archify/",
+    "skills-lock.json"
+  ]
+}

@@ -738,10 +738,10 @@ fn normalize_group(group: &mut Record, bot_ids: &HashSet<String>) -> io::Result<
         return Ok(());
     }
     checked_tasks(group)?;
-    if !group
+    if group
         .get("tasks")
         .and_then(Value::as_array)
-        .is_some_and(|tasks| !tasks.is_empty())
+        .is_none_or(|tasks| tasks.is_empty())
     {
         return Err(unsupported(
             "a room whose first thread Node titles from its transcript",

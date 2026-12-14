@@ -1,0 +1,150 @@
+{
+  "source_sha256": "e8bdca7a13fe1aed54c3e12593ca8f552575f2846637f1fdd29406eae371e155",
+  "directory": "/private/tmp/omb-attachment-mutations-128eo520",
+  "cases": [
+    {
+      "name": "fixed",
+      "mutation": {
+        "before": null,
+        "after": null
+      },
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/private/tmp/omb-attachment-mutations-128eo520/Cargo.toml",
+        "--locked",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "workspace::task_writes::attachments::tests",
+        "--",
+        "--nocapture"
+      ],
+      "exit_code": 0,
+      "duration_seconds": 31.898,
+      "expected_test_outcome": true,
+      "log": "/private/tmp/omb-attachment-mutations-128eo520/fixed.log"
+    },
+    {
+      "name": "follow-symlinks",
+      "mutation": {
+        "before": "OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC",
+        "after": "OFlags::RDONLY | OFlags::NONBLOCK | OFlags::CLOEXEC"
+      },
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/private/tmp/omb-attachment-mutations-128eo520/Cargo.toml",
+        "--locked",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "workspace::task_writes::attachments::tests::attachment_reads_and_retries_refuse_symlinks",
+        "--",
+        "--nocapture"
+      ],
+      "exit_code": 101,
+      "duration_seconds": 3.418,
+      "expected_test_outcome": true,
+      "log": "/private/tmp/omb-attachment-mutations-128eo520/follow-symlinks.log"
+    },
+    {
+      "name": "omit-lease",
+      "mutation": {
+        "before": "let lease = uploads.lease.clone().lock_owned().await;",
+        "after": "let lease = ();"
+      },
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/private/tmp/omb-attachment-mutations-128eo520/Cargo.toml",
+        "--locked",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "workspace::task_writes::attachments::tests::discard_waits_for_leased_message_publication",
+        "--",
+        "--nocapture"
+      ],
+      "exit_code": 101,
+      "duration_seconds": 5.983,
+      "expected_test_outcome": true,
+      "log": "/private/tmp/omb-attachment-mutations-128eo520/omit-lease.log"
+    },
+    {
+      "name": "collapse-devices",
+      "mutation": {
+        "before": ".map(|device| UploadOwner::Companion(device.id().to_owned()))",
+        "after": ".map(|_| UploadOwner::Companion(\"shared\".to_owned()))"
+      },
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/private/tmp/omb-attachment-mutations-128eo520/Cargo.toml",
+        "--locked",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "workspace::task_writes::attachments::tests::companion_devices_cannot_claim_or_discard_each_others_uploads",
+        "--",
+        "--nocapture"
+      ],
+      "exit_code": 101,
+      "duration_seconds": 4.787,
+      "expected_test_outcome": true,
+      "log": "/private/tmp/omb-attachment-mutations-128eo520/collapse-devices.log"
+    },
+    {
+      "name": "omit-quota",
+      "mutation": {
+        "before": "if store_usage(directory).saturating_add(chunk.len() as u64) > attachments_max_bytes() {",
+        "after": "if false {"
+      },
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/private/tmp/omb-attachment-mutations-128eo520/Cargo.toml",
+        "--locked",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "workspace::task_writes::attachments::tests::streaming_quota_includes_other_partial_uploads_and_cancellation_cleans_them",
+        "--",
+        "--nocapture"
+      ],
+      "exit_code": 101,
+      "duration_seconds": 6.8,
+      "expected_test_outcome": true,
+      "log": "/private/tmp/omb-attachment-mutations-128eo520/omit-quota.log"
+    },
+    {
+      "name": "private-slots",
+      "mutation": {
+        "before": "uploads.slots.clone().try_acquire_owned()",
+        "after": "Arc::new(tokio::sync::Semaphore::new(MAX_UPLOADS)).try_acquire_owned()"
+      },
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/private/tmp/omb-attachment-mutations-128eo520/Cargo.toml",
+        "--locked",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "workspace::task_writes::attachments::tests::upload_slots_are_bounded_and_cancelled_bodies_release_them",
+        "--",
+        "--nocapture"
+      ],
+      "exit_code": 101,
+      "duration_seconds": 3.396,
+      "expected_test_outcome": true,
+      "log": "/private/tmp/omb-attachment-mutations-128eo520/private-slots.log"
+    }
+  ]
+}

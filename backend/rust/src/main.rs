@@ -59,6 +59,26 @@ async fn main() -> io::Result<()> {
             workspace::router(owner, mode, stopping.clone())
         })
         .transpose()?;
+    #[cfg(feature = "contract-fixture")]
+    let owns_workspace = fixture_routes.is_none();
+    #[cfg(not(feature = "contract-fixture"))]
+    let owns_workspace = true;
+    #[cfg(unix)]
+    let workspace_lease = match (owns_workspace, &desktop, std::env::var_os("OMB_DATA_DIR")) {
+        (true, Some(_), Some(directory)) => {
+            let directory = std::path::Path::new(&directory);
+            let lease = match delegation.as_deref() {
+                Some(capability) => {
+                    omb_backend::workspace_lease::WorkspaceLease::acquire_delegated(
+                        directory, capability,
+                    )?
+                }
+                None => omb_backend::workspace_lease::WorkspaceLease::acquire(directory)?,
+            };
+            Some(std::sync::Arc::new(tokio::sync::Mutex::new(lease)))
+        }
+        _ => None,
+    };
     let router = protocol::router(
         desktop.clone(),
         std::env::var_os("OMB_STATIC_DIR").map(Into::into),
@@ -71,24 +91,15 @@ async fn main() -> io::Result<()> {
         omb_backend::harness_mcp::Harness::new(|_| false),
     )));
     #[cfg(feature = "contract-fixture")]
-    let owns_workspace = fixture_routes.is_none();
-    #[cfg(not(feature = "contract-fixture"))]
-    let owns_workspace = true;
-    #[cfg(feature = "contract-fixture")]
     let router = if let Some(routes) = fixture_routes {
         router.merge(routes)
     } else {
         router
     };
     #[cfg(unix)]
-    let router = match (owns_workspace, &desktop, std::env::var_os("OMB_DATA_DIR")) {
-        (true, Some(owner), Some(directory)) => {
-            match workspace::owned_reads(
-                owner.clone(),
-                std::path::Path::new(&directory),
-                delegation.as_deref(),
-                stopping.clone(),
-            )? {
+    let router = match (&desktop, &workspace_lease) {
+        (Some(owner), Some(lease)) => {
+            match workspace::owned_reads(owner.clone(), lease.clone(), stopping.clone()).await? {
                 Some(reads) => router.merge(reads),
                 None => router,
             }
@@ -100,6 +111,8 @@ async fn main() -> io::Result<()> {
     println!("openmausbot server on http://{address}");
     #[cfg(feature = "companion-direct")]
     let listener = omb_backend::write_deadline::DeadlineListener(listener);
+    #[cfg(unix)]
+    let router = router.into_make_service_with_connect_info::<standalone_sessions::PeerAddress>();
     let server = axum::serve(listener, router)
         .with_graceful_shutdown(async move {
             let _ = stopping.changed().await;

@@ -1061,3 +1061,43 @@ test("the default backend refuses unsupported layouts and forged delegation with
   assert.equal(await leaseHolder(fresh), null);
   assert.equal((await get(rust, "/api/bots?messages=50", { "sec-fetch-site": "same-origin", [ownerHeader]: owner })).status, 404);
 });
+
+test("standalone sessions keep one workspace writer even before a roster exists", { timeout: 30_000 }, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "omb-rust-session-lease-"));
+  t.after(() => removeTempDir(root));
+  await writeFile(join(root, "environment-id"), randomUUID());
+  const env = { OMB_DATA_DIR: root, OMB_DESKTOP_PARENT: "1" };
+  const first = await startRust(t, env);
+  const owner = randomBytes(32).toString("base64url");
+  first.child.stdin.write(`${JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner })}\n`);
+  let invite;
+  await waitFor(async () => {
+    const response = await fetch(`${first.url}/api/auth/pairing`, {
+      method: "POST", headers: { [ownerHeader]: owner, "content-type": "application/json" },
+      body: JSON.stringify({ scopes: ["client"] }), signal: AbortSignal.timeout(3_000),
+    });
+    const body = await response.json();
+    if (response.status !== 200) return false;
+    invite = body;
+    return true;
+  });
+  const paired = await fetch(`${first.url}/api/auth/pair`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ credential: invite.credential, deviceName: "Lease phone" }),
+    signal: AbortSignal.timeout(3_000),
+  });
+  assert.equal(paired.status, 200);
+  const session = await paired.json();
+  const persisted = await readFile(join(root, "sessions.json"));
+  const second = spawn(binary, [], { stdio: ["pipe", "pipe", "pipe"], env });
+  t.after(() => waitForExit(second, { signal: "SIGTERM" }));
+  let output = "";
+  second.stdout.on("data", (chunk) => { output += chunk; });
+  const [code] = await once(second, "exit", { signal: AbortSignal.timeout(5_000) });
+  assert.notEqual(code, 0);
+  assert.equal(output.includes("openmausbot server on"), false);
+  assert.deepEqual(await readFile(join(root, "sessions.json")), persisted);
+  const identity = await get(first, "/api/auth/session", { authorization: `Bearer ${session.token}` });
+  assert.equal(identity.status, 200);
+  assert.equal(identity.body.id, session.device.id);
+});

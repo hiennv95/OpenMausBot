@@ -181,6 +181,7 @@ impl History {
         read_receipt(db, ReceiptOwner::Bot(bot), thread, send_id)
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub(super) fn references_attachment(&self, name: &str) -> io::Result<bool> {
         let guard = self.database.lock().expect("message database lock");
         let Some(db) = guard.as_ref() else {
@@ -205,6 +206,7 @@ impl History {
         ))
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub(super) fn open_approvals(&self) -> io::Result<Vec<(String, Value)>> {
         let guard = self.database.lock().expect("message database lock");
         let Some(db) = guard.as_ref() else {
@@ -230,6 +232,7 @@ impl History {
         Ok(approvals)
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub(super) fn latest_message_id(&self, thread: &str) -> io::Result<Option<String>> {
         let guard = self.database.lock().expect("message database lock");
         let Some(db) = guard.as_ref() else {
@@ -245,6 +248,7 @@ impl History {
         .map_err(io::Error::other)
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub(super) fn user_replied_after(
         &self,
         thread: &str,

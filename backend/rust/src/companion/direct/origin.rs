@@ -90,6 +90,32 @@ pub struct CompanionApproval(());
 #[derive(Clone)]
 pub struct CompanionUpload(pub ());
 
+#[derive(Clone)]
+pub struct CompanionUploadGrant {
+    state: Arc<State>,
+    identity: watch::Sender<Peer>,
+    method: Method,
+    uri: axum::http::Uri,
+    headers: axum::http::HeaderMap,
+}
+
+impl CompanionUploadGrant {
+    pub fn is_authorized(&self) -> bool {
+        self.check().is_ok()
+    }
+
+    fn check(&self) -> Result<(), Denial> {
+        authorize(
+            &self.state,
+            &self.identity,
+            &self.method,
+            &self.uri,
+            &self.headers,
+        )
+        .map(|_| ())
+    }
+}
+
 pub const UPLOAD_BODY_LIMIT: usize = 100 * 1024 * 1024 + 64 * 1024;
 
 #[derive(Clone)]
@@ -435,14 +461,21 @@ async fn forward(
         PRESENCE_BODY_LIMIT
     } else if extended {
         DATA_MESSAGE_BODY_LIMIT
-    } else if matches!(route, Route::Upload) {
-        UPLOAD_BODY_LIMIT
     } else {
         MESSAGE_BODY_LIMIT
     };
     let body = match route {
         Route::Pair => return Ok(pairing::pair(state, identity, parts, incoming).await),
         Route::Endpoints(routes) => return Ok(Json(state.endpoint_list(routes)).into_response()),
+        Route::Upload => {
+            return forward_upload(
+                app,
+                state.clone(),
+                identity.clone(),
+                Request::from_parts(parts, Body::new(incoming)),
+            )
+            .await;
+        }
         Route::Send
         | Route::Stop
         | Route::Queue
@@ -452,7 +485,6 @@ async fn forward(
         | Route::ThreadMetadata
         | Route::Branch
         | Route::Edit
-        | Route::Upload
         | Route::Presence => {
             let bytes =
                 tokio::time::timeout(REQUEST_TIMEOUT, to_bytes(Body::new(incoming), body_limit))
@@ -472,7 +504,6 @@ async fn forward(
                         | Route::ThreadMetadata
                         | Route::Branch
                         | Route::Edit
-                        | Route::Upload
                         | Route::Presence => (
                             StatusCode::PAYLOAD_TOO_LARGE,
                             Cow::Borrowed("body too large"),
@@ -507,9 +538,6 @@ async fn forward(
                 }
                 Route::Approval => {
                     parts.extensions.insert(CompanionApproval(()));
-                }
-                Route::Upload => {
-                    parts.extensions.insert(CompanionUpload(()));
                 }
                 Route::Presence => {
                     parts.extensions.insert(CompanionPresence(()));
@@ -560,6 +588,83 @@ async fn forward(
         Ok(response) => Ok(response),
         Err(impossible) => match impossible {},
     }
+}
+
+async fn forward_upload(
+    app: Router,
+    state: Arc<State>,
+    identity: watch::Sender<Peer>,
+    request: Request<Body>,
+) -> Result<Response, Denial> {
+    let (mut parts, body) = request.into_parts();
+    let (_, device) = authorize(&state, &identity, &parts.method, &parts.uri, &parts.headers)?;
+    let grant = CompanionUploadGrant {
+        state,
+        identity,
+        method: parts.method.clone(),
+        uri: parts.uri.clone(),
+        headers: parts.headers.clone(),
+    };
+    let mut headers = axum::http::HeaderMap::new();
+    for name in [header::CONTENT_TYPE, header::CONTENT_LENGTH] {
+        if let Some(value) = parts.headers.remove(&name) {
+            headers.insert(name, value);
+        }
+    }
+    parts.headers = headers;
+    parts.extensions.clear();
+    parts.extensions.insert(CompanionUpload(()));
+    parts.extensions.insert(grant.clone());
+    if let Some(device) = device {
+        parts.extensions.insert(CompanionDevice(device));
+    }
+    let body = upload_body(body, grant.clone());
+    let response = tokio::time::timeout(
+        REQUEST_TIMEOUT,
+        app.oneshot(Request::from_parts(parts, body)),
+    )
+    .await
+    .map_err(|_| {
+        (
+            StatusCode::REQUEST_TIMEOUT,
+            Cow::Borrowed("request timed out"),
+        )
+    })?;
+    grant.check()?;
+    match response {
+        Ok(response) => Ok(response),
+        Err(impossible) => match impossible {},
+    }
+}
+
+fn upload_body(body: Body, grant: CompanionUploadGrant) -> Body {
+    use futures_util::StreamExt;
+
+    Body::from_stream(futures_util::stream::try_unfold(
+        (body.into_data_stream(), grant, 0usize),
+        |(mut stream, grant, mut received)| async move {
+            let check = || {
+                grant.check().map_err(|(_, message)| {
+                    std::io::Error::new(ErrorKind::PermissionDenied, message.into_owned())
+                })
+            };
+            check()?;
+            let chunk = stream.next().await;
+            check()?;
+            let Some(chunk) = chunk else {
+                return Ok::<_, std::io::Error>(None);
+            };
+            let chunk = chunk.map_err(std::io::Error::other)?;
+            received = received.saturating_add(chunk.len());
+            if received > UPLOAD_BODY_LIMIT {
+                return Err(std::io::Error::new(
+                    ErrorKind::FileTooLarge,
+                    "body too large",
+                ));
+            }
+            Ok(Some((chunk, (stream, grant, received))))
+        },
+    ))
 }
 
 type Denial = (StatusCode, Cow<'static, str>);
@@ -988,9 +1093,13 @@ mod tests {
             let uri: axum::http::Uri = path.parse().unwrap();
             authorize(&control.0, &identity, method, &uri, &headers)
         };
+        for path in ["/api/inbox", "/api/inbox/count"] {
+            assert!(matches!(
+                check(&Method::GET, path),
+                Ok((Route::Read, Some(_)))
+            ));
+        }
         for (method, path) in [
-            (Method::GET, "/api/inbox"),
-            (Method::GET, "/api/inbox/count"),
             (Method::POST, "/api/inbox/read-all"),
             (Method::POST, "/api/inbox/news-1/read"),
             (Method::POST, "/api/inbox/news-1/unread"),
@@ -1030,7 +1139,7 @@ mod tests {
         }
         assert!(matches!(
             check(&Method::GET, "/api/inbox"),
-            Ok((Route::Compat, Some(id))) if id == paired.device.id
+            Ok((Route::Read, Some(id))) if id == paired.device.id
         ));
         let mut bare = axum::http::HeaderMap::new();
         bare.insert(header::HOST, "127.0.0.1:1".parse().unwrap());
@@ -1119,6 +1228,87 @@ mod tests {
         assert!(attachment_delete("/api/attachments/photo.jpeg"));
     }
 
+    #[tokio::test]
+    async fn upload_forward_streams_before_eof_and_refuses_revocation() {
+        use super::super::{Endpoints, now_ms, router};
+        use crate::{companion::HostKey, devices::DeviceStore};
+        use futures_util::StreamExt;
+
+        let directory = tempfile::tempdir().unwrap();
+        let now = now_ms().unwrap();
+        let mut devices = DeviceStore::open(directory.path(), now).unwrap();
+        let code = devices.open_pairing(now).unwrap().token().to_owned();
+        let device = devices
+            .redeem_encrypted_pairing(&code, "Phone", None, None, now)
+            .unwrap()
+            .receipt;
+        let (_, control) = router(
+            HostKey::from_private(&[1; 32]).unwrap(),
+            devices,
+            Endpoints::new("127.0.0.1:1".parse().unwrap(), None, None),
+            |_| async {},
+        );
+        let peer = control
+            .0
+            .store
+            .lock()
+            .unwrap()
+            .device_peer(device.device.id.clone());
+        let (identity, _) = watch::channel(peer);
+        let (seen_tx, seen_rx) = tokio::sync::oneshot::channel();
+        let seen_tx = Arc::new(std::sync::Mutex::new(Some(seen_tx)));
+        let app = Router::new().route(
+            "/api/files",
+            axum::routing::post(move |request: Request<Body>| {
+                let seen_tx = seen_tx.clone();
+                async move {
+                    assert!(request.extensions().get::<CompanionDevice>().is_some());
+                    let grant = request
+                        .extensions()
+                        .get::<CompanionUploadGrant>()
+                        .unwrap()
+                        .clone();
+                    let mut body = request.into_body().into_data_stream();
+                    assert_eq!(body.next().await.unwrap().unwrap().as_ref(), b"first");
+                    seen_tx.lock().unwrap().take().unwrap().send(()).unwrap();
+                    assert!(body.next().await.unwrap().is_err());
+                    assert!(!grant.is_authorized());
+                    StatusCode::BAD_REQUEST
+                }
+            }),
+        );
+        let (release_tx, release_rx) = tokio::sync::oneshot::channel();
+        let body = Body::from_stream(
+            futures_util::stream::once(async {
+                Ok::<_, std::io::Error>(hyper::body::Bytes::from_static(b"first"))
+            })
+            .chain(futures_util::stream::once(async move {
+                release_rx.await.unwrap();
+                Ok::<_, std::io::Error>(hyper::body::Bytes::from_static(b"second"))
+            })),
+        );
+        let request = Request::builder()
+            .method(Method::POST)
+            .uri("/api/files?name=note.txt")
+            .header(header::AUTHORIZATION, format!("Bearer {}", device.token()))
+            .header(header::CONTENT_TYPE, "text/plain")
+            .body(body)
+            .unwrap();
+        let pending = tokio::spawn(forward_upload(app, control.0.clone(), identity, request));
+        tokio::time::timeout(Duration::from_secs(2), seen_rx)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(control.revoke(&device.device.id).unwrap());
+        release_tx.send(()).unwrap();
+        let denial = tokio::time::timeout(Duration::from_secs(2), pending)
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(denial.0, StatusCode::UNAUTHORIZED);
+    }
+
     #[tokio::test(start_paused = true)]
     async fn upload_routes_reach_the_fixture_as_uploads() {
         use super::super::{Endpoints, now_ms, router};
@@ -1156,19 +1346,19 @@ mod tests {
         };
         assert!(matches!(
             authorize(&Method::POST, "/api/attachments"),
-            Ok(Route::Upload)
+            Ok((Route::Upload, _))
         ));
         assert!(matches!(
             authorize(&Method::POST, "/api/files?name=note.txt"),
-            Ok(Route::Upload)
+            Ok((Route::Upload, _))
         ));
         assert!(matches!(
             authorize(&Method::GET, "/api/attachments/3f2c9a1e-photo.jpg"),
-            Ok(Route::Read)
+            Ok((Route::Read, _))
         ));
         assert!(matches!(
             authorize(&Method::DELETE, "/api/attachments/3f2c9a1e-photo.jpg"),
-            Ok(Route::Upload)
+            Ok((Route::Upload, _))
         ));
         assert!(matches!(
             authorize(&Method::DELETE, "/api/attachments/../config.json"),

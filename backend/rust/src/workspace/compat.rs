@@ -101,14 +101,14 @@ async fn authorize_writes(
         *request.method(),
         axum::http::Method::GET | axum::http::Method::HEAD
     );
-    if !reads && request.extensions().get::<CompanionRead>().is_none() {
-        if let Err(refusal) = compat
+    if !reads
+        && request.extensions().get::<CompanionRead>().is_none()
+        && let Err(refusal) = compat
             .app
             .desktop
             .authorize_fixture_mutation(request.headers())
-        {
-            return crate::protocol::refusal_response(refusal);
-        }
+    {
+        return crate::protocol::refusal_response(refusal);
     }
     next.run(request).await
 }
@@ -123,6 +123,7 @@ fn peer(
 }
 
 fn push_key(
+    desktop: &crate::desktop::Desktop,
     reader: FixturePeer,
     headers: &HeaderMap,
     device: Option<Extension<CompanionDevice>>,
@@ -130,7 +131,12 @@ fn push_key(
     if let Some(Extension(device)) = device {
         return Some(format!("companion:{}", device.id()));
     }
-    if !matches!(reader, FixturePeer::Companion) {
+    if !matches!(reader, FixturePeer::Companion)
+        || !matches!(
+            desktop.authorize_fixture_read(headers),
+            Ok(FixturePeer::Companion)
+        )
+    {
         return None;
     }
     headers
@@ -972,6 +978,12 @@ async fn config(
     if patch.is_empty() {
         return bad(StatusCode::BAD_REQUEST, "nothing to save");
     }
+    let Ok(_lease) = compat.lease.try_lock() else {
+        return bad(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "workspace write in progress",
+        );
+    };
     let mut config = disk_config(&compat.data_dir);
     if !config.is_object() {
         config = Value::Object(Default::default());
@@ -1287,7 +1299,7 @@ async fn push_activity(
         Ok(reader) => reader,
         Err(boxed) => return *boxed,
     };
-    let Some(key) = push_key(reader, &headers, device) else {
+    let Some(key) = push_key(&compat.app.desktop, reader, &headers, device) else {
         return bad(StatusCode::FORBIDDEN, SELF_ONLY);
     };
     if method == axum::http::Method::GET {
@@ -1867,16 +1879,66 @@ mod tests {
 
     #[test]
     fn push_keys_come_only_from_a_paired_device() {
-        assert_eq!(push_key(FixturePeer::Local, &headers(&[]), None), None);
+        let desktop = Desktop::for_fixture_test([b'k'; 43]);
+        let forged = headers(&[("x-openmausbot-companion-device", "phone-1")]);
+        assert_eq!(push_key(&desktop, FixturePeer::Local, &forged, None), None);
+        assert_eq!(
+            push_key(&desktop, FixturePeer::Companion, &forged, None),
+            None
+        );
+        assert_eq!(
+            push_key(&desktop, FixturePeer::Companion, &headers(&[]), None),
+            None
+        );
         assert_eq!(
             push_key(
+                &desktop,
                 FixturePeer::Companion,
-                &headers(&[("x-openmausbot-companion-device", "phone-1")]),
-                None
+                &forged,
+                Some(Extension(CompanionDevice("authenticated-phone".to_owned()))),
             ),
-            Some("companion:phone-1".to_owned())
+            Some("companion:authenticated-phone".to_owned())
         );
-        assert_eq!(push_key(FixturePeer::Companion, &headers(&[]), None), None);
+    }
+
+    #[tokio::test]
+    async fn config_changes_respect_the_workspace_lease_and_keep_prior_settings() {
+        let (compat, dir) = test_compat(&[("config.json", "{\"language\":\"en\"}")]);
+        let held = compat.lease.lock().await;
+        let owner = headers(&[("x-openmausbot-desktop-owner", &"k".repeat(43))]);
+        let patch = json!({ "computerName": "Fixture computer" });
+        assert_eq!(
+            call(
+                &compat,
+                "PATCH",
+                "/api/config",
+                owner.clone(),
+                Some(patch.clone())
+            )
+            .await
+            .0,
+            StatusCode::SERVICE_UNAVAILABLE,
+        );
+        assert_eq!(disk_config(dir.path()), json!({ "language": "en" }));
+        write_json_file(
+            dir.path(),
+            "config.json",
+            &json!({ "language": "vi", "profile": { "name": "Owner" } }),
+        )
+        .unwrap();
+        drop(held);
+        assert_eq!(
+            call(&compat, "PATCH", "/api/config", owner, Some(patch))
+                .await
+                .0,
+            StatusCode::OK
+        );
+        assert_eq!(
+            disk_config(dir.path()),
+            json!({
+                "language": "vi", "profile": { "name": "Owner" }, "computerName": "Fixture computer",
+            })
+        );
     }
 
     #[tokio::test]
@@ -1933,11 +1995,12 @@ mod tests {
 
     #[tokio::test]
     async fn inbox_marks_follow_the_pinned_acknowledgements() {
-        let (compat, _dir) = test_compat(&[(
-            "place-inbox.json",
-            r#"{"version":1,"lines":[{"id":"news-1","botId":"bot-1","threadId":"thread-1","kind":"message","from":"Fixture Starter","text":"The report is ready.","at":1765000000000}],"seenAsks":[]}"#,
-        )]);
-        let plain = headers(&[]);
+        let line = json!({ "version": 1, "lines": [{
+            "id": "news-1", "botId": "bot-1", "threadId": "thread-1", "kind": "message",
+            "from": "Fixture Starter", "text": "The report is ready.", "at": std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64,
+        }], "seenAsks": [] }).to_string();
+        let (compat, _dir) = test_compat(&[("place-inbox.json", &line)]);
+        let plain = headers(&[("x-openmausbot-desktop-owner", &"k".repeat(43))]);
         let (_, view) = call(&compat, "GET", "/api/inbox", plain.clone(), None).await;
         assert_eq!(view.get("botId"), Some(&Value::Null));
         let rows = view
@@ -1992,7 +2055,7 @@ mod tests {
     #[tokio::test]
     async fn config_round_trips_through_the_fixture_file() {
         let (compat, _dir) = test_compat(&[]);
-        let plain = headers(&[]);
+        let plain = headers(&[("x-openmausbot-desktop-owner", &"k".repeat(43))]);
         let (_, before) = call(&compat, "GET", "/api/config", plain.clone(), None).await;
         assert_eq!(
             before.get("edition"),
@@ -2029,7 +2092,7 @@ mod tests {
     #[tokio::test]
     async fn limit_and_live_refusals_match_the_pinned_wire() {
         let (compat, _dir) = test_compat(&[]);
-        let plain = headers(&[]);
+        let plain = headers(&[("x-openmausbot-desktop-owner", &"k".repeat(43))]);
         let (status, _) = call(
             &compat,
             "POST",
@@ -2168,7 +2231,7 @@ mod tests {
         let view = inbox_view(Vec::new(), asks.clone());
         assert_eq!(view["rows"][0]["id"], json!("ask-1"));
         assert_eq!(view["botId"], Value::Null);
-        let plain = headers(&[]);
+        let plain = headers(&[("x-openmausbot-desktop-owner", &"k".repeat(43))]);
         let (status, body) = call(
             &compat,
             "POST",

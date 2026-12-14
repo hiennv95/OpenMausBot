@@ -1,0 +1,21 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-attachment-mutations-128eo520)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.08s
+     Running unittests src/main.rs (/private/tmp/omb-attachment-mutations-128eo520/target/debug/deps/omb_backend-ade00c829068a8ac)
+
+running 1 test
+
+thread 'workspace::task_writes::attachments::tests::companion_devices_cannot_claim_or_discard_each_others_uploads' (16166710) panicked at src/workspace/task_writes/attachments.rs:2337:13:
+assertion `left == right` failed
+  left: 201
+ right: 404
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test workspace::task_writes::attachments::tests::companion_devices_cannot_claim_or_discard_each_others_uploads ... FAILED
+
+failures:
+
+failures:
+    workspace::task_writes::attachments::tests::companion_devices_cannot_claim_or_discard_each_others_uploads
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 231 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `--bin omb-backend`

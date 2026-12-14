@@ -388,7 +388,7 @@ pub(super) fn router(
         Followers::default(),
     )
     .sharing_turns(live.clone());
-    let uploads = attachments::router(app.desktop.clone(), dir, history.clone());
+    let uploads = attachments::router(app.desktop.clone(), dir, history.clone(), lease.clone());
     let routes = reads
         .merge(uploads)
         .merge(audit::decision_router(app.clone(), audit.clone()))

@@ -1,0 +1,414 @@
+warning[duplicate]: found 2 duplicate entries for crate 'block-buffer'
+   ┌─ /Volumes/CORSAIR/projects/openmuse/backend/rust/Cargo.lock:11:1
+   │  
+11 │ ╭ block-buffer 0.10.4 registry+https://github.com/rust-lang/crates.io-index
+12 │ │ block-buffer 0.12.2 registry+https://github.com/rust-lang/crates.io-index
+   │ ╰─────────────────────────────────────────────────────────────────────────┘ lock entries
+   │  
+   ├ block-buffer v0.10.4
+     └── digest v0.10.7
+         ├── hmac v0.12.1
+         │   └── omb-backend v0.1.0
+         ├── sha1 v0.10.7
+         │   ├── axum v0.8.9
+         │   │   └── omb-backend v0.1.0 (*)
+         │   └── tungstenite v0.29.0
+         │       └── tokio-tungstenite v0.29.0
+         │           └── axum v0.8.9 (*)
+         └── sha2 v0.10.9
+             └── omb-backend v0.1.0 (*)
+   ├ block-buffer v0.12.2
+     └── digest v0.11.3
+         ├── elliptic-curve v0.14.3
+         │   ├── p256 v0.14.0
+         │   │   ├── omb-backend v0.1.0
+         │   │   └── snow v0.10.3
+         │   │       └── omb-backend v0.1.0 (*)
+         │   └── primeorder v0.14.0
+         │       └── p256 v0.14.0 (*)
+         └── hmac v0.13.0
+             └── hkdf v0.13.0
+                 └── elliptic-curve v0.14.3 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'crypto-common'
+   ┌─ /Volumes/CORSAIR/projects/openmuse/backend/rust/Cargo.lock:22:1
+   │  
+22 │ ╭ crypto-common 0.1.7 registry+https://github.com/rust-lang/crates.io-index
+23 │ │ crypto-common 0.2.2 registry+https://github.com/rust-lang/crates.io-index
+   │ ╰─────────────────────────────────────────────────────────────────────────┘ lock entries
+   │  
+   ├ crypto-common v0.1.7
+     └── digest v0.10.7
+         ├── hmac v0.12.1
+         │   └── omb-backend v0.1.0
+         ├── sha1 v0.10.7
+         │   ├── axum v0.8.9
+         │   │   └── omb-backend v0.1.0 (*)
+         │   └── tungstenite v0.29.0
+         │       └── tokio-tungstenite v0.29.0
+         │           └── axum v0.8.9 (*)
+         └── sha2 v0.10.9
+             └── omb-backend v0.1.0 (*)
+   ├ crypto-common v0.2.2
+     ├── digest v0.11.3
+     │   ├── elliptic-curve v0.14.3
+     │   │   ├── p256 v0.14.0
+     │   │   │   ├── omb-backend v0.1.0
+     │   │   │   └── snow v0.10.3
+     │   │   │       └── omb-backend v0.1.0 (*)
+     │   │   └── primeorder v0.14.0
+     │   │       └── p256 v0.14.0 (*)
+     │   └── hmac v0.13.0
+     │       └── hkdf v0.13.0
+     │           └── elliptic-curve v0.14.3 (*)
+     ├── elliptic-curve v0.14.3 (*)
+     └── primefield v0.14.0
+         ├── p256 v0.14.0 (*)
+         ├── primeorder v0.14.0 (*)
+         └── wnaf v0.14.1
+             └── primeorder v0.14.0 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'digest'
+   ┌─ /Volumes/CORSAIR/projects/openmuse/backend/rust/Cargo.lock:27:1
+   │  
+27 │ ╭ digest 0.10.7 registry+https://github.com/rust-lang/crates.io-index
+28 │ │ digest 0.11.3 registry+https://github.com/rust-lang/crates.io-index
+   │ ╰───────────────────────────────────────────────────────────────────┘ lock entries
+   │  
+   ├ digest v0.10.7
+     ├── hmac v0.12.1
+     │   └── omb-backend v0.1.0
+     ├── sha1 v0.10.7
+     │   ├── axum v0.8.9
+     │   │   └── omb-backend v0.1.0 (*)
+     │   └── tungstenite v0.29.0
+     │       └── tokio-tungstenite v0.29.0
+     │           └── axum v0.8.9 (*)
+     └── sha2 v0.10.9
+         └── omb-backend v0.1.0 (*)
+   ├ digest v0.11.3
+     ├── elliptic-curve v0.14.3
+     │   ├── p256 v0.14.0
+     │   │   ├── omb-backend v0.1.0
+     │   │   └── snow v0.10.3
+     │   │       └── omb-backend v0.1.0 (*)
+     │   └── primeorder v0.14.0
+     │       └── p256 v0.14.0 (*)
+     └── hmac v0.13.0
+         └── hkdf v0.13.0
+             └── elliptic-curve v0.14.3 (*)
+
+warning[duplicate]: found 3 duplicate entries for crate 'getrandom'
+   ┌─ /Volumes/CORSAIR/projects/openmuse/backend/rust/Cargo.lock:44:1
+   │  
+44 │ ╭ getrandom 0.2.17 registry+https://github.com/rust-lang/crates.io-index
+45 │ │ getrandom 0.3.4 registry+https://github.com/rust-lang/crates.io-index
+46 │ │ getrandom 0.4.3 registry+https://github.com/rust-lang/crates.io-index
+   │ ╰─────────────────────────────────────────────────────────────────────┘ lock entries
+   │  
+   ├ getrandom v0.2.17
+     └── ring v0.17.14
+         └── snow v0.10.3
+             └── omb-backend v0.1.0
+   ├ getrandom v0.3.4
+     └── rand_core v0.9.5
+         ├── rand v0.9.5
+         │   └── tungstenite v0.29.0
+         │       └── tokio-tungstenite v0.29.0
+         │           └── axum v0.8.9
+         │               └── omb-backend v0.1.0
+         └── rand_chacha v0.9.0
+             └── rand v0.9.5 (*)
+   ├ getrandom v0.4.3
+     ├── crypto-bigint v0.7.12
+     │   ├── elliptic-curve v0.14.3
+     │   │   ├── p256 v0.14.0
+     │   │   │   ├── omb-backend v0.1.0
+     │   │   │   └── snow v0.10.3
+     │   │   │       └── omb-backend v0.1.0 (*)
+     │   │   └── primeorder v0.14.0
+     │   │       └── p256 v0.14.0 (*)
+     │   └── primefield v0.14.0
+     │       ├── p256 v0.14.0 (*)
+     │       ├── primeorder v0.14.0 (*)
+     │       └── wnaf v0.14.1
+     │           └── primeorder v0.14.0 (*)
+     ├── crypto-common v0.2.2
+     │   ├── digest v0.11.3
+     │   │   ├── elliptic-curve v0.14.3 (*)
+     │   │   └── hmac v0.13.0
+     │   │       └── hkdf v0.13.0
+     │   │           └── elliptic-curve v0.14.3 (*)
+     │   ├── elliptic-curve v0.14.3 (*)
+     │   └── primefield v0.14.0 (*)
+     ├── omb-backend v0.1.0 (*)
+     ├── tempfile v3.27.0
+     │   └── omb-backend v0.1.0 (*)
+     └── uuid v1.28.0
+         └── omb-backend v0.1.0 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'hmac'
+   ┌─ /Volumes/CORSAIR/projects/openmuse/backend/rust/Cargo.lock:51:1
+   │  
+51 │ ╭ hmac 0.12.1 registry+https://github.com/rust-lang/crates.io-index
+52 │ │ hmac 0.13.0 registry+https://github.com/rust-lang/crates.io-index
+   │ ╰─────────────────────────────────────────────────────────────────┘ lock entries
+   │  
+   ├ hmac v0.12.1
+     └── omb-backend v0.1.0
+   ├ hmac v0.13.0
+     └── hkdf v0.13.0
+         └── elliptic-curve v0.14.3
+             ├── p256 v0.14.0
+             │   ├── omb-backend v0.1.0
+             │   └── snow v0.10.3
+             │       └── omb-backend v0.1.0 (*)
+             └── primeorder v0.14.0
+                 └── p256 v0.14.0 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'r-efi'
+   ┌─ /Volumes/CORSAIR/projects/openmuse/backend/rust/Cargo.lock:98:1
+   │  
+98 │ ╭ r-efi 5.3.0 registry+https://github.com/rust-lang/crates.io-index
+99 │ │ r-efi 6.0.0 registry+https://github.com/rust-lang/crates.io-index
+   │ ╰─────────────────────────────────────────────────────────────────┘ lock entries
+   │  
+   ├ r-efi v5.3.0
+     └── getrandom v0.3.4
+         └── rand_core v0.9.5
+             ├── rand v0.9.5
+             │   └── tungstenite v0.29.0
+             │       └── tokio-tungstenite v0.29.0
+             │           └── axum v0.8.9
+             │               └── omb-backend v0.1.0
+             └── rand_chacha v0.9.0
+                 └── rand v0.9.5 (*)
+   ├ r-efi v6.0.0
+     └── getrandom v0.4.3
+         ├── crypto-bigint v0.7.12
+         │   ├── elliptic-curve v0.14.3
+         │   │   ├── p256 v0.14.0
+         │   │   │   ├── omb-backend v0.1.0
+         │   │   │   └── snow v0.10.3
+         │   │   │       └── omb-backend v0.1.0 (*)
+         │   │   └── primeorder v0.14.0
+         │   │       └── p256 v0.14.0 (*)
+         │   └── primefield v0.14.0
+         │       ├── p256 v0.14.0 (*)
+         │       ├── primeorder v0.14.0 (*)
+         │       └── wnaf v0.14.1
+         │           └── primeorder v0.14.0 (*)
+         ├── crypto-common v0.2.2
+         │   ├── digest v0.11.3
+         │   │   ├── elliptic-curve v0.14.3 (*)
+         │   │   └── hmac v0.13.0
+         │   │       └── hkdf v0.13.0
+         │   │           └── elliptic-curve v0.14.3 (*)
+         │   ├── elliptic-curve v0.14.3 (*)
+         │   └── primefield v0.14.0 (*)
+         ├── omb-backend v0.1.0 (*)
+         ├── tempfile v3.27.0
+         │   └── omb-backend v0.1.0 (*)
+         └── uuid v1.28.0
+             └── omb-backend v0.1.0 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'rand_core'
+    ┌─ /Volumes/CORSAIR/projects/openmuse/backend/rust/Cargo.lock:102:1
+    │  
+102 │ ╭ rand_core 0.9.5 registry+https://github.com/rust-lang/crates.io-index
+103 │ │ rand_core 0.10.1 registry+https://github.com/rust-lang/crates.io-index
+    │ ╰──────────────────────────────────────────────────────────────────────┘ lock entries
+    │  
+    ├ rand_core v0.9.5
+      ├── rand v0.9.5
+      │   └── tungstenite v0.29.0
+      │       └── tokio-tungstenite v0.29.0
+      │           └── axum v0.8.9
+      │               └── omb-backend v0.1.0
+      └── rand_chacha v0.9.0
+          └── rand v0.9.5 (*)
+    ├ rand_core v0.10.1
+      ├── crypto-bigint v0.7.12
+      │   ├── elliptic-curve v0.14.3
+      │   │   ├── p256 v0.14.0
+      │   │   │   ├── omb-backend v0.1.0
+      │   │   │   └── snow v0.10.3
+      │   │   │       └── omb-backend v0.1.0 (*)
+      │   │   └── primeorder v0.14.0
+      │   │       └── p256 v0.14.0 (*)
+      │   └── primefield v0.14.0
+      │       ├── p256 v0.14.0 (*)
+      │       ├── primeorder v0.14.0 (*)
+      │       └── wnaf v0.14.1
+      │           └── primeorder v0.14.0 (*)
+      ├── crypto-common v0.2.2
+      │   ├── digest v0.11.3
+      │   │   ├── elliptic-curve v0.14.3 (*)
+      │   │   └── hmac v0.13.0
+      │   │       └── hkdf v0.13.0
+      │   │           └── elliptic-curve v0.14.3 (*)
+      │   ├── elliptic-curve v0.14.3 (*)
+      │   └── primefield v0.14.0 (*)
+      ├── elliptic-curve v0.14.3 (*)
+      ├── ff v0.14.0
+      │   ├── elliptic-curve v0.14.3 (*)
+      │   ├── group v0.14.0
+      │   │   ├── elliptic-curve v0.14.3 (*)
+      │   │   └── wnaf v0.14.1 (*)
+      │   ├── primefield v0.14.0 (*)
+      │   └── wnaf v0.14.1 (*)
+      ├── getrandom v0.4.3
+      │   ├── crypto-bigint v0.7.12 (*)
+      │   ├── crypto-common v0.2.2 (*)
+      │   ├── omb-backend v0.1.0 (*)
+      │   ├── tempfile v3.27.0
+      │   │   └── omb-backend v0.1.0 (*)
+      │   └── uuid v1.28.0
+      │       └── omb-backend v0.1.0 (*)
+      ├── group v0.14.0 (*)
+      └── primefield v0.14.0 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'syn'
+    ┌─ /Volumes/CORSAIR/projects/openmuse/backend/rust/Cargo.lock:131:1
+    │  
+131 │ ╭ syn 2.0.119 registry+https://github.com/rust-lang/crates.io-index
+132 │ │ syn 3.0.9 registry+https://github.com/rust-lang/crates.io-index
+    │ ╰───────────────────────────────────────────────────────────────┘ lock entries
+    │  
+    ├ syn v2.0.119
+      ├── displaydoc v0.2.5
+      │   ├── icu_collections v2.2.0
+      │   │   ├── icu_normalizer v2.2.0
+      │   │   │   └── idna_adapter v1.2.2
+      │   │   │       └── idna v1.1.0
+      │   │   │           └── url v2.5.9
+      │   │   │               └── omb-backend v0.1.0
+      │   │   └── icu_properties v2.2.0
+      │   │       └── idna_adapter v1.2.2 (*)
+      │   ├── icu_locale_core v2.2.0
+      │   │   ├── icu_properties v2.2.0 (*)
+      │   │   └── icu_provider v2.2.0
+      │   │       ├── icu_normalizer v2.2.0 (*)
+      │   │       └── icu_properties v2.2.0 (*)
+      │   ├── icu_provider v2.2.0 (*)
+      │   ├── tinystr v0.8.3
+      │   │   └── icu_locale_core v2.2.0 (*)
+      │   └── zerotrie v0.2.4
+      │       ├── icu_properties v2.2.0 (*)
+      │       └── icu_provider v2.2.0 (*)
+      ├── synstructure v0.13.2
+      │   ├── yoke-derive v0.8.2
+      │   │   └── yoke v0.8.2
+      │   │       ├── icu_collections v2.2.0 (*)
+      │   │       ├── icu_provider v2.2.0 (*)
+      │   │       ├── zerotrie v0.2.4 (*)
+      │   │       └── zerovec v0.11.6
+      │   │           ├── icu_collections v2.2.0 (*)
+      │   │           ├── icu_locale_core v2.2.0 (*)
+      │   │           ├── icu_normalizer v2.2.0 (*)
+      │   │           ├── icu_properties v2.2.0 (*)
+      │   │           ├── icu_provider v2.2.0 (*)
+      │   │           ├── potential_utf v0.1.5
+      │   │           │   └── icu_collections v2.2.0 (*)
+      │   │           └── tinystr v0.8.3 (*)
+      │   └── zerofrom-derive v0.1.7
+      │       └── zerofrom v0.1.8
+      │           ├── icu_collections v2.2.0 (*)
+      │           ├── icu_provider v2.2.0 (*)
+      │           ├── yoke v0.8.2 (*)
+      │           ├── zerotrie v0.2.4 (*)
+      │           └── zerovec v0.11.6 (*)
+      ├── tokio-macros v2.7.0
+      │   └── tokio v1.54.2
+      │       ├── axum v0.8.9
+      │       │   └── omb-backend v0.1.0 (*)
+      │       ├── hyper v1.9.0
+      │       │   ├── axum v0.8.9 (*)
+      │       │   ├── hyper-util v0.1.20
+      │       │   │   ├── axum v0.8.9 (*)
+      │       │   │   └── omb-backend v0.1.0 (*)
+      │       │   └── omb-backend v0.1.0 (*)
+      │       ├── hyper-util v0.1.20 (*)
+      │       ├── omb-backend v0.1.0 (*)
+      │       ├── tokio-tungstenite v0.29.0
+      │       │   └── axum v0.8.9 (*)
+      │       └── tower v0.5.3
+      │           ├── axum v0.8.9 (*)
+      │           └── (dev) omb-backend v0.1.0 (*)
+      ├── yoke-derive v0.8.2 (*)
+      ├── zerofrom-derive v0.1.7 (*)
+      └── zerovec-derive v0.11.3
+          └── zerovec v0.11.6 (*)
+    ├ syn v3.0.9
+      ├── serde_derive v1.0.230
+      │   └── serde v1.0.230
+      │       ├── omb-backend v0.1.0
+      │       └── serde_urlencoded v0.7.1
+      │           └── axum v0.8.9
+      │               └── omb-backend v0.1.0 (*)
+      └── thiserror-impl v2.0.21
+          └── thiserror v2.0.21
+              ├── saphyr-parser v0.4.1
+              │   └── omb-backend v0.1.0 (*)
+              └── tungstenite v0.29.0
+                  └── tokio-tungstenite v0.29.0
+                      └── axum v0.8.9 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'windows-sys'
+    ┌─ /Volumes/CORSAIR/projects/openmuse/backend/rust/Cargo.lock:160:1
+    │  
+160 │ ╭ windows-sys 0.52.0 registry+https://github.com/rust-lang/crates.io-index
+161 │ │ windows-sys 0.61.2 registry+https://github.com/rust-lang/crates.io-index
+    │ ╰────────────────────────────────────────────────────────────────────────┘ lock entries
+    │  
+    ├ windows-sys v0.52.0
+      ├── errno v0.3.14
+      │   ├── rustix v1.1.6
+      │   │   ├── omb-backend v0.1.0
+      │   │   └── tempfile v3.27.0
+      │   │       └── omb-backend v0.1.0 (*)
+      │   └── signal-hook-registry v1.4.8
+      │       └── tokio v1.54.2
+      │           ├── axum v0.8.9
+      │           │   └── omb-backend v0.1.0 (*)
+      │           ├── hyper v1.9.0
+      │           │   ├── axum v0.8.9 (*)
+      │           │   ├── hyper-util v0.1.20
+      │           │   │   ├── axum v0.8.9 (*)
+      │           │   │   └── omb-backend v0.1.0 (*)
+      │           │   └── omb-backend v0.1.0 (*)
+      │           ├── hyper-util v0.1.20 (*)
+      │           ├── omb-backend v0.1.0 (*)
+      │           ├── tokio-tungstenite v0.29.0
+      │           │   └── axum v0.8.9 (*)
+      │           └── tower v0.5.3
+      │               ├── axum v0.8.9 (*)
+      │               └── (dev) omb-backend v0.1.0 (*)
+      ├── ring v0.17.14
+      │   └── snow v0.10.3
+      │       └── omb-backend v0.1.0 (*)
+      ├── rustix v1.1.6 (*)
+      └── tempfile v3.27.0 (*)
+    ├ windows-sys v0.61.2
+      ├── mio v1.2.4
+      │   └── tokio v1.54.2
+      │       ├── axum v0.8.9
+      │       │   └── omb-backend v0.1.0
+      │       ├── hyper v1.9.0
+      │       │   ├── axum v0.8.9 (*)
+      │       │   ├── hyper-util v0.1.20
+      │       │   │   ├── axum v0.8.9 (*)
+      │       │   │   └── omb-backend v0.1.0 (*)
+      │       │   └── omb-backend v0.1.0 (*)
+      │       ├── hyper-util v0.1.20 (*)
+      │       ├── omb-backend v0.1.0 (*)
+      │       ├── tokio-tungstenite v0.29.0
+      │       │   └── axum v0.8.9 (*)
+      │       └── tower v0.5.3
+      │           ├── axum v0.8.9 (*)
+      │           └── (dev) omb-backend v0.1.0 (*)
+      ├── socket2 v0.6.3
+      │   └── tokio v1.54.2 (*)
+      └── tokio v1.54.2 (*)
+
+advisories ok, bans ok, licenses ok, sources ok

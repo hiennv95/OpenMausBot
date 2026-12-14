@@ -9,11 +9,11 @@ use std::io;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use axum::Json;
 use axum::body::to_bytes;
-use axum::extract::{Request, State};
+use axum::extract::{ConnectInfo, Request, State};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use base64::Engine;
@@ -24,6 +24,33 @@ use subtle::ConstantTimeEq;
 
 use crate::desktop::Desktop;
 use crate::protocol::AppState;
+
+#[derive(Clone, Copy)]
+pub(super) struct PeerAddress(SocketAddr);
+
+impl
+    axum::extract::connect_info::Connected<axum::serve::IncomingStream<'_, tokio::net::TcpListener>>
+    for PeerAddress
+{
+    fn connect_info(stream: axum::serve::IncomingStream<'_, tokio::net::TcpListener>) -> Self {
+        Self(*stream.remote_addr())
+    }
+}
+
+#[cfg(feature = "companion-direct")]
+impl<L>
+    axum::extract::connect_info::Connected<
+        axum::serve::IncomingStream<'_, omb_backend::write_deadline::DeadlineListener<L>>,
+    > for PeerAddress
+where
+    L: axum::serve::Listener<Addr = SocketAddr>,
+{
+    fn connect_info(
+        stream: axum::serve::IncomingStream<'_, omb_backend::write_deadline::DeadlineListener<L>>,
+    ) -> Self {
+        Self(*stream.remote_addr())
+    }
+}
 
 const PAIRING_CODE_ALPHABET: &[u8; 32] = b"23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const PAIRING_CODE_LENGTH: usize = 12;
@@ -67,21 +94,11 @@ fn random_bytes<const N: usize>() -> io::Result<[u8; N]> {
     Ok(bytes)
 }
 
-fn generate_pairing_code() -> String {
-    let limit = (256 / PAIRING_CODE_ALPHABET.len() * PAIRING_CODE_ALPHABET.len()) as u8;
-    let mut code = String::with_capacity(PAIRING_CODE_LENGTH);
-    while code.len() < PAIRING_CODE_LENGTH {
-        let bytes = random_bytes::<PAIRING_CODE_LENGTH>().unwrap_or([0; PAIRING_CODE_LENGTH]);
-        for byte in bytes {
-            if byte < limit {
-                code.push(PAIRING_CODE_ALPHABET[(byte % 32) as usize] as char);
-                if code.len() == PAIRING_CODE_LENGTH {
-                    break;
-                }
-            }
-        }
-    }
-    code
+fn generate_pairing_code() -> io::Result<String> {
+    Ok(random_bytes::<PAIRING_CODE_LENGTH>()?
+        .into_iter()
+        .map(|byte| PAIRING_CODE_ALPHABET[usize::from(byte) % PAIRING_CODE_ALPHABET.len()] as char)
+        .collect())
 }
 
 fn generate_credential() -> io::Result<String> {
@@ -314,6 +331,8 @@ struct StoredSession {
     access_token: Option<bool>,
     #[serde(rename = "cookieOnly", skip_serializing_if = "Option::is_none")]
     cookie_only: Option<bool>,
+    #[serde(flatten)]
+    extra: serde_json::Map<String, Value>,
 }
 
 #[derive(Clone)]
@@ -327,6 +346,7 @@ struct Pairing {
     expires_at: u64,
     token_ttl_ms: Option<u64>,
     installation: Option<String>,
+    email: Option<String>,
     browser: bool,
 }
 
@@ -369,14 +389,20 @@ struct PublicSession {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum SessionEnd {
     Expired,
+    RoleChanged,
     Revoked,
+    InstallationRemoved,
+    TeamLeft,
 }
 
 impl SessionEnd {
     fn code(self) -> &'static str {
         match self {
             Self::Expired => "session_expired",
+            Self::RoleChanged => "session_role_changed",
             Self::Revoked => "session_revoked",
+            Self::InstallationRemoved => "installation_removed",
+            Self::TeamLeft => "team_left",
         }
     }
 }
@@ -388,7 +414,7 @@ struct SessionStore {
     replays: Vec<Replay>,
     code_failures: HashMap<String, FailureEntry>,
     ended: VecDeque<(String, SessionEnd, u64)>,
-    removals: Vec<String>,
+    removals: Vec<Value>,
     now: fn() -> u64,
     session_ttl_ms: u64,
     session_max_ms: u64,
@@ -450,35 +476,37 @@ impl SessionStore {
             session_ttl_ms: days_ms(std::env::var("OMB_SESSION_TTL_DAYS").ok(), 30),
             session_max_ms: days_ms(std::env::var("OMB_SESSION_MAX_DAYS").ok(), 180),
         };
-        store.load();
+        store.load()?;
         Ok(store)
     }
 
-    fn load(&mut self) {
+    fn load(&mut self) -> io::Result<()> {
         let bytes = match std::fs::read(&self.path) {
             Ok(bytes) => bytes,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return,
-            Err(_) => return,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => return Err(error),
         };
-        let file: Value = match serde_json::from_slice(&bytes) {
-            Ok(file) => file,
-            Err(_) => return,
-        };
+        let invalid = || io::Error::new(io::ErrorKind::InvalidData, "invalid session registry");
+        let file: Value = serde_json::from_slice(&bytes).map_err(|_| invalid())?;
         if file.get("version").and_then(Value::as_u64) != Some(1) {
-            return;
+            return Err(invalid());
         }
-        let sessions = match file.get("sessions").and_then(Value::as_array) {
-            Some(sessions) => sessions,
-            None => return,
-        };
+        let sessions = file
+            .get("sessions")
+            .and_then(Value::as_array)
+            .ok_or_else(invalid)?;
         let mut loaded = Vec::with_capacity(sessions.len());
         for row in sessions {
-            let Some(record) = read_session_row(row) else {
-                return;
-            };
+            let record = read_session_row(row).ok_or_else(invalid)?;
             loaded.push(record);
         }
         self.sessions = loaded;
+        if ["ended", "removedInstallations"]
+            .iter()
+            .any(|key| file.get(*key).is_some_and(|value| !value.is_array()))
+        {
+            return Err(invalid());
+        }
         if let Some(ended) = file.get("ended").and_then(Value::as_array) {
             for row in ended {
                 let (Some(hash), Some(reason), Some(at)) = (
@@ -486,30 +514,58 @@ impl SessionStore {
                     row.get("reason").and_then(Value::as_str),
                     row.get("at").and_then(Value::as_u64),
                 ) else {
-                    continue;
+                    return Err(invalid());
                 };
                 let reason = match reason {
                     "session_expired" => SessionEnd::Expired,
+                    "session_role_changed" => SessionEnd::RoleChanged,
                     "session_revoked" => SessionEnd::Revoked,
-                    _ => continue,
+                    "installation_removed" => SessionEnd::InstallationRemoved,
+                    "team_left" => SessionEnd::TeamLeft,
+                    _ => return Err(invalid()),
                 };
-                if hash.len() == 64 {
-                    self.ended.push_back((hash.to_owned(), reason, at));
+                if hash.len() != 64 {
+                    return Err(invalid());
                 }
+                self.ended.push_back((hash.to_owned(), reason, at));
             }
         }
         if let Some(removals) = file.get("removedInstallations").and_then(Value::as_array) {
             for row in removals {
-                if let Some(installation) = row.get("installation").and_then(Value::as_str)
-                    && is_installation(installation)
+                if !row
+                    .get("installation")
+                    .and_then(Value::as_str)
+                    .is_some_and(is_installation)
+                    || row.get("at").and_then(Value::as_u64).is_none()
+                    || row.get("email").is_some_and(|email| {
+                        !email
+                            .as_str()
+                            .is_some_and(|email| (3..=254).contains(&email.len()))
+                    })
+                    || row.get("except").is_some_and(|except| {
+                        !except.as_array().is_some_and(|except| {
+                            except.len() <= 100
+                                && except.iter().all(|email| {
+                                    email
+                                        .as_str()
+                                        .is_some_and(|email| (3..=254).contains(&email.len()))
+                                })
+                        })
+                    })
                 {
-                    self.removals.push(installation.to_owned());
+                    return Err(invalid());
                 }
+                self.removals.push(row.clone());
             }
         }
+        Ok(())
     }
 
     fn persist(&self) -> io::Result<()> {
+        self.persist_record(&mut false)
+    }
+
+    fn persist_record(&self, published: &mut bool) -> io::Result<()> {
         let directory = self.path.parent().ok_or_else(|| {
             io::Error::new(io::ErrorKind::InvalidInput, "session store has no parent")
         })?;
@@ -533,17 +589,14 @@ impl SessionStore {
                     "at": at,
                 }))
                 .collect::<Vec<_>>(),
-            "removedInstallations": self
-                .removals
-                .iter()
-                .map(|installation| json!({ "installation": installation, "at": (self.now)() }))
-                .collect::<Vec<_>>(),
+            "removedInstallations": self.removals,
         });
         serde_json::to_writer_pretty(staged.as_file_mut(), &file)?;
         use std::io::Write;
         writeln!(staged.as_file_mut())?;
         staged.as_file().sync_all()?;
         staged.persist(&self.path)?;
+        *published = true;
         #[cfg(unix)]
         {
             std::fs::File::open(directory)?.sync_all()?;
@@ -556,12 +609,13 @@ impl SessionStore {
         self.pairings.retain(|pairing| pairing.expires_at > now);
         self.replays.retain(|replay| replay.expires_at > now);
         self.code_failures.retain(|_, entry| {
-            entry.locked_until > now || now - entry.window_start <= LOCKOUT_WINDOW_MS
+            entry.locked_until > now || now.saturating_sub(entry.window_start) <= LOCKOUT_WINDOW_MS
         });
         while self.ended.len() > ENDED_MAX {
             self.ended.pop_front();
         }
-        self.ended.retain(|(_, _, at)| now - *at < ENDED_KEEP_MS);
+        self.ended
+            .retain(|(_, _, at)| now.saturating_sub(*at) < ENDED_KEEP_MS);
         let expired: Vec<StoredSession> = self
             .sessions
             .iter()
@@ -592,12 +646,16 @@ impl SessionStore {
     fn open_pairing(&mut self, input: PairingRequest) -> Result<OpenedPairing, OpenRefusal> {
         self.prune();
         if let Some(installation) = &input.installation
-            && self.removals.iter().any(|removed| removed == installation)
+            && self.removals.iter().any(|removed| {
+                removed["installation"] == *installation && removed.get("email").is_none()
+            })
         {
             if input.renewal {
                 return Err(OpenRefusal::InstallationRemoved);
             }
-            self.removals.retain(|removed| removed != installation);
+            self.removals.retain(|removed| {
+                removed["installation"] != *installation || removed.get("email").is_some()
+            });
         }
         let now = (self.now)();
         let scopes = match input.scopes {
@@ -612,7 +670,7 @@ impl SessionStore {
             }
             _ => vec![Scope::Admin, Scope::Client],
         };
-        let code = generate_pairing_code();
+        let code = generate_pairing_code().map_err(|_| OpenRefusal::Storage)?;
         let credential = generate_credential().map_err(|_| OpenRefusal::Storage)?;
         let pairing = Pairing {
             id: uuid::Uuid::new_v4().to_string(),
@@ -624,6 +682,7 @@ impl SessionStore {
             expires_at: now + input.ttl_ms.unwrap_or(PAIRING_CODE_TTL_MS),
             token_ttl_ms: input.token_ttl_ms,
             installation: input.installation,
+            email: None,
             browser: false,
         };
         let opened = OpenedPairing {
@@ -741,7 +800,9 @@ impl SessionStore {
         let pairing = self.pairings.remove(index);
         self.code_failures.remove(&input.source);
         if let Some(installation) = &pairing.installation
-            && self.removals.iter().any(|removed| removed == installation)
+            && self.removals.iter().any(|removed| {
+                removed["installation"] == *installation && removed.get("email").is_none()
+            })
         {
             return Err(ExchangeRefusal::BadInput {
                 status: StatusCode::FORBIDDEN,
@@ -785,6 +846,7 @@ impl SessionStore {
             installation: pairing.installation.clone(),
             access_token: pairing.token_ttl_ms.map(|_| true),
             cookie_only: browser_session.then_some(true),
+            extra: serde_json::Map::new(),
         };
         let session = public_session(&record, false);
         self.sessions.push(record);
@@ -825,7 +887,7 @@ impl SessionStore {
                 window_start: now,
                 ..FailureEntry::default()
             });
-        if now - entry.window_start > LOCKOUT_WINDOW_MS {
+        if now.saturating_sub(entry.window_start) > LOCKOUT_WINDOW_MS {
             entry.count = 0;
             entry.window_start = now;
         }
@@ -857,7 +919,18 @@ impl SessionStore {
             .iter()
             .position(|session| same_digest(&session.token_hash, &sha_hex(token)))?;
         let record = self.sessions.get(index)?.clone();
-        if record.expires_at <= now {
+        if record.expires_at <= now
+            || [
+                "userId",
+                "email",
+                "membershipAuthority",
+                "teamRole",
+                "moveIn",
+                "owner",
+            ]
+            .iter()
+            .any(|field| record.extra.contains_key(*field))
+        {
             return None;
         }
         let authenticated = AuthenticatedSession {
@@ -867,7 +940,7 @@ impl SessionStore {
             expires_at: record.expires_at,
             cookie_only: record.cookie_only.unwrap_or(false),
         };
-        if now - record.last_seen_at >= LAST_SEEN_WRITE_MS {
+        if now.saturating_sub(record.last_seen_at) >= LAST_SEEN_WRITE_MS {
             if let Some(stored) = self.sessions.get_mut(index) {
                 stored.last_seen_at = now;
             }
@@ -893,13 +966,17 @@ impl SessionStore {
         else {
             return;
         };
-        if record.expires_at <= now || record.access_token.unwrap_or(false) {
+        if record.expires_at <= now
+            || record.access_token.unwrap_or(false)
+            || record.extra.get("fixedTerm") == Some(&Value::Bool(true))
+        {
             return;
         }
         if record.expires_at - now > self.session_ttl_ms / 2 {
             return;
         }
-        let next = (now + self.session_ttl_ms).min(record.created_at + self.session_max_ms);
+        let next =
+            (now + self.session_ttl_ms).min(record.created_at.saturating_add(self.session_max_ms));
         if next <= record.expires_at {
             return;
         }
@@ -923,40 +1000,68 @@ impl SessionStore {
             .collect()
     }
 
-    fn remove_device(&mut self, id: &str) -> bool {
-        let installation = self
+    fn remove_device(&mut self, id: &str) -> io::Result<bool> {
+        let Some(record) = self
             .sessions
             .iter()
             .find(|session| session.id == id)
-            .and_then(|session| session.installation.clone());
-        if let Some(installation) = installation {
-            let ended: Vec<StoredSession> = self
+            .cloned()
+        else {
+            return Ok(false);
+        };
+        let previous = (
+            self.sessions.clone(),
+            self.pairings.clone(),
+            self.ended.clone(),
+            self.removals.clone(),
+        );
+        if let Some(installation) = record.installation {
+            let person = person_email(record.extra.get("email").and_then(Value::as_str));
+            let mine = |email: Option<&str>| person.is_none() || person_email(email) == person;
+            let ended: Vec<_> = self
                 .sessions
                 .iter()
-                .filter(|session| session.installation.as_deref() == Some(installation.as_str()))
+                .filter(|session| {
+                    session.installation.as_deref() == Some(installation.as_str())
+                        && mine(session.extra.get("email").and_then(Value::as_str))
+                })
                 .cloned()
                 .collect();
-            if ended.is_empty() {
-                return false;
-            }
             self.sessions
-                .retain(|session| session.installation.as_deref() != Some(installation.as_str()));
-            self.pairings
-                .retain(|pairing| pairing.installation.as_deref() != Some(installation.as_str()));
+                .retain(|session| !ended.iter().any(|removed| removed.id == session.id));
+            self.pairings.retain(|pairing| {
+                pairing.installation.as_deref() != Some(installation.as_str())
+                    || !mine(pairing.email.as_deref())
+            });
             for session in &ended {
-                self.record_end(&session.token_hash, SessionEnd::Revoked);
+                self.record_end(&session.token_hash, SessionEnd::InstallationRemoved);
             }
-            if !self.removals.contains(&installation) {
-                self.removals.push(installation);
+            self.removals.retain(|removed| {
+                removed["installation"] != installation
+                    || person_email(removed.get("email").and_then(Value::as_str)) != person
+            });
+            let mut removed = json!({ "installation": installation, "at": (self.now)() });
+            if let Some(person) = person {
+                removed["email"] = json!(person);
             }
-            return self.persist().is_ok();
+            self.removals.push(removed);
+            if self.removals.len() > ENDED_MAX {
+                self.removals.drain(..self.removals.len() - ENDED_MAX);
+            }
+        } else {
+            self.sessions.retain(|session| session.id != id);
+            self.record_end(&record.token_hash, SessionEnd::Revoked);
         }
-        let Some(index) = self.sessions.iter().position(|session| session.id == id) else {
-            return false;
-        };
-        let record = self.sessions.remove(index);
-        self.record_end(&record.token_hash, SessionEnd::Revoked);
-        self.persist().is_ok()
+        let mut published = false;
+        match self.persist_record(&mut published) {
+            Ok(()) => Ok(true),
+            Err(error) => {
+                if !published {
+                    (self.sessions, self.pairings, self.ended, self.removals) = previous;
+                }
+                Err(error)
+            }
+        }
     }
 
     fn session_end(&self, token: &str) -> &'static str {
@@ -1011,8 +1116,16 @@ struct ExchangeInput {
     browser: bool,
 }
 
+fn person_email(email: Option<&str>) -> Option<String> {
+    email
+        .filter(|email| !email.is_empty())
+        .map(|email| email.trim().to_lowercase())
+}
+
 fn effective_scopes(record: &StoredSession) -> Vec<Scope> {
-    if record.installation.is_some() {
+    if record.installation.is_some()
+        || record.extra.get("audience").and_then(Value::as_str) == Some("guest")
+    {
         vec![Scope::Client]
     } else {
         record.scopes.clone()
@@ -1095,6 +1208,27 @@ fn read_session_row(row: &Value) -> Option<StoredSession> {
             .get("cookieOnly")
             .and_then(Value::as_bool)
             .filter(|only| *only),
+        extra: row
+            .as_object()?
+            .iter()
+            .filter(|(key, _)| {
+                ![
+                    "id",
+                    "tokenHash",
+                    "label",
+                    "scopes",
+                    "createdAt",
+                    "lastSeenAt",
+                    "expiresAt",
+                    "deviceKind",
+                    "installation",
+                    "token",
+                    "cookieOnly",
+                ]
+                .contains(&key.as_str())
+            })
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect(),
     })
 }
 
@@ -1281,7 +1415,6 @@ fn header_text(headers: &HeaderMap, name: HeaderName) -> Option<&str> {
     headers.get(name)?.to_str().ok()
 }
 
-const X_FORWARDED_FOR: HeaderName = HeaderName::from_static("x-forwarded-for");
 const X_FORWARDED_PROTO: HeaderName = HeaderName::from_static("x-forwarded-proto");
 const SEC_FETCH_SITE: HeaderName = HeaderName::from_static("sec-fetch-site");
 
@@ -1322,28 +1455,11 @@ fn proves_same_origin(headers: &HeaderMap) -> bool {
         .is_some_and(|site| site.trim().eq_ignore_ascii_case("same-origin"))
 }
 
-fn request_source(headers: &HeaderMap, peer: Option<SocketAddr>) -> String {
-    let hop = header_text(headers, X_FORWARDED_FOR)
-        .and_then(|value| value.split(',').next_back())
-        .map(str::trim)
-        .filter(|hop| !hop.is_empty());
-    let raw = match (hop, peer) {
-        (Some(hop), _) => hop.to_owned(),
-        (None, Some(peer)) => peer.ip().to_string(),
-        (None, None) => "unknown".to_owned(),
-    };
-    let clean: String = raw
-        .chars()
-        .filter(|ch| {
-            ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-' | '.' | ':' | '%' | '[' | ']')
-        })
-        .take(64)
-        .collect();
-    if clean.is_empty() {
-        "unknown".into()
-    } else {
-        clean
-    }
+fn request_source(request: &Request) -> String {
+    request
+        .extensions()
+        .get::<ConnectInfo<PeerAddress>>()
+        .map_or_else(|| "unknown".to_owned(), |peer| peer.0.0.ip().to_string())
 }
 
 fn session_end_body(code: &str) -> Response {
@@ -1381,11 +1497,13 @@ fn no_route(method: &Method, path: &str) -> Response {
 fn authenticate_caller(
     auth: &StandaloneAuth,
     headers: &HeaderMap,
+    method: &Method,
 ) -> Result<Caller, Box<Response>> {
     if let Some(token) = bearer_token(headers)
         && token.starts_with(SESSION_PREFIX)
     {
-        return match auth.lock().authenticate(token) {
+        let mut store = auth.lock();
+        return match store.authenticate(token) {
             Some(session) if session.cookie_only => Err(Box::new((
                 StatusCode::UNAUTHORIZED,
                 Json(json!({
@@ -1400,15 +1518,16 @@ fn authenticate_caller(
                 via: "bearer",
                 cookie_only: false,
             }),
-            None => Err(Box::new(session_end_body(auth.lock().session_end(token)))),
+            None => Err(Box::new(session_end_body(store.session_end(token)))),
         };
     }
     let cookie_name = auth.desktop.cookie_name().to_owned();
     if let Some(token) = cookie_value(headers, &cookie_name)
         && !token.is_empty()
     {
-        let end = auth.lock().session_end(token);
-        return match auth.lock().authenticate(token) {
+        let mut store = auth.lock();
+        let end = store.session_end(token);
+        return match store.authenticate(token) {
             Some(session) => {
                 if !same_origin(headers) {
                     return Err(Box::new(
@@ -1431,6 +1550,11 @@ fn authenticate_caller(
             }
             None => Err(Box::new(session_end_body(end))),
         };
+    }
+    if *method != Method::GET {
+        auth.desktop
+            .authorize_write(headers)
+            .map_err(|refusal| Box::new(crate::protocol::refusal_response(refusal)))?;
     }
     match auth.desktop.authorize_read(headers) {
         Ok(_) => Ok(Caller::Loopback),
@@ -1491,9 +1615,22 @@ fn is_json_content(headers: &HeaderMap) -> bool {
 }
 
 async fn read_json_body(request: Request) -> Result<Value, Box<Response>> {
-    let body = match to_bytes(request.into_body(), BODY_LIMIT + 1).await {
-        Ok(body) => body,
+    let body = match tokio::time::timeout(
+        Duration::from_secs(15),
+        to_bytes(request.into_body(), BODY_LIMIT + 1),
+    )
+    .await
+    {
+        Ok(Ok(body)) => body,
         Err(_) => {
+            return Err((
+                StatusCode::REQUEST_TIMEOUT,
+                Json(json!({ "error": "request body timed out" })),
+            )
+                .into_response()
+                .into());
+        }
+        Ok(Err(_)) => {
             return Err(Box::new(
                 (
                     StatusCode::PAYLOAD_TOO_LARGE,
@@ -1856,9 +1993,12 @@ fn standalone(
         return Err(Box::new(StatusCode::NOT_FOUND.into_response()));
     };
     if !needs_admin {
-        return Ok((Arc::clone(auth), authenticate_caller(auth, headers)?));
+        return Ok((
+            Arc::clone(auth),
+            authenticate_caller(auth, headers, method)?,
+        ));
     }
-    let caller = authenticate_caller(auth, headers)?;
+    let caller = authenticate_caller(auth, headers, method)?;
     if !caller.admin() {
         return Err(Box::new(scope_refusal()));
     }
@@ -2028,6 +2168,7 @@ pub(super) async fn exchange_pair(
     let Some(auth) = state.standalone.as_ref() else {
         return StatusCode::NOT_FOUND.into_response();
     };
+    let source = request_source(&request);
     let headers = request.headers().clone();
     let body = match read_json_body(request).await {
         Ok(body) => body,
@@ -2042,7 +2183,6 @@ pub(super) async fn exchange_pair(
         .and_then(Value::as_str)
         .and_then(valid_attempt_id);
     let browser = body.get("browser").and_then(Value::as_bool) == Some(true);
-    let source = request_source(&headers, None);
     if browser && body.get("preview").and_then(Value::as_bool) == Some(true) {
         let credential = body_string(&body, "code");
         return match auth.lock().preview(&credential) {
@@ -2128,6 +2268,7 @@ pub(super) async fn exchange_legacy(
     let Some(auth) = state.standalone.as_ref() else {
         return StatusCode::NOT_FOUND.into_response();
     };
+    let source = request_source(&request);
     let headers = request.headers().clone();
     let body = match read_json_body(request).await {
         Ok(body) => body,
@@ -2144,7 +2285,7 @@ pub(super) async fn exchange_legacy(
     let input = ExchangeInput {
         code: credential,
         label: body_string(&body, "deviceName"),
-        source: request_source(&headers, None),
+        source,
         user_agent: header_text(&headers, header::USER_AGENT).map(str::to_owned),
         platform: body
             .get("platform")
@@ -2201,7 +2342,8 @@ pub(super) fn session_identity(auth: &StandaloneAuth, headers: &HeaderMap) -> Op
         }
         "cookie"
     };
-    match auth.lock().authenticate(token) {
+    let mut store = auth.lock();
+    match store.authenticate(token) {
         Some(session) if via == "bearer" && session.cookie_only => Some(
             (
                 StatusCode::UNAUTHORIZED,
@@ -2224,7 +2366,7 @@ pub(super) fn session_identity(auth: &StandaloneAuth, headers: &HeaderMap) -> Op
             }))
             .into_response(),
         ),
-        None => Some(session_end_body(auth.lock().session_end(token))),
+        None => Some(session_end_body(store.session_end(token))),
     }
 }
 
@@ -2263,12 +2405,22 @@ pub(super) async fn revoke_session(
     let Some(id) = valid_id(&path, "/api/auth/sessions/") else {
         return no_route(request.method(), &path);
     };
-    if !auth.lock().remove_device(&id) {
-        return (
-            StatusCode::NOT_FOUND,
-            Json(json!({ "error": "no such session" })),
-        )
-            .into_response();
+    match auth.lock().remove_device(&id) {
+        Ok(true) => (),
+        Ok(false) => {
+            return (
+                StatusCode::NOT_FOUND,
+                Json(json!({ "error": "no such session" })),
+            )
+                .into_response();
+        }
+        Err(_) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "could not revoke that session" })),
+            )
+                .into_response();
+        }
     }
     let mut response = Json(json!({ "ok": true })).into_response();
     if let Caller::Session { id: own, via, .. } = caller
@@ -2338,6 +2490,257 @@ mod tests {
             attempt_id: attempt.map(str::to_owned),
             browser: false,
         })
+    }
+
+    #[test]
+    fn invalid_and_revoked_bearers_finish_in_both_session_entry_points() {
+        for identity in [false, true] {
+            for revoked in [false, true] {
+                let (_dir, mut store) = store();
+                let token = if revoked {
+                    let opened = open(&mut store, vec![Scope::Client]);
+                    let result = exchange_credential(&mut store, &opened.credential, None).unwrap();
+                    assert!(store.remove_device(&result.session.id).unwrap());
+                    result.token
+                } else {
+                    "omb_sess_neverissued".to_owned()
+                };
+                let auth = StandaloneAuth {
+                    desktop: Arc::new(Desktop::for_fixture_test([b'a'; 43])),
+                    store: Mutex::new(store),
+                };
+                let (sent, received) = std::sync::mpsc::channel();
+                let worker = std::thread::spawn(move || {
+                    let mut headers = HeaderMap::new();
+                    headers.insert(
+                        header::AUTHORIZATION,
+                        HeaderValue::from_str(&format!("Bearer {token}")).unwrap(),
+                    );
+                    let status = if identity {
+                        session_identity(&auth, &headers).unwrap().status()
+                    } else {
+                        authenticate_caller(&auth, &headers, &Method::GET)
+                            .err()
+                            .unwrap()
+                            .status()
+                    };
+                    sent.send(status).unwrap();
+                });
+                let status = received
+                    .recv_timeout(Duration::from_secs(2))
+                    .expect("denied session must not deadlock while reporting its end reason");
+                assert_eq!(status, StatusCode::UNAUTHORIZED);
+                worker.join().unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn loopback_mutations_require_the_desktop_owner_proof() {
+        let dir = tempfile::tempdir().unwrap();
+        let owner = "a".repeat(43);
+        let auth =
+            StandaloneAuth::open(Arc::new(Desktop::for_fixture_test([b'a'; 43])), dir.path())
+                .unwrap();
+        let mut headers = HeaderMap::new();
+        headers.insert(header::HOST, HeaderValue::from_static("127.0.0.1:1234"));
+        assert!(authenticate_caller(&auth, &headers, &Method::GET).is_ok());
+        for method in [Method::POST, Method::DELETE] {
+            assert_eq!(
+                authenticate_caller(&auth, &headers, &method)
+                    .err()
+                    .unwrap()
+                    .status(),
+                StatusCode::FORBIDDEN
+            );
+            headers.insert(
+                "x-openmausbot-desktop-owner",
+                HeaderValue::from_str(&owner).unwrap(),
+            );
+            assert!(authenticate_caller(&auth, &headers, &method).is_ok());
+            headers.insert(
+                "x-openmausbot-desktop-owner",
+                HeaderValue::from_str(&"b".repeat(43)).unwrap(),
+            );
+            assert_eq!(
+                authenticate_caller(&auth, &headers, &method)
+                    .err()
+                    .unwrap()
+                    .status(),
+                StatusCode::FORBIDDEN
+            );
+            headers.remove("x-openmausbot-desktop-owner");
+        }
+    }
+
+    async fn check_peer_address<L>(listener: L)
+    where
+        L: axum::serve::Listener<Addr = SocketAddr>,
+        for<'a> PeerAddress:
+            axum::extract::connect_info::Connected<axum::serve::IncomingStream<'a, L>>,
+    {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let address = listener.local_addr().unwrap();
+        let router = axum::Router::new().route(
+            "/",
+            axum::routing::get(|request: Request| async move { request_source(&request) }),
+        );
+        let server = tokio::spawn(async move {
+            axum::serve(
+                listener,
+                router.into_make_service_with_connect_info::<PeerAddress>(),
+            )
+            .await
+            .unwrap();
+        });
+        let mut socket = tokio::net::TcpStream::connect(address).await.unwrap();
+        socket.write_all(b"GET / HTTP/1.1\r\nHost: localhost\r\nX-Forwarded-For: 198.51.100.42\r\nConnection: close\r\n\r\n").await.unwrap();
+        let mut response = String::new();
+        socket.read_to_string(&mut response).await.unwrap();
+        server.abort();
+        assert!(response.starts_with("HTTP/1.1 200"), "{response}");
+        assert!(response.ends_with("127.0.0.1"), "{response}");
+    }
+
+    #[tokio::test]
+    async fn socket_peer_survives_the_plain_and_deadline_listeners() {
+        check_peer_address(tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap()).await;
+        #[cfg(feature = "companion-direct")]
+        check_peer_address(omb_backend::write_deadline::DeadlineListener(
+            tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap(),
+        ))
+        .await;
+    }
+
+    #[test]
+    fn pairing_source_uses_the_verified_peer_and_ignores_forwarding_headers() {
+        let peer: SocketAddr = "192.0.2.42:1234".parse().unwrap();
+        let (_dir, mut store) = store();
+        open(&mut store, vec![Scope::Client]);
+        for attempt in 0..6 {
+            let mut request = Request::builder()
+                .header("x-forwarded-for", format!("198.51.100.{attempt}"))
+                .header("forwarded", "for=203.0.113.42")
+                .body(axum::body::Body::empty())
+                .unwrap();
+            assert_eq!(request_source(&request), "unknown");
+            request
+                .extensions_mut()
+                .insert(ConnectInfo(PeerAddress(peer)));
+            let source = request_source(&request);
+            assert_eq!(source, "192.0.2.42");
+            let result = store.exchange(ExchangeInput {
+                code: "omb_pair_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA".into(),
+                label: String::new(),
+                source,
+                user_agent: None,
+                platform: None,
+                installation: None,
+                attempt_id: None,
+                browser: false,
+            });
+            if attempt == 5 {
+                assert!(matches!(result, Err(ExchangeRefusal::Locked { .. })));
+            } else {
+                assert!(matches!(result, Err(ExchangeRefusal::WrongCode)));
+            }
+        }
+    }
+
+    #[test]
+    fn unreadable_or_invalid_registry_is_preserved_and_refuses_open() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("sessions.json");
+        for bytes in [
+            "not JSON",
+            "{",
+            r#"{"version":2,"sessions":[]}"#,
+            r#"{"version":1}"#,
+            r#"{"version":1,"sessions":[{"id":"existing"}]}"#,
+        ] {
+            std::fs::write(&path, bytes).unwrap();
+            assert!(matches!(
+                SessionStore::open(dir.path()),
+                Err(error) if error.kind() == io::ErrorKind::InvalidData
+            ));
+            assert_eq!(std::fs::read(&path).unwrap(), bytes.as_bytes());
+        }
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        std::fs::write(path.join("sentinel"), "preserve").unwrap();
+        assert!(SessionStore::open(dir.path()).is_err());
+        assert_eq!(std::fs::read(path.join("sentinel")).unwrap(), b"preserve");
+    }
+
+    #[test]
+    fn existing_session_fields_survive_and_keep_their_restrictions() {
+        let (dir, mut store) = store();
+        let opened = open(&mut store, vec![Scope::Admin, Scope::Client]);
+        let result = exchange_credential(&mut store, &opened.credential, None).unwrap();
+        drop(store);
+        let path = dir.path().join("sessions.json");
+        let mut file: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        let now = system_now_ms();
+        let expires = now + 60_000;
+        file["sessions"][0]["expiresAt"] = json!(expires);
+        file["sessions"][0]["fixedTerm"] = json!(true);
+        file["sessions"][0]["audience"] = json!("guest");
+        file["sessions"][0]["homeAddress"] = json!("192.0.2.42");
+        file["sessions"][0]["pairedAgainAt"] = json!(now);
+        std::fs::write(&path, serde_json::to_vec(&file).unwrap()).unwrap();
+        let mut reopened = SessionStore::open(dir.path()).unwrap();
+        let authenticated = reopened.authenticate(&result.token).unwrap();
+        assert_eq!(authenticated.scopes, vec![Scope::Client]);
+        assert_eq!(authenticated.expires_at, expires);
+        reopened.persist().unwrap();
+        let saved: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(saved["sessions"][0], file["sessions"][0]);
+    }
+
+    #[test]
+    fn future_session_timestamps_do_not_panic_or_discard_state() {
+        let (dir, mut store) = store();
+        let opened = open(&mut store, vec![Scope::Client]);
+        let result = exchange_credential(&mut store, &opened.credential, None).unwrap();
+        let now = system_now_ms();
+        store.sessions[0].last_seen_at = now + 60_000;
+        store
+            .ended
+            .push_back(("a".repeat(64), SessionEnd::Revoked, now + 60_000));
+        store.persist().unwrap();
+        drop(store);
+        let mut reopened = SessionStore::open(dir.path()).unwrap();
+        assert!(reopened.authenticate(&result.token).is_some());
+        reopened.prune();
+        assert_eq!(reopened.ended.len(), 1);
+    }
+
+    #[test]
+    fn account_and_scoped_sessions_are_preserved_without_local_authority() {
+        let (dir, mut store) = store();
+        let opened = open(&mut store, vec![Scope::Admin]);
+        let result = exchange_credential(&mut store, &opened.credential, None).unwrap();
+        drop(store);
+        let path = dir.path().join("sessions.json");
+        let original: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        for (field, value) in [
+            ("email", json!("member@example.test")),
+            ("userId", json!("member-id")),
+            ("membershipAuthority", json!("portal")),
+            ("teamRole", json!("admin")),
+            ("moveIn", json!("one-bot")),
+            ("owner", json!("workspace-owner")),
+        ] {
+            let mut file = original.clone();
+            file["sessions"][0][field] = value;
+            std::fs::write(&path, serde_json::to_vec(&file).unwrap()).unwrap();
+            let mut reopened = SessionStore::open(dir.path()).unwrap();
+            assert!(reopened.authenticate(&result.token).is_none(), "{field}");
+            reopened.persist().unwrap();
+            let saved: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+            assert_eq!(saved["sessions"][0], file["sessions"][0]);
+        }
     }
 
     #[test]
@@ -2525,13 +2928,182 @@ mod tests {
         assert_eq!(session.scopes, vec![Scope::Client]);
     }
 
+    #[tokio::test(start_paused = true)]
+    async fn stalled_pairing_body_has_a_deadline() {
+        let stream = futures_util::stream::pending::<Result<axum::body::Bytes, io::Error>>();
+        let request = Request::new(axum::body::Body::from_stream(stream));
+        let read = tokio::spawn(read_json_body(request));
+        tokio::task::yield_now().await;
+        tokio::time::advance(Duration::from_secs(14)).await;
+        assert!(!read.is_finished());
+        tokio::time::advance(Duration::from_secs(1)).await;
+        assert_eq!(
+            read.await.unwrap().unwrap_err().status(),
+            StatusCode::REQUEST_TIMEOUT
+        );
+    }
+
+    #[test]
+    fn revocation_write_failure_preserves_state_and_can_be_retried() {
+        let (dir, mut store) = store();
+        let installation = "mbx_AAAAAAAAAAAAAAAAAAAAAA";
+        let request = || PairingRequest {
+            label: "phone".into(),
+            scopes: Some(vec![Scope::Client]),
+            ttl_ms: None,
+            token_ttl_ms: None,
+            installation: Some(installation.into()),
+            renewal: false,
+        };
+        let opened = store.open_pairing(request()).unwrap();
+        let result = store
+            .exchange(ExchangeInput {
+                code: opened.credential,
+                label: "phone".into(),
+                source: "192.0.2.42".into(),
+                user_agent: None,
+                platform: None,
+                installation: Some(installation.into()),
+                attempt_id: None,
+                browser: false,
+            })
+            .unwrap();
+        store.open_pairing(request()).unwrap();
+        let before = serde_json::to_value(&store.sessions).unwrap();
+        let path = dir.path().join("sessions.json");
+        let saved = dir.path().join("sessions.saved");
+        let bytes = std::fs::read(&path).unwrap();
+        std::fs::rename(&path, &saved).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        assert!(store.remove_device(&result.session.id).is_err());
+        assert_eq!(serde_json::to_value(&store.sessions).unwrap(), before);
+        assert_eq!(store.pairings.len(), 1);
+        assert!(store.ended.is_empty());
+        assert!(store.removals.is_empty());
+        assert_eq!(std::fs::read(&saved).unwrap(), bytes);
+        assert!(store.authenticate(&result.token).is_some());
+        std::fs::remove_dir(&path).unwrap();
+        std::fs::rename(&saved, &path).unwrap();
+        assert!(store.remove_device(&result.session.id).unwrap());
+        assert!(store.pairings.is_empty());
+        let mut reopened = SessionStore::open(dir.path()).unwrap();
+        assert!(reopened.authenticate(&result.token).is_none());
+        assert_eq!(reopened.session_end(&result.token), "installation_removed");
+        assert_eq!(reopened.removals[0]["installation"], installation);
+    }
+
+    #[test]
+    fn removing_one_persons_installation_preserves_the_other_person_and_codes() {
+        let (_dir, mut store) = store();
+        let installation = "mbx_AAAAAAAAAAAAAAAAAAAAAA";
+        let request = || PairingRequest {
+            label: "phone".into(),
+            scopes: Some(vec![Scope::Client]),
+            ttl_ms: None,
+            token_ttl_ms: None,
+            installation: Some(installation.into()),
+            renewal: false,
+        };
+        let mut sessions = Vec::new();
+        for email in [" Alice@Example.test ", "bob@example.test"] {
+            let opened = store.open_pairing(request()).unwrap();
+            let result = store
+                .exchange(ExchangeInput {
+                    code: opened.credential,
+                    label: "phone".into(),
+                    source: "192.0.2.42".into(),
+                    user_agent: None,
+                    platform: None,
+                    installation: Some(installation.into()),
+                    attempt_id: None,
+                    browser: false,
+                })
+                .unwrap();
+            store
+                .sessions
+                .last_mut()
+                .unwrap()
+                .extra
+                .insert("email".into(), json!(email));
+            sessions.push(result);
+            store.open_pairing(request()).unwrap();
+            store.pairings.last_mut().unwrap().email = Some(email.to_owned());
+        }
+        store.persist().unwrap();
+        assert!(store.remove_device(&sessions[0].session.id).unwrap());
+        assert_eq!(store.sessions.len(), 1);
+        assert_eq!(store.sessions[0].id, sessions[1].session.id);
+        assert_eq!(store.pairings.len(), 1);
+        assert_eq!(store.pairings[0].email.as_deref(), Some("bob@example.test"));
+        assert_eq!(store.removals.len(), 1);
+        assert_eq!(store.removals[0]["email"], "alice@example.test");
+        assert_eq!(
+            store.session_end(&sessions[0].token),
+            "installation_removed"
+        );
+        assert!(
+            !store
+                .ended
+                .iter()
+                .any(|(hash, _, _)| hash == &sha_hex(&sessions[1].token))
+        );
+        store.open_pairing(request()).unwrap();
+        assert_eq!(store.removals[0]["email"], "alice@example.test");
+    }
+
+    #[test]
+    fn upstream_tombstones_keep_their_reasons_timestamps_and_person_scope() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("sessions.json");
+        let now = system_now_ms();
+        let installation = "mbx_AAAAAAAAAAAAAAAAAAAAAA";
+        let reasons = [
+            "session_expired",
+            "session_role_changed",
+            "session_revoked",
+            "installation_removed",
+            "team_left",
+        ];
+        let file = json!({
+            "version": 1, "sessions": [],
+            "ended": reasons.iter().enumerate().map(|(index, reason)| json!({ "tokenHash": format!("{index:064x}"), "reason": reason, "at": now - 1000 })).collect::<Vec<_>>(),
+            "removedInstallations": [
+                { "installation": installation, "at": now - 500, "except": ["restored@example.test"] },
+                { "installation": installation, "at": now - 100, "email": "member@example.test" },
+            ],
+        });
+        std::fs::write(&path, serde_json::to_vec(&file).unwrap()).unwrap();
+        let mut store = SessionStore::open(dir.path()).unwrap();
+        store.persist().unwrap();
+        let saved: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(saved, file);
+        let request = |renewal| PairingRequest {
+            label: "phone".into(),
+            scopes: Some(vec![Scope::Client]),
+            ttl_ms: None,
+            token_ttl_ms: None,
+            installation: Some(installation.into()),
+            renewal,
+        };
+        assert!(matches!(
+            store.open_pairing(request(true)),
+            Err(OpenRefusal::InstallationRemoved)
+        ));
+        store.open_pairing(request(false)).unwrap();
+        assert_eq!(
+            store.removals,
+            vec![file["removedInstallations"][1].clone()]
+        );
+        assert!(store.open_pairing(request(true)).is_ok());
+    }
+
     #[test]
     fn revoked_sessions_stop_authenticating_and_report_revoked() {
         let (_dir, mut store) = store();
         let opened = open(&mut store, vec![Scope::Client]);
         let result = exchange_credential(&mut store, &opened.credential, None).expect("redeem");
-        assert!(store.remove_device(&result.session.id));
-        assert!(!store.remove_device(&result.session.id));
+        assert!(store.remove_device(&result.session.id).unwrap());
+        assert!(!store.remove_device(&result.session.id).unwrap());
         assert!(store.authenticate(&result.token).is_none());
         assert_eq!(store.session_end(&result.token), "session_revoked");
         assert_eq!(store.session_end("omb_sess_neverissued"), "session_unknown");
@@ -2542,7 +3114,7 @@ mod tests {
         let (_dir, mut store) = store();
         let opened = open(&mut store, vec![Scope::Client]);
         let result = exchange_credential(&mut store, &opened.credential, None).expect("redeem");
-        let past = result.session.expires_at - 1;
+        let past = system_now_ms().saturating_sub(1);
         store.sessions[0].expires_at = past;
         assert!(store.authenticate(&result.token).is_none());
         assert_eq!(store.session_end(&result.token), "session_expired");
@@ -2577,7 +3149,7 @@ mod tests {
             })
             .expect("installation redeem");
         assert_eq!(result.session.scopes, vec![Scope::Client]);
-        assert!(store.remove_device(&result.session.id));
+        assert!(store.remove_device(&result.session.id).unwrap());
         assert!(store.list().is_empty());
 
         let renewal = store.open_pairing(PairingRequest {

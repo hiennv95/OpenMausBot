@@ -1,0 +1,21 @@
+   Compiling tokio v1.54.2
+   Compiling hyper v1.9.0
+   Compiling tower v0.5.3
+   Compiling tokio-tungstenite v0.29.0
+   Compiling hyper-util v0.1.20
+   Compiling axum v0.8.9
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+error[E0425]: cannot find function `error` in this scope
+   --> src/companion/direct/origin.rs:627:18
+    |
+627 |     .map_err(|_| error(StatusCode::REQUEST_TIMEOUT, "request timed out"))?;
+    |                  ^^^^^ not found in this scope
+    |
+note: function `crate::harness_mcp::routes::error` exists but is inaccessible
+   --> src/harness_mcp/routes.rs:46:1
+    |
+ 46 | fn error(status: StatusCode, message: &str) -> Response {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not accessible
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `omb-backend` (lib) due to 1 previous error

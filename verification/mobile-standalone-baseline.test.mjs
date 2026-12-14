@@ -1,9 +1,17 @@
 import assert from "node:assert/strict";
-import { createHash, randomUUID } from "node:crypto";
-import { readFile, stat } from "node:fs/promises";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { execFile, spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { join } from "node:path";
 import { test } from "node:test";
-import { launchVerificationServer } from "./upstream-source.mjs";
+import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } from "./upstream-source.mjs";
+import { removeTempDir, waitForExit } from "../server/testing/cleanup.ts";
+import { waitFor } from "../companion/test/e2e/wait.ts";
 
 test("the pinned standalone server pairs, scopes, and revokes a native phone session", { timeout: 60_000 }, async (t) => {
   const server = await launchVerificationServer();
@@ -77,4 +85,111 @@ test("the pinned standalone server pairs, scopes, and revokes a native phone ses
   const typedHeaders = { ...forwarded, authorization: `Bearer ${typedSession.token}` };
   assert.equal((await request("/api/bots?messages=50", { headers: typedHeaders })).status, 200);
   assert.equal((await request("/api/auth/sessions", { headers: typedHeaders })).status, 403);
+});
+
+
+function normalizeSession(body) {
+  const normalize = (session) => ({
+    ...session, id: "session-id", createdAt: 0, lastSeenAt: 0, expiresAt: 0,
+  });
+  return {
+    ...body, token: "session-token", session: normalize(body.session),
+    environment: { ...body.environment, environmentId: "environment-id" },
+  };
+}
+
+async function standaloneContracts(url, owner, dataDir) {
+  const request = async (path, options = {}) => {
+    const response = await fetch(url + path, { ...options, signal: AbortSignal.timeout(5_000) });
+    return { status: response.status, body: await response.json(), cookie: response.headers.get("set-cookie") };
+  };
+  const post = (path, body, headers) => request(path, {
+    method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body),
+  });
+  const desktop = { origin: url, "x-openmausbot-desktop-owner": owner };
+  const invite = await post("/api/auth/pairing", { scopes: ["client"] }, desktop);
+  assert.equal(invite.status, 200, JSON.stringify(invite));
+  assert.match(invite.body.code, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  const typed = { code: invite.body.code.toLowerCase().replaceAll("-", " "), cookie: false, label: "Fixture Android", attemptId: randomUUID() };
+  const paired = await post("/api/auth/pair", typed);
+  assert.equal(paired.status, 200, JSON.stringify(paired));
+  assert.equal(paired.cookie, null);
+  assert.deepEqual(paired.body.session.scopes, ["client"]);
+  assert.equal(paired.body.session.label, typed.label);
+  const retry = await post("/api/auth/pair", typed);
+  assert.deepEqual(retry, paired);
+  const reused = await post("/api/auth/pair", { ...typed, attemptId: randomUUID() });
+  assert.equal(reused.status, 401);
+  assert.equal(reused.body.code, "pairing_code_wrong");
+  const { token, session } = paired.body;
+  const headers = { authorization: `Bearer ${token}` };
+  const identity = await request("/api/auth/session", { headers });
+  assert.equal(identity.status, 200, JSON.stringify(identity));
+  assert.equal(identity.body.id, session.id);
+  assert.equal(identity.body.environmentId, paired.body.environment.environmentId);
+  const stored = await readFile(join(dataDir, "sessions.json"), "utf8");
+  assert.ok(!stored.includes(token) && !stored.includes(invite.body.credential));
+  const rows = JSON.parse(stored).sessions;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].id, session.id);
+  assert.equal(rows[0].tokenHash, createHash("sha256").update(token).digest("hex"));
+  assert.deepEqual(rows[0].scopes, ["client"]);
+  if (process.platform !== "win32") assert.equal((await stat(join(dataDir, "sessions.json"))).mode & 0o777, 0o600);
+  const administrative = await request("/api/auth/sessions", { headers });
+  const workspace = await request("/api/bots?messages=50", { headers });
+  const revoked = await request(`/api/auth/sessions/${session.id}`, { method: "DELETE", headers: desktop });
+  assert.equal(revoked.status, 200, JSON.stringify(revoked));
+  const ended = await request("/api/auth/session", { headers });
+  const endedWorkspace = await request("/api/bots?messages=50", { headers });
+  const invalid = await request("/api/auth/session", { headers: { authorization: "Bearer omb_sess_neverissued" } });
+  return {
+    paired: normalizeSession(paired.body),
+    identity: { ...identity, body: { ...identity.body, id: "session-id", environmentId: "environment-id", expiresAt: 0 } },
+    administrative, reused, revoked, ended, invalid,
+    workspace: workspace.status === 200 ? { ...workspace, body: { ...workspace.body, cursor: workspace.body.cursor.replace(/^[^:]+:/, "stream-epoch:") } } : workspace,
+    endedWorkspace,
+  };
+}
+
+test("the default Rust standalone typed-code session matches pinned Node over HTTP", {
+  skip: process.platform === "win32", timeout: 90_000,
+}, async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "omb-standalone-parity-"));
+  const owner = randomBytes(32).toString("base64url");
+  let rust;
+  let node;
+  let lines;
+  t.after(async () => {
+    if (rust) await waitForExit(rust, { signal: "SIGTERM" });
+    lines?.close();
+    if (node) await node.close();
+    await removeTempDir(directory);
+  });
+  await promisify(execFile)(process.execPath, [upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), directory, "seed-http", randomUUID()], {
+    env: { HOME: directory, OMB_DATA_DIR: directory, OMB_THREAD_ROWS: "off", PATH: process.env.PATH }, timeout: 15_000,
+  });
+  await writeFile(join(directory, "environment-id"), randomUUID());
+  node = await launchVerificationServer({ OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0" },
+    undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (_config, copy) => copyVerificationWorkspace(directory, copy));
+  const reference = await standaloneContracts(node.info.url, owner, node.info.dataDir);
+  const binary = process.env.OMB_RUST_BIN ?? fileURLToPath(new URL("../backend/rust/target/release/omb-backend", import.meta.url));
+  rust = spawn(binary, [], {
+    stdio: ["pipe", "pipe", "inherit"],
+    env: { HOME: directory, OMB_DATA_DIR: directory, OMB_DESKTOP_PARENT: "1", OMB_APP_VERSION: reference.paired.environment.version },
+  });
+  rust.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
+  lines = createInterface({ input: rust.stdout });
+  const [line] = await Promise.race([
+    once(lines, "line", { signal: AbortSignal.timeout(10_000) }),
+    once(rust, "exit").then(([code, signal]) => assert.fail(`Rust exited before listening: ${code ?? signal}`)),
+  ]);
+  assert.match(line, /^openmausbot server on http:\/\/127\.0\.0\.1:[1-9]\d*$/);
+  const url = line.split(" ").at(-1);
+  await waitFor(async () => (await fetch(url + "/api/auth/session", {
+    headers: { origin: url, "x-openmausbot-desktop-owner": owner }, signal: AbortSignal.timeout(3_000),
+  })).status === 200, 3_000);
+  const candidate = await standaloneContracts(url, owner, directory);
+  for (const contract of Object.keys(reference)) {
+    await t.test(contract, () => assert.deepEqual(candidate[contract], reference[contract]));
+  }
 });
