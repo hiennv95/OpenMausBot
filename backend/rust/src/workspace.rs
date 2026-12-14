@@ -1102,6 +1102,81 @@ mod tests {
         }
     }
 
+    #[tokio::test]
+    async fn parked_streams_wake_only_for_frames_they_may_see() {
+        let workspace = Arc::new(Workspace::from_fixture(Fixture {
+            epoch: "fixture".into(),
+            snapshot: Map::new(),
+        }));
+        let tip = workspace.state.lock().expect("workspace lock").sequence;
+        let subscribe = |person: Option<String>| Subscriber {
+            workspace: workspace.clone(),
+            updates: workspace.updates.subscribe(),
+            sequence: tip,
+            hello: None,
+            whole_listener: None,
+            next_heartbeat: Instant::now() + DEFAULT_HEARTBEAT,
+            reader: FixturePeer::Local,
+            person,
+            _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
+        };
+        for (viewer, own) in [(Some("p_ada".to_owned()), "p_ada"), (None, "shared")] {
+            let mut parked = tokio::spawn(subscribe(viewer).next());
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            {
+                let mut state = workspace.state.lock().expect("workspace lock");
+                workspace.publish_event(
+                    &mut state,
+                    "bot",
+                    json!({ "bot": { "id": "p_ben" } }),
+                    None,
+                    None,
+                    Some("p_ben".to_owned()),
+                );
+            }
+            assert!(
+                tokio::time::timeout(Duration::from_millis(100), &mut parked)
+                    .await
+                    .is_err(),
+                "a frame for another person must not wake this stream"
+            );
+            parked.abort();
+            let tip = workspace.state.lock().expect("workspace lock").sequence;
+            let mut parked = tokio::spawn(
+                subscribe(match own {
+                    "shared" => None,
+                    person => Some(person.to_owned()),
+                })
+                .next(),
+            );
+            {
+                let mut state = workspace.state.lock().expect("workspace lock");
+                assert_eq!(tip, state.sequence);
+                if own == "shared" {
+                    workspace.publish_frame(&mut state, "bot", json!({ "bot": { "id": own } }));
+                } else {
+                    workspace.publish_event(
+                        &mut state,
+                        "bot",
+                        json!({ "bot": { "id": own } }),
+                        None,
+                        None,
+                        Some(own.to_owned()),
+                    );
+                }
+            }
+            let (_, subscriber) = tokio::time::timeout(Duration::from_secs(1), &mut parked)
+                .await
+                .expect("the matching frame must wake the parked stream")
+                .expect("the parked wait must complete")
+                .expect("the replay must remain open");
+            assert_eq!(
+                subscriber.sequence,
+                workspace.state.lock().expect("workspace lock").sequence
+            );
+        }
+    }
+
     #[test]
     fn resume_prefers_last_event_id_and_rejects_uncovered_cursors() {
         let workspace = Workspace::from_fixture(Fixture {
