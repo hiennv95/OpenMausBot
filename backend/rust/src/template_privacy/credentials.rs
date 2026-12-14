@@ -1,0 +1,229 @@
+use super::{Captures, LazyLock, Regex, ascii_word, replace};
+
+fn mask(value: &str) -> String {
+    format!("«redacted {} chars»", value.encode_utf16().count())
+}
+
+fn pem(input: String) -> String {
+    let begin = pattern!(r"-----BEGIN [A-Z ]*PRIVATE KEY-----");
+    let end = pattern!(r"-----END [A-Z ]*PRIVATE KEY-----");
+    let mut output = String::new();
+    let mut from = 0;
+    while let Some(opening) = begin.find_at(&input, from) {
+        let Some(closing) = end.find_at(&input, opening.end()) else {
+            break;
+        };
+        output.push_str(&input[from..opening.end()]);
+        output.push('\n');
+        let body = input[opening.end()..closing.start()].trim();
+        if pattern!(r"^«redacted [0-9]+ chars»$").is_match(body) {
+            output.push_str(body);
+        } else {
+            output.push_str(&mask(body));
+        }
+        output.push('\n');
+        output.push_str(closing.as_str());
+        from = closing.end();
+    }
+    if from == 0 {
+        return input;
+    }
+    output.push_str(&input[from..]);
+    output
+}
+
+fn token(m: &Captures<'_>, part: usize, suffix: &str) -> String {
+    format!("{}{}{suffix}", &m[1], mask(&m[part]))
+}
+
+fn quoted(m: &Captures<'_>, suffix: &str) -> Option<String> {
+    suffix
+        .starts_with(&m[2])
+        .then(|| format!("{}{}{}", &m[1], &m[2], mask(&m[3])))
+}
+
+fn jwt(input: String) -> String {
+    let mut output = String::new();
+    let bytes = input.as_bytes();
+    let run_end = |at: usize| {
+        at + bytes[at..]
+            .iter()
+            .take_while(|&&ch| ascii_word(ch as char) || ch == b'-')
+            .count()
+    };
+    let (mut from, mut carried) = (0, 0);
+    while let Some(relative) = input[from..].find("eyJ") {
+        let start = from + relative;
+        if start > 0 && ascii_word(bytes[start - 1] as char) {
+            from = start + 1;
+            continue;
+        }
+        let first = run_end(start);
+        from = first;
+        if first - start < 11 || bytes.get(first) != Some(&b'.') {
+            continue;
+        }
+        let second = run_end(first + 1);
+        if second - first < 9 || bytes.get(second) != Some(&b'.') {
+            continue;
+        }
+        let mut end = run_end(second + 1);
+        while end > second + 1 && bytes[end - 1] == b'-' {
+            end -= 1;
+        }
+        if end - second < 9 {
+            continue;
+        }
+        output.push_str(&input[carried..start]);
+        output.push_str(&mask(&input[start..end]));
+        carried = end;
+        from = end;
+    }
+    if carried == 0 {
+        return input;
+    }
+    output.push_str(&input[carried..]);
+    output
+}
+
+pub fn redact(input: &str, held_credentials: &[&str]) -> String {
+    let mut output = input.to_owned();
+    for credential in held_credentials
+        .iter()
+        .copied()
+        .filter(|value| !value.is_empty())
+    {
+        output = output.replace(credential, "••••••");
+    }
+    if output.encode_utf16().count() < 8 {
+        return output;
+    }
+    output = pem(output);
+    output = replace(
+        output,
+        pattern!(concat!(
+            r"(?-u:\b)(?:sk-(?:ant-|proj-|live-|test-)?[A-Za-z0-9_-]{16,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|xai-[A-Za-z0-9_-]{20,}",
+            r"|gsk_[A-Za-z0-9]{40,}|csk-[A-Za-z0-9]{32,}|LLM\|[0-9]{6,}\|[A-Za-z0-9_-]{16,}|hf_[A-Za-z0-9]{30,}|pypi-AgE[A-Za-z0-9_-]{82,}",
+            r"|(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gl(?:pat|dt|rtr?)-[A-Za-z0-9_-]{20,}(?:\.[A-Za-z0-9_-]+)*",
+            r"|xox[abposr]-[A-Za-z0-9-]{20,}|xapp-[0-9]-[A-Za-z0-9-]{20,}|(?:AKIA|ASIA)[0-9A-Z]{16}(?-u:\b)|AIza[0-9A-Za-z_-]{30,}",
+            r"|npm_[A-Za-z0-9]{20,}|whsec_[A-Za-z0-9_-]{20,}|bak_[A-Za-z0-9_-]{20,}|(?P<exact>om[dg]_[A-Za-z0-9_-]{43}|ntn_[A-Za-z0-9]{46}|pplx-[A-Za-z0-9]{48}|SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}))"
+        )),
+        |m, _, suffix| {
+            (m.name("exact").is_none()
+                || !suffix
+                    .chars()
+                    .next()
+                    .is_some_and(|ch| ascii_word(ch) || ch == '-'))
+            .then(|| mask(&m[0]))
+        },
+    );
+    output = jwt(output);
+    output = replace(
+        output,
+        pattern!(r"((?-u:\b)Bearer\s+)([A-Za-z0-9._~+/=-]{12,})"),
+        |m, _, _| Some(token(m, 2, "")),
+    );
+    output = replace(
+        output,
+        pattern!(
+            r#"(?i)((?-u:\b)Authorization["']?\s*[:=]\s*["']?Basic\s+)([A-Za-z0-9+/]{4,}={0,2})"#
+        ),
+        |m, _, suffix| {
+            (!suffix
+                .chars()
+                .next()
+                .is_some_and(|ch| ascii_word(ch) || ".~+/=-".contains(ch)))
+            .then(|| token(m, 2, ""))
+        },
+    );
+    output = replace(
+        output,
+        pattern!(
+            r#"(?i)((?:api[_-]?key|apikey|secret|token|password|passwd|authorization|auth[_-]?token|access[_-]?key|private[_-]?key)s?["']?\s*[=:]\s*)(["']?)([A-Za-z0-9._~+/=-]{8,})"#
+        ),
+        |m, prefix, suffix| {
+            if prefix
+                .chars()
+                .next_back()
+                .is_some_and(|ch| ch.is_ascii_alphanumeric())
+            {
+                return None;
+            }
+            quoted(m, suffix)
+        },
+    );
+    output = replace(
+        output,
+        pattern!(r#"(?i)([_-]keys?=)(["']?)([A-Za-z0-9._~+/=-]+)"#),
+        |m, prefix, suffix| {
+            if !prefix
+                .chars()
+                .next_back()
+                .is_some_and(|ch| ascii_word(ch) || ch == '-')
+            {
+                return None;
+            }
+            quoted(m, suffix)
+        },
+    );
+    output = replace(
+        output,
+        pattern!(
+            r#"(?i)(--(?:token|password|passwd|api-key|apikey|secret|access-key|auth-token)(?:=|\s+))(["']?)([A-Za-z0-9._~+/=][A-Za-z0-9._~+/=-]*)"#
+        ),
+        |m, _, suffix| quoted(m, suffix),
+    );
+    replace(
+        output,
+        pattern!(r#"(?i)([a-z][a-z0-9+.-]{0,31}://[^\s/:@'"]+:)([^\s/@'"«»]+)@"#),
+        |m, _, _| Some(token(m, 2, "@")),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn removes_secrets_outside_the_publication_patterns() {
+        let prefix = "A".repeat(140);
+        let jwt = format!(
+            "eyJ{}.{}.{}",
+            "h".repeat(40),
+            "p".repeat(12_000),
+            "s".repeat(342)
+        );
+        let cases = [
+            (format!("{prefix}_API_KEY=\"abcd1234efgh\""), format!("{prefix}_API_KEY=\"«redacted 12 chars»\"")),
+            (format!("{prefix}-key=v4lue"), format!("{prefix}-key=«redacted 5 chars»")),
+            (format!("({jwt}--)"), format!("({}--)", mask(&jwt))),
+            (format!("x{jwt}"), format!("x{jwt}")),
+            ("{\"Authorization\":\"Basic YTpi\"}".into(), "{\"Authorization\":\"Basic «redacted 4 chars»\"}".into()),
+            ("Authorization: Basic YOUR_CREDENTIALS".into(), "Authorization: Basic YOUR_CREDENTIALS".into()),
+            ("--token oops --passwd='short' --password --other-flag".into(), "--token «redacted 4 chars» --passwd='«redacted 5 chars»' --password --other-flag".into()),
+            ("postgres://admin:hunter2pass@db.example.test/app".into(), "postgres://admin:«redacted 11 chars»@db.example.test/app".into()),
+            ("-----BEGIN RSA PRIVATE KEY-----\nMIIEsecret22\n-----END RSA PRIVATE KEY-----".into(), "-----BEGIN RSA PRIVATE KEY-----\n«redacted 12 chars»\n-----END RSA PRIVATE KEY-----".into()),
+            ("-----BEGIN PRIVATE KEY-----\nMIIEnoend".into(), "-----BEGIN PRIVATE KEY-----\nMIIEnoend".into()),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(redact(&input, &[]), expected);
+            assert_eq!(redact(&expected, &[]), expected);
+        }
+        assert_eq!(redact("code 7f2", &["7f2"]), "code ••••••");
+    }
+
+    #[test]
+    fn scales_on_the_inputs_that_used_to_stall_the_node_server() {
+        let started = std::time::Instant::now();
+        for input in [
+            "ab-".repeat(350_000),
+            "a-key".repeat(200_000),
+            format!("-eyJ{}", "a".repeat(30)).repeat(32_000),
+            "fixtures/key.pem:-----BEGIN RSA PRIVATE KEY-----\n".repeat(42_000),
+            format!("{}://", "a".repeat(1_048_576)),
+        ] {
+            assert_eq!(redact(&input, &[]), input);
+        }
+        assert!(started.elapsed() < std::time::Duration::from_secs(10));
+    }
+}

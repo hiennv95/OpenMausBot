@@ -1,0 +1,868 @@
+mod pairing;
+
+use super::{DirectSession, Event, Peer, Registry, State, StreamId};
+use crate::devices::DeviceRoute;
+use axum::{
+    Json, Router,
+    body::{Body, to_bytes},
+    http::{HeaderValue, Method, Request, StatusCode, header},
+    response::{IntoResponse, Response},
+};
+use hyper::{
+    body::{Body as _, Incoming},
+    server::conn::http1,
+    service::service_fn,
+};
+use hyper_util::rt::{TokioIo, TokioTimer};
+use serde_json::{Value, json};
+use std::{
+    borrow::Cow,
+    collections::BTreeMap,
+    convert::Infallible,
+    future::poll_fn,
+    io::ErrorKind,
+    ops::Bound::{Excluded, Unbounded},
+    pin::Pin,
+    sync::Arc,
+    task::{Context, Poll},
+    time::Duration,
+};
+use tokio::{
+    io::{AsyncRead, AsyncWrite, DuplexStream, ReadBuf, duplex},
+    sync::watch,
+    task::JoinHandle,
+};
+use tower::ServiceExt;
+
+const PIPE_BYTES: usize = 8192;
+const SESSION_PENDING_BYTES: usize = 512 * 1024;
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
+pub const MESSAGE_BODY_LIMIT: usize = 8192;
+pub const DATA_MESSAGE_BODY_LIMIT: usize = MESSAGE_BODY_LIMIT + 6 * 100 * 1024 + 512;
+pub const MESSAGE_BODY_ERROR: &str = "fixture requires a plain text message";
+
+#[derive(Clone)]
+pub struct CompanionRead(());
+
+#[derive(Clone)]
+pub struct CompanionRoomTask(String);
+
+impl CompanionRoomTask {
+    pub fn device(&self) -> &str {
+        &self.0
+    }
+}
+
+#[derive(Clone)]
+pub struct CompanionThreadRead(());
+
+#[derive(Clone)]
+pub struct CompanionThreadMetadata(());
+
+#[derive(Clone)]
+pub struct CompanionBranch(());
+
+#[derive(Clone)]
+pub struct CompanionEdit(());
+
+#[derive(Clone)]
+pub struct CompanionSend(());
+
+#[derive(Clone)]
+pub struct CompanionStop(());
+
+#[derive(Clone)]
+pub struct CompanionQueue(());
+
+#[derive(Clone)]
+pub struct CompanionApproval(());
+
+enum Route {
+    Health,
+    Pair,
+    Endpoints(DeviceRoute),
+    Read,
+    ThreadRead,
+    RoomTask(String),
+    ThreadMetadata,
+    Branch,
+    Edit,
+    Send,
+    Stop,
+    Queue,
+    Approval,
+}
+
+pub fn scrub(value: &mut Value) {
+    match value {
+        Value::Object(fields) => {
+            for key in ["resumeCursors", "sshAlias", "vpsAlias", "vpsAliases"] {
+                fields.remove(key);
+            }
+            fields.values_mut().for_each(scrub);
+        }
+        Value::Array(items) => items.iter_mut().for_each(scrub),
+        _ => {}
+    }
+}
+
+pub async fn serve(mut session: DirectSession, app: Router, mut stopping: watch::Receiver<()>) {
+    let mut streams: BTreeMap<StreamId, Pipe> = BTreeMap::new();
+    let mut output = [0; PIPE_BYTES];
+    let mut last_polled = None;
+    while !session.is_closed() {
+        tokio::select! {
+            _ = stopping.changed() => {
+                session.shutdown().await;
+                return;
+            }
+            input = session.wait() => match session.handle(input).await {
+                Some(Event::Opened(id)) => {
+                    let mut pipe = Pipe::new(app.clone(), Arc::clone(&session.state), session._identity.clone());
+                    session.accept(id).await;
+                    pipe.read_limit = session.mux.writable(id);
+                    streams.insert(id, pipe);
+                }
+                Some(Event::Reset(id)) => { streams.remove(&id); }
+                Some(Event::Stream { id, data, ended, .. }) => {
+                    let allocated = streams.values().map(|stream| stream.input.capacity()).sum::<usize>();
+                    let Some(stream) = streams.get_mut(&id) else { continue };
+                    let max = SESSION_PENDING_BYTES.saturating_sub(allocated - stream.input.capacity());
+                    if !stream.enqueue(&data, max) {
+                        streams.remove(&id);
+                        session.reset(id).await;
+                    } else {
+                        stream.input_ended |= ended;
+                        if stream.input_closed && stream.output_closed {
+                            streams.remove(&id);
+                        } else {
+                            stream.read_limit = session.mux.writable(id);
+                        }
+                    }
+                }
+                None => {}
+            },
+            (id, io) = poll_fn(|cx| poll_pipes(&mut streams, last_polled, &mut output, cx)) => {
+                last_polled = Some(id);
+                match io {
+                Io::Wrote(length) => {
+                    session.consumed(id, length as u32).await;
+                }
+                Io::Read(length) => {
+                    if session.write(id, &output[..length]).await != length {
+                        streams.remove(&id);
+                        session.reset(id).await;
+                    } else {
+                        streams.get_mut(&id).expect("stream just polled").read_limit = session.mux.writable(id);
+                    }
+                }
+                Io::OutputClosed => {
+                    session.finish(id).await;
+                    if streams[&id].input_closed {
+                        streams.remove(&id);
+                    }
+                }
+                Io::InputClosed => {
+                    if streams[&id].output_closed {
+                        streams.remove(&id);
+                    }
+                }
+                Io::Fault => {
+                    streams.remove(&id);
+                    session.reset(id).await;
+                }
+                }
+            },
+        }
+    }
+}
+
+struct Pipe {
+    socket: DuplexStream,
+    handler: Option<JoinHandle<bool>>,
+    input: Vec<u8>,
+    offset: usize,
+    input_ended: bool,
+    input_closed: bool,
+    output_closed: bool,
+    read_limit: usize,
+}
+
+impl Pipe {
+    fn new(app: Router, state: Arc<State>, identity: watch::Sender<Peer>) -> Self {
+        let (socket, server) = duplex(PIPE_BYTES);
+        let handler = tokio::spawn(async move {
+            let server = crate::write_deadline::WriteDeadline::new(server);
+            let service = service_fn(move |request| {
+                request_for_device(app.clone(), Arc::clone(&state), identity.clone(), request)
+            });
+            http1::Builder::new()
+                .half_close(true)
+                .timer(TokioTimer::new())
+                .header_read_timeout(Duration::from_secs(30))
+                .max_buf_size(16 * 1024)
+                .serve_connection(TokioIo::new(server), service)
+                .await
+                .is_err_and(|error| {
+                    std::error::Error::source(&error)
+                        .and_then(|cause| cause.downcast_ref::<std::io::Error>())
+                        .is_some_and(|cause| cause.kind() == ErrorKind::TimedOut)
+                })
+        });
+        Self {
+            socket,
+            handler: Some(handler),
+            input: Vec::new(),
+            offset: 0,
+            input_ended: false,
+            input_closed: false,
+            output_closed: false,
+            read_limit: 0,
+        }
+    }
+
+    fn enqueue(&mut self, bytes: &[u8], max: usize) -> bool {
+        if self.input_closed || bytes.is_empty() {
+            return true;
+        }
+        let pending = self.input.len() - self.offset;
+        let needed = pending + bytes.len();
+        if needed > max {
+            return false;
+        }
+        if self.input.len() + bytes.len() > self.input.capacity() {
+            self.input.copy_within(self.offset.., 0);
+            self.input.truncate(pending);
+            self.offset = 0;
+            if needed > self.input.capacity() {
+                let capacity = needed.max(self.input.capacity() * 2).min(max);
+                self.input.reserve_exact(capacity - pending);
+            }
+        }
+        self.input.extend_from_slice(bytes);
+        true
+    }
+
+    fn poll(&mut self, output: &mut [u8], cx: &mut Context<'_>) -> Poll<Io> {
+        if let Some(handler) = self.handler.as_mut()
+            && let Poll::Ready(result) = Pin::new(handler).poll(cx)
+        {
+            self.handler = None;
+            if !matches!(result, Ok(false)) {
+                return Poll::Ready(Io::Fault);
+            }
+        }
+        if self.offset < self.input.len() {
+            match Pin::new(&mut self.socket).poll_write(cx, &self.input[self.offset..]) {
+                Poll::Ready(Ok(length)) if length > 0 => {
+                    self.offset += length;
+                    if self.offset == self.input.len() {
+                        self.input = Vec::new();
+                        self.offset = 0;
+                    }
+                    return Poll::Ready(Io::Wrote(length));
+                }
+                Poll::Ready(Err(error)) if error.kind() == ErrorKind::BrokenPipe => {
+                    self.input = Vec::new();
+                    self.offset = 0;
+                    self.input_closed = true;
+                    return Poll::Ready(Io::InputClosed);
+                }
+                Poll::Ready(_) => return Poll::Ready(Io::Fault),
+                Poll::Pending => {}
+            }
+        } else if self.input_ended && !self.input_closed {
+            match Pin::new(&mut self.socket).poll_shutdown(cx) {
+                Poll::Ready(Ok(())) => {
+                    self.input_closed = true;
+                    return Poll::Ready(Io::InputClosed);
+                }
+                Poll::Ready(Err(_)) => return Poll::Ready(Io::Fault),
+                Poll::Pending => {}
+            }
+        }
+        let size = self.read_limit.min(output.len());
+        if size != 0 && !self.output_closed {
+            let mut output = ReadBuf::new(&mut output[..size]);
+            match Pin::new(&mut self.socket).poll_read(cx, &mut output) {
+                Poll::Ready(Ok(())) if output.filled().is_empty() => {
+                    self.output_closed = true;
+                    return Poll::Ready(Io::OutputClosed);
+                }
+                Poll::Ready(Ok(())) => return Poll::Ready(Io::Read(output.filled().len())),
+                Poll::Ready(Err(_)) => return Poll::Ready(Io::Fault),
+                Poll::Pending => {}
+            }
+        }
+        Poll::Pending
+    }
+}
+
+impl Drop for Pipe {
+    fn drop(&mut self) {
+        if let Some(handler) = &self.handler {
+            handler.abort();
+        }
+    }
+}
+
+enum Io {
+    Wrote(usize),
+    Read(usize),
+    InputClosed,
+    OutputClosed,
+    Fault,
+}
+
+fn poll_pipes(
+    streams: &mut BTreeMap<StreamId, Pipe>,
+    after: Option<StreamId>,
+    output: &mut [u8],
+    cx: &mut Context<'_>,
+) -> Poll<(StreamId, Io)> {
+    if let Some(after) = after {
+        for (id, stream) in streams.range_mut((Excluded(after), Unbounded)) {
+            if let Poll::Ready(io) = stream.poll(output, cx) {
+                return Poll::Ready((*id, io));
+            }
+        }
+    }
+    let end = after.map_or(Unbounded, std::ops::Bound::Included);
+    for (id, stream) in streams.range_mut((Unbounded, end)) {
+        if let Poll::Ready(io) = stream.poll(output, cx) {
+            return Poll::Ready((*id, io));
+        }
+    }
+    Poll::Pending
+}
+
+async fn request_for_device(
+    app: Router,
+    state: Arc<State>,
+    identity: watch::Sender<Peer>,
+    request: Request<Incoming>,
+) -> Result<Response, Infallible> {
+    let mut response = match forward(app, &state, &identity, request).await {
+        Ok(response) => response,
+        Err((status, message)) => (status, Json(json!({ "error": message }))).into_response(),
+    };
+    let headers = response.headers_mut();
+    let cache = if headers
+        .get(header::CONTENT_TYPE)
+        .is_some_and(|value| value.as_bytes().starts_with(b"text/event-stream"))
+    {
+        "private, no-store, no-transform"
+    } else {
+        "private, no-store"
+    };
+    for (name, value) in [
+        ("cache-control", cache),
+        ("cdn-cache-control", "no-store"),
+        ("cloudflare-cdn-cache-control", "no-store"),
+        ("pragma", "no-cache"),
+        ("vary", "Authorization"),
+    ] {
+        headers.insert(name, HeaderValue::from_static(value));
+    }
+    Ok(response)
+}
+
+async fn forward(
+    app: Router,
+    state: &Arc<State>,
+    identity: &watch::Sender<Peer>,
+    request: Request<Incoming>,
+) -> Result<Response, Denial> {
+    let route = authorize(
+        state,
+        identity,
+        request.method(),
+        request.uri(),
+        request.headers(),
+    )?;
+    let (mut parts, incoming) = request.into_parts();
+    let mut forwarded = axum::http::HeaderMap::new();
+    for name in ["last-event-id", "accept"] {
+        if let Some(value) = parts.headers.remove(name) {
+            forwarded.insert(name, value);
+        }
+    }
+    parts.extensions.clear();
+    let extended = matches!(route, Route::Send | Route::Edit);
+    let _large_body = if extended
+        && incoming
+            .size_hint()
+            .upper()
+            .is_none_or(|bytes| bytes > MESSAGE_BODY_LIMIT as u64)
+    {
+        Some(state.large_chat_bodies.try_acquire().map_err(|_| {
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Cow::Borrowed("workspace write in progress"),
+            )
+        })?)
+    } else {
+        None
+    };
+    let body_limit = if extended {
+        DATA_MESSAGE_BODY_LIMIT
+    } else {
+        MESSAGE_BODY_LIMIT
+    };
+    let body = match route {
+        Route::Pair => return Ok(pairing::pair(state, identity, parts, incoming).await),
+        Route::Endpoints(routes) => return Ok(Json(state.endpoint_list(routes)).into_response()),
+        Route::Send
+        | Route::Stop
+        | Route::Queue
+        | Route::Approval
+        | Route::ThreadRead
+        | Route::RoomTask(_)
+        | Route::ThreadMetadata
+        | Route::Branch
+        | Route::Edit => {
+            let bytes =
+                tokio::time::timeout(REQUEST_TIMEOUT, to_bytes(Body::new(incoming), body_limit))
+                    .await
+                    .map_err(|_| {
+                        (
+                            StatusCode::REQUEST_TIMEOUT,
+                            Cow::Borrowed("request timed out"),
+                        )
+                    })?
+                    .map_err(|_| match route {
+                        Route::Stop
+                        | Route::Queue
+                        | Route::Approval
+                        | Route::ThreadRead
+                        | Route::RoomTask(_)
+                        | Route::ThreadMetadata
+                        | Route::Branch
+                        | Route::Edit => (
+                            StatusCode::PAYLOAD_TOO_LARGE,
+                            Cow::Borrowed("body too large"),
+                        ),
+                        _ => (StatusCode::BAD_REQUEST, Cow::Borrowed(MESSAGE_BODY_ERROR)),
+                    })?;
+            authorize(state, identity, &parts.method, &parts.uri, &parts.headers)?;
+            if let Some(value) = parts.headers.remove(header::CONTENT_TYPE) {
+                forwarded.insert(header::CONTENT_TYPE, value);
+            }
+            match route {
+                Route::RoomTask(device) => {
+                    parts.extensions.insert(CompanionRoomTask(device));
+                }
+                Route::ThreadRead => {
+                    parts.extensions.insert(CompanionThreadRead(()));
+                }
+                Route::Edit => {
+                    parts.extensions.insert(CompanionEdit(()));
+                }
+                Route::Branch => {
+                    parts.extensions.insert(CompanionBranch(()));
+                }
+                Route::ThreadMetadata => {
+                    parts.extensions.insert(CompanionThreadMetadata(()));
+                }
+                Route::Stop => {
+                    parts.extensions.insert(CompanionStop(()));
+                }
+                Route::Queue => {
+                    parts.extensions.insert(CompanionQueue(()));
+                }
+                Route::Approval => {
+                    parts.extensions.insert(CompanionApproval(()));
+                }
+                _ => {
+                    parts.extensions.insert(CompanionSend(()));
+                }
+            }
+            Body::from(bytes)
+        }
+        Route::Read => {
+            parts.extensions.insert(CompanionRead(()));
+            Body::empty()
+        }
+        Route::Health => Body::empty(),
+    };
+    parts.headers = forwarded;
+    let response = app.oneshot(Request::from_parts(parts, body)).await;
+    match response {
+        Ok(response) => Ok(response),
+        Err(impossible) => match impossible {},
+    }
+}
+
+type Denial = (StatusCode, Cow<'static, str>);
+
+fn resource_id(value: &str) -> bool {
+    !value.is_empty()
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+}
+
+fn resource_route(path: &str, prefix: &str, action: &str) -> bool {
+    path.strip_prefix(prefix)
+        .and_then(|rest| rest.strip_suffix(action))
+        .is_some_and(resource_id)
+}
+
+fn item_route(path: &str, prefix: &str, collection: &str) -> bool {
+    path.strip_prefix(prefix)
+        .and_then(|path| path.split_once(collection))
+        .is_some_and(|(bot, item)| resource_id(bot) && resource_id(item))
+}
+
+fn transcript_route(path: &str) -> bool {
+    let Some(path) = path.strip_prefix("/api/threads/") else {
+        return false;
+    };
+    let mut segments = path.split('/');
+    match (
+        segments.next(),
+        segments.next(),
+        segments.next(),
+        segments.next(),
+        segments.next(),
+    ) {
+        (Some(thread), Some("messages"), None, None, None) => resource_id(thread),
+        (Some(thread), Some("messages"), Some(message), Some("image" | "tool"), None) => {
+            resource_id(thread) && resource_id(message)
+        }
+        _ => false,
+    }
+}
+
+fn authorize(
+    state: &State,
+    identity: &watch::Sender<Peer>,
+    method: &Method,
+    uri: &axum::http::Uri,
+    headers: &axum::http::HeaderMap,
+) -> Result<Route, Denial> {
+    let mut store = state.store.lock().map_err(|_| {
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Cow::Borrowed("device registry unavailable"),
+        )
+    })?;
+    authorize_locked(&mut store, identity, method, uri, headers)
+}
+
+fn authorize_locked(
+    store: &mut Registry,
+    identity: &watch::Sender<Peer>,
+    method: &Method,
+    uri: &axum::http::Uri,
+    headers: &axum::http::HeaderMap,
+) -> Result<Route, Denial> {
+    let error = |status, message| (status, Cow::Borrowed(message));
+    if uri.scheme().is_some() || uri.authority().is_some() || uri.path().starts_with("//") {
+        return Err(error(StatusCode::BAD_REQUEST, "invalid request target"));
+    }
+    if headers.contains_key(header::ORIGIN) {
+        return Err(error(
+            StatusCode::FORBIDDEN,
+            "forbidden: cross-origin request",
+        ));
+    }
+
+    let bearer = super::single_header(headers, header::AUTHORIZATION)
+        .and_then(|value| str::from_utf8(value).ok())
+        .and_then(|value| value.trim().split_once([' ', '\t']))
+        .filter(|(scheme, _)| scheme.eq_ignore_ascii_case("bearer"))
+        .map(|(_, token)| token.trim());
+    let authenticated = bearer.and_then(|token| store.devices.authenticate(token));
+    let peer = identity.borrow();
+    let path = uri.path();
+    let pair = *method == Method::POST && path == "/api/pair";
+    let health = *method == Method::GET && path == "/api/health";
+    if let Peer::Pairing { deadline } = &*peer
+        && (!(pair || health) || *deadline <= tokio::time::Instant::now())
+    {
+        return Err(error(StatusCode::UNAUTHORIZED, "pair this phone first"));
+    }
+    if let Peer::Device { id, revoked } = &*peer
+        && (revoked.has_changed().is_err() || authenticated.is_some_and(|other| other.id != **id))
+    {
+        return Err(error(
+            StatusCode::UNAUTHORIZED,
+            "this connection belongs to another device",
+        ));
+    }
+    let route = if pair {
+        Route::Pair
+    } else if health {
+        Route::Health
+    } else {
+        let Some(device) = authenticated else {
+            return Err(error(
+                StatusCode::UNAUTHORIZED,
+                "pair this device from Remote access settings on the host computer",
+            ));
+        };
+        match *method {
+            Method::GET if path == "/api/companion/endpoints" => Route::Endpoints(device.routes),
+            Method::GET
+                if matches!(path, "/api/bots" | "/api/events")
+                    || transcript_route(path)
+                    || resource_route(path, "/api/groups/", "/threads/summary") =>
+            {
+                Route::Read
+            }
+            Method::POST
+                if resource_route(path, "/api/bots/", "/messages")
+                    || resource_route(path, "/api/groups/", "/messages") =>
+            {
+                Route::Send
+            }
+            Method::POST
+                if resource_route(path, "/api/groups/", "/tasks")
+                    || item_route(path, "/api/groups/", "/tasks/") =>
+            {
+                Route::RoomTask(device.id.clone())
+            }
+            Method::POST if resource_route(path, "/api/bots/", "/read") => Route::ThreadRead,
+            Method::POST
+                if resource_route(path, "/api/bots/", "/interrupt")
+                    || resource_route(path, "/api/groups/", "/interrupt") =>
+            {
+                Route::Stop
+            }
+            Method::POST
+                if path
+                    .strip_suffix("/edit")
+                    .is_some_and(|path| item_route(path, "/api/bots/", "/messages/")) =>
+            {
+                Route::Edit
+            }
+            Method::POST if resource_route(path, "/api/bots/", "/active-branch") => Route::Branch,
+            Method::PATCH if item_route(path, "/api/bots/", "/tasks/") => Route::ThreadMetadata,
+            Method::DELETE
+                if item_route(path, "/api/bots/", "/queue/")
+                    || item_route(path, "/api/groups/", "/queue/") =>
+            {
+                Route::Queue
+            }
+            Method::POST
+                if path.strip_suffix("/steer").is_some_and(|path| {
+                    item_route(path, "/api/bots/", "/queue/")
+                        || item_route(path, "/api/groups/", "/queue/")
+                }) =>
+            {
+                Route::Queue
+            }
+            Method::POST
+                if resource_route(path, "/api/bots/", "/respond")
+                    || resource_route(path, "/api/threads/", "/respond") =>
+            {
+                Route::Approval
+            }
+            _ => {
+                return Err((
+                    StatusCode::NOT_FOUND,
+                    Cow::Owned(format!("no route: {method} {path}")),
+                ));
+            }
+        }
+    };
+    if !matches!(
+        route,
+        Route::Pair
+            | Route::Send
+            | Route::Stop
+            | Route::Queue
+            | Route::Approval
+            | Route::ThreadRead
+            | Route::RoomTask(_)
+            | Route::ThreadMetadata
+            | Route::Branch
+            | Route::Edit
+    ) && (headers.contains_key(header::TRANSFER_ENCODING)
+        || headers
+            .get(header::CONTENT_LENGTH)
+            .is_some_and(|len| len.as_bytes() != b"0"))
+    {
+        return Err(error(StatusCode::BAD_REQUEST, "unexpected request body"));
+    }
+    if let Peer::Device { id, .. } = &*peer
+        && authenticated.is_some()
+    {
+        store.confirm_device(id);
+    }
+    Ok(route)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::io::AsyncWriteExt;
+
+    #[tokio::test(start_paused = true)]
+    async fn a_lost_pairing_receipt_expires_and_closes_only_its_own_sessions() {
+        use super::super::{Endpoints, UNCONFIRMED_DEVICE_TIMEOUT, now_ms, router};
+        use crate::{companion::HostKey, devices::DeviceStore};
+
+        let directory = tempfile::tempdir().unwrap();
+        let now = now_ms().unwrap();
+        let devices = DeviceStore::open(directory.path(), now).unwrap();
+        let key = HostKey::from_private(&[1; 32]).unwrap();
+        let (_, control) = router(
+            key,
+            devices,
+            Endpoints::new("127.0.0.1:1".parse().unwrap(), None, None),
+            |_| async {},
+        );
+        let enroll = |name| {
+            let mut store = control.0.store.lock().unwrap();
+            let token = store.devices.open_pairing(now).unwrap().token().to_owned();
+            let paired = store
+                .devices
+                .redeem_encrypted_pairing(&token, name, None, None, now)
+                .unwrap()
+                .receipt;
+            let id = &paired.device.id;
+            control.0.track_unconfirmed(&mut store, id);
+            let (identity, _) = watch::channel(store.device_peer(id.clone()));
+            (paired, identity)
+        };
+
+        let (unused, unused_peer) = enroll("Lost reply");
+        let (used, used_peer) = enroll("Received reply");
+        let snapshot = "/api/bots".parse().unwrap();
+        let mut headers = axum::http::HeaderMap::new();
+        headers.insert(
+            header::AUTHORIZATION,
+            format!("Bearer {}", used.token()).parse().unwrap(),
+        );
+        assert!(matches!(
+            authorize(&control.0, &unused_peer, &Method::GET, &snapshot, &headers),
+            Err((StatusCode::UNAUTHORIZED, _))
+        ));
+        assert!(matches!(
+            authorize(&control.0, &used_peer, &Method::GET, &snapshot, &headers),
+            Ok(Route::Read)
+        ));
+
+        tokio::time::sleep(UNCONFIRMED_DEVICE_TIMEOUT - Duration::from_millis(1)).await;
+        {
+            let store = control.0.store.lock().unwrap();
+            assert!(store.devices.authenticate(unused.token()).is_some());
+        }
+        tokio::time::sleep(Duration::from_millis(2)).await;
+        {
+            let store = control.0.store.lock().unwrap();
+            assert!(store.devices.authenticate(unused.token()).is_none());
+            assert!(store.devices.authenticate(used.token()).is_some());
+            assert!(store.unconfirmed.is_empty());
+        }
+        assert!(
+            matches!(&*unused_peer.borrow(), Peer::Device { revoked, .. } if revoked.has_changed().is_err())
+        );
+        assert!(
+            matches!(&*used_peer.borrow(), Peer::Device { revoked, .. } if revoked.has_changed().is_ok())
+        );
+        drop(control);
+        tokio::time::resume();
+        let store = tokio::time::timeout(Duration::from_secs(2), async {
+            loop {
+                match DeviceStore::open(directory.path(), now) {
+                    Ok(opened) => return opened,
+                    Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                        tokio::time::sleep(Duration::from_millis(50)).await;
+                    }
+                    Err(error) => panic!("failed to reopen fixture device store: {error}"),
+                }
+            }
+        })
+        .await
+        .expect("device store lock released after origin shutdown");
+        assert!(store.authenticate(unused.token()).is_none());
+        assert!(store.authenticate(used.token()).is_some());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_response_stalled_without_yamux_credit_resets_its_pipe() {
+        use super::super::{Endpoints, now_ms, router};
+        use crate::{companion::HostKey, devices::DeviceStore};
+
+        let directory = tempfile::tempdir().unwrap();
+        let now = now_ms().unwrap();
+        let mut devices = DeviceStore::open(directory.path(), now).unwrap();
+        let code = devices.open_pairing(now).unwrap().token().to_owned();
+        let device = devices
+            .redeem_encrypted_pairing(&code, "Phone", None, None, now)
+            .unwrap()
+            .receipt;
+        let (_, control) = router(
+            HostKey::from_private(&[1; 32]).unwrap(),
+            devices,
+            Endpoints::new("127.0.0.1:1".parse().unwrap(), None, None),
+            |_| async {},
+        );
+        let peer = control
+            .0
+            .store
+            .lock()
+            .unwrap()
+            .device_peer(device.device.id.clone());
+        let (identity, _) = watch::channel(peer);
+        let app = Router::new().route(
+            "/api/bots",
+            axum::routing::get(|| async { Body::from(vec![b'x'; PIPE_BYTES * 4]) }),
+        );
+        let mut pipe = Pipe::new(app, control.0.clone(), identity);
+        let request = format!(
+            "GET /api/bots HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer {}\r\n\r\n",
+            device.token()
+        );
+        assert!(pipe.enqueue(request.as_bytes(), SESSION_PENDING_BYTES));
+        let mut output = [0; PIPE_BYTES];
+        assert!(matches!(
+            poll_fn(|cx| pipe.poll(&mut output, cx)).await,
+            Io::Wrote(_)
+        ));
+        assert!(matches!(
+            tokio::time::timeout(
+                Duration::from_secs(6),
+                poll_fn(|cx| pipe.poll(&mut output, cx))
+            )
+            .await
+            .expect("the blocked HTTP writer must release the pipe without more credit"),
+            Io::Fault
+        ));
+    }
+
+    #[tokio::test]
+    async fn an_early_http_refusal_is_drained_after_the_origin_stops_reading() {
+        let (socket, mut origin) = duplex(PIPE_BYTES);
+        let mut pipe = Pipe {
+            socket,
+            handler: None,
+            input: b"unread request body".to_vec(),
+            offset: 0,
+            input_ended: false,
+            input_closed: false,
+            output_closed: false,
+            read_limit: PIPE_BYTES,
+        };
+        let refusal = b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n";
+        origin.write_all(refusal).await.unwrap();
+        drop(origin);
+
+        let mut output = [0; PIPE_BYTES];
+        assert!(matches!(
+            poll_fn(|cx| pipe.poll(&mut output, cx)).await,
+            Io::InputClosed
+        ));
+        assert!(matches!(
+            poll_fn(|cx| pipe.poll(&mut output, cx)).await,
+            Io::Read(length) if &output[..length] == refusal
+        ));
+        assert!(matches!(
+            poll_fn(|cx| pipe.poll(&mut output, cx)).await,
+            Io::OutputClosed
+        ));
+    }
+}

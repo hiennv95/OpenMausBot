@@ -1,0 +1,875 @@
+use crate::{thread_link::ThreadLink, workspace_lease::WorkspaceLease};
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::collections::HashSet;
+use std::fs::{self, File};
+use std::io::{self, Write};
+use std::path::Path;
+use std::time::SystemTime;
+use tempfile::NamedTempFile;
+use uuid::Uuid;
+
+mod bots;
+mod departments;
+pub use bots::{
+    ApprovalSuggestion, BotDraft, CreatedBot, FilePackage, ModelChoice, RequiredApp, RoomDraft,
+    RoomResponder, RoomTaskSave, TeamBatch, add_personal_bots, add_team, create_room_task,
+    recover_pending_bot_append, select_bot_thread, select_room_task, set_bot_main_thread,
+};
+pub use departments::department_names;
+
+const GENERATION: &str = "registry.generation";
+const MAX_GENERATION: u64 = (1 << 53) - 1;
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Generation {
+    database: String,
+    generation: u64,
+    sum: String,
+}
+
+impl Generation {
+    fn new(database: String, generation: u64) -> Self {
+        let digest = Sha256::digest(format!("{database}\n{generation}\n\n"));
+        Self {
+            database,
+            generation,
+            sum: format!(
+                "{:016x}",
+                u64::from_be_bytes(digest[..8].try_into().unwrap())
+            ),
+        }
+    }
+
+    fn stage(&self, directory: &Path) -> io::Result<NamedTempFile> {
+        let mut file = NamedTempFile::new_in(directory)?;
+        let line = serde_json::to_string(self)?;
+        writeln!(file, "{line:191}")?;
+        file.as_file().sync_all()?;
+        Ok(file)
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreatedTask {
+    pub thread_id: String,
+    pub title: String,
+    pub created_at: u64,
+    updated_at: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    creation_key: Option<String>,
+    resume_cursors: serde_json::Map<String, Value>,
+    approval_mode: ApprovalMode,
+    auto_approve: bool,
+    always_allow: [(); 0],
+    unread: bool,
+}
+
+impl CreatedTask {
+    pub fn creation_key(&self) -> Option<&str> {
+        self.creation_key.as_deref()
+    }
+}
+
+pub enum TaskSave {
+    Created(CreatedTask),
+    Existing(String),
+}
+
+pub struct DesktopSendId(String);
+
+impl DesktopSendId {
+    pub fn parse(raw: String) -> Option<Self> {
+        ((16..=80).contains(&raw.len())
+            && raw
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_')))
+        .then_some(Self(raw))
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    fn creation_key(&self, bot: &str) -> String {
+        self.scoped_creation_key(bot, None)
+    }
+
+    fn scoped_creation_key(&self, owner: &str, device: Option<&str>) -> String {
+        let scope = json!([owner, ["loopback", null, device], self.0]);
+        URL_SAFE_NO_PAD.encode(Sha256::digest(scope.to_string().as_bytes()))
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "lowercase")]
+enum ApprovalMode {
+    Ask,
+}
+
+/// Get or create an Ask task in a settled format-3 workspace without changing the bot's selection.
+pub fn create_unselected_ask_task(
+    lease: &mut WorkspaceLease,
+    bot: &str,
+    title: &str,
+    send_id: Option<DesktopSendId>,
+) -> io::Result<TaskSave> {
+    let directory = lease.directory();
+    let mut db = open_settled_registry(directory)?;
+    sql(db.pragma_update(None, "synchronous", "FULL"))?;
+    sql(db.pragma_update(None, "fullfsync", true))?;
+    let transaction = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
+    let (database, generation) = checked_generation(directory, &transaction)?;
+
+    let bots = checked_roster(directory, &transaction, "bots.json", "bot", generation)?;
+    checked_roster(directory, &transaction, "groups.json", "group", generation)?;
+    if !bots.iter().any(|record| record["id"] == bot) {
+        return Err(io::Error::new(io::ErrorKind::NotFound, "bot not found"));
+    }
+
+    let creation_key = send_id.map(|id| id.creation_key(bot));
+    if let Some(key) = &creation_key
+        && let Some(thread_id) = existing_task(&transaction, "bot", bot, key)?
+    {
+        return Ok(TaskSave::Existing(thread_id));
+    }
+
+    let title = thread_title(title, "New thread")?;
+    let created_at = timestamp()?;
+    let task = CreatedTask {
+        thread_id: Uuid::new_v4().to_string(),
+        title,
+        created_at,
+        updated_at: created_at,
+        creation_key,
+        resume_cursors: serde_json::Map::new(),
+        approval_mode: ApprovalMode::Ask,
+        auto_approve: false,
+        always_allow: [],
+        unread: false,
+    };
+    prepend_task(&transaction, "bot", bot, &task.thread_id, &task)?;
+    let next = generation + 1;
+    set_generation(&transaction, next)?;
+    let staged = Generation::new(database, next).stage(directory)?;
+    sql(transaction.commit())?;
+
+    let evidence = staged
+        .persist(directory.join(GENERATION))
+        .map_err(|error| error.error)
+        .and_then(|_| File::open(directory)?.sync_all());
+    if let Err(error) = evidence {
+        // Upstream compensates a permission-bearing row save if its generation evidence cannot be synced.
+        return match compensate(&mut db, &task.thread_id, next + 1) {
+            Ok(()) => Err(error),
+            Err(undo) => Err(io::Error::other(format!(
+                "task {} commit could not be confirmed ({error}); compensation failed ({undo})",
+                task.thread_id
+            ))),
+        };
+    }
+    Ok(TaskSave::Created(task))
+}
+
+fn existing_task(
+    db: &Connection,
+    kind: &str,
+    owner: &str,
+    key: &str,
+) -> io::Result<Option<String>> {
+    sql(db
+        .query_row(
+            "SELECT thread_id FROM threads WHERE owner_kind = ?1 AND owner_id = ?2
+         AND creation_key = ?3 AND deleted_at IS NULL ORDER BY seq LIMIT 1",
+            (kind, owner, key),
+            |row| row.get(0),
+        )
+        .optional())
+}
+
+fn prepend_task(
+    db: &Connection,
+    kind: &str,
+    owner: &str,
+    id: &str,
+    task: &impl Serialize,
+) -> io::Result<()> {
+    let first: i64 = sql(db.query_row(
+        "SELECT COALESCE(MIN(seq), 1) FROM threads WHERE owner_kind = ?1 AND owner_id = ?2 AND deleted_at IS NULL",
+        (kind, owner), |row| row.get(0),
+    ))?;
+    let sequence = first
+        .checked_sub(1)
+        .filter(|seq| seq.unsigned_abs() <= MAX_GENERATION)
+        .ok_or_else(|| invalid("thread list sequence exhausted"))?;
+    sql(db.execute(
+        "INSERT INTO threads(thread_id, owner_kind, owner_id, seq, record) VALUES (?1, ?2, ?3, ?4, ?5)",
+        (id, kind, owner, sequence, serde_json::to_string(task)?),
+    ))?;
+    Ok(())
+}
+
+fn thread_title(title: &str, fallback: &str) -> io::Result<String> {
+    let title =
+        title.trim_matches(|c: char| c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}'));
+    let mut prefix: Vec<_> = title.encode_utf16().take(80).collect();
+    if prefix.is_empty() {
+        prefix.extend(fallback.encode_utf16());
+    }
+    String::from_utf16(&prefix).map_err(io::Error::other)
+}
+
+pub struct BotThreadMetadata {
+    title: Option<String>,
+    pinned: Option<bool>,
+    archive: Option<ThreadArchive>,
+    message_pin: Option<MessagePin>,
+    snooze: Option<ThreadSnooze>,
+    link: Option<ThreadLinkChange>,
+}
+
+pub enum ThreadArchive {
+    Archived(ThreadTimestamp),
+    Restore,
+}
+
+pub enum MessagePin {
+    Set(String),
+    Clear,
+}
+
+pub enum ThreadSnooze {
+    Set(ThreadTimestamp),
+    Clear,
+}
+
+pub enum ThreadLinkChange {
+    Set(ThreadLink),
+    Clear,
+}
+
+pub struct ThreadTimestamp(serde_json::Number);
+
+impl ThreadTimestamp {
+    pub fn new(number: serde_json::Number) -> Option<Self> {
+        number
+            .as_f64()
+            .is_some_and(|at| at.is_finite() && at >= 0.0)
+            .then_some(Self(number))
+    }
+}
+
+impl BotThreadMetadata {
+    pub fn new(title: Option<&str>, pinned: Option<bool>) -> io::Result<Self> {
+        Ok(Self {
+            title: title
+                .map(|title| thread_title(title, "New thread"))
+                .transpose()?,
+            pinned,
+            archive: None,
+            message_pin: None,
+            snooze: None,
+            link: None,
+        })
+    }
+
+    pub fn with_archive(mut self, archive: ThreadArchive) -> Self {
+        self.archive = Some(archive);
+        self
+    }
+
+    pub fn with_message_pin(mut self, pin: MessagePin) -> Self {
+        self.message_pin = Some(pin);
+        self
+    }
+
+    pub fn with_snooze(mut self, snooze: ThreadSnooze) -> Self {
+        self.snooze = Some(snooze);
+        self
+    }
+
+    pub fn with_link(mut self, link: ThreadLinkChange) -> Self {
+        self.link = Some(link);
+        self
+    }
+
+    pub fn apply(&self, row: &mut serde_json::Map<String, Value>) {
+        if let Some(title) = &self.title {
+            row.insert("title".into(), json!(title));
+            row.insert("titleMode".into(), json!("manual"));
+        }
+        match self.pinned {
+            Some(true) => {
+                row.insert("pinned".into(), Value::Bool(true));
+            }
+            Some(false) => {
+                row.remove("pinned");
+            }
+            None => {}
+        }
+        match &self.message_pin {
+            Some(MessagePin::Set(id)) => {
+                row.insert("pinnedMessageId".into(), json!(id));
+            }
+            Some(MessagePin::Clear) => {
+                row.remove("pinnedMessageId");
+            }
+            None => {}
+        }
+        match &self.link {
+            Some(ThreadLinkChange::Set(link)) => link.set(row),
+            Some(ThreadLinkChange::Clear) => {
+                row.remove("link");
+                row.insert("linkAuto".into(), Value::Bool(false));
+            }
+            None => {}
+        }
+        match &self.snooze {
+            Some(ThreadSnooze::Set(at)) => {
+                row.insert("snoozedUntil".into(), Value::Number(at.0.clone()));
+            }
+            Some(ThreadSnooze::Clear) => {
+                row.remove("snoozedUntil");
+            }
+            None => {}
+        }
+        match &self.archive {
+            Some(ThreadArchive::Archived(at)) => {
+                row.insert("archivedAt".into(), Value::Number(at.0.clone()));
+            }
+            Some(ThreadArchive::Restore) => {
+                row.remove("archivedAt");
+            }
+            None => {}
+        }
+    }
+
+    pub fn save(
+        &self,
+        lease: &WorkspaceLease,
+        bot: &str,
+        thread: &str,
+        new_main: Option<&str>,
+    ) -> io::Result<Option<Value>> {
+        if let Some(main) = new_main {
+            return bots::save_metadata_and_main(lease, bot, thread, self, main, |_| {});
+        }
+        edit_bot_thread(lease, bot, thread, |row| {
+            self.apply(row);
+            (true, row.get("title").cloned())
+        })
+    }
+}
+
+#[derive(Clone, Copy)]
+pub enum BotReadChange<'a> {
+    Read(Option<&'a str>),
+    TurnStarted,
+    ActivityEnded,
+    Hold(&'a str),
+    ReleaseHold,
+    ReplyFinished,
+}
+
+impl BotReadChange<'_> {
+    pub fn apply(self, record: &mut serde_json::Map<String, Value>) -> bool {
+        let wake = matches!(
+            self,
+            Self::Hold(_) | Self::TurnStarted | Self::ReplyFinished | Self::ActivityEnded
+        );
+        let mut changed = wake
+            && record.get("snoozedUntil").and_then(Value::as_f64) == Some(0.0)
+            && record.remove("snoozedUntil").is_some();
+        let (unread, hold, cursor) = match self {
+            Self::Read(cursor) => (Some(false), None, cursor),
+            Self::TurnStarted => (Some(false), None, None),
+            Self::ActivityEnded => return changed,
+            Self::Hold(id) => (Some(true), Some(id), None),
+            Self::ReleaseHold => (None, None, None),
+            Self::ReplyFinished => (Some(true), None, None),
+        };
+        if let Some(unread) = unread
+            && (record.get("unread") == Some(&Value::Bool(true))) != unread
+        {
+            record.insert("unread".into(), json!(unread));
+            changed = true;
+        }
+        match hold {
+            Some(id) if record.get("heldUnread").and_then(Value::as_str) != Some(id) => {
+                record.insert("heldUnread".into(), json!(id));
+                changed = true;
+            }
+            None => changed |= record.remove("heldUnread").is_some(),
+            _ => (),
+        }
+        if let Some(id) = cursor
+            && record.get("lastReadMessageId").and_then(Value::as_str) != Some(id)
+        {
+            record.insert("lastReadMessageId".into(), json!(id));
+            changed = true;
+        }
+        changed
+    }
+}
+
+/// Save the read state in the authoritative thread row.
+pub fn change_bot_thread_read(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    change: BotReadChange<'_>,
+) -> io::Result<bool> {
+    edit_bot_thread(lease, bot, thread, |row| {
+        let changed = change.apply(row);
+        (changed, changed)
+    })
+}
+
+pub fn suggest_bot_thread_link(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    link: &ThreadLink,
+) -> io::Result<bool> {
+    edit_bot_thread(lease, bot, thread, |row| {
+        let changed = link.suggest(row);
+        (changed, changed)
+    })
+}
+
+pub fn invalidate_bot_thread_resume(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+) -> io::Result<()> {
+    edit_bot_thread(lease, bot, thread, |row| {
+        let changed = row.get("rewound") != Some(&Value::Bool(true));
+        if changed {
+            row.insert("rewound".into(), Value::Bool(true));
+        }
+        (changed, ())
+    })
+}
+
+fn edit_bot_thread<T>(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    edit: impl FnOnce(&mut serde_json::Map<String, Value>) -> (bool, T),
+) -> io::Result<T> {
+    let directory = lease.directory();
+    let mut db = open_settled_registry(directory)?;
+    sql(db.pragma_update(None, "synchronous", "FULL"))?;
+    let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
+    let (database, generation) = checked_generation(directory, &tx)?;
+    let raw: String = sql(tx.query_row(
+        "SELECT record FROM threads WHERE owner_kind = 'bot' AND owner_id = ?1
+         AND thread_id = ?2 AND deleted_at IS NULL",
+        (bot, thread),
+        |row| row.get(0),
+    ))?;
+    let mut record: serde_json::Map<String, Value> = serde_json::from_str(&raw)?;
+    let (changed, result) = edit(&mut record);
+    if !changed {
+        return Ok(result);
+    }
+    sql(tx.execute(
+        "UPDATE threads SET record = ?3 WHERE owner_kind = 'bot' AND owner_id = ?1
+         AND thread_id = ?2 AND deleted_at IS NULL",
+        (bot, thread, serde_json::to_string(&record)?),
+    ))?;
+    let next = generation + 1;
+    set_generation(&tx, next)?;
+    let evidence = Generation::new(database, next).stage(directory)?;
+    sql(tx.commit())?;
+    if let Err(cause) = evidence.persist(directory.join(GENERATION)) {
+        eprintln!(
+            "thread edit saved with older generation evidence: {}",
+            cause.error
+        );
+    }
+    Ok(result)
+}
+
+/// Check that the owned workspace can safely load settled format-3 task rows.
+pub fn validate_task_workspace(lease: &WorkspaceLease) -> io::Result<()> {
+    let directory = lease.directory();
+    let mut db = open_settled_registry(directory)?;
+    let tx = sql(db.transaction_with_behavior(TransactionBehavior::Deferred))?;
+    let (_, generation) = checked_generation(directory, &tx)?;
+    checked_roster(directory, &tx, "bots.json", "bot", generation)?;
+    checked_roster(directory, &tx, "groups.json", "group", generation)?;
+    Ok(())
+}
+
+fn open_settled_registry(directory: &Path) -> io::Result<Connection> {
+    let format = fs::read_to_string(directory.join("data-format.json"))?;
+    if serde_json::from_str::<Value>(format.trim_start_matches('\u{feff}'))?["format"] != 3 {
+        return Err(invalid("task writes require workspace format 3"));
+    }
+    match fs::symlink_metadata(directory.join("registry-stop.json")) {
+        Ok(_) => return Err(invalid("workspace requires registry recovery")),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+
+    let db = sql(Connection::open_with_flags(
+        directory.join("registry.db"),
+        OpenFlags::SQLITE_OPEN_READ_WRITE,
+    ))?;
+    sql(db.busy_timeout(std::time::Duration::from_millis(250)))?;
+    if sql(db.pragma_query_value(None, "journal_mode", |row| row.get::<_, String>(0)))? != "wal" {
+        return Err(invalid("task writes require the registry's WAL layout"));
+    }
+    Ok(db)
+}
+
+fn checked_generation(directory: &Path, transaction: &Connection) -> io::Result<(String, u64)> {
+    if meta(transaction, "undo")?.is_some() {
+        return Err(invalid("workspace has pending registry recovery"));
+    }
+    let (database, generation) = registry_generation(directory, transaction)?;
+    if generation >= MAX_GENERATION - 1 {
+        return Err(invalid("registry generation exhausted"));
+    }
+    Ok((database, generation))
+}
+
+fn registry_generation(directory: &Path, transaction: &Connection) -> io::Result<(String, u64)> {
+    if sql(transaction.pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0)))? != 3
+        || meta(transaction, "layout")?.as_deref() != Some("rows")
+    {
+        return Err(invalid(
+            "task writes require settled format-3 registry rows",
+        ));
+    }
+    let database = meta(transaction, "database_id")?
+        .filter(|id| {
+            !id.is_empty() && id.len() <= 100 && id.bytes().all(|byte| byte.is_ascii_graphic())
+        })
+        .ok_or_else(|| invalid("invalid registry database identity"))?;
+    let generation: u64 = meta(transaction, "generation")?
+        .and_then(|value| value.parse().ok())
+        .filter(|value| (1..=MAX_GENERATION).contains(value))
+        .ok_or_else(|| invalid("invalid registry generation"))?;
+    let marker: Generation = serde_json::from_reader(File::open(directory.join(GENERATION))?)?;
+    if marker.database != database
+        || marker.generation > generation
+        || Generation::new(database.clone(), marker.generation).sum != marker.sum
+    {
+        return Err(invalid(
+            "registry generation evidence disagrees with SQLite",
+        ));
+    }
+
+    Ok((database, generation))
+}
+
+fn checked_roster(
+    directory: &Path,
+    db: &Connection,
+    name: &str,
+    kind: &str,
+    generation: u64,
+) -> io::Result<Vec<Value>> {
+    let records: Vec<Value> = match File::open(directory.join(name)) {
+        Ok(file) => serde_json::from_reader(io::BufReader::new(file))?,
+        Err(error)
+            if error.kind() == io::ErrorKind::NotFound
+                && !sql(db.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM threads WHERE owner_kind = ?1)",
+                    [kind],
+                    |row| row.get::<_, bool>(0),
+                ))? =>
+        {
+            Vec::new()
+        }
+        Err(error) => return Err(error),
+    };
+    let mut owners = HashSet::new();
+    let mut active_is_live = sql(db.prepare(
+        "SELECT EXISTS(SELECT 1 FROM threads WHERE owner_kind = ?1 AND owner_id = ?2 AND thread_id = ?3 AND deleted_at IS NULL)",
+    ))?;
+    let mut tombstoned =
+        sql(db.prepare("SELECT EXISTS(SELECT 1 FROM tombstones WHERE kind = ?1 AND id = ?2)"))?;
+    for record in &records {
+        let owner = record["id"]
+            .as_str()
+            .filter(|id| !id.is_empty())
+            .ok_or_else(|| invalid("roster contains an invalid owner ID"))?;
+        if !owners.insert(owner)
+            || sql(tombstoned.query_row((kind, owner), |row| row.get::<_, bool>(0)))?
+        {
+            return Err(invalid("roster contains a duplicate or retired owner"));
+        }
+        if kind == "group" && record["dm"] == true {
+            continue;
+        }
+        let active = record["threadId"].as_str().unwrap_or("");
+        if record.get("tasks").is_some()
+            || record["threadsIn"]["generation"]
+                .as_u64()
+                .is_none_or(|mark| mark > generation)
+            || !sql(active_is_live.query_row((kind, owner, active), |row| row.get::<_, bool>(0)))?
+        {
+            return Err(invalid(
+                "roster has pending recovery or disagrees with SQLite rows",
+            ));
+        }
+    }
+    Ok(records)
+}
+
+fn meta(db: &Connection, key: &str) -> io::Result<Option<String>> {
+    let cell: Option<String> = sql(db
+        .query_row(
+            "SELECT value FROM registry_meta WHERE key = ?1",
+            [key],
+            |row| row.get(0),
+        )
+        .optional())?;
+    Ok(cell.map(|raw| serde_json::from_str::<String>(&raw).unwrap_or(raw)))
+}
+
+fn compensate(db: &mut Connection, id: &str, generation: u64) -> io::Result<()> {
+    let undo = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
+    sql(undo.execute("DELETE FROM threads WHERE thread_id = ?1", [id]))?;
+    set_generation(&undo, generation)?;
+    sql(undo.commit())
+}
+
+fn set_generation(db: &Connection, generation: u64) -> io::Result<()> {
+    let updated = sql(db.execute(
+        "UPDATE registry_meta SET value = ?1 WHERE key = 'generation'",
+        [generation.to_string()],
+    ))?;
+    if updated != 1 {
+        return Err(invalid("registry generation update did not take effect"));
+    }
+    Ok(())
+}
+
+fn sql<T>(result: rusqlite::Result<T>) -> io::Result<T> {
+    result.map_err(io::Error::other)
+}
+
+fn timestamp() -> io::Result<u64> {
+    let now = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_err(io::Error::other)?
+        .as_millis();
+    u64::try_from(now).map_err(io::Error::other)
+}
+
+fn invalid(message: &'static str) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compensation_removes_only_the_failed_save_and_advances_generation() {
+        let mut db = Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE threads(thread_id TEXT PRIMARY KEY);
+             INSERT INTO threads VALUES ('existing'), ('failed');
+             CREATE TABLE registry_meta(key TEXT PRIMARY KEY, value TEXT);
+             INSERT INTO registry_meta VALUES ('generation', '6');",
+        )
+        .unwrap();
+
+        compensate(&mut db, "failed", 7).unwrap();
+
+        let observed: (String, i32) = db
+            .query_row(
+                "SELECT group_concat(thread_id), COUNT(*) FROM threads",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(observed, ("existing".to_owned(), 1));
+        assert_eq!(meta(&db, "generation").unwrap().as_deref(), Some("7"));
+    }
+
+    fn settled_dir() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path();
+        fs::write(path.join("data-format.json"), "{\"format\":3}").unwrap();
+        let db = Connection::open(path.join("registry.db")).unwrap();
+        db.execute_batch(
+            "PRAGMA journal_mode=WAL;
+             PRAGMA user_version=3;
+             CREATE TABLE registry_meta(key TEXT PRIMARY KEY, value TEXT);
+             CREATE TABLE threads(thread_id TEXT PRIMARY KEY, owner_kind TEXT, owner_id TEXT, seq INTEGER, record TEXT, deleted_at TEXT, creation_key TEXT GENERATED ALWAYS AS (json_extract(record, '$.creationKey')) VIRTUAL);
+             CREATE TABLE tombstones(kind TEXT, id TEXT);
+             INSERT INTO registry_meta VALUES ('layout', '\"rows\"'), ('database_id', '\"db-1\"'), ('generation', '\"1\"');
+             INSERT INTO threads(thread_id, owner_kind, owner_id, seq, record) VALUES ('thread-1', 'bot', 'bot-a', 1, '{}');",
+        )
+        .unwrap();
+        drop(db);
+        let marker = Generation::new("db-1".to_owned(), 1);
+        fs::write(
+            path.join(GENERATION),
+            format!("{}\n", serde_json::to_string(&marker).unwrap()),
+        )
+        .unwrap();
+        fs::write(
+            path.join("bots.json"),
+            "[{\"id\":\"bot-a\",\"threadId\":\"thread-1\",\"threadsIn\":{\"generation\":1}}]",
+        )
+        .unwrap();
+        fs::write(path.join("groups.json"), "[]").unwrap();
+        dir
+    }
+
+    #[test]
+    fn ask_task_create_retry_and_guards() {
+        let dir = settled_dir();
+        let mut lease = WorkspaceLease::acquire(dir.path()).unwrap();
+        validate_task_workspace(&lease).unwrap();
+
+        let missing = create_unselected_ask_task(&mut lease, "ghost", "Hi", None);
+        assert!(matches!(missing, Err(error) if error.kind() == io::ErrorKind::NotFound));
+
+        let TaskSave::Created(task) = create_unselected_ask_task(
+            &mut lease,
+            "bot-a",
+            "  Hello  ",
+            DesktopSendId::parse("send-id_0123456789".to_owned()),
+        )
+        .unwrap() else {
+            panic!("first send must create");
+        };
+        assert_eq!(task.title, "Hello");
+
+        let TaskSave::Existing(existing) = create_unselected_ask_task(
+            &mut lease,
+            "bot-a",
+            "Hello again",
+            DesktopSendId::parse("send-id_0123456789".to_owned()),
+        )
+        .unwrap() else {
+            panic!("retry must reuse");
+        };
+        assert_eq!(existing, task.thread_id);
+
+        let TaskSave::Created(blank) =
+            create_unselected_ask_task(&mut lease, "bot-a", "   ", None).unwrap()
+        else {
+            panic!("blank title must create");
+        };
+        assert_eq!(blank.title, "New thread");
+
+        let split = format!("{}🧪", "a".repeat(79));
+        assert!(create_unselected_ask_task(&mut lease, "bot-a", &split, None).is_err());
+    }
+
+    #[test]
+    fn settled_workspace_guards_reject_bad_states() {
+        let dir = settled_dir();
+        let lease = WorkspaceLease::acquire(dir.path()).unwrap();
+
+        fs::write(dir.path().join("data-format.json"), "{\"format\":2}").unwrap();
+        assert!(validate_task_workspace(&lease).is_err());
+        fs::write(dir.path().join("data-format.json"), "{\"format\":3}").unwrap();
+
+        fs::write(dir.path().join("registry-stop.json"), "{}").unwrap();
+        assert!(validate_task_workspace(&lease).is_err());
+        fs::remove_file(dir.path().join("registry-stop.json")).unwrap();
+
+        let db = Connection::open(dir.path().join("registry.db")).unwrap();
+        db.execute("INSERT INTO registry_meta VALUES ('undo', '\"x\"')", [])
+            .unwrap();
+        drop(db);
+        assert!(validate_task_workspace(&lease).is_err());
+        let db = Connection::open(dir.path().join("registry.db")).unwrap();
+        db.execute("DELETE FROM registry_meta WHERE key = 'undo'", [])
+            .unwrap();
+        db.execute("INSERT INTO tombstones VALUES ('bot', 'bot-a')", [])
+            .unwrap();
+        drop(db);
+        assert!(validate_task_workspace(&lease).is_err());
+    }
+
+    #[test]
+    fn roster_guards_reject_duplicates_and_mismatches() {
+        let dir = settled_dir();
+        let lease = WorkspaceLease::acquire(dir.path()).unwrap();
+
+        fs::write(
+            dir.path().join("bots.json"),
+            "[{\"id\":\"bot-a\",\"threadId\":\"thread-1\",\"threadsIn\":{\"generation\":1}},{\"id\":\"bot-a\",\"threadId\":\"thread-1\",\"threadsIn\":{\"generation\":1}}]",
+        )
+        .unwrap();
+        assert!(validate_task_workspace(&lease).is_err());
+
+        fs::write(
+            dir.path().join("bots.json"),
+            "[{\"id\":\"bot-a\",\"threadId\":\"other\",\"threadsIn\":{\"generation\":1}}]",
+        )
+        .unwrap();
+        assert!(validate_task_workspace(&lease).is_err());
+
+        fs::write(
+            dir.path().join("bots.json"),
+            "[{\"id\":\"bot-a\",\"threadId\":\"thread-1\",\"threadsIn\":{\"generation\":99}}]",
+        )
+        .unwrap();
+        assert!(validate_task_workspace(&lease).is_err());
+
+        fs::write(
+            dir.path().join("bots.json"),
+            "[{\"id\":\"\",\"threadId\":\"thread-1\",\"threadsIn\":{\"generation\":1}}]",
+        )
+        .unwrap();
+        assert!(validate_task_workspace(&lease).is_err());
+    }
+
+    #[test]
+    fn desktop_send_id_bounds_match_the_wire_rule() {
+        assert!(DesktopSendId::parse("a".repeat(15)).is_none());
+        assert!(DesktopSendId::parse("a".repeat(16)).is_some());
+        assert!(DesktopSendId::parse("a".repeat(80)).is_some());
+        assert!(DesktopSendId::parse("a".repeat(81)).is_none());
+        assert!(DesktopSendId::parse("send-id_0123456789".to_owned()).is_some());
+        assert!(DesktopSendId::parse("send id 0123456789".to_owned()).is_none());
+        assert!(DesktopSendId::parse("send.id.0123456789".to_owned()).is_none());
+        assert!(DesktopSendId::parse(String::new()).is_none());
+
+        let id = DesktopSendId::parse("send-id_0123456789".to_owned()).unwrap();
+        assert_eq!(id.as_str(), "send-id_0123456789");
+        assert_eq!(id.creation_key("bot-a"), id.creation_key("bot-a"));
+        assert_ne!(id.creation_key("bot-a"), id.creation_key("bot-b"));
+        let other = DesktopSendId::parse("send-id_0123456780".to_owned()).unwrap();
+        assert_ne!(id.creation_key("bot-a"), other.creation_key("bot-a"));
+    }
+
+    #[test]
+    fn created_task_exposes_its_creation_key() {
+        let task = CreatedTask {
+            thread_id: "thread".to_owned(),
+            title: "Title".to_owned(),
+            created_at: 1,
+            updated_at: 1,
+            creation_key: Some("key".to_owned()),
+            resume_cursors: serde_json::Map::new(),
+            approval_mode: ApprovalMode::Ask,
+            auto_approve: false,
+            always_allow: [],
+            unread: false,
+        };
+        assert_eq!(task.creation_key(), Some("key"));
+        let bare = CreatedTask {
+            creation_key: None,
+            ..task
+        };
+        assert_eq!(bare.creation_key(), None);
+    }
+}

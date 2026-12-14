@@ -180,6 +180,7 @@ export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, data
     // FAKE_CLAUDE_DUMP stays the launcher's: assertions read fixtureDumpPath.
     if ((key.startsWith("FAKE_CLAUDE_") || key.startsWith("FAKE_CODEX_TEXT_") || key.startsWith("FAKE_CODEX_COMMAND") || key.startsWith("FAKE_STREAM_") || key === "FAKE_ACP_HANG_ON") && key !== "FAKE_CLAUDE_DUMP" && value) childEnv[key] = value;
   }
+  if (parentEnv.OMB_VERIFY_LOOPBACK_ONLY === "1") childEnv.OMB_VERIFY_LOOPBACK_ONLY = "1";
   // A server may ask a Cloud stand-in on this machine over plain http (server/routes/bot-link.ts); never set by an install.
   if (parentEnv.OMB_TEST_LOOPBACK_CLOUD === "1") childEnv.OMB_TEST_LOOPBACK_CLOUD = "1";
   // Enables POST /api/testing/org-library; the route does not exist without it.
@@ -284,6 +285,7 @@ export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, data
   if (parentEnv.OMB_TEST_DESKTOP_OWNER_TOKEN) {
     childEnv.OMB_TEST_DESKTOP_OWNER_TOKEN = parentEnv.OMB_TEST_DESKTOP_OWNER_TOKEN;
     childEnv.OMB_DESKTOP_PARENT = "1";
+    if (parentEnv.OMB_TEST_DESKTOP_COMPANION_TOKEN) childEnv.OMB_TEST_DESKTOP_COMPANION_TOKEN = parentEnv.OMB_TEST_DESKTOP_COMPANION_TOKEN;
     if (parentEnv.OMB_TEST_DESKTOP_PAGES_ACCESS) childEnv.OMB_TEST_DESKTOP_PAGES_ACCESS = parentEnv.OMB_TEST_DESKTOP_PAGES_ACCESS;
     if (parentEnv.OMB_TEST_DESKTOP_TAILNET_SHARE) childEnv.OMB_TEST_DESKTOP_TAILNET_SHARE = parentEnv.OMB_TEST_DESKTOP_TAILNET_SHARE;
   }
@@ -293,10 +295,11 @@ export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, data
 }
 
 /** The fixture hooks its environment asks for, then the server. */
-export function verificationServerArgs(childEnv: NodeJS.ProcessEnv): string[] {
+export function verificationServerArgs(childEnv: NodeJS.ProcessEnv, serverRoot = ROOT): string[] {
   const hook = (file: string) => ["--import", pathToFileURL(join(ROOT, "server", "testing", file)).href];
   return [
     "--experimental-strip-types",
+    ...(childEnv.OMB_VERIFY_LOOPBACK_ONLY === "1" ? ["--require", join(ROOT, "scripts", "testing", "bench-launch-block.cjs")] : []),
     ...(childEnv.OMB_TEST_FAIL_AUDIO_APPEND_ONCE === "1" ? hook("fail-audio-append-once.mjs") : []),
     ...(childEnv.OMB_TEST_DESKTOP_OWNER_TOKEN || childEnv.OMB_TEST_DESKTOP_CUA_CONNECTION ? hook("desktop-parent.mjs") : []),
     ...(childEnv.OMB_TEST_APPROVAL_CLOCK === "1" ? hook("approval-clock-hooks.mjs") : []),
@@ -308,7 +311,7 @@ export function verificationServerArgs(childEnv: NodeJS.ProcessEnv): string[] {
     ...(childEnv.OMB_TEST_CHECK_BACK_CLOCK === "1" ? hook("check-back-clock-hooks.mjs") : []),
     ...(childEnv.OMB_TEST_MEMORY_GATE === "1" ? hook("memory-gate-hooks.mjs") : []),
     ...(childEnv.OMB_TEST_FAKE_MEDIA === "1" ? hook("fake-media-hooks.mjs") : []),
-    join(ROOT, "server", "index.ts"),
+    join(serverRoot, "server", "index.ts"),
   ];
 }
 
@@ -330,6 +333,7 @@ export async function launchVerificationServer(
   staticDir?: string,
   /** Tests only: changes the fixture's config.json before its first start, so a test need not start it twice. */
   configure?: (config: Record<string, any>, dataDir: string) => void,
+  roster?: { starter: string; members: readonly string[] },
 ): Promise<VerificationServer> {
   if (boatFixtureApi) {
     if (!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(boatFixtureApi)) {
@@ -430,8 +434,9 @@ export async function launchVerificationServer(
   });
   if (boatFixtureApi) childEnv.OMB_BOAT_API = boatFixtureApi;
   if (staticDir) childEnv.OMB_STATIC_DIR = staticDir;
-  const child = spawn(process.execPath, verificationServerArgs(childEnv), {
-    cwd: ROOT,
+  const serverRoot = parentEnv.OMB_VERIFY_UPSTREAM_SOURCE ?? ROOT;
+  const child = spawn(process.execPath, verificationServerArgs(childEnv, serverRoot), {
+    cwd: serverRoot,
     env: childEnv,
     stdio: ["ignore", log, log],
   });
@@ -471,22 +476,29 @@ export async function launchVerificationServer(
   }
 
   // Pinned: the random starter name shares a pool with names e2e suites plan.
+  const ownerToken = childEnv.OMB_TEST_DESKTOP_OWNER_TOKEN;
+  const headers = { origin: url, ...(ownerToken ? { "x-openmausbot-desktop-owner": ownerToken } : {}) };
   try {
     // First-run filesystem work can exceed a second on Windows.
     const timeout = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
     const list = await fetch(`${url}/api/bots`, {
-      headers: { origin: url },
+      headers,
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
     const body = list.ok ? await list.json() as { bots?: Array<{ id: string }> } : null;
     const seeded = body?.bots;
-    if (!Array.isArray(seeded) || seeded.length !== 1) {
+    if (!Array.isArray(seeded) || (!roster && seeded.length !== 1)) {
       throw new Error(`verification fixture did not seed exactly one starter bot; see ${logPath}`);
     }
+    const starter = roster ? seeded.find(({ id }) => id === roster.starter) : seeded[0];
+    const expected = roster && new Set(roster.members);
+    if (!starter || (expected && (!seeded.every(({ id }) => expected.delete(id)) || expected.size))) {
+      throw new Error(`verification fixture roster differs from its seed; see ${logPath}`);
+    }
     const renameTimeout = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
-    const rename = await fetch(`${url}/api/bots/${seeded[0].id}/profile`, {
+    const rename = await fetch(`${url}/api/bots/${starter.id}/profile`, {
       method: "PATCH",
-      headers: { "content-type": "application/json", origin: url },
+      headers: { ...headers, "content-type": "application/json" },
       body: JSON.stringify({ name: FIXTURE_STARTER_BOT_NAME }),
       signal: signal ? AbortSignal.any([signal, renameTimeout]) : renameTimeout,
     });

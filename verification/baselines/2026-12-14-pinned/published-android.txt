@@ -1,0 +1,19 @@
+Physical device manual verification on Android 14
+MausBot 3.0.2 (versionCode 30003), com.openmausbot.companion, installed from Google Play (com.android.vending).
+Pinned source: 0674580efe916bd6853dcaa52ec452f4b052f10b, isolated OSS archive and frozen dependency installation through verification/with-upstream.mjs.
+Candidate contract-fixture SHA-256: 88b2f1cd7ebe01f97990a67a7ee23c09e1aaa6613c1560abe9b000c1d1762e62.
+Fixtures used only fresh temporary workspaces and deterministic fake engine replies.
+
+Controlled route: adb reverse --no-rebind tcp:<ephemeral fixture port> tcp:<same port>, forwarding only the isolated Mac loopback listener. Companion invite was minted through its fixture control surface and passed to the original Android app using its registered openmausbot://pair deep link. The network route shown in the Android UI is not evidence of true Wi-Fi, since test traffic reached the loopback over USB. Actual Wi-Fi IPv4 failed an independent Python HTTP test from the Mac and Android.
+
+Pinned Node backend + pinned Node Companion: new encrypted device record and Android connection UI confirmed end-to-end encryption. Phone displayed the fixture bot, sent “Released Android smoke”, and rendered “Published Android fixture reply”.
+
+Pinned Node standalone, with no Companion: minted a one-time client-scoped code through POST /api/auth/pairing and typed the explicit loopback HTTP origin and code in the original Android app. The guarded USB proxy reported GET /.well-known/openmausbot/environment 200, POST /api/auth/pair 200, GET /api/events 200, GET /api/bots 200, GET /api/auth/session 200, GET /api/inbox 200, and POST /api/bots/<fixture-bot>/messages 202. Node showed persisted [client] scope. The handset rendered “Standalone Android fixture reply”. The proxy intentionally denied non-chat writes, including push activity/presence. This loopback observation does not verify TLS or the documented non-localhost HTTPS VPS flow.
+
+Pinned Node Companion + Rust fixture: initial signed app paired but returned startup “Code 501”. Status-only tracing identified GET /api/bots?messages=50 without tail as the request. After the Rust patch: new encrypted device record, seeded transcript visible, successful “Released Android Rust smoke”, matching “Published Android Rust fixture reply” in UI and both markers in a desktop-authorized snapshot. Nonblocking route gaps observed: /api/live/call, /api/instances, /api/push/activity, /api/inbox, /api/config, /api/limit-resets returned 404. One bot read write returned 503.
+
+Rust Companion + Rust fixture: encrypted invite redeemed, an added device appeared, seeded transcript displayed, “Released Android full Rust smoke” received “Published Android full Rust fixture reply”, and both markers appeared in the authorized snapshot. Force-stopped only the app under test, reopened it and sent “Released Android relaunch smoke”, which also received a reply.
+
+The test does not certify current candidate production packaging, iOS, true LAN, VPN, HTTPS VPS, optional hosted features, push, full security, or provider fidelity. All addresses, pairing codes, tokens, and personal identifiers are omitted here. No app source or store account was changed.
+
+Cleanup verification: the Rust Companion fixture's revocation endpoint returned 204. The original app displayed “This phone was removed from Full Rust USB fixture. Pair again.” against the still-current device entry. The transitional Node Companion revocation returned 200. adb reverse --list was empty after cleanup.

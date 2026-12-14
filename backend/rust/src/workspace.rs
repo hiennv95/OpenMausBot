@@ -1,0 +1,1122 @@
+#[cfg(unix)]
+mod audit;
+#[cfg(unix)]
+mod fixture_turn;
+#[cfg(unix)]
+mod history;
+#[cfg(all(test, unix))]
+mod inbox;
+#[cfg(unix)]
+mod projection;
+mod snapshot_cache;
+#[cfg(unix)]
+mod task_writes;
+mod turn_text;
+
+use crate::desktop::{Desktop, FixturePeer};
+#[cfg(unix)]
+use axum::Extension;
+use axum::extract::{Query, State};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::response::sse::{Event, Sse};
+use axum::response::{IntoResponse, Response};
+use axum::routing::get;
+use axum::{Json, Router};
+use futures_util::StreamExt;
+#[cfg(unix)]
+use omb_backend::companion::direct::origin::{CompanionRead, scrub};
+use omb_backend::events::{BotFrameForm, ReplayBuffer, ReplayFrame};
+use serde::Deserialize;
+use serde_json::{Map, Value, json};
+use snapshot_cache::Snapshot;
+use std::io::{self, BufRead, Read};
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::sync::{OwnedSemaphorePermit, Semaphore, watch};
+use tokio::time::{Instant, sleep_until};
+
+const MAX_FIXTURE_BYTES: u64 = 1024 * 1024;
+const MAX_STREAMS: usize = 16;
+const DEFAULT_HEARTBEAT: Duration = Duration::from_secs(15);
+const MAX_SAFE_SEQUENCE: u64 = (1 << 53) - 1;
+const COMPANION_QUEUE_PREFIX: &str = "phone-";
+const SNAPSHOT_TAIL: usize = 20;
+#[cfg(unix)]
+const SNAPSHOT_HISTORY_BYTES: usize = 2 * 1024 * 1024;
+#[cfg(unix)]
+const DEFAULT_PAGE: usize = 50;
+const MESSAGE_PAGE_MAX: usize = 200;
+
+#[cfg(unix)]
+fn now_ms() -> io::Result<u64> {
+    let at = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(io::Error::other)?
+        .as_millis();
+    u64::try_from(at).map_err(io::Error::other)
+}
+
+#[cfg(unix)]
+fn timestamp(db: &rusqlite::Connection, at: u64) -> io::Result<String> {
+    db.query_row(
+        "SELECT strftime('%Y-%m-%dT%H:%M:%fZ', ?1 / 1000.0, 'unixepoch')",
+        [at],
+        |row| row.get(0),
+    )
+    .map_err(io::Error::other)
+}
+
+fn companion_queue_id(id: &str) -> bool {
+    id.strip_prefix(COMPANION_QUEUE_PREFIX)
+        .is_some_and(|suffix| uuid::Uuid::parse_str(suffix).is_ok())
+}
+
+fn companion_queues(queues: &Value) -> Value {
+    Value::Object(
+        queues
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter_map(|(thread, items)| {
+                let shown: Vec<_> = items
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter(|item| item["queueId"].as_str().is_some_and(companion_queue_id))
+                    .cloned()
+                    .collect();
+                (!shown.is_empty()).then(|| (thread.clone(), Value::Array(shown)))
+            })
+            .collect(),
+    )
+}
+
+#[derive(Deserialize)]
+struct Fixture {
+    epoch: String,
+    snapshot: Map<String, Value>,
+}
+
+#[derive(Deserialize)]
+struct Change {
+    snapshot: Map<String, Value>,
+    bot: Value,
+}
+
+pub(super) enum Mode {
+    Replay(std::path::PathBuf),
+    #[cfg(unix)]
+    TaskWrites(std::path::PathBuf),
+}
+
+impl Mode {
+    pub(super) fn from_env() -> io::Result<Option<Self>> {
+        let snapshot = std::env::var_os("OMB_CONTRACT_SNAPSHOT");
+        if std::env::var("OMB_CONTRACT_TASK_WRITES").as_deref() != Ok("1") {
+            return Ok(snapshot.map(|path| Self::Replay(path.into())));
+        }
+        if snapshot.is_some() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "task fixture loads storage and cannot accept a snapshot file",
+            ));
+        }
+        #[cfg(unix)]
+        return std::env::var_os("OMB_DATA_DIR")
+            .map(|dir| Some(Self::TaskWrites(dir.into())))
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "task fixture requires OMB_DATA_DIR",
+                )
+            });
+        #[cfg(not(unix))]
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "task fixture requires a Unix workspace lease",
+        ));
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SnapshotQuery {
+    messages: Option<String>,
+    tail: Option<String>,
+    open: Option<String>,
+}
+
+fn message_limit(raw: &str) -> Option<usize> {
+    let raw = raw.trim_matches(|c: char| c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}'));
+    if raw.is_empty() {
+        return Some(0);
+    }
+    let lower = raw.to_ascii_lowercase();
+    for (prefix, radix) in [("0x", 16), ("0o", 8), ("0b", 2)] {
+        if let Some(digits) = lower.strip_prefix(prefix) {
+            if digits.is_empty() {
+                return None;
+            }
+            return digits.chars().try_fold(0usize, |acc, digit| {
+                Some((acc * radix as usize + digit.to_digit(radix)? as usize).min(MESSAGE_PAGE_MAX))
+            });
+        }
+    }
+    let value: f64 = raw.parse().ok()?;
+    (value >= 0.0 && value.fract() == 0.0).then_some(value.min(MESSAGE_PAGE_MAX as f64) as usize)
+}
+
+#[derive(Deserialize)]
+struct ResumeQuery {
+    since: Option<String>,
+    frames: Option<String>,
+    ticket: Option<String>,
+}
+
+struct Workspace {
+    epoch: String,
+    state: Mutex<OrderedState>,
+    updates: watch::Sender<u64>,
+    slots: Arc<Semaphore>,
+    whole_listeners: Arc<()>,
+    heartbeat: Duration,
+}
+
+struct OrderedState {
+    snapshot: Snapshot,
+    sequence: u64,
+    replay: ReplayBuffer,
+    whole_skipped_at: u64,
+}
+
+impl Workspace {
+    fn open(path: &Path) -> io::Result<Self> {
+        let fixture: Fixture = serde_json::from_slice(&read_fixture(std::fs::File::open(path)?)?)?;
+        if fixture.epoch.is_empty()
+            || !fixture
+                .epoch
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric())
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid stream epoch",
+            ));
+        }
+        Ok(Self::from_fixture(fixture))
+    }
+
+    fn from_fixture(fixture: Fixture) -> Self {
+        Self {
+            epoch: fixture.epoch,
+            state: Mutex::new(OrderedState {
+                snapshot: Snapshot::new(fixture.snapshot),
+                sequence: 0,
+                replay: ReplayBuffer::default(),
+                whole_skipped_at: 0,
+            }),
+            updates: watch::channel(0).0,
+            slots: Arc::new(Semaphore::new(MAX_STREAMS)),
+            whole_listeners: Arc::new(()),
+            heartbeat: heartbeat_interval(std::env::var("OMB_SSE_HEARTBEAT_MS").ok().as_deref()),
+        }
+    }
+
+    fn replace(&self, change: Change) -> u64 {
+        let mut state = self.state.lock().expect("workspace lock");
+        state.snapshot = Snapshot::new(change.snapshot);
+        self.publish(&mut state, change.bot)
+    }
+
+    fn publish(&self, state: &mut OrderedState, bot: Value) -> u64 {
+        self.publish_frame(state, "bot", json!({ "bot": bot }))
+    }
+
+    fn publish_frame(&self, state: &mut OrderedState, kind: &str, payload: Value) -> u64 {
+        self.publish_event(state, kind, payload, None, None)
+    }
+
+    fn publish_frame_to(
+        &self,
+        state: &mut OrderedState,
+        kind: &str,
+        payload: Value,
+        client: Option<Value>,
+    ) -> u64 {
+        self.publish_event(state, kind, payload, client, None)
+    }
+
+    #[cfg(unix)]
+    fn publish_thread_change(&self, state: &mut OrderedState, changed: Value, whole: Value) {
+        let partial = self.publish_event(
+            state,
+            "bot",
+            json!({ "bot": changed, "tasksPartial": true }),
+            None,
+            Some(BotFrameForm::Thread),
+        );
+        if Arc::strong_count(&self.whole_listeners) > 1 {
+            self.publish_event(
+                state,
+                "bot",
+                json!({ "bot": whole }),
+                None,
+                Some(BotFrameForm::Whole),
+            );
+        } else {
+            state.whole_skipped_at = partial;
+        }
+    }
+
+    fn publish_event(
+        &self,
+        state: &mut OrderedState,
+        kind: &str,
+        mut payload: Value,
+        client: Option<Value>,
+        frames: Option<BotFrameForm>,
+    ) -> u64 {
+        let seq = state.sequence + 1;
+        payload["seq"] = json!(seq);
+        payload["kind"] = json!(kind);
+        state.sequence = seq;
+        state.replay.push(ReplayFrame {
+            seq,
+            kind: kind.to_owned(),
+            json: Some(payload.to_string()),
+            client_json: client.map(|mut value| {
+                value["seq"] = json!(seq);
+                value["kind"] = json!(kind);
+                value.to_string()
+            }),
+            payload: None,
+            person: None,
+            frames,
+        });
+        self.updates.send_replace(seq);
+        seq
+    }
+
+    fn cursor(&self, sequence: u64) -> String {
+        format!("{}:{sequence}", self.epoch)
+    }
+
+    fn sequence(&self, cursor: Option<&str>) -> Option<u64> {
+        let mut parts = cursor?.split(':');
+        if parts.next()? != self.epoch {
+            return None;
+        }
+        let raw = parts.next()?.trim();
+        if raw.is_empty() {
+            return Some(0);
+        }
+        let lower = raw.to_ascii_lowercase();
+        for (prefix, radix) in [("0x", 16), ("0o", 8), ("0b", 2)] {
+            if let Some(digits) = lower.strip_prefix(prefix) {
+                return (!digits.starts_with('+'))
+                    .then(|| u64::from_str_radix(digits, radix).ok())
+                    .flatten()
+                    .filter(|&seq| seq <= MAX_SAFE_SEQUENCE);
+            }
+        }
+        let value = raw.parse::<f64>().ok()?;
+        (value >= 0.0 && value <= MAX_SAFE_SEQUENCE as f64 && value.fract() == 0.0)
+            .then_some(value as u64)
+    }
+
+    /// Validated resume origin for a new subscriber. A parseable
+    /// `Last-Event-ID` wins over the `since` query; `None` restarts the
+    /// subscriber from the latest sequence.
+    fn resume_sequence(
+        &self,
+        state: &OrderedState,
+        header: Option<&str>,
+        since: Option<&str>,
+    ) -> Option<u64> {
+        self.sequence(header)
+            .or_else(|| self.sequence(since))
+            .filter(|&at| state.replay.can_resume_from(at, state.sequence))
+    }
+}
+
+#[derive(Clone)]
+struct FixtureRouter {
+    desktop: Arc<Desktop>,
+    workspace: Arc<Workspace>,
+    stopping: watch::Receiver<()>,
+    #[cfg(unix)]
+    snapshot_history: Option<SnapshotHistory>,
+}
+
+#[cfg(unix)]
+#[derive(Clone)]
+struct SnapshotHistory {
+    history: Arc<history::History>,
+    lease: Arc<tokio::sync::Mutex<omb_backend::workspace_lease::WorkspaceLease>>,
+}
+
+fn fixture_reader(
+    app: &FixtureRouter,
+    headers: &HeaderMap,
+    #[cfg(unix)] companion: Option<Extension<CompanionRead>>,
+) -> Result<FixturePeer, crate::desktop::Refusal> {
+    #[cfg(unix)]
+    if companion.is_some() {
+        return Ok(FixturePeer::Companion);
+    }
+    app.desktop.authorize_fixture_read(headers)
+}
+
+async fn snapshot(
+    State(app): State<FixtureRouter>,
+    headers: HeaderMap,
+    Query(query): Query<SnapshotQuery>,
+    #[cfg(unix)] companion: Option<Extension<CompanionRead>>,
+) -> Response {
+    let reader = match fixture_reader(
+        &app,
+        &headers,
+        #[cfg(unix)]
+        companion,
+    ) {
+        Ok(reader) => reader,
+        Err(refusal) => return crate::protocol::refusal_response(refusal),
+    };
+    let bad_limit = |field| {
+        (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": format!("{field} must be a non-negative whole number") })),
+        )
+            .into_response()
+    };
+    let Some(messages) = query
+        .messages
+        .as_deref()
+        .map_or(Some(MESSAGE_PAGE_MAX), message_limit)
+    else {
+        return bad_limit("messages");
+    };
+    let Some(tail) = query
+        .tail
+        .as_deref()
+        .map_or(Some(SNAPSHOT_TAIL), message_limit)
+    else {
+        return bad_limit("tail");
+    };
+    if messages <= SNAPSHOT_TAIL && tail >= messages {
+        let (mut snapshot, sequence) = {
+            let state = app.workspace.state.lock().expect("workspace lock");
+            (state.snapshot.with_message_limit(messages), state.sequence)
+        };
+        return snapshot_response(
+            snapshot.encode(reader, sequence, || app.workspace.cursor(sequence)),
+        );
+    }
+    #[cfg(unix)]
+    if query.tail.is_none()
+        && query.messages.is_some()
+        && let Some(source) = app.snapshot_history
+    {
+        return snapshot_without_tail(app.workspace, source, reader, messages).await;
+    }
+    if (messages, tail) != (MESSAGE_PAGE_MAX, SNAPSHOT_TAIL) {
+        return StatusCode::NOT_IMPLEMENTED.into_response();
+    }
+    #[cfg(unix)]
+    if let Some(open) = query.open
+        && !open.is_empty()
+        && let Some(source) = app.snapshot_history
+        && let Ok(lease) = source.lease.try_lock_owned()
+    {
+        let workspace = app.workspace;
+        return tokio::task::spawn_blocking(move || {
+            let _lease = lease;
+            let open: std::collections::HashSet<_> = open.split(',').collect();
+            let mut budget = SNAPSHOT_HISTORY_BYTES;
+            let wants_page = |bot: &Value| {
+                bot["hasMore"] == true && bot["id"].as_str().is_some_and(|id| open.contains(id))
+            };
+            let (mut projection, sequence) = {
+                let mut state = workspace.state.lock().expect("workspace lock");
+                let sequence = state.sequence;
+                if !state.snapshot["bots"]
+                    .as_array()
+                    .expect("projected bots")
+                    .iter()
+                    .any(wants_page)
+                {
+                    return snapshot_response(
+                        state
+                            .snapshot
+                            .encode(reader, sequence, || workspace.cursor(sequence)),
+                    );
+                }
+                ((*state.snapshot).clone(), sequence)
+            };
+            let bots = projection["bots"].as_array_mut().expect("projected bots");
+            for bot in bots.iter_mut().filter(|bot| wants_page(bot)) {
+                let thread = bot["threadId"].as_str().expect("projected thread");
+                let Ok(Some(page)) = source.history.page_with_budget(
+                    thread,
+                    MESSAGE_PAGE_MAX,
+                    history::Anchor::Latest,
+                    &mut budget,
+                ) else {
+                    break;
+                };
+                bot["messages"] = json!(page.messages);
+                bot["hasMore"] = json!(page.has_more);
+                bot["activeLeafId"] = json!(page.active_leaf_id);
+            }
+            snapshot_response(
+                Snapshot::new(projection).encode(reader, sequence, || workspace.cursor(sequence)),
+            )
+        })
+        .await
+        .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response());
+    }
+    #[cfg(not(unix))]
+    let _ = query.open;
+    cached_snapshot(&app.workspace, reader)
+}
+
+#[cfg(unix)]
+async fn snapshot_without_tail(
+    workspace: Arc<Workspace>,
+    source: SnapshotHistory,
+    reader: FixturePeer,
+    messages: usize,
+) -> Response {
+    const CONVERSATIONS: [&str; 2] = ["bots", "groups"];
+    let needs_page = move |item: &Value| {
+        item["hasMore"] == true
+            && item["messages"]
+                .as_array()
+                .is_some_and(|rows| rows.len() < messages)
+    };
+    let (mut snapshot, sequence, lease) = {
+        let state = workspace.state.lock().expect("workspace lock");
+        let sequence = state.sequence;
+        let mut snapshot = state.snapshot.with_message_limit(messages);
+        if !CONVERSATIONS
+            .iter()
+            .filter_map(|key| snapshot[*key].as_array())
+            .flatten()
+            .any(needs_page)
+        {
+            return snapshot_response(
+                snapshot.encode(reader, sequence, || workspace.cursor(sequence)),
+            );
+        }
+        let Ok(lease) = source.lease.try_lock_owned() else {
+            return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        };
+        (snapshot, sequence, lease)
+    };
+    tokio::task::spawn_blocking(move || {
+        let _lease = lease;
+        let mut budget = SNAPSHOT_HISTORY_BYTES;
+        for key in CONVERSATIONS {
+            let Some(items) = snapshot.get_mut(key).and_then(Value::as_array_mut) else {
+                continue;
+            };
+            for item in items.iter_mut().filter(|item| needs_page(item)) {
+                let thread = item["threadId"].as_str().expect("projected thread");
+                let Ok(Some(page)) = source.history.page_with_budget(
+                    thread,
+                    messages,
+                    history::Anchor::Latest,
+                    &mut budget,
+                ) else {
+                    return StatusCode::SERVICE_UNAVAILABLE.into_response();
+                };
+                item["messages"] = json!(page.messages);
+                item["hasMore"] = json!(page.has_more);
+                item["activeLeafId"] = json!(page.active_leaf_id);
+            }
+        }
+        snapshot_response(snapshot.encode(reader, sequence, || workspace.cursor(sequence)))
+    })
+    .await
+    .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
+}
+
+fn cached_snapshot(workspace: &Workspace, reader: FixturePeer) -> Response {
+    let mut state = workspace.state.lock().expect("workspace lock");
+    let sequence = state.sequence;
+    snapshot_response(
+        state
+            .snapshot
+            .encode(reader, sequence, || workspace.cursor(sequence)),
+    )
+}
+
+fn snapshot_response(encoded: serde_json::Result<axum::body::Bytes>) -> Response {
+    match encoded {
+        Ok(body) => ([(header::CONTENT_TYPE, "application/json")], body).into_response(),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
+}
+
+fn heartbeat_interval(configured: Option<&str>) -> Duration {
+    let Some(raw) = configured else {
+        return DEFAULT_HEARTBEAT;
+    };
+    let raw = raw.trim_matches(|c: char| c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}'));
+    let digits = |radix| {
+        let digits = &raw[2..];
+        if digits.starts_with('+') {
+            return None;
+        }
+        u32::from_str_radix(digits, radix).ok().map(f64::from)
+    };
+    let ms = match raw.as_bytes().get(..2) {
+        Some(b"0x" | b"0X") => digits(16),
+        Some(b"0o" | b"0O") => digits(8),
+        Some(b"0b" | b"0B") => digits(2),
+        _ => raw.parse::<f64>().ok(),
+    };
+    ms.filter(|ms| (1.0..=f64::from(i32::MAX)).contains(ms))
+        .map_or(DEFAULT_HEARTBEAT, |ms| Duration::from_millis(ms as u64))
+}
+
+struct Subscriber {
+    workspace: Arc<Workspace>,
+    updates: watch::Receiver<u64>,
+    sequence: u64,
+    hello: Option<Event>,
+    whole_listener: Option<Arc<()>>,
+    next_heartbeat: Instant,
+    reader: FixturePeer,
+    _slot: OwnedSemaphorePermit,
+}
+
+impl Subscriber {
+    async fn next(mut self) -> Option<(Result<Event, std::convert::Infallible>, Self)> {
+        if let Some(hello) = self.hello.take() {
+            return Some((Ok(hello), self));
+        }
+        loop {
+            let now = Instant::now();
+            self.updates.borrow_and_update();
+            let next = {
+                let state = self.workspace.state.lock().expect("workspace lock");
+                if !state.replay.can_resume_from(self.sequence, state.sequence) {
+                    return None;
+                }
+                if now >= self.next_heartbeat {
+                    drop(state);
+                    self.next_heartbeat = now + self.workspace.heartbeat;
+                    let ping = Event::default()
+                        .comment("keepalive")
+                        .data(r#"{"kind":"ping"}"#);
+                    return Some((Ok(ping), self));
+                }
+                let mut next = None;
+                for frame in state.replay.iter() {
+                    if frame.seq <= self.sequence {
+                        continue;
+                    }
+                    self.sequence = frame.seq;
+                    if matches!(frame.frames, Some(BotFrameForm::Thread))
+                        && self.whole_listener.is_some()
+                        || matches!(frame.frames, Some(BotFrameForm::Whole))
+                            && self.whole_listener.is_none()
+                    {
+                        continue;
+                    }
+                    let companion_frame = match frame.kind.as_str() {
+                        "bot" | "group" | "message" | "message.patch" => true,
+                        "bot.queued" | "thread" => frame.client_json.is_some(),
+                        _ => false,
+                    };
+                    if matches!(self.reader, FixturePeer::Companion)
+                        && (frame.person.is_some() || !companion_frame)
+                    {
+                        continue;
+                    }
+                    let data = frame
+                        .json
+                        .as_deref()
+                        .expect("fixture publishes JSON frames");
+                    let event = Event::default().id(self.workspace.cursor(frame.seq));
+                    #[cfg(unix)]
+                    if matches!(self.reader, FixturePeer::Companion) {
+                        if matches!(frame.kind.as_str(), "bot.queued" | "thread") {
+                            let Some(data) = &frame.client_json else {
+                                continue;
+                            };
+                            next = Some(event.data(data));
+                            break;
+                        }
+                        let Ok(mut value) = serde_json::from_str(data) else {
+                            continue;
+                        };
+                        scrub(&mut value);
+                        next = Some(event.data(value.to_string()));
+                        break;
+                    }
+                    next = Some(event.data(data));
+                    break;
+                }
+                next
+            };
+            if let Some(event) = next {
+                return Some((Ok(event), self));
+            }
+            tokio::select! {
+                update = self.updates.changed() => update.ok()?,
+                _ = sleep_until(self.next_heartbeat) => {}
+            }
+        }
+    }
+}
+
+async fn events(
+    State(app): State<FixtureRouter>,
+    headers: HeaderMap,
+    Query(query): Query<ResumeQuery>,
+    #[cfg(unix)] companion: Option<Extension<CompanionRead>>,
+) -> Response {
+    let reader = match fixture_reader(
+        &app,
+        &headers,
+        #[cfg(unix)]
+        companion,
+    ) {
+        Ok(reader) => reader,
+        Err(refusal) => return crate::protocol::refusal_response(refusal),
+    };
+    if query
+        .ticket
+        .as_deref()
+        .is_some_and(|ticket| !ticket.is_empty())
+    {
+        return crate::protocol::refusal_response(crate::desktop::Refusal::UnknownTicket);
+    }
+    if !matches!(query.frames.as_deref(), None | Some("thread")) {
+        return StatusCode::NOT_IMPLEMENTED.into_response();
+    }
+
+    let workspace = app.workspace;
+    let Ok(slot) = workspace.slots.clone().try_acquire_owned() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    let updates = workspace.updates.subscribe();
+    let header = headers
+        .get("last-event-id")
+        .and_then(|value| value.to_str().ok());
+    let (sequence, hello, whole_listener) = {
+        let state = workspace.state.lock().expect("workspace lock");
+        let whole_listener =
+            (query.frames.as_deref() != Some("thread")).then(|| workspace.whole_listeners.clone());
+        let resume = workspace
+            .resume_sequence(&state, header, query.since.as_deref())
+            .filter(|&sequence| whole_listener.is_none() || sequence >= state.whole_skipped_at);
+        let hello = Event::default().data(json!({
+            "kind": "hello", "cursor": workspace.cursor(state.sequence), "resumed": resume.is_some(),
+        }).to_string());
+        (resume.unwrap_or(state.sequence), hello, whole_listener)
+    };
+    let subscriber = Subscriber {
+        next_heartbeat: Instant::now() + workspace.heartbeat,
+        workspace,
+        updates,
+        sequence,
+        hello: Some(hello),
+        whole_listener,
+        reader,
+        _slot: slot,
+    };
+    let mut stopping = app.stopping;
+    let stream =
+        futures_util::stream::unfold(subscriber, Subscriber::next).take_until(async move {
+            let _ = stopping.changed().await;
+        });
+    let mut response = Sse::new(stream).into_response();
+    response
+        .headers_mut()
+        .insert("x-accel-buffering", HeaderValue::from_static("no"));
+    response
+}
+
+fn read_fixture(reader: impl Read) -> io::Result<Vec<u8>> {
+    let mut data = Vec::new();
+    reader.take(MAX_FIXTURE_BYTES + 1).read_to_end(&mut data)?;
+    if data.len() as u64 > MAX_FIXTURE_BYTES {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "fixture exceeds size limit",
+        ));
+    }
+    Ok(data)
+}
+
+pub(super) fn router(
+    desktop: Arc<Desktop>,
+    mode: Mode,
+    stopping: watch::Receiver<()>,
+) -> io::Result<Router> {
+    match mode {
+        Mode::Replay(path) => {
+            let app = FixtureRouter {
+                desktop,
+                workspace: Arc::new(Workspace::open(&path)?),
+                stopping,
+                #[cfg(unix)]
+                snapshot_history: None,
+            };
+            start_replay_fixture(&app.workspace)?;
+            Ok(read_router(app))
+        }
+        #[cfg(unix)]
+        Mode::TaskWrites(directory) => task_writes::router(desktop, &directory, stopping),
+    }
+}
+
+fn read_router(app: FixtureRouter) -> Router {
+    Router::new()
+        .route("/api/bots", get(snapshot))
+        .route("/api/events", get(events))
+        .with_state(app)
+}
+
+#[cfg(unix)]
+fn owned_read_router(
+    desktop: Arc<Desktop>,
+    stopping: watch::Receiver<()>,
+    fixture: Fixture,
+    history: Arc<history::History>,
+    lease: Arc<tokio::sync::Mutex<omb_backend::workspace_lease::WorkspaceLease>>,
+) -> (FixtureRouter, Router) {
+    let app = FixtureRouter {
+        desktop,
+        stopping,
+        workspace: Arc::new(Workspace::from_fixture(fixture)),
+        snapshot_history: Some(SnapshotHistory {
+            history: history.clone(),
+            lease: lease.clone(),
+        }),
+    };
+    let routes = read_router(app.clone()).merge(history::router(app.clone(), history, lease));
+    (app, routes)
+}
+
+fn start_replay_fixture(workspace: &Arc<Workspace>) -> io::Result<()> {
+    let producer = Arc::clone(workspace);
+    std::thread::Builder::new()
+        .name("fixture-events".into())
+        .spawn(move || {
+            let mut input = io::BufReader::new(io::stdin().lock());
+            loop {
+                let mut frame = Vec::new();
+                let read = (&mut input)
+                    .take(MAX_FIXTURE_BYTES + 1)
+                    .read_until(b'\n', &mut frame);
+                if !matches!(read, Ok(1..))
+                    || frame.len() as u64 > MAX_FIXTURE_BYTES
+                    || frame.last() != Some(&b'\n')
+                {
+                    break;
+                }
+                let Ok(change) = serde_json::from_slice(&frame) else {
+                    break;
+                };
+                let seq = producer.replace(change);
+                println!("fixture sequence {seq}");
+            }
+        })?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn owned_read_router_holds_the_lease_and_mounts_only_reads() {
+        use axum::{body::Body, http::Request};
+        use omb_backend::workspace_lease::WorkspaceLease;
+        use tower::ServiceExt;
+
+        let directory = tempfile::tempdir().unwrap();
+        let lease = WorkspaceLease::acquire(directory.path()).unwrap();
+        let history = Arc::new(history::History::open(&lease).unwrap());
+        let (_running, stopping) = watch::channel(());
+        let (app, routes) = owned_read_router(
+            Arc::new(Desktop::for_fixture_test([b'a'; 43])),
+            stopping,
+            Fixture {
+                epoch: "owned".into(),
+                snapshot: Map::from_iter([
+                    ("bots".into(), json!([])),
+                    ("groups".into(), json!([])),
+                ]),
+            },
+            history,
+            Arc::new(tokio::sync::Mutex::new(lease)),
+        );
+        drop(app);
+        assert!(WorkspaceLease::acquire(directory.path()).is_err());
+        for (method, path, status) in [
+            ("GET", "/api/bots?messages=50", StatusCode::OK),
+            ("GET", "/api/notifications", StatusCode::OK),
+            ("POST", "/api/bots", StatusCode::METHOD_NOT_ALLOWED),
+            ("POST", "/api/bots/example/tasks", StatusCode::NOT_FOUND),
+            ("POST", "/api/bots/example/messages", StatusCode::NOT_FOUND),
+            (
+                "POST",
+                "/__contract/companion/pairing",
+                StatusCode::NOT_FOUND,
+            ),
+        ] {
+            let request = Request::builder()
+                .method(method)
+                .uri(path)
+                .header(header::HOST, "127.0.0.1")
+                .body(Body::empty())
+                .unwrap();
+            assert_eq!(
+                routes.clone().oneshot(request).await.unwrap().status(),
+                status,
+                "{method} {path}"
+            );
+        }
+        drop(routes);
+        WorkspaceLease::acquire(directory.path()).unwrap();
+    }
+
+    #[test]
+    fn heartbeat_intervals_match_node_timer_bounds() {
+        for (raw, ms) in [
+            ("1", 1),
+            ("250.9", 250),
+            ("2.5e2", 250),
+            ("\u{feff}0x32 ", 50),
+            ("0O62", 50),
+            ("0b110010", 50),
+            ("2147483647", 2_147_483_647),
+        ] {
+            assert_eq!(heartbeat_interval(Some(raw)), Duration::from_millis(ms));
+        }
+        for invalid in ["0.5", "0x+32", "2147483647.1", "Infinity", "NaN", ""] {
+            assert_eq!(heartbeat_interval(Some(invalid)), DEFAULT_HEARTBEAT);
+        }
+        assert_eq!(heartbeat_interval(None), DEFAULT_HEARTBEAT);
+    }
+
+    #[tokio::test]
+    async fn stalled_subscriber_releases_its_slot_when_replay_evicts_its_cursor() {
+        let workspace = Arc::new(Workspace::from_fixture(Fixture {
+            epoch: "fixture".into(),
+            snapshot: Map::new(),
+        }));
+        let stalled = Subscriber {
+            workspace: workspace.clone(),
+            updates: workspace.updates.subscribe(),
+            sequence: 0,
+            hello: None,
+            whole_listener: Some(workspace.whole_listeners.clone()),
+            next_heartbeat: Instant::now() + DEFAULT_HEARTBEAT,
+            reader: FixturePeer::Local,
+            _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
+        };
+        assert_eq!(workspace.slots.available_permits(), MAX_STREAMS - 1);
+        for _ in 0..501 {
+            workspace.replace(Change {
+                snapshot: Map::new(),
+                bot: json!({ "id": "fixture-bot" }),
+            });
+        }
+        let next = tokio::time::timeout(Duration::from_secs(1), stalled.next())
+            .await
+            .expect("expired subscriber must terminate before waiting on a new update");
+        assert!(next.is_none());
+        assert_eq!(workspace.slots.available_permits(), MAX_STREAMS);
+    }
+
+    #[test]
+    fn snapshot_bytes_stay_separate_and_follow_updates() {
+        let workspace = Workspace::from_fixture(Fixture {
+            epoch: "fixture".into(),
+            snapshot: serde_json::from_value(json!({
+                "bots": [{ "name": "Before", "resumeCursors": { "private": "cursor" } }],
+                "botQueuedMessages": { "thread": ["desktop only"] },
+            }))
+            .unwrap(),
+        });
+        let mut state = workspace.state.lock().unwrap();
+        let cursor = || "fixture:0".to_owned();
+        let desktop = state
+            .snapshot
+            .encode(FixturePeer::Local, 0, cursor)
+            .unwrap();
+        let companion = state
+            .snapshot
+            .encode(FixturePeer::Companion, 0, cursor)
+            .unwrap();
+        let payload = |bytes: &axum::body::Bytes| serde_json::from_slice::<Value>(bytes).unwrap();
+        assert_eq!(
+            payload(&desktop)["botQueuedMessages"]["thread"],
+            json!(["desktop only"])
+        );
+        let public = payload(&companion);
+        assert_eq!(public["botQueuedMessages"], json!({}));
+        #[cfg(unix)]
+        assert!(public["bots"][0].get("resumeCursors").is_none());
+        assert_eq!(public["cursor"], "fixture:0");
+        let cached = state
+            .snapshot
+            .encode(FixturePeer::Companion, 0, || panic!("cache miss"))
+            .unwrap();
+        assert_eq!(cached.as_ptr(), companion.as_ptr());
+
+        workspace.publish_frame(&mut state, "runtime", json!({}));
+        let sequence = state.sequence;
+        let next = state
+            .snapshot
+            .encode(FixturePeer::Companion, sequence, || {
+                workspace.cursor(sequence)
+            })
+            .unwrap();
+        assert_eq!(payload(&next)["cursor"], "fixture:1");
+
+        state.snapshot.get_mut("bots").unwrap()[0]["name"] = json!("After");
+        let changed = state
+            .snapshot
+            .encode(FixturePeer::Companion, sequence, || {
+                workspace.cursor(sequence)
+            })
+            .unwrap();
+        assert_eq!(payload(&changed)["bots"][0]["name"], "After");
+        assert_eq!(payload(&cached)["bots"][0]["name"], "Before");
+    }
+
+    #[tokio::test]
+    async fn companion_advances_past_private_and_unclassified_frames() {
+        let workspace = Arc::new(Workspace::from_fixture(Fixture {
+            epoch: "fixture".into(),
+            snapshot: Map::new(),
+        }));
+        let subscriber = Subscriber {
+            workspace: workspace.clone(),
+            updates: workspace.updates.subscribe(),
+            sequence: 0,
+            hello: None,
+            whole_listener: Some(workspace.whole_listeners.clone()),
+            next_heartbeat: Instant::now() + DEFAULT_HEARTBEAT,
+            reader: FixturePeer::Companion,
+            _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
+        };
+        {
+            let mut state = workspace.state.lock().unwrap();
+            for (seq, kind, person) in [
+                (1, "message", Some("private".to_owned())),
+                (2, "runtime", None),
+            ] {
+                state.sequence = seq;
+                state.replay.push(ReplayFrame {
+                    seq,
+                    kind: kind.into(),
+                    json: Some("private payload".into()),
+                    client_json: None,
+                    payload: None,
+                    person,
+                    frames: None,
+                });
+            }
+            workspace.publish_frame(&mut state, "message", json!({ "message": "public" }));
+        }
+        let (_, subscriber) = tokio::time::timeout(Duration::from_secs(1), subscriber.next())
+            .await
+            .expect("the public frame must reach the companion")
+            .expect("the replay must remain open");
+        assert_eq!(subscriber.sequence, 3);
+    }
+
+    #[test]
+    fn resume_prefers_last_event_id_and_rejects_uncovered_cursors() {
+        let workspace = Workspace::from_fixture(Fixture {
+            epoch: "fixture".into(),
+            snapshot: Map::new(),
+        });
+        for _ in 0..2 {
+            workspace.replace(Change {
+                snapshot: Map::new(),
+                bot: json!({ "id": "fixture-bot" }),
+            });
+        }
+        let cursor = workspace.cursor(2);
+        let state = workspace.state.lock().unwrap();
+        // Mirrors the differential reconnect matrix: an unparseable or
+        // foreign-epoch header falls back to `since`, while a parseable
+        // future header restarts from the latest sequence.
+        assert_eq!(
+            workspace.resume_sequence(&state, None, Some(&cursor)),
+            Some(2)
+        );
+        assert_eq!(
+            workspace.resume_sequence(&state, Some("unparseable"), Some(&cursor)),
+            Some(2)
+        );
+        assert_eq!(
+            workspace.resume_sequence(&state, Some("foreign:2"), Some(&cursor)),
+            Some(2)
+        );
+        assert_eq!(
+            workspace.resume_sequence(&state, Some("fixture:0x+fffff"), Some(&cursor)),
+            Some(2)
+        );
+        assert_eq!(
+            workspace.resume_sequence(&state, Some("fixture:10002"), Some(&cursor)),
+            None
+        );
+        assert_eq!(
+            workspace.resume_sequence(&state, None, Some("foreign:2")),
+            None
+        );
+        assert_eq!(workspace.resume_sequence(&state, None, None), None);
+        // A parseable header wins over a parseable query.
+        assert_eq!(
+            workspace.resume_sequence(&state, Some(&workspace.cursor(1)), Some(&cursor)),
+            Some(1)
+        );
+        // Reconnecting at the latest cursor resumes without replay.
+        assert_eq!(
+            workspace.resume_sequence(&state, None, Some(&workspace.cursor(2))),
+            Some(2)
+        );
+    }
+
+    #[test]
+    fn resume_rejects_a_cursor_pushed_out_of_replay() {
+        let workspace = Workspace::from_fixture(Fixture {
+            epoch: "fixture".into(),
+            snapshot: Map::new(),
+        });
+        for _ in 0..2 {
+            workspace.replace(Change {
+                snapshot: Map::new(),
+                bot: json!({ "id": "fixture-bot" }),
+            });
+        }
+        let evicted = workspace.cursor(2);
+        for _ in 0..501 {
+            workspace.replace(Change {
+                snapshot: Map::new(),
+                bot: json!({ "id": "fixture-bot" }),
+            });
+        }
+        let state = workspace.state.lock().unwrap();
+        assert_eq!(
+            workspace.resume_sequence(&state, None, Some(&evicted)),
+            None
+        );
+        assert_eq!(
+            workspace.resume_sequence(&state, None, Some(&workspace.cursor(503))),
+            Some(503)
+        );
+    }
+}

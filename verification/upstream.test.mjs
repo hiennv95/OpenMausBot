@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync, statSync } from "node:fs";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const cwd = fileURLToPath(new URL("..", import.meta.url));
+const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
+const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8" });
+const revision = read("upstream.lock").trim();
+const features = JSON.parse(read("upstream-features.json"));
+const dispositions = new Set([
+  "preserved", "migrated", "standalone-equivalent", "enterprise-excluded",
+  "hosted-unsupported", "deferred", "unverified",
+]);
+
+test("the upstream reference is a full commit present in Git", () => {
+  assert.match(revision, /^[0-9a-f]{40}$/);
+  assert.equal(git("cat-file", "-t", revision).trim(), "commit");
+});
+
+test("feature records cite sources and tests from the pinned upstream tree", () => {
+  const tracked = new Set(git("ls-tree", "-r", "--name-only", "-z", revision).split("\0"));
+  const ids = new Set();
+  assert.ok(features.length > 0);
+  for (const feature of features) {
+    assert.match(feature.id, /^[a-z][a-z0-9-]+$/);
+    assert.ok(!ids.has(feature.id), `Duplicate feature ${feature.id}`);
+    ids.add(feature.id);
+    for (const field of ["behavior", "stateOwner", "security", "license", "compatibility", "status"]) {
+      assert.ok(feature[field]?.trim(), `${feature.id} needs ${field}`);
+    }
+    assert.ok(Array.isArray(feature.externalDependencies), feature.id);
+    for (const field of ["sources", "callers", "acceptanceTests"]) {
+      assert.ok(feature[field]?.length, `${feature.id} needs ${field}`);
+      for (const path of feature[field]) {
+        assert.ok(tracked.has(path), `${feature.id}: ${path} is missing at ${revision}`);
+      }
+    }
+    for (const path of feature.referenceEvidence ?? []) {
+      assert.ok(statSync(new URL(`../${path}`, import.meta.url)).isFile(), `${feature.id}: missing reference check ${path}`);
+    }
+    assert.ok(dispositions.has(feature.disposition), feature.id);
+  }
+});
+
+test("every pinned server route, Companion and phone protocol module is represented in the inventory", () => {
+  const classified = new Set(features.flatMap(({ sources }) => sources));
+  for (const tree of ["server/routes", "companion/src", "packages/phone-protocol/src"]) {
+    const modules = git("ls-tree", "-r", "--name-only", "-z", revision, "--", tree)
+      .split("\0")
+      .filter((path) => path.endsWith(".ts") && !path.endsWith(".test.ts"));
+    assert.ok(modules.length > 0, tree);
+    assert.deepEqual(modules.filter((path) => !classified.has(path)), [], tree);
+  }
+});
+
+test("the inventory covers the pinned desktop bridge and CLI declarations", () => {
+  const source = (path) => git("show", `${revision}:${path}`);
+  const expectCoverage = (field, expected) => {
+    const classified = features.flatMap(({ contracts }) => contracts?.[field] ?? []);
+    assert.ok(expected.length > 0, field);
+    assert.deepEqual(classified.sort(), [...new Set(expected)].sort(), field);
+  };
+  const { paths } = JSON.parse(source("electron/bridge-contract.json"));
+  expectCoverage("desktopBridgeNamespaces", paths.map((path) => path.split(".")[0]));
+
+  const headless = /^const VERBS:.*? = \{\n([\s\S]*?)^\};/m.exec(source("server/headless/args.ts"));
+  assert.ok(headless);
+  expectCoverage("headlessCommands", [...headless[1].matchAll(/^  (?:"([^"]+)"|([\w-]+)): \{/gm)]
+    .map((match) => match[1] ?? match[2]));
+
+  const cli = source("server/cli.ts");
+  const classic = /^const COMMANDS = (\[.*\]);$/m.exec(cli);
+  assert.ok(classic);
+  const dispatched = [...cli.matchAll(/^  if \(argv\[0\] === "(\w+)"\) return run\w+Cli\(/gm)].map((match) => match[1]);
+  const alias = /^  if \(argv\[0\] === "(account)"\)/m.exec(source("server/cli-usage.ts"));
+  assert.ok(alias);
+  expectCoverage("serverCommands", [...JSON.parse(classic[1]), ...dispatched, alias[1]]);
+});
+
+test("every registered upstream provider has a source and an explicit disposition", () => {
+  const source = git("show", `${revision}:server/drivers/builtIn.ts`);
+  const imports = new Map([...source.matchAll(/^import \{ (\w+) \} from "\.\/(.+)";$/gm)]
+    .map(([, name, path]) => [name, `server/drivers/${path}`]));
+  const [, list] = /BUILT_IN_DRIVERS:[^=]+ = \[\n([\s\S]*?)^\];/m.exec(source) ?? [];
+  assert.ok(list);
+  const registered = [...list.matchAll(/^  (\w+),$/gm)].map(([, name]) => name);
+  const { providerDrivers } = features.find(({ id }) => id === "engine-adapters");
+  assert.ok(registered.length > 0);
+  assert.deepEqual(providerDrivers.map(({ name }) => name).sort(), registered.sort());
+  const tracked = new Set(git("ls-tree", "-r", "--name-only", "-z", revision, "--", "server/drivers").split("\0"));
+  for (const { name, source, disposition, evidence } of providerDrivers) {
+    assert.equal(source, imports.get(name));
+    assert.ok(tracked.has(source), source);
+    assert.ok(dispositions.has(disposition), name);
+    assert.ok(evidence.trim());
+  }
+});

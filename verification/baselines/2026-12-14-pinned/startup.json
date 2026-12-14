@@ -1,0 +1,81 @@
+{
+  "workload": "Cold process start through verified loopback health and 500 ms idle",
+  "platform": "darwin",
+  "arch": "arm64",
+  "release": "27.2.0",
+  "node": "v26.13.0",
+  "sampleIntervalMs": 25,
+  "idleMs": 500,
+  "pairs": [
+    {
+      "node": {
+        "startupMs": 1680.511458,
+        "peakTreeRssBytes": 370589696,
+        "peakProcesses": 4,
+        "samples": 53
+      },
+      "rust": {
+        "startupMs": 46.14549999999963,
+        "peakTreeRssBytes": 3653632,
+        "peakProcesses": 1,
+        "samples": 13
+      }
+    },
+    {
+      "rust": {
+        "startupMs": 14.214500000000044,
+        "peakTreeRssBytes": 3653632,
+        "peakProcesses": 1,
+        "samples": 13
+      },
+      "node": {
+        "startupMs": 2305.9537090000003,
+        "peakTreeRssBytes": 368934912,
+        "peakProcesses": 4,
+        "samples": 65
+      }
+    },
+    {
+      "node": {
+        "startupMs": 1513.9619590000002,
+        "peakTreeRssBytes": 370671616,
+        "peakProcesses": 4,
+        "samples": 49
+      },
+      "rust": {
+        "startupMs": 14.54333299999962,
+        "peakTreeRssBytes": 3620864,
+        "peakProcesses": 1,
+        "samples": 13
+      }
+    },
+    {
+      "rust": {
+        "startupMs": 14.254291999999623,
+        "peakTreeRssBytes": 3637248,
+        "peakProcesses": 1,
+        "samples": 13
+      },
+      "node": {
+        "startupMs": 1485.0007920000007,
+        "peakTreeRssBytes": 369999872,
+        "peakProcesses": 4,
+        "samples": 49
+      }
+    },
+    {
+      "node": {
+        "startupMs": 1465.6091670000005,
+        "peakTreeRssBytes": 367869952,
+        "peakProcesses": 4,
+        "samples": 49
+      },
+      "rust": {
+        "startupMs": 14.498750000000655,
+        "peakTreeRssBytes": 3653632,
+        "peakProcesses": 1,
+        "samples": 12
+      }
+    }
+  ]
+}

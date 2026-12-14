@@ -1,0 +1,1093 @@
+import assert from "node:assert/strict";
+import { execFile, spawn } from "node:child_process";
+import { randomBytes, randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { copyFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { mkdir, mkdtemp, readFile, rename, rmdir, unlink, writeFile } from "node:fs/promises";
+import { createConnection } from "node:net";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { http, json, waitFor } from "../companion/test/e2e/rig.ts";
+import { importUpstream, launchVerificationServer, upstreamPath } from "./upstream-source.mjs";
+import { removeTempDir, waitForExit } from "../server/testing/cleanup.ts";
+import { freePortBlock } from "../server/testing/ports.ts";
+import { openEvents, pairReferencePhone, replay } from "./fixtures/mobile-direct.mjs";
+
+const [
+  { credentialHash, keyId, psk },
+  { TRANSPORT_DIRECT },
+  { parseDescriptor },
+  { dial },
+  { SessionClosed },
+] = await Promise.all([
+  importUpstream("companion/src/e2e/credentials.ts"),
+  importUpstream("companion/src/e2e/noise.ts"),
+  importUpstream("companion/src/e2e/descriptor.ts"),
+  importUpstream("companion/src/e2e/phone.ts"),
+  importUpstream("companion/src/e2e/session.ts"),
+]);
+
+const snapshotPath = "/api/bots?messages=200&tail=20";
+
+const binary = process.env.OMB_RUST_CONTRACT_BIN ?? fileURLToPath(
+  new URL("../backend/rust/target/contract-fixture/release/omb-backend", import.meta.url),
+);
+const seed = upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs");
+const companionSeed = upstreamPath("backend/rust/tests/fixtures/companion-direct.mjs");
+
+test("the Rust Companion rejects unsafe LAN configuration before serving", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "omb-lan-config-"));
+  t.after(() => removeTempDir(root));
+  await writeFile(join(root, "environment-id"), randomUUID());
+
+  const directory = { OMB_CONTRACT_COMPANION_DIR: root };
+  const desktop = { ...directory, OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: root };
+  const privateAddress = "192.168.32.1:0";
+  const invalidAddress = /requires a private or link-local IPv4 address and port/;
+  const cases = [
+    [privateAddress, {}, /requires a fixture directory/],
+    [privateAddress, directory, /requires desktop authorization/],
+    ...["0.0.0.0:0", "127.0.0.1:0", "192.0.2.4:0", "[::]:0"].map((value) =>
+      [value, desktop, invalidAddress]),
+  ];
+
+  await Promise.all(cases.map(async ([address, env, message]) => {
+    await assert.rejects(promisify(execFile)(binary, [], {
+      env: { ...env, OMB_CONTRACT_COMPANION_LAN: address },
+      timeout: 5_000,
+    }), (error) => {
+      assert.equal(error.code, 1, address);
+      assert.match(error.stderr, message);
+      assert.equal(error.stdout, "");
+      return true;
+    });
+  }));
+});
+
+test("the reference phone pairs, sends, resumes and is revoked through Node Companion", {
+  timeout: 30_000,
+}, async (t) => {
+  const answer = "Reply from the isolated Node engine";
+  const upstream = await launchVerificationServer({
+    FAKE_CLAUDE_MODE: "happy",
+    FAKE_CLAUDE_TOOL_CALLS: "[]",
+    FAKE_CLAUDE_REPLIES: JSON.stringify([answer]),
+  }, t.signal);
+  t.after(() => upstream.close());
+  let unexpectedRequests = 0;
+  const occupied = createServer((_request, response) => {
+    unexpectedRequests++;
+    response.writeHead(404).end();
+  });
+  occupied.listen(0, "127.0.0.1");
+  await once(occupied, "listening");
+  t.after(() => new Promise((resolve) => occupied.close(resolve)));
+  const occupiedPort = occupied.address().port;
+  let allocations = 0;
+  const collisions = [occupiedPort - 1, occupiedPort];
+  const fixture = await pairReferencePhone(t, upstream.info.url, undefined, {
+    findPort: () => collisions[allocations++] ?? freePortBlock([0, 1]),
+  });
+  assert.equal(allocations, 3);
+  assert.equal(unexpectedRequests, 0);
+  const { token, device, plain, control, connect, restart } = fixture;
+  const phone = await connect(token);
+  const snapshot = await http(phone, "GET", snapshotPath, { token });
+  assert.equal(snapshot.status, 200);
+  const { bots, cursor } = json(snapshot);
+  assert.match(cursor, /^[\w-]+:\d+$/);
+  const bot = bots[0];
+  assert.ok(bot?.id);
+  const downgrade = await fetch(plain + snapshotPath, {
+    headers: { authorization: `Bearer ${token}` }, signal: t.signal,
+  });
+  assert.equal(downgrade.status, 426);
+  await downgrade.arrayBuffer();
+
+  const text = "Reply over the direct Companion connection.";
+  const send = await http(phone, "POST", `/api/bots/${bot.id}/messages`, {
+    token, body: JSON.stringify({ text, sendId: randomUUID() }), headers: { "content-type": "application/json" },
+  });
+  assert.equal(send.status, 202, send.body.toString());
+  const receipt = json(send);
+  assert.equal(receipt.message.text, text);
+  phone.shutdown();
+
+  await restart();
+  const reconnected = await connect(token);
+  const [wrongEpoch] = await replay(reconnected, token, "expired-fixture:0", (frame) => frame.kind === "hello");
+  assert.equal(wrongEpoch.resumed, false);
+  const frames = await replay(reconnected, token, cursor, (frame) =>
+    frame.kind === "message" && frame.threadId === receipt.threadId && frame.message?.text === answer,
+  );
+  assert.equal(frames[0].kind, "hello");
+  assert.equal(frames[0].resumed, true);
+  const messages = frames.filter((frame) => frame.kind === "message" && frame.threadId === receipt.threadId);
+  assert.deepEqual(messages.slice(0, 2).map((frame) => frame.message.text), [text, answer]);
+  assert.equal(messages[0].message.id, receipt.message.id);
+  assert.ok(messages[0].seq < messages[1].seq);
+
+  const revoked = await control(`/devices/${device.id}`, "DELETE");
+  assert.equal(revoked.status, 200);
+  await revoked.arrayBuffer();
+  assert.equal(await reconnected.closed, 4001);
+  assert.equal(reconnected.removed, true);
+  await assert.rejects(connect(token), new SessionClosed(4001));
+});
+
+test("the reference phone pairs, sends, retries and replays chat through Node and Rust Companion", {
+  skip: process.platform === "win32", timeout: 45_000,
+}, async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "omb-mobile-snapshot-"));
+  let rust;
+  let upstream;
+  t.after(async () => {
+    await waitForExit(rust, { signal: "SIGTERM" });
+    await upstream?.close();
+    await removeTempDir(directory);
+  });
+  const { stdout: seededHistory } = await promisify(execFile)(process.execPath, [seed, directory, "seed-history", randomUUID()], {
+    env: { HOME: directory, OMB_DATA_DIR: directory, OMB_THREAD_ROWS: "off" },
+    timeout: 15_000,
+  });
+  const { active: mainThread, firstTask: assetThread } = JSON.parse(seededHistory);
+  await writeFile(join(directory, "environment-id"), randomUUID());
+  const reply = "Reply from the mobile compatibility fixture";
+  const owner = randomBytes(32).toString("base64url");
+  const companionToken = randomBytes(32).toString("base64url");
+  upstream = await launchVerificationServer({
+    FAKE_CLAUDE_MODE: "happy",
+    FAKE_CLAUDE_TOOL_CALLS: "[]",
+    FAKE_CLAUDE_REPLIES: JSON.stringify([reply]),
+    OMB_TEST_DESKTOP_OWNER_TOKEN: owner,
+    OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken,
+  }, t.signal, undefined, undefined, undefined, undefined, [], undefined, undefined, (_config, target) => {
+    for (const name of ["bots.json", "groups.json", "registry.db", "registry.generation", "data-format.json", "messages.db"]) {
+      copyFileSync(join(directory, name), join(target, name));
+    }
+  });
+
+  const companionDir = join(directory, "rust-companion");
+  const { stdout: seeded } = await promisify(execFile)(process.execPath, [companionSeed, "seed-local"], {
+    env: { HOME: directory, OMB_COMPANION_DIR: companionDir },
+    timeout: 10_000,
+  });
+  const direct = JSON.parse(seeded);
+  const lanIp = process.env.OMB_TEST_COMPANION_LAN_IP;
+  rust = spawn(binary, [], {
+    env: {
+      OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: directory, OMB_CONTRACT_TASK_WRITES: "1",
+      OMB_CONTRACT_COMPANION_DIR: companionDir,
+      ...(lanIp && { OMB_CONTRACT_COMPANION_LAN: `${lanIp}:0` }),
+      OMB_COMPANION_NAME: "Direct fixture",
+      OMB_APP_VERSION: "1.2.3-rc.1+fixture",
+      OMB_CONTRACT_ENGINE_NODE: process.execPath, OMB_CONTRACT_ENGINE_REPLY: reply,
+    },
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+  const lines = createInterface({ input: rust.stdout });
+  t.after(() => lines.close());
+  rust.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner, companionToken }) + "\n");
+  const [announcement] = await once(lines, "line", { signal: AbortSignal.timeout(10_000) });
+  assert.match(announcement, /^openmausbot server on http:\/\/127\.0\.0\.1:[1-9]\d*$/);
+  const rustUrl = announcement.split(" ").at(-1);
+
+  const nodePhone = await pairReferencePhone(t, upstream.info.url, companionToken);
+  const rustPhone = await pairReferencePhone(t, rustUrl, companionToken);
+  const endpointsPath = "/api/companion/endpoints";
+  const expectedHost = lanIp ?? "127.0.0.1";
+  let expectedEndpoint = { url: rustUrl, kind: "lan", priority: 200 };
+  const plainEndpoints = await fetch(rustUrl + endpointsPath, { signal: t.signal });
+  assert.equal(plainEndpoints.status, 404);
+  await plainEndpoints.arrayBuffer();
+  function transportFrom(endpoints, value) {
+    assert.deepEqual(endpoints, [expectedEndpoint]);
+    const descriptor = parseDescriptor(value);
+    assert.equal(descriptor.outcome, "ok");
+    assert.equal(descriptor.descriptor.k, direct.key);
+    return {
+      url: new URL("/v1/e2e", endpoints[0].url.replace(/^http:/, "ws:")).href,
+      remoteStatic: descriptor.transportKey,
+    };
+  }
+  let transport;
+  const nativePhone = {
+    connect: (token) => dial({
+      ...transport, transportByte: TRANSPORT_DIRECT,
+      psk: psk(credentialHash(token), keyId(transport.remoteStatic)), app: "OpenMausBot",
+    }),
+  };
+  const asOwner = { "x-openmausbot-desktop-owner": owner };
+  const openInvitation = (headers) => fetch(rustUrl + "/__contract/companion/pairing", {
+    method: "POST", headers, signal: t.signal,
+  });
+  for (const headers of [{}, { authorization: `Bearer ${direct.token}` }, {
+    ...asOwner, origin: "https://example.invalid",
+  }]) {
+    const denied = await openInvitation(headers);
+    assert.equal(denied.status, 403);
+    await denied.arrayBuffer();
+  }
+  const invitationResponse = await openInvitation(asOwner);
+  assert.equal(invitationResponse.status, 201);
+  assert.equal(invitationResponse.headers.get("cache-control"), "private, no-store");
+  const invitation = await invitationResponse.json();
+  assert.deepEqual(invitation.e2e.descriptor, { v: 1, k: direct.key });
+  assert.deepEqual(invitation.hosts, [expectedHost]);
+  if (lanIp) {
+    const origin = new URL(invitation.endpoints[0].url);
+    assert.equal(origin.protocol, "http:");
+    assert.equal(origin.hostname, expectedHost);
+    assert.equal(origin.href, origin.origin + "/");
+    assert.ok(Number(origin.port) > 0);
+    assert.notEqual(origin.origin, rustUrl);
+    expectedEndpoint = { ...expectedEndpoint, url: origin.origin };
+    for (const [method, path] of [
+      ["GET", "/api/health"],
+      ["GET", snapshotPath],
+      ["GET", endpointsPath],
+      ["POST", "/__contract/companion/pairing"],
+      ["DELETE", `/__contract/companion/devices/${direct.device}`],
+    ]) {
+      const blocked = await fetch(origin.origin + path, { method, headers: asOwner, signal: t.signal });
+      assert.equal(blocked.status, 404, `${method} ${path}`);
+      await blocked.arrayBuffer();
+    }
+    const foreignOrigin = await fetch(origin.origin + "/v1/e2e", {
+      headers: { Origin: "https://example.invalid" }, signal: t.signal,
+    });
+    assert.equal(foreignOrigin.status, 403);
+    await foreignOrigin.arrayBuffer();
+  }
+  transport = transportFrom(invitation.endpoints, invitation.e2e.descriptor);
+  assert.match(invitation.code, /^\d{6}$/);
+  assert.equal(invitation.token, invitation.pairing.token);
+  await assert.rejects(nativePhone.connect(invitation.code), new SessionClosed(4001));
+
+  const pairing = await nativePhone.connect(invitation.token);
+  const parallelPairing = await nativePhone.connect(invitation.token);
+  const replacedSession = await nativePhone.connect(direct.token);
+  let nativeDevice;
+  try {
+    assert.equal((await http(pairing, "GET", "/api/health")).status, 200);
+    assert.equal((await http(pairing, "GET", snapshotPath, { token: direct.otherToken })).status, 401);
+    assert.equal((await http(pairing, "GET", endpointsPath)).status, 401);
+    const redemption = {
+      credential: invitation.token, deviceName: "Reference phone",
+      pairRequestId: randomUUID(), replacesToken: direct.token,
+    };
+    const input = {
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(redemption),
+    };
+    const refused = await http(pairing, "POST", "/api/pair", {
+      ...input, headers: { ...input.headers, Origin: "https://example.invalid" },
+    });
+    assert.equal(refused.status, 403);
+    const malformed = await http(pairing, "POST", "/api/pair", {
+      ...input, body: JSON.stringify({ credential: true }),
+    });
+    assert.equal(malformed.status, 400);
+    assert.equal(json(malformed).code, "pairing_bad_request");
+    const [accepted, retried] = await Promise.all([
+      http(pairing, "POST", "/api/pair", input),
+      http(parallelPairing, "POST", "/api/pair", input),
+    ]);
+    assert.equal(accepted.status, 201, accepted.body.toString());
+    assert.equal(retried.status, 201, retried.body.toString());
+    const paired = json(accepted);
+    assert.deepEqual(json(retried), paired);
+    assert.deepEqual(paired.e2e, { ...invitation.e2e.descriptor, routes: "local" });
+    assert.deepEqual(paired.hosts, invitation.hosts);
+    assert.deepEqual(paired.endpoints, invitation.endpoints);
+    assert.equal(paired.device.name, "Reference phone");
+    assert.equal(paired.device.cloudDesktopAccess, false);
+    assert.equal(paired.device.browserControlAccess, false);
+    assert.equal(accepted.headers["cache-control"], "private, no-store");
+    const savedFleet = await readFile(join(companionDir, "devices.json"), "utf8");
+    assert.ok(!savedFleet.includes(paired.token) && !savedFleet.includes(invitation.token));
+    const saved = JSON.parse(savedFleet).devices.filter((row) => row.id === paired.device.id);
+    assert.equal(saved.length, 1);
+    assert.ok(Number.isFinite(saved[0].e2eAt) && saved[0].e2eAt > 0);
+    for (const change of [{ pairRequestId: randomUUID() }, { credential: direct.otherToken }]) {
+      const refusedReplay = await http(parallelPairing, "POST", "/api/pair", {
+        ...input, body: JSON.stringify({ ...redemption, ...change }),
+      });
+      assert.equal(refusedReplay.status, 401);
+      const denial = json(refusedReplay);
+      assert.equal(denial.code, "pairing_not_open");
+      assert.ok(!Object.hasOwn(denial, "token"));
+    }
+    nativePhone.token = paired.token;
+    nativeDevice = paired.device.id;
+    assert.notEqual(nativeDevice, direct.device);
+    assert.equal(await replacedSession.closed, 4001);
+    assert.ok(replacedSession.removed);
+    assert.equal((await http(pairing, "GET", snapshotPath, { token: nativePhone.token })).status, 200);
+    assert.equal((await http(parallelPairing, "GET", snapshotPath, { token: direct.otherToken })).status, 401);
+    for (const options of [{}, { token: direct.otherToken }]) {
+      assert.equal((await http(pairing, "GET", endpointsPath, options)).status, 401);
+    }
+    assert.equal((await http(pairing, "GET", endpointsPath, {
+      token: nativePhone.token, headers: { Origin: "https://example.invalid" },
+    })).status, 403);
+    const discovered = await http(pairing, "GET", endpointsPath, { token: nativePhone.token });
+    assert.equal(discovered.status, 200);
+    assert.equal(discovered.headers["cache-control"], "private, no-store");
+    const local = json(discovered);
+    assert.deepEqual(local, {
+      serverName: "Direct fixture", version: "1.2.3-rc.1+fixture",
+      endpoints: [expectedEndpoint], e2e: paired.e2e,
+    });
+    transport = transportFrom(local.endpoints, local.e2e);
+    const unaffected = await nativePhone.connect(direct.otherToken);
+    try {
+      const observed = await http(unaffected, "GET", endpointsPath, { token: direct.otherToken });
+      assert.equal(observed.status, 200);
+      assert.deepEqual(json(observed).e2e, invitation.e2e.descriptor);
+    } finally {
+      unaffected.shutdown();
+    }
+    const changed = await nodePhone.control(`/devices/${nodePhone.device.id}/routes`, "PUT", { routes: "local" });
+    assert.equal(changed.status, 200);
+    const { e2e: nodeState } = await changed.json();
+    const reference = await nodePhone.connect(nodePhone.token);
+    try {
+      const response = await http(reference, "GET", endpointsPath, { token: nodePhone.token });
+      assert.equal(response.status, 200);
+      const node = json(response);
+      assert.deepEqual(parseDescriptor(node.e2e).transportKey, parseDescriptor(nodeState.descriptor).transportKey);
+      assert.deepEqual(node.endpoints.filter(({ kind }) => kind === "lan"), [
+        { ...expectedEndpoint, url: nodePhone.plain },
+      ]);
+      assert.deepEqual({
+        serverName: node.serverName, version: node.version,
+        e2e: { ...node.e2e, k: direct.key },
+      }, { serverName: local.serverName, version: local.version, e2e: local.e2e });
+    } finally {
+      reference.shutdown();
+    }
+    await assert.rejects(nativePhone.connect(invitation.token), new SessionClosed(4001));
+    await assert.rejects(nativePhone.connect(direct.token), new SessionClosed(4001));
+  } finally {
+    pairing.shutdown();
+    parallelPairing.shutdown();
+    replacedSession.shutdown();
+  }
+
+  const snapshot = async (phone, path = snapshotPath) => {
+    const session = await phone.connect(phone.token);
+    try {
+      const result = await http(session, "GET", path, { token: phone.token });
+      assert.equal(result.status, 200, path);
+      const { cursor, ...body } = json(result);
+      assert.match(cursor, /^[\w-]+:\d+$/);
+      assert.ok(body.bots[0]?.messages.some((row) => row.text === "Persisted reply"));
+      assert.ok(!result.body.includes("fixture-private-provider-cursor"));
+      return { cursor, body };
+    } finally {
+      session.shutdown();
+    }
+  };
+  const [nodeSnapshot, rustSnapshot] = await Promise.all([snapshot(nodePhone), snapshot(rustPhone)]);
+  assert.deepEqual(rustSnapshot.body, nodeSnapshot.body);
+  const nativeStartup = "/api/bots?messages=50";
+  const [startupNode, startupBridge, startupRust] = await Promise.all(
+    [nodePhone, rustPhone, nativePhone].map((phone) => snapshot(phone, nativeStartup)),
+  );
+  assert.deepEqual(startupBridge.body, startupNode.body);
+  assert.deepEqual(startupRust.body, startupNode.body);
+
+  const readHistory = async (phone, { body }) => {
+    const { threadId, messages } = body.bots[0];
+    const anchor = messages.find((row) => row.text === "Persisted reply").id;
+    const path = `/api/threads/${threadId}/messages`;
+    const session = await phone.connect(phone.token);
+    try {
+      assert.equal((await http(session, "GET", path)).status, 401);
+      const pages = [];
+      for (const [route, status] of [
+        [`${path}?limit=1`, 200],
+        [`${path}?limit=1&before=${anchor}`, 200],
+        [`${path}?limit=2&around=${anchor}`, 200],
+        ["/api/threads/missing-conversation/messages", 404],
+      ]) {
+        const result = await http(session, "GET", route, { token: phone.token });
+        assert.equal(result.status, status, result.body.toString());
+        pages.push(json(result));
+      }
+      assert.equal(pages[0].messages[0].id, anchor);
+      assert.ok(pages[0].hasMore);
+      assert.equal(pages[1].messages[0].text, "Persisted request");
+      return pages;
+    } finally {
+      session.shutdown();
+    }
+  };
+  const referenceHistory = await readHistory(nodePhone, nodeSnapshot);
+  assert.deepEqual(await readHistory(rustPhone, rustSnapshot), referenceHistory);
+
+  const nativeSnapshot = await snapshot(nativePhone);
+  assert.deepEqual(nativeSnapshot.body, nodeSnapshot.body);
+  assert.deepEqual(await readHistory(nativePhone, nativeSnapshot), referenceHistory);
+
+  const readAssets = async (phone) => {
+    const session = await phone.connect(phone.token);
+    try {
+      const image = `/api/threads/${assetThread}/messages/alternate-screen/image`;
+      const tool = `/api/threads/${assetThread}/messages/alternate-step/tool`;
+      for (const path of [image, tool]) {
+        assert.equal((await http(session, "GET", path)).status, 401);
+      }
+      const cases = [
+        [image, 200, "image/png", "screen fixture"],
+        [tool, 200, "application/json", { output: "a".repeat(999) + "🐁 and more" }],
+        [`/api/threads/${mainThread}/messages/alternate-screen/image`, 404, "application/json", { error: "no image on that message" }],
+        [`/api/threads/${assetThread}/messages/alternate-screen/tool`, 404, "application/json", { error: "no tool output on that message" }],
+        ["/api/threads/missing-conversation/messages/alternate-screen/image", 404, "application/json", { error: "no such conversation" }],
+      ];
+      for (const [path, status, mime, expected] of cases) {
+        const response = await http(session, "GET", path, { token: phone.token });
+        assert.equal(response.status, status, path);
+        assert.equal(response.headers["content-type"]?.split(";")[0], mime, path);
+        assert.equal(response.headers["cache-control"], "private, no-store");
+        if (mime === "image/png") {
+          assert.equal(Number(response.headers["content-length"]), response.body.length);
+          assert.deepEqual(response.body, Buffer.from(expected));
+        } else {
+          assert.deepEqual(json(response), expected);
+        }
+      }
+    } finally {
+      session.shutdown();
+    }
+  };
+  await readAssets(nodePhone);
+  await readAssets(rustPhone);
+  await readAssets(nativePhone);
+  const assetSession = await nativePhone.connect(nativePhone.token);
+  try {
+    const path = `/api/threads/${assetThread}/messages/alternate-screen`;
+    for (const [method, route, status] of [
+      ["GET", path + "/file", 404],
+      ["HEAD", path + "/image", 404],
+      ["GET", path + "/image/extra", 404],
+    ]) {
+      assert.equal((await http(assetSession, method, route, { token: nativePhone.token })).status, status);
+    }
+  } finally {
+    assetSession.shutdown();
+  }
+
+  const text = "Send a text turn from the paired phone.";
+  const readTurn = async (phone, { body, cursor }, checkBoundary = false) => {
+    const { id, threadId, messages: before } = body.bots[0];
+    const path = `/api/bots/${id}/messages`;
+    const post = (session, body, token = phone.token) => http(session, "POST", path, {
+      token, body: JSON.stringify(body), headers: { "content-type": "application/json" },
+    });
+    const sendId = randomUUID();
+    const message = { text, threadId, sendId };
+    const sending = await phone.connect(phone.token);
+    let receipt;
+    try {
+      assert.equal((await post(sending, message, "")).status, 401);
+      for (const [input, status, error] of [
+        [{ text, sendId }, 409, "This bot has more than one thread. Update the OpenMausBot app on this device, then choose a thread and try again."],
+        [{ ...message, threadId: null }, 400, "threadId must be a task id"],
+        [{ ...message, threadId: randomUUID() }, 409, "the bot switched tasks before it could receive the message"],
+        [{ ...message, sendId: null }, 400, "sendId must be a client-generated id"],
+      ]) {
+        const result = await post(sending, input);
+        assert.equal(result.status, status, result.body.toString());
+        assert.deepEqual(json(result), { error });
+      }
+      if (checkBoundary) {
+        const sends = [
+          [path, "wrong bearer", {}, 401],
+          [path, phone.token, { origin: "https://example.invalid" }, 403],
+          [`/api/bots/${id}/interrupt`, "wrong bearer", { "x-openmausbot-desktop-owner": owner }, 401],
+          [`/api/bots/${id}/tasks`, phone.token, { "x-openmausbot-desktop-owner": owner }, 404],
+          [`/api/bots/%41/messages`, phone.token, {}, 404],
+        ];
+        for (const [route, token, headers, status] of sends) {
+          const result = await http(sending, "POST", route, {
+            token, headers: { "content-type": "application/json", ...headers },
+            body: JSON.stringify(message),
+          });
+          assert.equal(result.status, status, result.body.toString());
+        }
+        const oversized = await post(sending, { ...message, text: "x".repeat(10_000) });
+        assert.equal(oversized.status, 400, oversized.body.toString());
+        assert.deepEqual(json(oversized), { error: "fixture requires a plain text message" });
+      }
+      const sent = await post(sending, message);
+      receipt = json(sent);
+      assert.equal(sent.status, 202, JSON.stringify(receipt));
+      assert.equal(receipt.threadId, threadId);
+      assert.equal(receipt.message.sendId, sendId);
+    } finally {
+      sending.shutdown();
+    }
+    const session = await phone.connect(phone.token);
+    try {
+      const frames = await replay(session, phone.token, cursor, (frame) =>
+        frame.kind === "message" && frame.threadId === threadId && frame.message?.text === reply,
+      );
+      assert.equal(frames[0].kind, "hello");
+      assert.equal(frames[0].resumed, true);
+      const messages = frames.filter((frame) => frame.kind === "message" && frame.threadId === threadId);
+      assert.equal(messages.length, 2);
+      assert.equal(messages[0].message.id, receipt.message.id);
+      assert.ok(messages[0].seq < messages[1].seq);
+      const retried = await post(session, message);
+      assert.equal(retried.status, 202, retried.body.toString());
+      const { message: { requestPending, ...row }, ...envelope } = json(retried);
+      assert.ok(requestPending === undefined || requestPending === false);
+      assert.deepEqual({ ...envelope, message: row }, receipt);
+      const conflict = await post(session, { ...message, text: "Different text" });
+      assert.equal(conflict.status, 409, conflict.body.toString());
+      assert.deepEqual(json(conflict), { error: "sendId already belongs to another message" });
+      const after = await http(session, "GET", snapshotPath, { token: phone.token });
+      assert.equal(after.status, 200);
+      const persisted = json(after).bots[0].messages;
+      assert.equal(persisted.filter((row) => row.sendId === sendId).length, 1);
+      assert.equal(persisted.filter((row) => row.text === reply).length, before.filter((row) => row.text === reply).length + 1);
+      return { sendId, messages: messages.map(({ message: { role, kind, text } }) => ({ role, kind, text })) };
+    } finally {
+      session.shutdown();
+    }
+  };
+  const expected = await readTurn(nodePhone, nodeSnapshot);
+  assert.deepEqual((await readTurn(rustPhone, rustSnapshot)).messages, expected.messages);
+  const nativeTurn = await readTurn(nativePhone, await snapshot(nativePhone), true);
+  assert.deepEqual(nativeTurn.messages, expected.messages);
+
+  const active = await rustPhone.connect(rustPhone.token);
+  const { req, response } = await openEvents(active, rustPhone.token, rustSnapshot.cursor);
+  const closed = new Promise((resolve) => {
+    response.on("error", () => {});
+    response.once("close", resolve);
+  });
+  response.resume();
+  try {
+    await waitFor(async () => (await (await rustPhone.control("/state")).json())
+      .connectedDeviceIds.includes(rustPhone.device.id), 2_000);
+    const revoked = await rustPhone.control(`/devices/${rustPhone.device.id}`, "DELETE");
+    assert.equal(revoked.status, 200);
+    await revoked.arrayBuffer();
+    assert.equal(await active.closed, 4001);
+    assert.ok(active.removed);
+    await closed;
+    await assert.rejects(rustPhone.connect(rustPhone.token), new SessionClosed(4001));
+  } finally {
+    req.destroy();
+  }
+
+  const companionHeaders = {
+    "x-openmausbot-companion": "1",
+    "x-openmausbot-companion-device": rustPhone.device.id,
+    "x-openmausbot-companion-auth": companionToken,
+  };
+  const { id: rustBot, threadId: rustThread } = rustSnapshot.body.bots[0];
+  for (const headers of [
+    { ...companionHeaders, "x-openmausbot-companion-auth": owner },
+    { ...companionHeaders, "x-openmausbot-companion-device": "bad id" },
+    { ...companionHeaders, "x-forwarded-for": "127.0.0.1" },
+    { ...companionHeaders, "x-openmausbot-desktop-owner": owner },
+    { "x-openmausbot-companion": "1" },
+  ]) {
+    for (const path of [snapshotPath, `/api/threads/${rustThread}/messages`]) {
+      const response = await fetch(rustUrl + path, { headers, signal: t.signal });
+      assert.equal(response.status, 403);
+      await response.arrayBuffer();
+    }
+    const send = await fetch(`${rustUrl}/api/bots/${rustBot}/messages`, {
+      method: "POST",
+      headers: { ...headers, "content-type": "application/json" },
+      body: JSON.stringify({ text, threadId: rustThread, sendId: randomUUID() }),
+      signal: t.signal,
+    });
+    assert.equal(send.status, 403);
+    await send.arrayBuffer();
+  }
+  const sessionResponse = await fetch(rustUrl + "/api/auth/session", { headers: companionHeaders, signal: t.signal });
+  assert.equal(sessionResponse.status, 403);
+  await sessionResponse.arrayBuffer();
+  const write = await fetch(rustUrl + "/api/bots/fixture/tasks", {
+    method: "POST", headers: { ...companionHeaders, "content-type": "application/json" },
+    body: "{}", signal: t.signal,
+  });
+  assert.equal(write.status, 403);
+  await write.arrayBuffer();
+
+  const beforeRevoke = await snapshot(nativePhone);
+  const [first, second, unaffected] = await Promise.all([
+    nativePhone.connect(nativePhone.token),
+    nativePhone.connect(nativePhone.token),
+    nativePhone.connect(direct.otherToken),
+  ]);
+  const { req: nativeEvents, response: nativeStream } = await openEvents(first, nativePhone.token, beforeRevoke.cursor);
+  nativeStream.on("error", () => {});
+  nativeStream.resume();
+  const nativeStreamClosed = new Promise((resolve) => nativeStream.once("close", resolve));
+  const revokeTarget = `${rustUrl}/__contract/companion/devices/${nativeDevice}`;
+  const revoke = (headers) => fetch(revokeTarget, {
+    method: "DELETE", headers, signal: AbortSignal.timeout(5_000),
+  });
+  try {
+    for (const headers of [{}, { authorization: `Bearer ${direct.token}` }, {
+      ...asOwner, origin: "https://example.invalid",
+    }]) {
+      const result = await revoke(headers);
+      assert.equal(result.status, 403);
+      await result.arrayBuffer();
+    }
+    const file = join(companionDir, "devices.json");
+    const saved = join(companionDir, "devices.saved.json");
+    await rename(file, saved);
+    await mkdir(file);
+    try {
+      const failed = await revoke(asOwner);
+      assert.equal(failed.status, 500);
+      await failed.arrayBuffer();
+      assert.equal((await http(second, "GET", snapshotPath, { token: nativePhone.token })).status, 200);
+    } finally {
+      await rmdir(file);
+      await rename(saved, file);
+    }
+
+    const removed = await revoke(asOwner);
+    assert.equal(removed.status, 204);
+    assert.deepEqual(await Promise.all([first.closed, second.closed]), [4001, 4001]);
+    assert.ok(first.removed && second.removed);
+    await nativeStreamClosed;
+    assert.equal((await http(unaffected, "GET", snapshotPath, { token: direct.otherToken })).status, 200);
+    await assert.rejects(nativePhone.connect(nativePhone.token), new SessionClosed(4001));
+    const repeated = await revoke(asOwner);
+    assert.equal(repeated.status, 404);
+    await repeated.arrayBuffer();
+  } finally {
+    nativeEvents.destroy();
+    first.shutdown();
+    second.shutdown();
+    unaffected.shutdown();
+  }
+
+  await waitForExit(rust, { signal: "SIGTERM" });
+  assert.equal(rust.exitCode, 0);
+  rust = undefined;
+  if (lanIp) {
+    for (const url of [rustUrl, expectedEndpoint.url]) {
+      const { hostname, port } = new URL(url);
+      const socket = createConnection({ host: hostname, port: Number(port) });
+      try {
+        await assert.rejects(once(socket, "connect", { signal: AbortSignal.timeout(3_000) }), {
+          code: "ECONNREFUSED",
+        });
+      } finally {
+        socket.destroy();
+      }
+    }
+  }
+  const registryReopened = spawn(process.execPath, [companionSeed, "verify-revoked"], {
+    env: { HOME: directory, OMB_COMPANION_DIR: companionDir },
+    stdio: ["pipe", "ignore", "inherit"],
+  });
+  registryReopened.stdin.end(JSON.stringify({ ...direct, revokedToken: nativePhone.token }));
+  const [registryExit] = await once(registryReopened, "exit", { signal: AbortSignal.timeout(5_000) });
+  assert.equal(registryExit, 0);
+  const { stdout: reopened } = await promisify(execFile)(process.execPath, [seed, directory, "inspect-chat"], {
+    env: { HOME: directory, OMB_DATA_DIR: directory, OMB_THREAD_ROWS: "off" },
+    timeout: 10_000,
+  });
+  const nodeRows = JSON.parse(reopened).messages;
+  const written = nodeRows.filter((row) => row.sendId === nativeTurn.sendId);
+  assert.equal(written.length, 1);
+  assert.equal(written[0].text, text);
+  assert.equal(nodeRows.filter((row) => row.text === reply).length, 2);
+});
+
+test("a paired phone can cancel or steer queued sends and stop or restart a pinned Ask turn", {
+  skip: process.platform === "win32", timeout: 45_000,
+}, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "omb-mobile-stop-"));
+  let upstream;
+  let rust;
+  t.after(async () => {
+    await waitForExit(rust, { signal: "SIGTERM" });
+    await upstream?.close();
+    await removeTempDir(root);
+  });
+  const { stdout } = await promisify(execFile)(process.execPath, [seed, root, "seed-http", randomUUID()], {
+    env: { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off" },
+    timeout: 15_000,
+  });
+  const { bot, active: threadId, firstTask } = JSON.parse(stdout);
+  const nodeRelease = join(root, "release-node");
+  const rustRelease = join(root, "release-rust");
+  const nodeSteerLog = join(root, "node-steer.jsonl");
+  const rustSteerLog = join(root, "fixture-engine-steers.jsonl");
+  const owner = randomBytes(32).toString("base64url");
+  const companionToken = randomBytes(32).toString("base64url");
+  const copyWorkspace = (_config, target) => {
+    for (const name of ["bots.json", "groups.json", "registry.db", "registry.generation", "data-format.json", "messages.db"]) {
+      copyFileSync(join(root, name), join(target, name));
+    }
+  };
+  upstream = await launchVerificationServer({
+    OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken,
+    FAKE_CLAUDE_MODE: "hang", FAKE_CLAUDE_RELEASE: nodeRelease, FAKE_CLAUDE_TOOL_CALLS: "[]",
+    FAKE_CLAUDE_STEER_LOG: nodeSteerLog,
+  }, t.signal, undefined, undefined, undefined, undefined, [], undefined, undefined, copyWorkspace);
+  const nodePhone = await pairReferencePhone(t, upstream.info.url, companionToken);
+  const fleet = join(root, "companion");
+  const { stdout: device } = await promisify(execFile)(process.execPath, [companionSeed, "seed-local"], {
+    env: { HOME: root, OMB_COMPANION_DIR: fleet }, timeout: 10_000,
+  });
+  const { key, token, otherToken } = JSON.parse(device);
+  await writeFile(join(root, "environment-id"), randomUUID());
+  rust = spawn(binary, [], {
+    env: {
+      OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: root, OMB_CONTRACT_TASK_WRITES: "1",
+      OMB_CONTRACT_COMPANION_DIR: fleet, OMB_CONTRACT_ENGINE_NODE: process.execPath,
+      OMB_CONTRACT_ENGINE_REPLY: "Fixture", FAKE_CLAUDE_RELEASE: rustRelease,
+    },
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+  const lines = createInterface({ input: rust.stdout });
+  t.after(() => lines.close());
+  rust.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner, companionToken }) + "\n");
+  const [ready] = await once(lines, "line", { signal: AbortSignal.timeout(10_000) });
+  assert.match(ready, /^openmausbot server on http:\/\/127\.0\.0\.1:[1-9]\d*$/);
+  const url = ready.split(" ").at(-1);
+  const remoteStatic = Buffer.from(key, "base64url");
+  const rustPhone = {
+    token,
+    connect: (token) => dial({
+      url: url.replace(/^http:/, "ws:") + "/v1/e2e", transportByte: TRANSPORT_DIRECT,
+      remoteStatic, psk: psk(credentialHash(token), keyId(remoteStatic)), app: "OpenMausBot",
+    }),
+  };
+
+  const exercise = async (phone, release, steerLog, { protectingDesktopQueue = false, mismatchedToken } = {}) => {
+    let session = await phone.connect(phone.token);
+    const post = (route, body, token = phone.token) => http(session, "POST", `/api/bots/${bot}/${route}`, {
+      token, headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+    });
+    const stop = async (body) => {
+      const response = await post("interrupt", body);
+      return { status: response.status, body: json(response) };
+    };
+    const start = async (text) => {
+      const sendId = randomUUID();
+      const response = await post("messages", { text, sendId, threadId });
+      assert.equal(response.status, 202, response.body.toString());
+      assert.equal(json(response).message.sendId, sendId);
+      return sendId;
+    };
+    const history = async () => {
+      const response = await http(session, "GET", `/api/threads/${threadId}/messages`, { token: phone.token });
+      assert.equal(response.status, 200, response.body.toString());
+      return json(response).messages;
+    };
+    try {
+      const baseline = await http(session, "GET", snapshotPath, { token: phone.token });
+      assert.equal(baseline.status, 200);
+      const { cursor } = json(baseline);
+      const stopNotes = (rows) => rows.filter((row) => row.tool?.name === "stopped: You stopped this.");
+      const previousStops = stopNotes(await history()).length;
+      const first = await start("Stop this request from a phone");
+      const cancel = (id, body, token = phone.token) => http(session, "DELETE", `/api/bots/${bot}/queue/${id}`, {
+        token, headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+      });
+      const asDesktop = (method, route, body) => fetch(`${url}/api/bots/${bot}/${route}`, {
+        method, signal: t.signal,
+        headers: { "content-type": "application/json", "x-openmausbot-desktop-owner": owner },
+        body: JSON.stringify({ threadId, ...body }),
+      });
+      let desktopQueueId;
+      if (protectingDesktopQueue) {
+        const desktopBody = {
+          text: "Private desktop queue", followUp: "queue", sendId: randomUUID(),
+        };
+        const desktopSend = await asDesktop("POST", "messages", desktopBody);
+        assert.equal(desktopSend.status, 202);
+        desktopQueueId = (await desktopSend.json()).queueId;
+        assert.match(desktopQueueId, /^[\w-]+$/);
+        assert.equal((await cancel(desktopQueueId, { threadId })).status, 403);
+        assert.equal((await cancel(randomUUID(), { threadId })).status, 403);
+        const privateRetry = await post("messages", { ...desktopBody, threadId, followUp: "steer" });
+        assert.equal(privateRetry.status, 409);
+        assert.equal(json(privateRetry).queueId, undefined);
+      }
+      const unpinnedCancel = await cancel("unknown", {});
+      assert.equal(unpinnedCancel.status, 409, unpinnedCancel.body.toString());
+      assert.match(json(unpinnedCancel).error, /choose a thread and try again/);
+      const queued = { text: "Cancel this waiting phone message", followUp: "queue", threadId, sendId: randomUUID() };
+      const queuedResponse = await post("messages", queued);
+      assert.equal(queuedResponse.status, 202, queuedResponse.body.toString());
+      const receipt = json(queuedResponse);
+      assert.match(receipt.queueId, /^[\w-]+$/);
+      assert.deepEqual(receipt, { ok: true, threadId, queued: true, queueId: receipt.queueId, at: receipt.at });
+      assert.ok(Number.isSafeInteger(receipt.at));
+      assert.deepEqual(json(await post("messages", queued)), receipt);
+      if (desktopQueueId) {
+        assert.equal((await post(`queue/${desktopQueueId}/steer`, { threadId })).status, 403);
+        const mixed = await post(`queue/${receipt.queueId}/steer`, { threadId });
+        assert.equal(mixed.status, 200, mixed.body.toString());
+        assert.deepEqual(json(mixed), { ok: true, queued: true, threadId });
+      }
+      assert.equal((await cancel(receipt.queueId, { threadId }, "")).status, 401);
+      if (mismatchedToken) assert.equal((await cancel(receipt.queueId, { threadId }, mismatchedToken)).status, 401);
+      assert.equal((await cancel(receipt.queueId, { threadId: firstTask })).status, 404);
+      const frames = await replay(session, phone.token, cursor, (frame) =>
+        frame.kind === "bot.queued" && frame.queues[threadId]?.some((item) => item.queueId === receipt.queueId));
+      const queueEvents = frames.at(-1);
+      const expectedQueue = { [threadId]: [{ queueId: receipt.queueId, text: queued.text }] };
+      assert.deepEqual(queueEvents.queues, expectedQueue);
+      assert.equal(frames.filter((frame) => frame.kind === "bot.queued").length, 1);
+      const queuedSnapshot = await http(session, "GET", snapshotPath, { token: phone.token });
+      assert.deepEqual(json(queuedSnapshot).botQueuedMessages, expectedQueue);
+      const removed = await cancel(receipt.queueId, { threadId });
+      assert.equal(removed.status, 200, removed.body.toString());
+      assert.deepEqual(json(removed), { ok: true });
+      assert.equal((await cancel(receipt.queueId, { threadId })).status, 404);
+      assert.equal((await post("messages", queued)).status, 409);
+      await replay(session, phone.token, `${cursor.split(":")[0]}:${queueEvents.seq}`, (frame) =>
+        frame.kind === "bot.queued" && !frame.queues[threadId]);
+      if (desktopQueueId) {
+        const desktopCancel = await asDesktop("DELETE", `queue/${desktopQueueId}`, {});
+        assert.equal(desktopCancel.status, 200);
+        await desktopCancel.arrayBuffer();
+      }
+      assert.equal((await post("interrupt", { threadId }, "")).status, 401);
+      if (mismatchedToken) assert.equal((await post("interrupt", { threadId }, mismatchedToken)).status, 401);
+      const unpinned = await stop({});
+      assert.equal(unpinned.status, 409);
+      assert.match(unpinned.body.error, /choose a thread and try again/);
+      const badId = await stop({ threadId: null });
+      assert.deepEqual(badId, { status: 400, body: { error: "threadId must be a task id" } });
+      assert.deepEqual(await stop({ threadId: "missing-thread" }), {
+        status: 409, body: { error: "the bot switched tasks before it could be interrupted" },
+      });
+      const stopped = await stop({ threadId });
+      assert.deepEqual(stopped, { status: 200, body: { ok: true } });
+      const replayed = await replay(session, phone.token, cursor, (frame) =>
+        frame.kind === "message" && frame.message?.tool?.name === "stopped: You stopped this.");
+      const note = replayed.at(-1).message;
+      assert.ok(note.turnId);
+      const rows = await history();
+      const firstRow = rows.find((row) => row.sendId === first);
+      assert.equal(firstRow.requestCancelled, true);
+
+      session.shutdown();
+      session = await phone.connect(phone.token);
+      assert.equal((await post("messages", queued)).status, 409);
+      const secondCursor = json(await http(session, "GET", snapshotPath, { token: phone.token })).cursor;
+      const second = await start("Let this phone request finish");
+      const stale = await stop({ threadId, turnId: note.turnId });
+      assert.deepEqual(stale, { status: 200, body: { ok: true, outcome: "already-stopped" } });
+      if (!protectingDesktopQueue) {
+        await replay(session, phone.token, secondCursor, (frame) => frame.event?.type === "turn.started");
+      }
+      const additions = ["First mobile steer detail", "Second mobile steer detail"].map((text) => ({
+        text, threadId, sendId: randomUUID(), followUp: "queue",
+      }));
+      const ids = [];
+      for (const addition of additions) {
+        const response = await post("messages", addition);
+        assert.equal(response.status, 202);
+        const receipt = json(response);
+        assert.equal(receipt.queued, true);
+        ids.push(receipt.queueId);
+      }
+      const action = `queue/${ids[1]}/steer`;
+      assert.equal((await post(action, { threadId }, "")).status, 401);
+      if (mismatchedToken) assert.equal((await post(action, { threadId }, mismatchedToken)).status, 401);
+      assert.equal((await post(action, {})).status, 409);
+      assert.equal((await post(action, { threadId: firstTask })).status, 404);
+      const attempts = await Promise.all([post(action, { threadId }), post(action, { threadId })]);
+      assert.deepEqual(attempts.map(({ status }) => status).sort(), [200, 404], attempts.map((r) => r.body.toString()).join("\n"));
+      const steered = json(attempts.find(({ status }) => status === 200));
+      assert.deepEqual(steered.queueIds, ids);
+      assert.equal(steered.steered, true);
+      assert.equal(steered.threadId, threadId);
+      assert.deepEqual(steered.messages.map((row) => [row.text, row.sendId, row.steered]),
+        additions.map((body) => [body.text, body.sendId, true]));
+      assert.deepEqual(json(await post("messages", additions[0])), {
+        ok: true, steered: true, threadId, message: steered.messages[0],
+      });
+      const steerReplay = await replay(session, phone.token, secondCursor,
+        (frame) => frame.kind === "message" && frame.message?.id === steered.messages[1].id);
+      const removeFrame = steerReplay.find((frame) => frame.kind === "bot.queued" && !frame.queues[threadId]);
+      assert.ok(removeFrame && removeFrame.seq < steerReplay.at(-1).seq);
+      const parked = { text: "Keep this mobile message waiting", threadId, sendId: randomUUID(), followUp: "queue" };
+      const parkedResponse = await post("messages", parked);
+      assert.equal(parkedResponse.status, 202);
+      const parkedReceipt = json(parkedResponse);
+      assert.equal(parkedReceipt.queued, true);
+      const now = { text: "Add only this mobile message now", threadId, sendId: randomUUID(), followUp: "steer" };
+      assert.equal((await post("messages", now, "")).status, 401);
+      if (mismatchedToken) assert.equal((await post("messages", now, mismatchedToken)).status, 401);
+      const [immediate, retry] = await Promise.all([post("messages", now), post("messages", now)]);
+      assert.equal(immediate.status, 202, immediate.body.toString());
+      assert.equal(retry.status, 202, retry.body.toString());
+      const directReceipt = json(immediate);
+      assert.equal(directReceipt.steered, true, immediate.body.toString());
+      assert.deepEqual(json(retry), directReceipt);
+      const directRow = directReceipt.message;
+      assert.equal(directRow.steered, true);
+      assert.equal(directRow.queueId, undefined);
+      assert.equal(directRow.text, now.text);
+      assert.equal(directRow.sendId, now.sendId);
+      assert.equal((await post("messages", { ...now, text: "Conflicting mobile steer" })).status, 409);
+      assert.deepEqual(json(await post("messages", parked)), parkedReceipt);
+      assert.equal((await cancel(parkedReceipt.queueId, { threadId })).status, 200);
+      await waitFor(async () => (await readFile(steerLog, "utf8").catch((error) => {
+        if (error.code === "ENOENT") return "";
+        throw error;
+      })).split("\n").length >= 3, 3_000);
+      assert.deepEqual((await readFile(steerLog, "utf8")).trim().split("\n").map(JSON.parse),
+        [additions.map((addition) => addition.text).join("\n\n"), now.text]);
+      await writeFile(release, "release");
+      await waitFor(async () => {
+        const rows = await history();
+        const request = rows.find((row) => row.sendId === second);
+        return rows.some((row) => row.requestMessageId === request?.id && row.kind === "digest" && row.turnSucceeded);
+      }, 4_000);
+      const final = await history();
+      assert.equal(stopNotes(final).length, previousStops + 1);
+      const successor = final.find((row) => row.sendId === second);
+      assert.equal(successor.requestCancelled, undefined);
+      assert.ok(final.some((row) => row.requestMessageId === successor.id && row.text === "released"));
+      assert.ok(final.every((row) => row.sendId !== queued.sendId));
+
+      await unlink(release);
+      const beforeRestart = json(await http(session, "GET", snapshotPath, { token: phone.token })).cursor;
+      const interrupted = await start("Replace this running phone request");
+      if (!protectingDesktopQueue) {
+        await replay(session, phone.token, beforeRestart, (frame) => frame.event?.type === "turn.started");
+      }
+      const earlier = { text: "Keep this earlier mobile message", threadId, sendId: randomUUID(), followUp: "queue" };
+      const earlierResult = await post("messages", earlier);
+      assert.equal(earlierResult.status, 202);
+      const earlierId = json(earlierResult).queueId;
+      assert.match(earlierId, /^[\w-]+$/);
+      const restart = { text: "Start over from this phone", threadId, sendId: randomUUID(), followUp: "restart" };
+      assert.equal((await post("messages", restart, "")).status, 401);
+      if (mismatchedToken) assert.equal((await post("messages", restart, mismatchedToken)).status, 401);
+      if (protectingDesktopQueue) {
+        const db = new DatabaseSync(join(root, "messages.db"));
+        try {
+          db.exec(`CREATE TRIGGER refuse_mobile_restart BEFORE INSERT ON chat_followups
+            WHEN NEW.send_id = '${restart.sendId}'
+            BEGIN SELECT RAISE(ABORT, 'fixture rejected mobile restart'); END;`);
+          const denied = await post("messages", restart);
+          assert.equal(denied.status, 500, denied.body.toString());
+          const afterFailure = await history();
+          const current = afterFailure.find((row) => row.sendId === interrupted);
+          assert.equal(current.requestPending, true);
+          assert.equal(current.requestCancelled, undefined);
+          assert.equal(stopNotes(afterFailure).length, previousStops + 1);
+        } finally {
+          db.exec("DROP TRIGGER IF EXISTS refuse_mobile_restart");
+          db.close();
+        }
+      }
+      const restarts = await Promise.all([post("messages", restart), post("messages", restart)]);
+      for (const reply of restarts) assert.equal(reply.status, 202, reply.body.toString());
+      const receipts = restarts.map(json);
+      const restartId = receipts.find((reply) => reply.queued)?.queueId;
+      assert.match(restartId, /^[\w-]+$/);
+      for (const receipt of receipts) assert.equal(receipt.queueId ?? receipt.message?.queueId, restartId);
+      const restartFrames = await replay(session, phone.token, beforeRestart,
+        (frame) => frame.kind === "message" && frame.message?.sendId === restart.sendId);
+      const successorFrame = restartFrames.at(-1);
+      const stopFrame = restartFrames.find((frame) => frame.kind === "message" && stopNotes([frame.message]).length);
+      const queuedFrame = restartFrames.find((frame) => frame.kind === "bot.queued"
+        && frame.queues[threadId]?.some((item) => item.queueId === restartId));
+      assert.ok(queuedFrame && stopFrame && queuedFrame.seq < stopFrame.seq && stopFrame.seq < successorFrame.seq);
+
+      session.shutdown();
+      session = await phone.connect(phone.token);
+      const restartRetry = await post("messages", restart);
+      assert.equal(restartRetry.status, 202);
+      assert.equal(json(restartRetry).message.queueId, restartId);
+      assert.equal((await post("messages", { ...restart, text: "Changed restart text" })).status, 409);
+      await writeFile(release, "release");
+      const complete = await replay(session, phone.token, beforeRestart, (frame) =>
+        frame.kind === "message" && frame.message?.kind === "digest"
+        && frame.message.requestMessageId === successorFrame.message.id && frame.message.turnSucceeded);
+      const afterRestart = await history();
+      const interruptedRow = afterRestart.find((row) => row.sendId === interrupted);
+      const followups = afterRestart.filter((row) => row.sendId === earlier.sendId || row.sendId === restart.sendId);
+      assert.equal(interruptedRow.requestCancelled, true);
+      assert.deepEqual(followups.map((row) => [row.sendId, row.queueId, row.requestCancelled]), [
+        [earlier.sendId, earlierId, undefined], [restart.sendId, restartId, undefined],
+      ]);
+      assert.equal(stopNotes(afterRestart).length, previousStops + 2);
+      const restartRows = afterRestart.filter((row) => [interruptedRow.id, followups[0].id, followups[1].id, complete.at(-1).message.id].includes(row.id));
+      assert.equal(restartRows.length, 4);
+      return { result: { unpinned, badId, stopped, stale, cancelled: firstRow.requestCancelled }, first, second, queued, steered, directRow, restartRows };
+    } finally {
+      session.shutdown();
+    }
+  };
+
+  const bridgePhone = await pairReferencePhone(t, url, companionToken);
+  const { result: expected } = await exercise(nodePhone, nodeRelease, nodeSteerLog);
+  const throughBridge = await exercise(bridgePhone, rustRelease, rustSteerLog, { protectingDesktopQueue: true });
+  assert.deepEqual(throughBridge.result, expected);
+  await unlink(rustRelease);
+  await unlink(rustSteerLog);
+  const direct = await exercise(rustPhone, rustRelease, rustSteerLog, { protectingDesktopQueue: true, mismatchedToken: otherToken });
+  assert.deepEqual(direct.result, expected);
+  for (const [method, path] of [["POST", "interrupt"], ["DELETE", "queue/unknown"], ["POST", "queue/unknown/steer"]]) {
+    const forged = await fetch(url + `/api/bots/${bot}/${path}`, {
+      method, headers: { "content-type": "application/json", "x-openmausbot-companion": "1" },
+      body: JSON.stringify({ threadId }), signal: t.signal,
+    });
+    assert.equal(forged.status, 403);
+    await forged.arrayBuffer();
+  }
+
+  await waitForExit(rust, { signal: "SIGTERM" });
+  assert.equal(rust.exitCode, 0);
+  rust = undefined;
+  const rollback = await launchVerificationServer({ OMB_TEST_DESKTOP_OWNER_TOKEN: owner }, t.signal,
+    undefined, undefined, undefined, undefined, [], undefined, undefined, copyWorkspace);
+  try {
+    for (const { queued } of [throughBridge, direct]) {
+      const retry = await fetch(`${rollback.info.url}/api/bots/${bot}/messages`, {
+        method: "POST", signal: t.signal,
+        headers: { "content-type": "application/json", "x-openmausbot-desktop-owner": owner },
+        body: JSON.stringify(queued),
+      });
+      assert.equal(retry.status, 409);
+      assert.match((await retry.json()).error, /cancelled/);
+    }
+  } finally {
+    await rollback.close();
+  }
+  const { stdout: reopened } = await promisify(execFile)(process.execPath, [seed, root, "inspect-chat"], {
+    env: { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off" }, timeout: 10_000,
+  });
+  const messages = JSON.parse(reopened).messages;
+  for (const { first, second, steered, directRow, restartRows } of [throughBridge, direct]) {
+    const cancelled = messages.filter((row) => row.sendId === first);
+    assert.equal(cancelled.length, 1);
+    assert.equal(cancelled[0].requestCancelled, true);
+    const completed = messages.find((row) => row.sendId === second);
+    assert.equal(completed.requestCancelled, undefined);
+    assert.ok(messages.some((row) => row.requestMessageId === completed.id && row.turnSucceeded));
+    for (const row of [...steered.messages, directRow]) assert.deepEqual(messages.filter((item) => item.sendId === row.sendId), [row]);
+    for (const row of restartRows) assert.deepEqual(messages.filter((item) => item.id === row.id), [row]);
+  }
+});

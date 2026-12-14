@@ -11,6 +11,7 @@
 //   FAKE_CLAUDE_LIMITED_FILE  path: while it exists, every turn plays usage-limit with the file's JSON rate_limit_info
 //   FAKE_CLAUDE_MCP_FAILED  comma list of MCP servers init reports as failed (`mcp_servers`)
 //   FAKE_CLAUDE_ANSWER_MODEL  the `model` of its assistant frames, as when the CLI answers with another model than asked
+//   FAKE_CLAUDE_HANG_DELTA  uncommitted delta after the scripted reply, before a hang waits
 //   FAKE_CLAUDE_RELEASE  with hang: the turn ends normally once this file exists; a scripted call's `hold` ends then too
 //   FAKE_CLAUDE_DUMP  path for the latest turn's {argv, env, cwd, prompt, systemPrompt, mcpConfig, askSocket}
 //     askSocket: a socket a test asks permissions through, as Claude does mid-turn: write {t:"ask", id, tool, input}
@@ -1242,6 +1243,13 @@ const playTurnNow = (prompt: JsonValue, late = false) => {
 
   if (process.env.FAKE_CLAUDE_USES_CLOUD_COMPUTER === "1") useCloudComputer();
   if (mode === "hang") {
+    const text = process.env.FAKE_CLAUDE_HANG_DELTA;
+    if (text) {
+      for (const reply of nextScriptedReply()) {
+        out({ type: "assistant", message: { content: [{ type: "text", text: reply }] } });
+      }
+      out({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text } } });
+    }
     if (process.env.FAKE_CLAUDE_ELICIT) {
       out({ type: "control_request", request_id: "elicit-1", request: { subtype: "elicitation", ...JSON.parse(process.env.FAKE_CLAUDE_ELICIT) } });
     }
@@ -1595,8 +1603,10 @@ const playTurnNow = (prompt: JsonValue, late = false) => {
         }
         const tail = steered.length ? ` + steered: ${steered.join(" | ")}` : "";
         replaySteered();
-        out({ type: "assistant", message: { content: [{ type: "text", text: `reply to: ${promptText(prompt)}${tail}` }] } });
-        if (!lateContinuation && finishGate && readFileSync(finishGate, "utf8").trim() === "fail") {
+        const gateResult = !lateContinuation && finishGate ? readFileSync(finishGate, "utf8").trim() : "";
+        const reply = gateResult.startsWith("reply: ") ? gateResult.slice("reply: ".length) : `reply to: ${promptText(prompt)}`;
+        out({ type: "assistant", message: { content: [{ type: "text", text: `${reply}${tail}` }] } });
+        if (gateResult === "fail") {
           out({ type: "result", is_error: true, stop_reason: "error", result: "fixture turn failed" });
           turnRunning = false;
           finishIfDone();

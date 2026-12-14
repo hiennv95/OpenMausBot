@@ -1,0 +1,17 @@
+[
+  {
+    "originalPath": "backend/rust/src/workspace/history.rs",
+    "snapshot": "history.rs",
+    "sha256": "3c5132d3fc3a854cd1ca7a586d3b58eedeeb489a4d44bd99a24c56a2c62a75ca"
+  },
+  {
+    "originalPath": "backend/rust/src/workspace/history/room_queue.rs",
+    "snapshot": "room_queue.rs",
+    "sha256": "76b4aeca42cad8ce3359bd1cf32dcb6a1b928a450300951584475d259690f64e"
+  },
+  {
+    "originalPath": "backend/rust/src/workspace/history/room_turn.rs",
+    "snapshot": "room_turn.rs",
+    "sha256": "fdd4f58c8a384393bc0c8d6d36d39816799224c2d1626b25acefcea2f3939375"
+  }
+]

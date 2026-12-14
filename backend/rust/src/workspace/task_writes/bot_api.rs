@@ -1,0 +1,408 @@
+use super::{
+    TaskWrites,
+    admin_activity::{self, BotApiAction},
+    folder,
+};
+use crate::protocol::refusal_response;
+use axum::{
+    Json,
+    body::to_bytes,
+    extract::{Path, Request, State},
+    http::{Method, StatusCode, header},
+    response::{IntoResponse, Response},
+};
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value, json, value::RawValue};
+use sha2::{Digest, Sha256};
+use std::{fs::Permissions, io, os::unix::fs::PermissionsExt, path::Path as FsPath};
+use tempfile::NamedTempFile;
+
+const FILE: &str = "bot-api.json";
+const FILE_LIMIT: usize = 2 * 1024 * 1024;
+const MAX_SAFE_JS_INTEGER: u64 = (1 << 53) - 1;
+const OFF: &str = "The Bot API is off for this bot";
+const UNREADABLE: &str =
+    "The saved Bot API settings could not be read. Repair bot-api.json before changing them.";
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Credential {
+    bot_id: String,
+    key_hash: String,
+    created_at: f64,
+    key_created_at: f64,
+    call_count: u64,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    last_called_at: Option<f64>,
+    #[serde(flatten)]
+    extra: Map<String, Value>,
+}
+
+impl Credential {
+    fn valid(&self) -> bool {
+        !self.bot_id.is_empty()
+            && self.key_hash.len() == 64
+            && self
+                .key_hash
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'))
+            && self.created_at >= 0.0
+            && self.key_created_at >= 0.0
+            && self.call_count <= MAX_SAFE_JS_INTEGER
+            && self.last_called_at.is_none_or(|at| at >= 0.0)
+            && self
+                .extra
+                .get("actsAsOwner")
+                .is_none_or(|field| field == true)
+            && self.extra.get("mintedBy").is_none_or(Value::is_string)
+    }
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Attempt {
+    id: String,
+    bot_id: String,
+    received_at: f64,
+    outcome: Outcome,
+    status_code: u16,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    thread_id: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    preview: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    reason: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    repeats: Option<u64>,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    as_owner: Option<bool>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Outcome {
+    Accepted,
+    Rejected,
+}
+
+impl Attempt {
+    fn valid(&self) -> bool {
+        !self.id.is_empty()
+            && !self.bot_id.is_empty()
+            && self.received_at >= 0.0
+            && (100..=599).contains(&self.status_code)
+            && self
+                .repeats
+                .is_none_or(|count| (1..=MAX_SAFE_JS_INTEGER).contains(&count))
+            && self.as_owner != Some(false)
+    }
+}
+
+fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
+}
+
+#[derive(Deserialize, Serialize)]
+struct Credentials {
+    version: u8,
+    bots: Vec<Credential>,
+    #[serde(default)]
+    attempts: Vec<Box<RawValue>>,
+    #[serde(flatten)]
+    extra: Map<String, Value>,
+}
+
+impl Credentials {
+    fn load(directory: &FsPath) -> io::Result<(Self, Vec<Attempt>)> {
+        let (dir, _) = folder::selected_dir(directory)
+            .map_err(|_| io::Error::other("Bot API settings directory is unavailable"))?;
+        let file: Self = match folder::read(&dir, FILE, FILE_LIMIT) {
+            Ok(bytes) => {
+                serde_json::from_slice(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes))?
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Self {
+                version: 1,
+                bots: Vec::new(),
+                attempts: Vec::new(),
+                extra: Map::new(),
+            },
+            Err(error) => return Err(error),
+        };
+        let attempts = file
+            .attempts
+            .iter()
+            .map(|row| serde_json::from_str::<Attempt>(row.get()))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut seen = std::collections::HashSet::new();
+        if file.version != 1
+            || file
+                .bots
+                .iter()
+                .any(|row| !row.valid() || !seen.insert(&row.bot_id))
+            || attempts.iter().any(|row| !row.valid())
+        {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        Ok((file, attempts))
+    }
+
+    fn save(&self, directory: &FsPath) -> io::Result<()> {
+        let mut staged = NamedTempFile::new_in(directory)?;
+        staged
+            .as_file()
+            .set_permissions(Permissions::from_mode(0o600))?;
+        serde_json::to_writer(staged.as_file_mut(), self)?;
+        if staged.as_file().metadata()?.len() > FILE_LIMIT as u64 {
+            return Err(io::ErrorKind::FileTooLarge.into());
+        }
+        staged.as_file().sync_all()?;
+        staged.persist(directory.join(FILE))?;
+        Ok(())
+    }
+
+    fn mint(&mut self, bot: &str, index: Option<usize>) -> io::Result<String> {
+        let mut random = [0_u8; 32];
+        getrandom::fill(&mut random).map_err(io::Error::other)?;
+        let key = format!("bak_{}", URL_SAFE_NO_PAD.encode(random));
+        let hash = format!("{:x}", Sha256::digest(key.as_bytes()));
+        let at = crate::workspace::now_ms()? as f64;
+        if let Some(index) = index {
+            let record = &mut self.bots[index];
+            record.key_hash = hash;
+            record.key_created_at = at;
+            record.extra.remove("actsAsOwner");
+            record.extra.remove("mintedBy");
+        } else {
+            self.bots.insert(
+                0,
+                Credential {
+                    bot_id: bot.to_owned(),
+                    key_hash: hash,
+                    created_at: at,
+                    key_created_at: at,
+                    call_count: 0,
+                    last_called_at: None,
+                    extra: Map::new(),
+                },
+            );
+        }
+        Ok(key)
+    }
+}
+
+enum Change {
+    View,
+    Enable,
+    Rotate,
+    Disable,
+    RevokeOwner,
+}
+
+#[derive(Deserialize)]
+struct Switch {
+    enabled: bool,
+}
+
+pub(super) async fn root(
+    State(writes): State<TaskWrites>,
+    Path(bot): Path<String>,
+    request: Request,
+) -> Response {
+    handle(writes, bot, None, request).await
+}
+
+pub(super) async fn action(
+    State(writes): State<TaskWrites>,
+    Path((bot, action)): Path<(String, String)>,
+    request: Request,
+) -> Response {
+    handle(writes, bot, Some(action), request).await
+}
+
+async fn handle(
+    writes: TaskWrites,
+    bot: String,
+    action: Option<String>,
+    request: Request,
+) -> Response {
+    if let Err(refusal) = writes
+        .app
+        .desktop
+        .authorize_fixture_write(request.headers())
+    {
+        return refusal_response(refusal);
+    }
+    let host = request.headers()[header::HOST]
+        .to_str()
+        .expect("authorized Host")
+        .to_owned();
+    let change = match (request.method(), action.as_deref()) {
+        (&Method::GET, None) => Change::View,
+        (&Method::POST, Some("new-key")) => Change::Rotate,
+        (&Method::POST, control @ (Some("acts-as-owner") | None)) => {
+            let Ok(bytes) = to_bytes(request.into_body(), 8192).await else {
+                return error(StatusCode::PAYLOAD_TOO_LARGE, "body too large");
+            };
+            let Ok(input) = serde_json::from_slice::<Switch>(&bytes) else {
+                return error(StatusCode::BAD_REQUEST, "Send {\"enabled\": true | false}");
+            };
+            match (control, input.enabled) {
+                (None, true) => Change::Enable,
+                (None, false) => Change::Disable,
+                (Some(_), false) => Change::RevokeOwner,
+                (Some(_), true) => {
+                    return error(StatusCode::FORBIDDEN, "A key can't act as the owner here.");
+                }
+            }
+        }
+        _ => return error(StatusCode::NOT_FOUND, "no such Bot API action"),
+    };
+    let Ok(slot) = writes.pending.try_acquire_owned() else {
+        return error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "workspace write in progress",
+        );
+    };
+    let lease = writes.lease.lock_owned().await;
+    tokio::task::spawn_blocking(move || {
+        let _slot = slot;
+        let name = {
+            let state = writes.app.workspace.state.lock().expect("workspace lock");
+            let Some(target) = state.snapshot["bots"]
+                .as_array()
+                .expect("projected bots")
+                .iter()
+                .find(|candidate| candidate["id"] == bot)
+            else {
+                return error(StatusCode::NOT_FOUND, "no such bot");
+            };
+            target["name"].as_str().map(str::to_owned)
+        };
+        apply(
+            lease.directory(),
+            &writes.audit,
+            &bot,
+            name.as_deref(),
+            &host,
+            change,
+        )
+    })
+    .await
+    .unwrap_or_else(|_| save_failed())
+}
+
+fn apply(
+    directory: &FsPath,
+    audit: &crate::workspace::audit::Audit,
+    bot: &str,
+    name: Option<&str>,
+    host: &str,
+    change: Change,
+) -> Response {
+    let Ok((mut file, attempts)) = Credentials::load(directory) else {
+        return error(StatusCode::SERVICE_UNAVAILABLE, UNREADABLE);
+    };
+    let index = file.bots.iter().position(|row| row.bot_id == bot);
+    let mut key = None;
+    let was_owner = index.is_some_and(|index| file.bots[index].extra.contains_key("actsAsOwner"));
+    let action = match (change, index) {
+        (Change::Rotate | Change::RevokeOwner, None) => return error(StatusCode::CONFLICT, OFF),
+        (Change::Enable, None) | (Change::Rotate, Some(_)) => {
+            let Ok(minted) = file.mint(bot, index) else {
+                return save_failed();
+            };
+            key = Some(minted);
+            Some(if index.is_some() {
+                BotApiAction::KeyRotated
+            } else {
+                BotApiAction::Enabled
+            })
+        }
+        (Change::Disable, Some(index)) => {
+            file.bots.remove(index);
+            Some(BotApiAction::Disabled)
+        }
+        (Change::RevokeOwner, Some(index)) if was_owner => {
+            file.bots[index].extra.remove("actsAsOwner");
+            Some(BotApiAction::OwnerRevoked)
+        }
+        _ => None,
+    };
+    if let Some(action) = action {
+        if file.save(directory).is_err() {
+            return save_failed();
+        }
+        let removed_owner =
+            was_owner && matches!(action, BotApiAction::Disabled | BotApiAction::KeyRotated);
+        let actions = [
+            Some(action),
+            removed_owner.then_some(BotApiAction::OwnerRevoked),
+        ];
+        if admin_activity::bot_api(audit, bot, name, actions.into_iter().flatten()).is_err() {
+            eprintln!("Could not append Bot API settings activity");
+        }
+    }
+    let record = file.bots.iter().find(|row| row.bot_id == bot);
+    let mut body = json!({
+        "enabled": record.is_some(), "actsAsOwner": false, "included": true,
+        "canTakeCalls": false, "canManage": true, "mayActAsOwner": false,
+        "url": format!("http://{host}/hooks/api/bots/{bot}/messages"),
+        "callCount": record.map_or(0, |row| row.call_count), "calls": [],
+    });
+    if let Some(record) = record {
+        body["keyCreatedAt"] = json!(record.key_created_at);
+        if let Some(at) = record.last_called_at {
+            body["lastCalledAt"] = json!(at);
+        }
+        body["calls"] = json!(
+            attempts
+                .iter()
+                .rev()
+                .filter(|entry| entry.bot_id == bot && entry.received_at >= record.created_at)
+                .take(10)
+                .collect::<Vec<_>>()
+        );
+    }
+    if let Some(key) = key {
+        body["key"] = json!(key);
+    }
+    ([(header::CACHE_CONTROL, "private, no-store")], Json(body)).into_response()
+}
+
+fn error(status: StatusCode, message: &'static str) -> Response {
+    (status, Json(json!({ "error": message }))).into_response()
+}
+
+fn save_failed() -> Response {
+    error(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "Could not save Bot API settings",
+    )
+}

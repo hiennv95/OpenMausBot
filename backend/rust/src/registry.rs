@@ -1,0 +1,158 @@
+//! Read roster records and conversation rows from a stopped workspace or a consistent backup.
+
+#[cfg(unix)]
+mod write;
+#[cfg(unix)]
+pub use write::{
+    ApprovalSuggestion, BotDraft, BotReadChange, BotThreadMetadata, CreatedBot, DesktopSendId,
+    FilePackage, MessagePin, ModelChoice, RequiredApp, RoomDraft, RoomResponder, RoomTaskSave,
+    TaskSave, TeamBatch, ThreadArchive, ThreadLinkChange, ThreadSnooze, ThreadTimestamp,
+    add_personal_bots, add_team, change_bot_thread_read, create_room_task,
+    create_unselected_ask_task, department_names, invalidate_bot_thread_resume,
+    recover_pending_bot_append, select_bot_thread, select_room_task, set_bot_main_thread,
+    suggest_bot_thread_link, validate_task_workspace,
+};
+
+use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior};
+use serde_json::Value;
+use std::fs::File;
+use std::io::{self, BufReader};
+use std::path::Path;
+
+#[derive(Clone, Copy)]
+pub enum Part {
+    Bots,
+    Rooms,
+}
+
+impl Part {
+    fn file(self) -> &'static str {
+        match self {
+            Self::Bots => "bots.json",
+            Self::Rooms => "groups.json",
+        }
+    }
+
+    fn owner(self) -> &'static str {
+        match self {
+            Self::Bots => "bot",
+            Self::Rooms => "group",
+        }
+    }
+
+    fn needs_rows(self, record: &Value) -> bool {
+        record.is_object()
+            && (record.get("threadsIn").is_some()
+                || !(record["tasks"].is_array()
+                    || matches!(self, Self::Rooms) && record["dm"] == true))
+    }
+}
+
+#[derive(Debug)]
+pub enum ReadError {
+    File(io::Error),
+    Json(serde_json::Error),
+    Database(rusqlite::Error),
+}
+
+/// Read the named roster part, preserving unrecognized fields and materializing live tasks in storage order.
+pub fn read_part(directory: &Path, part: Part) -> Result<Value, ReadError> {
+    read_part_with_flags(directory, part, OpenFlags::SQLITE_OPEN_READ_ONLY)
+}
+
+/// Read an owned roster and let SQLite initialize missing WAL sidecars under the workspace lease.
+#[cfg(unix)]
+pub fn read_leased_part(
+    lease: &crate::workspace_lease::WorkspaceLease,
+    part: Part,
+) -> Result<Value, ReadError> {
+    read_part_with_flags(lease.directory(), part, OpenFlags::SQLITE_OPEN_READ_WRITE)
+}
+
+fn read_part_with_flags(
+    directory: &Path,
+    part: Part,
+    flags: OpenFlags,
+) -> Result<Value, ReadError> {
+    let file = File::open(directory.join(part.file())).map_err(ReadError::File)?;
+    let mut roster: Value =
+        serde_json::from_reader(BufReader::new(file)).map_err(ReadError::Json)?;
+    let Some(records) = roster
+        .as_array_mut()
+        .filter(|records| records.iter().any(|record| part.needs_rows(record)))
+    else {
+        return Ok(roster);
+    };
+
+    let marked = records
+        .iter()
+        .any(|record| record.get("threadsIn").is_some());
+    let open = Connection::open_with_flags(directory.join("registry.db"), flags);
+    let mut db = match open {
+        Ok(db) => db,
+        Err(error) if marked => return Err(ReadError::Database(error)),
+        Err(_) => return Ok(roster),
+    };
+    let tx = db
+        .transaction_with_behavior(TransactionBehavior::Deferred)
+        .map_err(ReadError::Database)?;
+    if !marked && !is_flipped(&tx).unwrap_or(false) {
+        return Ok(roster);
+    }
+
+    let mut rows_for = tx
+        .prepare(
+            "SELECT record FROM threads
+             WHERE owner_kind = ?1 AND owner_id = ?2 AND json_extract(record, '$.deletedAt') IS NULL
+             ORDER BY seq",
+        )
+        .map_err(ReadError::Database)?;
+
+    for record in records.iter_mut().filter(|record| part.needs_rows(record)) {
+        let owner = record["id"].as_str().unwrap_or("");
+        let mut rows = rows_for
+            .query((part.owner(), owner))
+            .map_err(ReadError::Database)?;
+        let mut tasks = Vec::new();
+        while let Some(row) = rows.next().map_err(ReadError::Database)? {
+            let json: String = row.get(0).map_err(ReadError::Database)?;
+            tasks.push(serde_json::from_str(&json).map_err(ReadError::Json)?);
+        }
+        let fields = record
+            .as_object_mut()
+            .expect("needs_rows requires an object");
+        fields.remove("threadsIn");
+        fields.insert("tasks".into(), Value::Array(tasks));
+    }
+    Ok(roster)
+}
+
+fn is_flipped(db: &Connection) -> rusqlite::Result<bool> {
+    let version: i64 = db.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version >= 3 {
+        return Ok(true);
+    }
+    let has_meta: bool = db.query_row(
+        "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'registry_meta')",
+        [],
+        |row| row.get(0),
+    )?;
+    if !has_meta {
+        return Ok(false);
+    }
+    let layout = db
+        .query_row(
+            "SELECT value FROM registry_meta WHERE key = 'layout'",
+            [],
+            |row| {
+                use rusqlite::types::ValueRef;
+                match row.get_ref(0)? {
+                    ValueRef::Text(bytes) => Ok(Some(String::from_utf8_lossy(bytes).into_owned())),
+                    _ => Ok(None),
+                }
+            },
+        )
+        .optional()?
+        .flatten();
+    Ok(layout.is_some_and(|raw| serde_json::from_str::<String>(&raw).unwrap_or(raw) != "json"))
+}

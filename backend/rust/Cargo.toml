@@ -3,7 +3,41 @@ name = "omb-backend"
 version = "0.1.0"
 edition = "2024"
 publish = false
+license = "Apache-2.0"
+
+[features]
+companion-direct = ["axum/ws"]
+contract-fixture = ["companion-direct", "axum/query", "dep:crc32fast", "dep:hyper", "dep:hyper-util", "dep:tower", "tokio/process"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["raw_value"] }
+saphyr-parser = "0.4.1"
+rusqlite = "0.32.1"
+sha2 = "0.10.9"
+crc32fast = { version = "1.5.0", optional = true }
+hyper = { version = "1", features = ["http1", "server"], optional = true }
+hyper-util = { version = "0.1", features = ["tokio"], optional = true }
+tower = { version = "0.5", features = ["util"], optional = true }
+
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt", "signal", "sync", "time"] }
+subtle = "2.6"
+uuid = { version = "1", default-features = false, features = ["v4"] }
+futures-util = { version = "0.3", default-features = false }
+tempfile = "3"
+regex = { version = "1", default-features = false, features = ["std", "perf-dfa", "perf-literal", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script"] }
+base64 = "0.22.1"
+unicode-normalization = "0.1"
+
+[target.'cfg(unix)'.dependencies]
+url = "2.5.8"
+getrandom = "0.4"
+hmac = "0.12.1"
+p256 = { version = "0.14", default-features = false, features = ["ecdh", "precomputed-tables"] }
+snow = { version = "0.10.3", default-features = false, features = ["std", "p256", "ring-resolver"] }
+zeroize = "1"
+rustix = { version = "1.1.5", features = ["fs", "process", "system"] }
+
+[dev-dependencies]
+tokio = { version = "1", default-features = false, features = ["test-util"] }

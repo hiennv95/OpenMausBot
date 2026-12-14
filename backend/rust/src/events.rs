@@ -97,3 +97,42 @@ impl ReplayBuffer {
         self.frames.iter().map(|(frame, _)| frame)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn text_frame(seq: u64, json: &str) -> ReplayFrame {
+        ReplayFrame {
+            seq,
+            kind: "message".into(),
+            json: Some(json.into()),
+            client_json: None,
+            payload: None,
+            person: None,
+            frames: None,
+        }
+    }
+
+    #[test]
+    fn eviction_keeps_the_upstream_frame_and_char_budgets() {
+        let mut buffer = ReplayBuffer::default();
+        for seq in 1..=600 {
+            buffer.push(text_frame(seq, "{}"));
+        }
+        let kept: Vec<u64> = buffer.iter().map(|frame| frame.seq).collect();
+        assert_eq!(kept.len(), MAX_FRAMES);
+        assert_eq!(kept[0], 101);
+        assert!(!buffer.can_resume_from(0, 600));
+        assert!(buffer.can_resume_from(599, 600));
+
+        let mut budgeted = ReplayBuffer::with_limits(500, 1_000);
+        for seq in 1..=3 {
+            budgeted.push(text_frame(seq, &"x".repeat(400)));
+        }
+        let kept: Vec<u64> = budgeted.iter().map(|frame| frame.seq).collect();
+        assert_eq!(kept, [2, 3]);
+        assert!(!budgeted.can_resume_from(0, 3));
+        assert!(budgeted.can_resume_from(1, 3));
+    }
+}

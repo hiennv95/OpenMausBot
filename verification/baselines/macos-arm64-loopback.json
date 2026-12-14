@@ -1,0 +1,103 @@
+{
+  "referenceRevision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "rustCheckoutBase": "ff910a463a2f770ed9fca5755d0c781537aafaa8",
+  "rustSource": "Working-tree release build with default features",
+  "rustCompiler": "1.99.1",
+  "host": {
+    "model": "Mac16,10",
+    "logicalCores": 10,
+    "physicalMemoryBytes": 25769803776
+  },
+  "command": "node backend/rust/benchmarks/loopback-health.mjs --runs 5",
+  "scope": "Startup and short idle fixture only. Node initializes upstream services and Rust exposes its current minimal health surface.",
+  "workload": "Cold process start through verified loopback health and 500 ms idle",
+  "platform": "darwin",
+  "arch": "arm64",
+  "release": "27.2.0",
+  "node": "v26.13.0",
+  "sampleIntervalMs": 25,
+  "idleMs": 500,
+  "pairs": [
+    {
+      "node": {
+        "startupMs": 1425.4197920000001,
+        "peakTreeRssBytes": 372195328,
+        "peakProcesses": 4,
+        "samples": 48
+      },
+      "rust": {
+        "startupMs": 13.364416999999776,
+        "peakTreeRssBytes": 2834432,
+        "peakProcesses": 1,
+        "samples": 13
+      }
+    },
+    {
+      "rust": {
+        "startupMs": 13.565041999999721,
+        "peakTreeRssBytes": 2850816,
+        "peakProcesses": 1,
+        "samples": 13
+      },
+      "node": {
+        "startupMs": 1428.5026659999994,
+        "peakTreeRssBytes": 370688000,
+        "peakProcesses": 4,
+        "samples": 48
+      }
+    },
+    {
+      "node": {
+        "startupMs": 1427.9089999999997,
+        "peakTreeRssBytes": 371965952,
+        "peakProcesses": 4,
+        "samples": 48
+      },
+      "rust": {
+        "startupMs": 13.055083000000195,
+        "peakTreeRssBytes": 2834432,
+        "peakProcesses": 1,
+        "samples": 13
+      }
+    },
+    {
+      "rust": {
+        "startupMs": 12.946582999999919,
+        "peakTreeRssBytes": 2850816,
+        "peakProcesses": 1,
+        "samples": 13
+      },
+      "node": {
+        "startupMs": 1442.255874999999,
+        "peakTreeRssBytes": 372817920,
+        "peakProcesses": 4,
+        "samples": 48
+      }
+    },
+    {
+      "node": {
+        "startupMs": 1409.3192500000005,
+        "peakTreeRssBytes": 371425280,
+        "peakProcesses": 4,
+        "samples": 48
+      },
+      "rust": {
+        "startupMs": 13.374917000001005,
+        "peakTreeRssBytes": 2850816,
+        "peakProcesses": 1,
+        "samples": 13
+      }
+    }
+  ],
+  "summary": {
+    "node": {
+      "medianStartupMs": 1427.909,
+      "peakTreeRssBytes": 372817920
+    },
+    "rust": {
+      "medianStartupMs": 13.364,
+      "peakTreeRssBytes": 2850816
+    }
+  },
+  "nodeSource": "Server source matches the reference revision. The benchmark uses the checkout fixture launcher and outbound connection blocker."
+}

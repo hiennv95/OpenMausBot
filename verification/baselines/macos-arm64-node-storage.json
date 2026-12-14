@@ -1,0 +1,157 @@
+{
+  "referenceRevision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "host": {
+    "model": "Mac16,10",
+    "logicalCores": 10,
+    "physicalMemoryBytes": 25769803776
+  },
+  "benchmarks": [
+    {
+      "command": "node --experimental-strip-types scripts/bench-runtime-reads.ts",
+      "benchmark": "runtime-reads",
+      "node": "v26.13.0",
+      "platform": "darwin",
+      "arch": "arm64",
+      "bots": 34,
+      "scope": "Real runtime.db and coordinator, synthetic finished roots spread over 34 standing threads. Not model throughput.",
+      "samples": [
+        {
+          "rows": 1809,
+          "found": true,
+          "fullReadMs": 8.441,
+          "fullRead34Ms": 287,
+          "newestRootMs": 0.006,
+          "settle34Ms": 0.256,
+          "openInThreadMs": 0.018,
+          "sinceInThreadMs": 0.027,
+          "activeMs": 0.002
+        },
+        {
+          "rows": 5000,
+          "found": true,
+          "fullReadMs": 48.406,
+          "fullRead34Ms": 1646,
+          "newestRootMs": 0.005,
+          "settle34Ms": 0.232,
+          "openInThreadMs": 0.032,
+          "sinceInThreadMs": 0.039,
+          "activeMs": 0.002
+        },
+        {
+          "rows": 20000,
+          "found": true,
+          "fullReadMs": 208.664,
+          "fullRead34Ms": 7095,
+          "newestRootMs": 0.005,
+          "settle34Ms": 0.251,
+          "openInThreadMs": 0.342,
+          "sinceInThreadMs": 0.338,
+          "activeMs": 0.002
+        },
+        {
+          "rows": 50000,
+          "found": true,
+          "fullReadMs": 533.864,
+          "fullRead34Ms": 18151,
+          "newestRootMs": 0.005,
+          "settle34Ms": 0.259,
+          "openInThreadMs": 0.875,
+          "sinceInThreadMs": 0.847,
+          "activeMs": 0.001
+        }
+      ]
+    },
+    {
+      "command": "node --experimental-strip-types scripts/bench-persistence.ts",
+      "benchmark": "runtime-persistence",
+      "worker": false,
+      "paced": false,
+      "checkpointSeed": false,
+      "node": "v26.13.0",
+      "platform": "darwin",
+      "arch": "arm64",
+      "rows": 50000,
+      "scope": "Real SQLite and event bus, synthetic messages/events. Not model throughput or full HTTP capacity.",
+      "samples": [
+        {
+          "concurrency": 1,
+          "search": false,
+          "writes": 20,
+          "durationMs": 6,
+          "writeP95Ms": 0.2,
+          "writeMaxMs": 0.2,
+          "logBatchP95Ms": 1.33,
+          "logBatchMaxMs": 1.33,
+          "canonicalAppendMaxMs": 0.15,
+          "searchP95Ms": null,
+          "eventLoopMaxMs": 3.38
+        },
+        {
+          "concurrency": 10,
+          "search": false,
+          "writes": 200,
+          "durationMs": 35,
+          "writeP95Ms": 0.13,
+          "writeMaxMs": 2.52,
+          "logBatchP95Ms": 0.04,
+          "logBatchMaxMs": 0.06,
+          "canonicalAppendMaxMs": 0.09,
+          "searchP95Ms": null,
+          "eventLoopMaxMs": 5.55
+        },
+        {
+          "concurrency": 50,
+          "search": false,
+          "writes": 1000,
+          "durationMs": 213,
+          "writeP95Ms": 0.13,
+          "writeMaxMs": 14.44,
+          "logBatchP95Ms": 0.03,
+          "logBatchMaxMs": 0.05,
+          "canonicalAppendMaxMs": 0.62,
+          "searchP95Ms": null,
+          "eventLoopMaxMs": 22.38
+        },
+        {
+          "concurrency": 1,
+          "search": true,
+          "writes": 20,
+          "durationMs": 489,
+          "writeP95Ms": 0.35,
+          "writeMaxMs": 0.35,
+          "logBatchP95Ms": 0.05,
+          "logBatchMaxMs": 0.05,
+          "canonicalAppendMaxMs": 0.17,
+          "searchP95Ms": 99.94,
+          "eventLoopMaxMs": 101.32
+        },
+        {
+          "concurrency": 10,
+          "search": true,
+          "writes": 200,
+          "durationMs": 504,
+          "writeP95Ms": 0.17,
+          "writeMaxMs": 5.64,
+          "logBatchP95Ms": 0.04,
+          "logBatchMaxMs": 1.64,
+          "canonicalAppendMaxMs": 0.17,
+          "searchP95Ms": 93.05,
+          "eventLoopMaxMs": 97.26
+        },
+        {
+          "concurrency": 50,
+          "search": true,
+          "writes": 1000,
+          "durationMs": 692,
+          "writeP95Ms": 0.15,
+          "writeMaxMs": 6.4,
+          "logBatchP95Ms": 0.03,
+          "logBatchMaxMs": 0.08,
+          "canonicalAppendMaxMs": 0.2,
+          "searchP95Ms": 92.74,
+          "eventLoopMaxMs": 117.83
+        }
+      ]
+    }
+  ]
+}

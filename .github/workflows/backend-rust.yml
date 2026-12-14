@@ -5,19 +5,49 @@ on:
     branches: [main]
     paths:
       - backend/rust/**
-      - server/host/sse-replay.ts
+      - verification/**
+      - server/**
+      - scripts/control-omb.ts
+      - scripts/testing/**
+      - shared/**
+      - packages/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - src/**
+      - electron/**
+      - companion/**
+      - native/**
+      - public/**
+      - vite.config.ts
+      - index.html
       - .github/workflows/backend-rust.yml
   pull_request:
     paths:
       - backend/rust/**
-      - server/host/sse-replay.ts
+      - verification/**
+      - server/**
+      - scripts/control-omb.ts
+      - scripts/testing/**
+      - shared/**
+      - packages/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - src/**
+      - electron/**
+      - companion/**
+      - native/**
+      - public/**
+      - vite.config.ts
+      - index.html
       - .github/workflows/backend-rust.yml
 
 permissions:
   contents: read
 
 jobs:
-  replay-contract:
+  backend-contracts:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -27,13 +57,50 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
           toolchain: stable
           components: rustfmt, clippy
+      - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3 # v6.0.10
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
+          cache: pnpm
+      - name: Verify system SQLite development files
+        run: pkg-config --modversion sqlite3
       - run: cargo fmt --check
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked --release
+      - run: cargo clippy --locked --all-features --all-targets -- -D warnings
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+      - run: cargo build --locked --release --features contract-fixture --target-dir target/contract-fixture
+      - name: Compare the candidate with pinned OpenMausBot OSS
+        working-directory: .
+        run: |
+          node verification/with-upstream.mjs bash -e -c '
+            cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features
+            cargo build --manifest-path backend/rust/Cargo.toml --locked --release
+            node --test verification/*.test.mjs backend/rust/tests/differential/*.test.mjs
+            node backend/rust/benchmarks/mobile-direct.mjs --runs 1 --reads 10
+            node backend/rust/benchmarks/mobile-direct.mjs --runs 1 --reads 10 --devices 20
+            node backend/rust/benchmarks/mobile-direct.mjs --runs 1 --reads 10 --devices 20 --pairing legacy
+            node --test verification/packaged-switchback.mjs
+          '
+      - name: Run workspace storage regression tests
+        working-directory: .
+        run: >-
+          pnpm exec vitest run
+          server/registry-c2-start.e2e.test.ts
+          server/registry-c2-reader.test.ts
+          server/registry-c2-flipping.test.ts
+          server/registry-c2-crash.test.ts
+          server/registry-rollback-matrix.test.ts
+          server/workspace-backup.test.ts
+      - name: Run mobile transport regression tests
+        working-directory: .
+        run: |
+          pnpm exec vitest run companion/test/devices.test.ts companion/test/session-route.test.ts companion/test/e2e/interop.test.ts
+          node companion/src/e2e/gen-vectors.ts --check
+      - name: Run community package regression tests
+        working-directory: .
+        run: pnpm exec vitest run shared/share-folder.test.ts shared/package-format.test.ts server/package-import.test.ts

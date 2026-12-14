@@ -8,6 +8,8 @@
 import { readFileSync, unwatchFile, watchFile } from "node:fs";
 
 const token = process.env.OMB_TEST_DESKTOP_OWNER_TOKEN;
+const companionToken = process.env.OMB_TEST_DESKTOP_COMPANION_TOKEN;
+delete process.env.OMB_TEST_DESKTOP_COMPANION_TOKEN;
 const pages = process.env.OMB_TEST_DESKTOP_PAGES_ACCESS;
 const cuaFile = process.env.OMB_TEST_DESKTOP_CUA_CONNECTION;
 const tailnetShare = process.env.OMB_TEST_DESKTOP_TAILNET_SHARE;
@@ -45,7 +47,7 @@ if (token || cuaFile) {
         // first listener is attached, to the listeners there are by then. One attached later never sees it.
         setImmediate(() => {
           const queued = [];
-          if (token) queued.push({ type: "openmausbot:desktop-mutation-token", token });
+          if (token) queued.push({ type: "openmausbot:desktop-mutation-token", token, companionToken });
           if (pages) queued.push({ type: "openmausbot:included-pages", access: JSON.parse(pages) });
           if (cuaFile) queued.push(cuaGrant());
           if (tailnetShare) queued.push({ type: "openmausbot:tailnet-share", share: JSON.parse(tailnetShare) });

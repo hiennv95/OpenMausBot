@@ -1,0 +1,2013 @@
+[
+  {
+    "id": "desktop-bootstrap",
+    "behavior": "Boot or reconnect to the local or saved server and load the React application.",
+    "sources": [
+      "electron/boot.mjs",
+      "electron/server-supervisor.mjs",
+      "electron/server-boot-probe.mjs",
+      "electron/server-session.mjs",
+      "packages/phone-protocol/src/environment.ts"
+    ],
+    "callers": [
+      "electron/main.mjs",
+      "electron/preload.cjs"
+    ],
+    "stateOwner": "Electron supervisor and server session handler",
+    "security": "Validate server identity and keep the desktop owner token out of renderer state.",
+    "externalDependencies": [],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Match health, session, assets and launched process identity.",
+    "acceptanceTests": [
+      "electron/server-boot-probe.node-test.mjs",
+      "electron/server-supervisor.node-test.mjs",
+      "electron/preload-contract.node-test.mjs"
+    ],
+    "status": "Rust fixture only",
+    "disposition": "unverified",
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "app",
+        "desktopProfile",
+        "desktopWorkspace",
+        "environments",
+        "getCapabilities",
+        "home",
+        "onCapabilitiesChanged",
+        "onChatLink",
+        "onOpenAppSettings",
+        "openAtLogin",
+        "platform",
+        "rail",
+        "relaunch",
+        "remoteClient",
+        "windowControls",
+        "windowFrame",
+        "workspaces"
+      ]
+    }
+  },
+  {
+    "id": "workspace-access",
+    "behavior": "Authenticate requests against the configured workspace authority.",
+    "sources": [
+      "server/request-auth.ts",
+      "server/hosted-contract.ts",
+      "server/dev-server.ts",
+      "server/routes/bot-access.ts",
+      "server/routes/me.ts",
+      "server/routes/member-code.ts",
+      "server/routes/seats.ts",
+      "server/routes/own-sign-in.ts",
+      "server/routes/email-sign-in.ts",
+      "packages/phone-protocol/src/bot-access.ts",
+      "packages/phone-protocol/src/command-allowlist.ts",
+      "packages/phone-protocol/src/outside-write.ts",
+      "packages/phone-protocol/src/profile-request.ts",
+      "packages/phone-protocol/src/sign-in-request.ts"
+    ],
+    "callers": [
+      "server/index.ts",
+      "electron/desktop-server-auth.cjs",
+      "companion/src/proxy.ts"
+    ],
+    "stateOwner": "Server request authorization",
+    "security": "Require configured authority, validate Origin and refuse remote access when hosted sign-in cannot be verified.",
+    "externalDependencies": [],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Preserve session and authorization outcomes, including fail-closed migration.",
+    "acceptanceTests": [
+      "server/request-auth.e2e.test.ts",
+      "server/live-config-auth.e2e.test.ts"
+    ],
+    "status": "Upstream evidence identified",
+    "disposition": "unverified",
+    "contracts": {
+      "headlessCommands": [
+        "login",
+        "logout",
+        "whoami",
+        "use",
+        "servers",
+        "token create",
+        "token list",
+        "token revoke"
+      ],
+      "serverCommands": [
+        "sessions",
+        "devices",
+        "login",
+        "logout",
+        "access"
+      ]
+    }
+  },
+  {
+    "id": "bot-registry",
+    "behavior": "Create, update and order bots and restore their workspace state.",
+    "sources": [
+      "server/registry-store.ts",
+      "server/store.ts",
+      "server/routes/bots-create.ts",
+      "server/routes/bot-patch.ts",
+      "server/routes/bot-defaults.ts",
+      "server/routes/bot-holds.ts",
+      "server/routes/bot-library.ts",
+      "server/routes/bot-lifecycle.ts",
+      "server/routes/bot-order.ts",
+      "server/routes/bot-presets.ts",
+      "server/routes/bot-settings.ts",
+      "server/routes/bot-soul-history.ts",
+      "server/routes/bulk-delete.ts",
+      "server/routes/channels.ts",
+      "server/routes/setup-import.ts",
+      "server/routes/setup-request.ts",
+      "server/routes/sidebar-sections.ts",
+      "packages/phone-protocol/src/bot-limit.ts",
+      "packages/phone-protocol/src/default-bot.ts"
+    ],
+    "callers": [
+      "server/index.ts",
+      "src/lib/create-configured-bot.ts",
+      "src/state/chat-snapshot.ts"
+    ],
+    "stateOwner": "Workspace store and registry store",
+    "security": "Scope mutations to authorized bots and keep a single workspace writer.",
+    "externalDependencies": [],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Read supported existing layouts and preserve user changes across rollback.",
+    "acceptanceTests": [
+      "server/registry-store.test.ts",
+      "server/routes/bots-create.test.ts",
+      "server/routes/bot-patch.test.ts"
+    ],
+    "status": "Rust fixture only",
+    "disposition": "unverified",
+    "contracts": {
+      "headlessCommands": [
+        "status",
+        "bots list",
+        "bots get",
+        "bots delete",
+        "bots pause",
+        "bots resume",
+        "bots",
+        "channels",
+        "new-bot",
+        "new-channel"
+      ],
+      "serverCommands": [
+        "status"
+      ]
+    }
+  },
+  {
+    "id": "chat-turns",
+    "behavior": "Send, stop and retry a message while preserving transcript and queue state.",
+    "sources": [
+      "server/index.ts",
+      "server/routes/bot-messages.ts",
+      "server/message-writes.ts",
+      "server/channel-queue.ts",
+      "server/host/room-transcript.ts",
+      "server/room-round-turns.ts",
+      "server/message-db.ts",
+      "server/decision-log.ts",
+      "server/routes/status.ts",
+      "server/routes/burst.ts",
+      "server/routes/decider.ts",
+      "server/routes/fork-request.ts",
+      "server/helper-followup.ts",
+      "server/routes/helper-suggestion.ts",
+      "server/routes/pinned-client-thread.ts",
+      "server/routes/side-question.ts",
+      "server/routes/stop-line.ts",
+      "server/routes/suggested-reply.ts",
+      "packages/phone-protocol/src/approval-mode.ts",
+      "packages/phone-protocol/src/ask-question.ts",
+      "packages/phone-protocol/src/burst.ts",
+      "packages/phone-protocol/src/check-work.ts",
+      "packages/phone-protocol/src/draft-block.ts",
+      "packages/phone-protocol/src/effort-levels.ts",
+      "packages/phone-protocol/src/failed-turn.ts",
+      "packages/phone-protocol/src/first-reply-rescue.ts",
+      "packages/phone-protocol/src/helper-followup.ts",
+      "packages/phone-protocol/src/live-approval.ts",
+      "packages/phone-protocol/src/mention-boundary.ts",
+      "packages/phone-protocol/src/options-card.ts",
+      "packages/phone-protocol/src/reply-style.ts",
+      "packages/phone-protocol/src/subagents.ts",
+      "packages/phone-protocol/src/task-provenance.ts",
+      "packages/phone-protocol/src/turn-progress.ts"
+    ],
+    "callers": [
+      "server/routes/channels.ts",
+      "src/state/store.tsx",
+      "src/lib/stop-turn.ts",
+      "companion/src/routes.ts"
+    ],
+    "stateOwner": "Server turn admission, transcript store and chat follow-up store",
+    "security": "Require bot and thread authorization; honor approval, cancellation and retry state.",
+    "externalDependencies": [
+      "Configured agent engine"
+    ],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Match transcript, lifecycle, queue receipts and real-time delivery.",
+    "acceptanceTests": [
+      "server/routes/bot-messages.test.ts",
+      "server/chat-followups-restart.test.ts",
+      "server/admission-golden.test.ts",
+      "server/room-round-turns.test.ts",
+      "server/live-approval.e2e.test.ts",
+      "server/decision-log.test.ts",
+      "server/decision-log-wiring.test.ts"
+    ],
+    "status": "Rust fixture only; queued unaddressed notes in mentions-only rooms are committed after the active digest, including after restart. Node resumes the resulting transcript and receipts. Room steer matches Node when queued lines pick different members with the same name. The multi-member round is verified on Node and remains open in Rust. In the fixture, decision history and Settings Activity read Node journals as JSON or CSV and enforce time-based retention, and Node reads Rust decisions after switchback",
+    "disposition": "unverified",
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "approvals"
+      ],
+      "headlessCommands": [
+        "bots stop",
+        "stop",
+        "send",
+        "send-channel",
+        "run",
+        "wait",
+        "interrupt"
+      ]
+    }
+  },
+  {
+    "id": "conversation-branch",
+    "behavior": "Select a saved message version and follow its newest descendants to the active leaf.",
+    "sources": [
+      "server/routes/bot-messages.ts",
+      "server/store.ts",
+      "server/message-db.ts",
+      "shared/conversation-branch.ts"
+    ],
+    "callers": [
+      "src/state/store.tsx",
+      "src/lib/focus-message.ts",
+      "companion/src/routes.ts"
+    ],
+    "stateOwner": "Transcript thread state and the task's engine resume marker",
+    "security": "Authorize the request for the named conversation, reject cross-thread message IDs, and refuse selection during a live turn.",
+    "externalDependencies": [],
+    "license": "OSS source",
+    "compatibility": "Preserve HTTP response and conflict, thread SSE, equal-time version ordering, and the next message's parent after Node rollback.",
+    "acceptanceTests": [
+      "server/branch-leaf-index.test.ts",
+      "server/routes/threads-page-leaf.test.ts"
+    ],
+    "status": "Rust fixture verified with desktop and reference phone clients",
+    "disposition": "unverified"
+  },
+  {
+    "id": "conversation-edit-and-retry",
+    "behavior": "Run a new version of an existing user message without deleting the original version.",
+    "sources": [
+      "server/routes/bot-messages.ts",
+      "server/index.ts",
+      "server/store.ts",
+      "server/message-db.ts",
+      "shared/data-context.ts"
+    ],
+    "callers": [
+      "src/state/store.tsx",
+      "companion/src/routes.ts"
+    ],
+    "stateOwner": "Turn admission and the conversation transcript",
+    "security": "Restrict retry to authorized actors and existing user text in the target conversation. Keep credential and button approvals scoped to their original action.",
+    "externalDependencies": [
+      "Configured agent engine"
+    ],
+    "license": "OSS source",
+    "compatibility": "Preserve sibling parent and quote, accepted retries and collisions by send ID, active branch changes, and existing engine selection.",
+    "acceptanceTests": [
+      "server/routes/bot-messages.test.ts",
+      "server/store.test.ts",
+      "shared/data-context.test.ts"
+    ],
+    "status": "Plain-text forks, automation markers, Data card context and send receipts verified in the Rust fixture. Bot API retry remains open",
+    "disposition": "unverified",
+    "contracts": {
+      "headlessCommands": [
+        "edit"
+      ]
+    }
+  },
+  {
+    "id": "bot-api",
+    "behavior": "Enable a per-bot API with key rotation and revocation, submit external requests and read their replies, and retry a caller's message from the app.",
+    "sources": [
+      "server/bot-api.ts",
+      "server/bot-api-host.ts",
+      "server/bot-api-fence.ts",
+      "server/admin-activity.ts",
+      "server/routes/bot-messages.ts",
+      "server/index.ts"
+    ],
+    "callers": [
+      "src/components/bot-settings/BotApiCard.tsx",
+      "docs/bot-api.md"
+    ],
+    "stateOwner": "Bot API key manager and ingress own key and call state. Thread state records the authority with which the thread opened.",
+    "security": "External callers can access only threads opened by the API and only their own reply segments. Enforce confinement outside the model, retain Ask with no inherited allowances, and keep the fence for later edits and recheck owner authority on retry without upgrading a fenced thread.",
+    "externalDependencies": [
+      "Configured engine with confinement support for outside calls",
+      "Configured webhook ingress URL for remote access"
+    ],
+    "license": "OSS source",
+    "compatibility": "Keep desktop and self-hosted ingress, reply status and content, rate and pending limits, attachments, and caller identity across retries. An engine that cannot enforce confinement refuses fenced execution.",
+    "acceptanceTests": [
+      "server/bot-api-host.test.ts",
+      "server/bot-api-fence.test.ts",
+      "server/bot-api.e2e.test.ts",
+      "server/bot-api-as-owner.e2e.test.ts",
+      "server/admin-activity.test.ts"
+    ],
+    "status": "Rust fixture preserves existing API transcripts and queues. Desktop key management round-trips through Node's bot-api.json and Settings Activity reads Rust-written audit rows after rollback. Public ingress, Rust Activity reads and retention, owner authority grants, and confined execution remain open.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "tasks-and-threads",
+    "behavior": "Create and select tasks and page or search their existing transcripts.",
+    "sources": [
+      "server/routes/tasks.ts",
+      "server/routes/threads.ts",
+      "server/message-db.ts",
+      "server/routes/presence.ts",
+      "server/routes/quick-actions.ts",
+      "server/routes/reactions.ts",
+      "server/routes/thread-models.ts",
+      "server/routes/thread-pages.ts",
+      "server/routes/what-changed.ts",
+      "packages/phone-protocol/src/reactions.ts",
+      "packages/phone-protocol/src/thread-list.ts"
+    ],
+    "callers": [
+      "src/state/store.tsx",
+      "src/state/message-history.ts",
+      "src/state/bot-read.ts"
+    ],
+    "stateOwner": "Workspace store and transcript SQLite",
+    "security": "Verify thread visibility and send receipt ownership.",
+    "externalDependencies": [],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Preserve active branch, cursor behavior, task receipts and Node rollback.",
+    "acceptanceTests": [
+      "server/routes/threads-page-leaf.test.ts",
+      "server/message-search.e2e.test.ts",
+      "server/routes/threads-snapshot-tail.test.ts"
+    ],
+    "status": "Rust fixture only",
+    "disposition": "unverified",
+    "contracts": {
+      "headlessCommands": [
+        "threads list",
+        "threads clear",
+        "threads delete",
+        "threads archive",
+        "threads unarchive",
+        "messages"
+      ]
+    }
+  },
+  {
+    "id": "live-events",
+    "behavior": "Receive snapshots, replay and live events on reconnect.",
+    "sources": [
+      "server/index.ts",
+      "server/thread-events.ts",
+      "server/routes/live.ts",
+      "server/routes/event-feed.ts",
+      "packages/phone-protocol/src/runtime-events.ts",
+      "packages/phone-protocol/src/server-text.ts"
+    ],
+    "callers": [
+      "src/lib/live-events.ts",
+      "src/lib/websocket-events.ts",
+      "companion/src/proxy.ts"
+    ],
+    "stateOwner": "Server subscription and event projection",
+    "security": "Scope events to current viewer visibility and honor revocation.",
+    "externalDependencies": [],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Match transport, event ordering and cursor expiry behavior.",
+    "acceptanceTests": [
+      "server/first-snapshot-cursor.e2e.test.ts",
+      "server/thread-events.test.ts",
+      "src/lib/live-events.test.ts"
+    ],
+    "status": "Rust fixture only",
+    "disposition": "unverified",
+    "contracts": {
+      "headlessCommands": [
+        "events"
+      ]
+    }
+  },
+  {
+    "id": "mobile-direct",
+    "behavior": "Pair and connect to Desktop Companion directly using the published mobile app.",
+    "sources": [
+      "companion/src/direct-routes.ts",
+      "companion/src/listener.ts",
+      "companion/src/session-route.ts",
+      "companion/src/mdns.ts",
+      "server/phone-link.ts",
+      "companion/src/e2e/direct.ts",
+      "companion/src/e2e/ws-server.ts",
+      "companion/src/e2e/session.ts",
+      "server/routes/phone-gate.ts",
+      "server/routes/phones.ts",
+      "companion/src/advertise-watch.ts",
+      "companion/src/connected-devices.ts",
+      "companion/src/control.ts",
+      "companion/src/devices.ts",
+      "companion/src/e2e/config.ts",
+      "companion/src/e2e/credentials.ts",
+      "companion/src/e2e/descriptor.ts",
+      "companion/src/e2e/gen-vectors.ts",
+      "companion/src/e2e/interop-server.ts",
+      "companion/src/e2e/noise.ts",
+      "companion/src/e2e/origin.ts",
+      "companion/src/e2e/phone.ts",
+      "companion/src/e2e/registry.ts",
+      "companion/src/e2e/yamux.ts",
+      "companion/src/endpoints.ts",
+      "companion/src/index.ts",
+      "companion/src/machine-name.ts",
+      "companion/src/origin.ts",
+      "companion/src/state.ts",
+      "packages/phone-protocol/src/phone-jobs.ts",
+      "packages/phone-protocol/src/phone-steps.ts"
+    ],
+    "callers": [
+      "companion/src/index.ts",
+      "electron/home-pairing.mjs",
+      "server/routes/phones.ts"
+    ],
+    "stateOwner": "Companion device and endpoint state with server session authority",
+    "security": "Authenticate paired devices and enforce origin, revocation and connection scope.",
+    "externalDependencies": [
+      "Original author-published mobile client",
+      "Upstream-supported Same Wi-Fi or Tailscale path"
+    ],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Verify pairing, discovery, connection recovery, approvals, remote actions and transfers on real devices.",
+    "acceptanceTests": [
+      "companion/test/session-route.test.ts",
+      "companion/test/phone-protocol.test.ts",
+      "companion/test/browser-revocation.test.ts",
+      "server/phone-claim.e2e.test.ts",
+      "companion/test/e2e/interop.test.ts"
+    ],
+    "status": "Published Android 3.0.2 completed encrypted chat over isolated USB against pinned Node, Node Companion with the Rust fixture and the integrated Rust fixture. The integrated run covered app relaunch and device revocation. Production Companion, LAN/VPN and iOS remain open.",
+    "disposition": "unverified",
+    "referenceEvidence": [
+      "verification/baselines/2026-12-14-pinned/published-android.txt"
+    ],
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "companion"
+      ]
+    }
+  },
+  {
+    "id": "mobile-hosted-delivery",
+    "behavior": "Use official phone relay and push for eligible remote and background flows.",
+    "sources": [
+      "server/phone-relay.ts",
+      "server/phone-push.ts",
+      "companion/src/viewer-relay.ts",
+      "packages/phone-protocol/src/pairing-link.ts",
+      "server/routes/phone-push.ts",
+      "server/routes/mausbot-notifications.ts",
+      "companion/src/e2e/relay-client.ts",
+      "companion/src/tunnel-gzip.ts",
+      "packages/phone-protocol/src/phone-push.ts"
+    ],
+    "callers": [
+      "server/routes/phone-push.ts",
+      "companion/src/index.ts"
+    ],
+    "stateOwner": "Relay service, phone push configuration and paired-device state",
+    "security": "Preserve pairing authority; block automatic fallback to official endpoints in standalone.",
+    "externalDependencies": [
+      "Official relay",
+      "Official push infrastructure"
+    ],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Compare relay reachability, background and locked-screen delivery, Live Activities and reconnect against upstream. Verify any replacement with the published app and record approved limitations explicitly.",
+    "acceptanceTests": [
+      "server/phone-relay.e2e.test.ts",
+      "server/phone-push.e2e.test.ts",
+      "companion/test/viewer-relay.test.ts"
+    ],
+    "status": "Open dependency conflict. Direct foreground catch-up and a user-managed relay do not establish equivalence for push. The pinned pairing descriptor restricts relay hostnames.",
+    "disposition": "unverified",
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "companionAccount"
+      ]
+    }
+  },
+  {
+    "id": "engine-adapters",
+    "behavior": "Discover, select and run configured engines and external agent runtimes.",
+    "sources": [
+      "server/harness/registry.ts",
+      "server/engine-entry.ts",
+      "server/engine-standalone.ts",
+      "server/external-runtime.ts",
+      "server/drivers/agents-bridge.ts",
+      "server/routes/antigravity-accounts.ts",
+      "server/routes/antigravity-leftovers.ts",
+      "server/routes/engine-limits.ts",
+      "server/routes/instances.ts",
+      "packages/phone-protocol/src/model-request.ts",
+      "packages/phone-protocol/src/modelgo.ts",
+      "server/drivers/builtIn.ts"
+    ],
+    "callers": [
+      "server/index.ts",
+      "server/routes/instances.ts"
+    ],
+    "stateOwner": "Engine registry, adapter and external runtime lifecycle",
+    "security": "Isolate execution context and keep credentials and tool permissions scoped.",
+    "externalDependencies": [
+      "User-configured CLI engines and provider APIs"
+    ],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Preserve provider selection, lifecycle, recovery and external runtime behavior.",
+    "acceptanceTests": [
+      "server/external-runtime.e2e.test.ts",
+      "server/routes/instances.test.ts",
+      "server/external-runtime-timeout.e2e.test.ts"
+    ],
+    "status": "Upstream evidence identified",
+    "disposition": "unverified",
+    "contracts": {
+      "headlessCommands": [
+        "models",
+        "set-model",
+        "engine set",
+        "engine list"
+      ]
+    },
+    "providerDrivers": [
+      {
+        "name": "GrokDriver",
+        "source": "server/drivers/grok.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "GrokBuildDriver",
+        "source": "server/drivers/grok-build/driver.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "GrokAgentDriver",
+        "source": "server/drivers/acp/grok.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "GeminiAgentDriver",
+        "source": "server/drivers/acp/gemini.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "KimiAgentDriver",
+        "source": "server/drivers/acp/kimi.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "DroidAgentDriver",
+        "source": "server/drivers/acp/droid.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "OpenCodeDriver",
+        "source": "server/drivers/acp/opencode-go.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "QwenAgentDriver",
+        "source": "server/drivers/acp/qwen.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "HermesAgentDriver",
+        "source": "server/drivers/acp/hermes.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "ClineAgentDriver",
+        "source": "server/drivers/acp/cline.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "CopilotAgentDriver",
+        "source": "server/drivers/acp/copilot.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "CommandCodeAgentDriver",
+        "source": "server/drivers/acp/command-code.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "MinimaxCodeAgentDriver",
+        "source": "server/drivers/acp/minimax-code.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "QoderAgentDriver",
+        "source": "server/drivers/acp/qoder.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "KiroAgentDriver",
+        "source": "server/drivers/acp/kiro.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "DevinAgentDriver",
+        "source": "server/drivers/acp/devin.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "OmpAgentDriver",
+        "source": "server/drivers/acp/omp.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "MistralVibeAgentDriver",
+        "source": "server/drivers/acp/mistral-vibe.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "CustomAcpDriver",
+        "source": "server/drivers/acp/custom.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "PiDriver",
+        "source": "server/drivers/pi.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "OpenAICompatDriver",
+        "source": "server/drivers/openai-compat.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "ClaudeDriver",
+        "source": "server/drivers/claude.ts",
+        "disposition": "unverified",
+        "evidence": "Selected fake CLI fixture paths pass. Real released engine, permissions and production execution remain open."
+      },
+      {
+        "name": "CodexDriver",
+        "source": "server/drivers/codex.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "AntigravityDriver",
+        "source": "server/drivers/antigravity.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "MinimaxDriver",
+        "source": "server/drivers/minimax.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "MistralDriver",
+        "source": "server/drivers/mistral.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "CerebrasDriver",
+        "source": "server/drivers/cerebras.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "GroqDriver",
+        "source": "server/drivers/groq.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "GreenferenceDriver",
+        "source": "server/drivers/greenference.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "ModelgoDriver",
+        "source": "server/drivers/modelgo.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "MetaDriver",
+        "source": "server/drivers/meta.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "MuseCodeDriver",
+        "source": "server/drivers/muse-code.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      },
+      {
+        "name": "DeepSeekAgentDriver",
+        "source": "server/drivers/acp/deepseek.ts",
+        "disposition": "unverified",
+        "evidence": "Production driver contract has no acceptance evidence yet."
+      }
+    ]
+  },
+  {
+    "id": "skills-and-tools",
+    "behavior": "Load eligible skills, plugins and configured MCP tools.",
+    "sources": [
+      "server/plugin-folder.ts",
+      "server/skills-index.ts",
+      "server/mcp-registry.ts",
+      "server/routes/mcp-servers.ts",
+      "server/routes/bot-skills.ts",
+      "server/routes/helper-tools.ts",
+      "server/routes/skill-share.ts",
+      "server/routes/skills-for-all-bots.ts",
+      "server/routes/workspace-skills.ts",
+      "server/routes/own-mcp-http.ts",
+      "server/routes/own-mcp-http-path.ts",
+      "packages/phone-protocol/src/agents-tool-names.ts",
+      "packages/phone-protocol/src/mcp-request.ts",
+      "packages/phone-protocol/src/skill-request.ts",
+      "packages/phone-protocol/src/tool-groups.ts",
+      "packages/phone-protocol/src/tool-scope.ts",
+      "packages/phone-protocol/src/wire-tool.ts"
+    ],
+    "callers": [
+      "server/index.ts",
+      "server/routes/bot-skills.ts"
+    ],
+    "stateOwner": "Workspace and bot skill stores and MCP registry",
+    "security": "Apply approval, credential and workspace scope at tool access.",
+    "externalDependencies": [
+      "Configured MCP servers and packages"
+    ],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Preserve supported local discovery and configuration; cover MCP auth, plugin and skill loading.",
+    "acceptanceTests": [
+      "server/plugin-folder.test.ts",
+      "server/skills-index.test.ts",
+      "server/routes/bot-messages-mcp.test.ts"
+    ],
+    "status": "Upstream evidence identified",
+    "disposition": "unverified",
+    "contracts": {
+      "headlessCommands": [
+        "mcp"
+      ]
+    }
+  },
+  {
+    "id": "community-packages",
+    "behavior": "Import and share compatible bots and team templates.",
+    "sources": [
+      "shared/package-format.ts",
+      "shared/share-folder.ts",
+      "server/bot-package.ts",
+      "server/package-import.ts",
+      "server/team-library.ts",
+      "server/share-github.ts",
+      "server/package-export.ts",
+      "server/team-manifest.ts",
+      "server/team-templates.ts",
+      "server/routes/share.ts",
+      "packages/phone-protocol/src/share-card.ts"
+    ],
+    "callers": [
+      "server/routes/share.ts",
+      "server/routes/teams.ts",
+      "src/components/TeamLibraryPanel.tsx"
+    ],
+    "stateOwner": "Package reader and exporter with bot and team library state",
+    "security": "Validate untrusted packages and require user authorization for network publishing.",
+    "externalDependencies": [
+      "User-authorized GitHub publishing"
+    ],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Verify existing package fixtures, BotMRR v1 and v2, and team manifest round trips.",
+    "acceptanceTests": [
+      "shared/package-format.test.ts",
+      "shared/share-folder.test.ts",
+      "server/package-import.test.ts",
+      "server/team-library.test.ts",
+      "server/team-manifest.test.ts",
+      "server/share-github.test.ts"
+    ],
+    "status": "Reference fixtures verify selected profile and legacy team imports, personal bot execution, ZIP reimport, saved drafts and local folder export. Complete production round trips for teams, skills, routines and remote sources are open.",
+    "disposition": "unverified",
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "onPackageInstall"
+      ]
+    }
+  },
+  {
+    "id": "workspace-backup",
+    "behavior": "Create, restore and reopen backups that include workspace state and messages.",
+    "sources": [
+      "server/workspace-backup.ts",
+      "server/workspace-backup-http.ts",
+      "server/workspace-backup-databases.ts"
+    ],
+    "callers": [
+      "server/index.ts",
+      "src/components/WorkspaceBackupRecovery.tsx",
+      "electron/backup-upload-parts.mjs"
+    ],
+    "stateOwner": "Workspace backup and restore workflow",
+    "security": "Preserve scope and integrity during restore, including private data boundaries.",
+    "externalDependencies": [],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Retain supported formats and prove Node rollback with supported predecessor.",
+    "acceptanceTests": [
+      "server/workspace-backup-workflow.test.ts",
+      "server/workspace-backup-team-private.test.ts",
+      "server/workspace-backup-databases.test.ts"
+    ],
+    "status": "Upstream evidence identified",
+    "disposition": "unverified",
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "companyBackups"
+      ]
+    }
+  },
+  {
+    "id": "routines",
+    "behavior": "Run schedules, waits and check-backs for a bot.",
+    "sources": [
+      "server/routes/routines.ts",
+      "server/routine-schedules.ts",
+      "server/routine-event-receipts.ts",
+      "server/routes/check-backs.ts",
+      "server/routes/jobs.ts",
+      "server/routes/saved-steps.ts",
+      "server/routes/starter-awake.ts",
+      "server/routes/time-zone.ts",
+      "server/routes/today.ts",
+      "server/routes/waits.ts",
+      "packages/phone-protocol/src/check-back.ts",
+      "packages/phone-protocol/src/cron-label.ts",
+      "packages/phone-protocol/src/plain-time-zone.ts",
+      "packages/phone-protocol/src/routine-request.ts",
+      "packages/phone-protocol/src/routine-run.ts",
+      "packages/phone-protocol/src/routine-schedule.ts",
+      "packages/phone-protocol/src/routines.ts",
+      "packages/phone-protocol/src/saved-steps.ts",
+      "packages/phone-protocol/src/wait-request.ts",
+      "packages/phone-protocol/src/waits.ts"
+    ],
+    "callers": [
+      "server/index.ts",
+      "src/components/automations/actions.ts",
+      "companion/src/routes.ts"
+    ],
+    "stateOwner": "Routine schedules, trigger receipts and bot automation",
+    "security": "Scope runs to the owning bot and apply unattended approval policy.",
+    "externalDependencies": [
+      "Configured engine for an executing routine"
+    ],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Match timing, retry, recovery and approval outcomes.",
+    "acceptanceTests": [
+      "server/routine-schedule-report.test.ts",
+      "server/routine-unattended-approval.e2e.test.ts",
+      "server/routes/waits.test.ts"
+    ],
+    "status": "Upstream evidence identified",
+    "disposition": "unverified",
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "routines"
+      ]
+    }
+  },
+  {
+    "id": "credentials-and-sandbox",
+    "behavior": "Apply execution sandbox policy and store credentials for authorized use.",
+    "sources": [
+      "shared/bot-sandbox.ts",
+      "server/vault-store.ts",
+      "electron/secure-credentials.mjs",
+      "server/routes/secret-cards.ts",
+      "server/routes/vault.ts",
+      "companion/src/phone-secret-key.ts",
+      "packages/phone-protocol/src/credential-request.ts",
+      "packages/phone-protocol/src/phone-secret-envelope.ts"
+    ],
+    "callers": [
+      "server/index.ts",
+      "src/lib/vault.ts",
+      "electron/main.mjs"
+    ],
+    "stateOwner": "Execution policy, server vault and desktop credential store",
+    "security": "Authorize outside the model; keep secrets and resources isolated by workspace and bot.",
+    "externalDependencies": [
+      "OS credential storage and execution isolation"
+    ],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Verify grants, prompts and secret handling through runtime access boundaries.",
+    "acceptanceTests": [
+      "server/tool-permission-audit.e2e.test.ts",
+      "server/vault-store.test.ts",
+      "electron/secure-credentials.test.mjs"
+    ],
+    "status": "Upstream evidence identified",
+    "disposition": "unverified",
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "confirm",
+        "copyText",
+        "openExternal",
+        "setCredential"
+      ]
+    }
+  },
+  {
+    "id": "browser-and-computer",
+    "behavior": "View and control configured browser or computer sessions.",
+    "sources": [
+      "server/routes/browser-viewers.ts",
+      "server/routes/computers.ts",
+      "server/routes/computer-frames.ts",
+      "electron/browser-pane-main.mjs",
+      "server/routes/browser-evidence.ts",
+      "server/routes/browser-sign-in-backups.ts",
+      "server/routes/browser-sites.ts",
+      "server/routes/computer-browsing.ts",
+      "server/routes/computer-journal.ts",
+      "server/routes/computer-usage.ts",
+      "server/routes/desktop-viewer.ts",
+      "server/routes/phone-screen.ts",
+      "server/routes/web-panels.ts",
+      "packages/phone-protocol/src/computer-ask.ts"
+    ],
+    "callers": [
+      "server/index.ts",
+      "electron/preload.cjs",
+      "companion/src/viewer-relay.ts"
+    ],
+    "stateOwner": "Computer lease and browser viewer session",
+    "security": "Bind resource control and frames to authorized viewers; revoke stale access.",
+    "externalDependencies": [
+      "OS-specific browser and computer helpers"
+    ],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Verify resource control, stream and Desktop host integration on supported platforms.",
+    "acceptanceTests": [
+      "server/routes/browser-viewers.test.ts",
+      "server/routes/computer-frames-recovery.test.ts",
+      "companion/test/browser-revocation.test.ts"
+    ],
+    "status": "Upstream evidence identified",
+    "disposition": "unverified",
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "androidDevice",
+        "beginScreenPreviewIntent",
+        "computerSharing",
+        "desktopViewer",
+        "localControl",
+        "openHtmlInBrowser",
+        "screenFrame"
+      ]
+    }
+  },
+  {
+    "id": "enterprise-adapter",
+    "behavior": "Load the optional enterprise adapter in distributions that include it.",
+    "sources": [
+      "LICENSING.md",
+      "enterprise/LICENSE",
+      "server/hosted-contract.ts",
+      "server/enterprise.ts",
+      "server/routes/status.ts",
+      "server/routes/license.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Optional enterprise adapter and entitlement boundary",
+    "security": "Exclude enterprise source from standalone and keep hosted-auth-dependent workspaces fail-closed.",
+    "externalDependencies": [
+      "Licensed enterprise adapter when configured upstream"
+    ],
+    "license": "Enterprise boundary and OSS call sites",
+    "compatibility": "Report the OSS edition and exercise denied hosted-auth access.",
+    "acceptanceTests": [
+      "server/request-auth.e2e.test.ts",
+      "server/license-expiry-api.test.ts",
+      "server/enterprise.test.ts"
+    ],
+    "status": "Source boundary identified",
+    "disposition": "enterprise-excluded"
+  },
+  {
+    "id": "cli-and-packaging",
+    "behavior": "Start, stop, inspect and pair a self-hosted server through public CLI and packaging entry points.",
+    "sources": [
+      "server/openmausbot.ts",
+      "server/cli.ts",
+      "server/server-launcher.ts",
+      "scripts/bundle-server.mjs",
+      "Dockerfile",
+      "compose.yaml",
+      "server/routes/cli-login.ts"
+    ],
+    "callers": [
+      "package.json",
+      "electron/server-child-launch.mjs"
+    ],
+    "stateOwner": "CLI command and packaged server process lifecycle",
+    "security": "Preserve ownership of the local process, credential handling and service trust across CLI and installer flows.",
+    "externalDependencies": [
+      "Node runtime in the upstream package",
+      "Docker and Caddy for the upstream Compose path"
+    ],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Exercise commands, output, exit statuses, process recovery and packaged startup against their upstream callers.",
+    "acceptanceTests": [
+      "server/cli-program.test.ts",
+      "server/cli-service-trust.e2e.test.ts",
+      "scripts/smoke-packaged-server.mjs"
+    ],
+    "status": "Upstream evidence identified",
+    "disposition": "unverified",
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "openInstallTerminal"
+      ],
+      "headlessCommands": [
+        "doctor"
+      ],
+      "serverCommands": [
+        "setup",
+        "start",
+        "serve",
+        "service",
+        "browser",
+        "help",
+        "--help",
+        "-h",
+        "--version",
+        "-v",
+        "version",
+        "sentinel"
+      ]
+    }
+  },
+  {
+    "id": "connected-apps",
+    "behavior": "Connect and use configured services through app and MCP integrations.",
+    "sources": [
+      "server/routes/connectors.ts",
+      "server/routes/chat-apps.ts",
+      "server/mcp-oauth.ts",
+      "cloudflare/composio-broker/wrangler.jsonc",
+      "server/routes/calendar-calls.ts",
+      "server/routes/composio-users.ts",
+      "server/routes/github-sign-in.ts",
+      "server/routes/google-mcp.ts",
+      "server/routes/postiz.ts",
+      "server/routes/settings-own-apps.ts",
+      "server/routes/x-connector.ts",
+      "server/routes/x-research.ts",
+      "packages/phone-protocol/src/connector-card.ts",
+      "packages/phone-protocol/src/connector-scopes.ts"
+    ],
+    "callers": [
+      "server/index.ts",
+      "server/routes/bot-messages.ts"
+    ],
+    "stateOwner": "Server connector and OAuth state; upstream managed broker for some flows",
+    "security": "Scope stored OAuth tokens and requests to their authorized account and app.",
+    "externalDependencies": [
+      "Administrator-configured provider APIs",
+      "Official broker for certain upstream flows"
+    ],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Trace and verify standalone credential configuration and each in-scope integration path.",
+    "acceptanceTests": [
+      "server/routes/connectors-listing.test.ts",
+      "server/chat-apps-mcp.e2e.test.ts",
+      "server/mcp-oauth-refresh-races.test.ts"
+    ],
+    "status": "Upstream evidence identified",
+    "disposition": "unverified"
+  },
+  {
+    "id": "hosted-sign-in-and-cloud",
+    "behavior": "Use hosted accounts, attach a managed workspace and connect to official cloud services.",
+    "sources": [
+      "server/hosted-contract.ts",
+      "server/routes/cloud-connections.ts",
+      "server/cloud-home-start.ts",
+      "cloudflare/control-plane/wrangler.jsonc",
+      "server/routes/cloud-computer-recovery.ts",
+      "server/routes/cloud-send.ts",
+      "server/routes/cloud-signed.ts",
+      "server/routes/cloud-sync.ts",
+      "server/routes/hosted-slack.ts",
+      "server/routes/sign-in.ts",
+      "server/routes/sign-in-cards.ts"
+    ],
+    "callers": [
+      "server/index.ts",
+      "electron/cloud-account.mjs"
+    ],
+    "stateOwner": "Hosted account and workspace authority with local server enforcement",
+    "security": "Keep existing hosted-authority workspaces closed to remote access until standalone administrator authentication is configured.",
+    "externalDependencies": [
+      "Official accounts and control plane"
+    ],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Identify each hosted-only caller and test standalone startup and migration without official network requests.",
+    "acceptanceTests": [
+      "server/request-auth.e2e.test.ts",
+      "server/cloud-connections.e2e.test.ts",
+      "server/cloud-home-server.test.ts"
+    ],
+    "status": "Upstream evidence identified",
+    "disposition": "unverified",
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "alwaysOnHome",
+        "cloudAccount",
+        "cloudAdd",
+        "cloudPlan",
+        "cloudSendPage",
+        "organization",
+        "twoPlaces"
+      ],
+      "serverCommands": [
+        "fleet",
+        "account"
+      ]
+    }
+  },
+  {
+    "id": "automatic-service-requests",
+    "behavior": "Check for official updates and installation lifecycle reporting.",
+    "sources": [
+      "server/daily-checkin.ts",
+      "server/routes/update-check.ts",
+      "electron/cloud-cadence.mjs",
+      "server/routes/upgrades.ts",
+      "packages/phone-protocol/src/devs-report-status.ts"
+    ],
+    "callers": [
+      "server/index.ts",
+      "electron/main.mjs"
+    ],
+    "stateOwner": "Server and desktop periodic job ownership",
+    "security": "Verify standalone operation with network interception and preserve user consent for configured services.",
+    "externalDependencies": [
+      "Official update or reporting infrastructure in upstream flows"
+    ],
+    "license": "OSS source; bundled third-party components have separate notices",
+    "compatibility": "Identify startup, timer and retry call sites and verify suppression for the standalone distribution.",
+    "acceptanceTests": [
+      "server/daily-checkin.test.ts",
+      "server/routes/update-check.test.ts",
+      "electron/cloud-background.node-test.mjs"
+    ],
+    "status": "Upstream evidence identified",
+    "disposition": "unverified",
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "desktopAnalytics",
+        "updater",
+        "updatesConsent"
+      ]
+    }
+  },
+  {
+    "id": "mobile-standalone-pairing",
+    "behavior": "Pair a phone to a standalone server origin with a scoped session.",
+    "sources": [
+      "server/index.ts",
+      "server/pairing-base.ts",
+      "server/routes/pairing-code.ts",
+      "docs/byo-vps.md",
+      "packages/phone-protocol/src/pairing-code.ts"
+    ],
+    "callers": [
+      "server/openmausbot.ts",
+      "docs/ios-companion.md"
+    ],
+    "stateOwner": "Backend session registry",
+    "security": "Bound and expire pairing codes, restrict phone scopes, and revoke sessions.",
+    "externalDependencies": [
+      "Published mobile app",
+      "Administrator-configured reachable HTTPS origin"
+    ],
+    "license": "OSS source; review separate notices for external services and assets",
+    "compatibility": "Use pair --phone on pinned and candidate VPS packages, redeem with the published app, send and stream a turn, verify scope refusal and revoke.",
+    "acceptanceTests": [
+      "server/cli-pair.test.ts",
+      "server/cli-phone-setup.test.ts",
+      "server/pairing-base.test.ts"
+    ],
+    "status": "Pinned Node real-device USB smoke completed one chat using the released Android app's typed address flow. The socket test verifies both pairing routes, replay, client scope and revocation. Production Rust, deployed HTTPS and the iOS path remain open.",
+    "disposition": "unverified",
+    "referenceEvidence": [
+      "verification/mobile-standalone-baseline.test.mjs",
+      "verification/baselines/2026-12-14-pinned/published-android.txt"
+    ],
+    "contracts": {
+      "headlessCommands": [
+        "connect"
+      ],
+      "serverCommands": [
+        "pair"
+      ]
+    }
+  },
+  {
+    "id": "community-publishing",
+    "behavior": "Publish a community template from the app.",
+    "sources": [
+      "server/share-github.ts",
+      "server/share-github-repo.ts",
+      "docs/team-sharing.md"
+    ],
+    "callers": [
+      "server/routes/share.ts"
+    ],
+    "stateOwner": "Hosted submission service and repository integration",
+    "security": "Export only allowed template data with user authorization.",
+    "externalDependencies": [
+      "Official Admin submission service and GitHub App upstream",
+      "User-administered GitHub repository for proposed alternative"
+    ],
+    "license": "OSS source; review separate notices for external services and assets",
+    "compatibility": "Compare publishing, credential consent, rendered errors and redaction. Verify any independent replacement can complete the intended workflow without official egress.",
+    "acceptanceTests": [
+      "server/share-github.test.ts",
+      "server/share.e2e.test.ts"
+    ],
+    "status": "Open dependency conflict. Fixture preserves local export. Independent repository publishing is a proposal and has no acceptance evidence.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "webhooks",
+    "behavior": "Configure public webhook ingress and trigger scoped bot work.",
+    "sources": [
+      "server/routes/webhooks.ts",
+      "docs/bot-api.md",
+      "packages/phone-protocol/src/webhook-request.ts",
+      "packages/phone-protocol/src/webhooks.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Workspace webhook registry and run queue",
+    "security": "Preserve request authentication, scope, and replay behavior.",
+    "externalDependencies": [
+      "Configured ingress and caller"
+    ],
+    "license": "OSS source; review separate notices for external services and assets",
+    "compatibility": "Run lifecycle and authenticated delivery through the normal server, compare refusals and durable effects.",
+    "acceptanceTests": [
+      "server/routes/webhooks.test.ts"
+    ],
+    "status": "Pinned entry points and tests identified. Production candidate evidence is open.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "notifications",
+    "behavior": "Read and acknowledge workspace notifications separately from OS and hosted push delivery.",
+    "sources": [
+      "server/routes/notifications.ts",
+      "docs/notification-and-proactivity-qa.md",
+      "server/routes/inbox.ts",
+      "packages/phone-protocol/src/activity.ts",
+      "packages/phone-protocol/src/inbox-reason.ts",
+      "packages/phone-protocol/src/inbox.ts",
+      "packages/phone-protocol/src/notification.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Workspace notification state",
+    "security": "Apply visibility before delivery and authorization to acknowledgment.",
+    "externalDependencies": [],
+    "license": "OSS source; review separate notices for external services and assets",
+    "compatibility": "Compare listing and acknowledgment, subscriber visibility, and restart persistence, then exercise packaged notification behavior.",
+    "acceptanceTests": [
+      "server/routes/notifications.test.ts",
+      "server/routes/notifications-admin.test.ts",
+      "server/routes/inbox.test.ts"
+    ],
+    "status": "Published Android startup observed GET /api/inbox returning 404 through Rust. Workspace notification log and the place inbox are separate contracts. Production acceptance evidence is open.",
+    "disposition": "unverified",
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "desktopNotices",
+        "setUnreadCount"
+      ]
+    },
+    "referenceEvidence": [
+      "verification/mobile-inbox-baseline.test.mjs"
+    ]
+  },
+  {
+    "id": "media-and-voice",
+    "behavior": "Use supported configured image, video and voice providers and consume generated outputs.",
+    "sources": [
+      "server/routes/image-tools.ts",
+      "server/routes/video-tools.ts",
+      "server/routes/tts.ts",
+      "docs/voice-mode.md",
+      "server/routes/call-route.ts",
+      "server/routes/image-settings.ts",
+      "server/routes/media-models.ts",
+      "server/routes/speech-tools.ts",
+      "server/routes/video-settings.ts",
+      "packages/phone-protocol/src/live-call-wire.ts",
+      "packages/phone-protocol/src/live-call.ts",
+      "packages/phone-protocol/src/media-card.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Provider configuration and media outputs",
+    "security": "Scope credentials and file access to approved callers.",
+    "externalDependencies": [
+      "User-configured providers and OS audio integration"
+    ],
+    "license": "OSS source; review separate notices for external services and assets",
+    "compatibility": "Compare provider selection, errors and authorized streaming or artifact retrieval with controlled providers and exercise desktop voice.",
+    "acceptanceTests": [
+      "server/routes/video-tools-direct.test.ts",
+      "server/routes/tts.test.ts"
+    ],
+    "status": "Pinned entry points and tests identified. Production candidate evidence is open.",
+    "disposition": "unverified",
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "callActive",
+        "onSpeechEnd",
+        "onSpeechTranscript",
+        "permOpenSettings",
+        "permRequestMic",
+        "permStatus",
+        "speechFinish",
+        "speechStart",
+        "speechStop",
+        "talkShortcut"
+      ]
+    }
+  },
+  {
+    "id": "cache-administration",
+    "behavior": "Inspect and clear caches when the upstream Cloud role and switch permit it.",
+    "sources": [
+      "server/routes/caches.ts",
+      "server/cache-sweep/limits.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Cache sweeper",
+    "security": "Require admin scope and keep desktop route unavailable where the upstream gate is off.",
+    "externalDependencies": [
+      "Cloud role and cache-sweep enablement upstream"
+    ],
+    "license": "OSS source; review rights for separately supplied feed content",
+    "compatibility": "Compare configured and unconfigured route availability and make dry runs non-mutating.",
+    "acceptanceTests": [
+      "server/cache-sweep/sweeper.test.ts"
+    ],
+    "status": "Worktree prototype preserved. Upstream desktop refuses these routes. Hosted behavior needs disposition.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "performance-diagnostics",
+    "behavior": "Read performance and bot footprint diagnostics and submit desktop launch metrics.",
+    "sources": [
+      "server/routes/perf-diagnostics.ts",
+      "electron/diagnostics.mjs"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Diagnostics samplers and launch recorder",
+    "security": "Require administrator access and preserve upstream diagnostic redaction and input limits.",
+    "externalDependencies": [],
+    "license": "OSS source; review rights for separately supplied feed content",
+    "compatibility": "Verify scoped requests and genuine samples on packaged desktop, including unavailable data and refusal.",
+    "acceptanceTests": [
+      "server/perf/perf-privacy.test.ts",
+      "server/perf/launch-timings.test.ts",
+      "electron/diagnostics.test.mjs"
+    ],
+    "status": "Worktree prototype preserved. Collection and production authorization remain open.",
+    "disposition": "unverified",
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "exportDiagnostics",
+        "openLogsFolder"
+      ]
+    }
+  },
+  {
+    "id": "announcements",
+    "behavior": "Display announcement cards and release notes using the upstream response contract.",
+    "sources": [
+      "server/routes/announcements.ts",
+      "server/announcements/feed.ts",
+      "server/announcements/release-notes.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Announcement and release-note cache",
+    "security": "Keep response visibility and verify no automatic request to an unapproved remote feed.",
+    "externalDependencies": [
+      "Official feed and release-note sources upstream"
+    ],
+    "license": "OSS source; review rights for separately supplied feed content",
+    "compatibility": "Check offline and stale data, expiration, release-note display and egress. Demonstrate a standalone source or record the conflict.",
+    "acceptanceTests": [
+      "server/announcements/feed.test.ts",
+      "server/announcements/release-notes.test.ts"
+    ],
+    "status": "Worktree prototype preserved. Standalone source and refresh policy remain open.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "workspace-appearance",
+    "behavior": "Personal themes and workspace branding, including live changes and undo.",
+    "sources": [
+      "server/themes/routes.ts",
+      "server/themes/store.ts",
+      "server/routes/workspace-banner.ts",
+      "packages/phone-protocol/src/bot-avatar.ts",
+      "packages/phone-protocol/src/bot-body.ts",
+      "packages/phone-protocol/src/carved-bodies.ts",
+      "packages/phone-protocol/src/cursor-face-data.ts",
+      "packages/phone-protocol/src/mascot-bodies.ts",
+      "packages/phone-protocol/src/object-bodies.ts",
+      "packages/phone-protocol/src/open-bot-avatar/animator.ts",
+      "packages/phone-protocol/src/open-bot-avatar/color.ts",
+      "packages/phone-protocol/src/open-bot-avatar/contour.ts",
+      "packages/phone-protocol/src/open-bot-avatar/distance.ts",
+      "packages/phone-protocol/src/open-bot-avatar/dom/clock.ts",
+      "packages/phone-protocol/src/open-bot-avatar/dom/eye.ts",
+      "packages/phone-protocol/src/open-bot-avatar/dom/fluffy/dye.ts",
+      "packages/phone-protocol/src/open-bot-avatar/dom/fluffy/marks.ts",
+      "packages/phone-protocol/src/open-bot-avatar/dom/fluffy/mesh.ts",
+      "packages/phone-protocol/src/open-bot-avatar/dom/fluffy/renderer.ts",
+      "packages/phone-protocol/src/open-bot-avatar/dom/fluffy/shaders.ts",
+      "packages/phone-protocol/src/open-bot-avatar/dom/fluffy/socket.ts",
+      "packages/phone-protocol/src/open-bot-avatar/dom/index.ts",
+      "packages/phone-protocol/src/open-bot-avatar/dom/mount.ts",
+      "packages/phone-protocol/src/open-bot-avatar/dom/paint.ts",
+      "packages/phone-protocol/src/open-bot-avatar/dom/pointer.ts",
+      "packages/phone-protocol/src/open-bot-avatar/dom/reduced.ts",
+      "packages/phone-protocol/src/open-bot-avatar/dom/still-cache.ts",
+      "packages/phone-protocol/src/open-bot-avatar/effects.ts",
+      "packages/phone-protocol/src/open-bot-avatar/examples.ts",
+      "packages/phone-protocol/src/open-bot-avatar/eyes.ts",
+      "packages/phone-protocol/src/open-bot-avatar/follow.ts",
+      "packages/phone-protocol/src/open-bot-avatar/mood.ts",
+      "packages/phone-protocol/src/open-bot-avatar/motion.ts",
+      "packages/phone-protocol/src/open-bot-avatar/path.ts",
+      "packages/phone-protocol/src/open-bot-avatar/render.ts",
+      "packages/phone-protocol/src/open-bot-avatar/types.ts",
+      "packages/phone-protocol/src/open-bot-avatar/validate.ts",
+      "packages/phone-protocol/src/open-bot-avatar/volume.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "User theme and workspace settings stores",
+    "security": "Keep per-user theme data isolated and preserve upload and rendering restrictions.",
+    "externalDependencies": [],
+    "license": "OSS source; separate terms may apply to external services and assets",
+    "compatibility": "Verify theme visibility, undo, persisted preferences, asset sanitization and cross-backend reopening.",
+    "acceptanceTests": [
+      "server/themes.ui.e2e.test.ts",
+      "server/routes/workspace-banner.test.ts"
+    ],
+    "status": "Pinned source and upstream tests identified. Production acceptance evidence is open.",
+    "disposition": "unverified",
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "applySkin",
+        "desktopLanguage"
+      ]
+    }
+  },
+  {
+    "id": "conversation-assets-and-search",
+    "behavior": "Search conversations and open, download, export or comment on attachments and tool output.",
+    "sources": [
+      "server/routes/threads.ts",
+      "docs/files.md",
+      "packages/phone-protocol/src/digest.ts",
+      "packages/phone-protocol/src/markdown-plain-paths.ts",
+      "packages/phone-protocol/src/upload-limits.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Conversation index and workspace attachments",
+    "security": "Keep search and file access scoped to the permitted conversation.",
+    "externalDependencies": [],
+    "license": "OSS source; separate terms may apply to external services and assets",
+    "compatibility": "Compare indexing, filtering, range responses, exports and out-of-scope asset refusals.",
+    "acceptanceTests": [
+      "server/cjk-search.test.ts",
+      "server/routes/threads-export.test.ts",
+      "server/routes/threads-file-handle.test.ts"
+    ],
+    "status": "Pinned source and upstream tests identified. Production acceptance evidence is open.",
+    "disposition": "unverified",
+    "contracts": {
+      "desktopBridgeNamespaces": [
+        "getPathForFile",
+        "openFolder",
+        "pickFolder",
+        "revealInFolder",
+        "saveFile"
+      ],
+      "headlessCommands": [
+        "export"
+      ]
+    }
+  },
+  {
+    "id": "agent-memory",
+    "behavior": "Persist, retrieve, revise and forget bot memory.",
+    "sources": [
+      "server/routes/bot-memory.ts",
+      "docs/memory.md"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Bot and workspace memory stores",
+    "security": "Prevent cross-bot or cross-user disclosure and enforce deletion boundaries.",
+    "externalDependencies": [],
+    "license": "OSS source; separate terms may apply to external services and assets",
+    "compatibility": "Compare capture, edits, retrieval, scope, deletion and switchback using upstream-created memory.",
+    "acceptanceTests": [
+      "server/routes/bot-memory.test.ts",
+      "server/memory-store.test.ts",
+      "server/memory-layer.e2e.test.ts"
+    ],
+    "status": "Pinned source and upstream tests identified. Production acceptance evidence is open.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "netlify-publishing",
+    "behavior": "Publish supported static pages using a user-authorized Netlify connection.",
+    "sources": [
+      "server/host/netlify-sites.ts",
+      "server/routes/published-pages.ts",
+      "packages/phone-protocol/src/published-page.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Connected publishing account and published page state",
+    "security": "Require user consent and apply upstream file and credential restrictions.",
+    "externalDependencies": [
+      "Netlify API and user-configured credentials"
+    ],
+    "license": "OSS source; separate terms may apply to external services and assets",
+    "compatibility": "Compare publish, republish, consent, failure, wrong-account behavior and cleanup.",
+    "acceptanceTests": [
+      "server/host/netlify-sites.test.ts",
+      "server/skill-publish-to-netlify.test.ts"
+    ],
+    "status": "Pinned source and upstream tests identified. Production acceptance evidence is open.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "standalone-network-exposure",
+    "behavior": "Configure standalone server listeners and supported network sharing paths.",
+    "sources": [
+      "server/lan-share.ts",
+      "server/tailnet-listener.ts",
+      "server/routes/share-computer.ts",
+      "server/routes/custom-domain.ts",
+      "server/routes/connectors.ts",
+      "server/routes/connectors-listing.ts",
+      "server/routes/network-connectors.ts",
+      "companion/src/host-firewall.ts",
+      "companion/src/windows-network.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Listener lifecycle and workspace session registry",
+    "security": "Keep pairing controls private, authenticate remote callers and fail closed for inappropriate interfaces.",
+    "externalDependencies": [
+      "Administrator-configured LAN or Tailscale where enabled"
+    ],
+    "license": "OSS source; separate terms may apply to external services and assets",
+    "compatibility": "Compare listener addresses, session and origin enforcement, isolation of local controls, network changes and shutdown.",
+    "acceptanceTests": [
+      "server/tailnet-listener.e2e.test.ts",
+      "server/tailnet-lan.test.ts"
+    ],
+    "status": "Pinned source and upstream tests identified. Production acceptance evidence is open.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "workspace-configuration",
+    "behavior": "Read and change workspace configuration, with reload and engine-specific effects.",
+    "sources": [
+      "server/routes/config.ts",
+      "server/routes/config-engine-effect.ts",
+      "server/routes/config-reload.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Workspace configuration store",
+    "security": "Apply administrator and credential boundaries during changes and reload.",
+    "externalDependencies": [],
+    "license": "OSS source; verify redistribution rights for bundled components and assets",
+    "compatibility": "Compare defaults, legacy configuration, permissions, reload and engine reconfiguration.",
+    "acceptanceTests": [
+      "server/routes/config-reload.test.ts",
+      "server/routes/config-engine-effect.test.ts"
+    ],
+    "status": "Pinned route and test references classified. Production candidate evidence is open.",
+    "disposition": "unverified",
+    "contracts": {
+      "serverCommands": [
+        "config"
+      ]
+    }
+  },
+  {
+    "id": "rooms-teams-and-delegation",
+    "behavior": "Manage rooms, teams, delegation, team membership and team-scoped collaboration.",
+    "sources": [
+      "server/routes/group-order.ts",
+      "server/routes/groups.ts",
+      "server/routes/room-holds.ts",
+      "server/routes/internal-chief-team.ts",
+      "server/routes/remote-teammates.ts",
+      "server/routes/team-connections.ts",
+      "server/routes/team-context.ts",
+      "server/routes/team-files.ts",
+      "server/routes/team-owners.ts",
+      "server/routes/team-phone.ts",
+      "server/routes/team-slack.ts",
+      "server/routes/teams.ts",
+      "packages/phone-protocol/src/departments.ts",
+      "packages/phone-protocol/src/group-goal-run.ts",
+      "packages/phone-protocol/src/room-threads.ts",
+      "packages/phone-protocol/src/team-presence.ts",
+      "packages/phone-protocol/src/team-setup.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Room, team and assignment state",
+    "security": "Enforce team and room scope, ownership and per-resource visibility.",
+    "externalDependencies": [
+      "Slack or hosted team integrations where explicitly configured upstream"
+    ],
+    "license": "OSS source; verify redistribution rights for bundled components and assets",
+    "compatibility": "Compare assignments, hold and move semantics, member and owner boundaries, and active-room recovery.",
+    "acceptanceTests": [
+      "server/room-holds.test.ts",
+      "server/routes/team-connections.test.ts",
+      "server/routes/team-owner-handoff.test.ts"
+    ],
+    "status": "Pinned route and test references classified. Production candidate evidence is open.",
+    "disposition": "unverified",
+    "contracts": {
+      "headlessCommands": [
+        "team apply",
+        "team export"
+      ]
+    }
+  },
+  {
+    "id": "conversation-sharing",
+    "behavior": "Share conversations through supported share links with audience control and revocation.",
+    "sources": [
+      "server/routes/conversation-share.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Conversation share registry",
+    "security": "Keep sharing explicit and enforce scope and revocation.",
+    "externalDependencies": [
+      "Hosted sharing only where selected and supported upstream"
+    ],
+    "license": "OSS source; verify redistribution rights for bundled components and assets",
+    "compatibility": "Compare allowed fields, audience, refusal and revocation for each supported deployment.",
+    "acceptanceTests": [
+      "server/routes/conversation-share.test.ts",
+      "server/host/conversation-shares.test.ts"
+    ],
+    "status": "Pinned route and test references classified. Production candidate evidence is open.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "compute-placement-and-moves",
+    "behavior": "Run bots on supported computers and move or resume work across environments.",
+    "sources": [
+      "server/routes/bot-cloud-computer.ts",
+      "server/routes/bot-computers.ts",
+      "server/routes/bot-link.ts",
+      "server/routes/bot-moves.ts",
+      "server/routes/computers.ts",
+      "server/routes/move-freeze.ts",
+      "server/routes/places-elsewhere.ts",
+      "server/routes/shared-computers.ts",
+      "packages/phone-protocol/src/cloud-hints.ts",
+      "packages/phone-protocol/src/handoff-status.ts",
+      "packages/phone-protocol/src/place-view.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Computer registry, move coordinator and workspace durable state",
+    "security": "Protect transfer credentials and enforce both environment and bot scope.",
+    "externalDependencies": [
+      "Administrator-selected computers or upstream hosted computer and cloud placement services"
+    ],
+    "license": "OSS source; verify redistribution rights for bundled components and assets",
+    "compatibility": "Compare placement, failures and recovery. Identify and record the dependency of each hosted affordance.",
+    "acceptanceTests": [
+      "server/routes/computers.test.ts",
+      "server/routes/bot-cloud-computer.test.ts",
+      "server/cloud-send-memory.test.ts"
+    ],
+    "status": "Pinned route and test references classified. Production candidate evidence is open.",
+    "disposition": "unverified",
+    "contracts": {
+      "headlessCommands": [
+        "computers list",
+        "computers start",
+        "computers sleep"
+      ]
+    }
+  },
+  {
+    "id": "browser-extension-access",
+    "behavior": "Connect the supported browser extension to a workspace through the published login and pairing flow.",
+    "sources": [
+      "server/routes/extension-login.ts",
+      "server/routes/pair-extension.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Extension sessions and pairing registry",
+    "security": "Validate extension origin, constrain scopes and revoke issued sessions.",
+    "externalDependencies": [
+      "Supported published browser extension"
+    ],
+    "license": "OSS source; verify redistribution rights for bundled components and assets",
+    "compatibility": "Exercise ordinary extension connection, invalid origin refusal and revocation with the normal package.",
+    "acceptanceTests": [
+      "server/routes/extension-login.test.ts",
+      "server/routes/pair-extension.test.ts"
+    ],
+    "status": "Pinned route and test references classified. Production candidate evidence is open.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "chat-and-local-apps",
+    "behavior": "Open chat and local apps, request pages and publish supported apps with the existing clients.",
+    "sources": [
+      "server/routes/app-hosting.ts",
+      "server/routes/app-settings.ts",
+      "server/routes/app-suggestions.ts",
+      "server/routes/bot-page-rpc.ts",
+      "server/routes/chat-apps.ts",
+      "server/routes/local-apps.ts",
+      "server/routes/published-apps.ts",
+      "server/routes/table.ts",
+      "packages/phone-protocol/src/app-rpc.ts",
+      "packages/phone-protocol/src/app-settings-ids.ts",
+      "packages/phone-protocol/src/app-settings.ts",
+      "packages/phone-protocol/src/app-triggers.ts",
+      "packages/phone-protocol/src/app.ts",
+      "packages/phone-protocol/src/data-surface.ts",
+      "packages/phone-protocol/src/own-apps.ts",
+      "packages/phone-protocol/src/phone-apps.ts",
+      "packages/phone-protocol/src/setup-card.ts",
+      "packages/phone-protocol/src/vega-config.ts",
+      "packages/phone-protocol/src/widget-button-style.ts",
+      "packages/phone-protocol/src/widget-chart.ts",
+      "packages/phone-protocol/src/widget-input.ts",
+      "packages/phone-protocol/src/widget-text.ts",
+      "packages/phone-protocol/src/widget.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "App settings, page and publication stores",
+    "security": "Separate app code and secrets from host authority and protect published access.",
+    "externalDependencies": [
+      "Configured host or upstream hosted publication where applicable"
+    ],
+    "license": "OSS source; verify redistribution rights for bundled components and assets",
+    "compatibility": "Compare app creation, page interactions, permissions and published lifetime; trace any hosted-only step.",
+    "acceptanceTests": [
+      "server/routes/chat-apps.test.ts",
+      "server/routes/local-apps.test.ts",
+      "server/routes/app-hosting.test.ts",
+      "server/routes/published-apps.test.ts"
+    ],
+    "status": "Pinned route and test references classified. Production candidate evidence is open.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "collaboration-board-and-undo",
+    "behavior": "View and edit the team board and undo supported actions.",
+    "sources": [
+      "server/routes/board.ts",
+      "server/routes/board-tools.ts",
+      "server/routes/undo.ts",
+      "packages/phone-protocol/src/board.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Board and reversible operation state",
+    "security": "Restrict board writes and undo to authorized principals.",
+    "externalDependencies": [],
+    "license": "OSS source; verify redistribution rights for bundled components and assets",
+    "compatibility": "Compare reads and writes, visibility, persistence and reversal against pinned Node.",
+    "acceptanceTests": [
+      "server/routes/board-tools.test.ts"
+    ],
+    "status": "Pinned route and test references classified. Production candidate evidence is open.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "usage-accounting",
+    "behavior": "Report usage and apply supported limits and resets.",
+    "sources": [
+      "server/routes/bot-usage.ts",
+      "server/routes/limit-resets.ts",
+      "server/routes/usage.ts",
+      "server/routes/usage-caps.ts",
+      "packages/phone-protocol/src/codex-usage-limit.ts",
+      "packages/phone-protocol/src/limit-reset.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Usage and limits state",
+    "security": "Scope usage data and prevent unauthorized quota changes.",
+    "externalDependencies": [
+      "Configured model provider; upstream billing data for hosted usage only"
+    ],
+    "license": "OSS source; verify redistribution rights for bundled components and assets",
+    "compatibility": "Compare recorded usage and caps for supported standalone engines, preserving correct edition behavior.",
+    "acceptanceTests": [
+      "server/routes/usage-not-billed.test.ts",
+      "server/routes/bot-usage.test.ts"
+    ],
+    "status": "Pinned route and test references classified. Production candidate evidence is open.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "email-integrations",
+    "behavior": "Use supported email features with administrator-approved identity and service configuration.",
+    "sources": [
+      "server/routes/email.ts",
+      "server/routes/logins.ts",
+      "packages/phone-protocol/src/email-draft.ts",
+      "packages/phone-protocol/src/email.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Email and connected account configuration",
+    "security": "Validate recipients, credentials and authorization before sending.",
+    "externalDependencies": [
+      "Configured email service; official mail paths where required upstream"
+    ],
+    "license": "OSS source; verify redistribution rights for bundled components and assets",
+    "compatibility": "Compare permission refusal and controlled email operations. Trace hosted dependencies by workflow.",
+    "acceptanceTests": [
+      "server/routes/email.test.ts",
+      "server/routes/own-sign-in.test.ts"
+    ],
+    "status": "Pinned route and test references classified. Production candidate evidence is open.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "internal-agent-contracts",
+    "behavior": "Support internal agent-facing tool, model and thread contracts and shared route dispatch.",
+    "sources": [
+      "server/routes/internal-mcp.ts",
+      "server/routes/internal-models.ts",
+      "server/routes/internal-threads.ts",
+      "server/routes/internal-tools.ts",
+      "server/routes/pass.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Agent session and tool boundary",
+    "security": "Validate per-agent credentials and exposure separately from public workspace access.",
+    "externalDependencies": [],
+    "license": "OSS source; verify redistribution rights for bundled components and assets",
+    "compatibility": "Verify behavior via actual engine callers and refuse use from clients without an internal grant.",
+    "acceptanceTests": [
+      "server/routes/internal-mcp.test.ts",
+      "server/routes/internal-threads.test.ts"
+    ],
+    "status": "Pinned route and test references classified. Production candidate evidence is open.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "mobile-data-boundary",
+    "behavior": "Forward authorized Companion requests and filter outgoing payloads and event frames.",
+    "sources": [
+      "companion/src/harness-notice.ts",
+      "companion/src/json-scrub.ts",
+      "companion/src/proxy.ts",
+      "companion/src/routes.ts",
+      "companion/src/wire.ts",
+      "packages/phone-protocol/src/json.ts",
+      "packages/phone-protocol/src/outbound.ts",
+      "packages/phone-protocol/src/responses.ts",
+      "packages/phone-protocol/src/wire.ts"
+    ],
+    "callers": [
+      "companion/src/index.ts"
+    ],
+    "stateOwner": "Device-scoped Companion transport and the backend authorization boundary",
+    "security": "Enforce the route allowlist, bind credentials to paired devices, and filter private fields from replies and streamed frames.",
+    "externalDependencies": [
+      "Published mobile app and a supported direct or relay transport"
+    ],
+    "license": "OSS source",
+    "compatibility": "Compare allowed and denied HTTP requests and transport streams, prove private fields stay withheld, and exercise in-flight device revocation.",
+    "acceptanceTests": [
+      "companion/test/routes.test.ts",
+      "companion/test/proxy.test.ts",
+      "companion/test/proxy-response.test.ts",
+      "companion/test/browser-revocation.test.ts"
+    ],
+    "status": "Selected fixture paths verified. Complete allowlist, production mount and published-client evidence remain open.",
+    "disposition": "unverified"
+  }
+]

@@ -1,0 +1,127 @@
+mod banner_check;
+mod botmrr;
+mod community_catalog;
+mod desktop;
+mod environment;
+#[cfg(all(unix, feature = "contract-fixture"))]
+mod fixture_companion;
+mod protocol;
+mod seats;
+mod stop_line;
+mod time_zone;
+#[cfg(feature = "contract-fixture")]
+mod workspace;
+
+use std::io;
+use std::net::Ipv4Addr;
+use std::time::Duration;
+use tokio::net::TcpListener;
+
+const SHUTDOWN_DEADLINE: Duration = Duration::from_secs(8);
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> io::Result<()> {
+    let signal = shutdown_signal()?;
+    let (running, mut stopping) = tokio::sync::watch::channel(());
+    let port = std::env::var("OMB_PORT")
+        .unwrap_or_else(|_| "0".into())
+        .parse()
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "invalid OMB_PORT"))?;
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await?;
+    let address = listener.local_addr()?;
+    #[cfg(feature = "contract-fixture")]
+    let mode = workspace::Mode::from_env()?;
+    #[cfg(feature = "contract-fixture")]
+    let read_parent = !matches!(mode, Some(workspace::Mode::Replay(_)));
+    #[cfg(all(feature = "contract-fixture", unix))]
+    let workspace_installs = matches!(mode, Some(workspace::Mode::TaskWrites(_)));
+    #[cfg(not(all(feature = "contract-fixture", unix)))]
+    let workspace_installs = false;
+    #[cfg(not(feature = "contract-fixture"))]
+    let read_parent = true;
+    let desktop = desktop::Desktop::from_env(address.port(), read_parent)?.map(std::sync::Arc::new);
+    #[cfg(feature = "contract-fixture")]
+    let fixture_routes = mode
+        .map(|mode| {
+            let owner = desktop.clone().ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "fixture requires desktop authorization",
+                )
+            })?;
+            workspace::router(owner, mode, stopping.clone())
+        })
+        .transpose()?;
+    let router = protocol::router(
+        desktop.clone(),
+        std::env::var_os("OMB_STATIC_DIR").map(Into::into),
+        std::env::var_os("OMB_COMMUNITY_CATALOG")
+            .as_deref()
+            .map(std::path::Path::new),
+        workspace_installs,
+    );
+    #[cfg(feature = "contract-fixture")]
+    let router = if let Some(routes) = fixture_routes {
+        router.merge(routes)
+    } else {
+        router
+    };
+    #[cfg(all(unix, feature = "contract-fixture"))]
+    let (router, lan) =
+        fixture_companion::attach(router, desktop, address, stopping.clone()).await?;
+    println!("openmausbot server on http://{address}");
+    #[cfg(feature = "contract-fixture")]
+    let listener = omb_backend::write_deadline::DeadlineListener(listener);
+    let server = axum::serve(listener, router)
+        .with_graceful_shutdown(async move {
+            let _ = stopping.changed().await;
+        })
+        .into_future();
+    #[cfg(all(unix, feature = "contract-fixture"))]
+    let server = async {
+        if let Some(lan) = lan {
+            tokio::try_join!(server, lan.serve()).map(|_| ())
+        } else {
+            server.await
+        }
+    };
+    tokio::pin!(server);
+    tokio::select! {
+        result = &mut server => result,
+        _ = signal => {
+            drop(running);
+            match tokio::time::timeout(SHUTDOWN_DEADLINE, &mut server).await {
+                Ok(result) => result,
+                Err(_) => {
+                    eprintln!("HTTP shutdown deadline reached");
+                    Ok(())
+                }
+            }
+        }
+    }
+}
+
+#[cfg(unix)]
+fn shutdown_signal() -> io::Result<impl Future<Output = ()>> {
+    use tokio::signal::unix::{SignalKind, signal};
+    let mut terminate = signal(SignalKind::terminate())?;
+    let mut interrupt = signal(SignalKind::interrupt())?;
+    Ok(async move {
+        tokio::select! {
+            _ = terminate.recv() => {},
+            _ = interrupt.recv() => {},
+        }
+    })
+}
+
+#[cfg(not(unix))]
+fn shutdown_signal() -> io::Result<impl Future<Output = ()>> {
+    Ok(async {
+        if let Err(error) = tokio::signal::ctrl_c().await {
+            eprintln!("cannot listen for Ctrl-C: {error}");
+        }
+    })
+}
+
+#[cfg(test)]
+mod test_upstream;

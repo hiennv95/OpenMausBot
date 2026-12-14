@@ -1,0 +1,29 @@
+{
+  "base": "ff910a463a2f770ed9fca5755d0c781537aafaa8",
+  "worktrees": [
+    {
+      "source": ".muse/worktrees/subagent-v2-01a26d6b-2946-7543-96aa-2cd9fb399048-01a26df7-1db5-7132-9cf6-8490ce62d866/backend/rust/src/caches.rs",
+      "snapshot": "caches.rs",
+      "sha256": "76c8f93751ab95e38c05b2b44519f1a0134700099f29c26459b4ca62bb1ddfd8",
+      "trackedDiff": {
+        "snapshot": "caches-lib.patch",
+        "sha256": "2afb7657db6db45c6094c5025c23f89423b0826e11049d1b6eb85e39c634d67d"
+      }
+    },
+    {
+      "source": ".muse/worktrees/subagent-v2-01a26d6b-2946-7543-96aa-2cd9fb399048-01a26df7-270c-7d71-9adf-809cec4f88f4/backend/rust/src/perf_diagnostics.rs",
+      "snapshot": "perf_diagnostics.rs",
+      "sha256": "714db42fc3c5aff7555e7bb231affcb47c20521d4413f675875488660e6cbdea"
+    },
+    {
+      "source": ".muse/worktrees/subagent-v2-01a26d6b-2946-7543-96aa-2cd9fb399048-01a26df7-2ef3-7bf0-b6bb-2a1e7bcac50f/backend/rust/src/announcements.rs",
+      "snapshot": "announcements.rs",
+      "sha256": "bfe42b6d0a302c0bb4fee1a9b4131de52e930bf0ab31d146391c75074fb7a23a"
+    },
+    {
+      "source": ".muse/worktrees/subagent-v2-01a26d6b-2946-7543-96aa-2cd9fb399048-01a26df7-3533-79c3-8fab-120480b1a486/backend/rust/src/banner_check.rs",
+      "snapshot": "banner_check.rs",
+      "sha256": "2151ca7f585743471666a114c57dada8817f2e9a5c81a18c646655c990c2f336"
+    }
+  ]
+}

@@ -1,0 +1,450 @@
+{
+  "command": "node backend/rust/benchmarks/mobile-direct.mjs --runs 5 --reads 1000",
+  "rustCheckoutBase": "ff910a463a2f770ed9fca5755d0c781537aafaa8",
+  "rustSource": "Working-tree release build with contract-fixture",
+  "rustCompiler": "rustc 1.99.1 (58cf8f9c3 2026-10-13) (Homebrew)",
+  "hostModel": "Mac16,10",
+  "workload": "Paired reference phone snapshot reads over direct Noise through Node Companion",
+  "referenceRevision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "platform": "darwin",
+  "arch": "arm64",
+  "release": "27.2.0",
+  "node": "v26.13.0",
+  "logicalCores": 10,
+  "physicalMemoryBytes": 25769803776,
+  "loadAtStart": [
+    0.92822265625,
+    1.53125,
+    1.630859375
+  ],
+  "loadAtEnd": [
+    1.1689453125,
+    1.54443359375,
+    1.6328125
+  ],
+  "readsPerConnection": 10,
+  "backendBudgetBytes": 30000000,
+  "sampleIntervalMs": 25,
+  "pairs": [
+    {
+      "order": [
+        "node",
+        "rust"
+      ],
+      "node": {
+        "reads": 1000,
+        "connections": 100,
+        "elapsedMs": 610.2996660000003,
+        "readsPerSecond": 1638.5393204524537,
+        "readLatencyMs": {
+          "samples": 1000,
+          "p50": 0.3812920000000304,
+          "p95": 0.9674169999998412,
+          "p99": 1.8380000000001928,
+          "p999": 7.921084000000064,
+          "max": 8.052209000000403
+        },
+        "connectLatencyMs": {
+          "samples": 100,
+          "p50": 1.0767500000001746,
+          "p95": 1.9516669999998157,
+          "p99": 2.588416999999936,
+          "max": 3.122458000000279
+        },
+        "rss": {
+          "samples": 17,
+          "maxSampleGapMs": 41.82087499999989,
+          "peak": {
+            "bytes": 666238976,
+            "processes": 4,
+            "harness": {
+              "bytes": 550010880,
+              "processes": 3
+            },
+            "companion": {
+              "bytes": 116228096,
+              "processes": 1
+            }
+          },
+          "peakWithDriverRssBytes": 849920000,
+          "withinBackendBudget": false
+        }
+      },
+      "rust": {
+        "reads": 1000,
+        "connections": 100,
+        "elapsedMs": 355.68724999999995,
+        "readsPerSecond": 2811.458662068995,
+        "readLatencyMs": {
+          "samples": 1000,
+          "p50": 0.22462499999983265,
+          "p95": 0.39049999999997453,
+          "p99": 0.8932079999999587,
+          "p999": 1.3237079999998969,
+          "max": 5.716291999999612
+        },
+        "connectLatencyMs": {
+          "samples": 100,
+          "p50": 0.8730000000000473,
+          "p95": 1.3556659999999283,
+          "p99": 1.844000000000051,
+          "max": 2.2238750000001346
+        },
+        "rss": {
+          "samples": 11,
+          "maxSampleGapMs": 40.793125000000146,
+          "peak": {
+            "bytes": 134922240,
+            "processes": 2,
+            "harness": {
+              "bytes": 5554176,
+              "processes": 1
+            },
+            "companion": {
+              "bytes": 129368064,
+              "processes": 1
+            }
+          },
+          "peakWithDriverRssBytes": 356073472,
+          "withinBackendBudget": false
+        }
+      }
+    },
+    {
+      "order": [
+        "rust",
+        "node"
+      ],
+      "rust": {
+        "reads": 1000,
+        "connections": 100,
+        "elapsedMs": 356.9758329999995,
+        "readsPerSecond": 2801.310081962891,
+        "readLatencyMs": {
+          "samples": 1000,
+          "p50": 0.2266250000002401,
+          "p95": 0.41137499999967986,
+          "p99": 0.9338330000000497,
+          "p999": 2.1952500000006694,
+          "max": 5.934790999999677
+        },
+        "connectLatencyMs": {
+          "samples": 100,
+          "p50": 0.8831669999999576,
+          "p95": 1.2500419999996666,
+          "p99": 2.22137500000008,
+          "max": 2.407791000000543
+        },
+        "rss": {
+          "samples": 11,
+          "maxSampleGapMs": 41.03949999999986,
+          "peak": {
+            "bytes": 135168000,
+            "processes": 2,
+            "harness": {
+              "bytes": 5554176,
+              "processes": 1
+            },
+            "companion": {
+              "bytes": 129613824,
+              "processes": 1
+            }
+          },
+          "peakWithDriverRssBytes": 361349120,
+          "withinBackendBudget": false
+        }
+      },
+      "node": {
+        "reads": 1000,
+        "connections": 100,
+        "elapsedMs": 558.923417,
+        "readsPerSecond": 1789.1538797344754,
+        "readLatencyMs": {
+          "samples": 1000,
+          "p50": 0.3634590000001481,
+          "p95": 0.8834160000005795,
+          "p99": 1.848624999999629,
+          "p999": 6.328583000000435,
+          "max": 7.917999999999665
+        },
+        "connectLatencyMs": {
+          "samples": 100,
+          "p50": 0.9845830000003843,
+          "p95": 1.6271249999999782,
+          "p99": 2.444249999999556,
+          "max": 2.44787499999984
+        },
+        "rss": {
+          "samples": 16,
+          "maxSampleGapMs": 42.64570900000035,
+          "peak": {
+            "bytes": 632061952,
+            "processes": 4,
+            "harness": {
+              "bytes": 517406720,
+              "processes": 3
+            },
+            "companion": {
+              "bytes": 114655232,
+              "processes": 1
+            }
+          },
+          "peakWithDriverRssBytes": 858308608,
+          "withinBackendBudget": false
+        }
+      }
+    },
+    {
+      "order": [
+        "node",
+        "rust"
+      ],
+      "node": {
+        "reads": 1000,
+        "connections": 100,
+        "elapsedMs": 560.4621669999997,
+        "readsPerSecond": 1784.2417541807074,
+        "readLatencyMs": {
+          "samples": 1000,
+          "p50": 0.37149999999928696,
+          "p95": 0.9168750000008004,
+          "p99": 1.9612919999999576,
+          "p999": 6.463417000000845,
+          "max": 7.92200000000048
+        },
+        "connectLatencyMs": {
+          "samples": 100,
+          "p50": 0.9864589999997406,
+          "p95": 1.553874999999607,
+          "p99": 1.9154579999994894,
+          "max": 2.7574169999988953
+        },
+        "rss": {
+          "samples": 16,
+          "maxSampleGapMs": 43.08691700000054,
+          "peak": {
+            "bytes": 637042688,
+            "processes": 4,
+            "harness": {
+              "bytes": 521617408,
+              "processes": 3
+            },
+            "companion": {
+              "bytes": 115425280,
+              "processes": 1
+            }
+          },
+          "peakWithDriverRssBytes": 864092160,
+          "withinBackendBudget": false
+        }
+      },
+      "rust": {
+        "reads": 1000,
+        "connections": 100,
+        "elapsedMs": 385.3889170000002,
+        "readsPerSecond": 2594.781416612454,
+        "readLatencyMs": {
+          "samples": 1000,
+          "p50": 0.2538750000003347,
+          "p95": 0.41570800000044983,
+          "p99": 0.92620800000077,
+          "p999": 1.1928750000006403,
+          "max": 5.49633299999914
+        },
+        "connectLatencyMs": {
+          "samples": 100,
+          "p50": 0.8900830000002316,
+          "p95": 1.277165999999852,
+          "p99": 1.9614579999997659,
+          "max": 2.1623749999998836
+        },
+        "rss": {
+          "samples": 12,
+          "maxSampleGapMs": 40.469209000000774,
+          "peak": {
+            "bytes": 134922240,
+            "processes": 2,
+            "harness": {
+              "bytes": 5586944,
+              "processes": 1
+            },
+            "companion": {
+              "bytes": 129335296,
+              "processes": 1
+            }
+          },
+          "peakWithDriverRssBytes": 359071744,
+          "withinBackendBudget": false
+        }
+      }
+    },
+    {
+      "order": [
+        "rust",
+        "node"
+      ],
+      "rust": {
+        "reads": 1000,
+        "connections": 100,
+        "elapsedMs": 382.8235000000004,
+        "readsPerSecond": 2612.169838058528,
+        "readLatencyMs": {
+          "samples": 1000,
+          "p50": 0.24870800000098825,
+          "p95": 0.4242500000000291,
+          "p99": 0.9345419999990554,
+          "p999": 1.618917000001602,
+          "max": 5.988375000000815
+        },
+        "connectLatencyMs": {
+          "samples": 100,
+          "p50": 0.8953330000003916,
+          "p95": 1.3526249999995343,
+          "p99": 1.982292000000598,
+          "max": 2.2409999999999854
+        },
+        "rss": {
+          "samples": 11,
+          "maxSampleGapMs": 40.75591700000041,
+          "peak": {
+            "bytes": 135135232,
+            "processes": 2,
+            "harness": {
+              "bytes": 5554176,
+              "processes": 1
+            },
+            "companion": {
+              "bytes": 129581056,
+              "processes": 1
+            }
+          },
+          "peakWithDriverRssBytes": 359579648,
+          "withinBackendBudget": false
+        }
+      },
+      "node": {
+        "reads": 1000,
+        "connections": 100,
+        "elapsedMs": 584.8536669999994,
+        "readsPerSecond": 1709.8294093452287,
+        "readLatencyMs": {
+          "samples": 1000,
+          "p50": 0.3783340000009048,
+          "p95": 0.8710829999999987,
+          "p99": 2.1119999999991705,
+          "p999": 6.607417000001078,
+          "max": 8.382333000001381
+        },
+        "connectLatencyMs": {
+          "samples": 100,
+          "p50": 0.9962919999998121,
+          "p95": 1.5606250000000728,
+          "p99": 2.453332999999475,
+          "max": 3.9342500000002474
+        },
+        "rss": {
+          "samples": 16,
+          "maxSampleGapMs": 42.73700000000099,
+          "peak": {
+            "bytes": 626622464,
+            "processes": 4,
+            "harness": {
+              "bytes": 513359872,
+              "processes": 3
+            },
+            "companion": {
+              "bytes": 113262592,
+              "processes": 1
+            }
+          },
+          "peakWithDriverRssBytes": 849100800,
+          "withinBackendBudget": false
+        }
+      }
+    },
+    {
+      "order": [
+        "node",
+        "rust"
+      ],
+      "node": {
+        "reads": 1000,
+        "connections": 100,
+        "elapsedMs": 561.3465830000005,
+        "readsPerSecond": 1781.4306353406612,
+        "readLatencyMs": {
+          "samples": 1000,
+          "p50": 0.3580409999995027,
+          "p95": 0.9095829999987473,
+          "p99": 1.9661250000008295,
+          "p999": 6.7376660000009,
+          "max": 9.393957999998747
+        },
+        "connectLatencyMs": {
+          "samples": 100,
+          "p50": 0.9723750000011933,
+          "p95": 1.8240000000005239,
+          "p99": 2.7825420000008307,
+          "max": 2.7851250000003347
+        },
+        "rss": {
+          "samples": 16,
+          "maxSampleGapMs": 42.59620899999936,
+          "peak": {
+            "bytes": 627654656,
+            "processes": 4,
+            "harness": {
+              "bytes": 514637824,
+              "processes": 3
+            },
+            "companion": {
+              "bytes": 113016832,
+              "processes": 1
+            }
+          },
+          "peakWithDriverRssBytes": 850313216,
+          "withinBackendBudget": false
+        }
+      },
+      "rust": {
+        "reads": 1000,
+        "connections": 100,
+        "elapsedMs": 383.0171250000021,
+        "readsPerSecond": 2610.849319074165,
+        "readLatencyMs": {
+          "samples": 1000,
+          "p50": 0.2432920000028389,
+          "p95": 0.4156250000014552,
+          "p99": 0.9362910000018019,
+          "p999": 2.1574580000014976,
+          "max": 6.213208000001032
+        },
+        "connectLatencyMs": {
+          "samples": 100,
+          "p50": 0.9080410000024131,
+          "p95": 1.5730409999996482,
+          "p99": 2.1005409999997937,
+          "max": 2.2316250000003492
+        },
+        "rss": {
+          "samples": 11,
+          "maxSampleGapMs": 40.488124999999854,
+          "peak": {
+            "bytes": 134561792,
+            "processes": 2,
+            "harness": {
+              "bytes": 5603328,
+              "processes": 1
+            },
+            "companion": {
+              "bytes": 128958464,
+              "processes": 1
+            }
+          },
+          "peakWithDriverRssBytes": 358498304,
+          "withinBackendBudget": false
+        }
+      }
+    }
+  ]
+}

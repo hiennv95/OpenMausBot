@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
 
-import { verificationServerEnvironment } from "./control-omb.ts";
+import { verificationServerArgs, verificationServerEnvironment } from "./control-omb.ts";
 
 const childEnv = (parentEnv: NodeJS.ProcessEnv) => verificationServerEnvironment(parentEnv, join(tmpdir(), "omb-fixture-env"), 9100);
 
@@ -22,6 +22,22 @@ describe("a fixture driven from a real browser", () => {
 
   it("checks every narrowed save of bots.json against the whole serialization", () => {
     expect(childEnv({}).OMB_BOTS_SAVE_CHECK).toBe("1");
+  });
+});
+
+it("loads a separate source tree's server entry point when supplied", () => {
+  const source = join(tmpdir(), "omb-pinned-source");
+  expect(verificationServerArgs(childEnv({}), source).at(-1)).toBe(join(source, "server", "index.ts"));
+});
+
+describe("benchmark fixture egress", () => {
+  it("preloads the repository loopback guard only when requested", () => {
+    expect(verificationServerArgs(childEnv({}))).not.toContain("--require");
+    expect(verificationServerArgs(childEnv({ OMB_VERIFY_LOOPBACK_ONLY: "0" }))).not.toContain("--require");
+    const args = verificationServerArgs(childEnv({ OMB_VERIFY_LOOPBACK_ONLY: "1" }));
+    const requireAt = args.indexOf("--require");
+    expect(requireAt).toBeGreaterThanOrEqual(0);
+    expect(args[requireAt + 1]).toMatch(/bench-launch-block\.cjs$/);
   });
 });
 

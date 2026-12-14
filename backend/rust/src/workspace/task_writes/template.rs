@@ -1,0 +1,509 @@
+use super::{
+    TaskWrites, error,
+    folder::{DIR, SelectionError, read, selected_dir},
+    projection,
+};
+use crate::{
+    botmrr::{self, InstallTemplate, ManifestKind},
+    protocol,
+};
+use axum::Json;
+use axum::extract::{Request, State};
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use base64::{Engine, engine::general_purpose::STANDARD};
+use omb_backend::registry::{CreatedBot, ModelChoice, TeamBatch, add_personal_bots, add_team};
+use rustix::fs::{AtFlags, Dir, FileType, Mode, openat, statat};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::{
+    borrow::Cow,
+    fs::{File, OpenOptions},
+    io::{self, Read},
+    os::unix::fs::OpenOptionsExt,
+    path::{Path, PathBuf},
+};
+
+const MAX_WORKSPACE_BOTS: usize = 100;
+const CONFIG_LIMIT: u64 = 512 * 1024;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LocalPath {
+    path: PathBuf,
+}
+
+struct LocalFolder {
+    dir: File,
+    kind: ManifestKind,
+    content: String,
+}
+
+fn package_error(error: io::Error) -> botmrr::PreviewError {
+    if error.kind() == io::ErrorKind::FileTooLarge {
+        botmrr::PreviewError::TooLarge
+    } else {
+        botmrr::PreviewError::Invalid
+    }
+}
+
+fn read_manifest(dir: &File, name: &str) -> io::Result<Option<String>> {
+    match read(dir, name, botmrr::MANIFEST_LIMIT) {
+        Ok(bytes) => String::from_utf8(bytes).map(Some).map_err(io::Error::other),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+fn package_dir(mut dir: File) -> io::Result<LocalFolder> {
+    for inside_wrapper in [false, true] {
+        let bot = read_manifest(&dir, "bot.md")?;
+        let team = read_manifest(&dir, "team.md")?;
+        match (bot, team) {
+            (Some(content), None) => {
+                return Ok(LocalFolder {
+                    dir,
+                    kind: ManifestKind::Bot,
+                    content,
+                });
+            }
+            (None, Some(content)) => {
+                return Ok(LocalFolder {
+                    dir,
+                    kind: ManifestKind::Team,
+                    content,
+                });
+            }
+            (Some(_), Some(_)) => return Err(io::ErrorKind::InvalidData.into()),
+            (None, None) => (),
+        }
+        if let Some(content) = read_manifest(&dir, "botmrr.md")? {
+            return Ok(LocalFolder {
+                dir,
+                kind: ManifestKind::LegacyMarkdown,
+                content,
+            });
+        }
+        let mut folders = 0;
+        let mut nested = None;
+        let mut json: Option<String> = None;
+        for (count, entry) in Dir::read_from(&dir)?.enumerate() {
+            if count == 4_096 {
+                return Err(io::ErrorKind::InvalidData.into());
+            }
+            let entry = entry?;
+            let name = entry.file_name();
+            if name.to_bytes().starts_with(b".")
+                || matches!(name.to_bytes(), b"skills" | b"avatars")
+            {
+                continue;
+            }
+            let kind = match entry.file_type() {
+                FileType::Unknown => {
+                    FileType::from_raw_mode(statat(&dir, name, AtFlags::SYMLINK_NOFOLLOW)?.st_mode)
+                }
+                kind => kind,
+            };
+            if kind == FileType::RegularFile
+                && let Ok(name) = name.to_str()
+                && botmrr::manifest_kind(name) == Some(ManifestKind::LegacyJson)
+                && json.as_deref().is_none_or(|current| name < current)
+            {
+                json = Some(name.to_owned());
+            }
+            if kind == FileType::Directory && !inside_wrapper {
+                folders += 1;
+                if folders == 1 {
+                    nested = Some(name.to_owned());
+                }
+            }
+        }
+        if let Some(name) = json {
+            let content = read_manifest(&dir, &name)?.ok_or(io::ErrorKind::InvalidData)?;
+            return Ok(LocalFolder {
+                dir,
+                kind: ManifestKind::LegacyJson,
+                content,
+            });
+        }
+        if folders != 1 {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        let name = nested.ok_or(io::ErrorKind::InvalidData)?;
+        dir = File::from(openat(&dir, name.as_c_str(), DIR, Mode::empty())?);
+    }
+    Err(io::ErrorKind::InvalidData.into())
+}
+
+impl LocalFolder {
+    fn open(path: &Path) -> Result<Self, Box<Response>> {
+        let (dir, _) = selected_dir(path).map_err(|cause| {
+            Box::new(match cause {
+                SelectionError::Relative => {
+                    error(StatusCode::BAD_REQUEST, "Choose a folder on this computer.")
+                }
+                SelectionError::NotDirectory => {
+                    error(StatusCode::BAD_REQUEST, "Choose a folder, not a file.")
+                }
+                SelectionError::Missing | SelectionError::Unavailable => {
+                    error(StatusCode::NOT_FOUND, "That folder can't be opened.")
+                }
+            })
+        })?;
+        package_dir(dir).map_err(|cause| Box::new(protocol::template_refusal(package_error(cause))))
+    }
+
+    fn preview(&self) -> Result<Value, botmrr::PreviewError> {
+        botmrr::preview_manifest(self.kind, &self.content, |path, limit| {
+            self.asset(path, limit)
+                .map(Cow::Owned)
+                .map_err(package_error)
+        })
+    }
+
+    fn asset(&self, path: &str, limit: usize) -> io::Result<String> {
+        let mut parts = path.split('/').peekable();
+        let mut directory = None;
+        while let Some(part) = parts.next() {
+            if part.is_empty() || part.starts_with('.') {
+                return Err(io::ErrorKind::InvalidData.into());
+            }
+            let dir = directory.as_ref().unwrap_or(&self.dir);
+            if parts.peek().is_some() {
+                directory = Some(File::from(openat(dir, part, DIR, Mode::empty())?));
+                continue;
+            }
+            let mime = match part.rsplit_once('.').map(|(_, extension)| extension) {
+                Some("png") => Some("png"),
+                Some("jpg" | "jpeg") => Some("jpeg"),
+                Some("webp") => Some("webp"),
+                _ => None,
+            };
+            if let Some(mime) = mime.filter(|_| path.starts_with("avatars/")) {
+                let mut data = format!("data:image/{mime};base64,");
+                let size = limit
+                    .checked_sub(data.len())
+                    .ok_or(io::ErrorKind::FileTooLarge)?;
+                let bytes = read(dir, part, (size / 4) * 3)?;
+                STANDARD.encode_string(bytes, &mut data);
+                return Ok(data);
+            }
+            return String::from_utf8(read(dir, part, limit)?).map_err(io::Error::other);
+        }
+        Err(io::ErrorKind::InvalidData.into())
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Config {
+    default_model_selection: ConfiguredModel,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ConfiguredModel {
+    instance_id: String,
+    model: String,
+}
+
+pub(super) fn read_config<T: serde::de::DeserializeOwned>(directory: &Path) -> io::Result<T> {
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags((rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::NONBLOCK).bits() as i32)
+        .open(directory.join("config.json"))?;
+    if !file.metadata()?.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "fixture configuration must be a regular file",
+        ));
+    }
+    let mut content = Vec::new();
+    file.take(CONFIG_LIMIT + 1).read_to_end(&mut content)?;
+    if content.len() as u64 > CONFIG_LIMIT {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "fixture configuration is too large",
+        ));
+    }
+    Ok(serde_json::from_slice(&content)?)
+}
+
+fn default_model(directory: &Path) -> io::Result<ConfiguredModel> {
+    let Config {
+        default_model_selection: selection,
+    } = read_config(directory)?;
+    if selection.instance_id != "claude" || selection.model.trim().is_empty() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "fixture requires a configured Claude model",
+        ));
+    }
+    Ok(selection)
+}
+
+pub(super) async fn install(State(writes): State<TaskWrites>, request: Request) -> Response {
+    let owner = writes
+        .app
+        .desktop
+        .authorize_fixture_write(request.headers());
+    if protocol::is_template_preview(&request) {
+        return protocol::preview_template_from(&writes.app.desktop, request, move |body| {
+            let result = if let Ok(LocalPath { path }) = serde_json::from_slice(body) {
+                owner.map_err(|refusal| Box::new(protocol::refusal_response(refusal)))?;
+                LocalFolder::open(&path)?.preview()
+            } else {
+                botmrr::preview(body)
+            };
+            result.map_err(|error| Box::new(protocol::template_refusal(error)))
+        })
+        .await;
+    }
+    if let Err(refusal) = owner {
+        return protocol::refusal_response(refusal);
+    }
+    let (body, permit) = match protocol::template_body(request).await {
+        Ok(content) => content,
+        Err(response) => return response,
+    };
+    let Ok(slot) = writes.pending.clone().try_acquire_owned() else {
+        return error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "workspace write in progress",
+        );
+    };
+    let mut lease = writes.lease.lock_owned().await;
+    let workspace = writes.app.workspace;
+    tokio::task::spawn_blocking(move || {
+        let _permits = (permit, slot);
+        let parsed = if let Ok(LocalPath { path }) = serde_json::from_slice(&body) {
+            let folder = match LocalFolder::open(&path) {
+                Ok(folder) => folder,
+                Err(response) => return *response,
+            };
+            InstallTemplate::parse(folder.kind, &folder.content)
+        } else {
+            InstallTemplate::uploaded(&body)
+        };
+        let template = match parsed {
+            Ok(template) => template,
+            Err(refusal) => return protocol::template_refusal(refusal),
+        };
+        drop(body);
+        let drafts = template.drafts();
+        let (leader, rooms) = match template.rooms() {
+            Ok(rooms) => rooms,
+            Err(refusal) => return protocol::template_refusal(refusal),
+        };
+        {
+            let state = workspace.state.lock().expect("workspace lock");
+            let bots = state.snapshot["bots"].as_array().expect("projected bots");
+            if bots.len() + drafts.len() > MAX_WORKSPACE_BOTS {
+                return (
+                    StatusCode::CONFLICT,
+                    Json(json!({ "error": format!("This adds {} bots, and this workspace is limited to 100 bots.", drafts.len()) })),
+                ).into_response();
+            }
+        }
+        let Ok(model) = default_model(lease.directory()) else {
+            return error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "The fixture has no configured default model",
+            );
+        };
+        let selection = ModelChoice {
+            instance_id: &model.instance_id,
+            model: &model.model,
+        };
+        let project = |section, bots: Vec<CreatedBot>, rooms: Vec<Value>| {
+            let bots = bots.into_iter().map(|bot| projection::project_empty_bot(bot.record))
+                .collect::<io::Result<Vec<_>>>()?;
+            let rooms = rooms.into_iter().map(|room| projection::project_group(room, &bots))
+                .collect::<io::Result<Vec<_>>>()?;
+            Ok((section, bots, rooms))
+        };
+        let saved = match template.department() {
+            None => add_personal_bots(&mut lease, &drafts, &selection, |bots| {
+                project(String::new(), bots, Vec::new())
+            }),
+            Some(department) => add_team(
+                &mut lease,
+                TeamBatch { department, bots: &drafts, rooms: &rooms, leader },
+                &selection,
+                project,
+            ),
+        };
+        let (section, bots, rooms) = match saved {
+            Ok(saved) => saved,
+            Err(cause) => {
+                eprintln!("template installation failed: {cause}");
+                return error(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "Template installation failed",
+                );
+            }
+        };
+        let mut state = workspace.state.lock().expect("workspace lock");
+        for bot in &bots {
+            state.snapshot["bots"].as_array_mut().expect("projected bots").insert(0, bot.clone());
+            let id = bot["id"].as_str().expect("projected bot id");
+            state.snapshot["computerControl"][id] = json!({ "held": false, "helpReason": null });
+        }
+        for room in &rooms {
+            let mut snapshot_room = room.clone();
+            projection::group_snapshot_page(&mut snapshot_room, Default::default());
+            state.snapshot["groups"].as_array_mut().expect("projected groups").insert(0, snapshot_room);
+        }
+        if !section.is_empty() {
+            state.snapshot["sections"].as_array_mut().expect("projected sections").push(json!(section));
+            let sections = state.snapshot["sections"].clone();
+            workspace.publish_frame(&mut state, "sections", json!({ "sections": sections }));
+        }
+        for bot in &bots {
+            workspace.publish(&mut state, bot.clone());
+        }
+        for room in &rooms {
+            workspace.publish_frame(&mut state, "group", json!({ "group": room }));
+        }
+        (
+            StatusCode::CREATED,
+            Json(json!({
+                "name": template.name(), "section": section, "bots": bots, "groups": rooms, "routines": [],
+                "offeredSkills": [], "connections": [], "skipped": [], "brief": false,
+                "appsToConnect": template.apps_to_connect(),
+            })),
+        )
+            .into_response()
+    })
+    .await
+    .unwrap_or_else(|_| {
+        error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Template installation failed",
+        )
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    fn folder_with(files: &[(&str, &str)]) -> (tempfile::TempDir, LocalFolder) {
+        let dir = tempfile::tempdir().unwrap();
+        for (name, content) in files {
+            let path = dir.path().join(name);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, content).unwrap();
+        }
+        let opened = File::open(dir.path()).unwrap();
+        let folder = package_dir(opened).unwrap();
+        (dir, folder)
+    }
+
+    #[test]
+    fn package_dir_finds_each_manifest_kind() {
+        let (_dir, folder) = folder_with(&[("bot.md", "bot")]);
+        assert_eq!(folder.kind, ManifestKind::Bot);
+        assert_eq!(folder.content, "bot");
+
+        let (_dir, folder) = folder_with(&[("team.md", "team")]);
+        assert_eq!(folder.kind, ManifestKind::Team);
+
+        let (_dir, folder) = folder_with(&[("botmrr.md", "old")]);
+        assert_eq!(folder.kind, ManifestKind::LegacyMarkdown);
+
+        let (_dir, folder) = folder_with(&[("crew.openmaus.json", "{}")]);
+        assert_eq!(folder.kind, ManifestKind::LegacyJson);
+
+        let (_dir, folder) = folder_with(&[("pkg/team.md", "nested")]);
+        assert_eq!(folder.kind, ManifestKind::Team);
+        assert_eq!(folder.content, "nested");
+    }
+
+    #[test]
+    fn package_dir_rejects_ambiguous_and_empty_folders() {
+        let dir = tempfile::tempdir().unwrap();
+        let opened = File::open(dir.path()).unwrap();
+        assert!(package_dir(opened).is_err());
+
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("bot.md"), "bot").unwrap();
+        fs::write(dir.path().join("team.md"), "team").unwrap();
+        let opened = File::open(dir.path()).unwrap();
+        assert!(package_dir(opened).is_err());
+
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir(dir.path().join("a")).unwrap();
+        fs::create_dir(dir.path().join("b")).unwrap();
+        let opened = File::open(dir.path()).unwrap();
+        assert!(package_dir(opened).is_err());
+    }
+
+    #[test]
+    fn local_folder_open_maps_selection_errors() {
+        let relative = LocalFolder::open(Path::new("relative/path")).err().unwrap();
+        assert_eq!(relative.status(), StatusCode::BAD_REQUEST);
+
+        let missing = LocalFolder::open(Path::new("/nonexistent/omb-folder"))
+            .err()
+            .unwrap();
+        assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("file.txt");
+        fs::write(&file, "x").unwrap();
+        let not_dir = LocalFolder::open(&file).err().unwrap();
+        assert_eq!(not_dir.status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[test]
+    fn config_and_default_model_guards() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(default_model(dir.path()).is_err());
+
+        fs::write(
+            dir.path().join("config.json"),
+            "{\"defaultModelSelection\":{\"instanceId\":\"other\",\"model\":\"m\"}}",
+        )
+        .unwrap();
+        assert!(default_model(dir.path()).is_err());
+
+        fs::write(
+            dir.path().join("config.json"),
+            "{\"defaultModelSelection\":{\"instanceId\":\"claude\",\"model\":\"  \"}}",
+        )
+        .unwrap();
+        assert!(default_model(dir.path()).is_err());
+
+        fs::write(
+            dir.path().join("config.json"),
+            "{\"defaultModelSelection\":{\"instanceId\":\"claude\",\"model\":\"sonnet\"}}",
+        )
+        .unwrap();
+        let model = default_model(dir.path()).unwrap();
+        assert_eq!(model.model, "sonnet");
+
+        fs::write(dir.path().join("config.json"), vec![b'x'; 600 * 1024]).unwrap();
+        assert!(read_config::<Config>(dir.path()).is_err());
+    }
+
+    #[test]
+    fn asset_reads_avatars_as_data_uris_and_rejects_escapes() {
+        let (_dir, folder) = folder_with(&[
+            ("bot.md", "bot"),
+            ("avatars/helper.png", "PNGDATA"),
+            ("skills/deep-research/SKILL.md", "skill"),
+        ]);
+        let avatar = folder.asset("avatars/helper.png", 10_000).unwrap();
+        assert!(avatar.starts_with("data:image/png;base64,"));
+        let skill = folder
+            .asset("skills/deep-research/SKILL.md", 10_000)
+            .unwrap();
+        assert_eq!(skill, "skill");
+        assert!(folder.asset("../escape.md", 100).is_err());
+        assert!(folder.asset("skills/../escape.md", 100).is_err());
+        assert!(folder.asset("missing.md", 100).is_err());
+        assert!(folder.asset("avatars/helper.gif", 100).is_err());
+    }
+}

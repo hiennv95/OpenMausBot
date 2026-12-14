@@ -1,4 +1,7 @@
-use omb_backend::sse_replay::{ReplayBuffer, ReplayFrame};
+#[path = "../src/test_upstream.rs"]
+mod test_upstream;
+
+use omb_backend::events::{ReplayBuffer, ReplayFrame};
 use serde_json::{Value, json};
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -63,7 +66,7 @@ fn every_replay_prefix_matches_the_typescript_backend() {
             "-e",
             ORACLE,
         ])
-        .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+        .current_dir(test_upstream::root())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()

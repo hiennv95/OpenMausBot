@@ -1,0 +1,1922 @@
+mod branch;
+mod edits;
+mod notifications;
+mod queue;
+mod read_position;
+mod room_queue;
+mod room_summary;
+mod room_turn;
+pub(super) use room_queue::{RoomDrain, RoomQueued, RoomRoute, RoomSpeakers, RoomStart, RoomSteerClaim};
+pub(super) use room_turn::RoomTurn;
+
+use super::{
+    FixtureRouter, message_limit, now_ms, timestamp,
+    turn_text::{DataContext, TurnText},
+};
+use axum::extract::{Path as RoutePath, Query, State};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::response::{IntoResponse, Response};
+use axum::routing::get;
+use axum::{
+    Json, Router,
+    body::{Body, Bytes},
+};
+use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
+pub(super) use branch::BranchSelection;
+pub(super) use edits::EditSource;
+pub(super) use notifications::NotificationEdit;
+use omb_backend::workspace_lease::WorkspaceLease;
+use queue::QueuedSend;
+pub(super) use queue::{QueueCancellation, QueueRecovery, StartedTurn, SteerClaim, SteeringBatch};
+pub(super) use read_position::ReadPosition;
+use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::convert::Infallible;
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use tokio::sync::{Mutex as LeaseMutex, OwnedSemaphorePermit, Semaphore};
+
+const MAX_ROW_BYTES: usize = 256 * 1024;
+const MAX_PAGE_BYTES: usize = 1024 * 1024;
+pub(super) const FIXTURE_APPROVAL_COMMAND: &str = "echo fixture-approval";
+const PAGE_ROWS: &str = "WHEN kind = 'screen'
+    AND json_type(json, '$.png') = 'text' AND json_extract(json, '$.png') <> ''
+    THEN json_set(json_remove(json, '$.png'), '$.hasImage', json('true')) ELSE json END
+    FROM messages WHERE thread_id = ?1";
+
+pub(super) struct History {
+    directory: PathBuf,
+    database: Mutex<Option<Connection>>,
+}
+
+pub(super) enum SendReceipt {
+    Cancelled,
+    Accepted(Value),
+    Queued(QueuedSend),
+    RoomQueued(RoomQueued),
+    Unavailable,
+    New,
+}
+
+pub(super) enum Anchor<'a> {
+    Latest,
+    Before(&'a str),
+    Around(&'a str),
+}
+
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Page {
+    pub messages: Vec<Value>,
+    pub has_more: bool,
+    pub active_leaf_id: Option<String>,
+}
+
+#[derive(Clone, Copy)]
+enum RowView {
+    Page,
+    Full,
+}
+
+impl History {
+    pub(super) fn open(lease: &WorkspaceLease) -> io::Result<Self> {
+        let directory = lease.directory().to_owned();
+        let file = directory.join("messages.db");
+        let database = if exists(&file)? {
+            let db = sql(Connection::open_with_flags(
+                file,
+                OpenFlags::SQLITE_OPEN_READ_WRITE,
+            ))?;
+            sql(db.pragma_update(None, "query_only", true))?;
+            Some(db)
+        } else {
+            None
+        };
+        Ok(Self {
+            directory,
+            database: Mutex::new(database),
+        })
+    }
+
+    pub(super) fn receipt(
+        &self,
+        bot: &str,
+        thread: &str,
+        send_id: &str,
+    ) -> io::Result<SendReceipt> {
+        let guard = self.database.lock().expect("message database lock");
+        let db = guard
+            .as_ref()
+            .ok_or_else(|| io::Error::other("messages database is absent"))?;
+        read_receipt(db, ReceiptOwner::Bot(bot), thread, send_id)
+    }
+
+    pub(super) fn contains_message(&self, thread: &str, id: &str) -> io::Result<bool> {
+        let guard = self.database.lock().expect("message database lock");
+        let Some(db) = guard.as_ref() else {
+            return Ok(false);
+        };
+        sql(db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM messages WHERE thread_id = ?1 AND id = ?2)",
+            (thread, id),
+            |row| row.get(0),
+        ))
+    }
+
+    fn message(&self, thread: &str, id: &str, limit: Option<usize>) -> io::Result<Option<Value>> {
+        let guard = self.database.lock().expect("message database lock");
+        let db = guard
+            .as_ref()
+            .ok_or_else(|| io::Error::other("messages database is absent"))?;
+        let record: Option<Option<String>> = sql(db
+            .query_row(
+                "SELECT CASE WHEN ?3 IS NULL OR length(CAST(json AS BLOB)) <= ?3 THEN json END
+                   FROM messages WHERE thread_id = ?1 AND id = ?2",
+                (thread, id, limit),
+                |row| row.get(0),
+            )
+            .optional())?;
+        match record {
+            Some(Some(record)) => Ok(Some(serde_json::from_str(&record)?)),
+            Some(None) => Err(io::Error::new(
+                io::ErrorKind::FileTooLarge,
+                "message exceeds fixture budget",
+            )),
+            None => Ok(None),
+        }
+    }
+
+    pub(super) fn append_turn(
+        lease: &mut WorkspaceLease,
+        thread: &str,
+        text: &TurnText,
+        send_id: Option<&str>,
+        replies: &[String],
+    ) -> io::Result<(Value, Vec<Value>)> {
+        if replies.is_empty() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "turn has no reply",
+            ));
+        }
+        write_messages(lease, |tx| {
+            let at = now_ms()?;
+            let user = insert_request(tx, thread, text, send_id, at, false, None)?;
+            let turn = uuid::Uuid::new_v4().to_string();
+            let answers = insert_answers(tx, thread, &user, &turn, at, replies)?;
+            Ok((user, answers))
+        })
+    }
+
+    pub(super) fn start_turn(
+        lease: &WorkspaceLease,
+        thread: &str,
+        text: &TurnText,
+        send_id: Option<&str>,
+    ) -> io::Result<(Value, String)> {
+        write_messages(lease, |tx| {
+            let at = now_ms()?;
+            let user = insert_request(tx, thread, text, send_id, at, true, None)?;
+            Ok((user, timestamp(tx, at)?))
+        })
+    }
+
+    pub(super) fn append_live_answer(
+        lease: &WorkspaceLease,
+        thread: &str,
+        turn: &str,
+        user_id: &str,
+        reply: &str,
+    ) -> io::Result<Value> {
+        write_messages(lease, |tx| {
+            let at = now_ms()?;
+            let parent =
+                active_leaf(tx, thread)?.ok_or_else(|| io::Error::other("missing live request"))?;
+            let row = new_answer(user_id, turn, &parent, at, reply);
+            let id = row["id"].as_str().expect("new reply ID");
+            insert_text(tx, thread, id, at, "bot", reply, &row)?;
+            set_leaf(tx, thread, id)?;
+            Ok(row)
+        })
+    }
+
+    pub(super) fn open_fixture_approval(
+        lease: &WorkspaceLease,
+        thread: &str,
+        turn: &str,
+        user_id: &str,
+    ) -> io::Result<Value> {
+        write_messages(lease, |tx| {
+            let id = uuid::Uuid::new_v4().to_string();
+            let row = json!({
+                "id": id, "at": now_ms()?, "parentId": active_leaf(tx, thread)?,
+                "role": "bot", "kind": "options", "turnId": turn, "requestMessageId": user_id,
+                "card": {
+                    "title": "Approval needed", "subtitle": FIXTURE_APPROVAL_COMMAND,
+                    "options": ["Allow", "Deny"], "requestId": format!("fixture-tool-{id}"),
+                    "requestType": "permission", "tool": "Bash",
+                },
+            });
+            insert_live_summary(tx, thread, &row)?;
+            set_leaf(tx, thread, &id)?;
+            Ok(row)
+        })
+    }
+
+    pub(super) fn close_fixture_approval(
+        lease: &WorkspaceLease,
+        thread: &str,
+        row: &Value,
+    ) -> io::Result<()> {
+        write_messages(lease, |tx| update_message(tx, thread, row))
+    }
+
+    pub(super) fn settle_turn(
+        lease: &WorkspaceLease,
+        thread: &str,
+        bot: &str,
+        turn: &str,
+        mut user: Value,
+        outcome: &LiveOutcome,
+        queue_ids: &[String],
+    ) -> io::Result<Settlement> {
+        write_messages(lease, |tx| {
+            let at = now_ms()?;
+            let answered = matches!(outcome, LiveOutcome::Answered(_));
+            let user_id = user["id"].as_str().expect("live request ID");
+            let leaf = active_leaf(tx, thread)?
+                .ok_or_else(|| io::Error::other("missing live turn leaf"))?;
+            let terminal = if leaf == user_id {
+                None
+            } else {
+                let raw: String = sql(tx.query_row(
+                    "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2",
+                    params![thread, leaf],
+                    |row| row.get(0),
+                ))?;
+                let mut row: Value = serde_json::from_str(&raw)?;
+                if row["turnId"] != turn || row["requestMessageId"] != user_id {
+                    return Err(io::Error::other("lost live reply ownership"));
+                }
+                if row["kind"] == "text" {
+                    row["turnTerminal"] = json!(true);
+                    row["turnCompletedAt"] = json!(at);
+                    row["turnSucceeded"] = json!(answered);
+                    update_message(tx, thread, &row)?;
+                    Some(row)
+                } else {
+                    None
+                }
+            };
+            let stopped = match outcome {
+                LiveOutcome::Answered(_) => {
+                    user["requestPending"] = json!(false);
+                    None
+                }
+                LiveOutcome::Stopped => {
+                    user["requestCancelled"] = json!(true);
+                    let stopped = json!({
+                        "id": uuid::Uuid::new_v4().to_string(), "at": at, "parentId": leaf, "role": "bot",
+                        "kind": "activity", "tool": { "name": "stopped: You stopped this.", "ok": true },
+                        "turnId": turn,
+                    });
+                    insert_live_summary(tx, thread, &stopped)?;
+                    Some(stopped)
+                }
+            };
+            let parent = stopped
+                .as_ref()
+                .and_then(|row| row["id"].as_str())
+                .unwrap_or(&leaf);
+            let reply = reply_excerpt(
+                terminal
+                    .as_ref()
+                    .and_then(|row| row["text"].as_str())
+                    .unwrap_or(""),
+            );
+            let mut text = "[digest] · no tool activity observed in this turn".to_owned();
+            if !reply.is_empty() {
+                text.push_str(" · reply: ");
+                text.push_str(&reply);
+            }
+            let digest_id = uuid::Uuid::new_v4().to_string();
+            let mut digest = json!({
+                "id": digest_id, "at": at, "parentId": parent, "role": "bot",
+                "kind": "digest", "text": text, "turnId": turn, "turnSucceeded": answered,
+                "digest": {
+                    "turnId": turn, "botId": bot, "threadId": thread, "at": at,
+                    "durationMs": at.saturating_sub(user["at"].as_u64().expect("request timestamp")),
+                    "tools": [], "toolCalls": 0, "memory": [], "reply": reply, "hookCoverage": "none",
+                },
+            });
+            if terminal.is_some() {
+                digest["requestMessageId"] = user["id"].clone();
+            }
+            if let LiveOutcome::Answered(completion) = outcome
+                && let Some(usage) = &completion.usage
+            {
+                let mut usage = serde_json::to_value(usage)?;
+                usage["costUsd"] = json!(completion.cost);
+                digest["digest"]["usage"] = usage;
+            }
+            insert_live_summary(tx, thread, &digest)?;
+            set_leaf(tx, thread, &digest_id)?;
+            update_message(tx, thread, &user)?;
+            for id in queue_ids {
+                sql(tx.execute(
+                    "DELETE FROM chat_followups WHERE id = ?1 AND status = 'dispatching'",
+                    [id],
+                ))?;
+            }
+            Ok(Settlement {
+                user,
+                terminal,
+                stopped,
+                digest,
+                created_at: timestamp(tx, at)?,
+            })
+        })
+    }
+
+    pub(super) fn page(
+        &self,
+        thread: &str,
+        limit: usize,
+        anchor: Anchor<'_>,
+    ) -> io::Result<Option<Page>> {
+        let mut budget = MAX_PAGE_BYTES;
+        self.page_with_budget(thread, limit, anchor, &mut budget)
+    }
+
+    pub(super) fn full(&self, thread: &str) -> io::Result<Page> {
+        let mut connection = self.database.lock().expect("message database lock");
+        let Some(db) = connection.as_mut() else {
+            return Ok(Page::default());
+        };
+        let tx = sql(db.transaction_with_behavior(TransactionBehavior::Deferred))?;
+        let active_leaf_id = active_leaf(&tx, thread)?;
+        let mut budget = MAX_PAGE_BYTES;
+        let mut rows = read_rows(
+            &tx,
+            "ORDER BY rowid",
+            [thread],
+            MAX_PAGE_BYTES,
+            &mut budget,
+            RowView::Full,
+        )?;
+        normalize_parents(&mut rows.messages, None);
+        Ok(Page {
+            messages: rows.messages,
+            active_leaf_id,
+            has_more: false,
+        })
+    }
+
+    pub(super) fn page_with_budget(
+        &self,
+        thread: &str,
+        limit: usize,
+        anchor: Anchor<'_>,
+        budget: &mut usize,
+    ) -> io::Result<Option<Page>> {
+        if exists(&self.directory.join(format!("messages-{thread}.json")))? {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "legacy transcript file",
+            ));
+        }
+        let mut connection = self.database.lock().expect("message database lock");
+        let Some(db) = connection.as_mut() else {
+            return Ok(matches!(anchor, Anchor::Latest).then(|| Page {
+                messages: Vec::new(),
+                has_more: false,
+                active_leaf_id: None,
+            }));
+        };
+        let tx = sql(db.transaction_with_behavior(TransactionBehavior::Deferred))?;
+        let active_leaf_id = active_leaf(&tx, thread)?;
+
+        let cursor = match anchor {
+            Anchor::Latest => None,
+            Anchor::Before(id) | Anchor::Around(id) => {
+                let Some(rowid) = sql(tx
+                    .query_row(
+                        "SELECT rowid FROM messages WHERE thread_id = ?1 AND id = ?2",
+                        (thread, id),
+                        |row| row.get::<_, i64>(0),
+                    )
+                    .optional())?
+                else {
+                    return Ok(None);
+                };
+                Some(rowid)
+            }
+        };
+        let earlier = if let Some(cursor) = cursor {
+            read_rows(
+                &tx,
+                "AND rowid < ?2 ORDER BY rowid DESC LIMIT ?3",
+                params![thread, cursor, limit + 1],
+                limit,
+                budget,
+                RowView::Page,
+            )?
+        } else {
+            read_rows(
+                &tx,
+                "ORDER BY rowid DESC LIMIT ?2",
+                params![thread, limit + 1],
+                limit,
+                budget,
+                RowView::Page,
+            )?
+        };
+        let mut messages = earlier.messages;
+        messages.reverse();
+        let preceding = earlier.extra_id;
+        let mut has_more = preceding.is_some();
+
+        if matches!(anchor, Anchor::Around(_)) {
+            if limit == 0 {
+                return Ok(Some(Page {
+                    messages,
+                    has_more: true,
+                    active_leaf_id,
+                }));
+            }
+            let pivot = messages.len();
+            let later = read_rows(
+                &tx,
+                "AND rowid >= ?2 ORDER BY rowid LIMIT ?3",
+                params![thread, cursor.expect("around cursor"), limit],
+                limit,
+                budget,
+                RowView::Page,
+            )?;
+            messages.extend(later.messages);
+            normalize_parents(&mut messages, preceding.as_deref());
+            let start = pivot
+                .saturating_sub((limit - 1) / 2)
+                .min(messages.len().saturating_sub(limit));
+            has_more |= start > 0;
+            let stop = (start + limit).min(messages.len());
+            messages.truncate(stop);
+            messages.drain(..start);
+        } else {
+            normalize_parents(&mut messages, preceding.as_deref());
+        }
+        Ok(Some(Page {
+            messages,
+            has_more,
+            active_leaf_id,
+        }))
+    }
+}
+
+fn active_leaf(tx: &Connection, thread: &str) -> io::Result<Option<String>> {
+    let last = sql(tx
+        .query_row(
+            "SELECT id FROM messages WHERE thread_id = ?1 ORDER BY rowid DESC LIMIT 1",
+            [thread],
+            |row| row.get::<_, String>(0),
+        )
+        .optional())?;
+    Ok(sql(tx
+        .query_row(
+            "SELECT active_leaf_id FROM thread_state WHERE thread_id = ?1",
+            [thread],
+            |row| row.get::<_, Option<String>>(0),
+        )
+        .optional())?
+    .flatten()
+    .filter(|id| !id.is_empty())
+    .or(last))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct TurnUsage {
+    pub input: u64,
+    pub output: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cached_input: Option<u64>,
+}
+
+pub(super) struct Completion {
+    pub usage: Option<TurnUsage>,
+    pub cost: Option<f64>,
+}
+
+pub(super) enum LiveOutcome {
+    Answered(Completion),
+    Stopped,
+}
+
+pub(super) struct Settlement {
+    pub user: Value,
+    pub terminal: Option<Value>,
+    pub stopped: Option<Value>,
+    pub digest: Value,
+    pub created_at: String,
+}
+
+enum ReceiptOwner<'a> {
+    Bot(&'a str),
+    Room(&'a str),
+}
+
+fn read_receipt(
+    db: &Connection,
+    owner: ReceiptOwner<'_>,
+    thread: &str,
+    send_id: &str,
+) -> io::Result<SendReceipt> {
+    let (kind, id) = match owner {
+        ReceiptOwner::Bot(id) => ("bot", id),
+        ReceiptOwner::Room(id) => ("channel", id),
+    };
+    let queued: Option<(String, String, String)> = sql(db
+        .query_row(
+            "SELECT id, status, payload FROM chat_followups
+         WHERE kind = ?4 AND owner_id = ?1 AND thread_id = ?2 AND send_id = ?3
+         ORDER BY (status = 'cancelled') DESC, rowid LIMIT 1",
+            (id, thread, send_id, kind),
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .optional())?;
+    if queued
+        .as_ref()
+        .is_some_and(|(_, status, _)| status == "cancelled")
+    {
+        return Ok(SendReceipt::Cancelled);
+    }
+    let record: Option<String> = sql(db
+        .query_row(
+            "SELECT json FROM messages WHERE thread_id = ?1 AND json_extract(json, '$.sendId') = ?2
+         ORDER BY rowid LIMIT 1",
+            (thread, send_id),
+            |row| row.get(0),
+        )
+        .optional())?;
+    if let Some(record) = record {
+        return Ok(SendReceipt::Accepted(serde_json::from_str(&record)?));
+    }
+    Ok(match queued {
+        Some((id, status, payload))
+            if status == "pending" && matches!(owner, ReceiptOwner::Bot(_)) =>
+        {
+            match QueuedSend::from_payload(id, &payload)? {
+                Some(queued) => SendReceipt::Queued(queued),
+                None => SendReceipt::Unavailable,
+            }
+        }
+        Some((id, status, payload)) if status == "pending" => RoomQueued::decode(&id, &payload)
+            .map_or(SendReceipt::Unavailable, SendReceipt::RoomQueued),
+        Some(_) => SendReceipt::Unavailable,
+        None => SendReceipt::New,
+    })
+}
+
+fn write_messages<T>(
+    lease: &WorkspaceLease,
+    write: impl FnOnce(&Connection) -> io::Result<T>,
+) -> io::Result<T> {
+    let mut db = sql(Connection::open_with_flags(
+        lease.directory().join("messages.db"),
+        OpenFlags::SQLITE_OPEN_READ_WRITE,
+    ))?;
+    sql(db.busy_timeout(std::time::Duration::from_millis(250)))?;
+    sql(db.pragma_update(None, "synchronous", "FULL"))?;
+    let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
+    let result = write(&tx)?;
+    sql(tx.commit())?;
+    Ok(result)
+}
+
+fn set_leaf(tx: &Connection, thread: &str, id: &str) -> io::Result<()> {
+    sql(tx.execute(
+        "INSERT INTO thread_state (thread_id, active_leaf_id) VALUES (?1, ?2)
+         ON CONFLICT (thread_id) DO UPDATE SET active_leaf_id=excluded.active_leaf_id",
+        (thread, id),
+    ))?;
+    Ok(())
+}
+
+fn insert_request(
+    tx: &Connection,
+    thread: &str,
+    text: &TurnText,
+    send_id: Option<&str>,
+    at: u64,
+    pending: bool,
+    queue_id: Option<&str>,
+) -> io::Result<Value> {
+    let leaf = active_leaf(tx, thread)?;
+    let id = uuid::Uuid::new_v4().to_string();
+    let mut user = json!({
+        "id": id, "at": at, "parentId": leaf, "role": "user", "kind": "text", "text": text.text,
+    });
+    if let Some(key) = send_id {
+        user["sendId"] = json!(key);
+    }
+    if let Some(queue_id) = queue_id {
+        user["queueId"] = json!(queue_id);
+    }
+    if pending {
+        user["requestPending"] = json!(true);
+    }
+    text.apply_context(&mut user);
+    insert_text(tx, thread, &id, at, "user", &text.text, &user)?;
+    set_leaf(tx, thread, &id)?;
+    Ok(user)
+}
+
+fn insert_answers(
+    tx: &Connection,
+    thread: &str,
+    user: &Value,
+    turn: &str,
+    at: u64,
+    replies: &[String],
+) -> io::Result<Vec<Value>> {
+    let user_id = user["id"].as_str().expect("new user message ID");
+    let mut parent_id = user_id.to_owned();
+    let mut answers = Vec::with_capacity(replies.len());
+    for (index, reply) in replies.iter().enumerate() {
+        let mut answer = new_answer(user_id, turn, &parent_id, at, reply);
+        let id = answer["id"].as_str().expect("new reply ID").to_owned();
+        if index + 1 == replies.len() {
+            answer["turnTerminal"] = json!(true);
+            answer["turnCompletedAt"] = json!(at);
+            answer["turnSucceeded"] = json!(true);
+        }
+        insert_text(tx, thread, &id, at, "bot", reply, &answer)?;
+        answers.push(answer);
+        parent_id = id;
+    }
+    set_leaf(tx, thread, &parent_id)?;
+    Ok(answers)
+}
+
+fn new_answer(user: &str, turn: &str, parent: &str, at: u64, reply: &str) -> Value {
+    json!({
+        "id": uuid::Uuid::new_v4().to_string(), "at": at, "parentId": parent,
+        "role": "bot", "kind": "text", "text": reply, "turnId": turn,
+        "itemId": format!("text-{}", uuid::Uuid::new_v4()), "requestMessageId": user,
+    })
+}
+
+fn update_message(tx: &Connection, thread: &str, row: &Value) -> io::Result<()> {
+    sql(tx.execute(
+        "UPDATE messages SET json = ?3 WHERE thread_id = ?1 AND id = ?2",
+        params![thread, row["id"].as_str(), row.to_string()],
+    ))?;
+    Ok(())
+}
+
+fn recover_fixture_approvals(tx: &Connection) -> io::Result<bool> {
+    let changed = sql(tx.execute(
+        "UPDATE messages SET json = json_set(json, '$.card.answered', 'deny',
+                                             '$.card.dismissed', json('true'))
+         WHERE kind = 'options' AND role = 'bot' AND json_valid(json)
+           AND json_extract(json, '$.card.requestId') = 'fixture-tool-' || id
+           AND json_extract(json, '$.card.answered') IS NULL",
+        [],
+    ))?;
+    Ok(changed != 0)
+}
+
+fn reply_excerpt(reply: &str) -> String {
+    let mut units = 0;
+    let mut sentence = String::new();
+    let mut words = reply.split_whitespace().peekable();
+    while let Some(word) = words.next() {
+        for ch in word.chars() {
+            units += ch.len_utf16();
+            if units > 200 {
+                return sentence;
+            }
+            sentence.push(ch);
+        }
+        if word.ends_with(['.', '!', '?']) || words.peek().is_none() {
+            break;
+        }
+        if units == 200 {
+            break;
+        }
+        // JavaScript's digest prefix includes a space at the truncation point.
+        sentence.push(' ');
+        units += 1;
+    }
+    sentence
+}
+
+fn insert_live_summary(tx: &Connection, thread: &str, row: &Value) -> io::Result<()> {
+    let text = row["text"].as_str();
+    sql(tx.execute(
+        "INSERT INTO messages (thread_id, id, at, role, kind, text, json, search_text)
+         VALUES (?1, ?2, ?3, 'bot', ?4, ?5, ?6, ?7)",
+        params![
+            thread,
+            row["id"].as_str(),
+            row["at"].as_u64(),
+            row["kind"].as_str(),
+            text,
+            row.to_string(),
+            text.and_then(search_text),
+        ],
+    ))?;
+    Ok(())
+}
+
+fn insert_text(
+    tx: &Connection,
+    thread: &str,
+    id: &str,
+    at: u64,
+    role: &str,
+    text: &str,
+    row: &Value,
+) -> io::Result<()> {
+    sql(tx.execute(
+        "INSERT INTO messages (thread_id, id, at, role, kind, text, json, search_text)
+         VALUES (?1, ?2, ?3, ?4, 'text', ?5, ?6, ?7)",
+        params![
+            thread,
+            id,
+            at,
+            role,
+            text,
+            serde_json::to_string(row)?,
+            search_text(text)
+        ],
+    ))?;
+    Ok(())
+}
+
+fn search_text(text: &str) -> Option<String> {
+    use std::sync::LazyLock;
+    static CJK: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(r"^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ーｰﾞﾟ]$")
+            .expect("CJK character class")
+    });
+    static WORD: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(r"^[\p{L}\p{N}]$").expect("letter or number character class")
+    });
+    if text.is_ascii() {
+        return None;
+    }
+    let mut indexed = String::new();
+    let (mut left_cjk, mut left_word, mut saw_cjk) = (false, false, false);
+    for ch in text.chars() {
+        let mut buf = [0; 4];
+        let current = ch.encode_utf8(&mut buf);
+        let cjk = CJK.is_match(current);
+        let word = WORD.is_match(current);
+        if (left_cjk && word) || (left_word && cjk) {
+            indexed.push('\u{200b}');
+        }
+        indexed.push(ch);
+        left_cjk = cjk;
+        left_word = word;
+        saw_cjk |= cjk;
+    }
+    saw_cjk.then_some(indexed)
+}
+
+struct Batch {
+    messages: Vec<Value>,
+    extra_id: Option<String>,
+}
+
+fn within_message_budget(raw: &str, message: &Value) -> bool {
+    raw.len() <= MAX_ROW_BYTES
+        || (message["role"] == "user"
+            && message["kind"] == "text"
+            && DataContext::parse(message.get("dataContext"))
+                .is_ok_and(|context| context.is_some())
+            && serde_json::to_vec(&message["dataContext"])
+                .is_ok_and(|context| raw.len() <= MAX_ROW_BYTES + context.len()))
+}
+
+fn read_rows(
+    db: &Connection,
+    clause: &str,
+    params: impl rusqlite::Params,
+    limit: usize,
+    budget: &mut usize,
+    view: RowView,
+) -> io::Result<Batch> {
+    let value = match view {
+        RowView::Page => PAGE_ROWS,
+        RowView::Full => "ELSE json END FROM messages WHERE thread_id = ?1",
+    };
+    let statement = format!(
+        "SELECT id, CASE WHEN length(CAST(json AS BLOB)) > {MAX_PAGE_BYTES} THEN NULL
+                          {value} {clause}"
+    );
+    let mut query = sql(db.prepare_cached(&statement))?;
+    let mut rows = sql(query.query(params))?;
+    let mut messages = Vec::with_capacity(limit.min(super::MESSAGE_PAGE_MAX));
+    let mut extra_id = None;
+    while let Some(row) = sql(rows.next())? {
+        let id: String = sql(row.get(0))?;
+        if messages.len() == limit {
+            extra_id = Some(id);
+            break;
+        }
+        let raw = sql(sql(row.get_ref(1))?.as_str())?;
+        *budget = budget.checked_sub(raw.len()).ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "transcript page exceeds fixture budget",
+            )
+        })?;
+        let mut message: Value = serde_json::from_str(raw)?;
+        if !within_message_budget(raw, &message) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "transcript page exceeds fixture budget",
+            ));
+        }
+        if message["id"] != id {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid stored message ID",
+            ));
+        }
+        if matches!(view, RowView::Page)
+            && message["kind"] == "activity"
+            && ["relay", "roomRequest", "comm", "threadRef"]
+                .iter()
+                .all(|key| message[key].is_null())
+            && let Some(output) = message["tool"]["output"].as_str()
+        {
+            let mut chars = 0;
+            let mut end = 0;
+            for character in output.chars() {
+                chars += character.len_utf16();
+                if chars > 1000 {
+                    break;
+                }
+                end += character.len_utf8();
+            }
+            if end < output.len() {
+                message["tool"]["output"] = json!(&output[..end]);
+                message["tool"]["clipped"] = json!(true);
+            }
+        }
+        messages.push(message);
+    }
+    Ok(Batch { messages, extra_id })
+}
+
+fn normalize_parents<'a>(messages: &'a mut [Value], mut previous: Option<&'a str>) {
+    for message in messages {
+        if message.get("parentId").is_none() {
+            message["parentId"] = json!(previous);
+        }
+        previous = message["id"].as_str();
+    }
+}
+
+pub(super) fn exists(path: &Path) -> io::Result<bool> {
+    match fs::symlink_metadata(path) {
+        Ok(_) => Ok(true),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
+#[derive(Clone)]
+struct Reads {
+    app: FixtureRouter,
+    history: Arc<History>,
+    lease: Arc<LeaseMutex<WorkspaceLease>>,
+    slots: Arc<Semaphore>,
+    asset_slots: Arc<Semaphore>,
+}
+
+pub(super) fn router(
+    app: FixtureRouter,
+    history: Arc<History>,
+    lease: Arc<LeaseMutex<WorkspaceLease>>,
+) -> Router {
+    Router::new()
+        .route("/api/bots/{id}", get(bot))
+        .route("/api/notifications", get(notifications::feed))
+        .route("/api/groups/{id}/threads/summary", get(room_summary::get))
+        .route("/api/threads/{id}/messages", get(messages))
+        .route("/api/threads/{id}/messages/{message_id}/image", get(image))
+        .route("/api/threads/{id}/messages/{message_id}/tool", get(tool))
+        .with_state(Reads {
+            app,
+            history,
+            lease,
+            slots: Arc::new(Semaphore::new(2)),
+            asset_slots: Arc::new(Semaphore::new(2)),
+        })
+}
+
+fn error(status: StatusCode, message: &'static str) -> Response {
+    (status, Json(json!({ "error": message }))).into_response()
+}
+
+#[derive(Deserialize)]
+struct MessageQuery {
+    limit: Option<String>,
+    before: Option<String>,
+    around: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct BotQuery {
+    messages: Option<String>,
+}
+
+fn projected_bot<'a>(snapshot: &'a super::Snapshot, id: &str) -> Option<&'a Value> {
+    snapshot["bots"]
+        .as_array()
+        .expect("projected bots")
+        .iter()
+        .find(|bot| bot["id"] == id)
+}
+
+async fn bot(
+    State(reads): State<Reads>,
+    RoutePath(id): RoutePath<String>,
+    headers: HeaderMap,
+    Query(query): Query<BotQuery>,
+    companion: Option<axum::Extension<super::CompanionRead>>,
+) -> Response {
+    let not_found = || error(StatusCode::NOT_FOUND, "no such bot");
+    match super::fixture_reader(&reads.app, &headers, companion) {
+        Ok(super::FixturePeer::Local) => (),
+        Ok(super::FixturePeer::Companion) => return not_found(),
+        Err(refusal) => return crate::protocol::refusal_response(refusal),
+    }
+    let (thread, limit) = {
+        let state = reads.app.workspace.state.lock().expect("workspace lock");
+        let Some(bot) = projected_bot(&state.snapshot, &id) else {
+            return not_found();
+        };
+        let limit = match query.messages.as_deref().map(message_limit) {
+            Some(None) => {
+                return error(
+                    StatusCode::BAD_REQUEST,
+                    "messages must be a non-negative whole number",
+                );
+            }
+            Some(Some(limit)) => Some(limit),
+            None => None,
+        };
+        if let Some(limit) = limit.filter(|&n| n <= super::SNAPSHOT_TAIL) {
+            let bot = super::snapshot_cache::limit_messages(bot, limit);
+            drop(state);
+            return Json(json!({ "bot": bot })).into_response();
+        }
+        (
+            bot["threadId"]
+                .as_str()
+                .expect("projected thread")
+                .to_owned(),
+            limit,
+        )
+    };
+    let Ok(permit) = reads.slots.clone().try_acquire_owned() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    let failed = || {
+        error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "couldn't read that conversation",
+        )
+    };
+    tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        let result = match limit {
+            Some(limit) => reads
+                .history
+                .page(&thread, limit, Anchor::Latest)
+                .map(|page| page.expect("latest page")),
+            None => reads.history.full(&thread),
+        };
+        let Ok(page) = result else {
+            return failed();
+        };
+        let active_leaf = json!(page.active_leaf_id);
+        let mut bot = {
+            let state = reads.app.workspace.state.lock().expect("workspace lock");
+            let Some(bot) = projected_bot(&state.snapshot, &id) else {
+                return not_found();
+            };
+            let cached = bot["messages"].as_array().expect("projected messages");
+            if bot["threadId"] != thread
+                || bot["activeLeafId"] != active_leaf
+                || cached.last().map(|row| &row["id"]) != page.messages.last().map(|row| &row["id"])
+            {
+                return StatusCode::SERVICE_UNAVAILABLE.into_response();
+            }
+            super::snapshot_cache::limit_messages(bot, 0)
+        };
+        bot["messages"] = Value::Array(page.messages);
+        if limit.is_some() {
+            bot["hasMore"] = json!(page.has_more);
+        } else {
+            bot.as_object_mut()
+                .expect("projected bot")
+                .remove("hasMore");
+        }
+        Json(json!({ "bot": bot })).into_response()
+    })
+    .await
+    .unwrap_or_else(|_| failed())
+}
+
+fn known_thread(reads: &Reads, thread: &str) -> bool {
+    let state = reads.app.workspace.state.lock().expect("workspace lock");
+    ["bots", "groups"]
+        .into_iter()
+        .flat_map(|owners| {
+            state.snapshot[owners]
+                .as_array()
+                .expect("validated conversation owners")
+        })
+        .any(|owner| {
+            owner["tasks"]
+                .as_array()
+                .expect("validated task array")
+                .iter()
+                .any(|task| task["threadId"] == thread)
+        })
+}
+
+fn image_asset(message: &Value) -> Option<(HeaderValue, Vec<u8>)> {
+    if message["kind"] != "screen" {
+        return None;
+    }
+    let encoded = message.get("png")?.as_str()?;
+    if encoded.is_empty() {
+        return None;
+    }
+    let bytes = BASE64.decode(encoded).ok()?;
+    let mime = message
+        .get("mime")
+        .and_then(Value::as_str)
+        .unwrap_or("image/png");
+    Some((mime.parse().ok()?, bytes))
+}
+
+fn full_tool_output(mut message: Value) -> Option<Value> {
+    message.get_mut("tool")?.as_object_mut()?.remove("output")
+}
+
+#[derive(Serialize)]
+struct ToolOutput {
+    output: Value,
+}
+
+async fn messages(
+    State(reads): State<Reads>,
+    RoutePath(thread): RoutePath<String>,
+    headers: HeaderMap,
+    Query(query): Query<MessageQuery>,
+    companion: Option<axum::Extension<super::CompanionRead>>,
+) -> Response {
+    let peer = match super::fixture_reader(&reads.app, &headers, companion) {
+        Ok(peer) => peer,
+        Err(refusal) => return crate::protocol::refusal_response(refusal),
+    };
+    if !known_thread(&reads, &thread) {
+        return error(StatusCode::NOT_FOUND, "no such conversation");
+    }
+    let limit = match query.limit.as_deref().map(message_limit) {
+        None => 50,
+        Some(Some(limit)) => limit,
+        Some(None) => {
+            return error(
+                StatusCode::BAD_REQUEST,
+                "limit must be a non-negative whole number",
+            );
+        }
+    };
+    let before = query.before.filter(|value| !value.is_empty());
+    let around = query.around.filter(|value| !value.is_empty());
+    if before.is_some() && around.is_some() {
+        return error(
+            StatusCode::BAD_REQUEST,
+            "before and around cannot be combined",
+        );
+    }
+    let Ok(permit) = reads.slots.clone().try_acquire_owned() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        let _lease = reads.lease;
+        let anchor = if let Some(id) = &around {
+            Anchor::Around(id)
+        } else if let Some(id) = &before {
+            Anchor::Before(id)
+        } else {
+            Anchor::Latest
+        };
+        match reads.history.page(&thread, limit, anchor) {
+            Ok(Some(mut page)) => {
+                if matches!(peer, super::FixturePeer::Companion) {
+                    page.messages.iter_mut().for_each(super::scrub);
+                }
+                Json(page).into_response()
+            }
+            Ok(None) => error(StatusCode::NOT_FOUND, "no such message"),
+            Err(e) if e.kind() == io::ErrorKind::Unsupported => {
+                StatusCode::NOT_IMPLEMENTED.into_response()
+            }
+            Err(_) => error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "couldn't read that conversation",
+            ),
+        }
+    })
+    .await
+    .unwrap_or_else(|_| {
+        error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "couldn't read that conversation",
+        )
+    })
+}
+
+#[derive(Clone, Copy)]
+enum MessageAsset {
+    Image,
+    Tool,
+}
+
+impl MessageAsset {
+    fn missing(self) -> Response {
+        let message = match self {
+            Self::Image => "no image on that message",
+            Self::Tool => "no tool output on that message",
+        };
+        error(StatusCode::NOT_FOUND, message)
+    }
+
+    fn missing_thread(self) -> Response {
+        match self {
+            Self::Image => error(StatusCode::NOT_FOUND, "no such conversation"),
+            Self::Tool => (
+                StatusCode::NOT_FOUND,
+                Json(json!({
+                    "error": "no such conversation",
+                    "errorKey": "serverError.chat.missingConversation",
+                })),
+            )
+                .into_response(),
+        }
+    }
+
+    fn response(
+        self,
+        row: Value,
+        peer: super::FixturePeer,
+        permit: OwnedSemaphorePermit,
+    ) -> Response {
+        let (mime, bytes) = match self {
+            Self::Image => match image_asset(&row) {
+                Some(image) => image,
+                None => return self.missing(),
+            },
+            Self::Tool => {
+                let Some(mut output) = full_tool_output(row) else {
+                    return self.missing();
+                };
+                if matches!(peer, super::FixturePeer::Companion) {
+                    super::scrub(&mut output);
+                }
+                let Ok(bytes) = serde_json::to_vec(&ToolOutput { output }) else {
+                    return error(
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        "couldn't read that conversation",
+                    );
+                };
+                (HeaderValue::from_static("application/json"), bytes)
+            }
+        };
+        let mut headers = HeaderMap::new();
+        headers.insert(header::CONTENT_TYPE, mime);
+        headers.insert(header::CONTENT_LENGTH, HeaderValue::from(bytes.len()));
+        if matches!(self, Self::Image) {
+            headers.insert(
+                header::CACHE_CONTROL,
+                HeaderValue::from_static("private, no-store"),
+            );
+        }
+
+        let body = futures_util::stream::unfold(
+            (Bytes::from(bytes), permit),
+            |(mut remaining, permit)| async move {
+                (!remaining.is_empty()).then(|| {
+                    let chunk = remaining.split_to(remaining.len().min(64 * 1024));
+                    (Ok::<_, Infallible>(chunk), (remaining, permit))
+                })
+            },
+        );
+        (headers, Body::from_stream(body)).into_response()
+    }
+}
+
+async fn image(
+    State(reads): State<Reads>,
+    RoutePath(ids): RoutePath<(String, String)>,
+    headers: HeaderMap,
+    companion: Option<axum::Extension<super::CompanionRead>>,
+) -> Response {
+    read_asset(reads, ids, headers, companion, MessageAsset::Image).await
+}
+
+async fn tool(
+    State(reads): State<Reads>,
+    RoutePath(ids): RoutePath<(String, String)>,
+    headers: HeaderMap,
+    companion: Option<axum::Extension<super::CompanionRead>>,
+) -> Response {
+    read_asset(reads, ids, headers, companion, MessageAsset::Tool).await
+}
+
+async fn read_asset(
+    reads: Reads,
+    (thread, message_id): (String, String),
+    headers: HeaderMap,
+    companion: Option<axum::Extension<super::CompanionRead>>,
+    asset: MessageAsset,
+) -> Response {
+    let peer = match super::fixture_reader(&reads.app, &headers, companion) {
+        Ok(peer) => peer,
+        Err(refusal) => return crate::protocol::refusal_response(refusal),
+    };
+    if !known_thread(&reads, &thread) {
+        return asset.missing_thread();
+    }
+    let Ok(permit) = reads.asset_slots.clone().try_acquire_owned() else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    tokio::task::spawn_blocking(move || {
+        let _lease = reads.lease;
+        let limit = matches!(peer, super::FixturePeer::Companion).then_some(MAX_PAGE_BYTES);
+        match reads.history.message(&thread, &message_id, limit) {
+            Ok(Some(row)) => asset.response(row, peer, permit),
+            Ok(None) => asset.missing(),
+            Err(reason) if reason.kind() == io::ErrorKind::FileTooLarge => error(
+                StatusCode::BAD_GATEWAY,
+                "the response from OpenMausBot was too large",
+            ),
+            Err(_) => error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "couldn't read that conversation",
+            ),
+        }
+    })
+    .await
+    .unwrap_or_else(|_| {
+        error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "couldn't read that conversation",
+        )
+    })
+}
+
+fn sql<T, E: std::error::Error + Send + Sync + 'static>(value: Result<T, E>) -> io::Result<T> {
+    value.map_err(io::Error::other)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::Map;
+
+    #[test]
+    fn whole_transcript_charges_inline_assets_against_its_budget() -> io::Result<()> {
+        let db = sql(Connection::open_in_memory())?;
+        sql(db.execute_batch(
+            "CREATE TABLE messages(thread_id TEXT, id TEXT, kind TEXT, json TEXT)",
+        ))?;
+        for id in 0..5 {
+            let id = id.to_string();
+            let body = json!({ "id": id, "kind": "screen", "png": "a".repeat(225 * 1024) });
+            sql(db.execute(
+                "INSERT INTO messages VALUES ('thread', ?1, 'screen', ?2)",
+                params![id, body.to_string()],
+            ))?;
+        }
+        let read = |view| {
+            let mut budget = MAX_PAGE_BYTES;
+            read_rows(&db, "ORDER BY rowid", ["thread"], 5, &mut budget, view)
+        };
+        assert!(read(RowView::Full).is_err());
+        assert_eq!(read(RowView::Page)?.messages.len(), 5);
+        Ok(())
+    }
+
+    #[test]
+    fn limit_spellings_match_the_upstream_page_size() {
+        // Mirrors the differential's transcript paging matrix and the
+        // upstream pageSize oracle: integers cap at 200, 0 pages empty,
+        // and anything else fails the same way Number() does.
+        for (raw, expected) in [
+            ("", Some(0)),
+            ("   ", Some(0)),
+            ("0", Some(0)),
+            ("2", Some(2)),
+            ("  3  ", Some(3)),
+            ("+2", Some(2)),
+            ("2.0", Some(2)),
+            ("1e1", Some(10)),
+            ("200", Some(200)),
+            ("201", Some(200)),
+            ("1000", Some(200)),
+            ("0x2", Some(2)),
+            ("0X2", Some(2)),
+            ("  0x2  ", Some(2)),
+            ("0o17", Some(15)),
+            ("0b101", Some(5)),
+        ] {
+            assert_eq!(message_limit(raw), expected, "{raw:?}");
+        }
+        for raw in [
+            "-1",
+            "2.5",
+            "abc",
+            "12abc",
+            "1_0",
+            "0x",
+            "0b2",
+            "Infinity",
+            "٣",
+            "-\u{200b}2",
+        ] {
+            assert_eq!(message_limit(raw), None, "{raw:?}");
+        }
+    }
+
+    #[test]
+    fn search_text_matches_the_upstream_cjk_index() {
+        // Vectors verified against the upstream cjkSearchText oracle: ASCII
+        // or CJK-free text stays unindexed, otherwise a mark splits every
+        // CJK-to-word boundary the same way FTS5 tokenizes it.
+        const MARK: &str = "\u{200b}";
+        for raw in ["hello", "café", "🧪test", "", "   "] {
+            assert_eq!(search_text(raw), None, "{raw:?}");
+        }
+        for (raw, expected) in [
+            ("猫", "猫"),
+            ("hello猫world", ["hello", "猫", "world"].join(MARK).as_str()),
+        ] {
+            assert_eq!(search_text(raw).as_deref(), Some(expected), "{raw:?}");
+        }
+        assert_eq!(
+            search_text("コーヒー").as_deref(),
+            Some(["コ", "ー", "ヒ", "ー"].join(MARK).as_str()),
+            "kana runs split the same way",
+        );
+        assert_eq!(
+            search_text("助言23").as_deref(),
+            Some(["助", "言", "23"].join(MARK).as_str()),
+        );
+        assert_eq!(
+            search_text("ハﾞス").as_deref(),
+            Some(["ハ", "ﾞ", "ス"].join(MARK).as_str()),
+        );
+        assert_eq!(
+            search_text("图书馆中文").as_deref(),
+            Some(["图", "书", "馆", "中", "文"].join(MARK).as_str()),
+        );
+    }
+
+    #[test]
+    fn parent_links_chain_onto_the_previous_row() {
+        // Mirrors the upstream thread-cache rule: rows stored without a
+        // parentId chain onto the row before them, an explicit null stays,
+        // and present links are untouched.
+        fn row(id: &str, parent: Option<Option<&str>>) -> Value {
+            let mut message = Map::from_iter([("id".to_owned(), json!(id))]);
+            if let Some(link) = parent {
+                message.insert("parentId".to_owned(), json!(link));
+            }
+            Value::Object(message)
+        }
+        let mut messages = vec![
+            row("a", None),
+            row("b", None),
+            row("c", Some(Some("a"))),
+            row("d", Some(None)),
+            row("e", None),
+        ];
+        normalize_parents(&mut messages, Some("older"));
+        let links: Vec<Option<&str>> = messages
+            .iter()
+            .map(|message| message["parentId"].as_str())
+            .collect();
+        assert_eq!(
+            links,
+            [Some("older"), Some("a"), Some("a"), None, Some("d")]
+        );
+        assert_eq!(messages[0]["parentId"], json!("older"));
+        assert!(messages[3].get("parentId").is_some());
+    }
+
+    #[test]
+    fn first_row_without_a_parent_links_to_nothing() {
+        fn row(id: &str) -> Value {
+            Value::Object(Map::from_iter([("id".to_owned(), json!(id))]))
+        }
+        let mut messages = vec![row("a"), row("b")];
+        normalize_parents(&mut messages, None);
+        assert_eq!(messages[0]["parentId"], Value::Null);
+        assert_eq!(messages[1]["parentId"], json!("a"));
+    }
+
+    #[test]
+    fn page_shapes_media_like_the_upstream_page_message() -> io::Result<()> {
+        use omb_backend::workspace_lease::WorkspaceLease;
+
+        let output = "a".repeat(999) + "\u{1f401} and more";
+        let rows = [
+            json!({"id": "line", "at": 1, "role": "user", "kind": "text", "text": "Line"}),
+            json!({"id": "step", "at": 2, "role": "bot", "kind": "activity", "parentId": "line",
+                "tool": {"name": "Example", "output": output}}),
+            json!({"id": "shot", "at": 3, "role": "bot", "kind": "screen", "parentId": "step",
+                "png": "c2NyZWVuIGZpeHR1cmU=", "mime": "image/png"}),
+            json!({"id": "blank", "at": 4, "role": "bot", "kind": "screen", "parentId": "shot",
+                "png": null}),
+        ];
+        let dir = tempfile::tempdir()?;
+        sql(Connection::open(dir.path().join("messages.db"))).and_then(|db| {
+            sql(db.execute_batch(
+                "CREATE TABLE messages (thread_id TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL,
+              role TEXT NOT NULL, kind TEXT NOT NULL, text TEXT, json TEXT NOT NULL, search_text TEXT,
+              PRIMARY KEY (thread_id, id));
+             CREATE TABLE thread_state (thread_id TEXT PRIMARY KEY, active_leaf_id TEXT);",
+            ))
+        })?;
+        let seed = sql(Connection::open(dir.path().join("messages.db")))?;
+        for row in &rows {
+            sql(seed.execute(
+                "INSERT INTO messages (thread_id, id, at, role, kind, text, json, search_text)
+                 VALUES ('t', ?1, ?2, ?3, ?4, NULL, ?5, NULL)",
+                rusqlite::params![
+                    row["id"].as_str().expect("row id"),
+                    row["at"].as_i64().expect("row at"),
+                    row["role"].as_str().expect("row role"),
+                    row["kind"].as_str().expect("row kind"),
+                    row.to_string(),
+                ],
+            ))?;
+        }
+        sql(seed.execute(
+            "INSERT INTO thread_state (thread_id, active_leaf_id) VALUES ('t', 'blank')",
+            [],
+        ))?;
+        drop(seed);
+
+        let lease = WorkspaceLease::acquire(dir.path())?;
+        let history = History::open(&lease)?;
+        let page = history.page("t", 50, Anchor::Latest)?.expect("media page");
+        assert_eq!(page.messages.len(), 4);
+        assert_eq!(page.messages[1]["tool"]["output"], json!("a".repeat(999)));
+        assert_eq!(page.messages[1]["tool"]["clipped"], json!(true));
+        assert!(page.messages[2].get("png").is_none());
+        assert_eq!(page.messages[2]["hasImage"], json!(true));
+        assert_eq!(page.messages[2]["mime"], json!("image/png"));
+        assert_eq!(page.messages[3]["png"], Value::Null);
+        assert!(page.messages[3].get("hasImage").is_none());
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn asset_transfer_holds_its_slot_and_scrubs_mobile_tool_output() {
+        let slots = Arc::new(Semaphore::new(1));
+        let permit = slots.clone().try_acquire_owned().expect("available slot");
+        let output = "x".repeat(130 * 1024);
+        let row = json!({
+            "tool": { "output": {
+                "text": output,
+                "nested": [{ "resumeCursors": "private", "sshAlias": "private", "label": "visible" }]
+            }}
+        });
+        let reply = MessageAsset::Tool.response(row, super::super::FixturePeer::Companion, permit);
+        assert_eq!(reply.status(), StatusCode::OK);
+        assert_eq!(slots.available_permits(), 0);
+        let expected_length = reply.headers()[header::CONTENT_LENGTH]
+            .to_str()
+            .unwrap()
+            .parse::<usize>()
+            .unwrap();
+        let mut stream = reply.into_body().into_data_stream();
+        use futures_util::StreamExt;
+        let first = stream.next().await.unwrap().unwrap();
+        assert_eq!(first.len(), 64 * 1024);
+        assert_eq!(slots.available_permits(), 0);
+        let mut bytes = first.to_vec();
+        while let Some(chunk) = stream.next().await {
+            bytes.extend_from_slice(&chunk.unwrap());
+        }
+        assert_eq!(bytes.len(), expected_length);
+        assert_eq!(slots.available_permits(), 1);
+        assert_eq!(
+            serde_json::from_slice::<Value>(&bytes).unwrap(),
+            json!({ "output": { "text": output, "nested": [{ "label": "visible" }] } }),
+        );
+    }
+
+    #[test]
+    fn message_subroutes_serve_the_stored_asset_and_full_output() -> io::Result<()> {
+        use omb_backend::workspace_lease::WorkspaceLease;
+
+        let output = "b".repeat(1200);
+        let rows = [
+            json!({"id": "line", "at": 1, "role": "user", "kind": "text", "text": "Line"}),
+            json!({"id": "step", "at": 2, "role": "bot", "kind": "activity", "parentId": "line",
+                "tool": {"name": "Example", "output": output}}),
+            json!({"id": "shot", "at": 3, "role": "bot", "kind": "screen", "parentId": "step",
+                "png": "c2NyZWVuIGZpeHR1cmU=", "mime": "image/png"}),
+            json!({"id": "bare", "at": 4, "role": "bot", "kind": "screen", "parentId": "shot",
+                "png": "aGk="}),
+            json!({"id": "large", "at": 5, "role": "bot", "kind": "screen", "parentId": "bare",
+                "png": "A".repeat(MAX_PAGE_BYTES)}),
+        ];
+        let dir = tempfile::tempdir()?;
+        sql(Connection::open(dir.path().join("messages.db"))).and_then(|db| {
+            sql(db.execute_batch(
+                "CREATE TABLE messages (thread_id TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL,
+              role TEXT NOT NULL, kind TEXT NOT NULL, text TEXT, json TEXT NOT NULL, search_text TEXT,
+              PRIMARY KEY (thread_id, id));
+             CREATE TABLE thread_state (thread_id TEXT PRIMARY KEY, active_leaf_id TEXT);",
+            ))
+        })?;
+        let seed = sql(Connection::open(dir.path().join("messages.db")))?;
+        for row in &rows {
+            sql(seed.execute(
+                "INSERT INTO messages (thread_id, id, at, role, kind, text, json, search_text)
+                 VALUES ('t', ?1, ?2, ?3, ?4, NULL, ?5, NULL)",
+                rusqlite::params![
+                    row["id"].as_str().expect("row id"),
+                    row["at"].as_i64().expect("row at"),
+                    row["role"].as_str().expect("row role"),
+                    row["kind"].as_str().expect("row kind"),
+                    row.to_string(),
+                ],
+            ))?;
+        }
+        drop(seed);
+
+        let lease = WorkspaceLease::acquire(dir.path())?;
+        let history = History::open(&lease)?;
+        assert!(history.message("t", "missing", None)?.is_none());
+        assert!(
+            history
+                .message("other-thread", "shot", Some(MAX_PAGE_BYTES))?
+                .is_none()
+        );
+        assert_eq!(
+            history
+                .message("t", "large", Some(MAX_PAGE_BYTES))
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::FileTooLarge,
+        );
+        assert!(history.message("t", "large", None)?.is_some());
+        let stored = history.message("t", "shot", None)?.expect("stored row");
+        assert_eq!(stored["png"], json!("c2NyZWVuIGZpeHR1cmU="));
+        let (mime, bytes) = image_asset(&stored).expect("screen asset");
+        assert_eq!(mime.as_bytes(), b"image/png");
+        assert_eq!(bytes, b"screen fixture");
+        let (fallback, _) = image_asset(&history.message("t", "bare", None)?.expect("bare row"))
+            .expect("bare asset");
+        assert_eq!(fallback.as_bytes(), b"image/png");
+        assert!(image_asset(&history.message("t", "step", None)?.expect("activity row")).is_none());
+        assert!(image_asset(&history.message("t", "line", None)?.expect("text row")).is_none());
+        let output = full_tool_output(history.message("t", "step", None)?.expect("output row"))
+            .expect("stored output");
+        assert_eq!(output.as_str().expect("output text").len(), 1200);
+        assert!(
+            full_tool_output(history.message("t", "line", None)?.expect("plain row")).is_none()
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn rejected_turn_leaves_no_rows_behind() -> io::Result<()> {
+        use omb_backend::workspace_lease::WorkspaceLease;
+
+        let dir = tempfile::tempdir()?;
+        sql(Connection::open(dir.path().join("messages.db"))).and_then(|db| {
+            sql(db.execute_batch(
+                "CREATE TABLE messages (thread_id TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL,
+              role TEXT NOT NULL, kind TEXT NOT NULL, text TEXT, json TEXT NOT NULL, search_text TEXT,
+              PRIMARY KEY (thread_id, id));
+             CREATE TABLE thread_state (thread_id TEXT PRIMARY KEY, active_leaf_id TEXT);
+             CREATE TRIGGER reject_bot BEFORE INSERT ON messages
+              WHEN NEW.role = 'bot'
+              BEGIN SELECT RAISE(ABORT, 'fixture rejected reply'); END;",
+            ))
+        })?;
+        let mut lease = WorkspaceLease::acquire(dir.path())?;
+        let seed = sql(Connection::open(dir.path().join("messages.db")))?;
+        sql(seed.execute(
+            "INSERT INTO messages (thread_id, id, at, role, kind, text, json, search_text)
+             VALUES ('t', 'line', 1, 'user', 'text', 'Line',
+                     '{\"id\":\"line\",\"at\":1,\"role\":\"user\",\"kind\":\"text\",\"text\":\"Line\"}', 'Line')",
+            [],
+        ))?;
+        sql(seed.execute(
+            "INSERT INTO thread_state (thread_id, active_leaf_id) VALUES ('t', 'line')",
+            [],
+        ))?;
+        drop(seed);
+
+        let history = History::open(&lease)?;
+        let before = history.page("t", 50, Anchor::Latest)?.expect("seeded page");
+        assert!(
+            History::append_turn(&mut lease, "t", &"hi".into(), None, &["reply".into()]).is_err()
+        );
+        let after = history
+            .page("t", 50, Anchor::Latest)?
+            .expect("page after abort");
+        assert_eq!(
+            serde_json::to_value(&before).expect("serializable page"),
+            serde_json::to_value(&after).expect("serializable page")
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn rejected_digest_keeps_the_committed_reply_unsettled() -> io::Result<()> {
+        use super::{Completion, LiveOutcome};
+        use omb_backend::workspace_lease::WorkspaceLease;
+
+        let dir = tempfile::tempdir()?;
+        let db = sql(Connection::open(dir.path().join("messages.db")))?;
+        sql(db.execute_batch(
+            "CREATE TABLE messages (thread_id TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL,
+                role TEXT NOT NULL, kind TEXT NOT NULL, text TEXT, json TEXT NOT NULL, search_text TEXT,
+                PRIMARY KEY (thread_id, id));
+             CREATE TABLE thread_state (thread_id TEXT PRIMARY KEY, active_leaf_id TEXT);
+             CREATE TRIGGER reject_digest BEFORE INSERT ON messages
+             WHEN NEW.kind = 'digest'
+             BEGIN SELECT RAISE(ABORT, 'fixture rejected digest'); END;",
+        ))?;
+        let lease = WorkspaceLease::acquire(dir.path())?;
+        let history = History::open(&lease)?;
+        let (user, _) = History::start_turn(&lease, "thread", &"Ask".into(), None)?;
+        let user_id = user["id"].as_str().expect("request ID");
+        let reply = History::append_live_answer(&lease, "thread", "turn", user_id, "找猫。")?;
+        let outcome = LiveOutcome::Answered(Completion {
+            usage: None,
+            cost: None,
+        });
+
+        let result =
+            History::settle_turn(&lease, "thread", "bot", "turn", user.clone(), &outcome, &[]);
+        assert!(
+            matches!(result, Err(error) if error.to_string().contains("fixture rejected digest"))
+        );
+        let unchanged = history.page("thread", 50, Anchor::Latest)?.expect("thread");
+        assert_eq!(unchanged.active_leaf_id.as_deref(), reply["id"].as_str());
+        assert_eq!(unchanged.messages, [user.clone(), reply]);
+
+        sql(db.execute_batch("DROP TRIGGER reject_digest"))?;
+        let saved = History::settle_turn(&lease, "thread", "bot", "turn", user, &outcome, &[])?;
+        let indexed: String = sql(db.query_row(
+            "SELECT search_text FROM messages WHERE thread_id = 'thread' AND kind = 'digest'",
+            [],
+            |row| row.get(0),
+        ))?;
+        assert!(indexed.contains("找\u{200b}猫"));
+        let restored = history.page("thread", 50, Anchor::Latest)?.expect("thread");
+        assert_eq!(
+            restored.active_leaf_id.as_deref(),
+            saved.digest["id"].as_str()
+        );
+        assert_eq!(restored.messages.last(), Some(&saved.digest));
+        assert_eq!(restored.messages.len(), 3);
+        Ok(())
+    }
+
+    #[test]
+    fn pages_chain_and_append_round_trip_through_sqlite() -> io::Result<()> {
+        use omb_backend::workspace_lease::WorkspaceLease;
+
+        fn message(id: &str, at: u64, parent: Option<&str>, send_id: Option<&str>) -> Value {
+            let mut row = Map::from_iter([
+                ("id".to_owned(), json!(id)),
+                ("at".to_owned(), json!(at)),
+                ("role".to_owned(), json!("user")),
+                ("kind".to_owned(), json!("text")),
+                ("text".to_owned(), json!(format!("line {id}"))),
+            ]);
+            if let Some(link) = parent {
+                row.insert("parentId".to_owned(), json!(link));
+            }
+            if let Some(send) = send_id {
+                row.insert("sendId".to_owned(), json!(send));
+            }
+            Value::Object(row)
+        }
+
+        let dir = tempfile::tempdir()?;
+        sql(Connection::open(dir.path().join("messages.db"))).and_then(|db| {
+            sql(db.execute_batch(
+                "CREATE TABLE messages (thread_id TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL,
+              role TEXT NOT NULL, kind TEXT NOT NULL, text TEXT, json TEXT NOT NULL, search_text TEXT,
+              PRIMARY KEY (thread_id, id));
+             CREATE TABLE thread_state (thread_id TEXT PRIMARY KEY, active_leaf_id TEXT);
+             CREATE TABLE chat_followups (id TEXT, kind TEXT, owner_id TEXT, thread_id TEXT, send_id TEXT, status TEXT, payload TEXT);
+             INSERT INTO chat_followups VALUES ('q', 'bot', 'bot', 't', 'queued-send-id', 'pending', '{\"text\":\"waiting\"}');",
+            ))
+        })?;
+        let seed = sql(Connection::open(dir.path().join("messages.db")))?;
+        for (id, at, parent, send) in [
+            ("m1", 1, None, None),
+            ("m2", 2, Some("m1"), None),
+            ("m3", 3, Some("m2"), Some("seed-send-id-0001")),
+        ] {
+            let row = message(id, at, parent, send);
+            sql(seed.execute(
+                "INSERT INTO messages (thread_id, id, at, role, kind, text, json, search_text)
+                 VALUES ('t', ?1, ?2, 'user', 'text', ?3, ?4, NULL)",
+                rusqlite::params![id, at as i64, format!("line {id}"), row.to_string()],
+            ))?;
+        }
+        sql(seed.execute(
+            "INSERT INTO thread_state (thread_id, active_leaf_id) VALUES ('t', 'm3')",
+            [],
+        ))?;
+        drop(seed);
+
+        let mut lease = WorkspaceLease::acquire(dir.path())?;
+        let history = History::open(&lease)?;
+        let page = history.page("t", 50, Anchor::Latest)?.expect("seed page");
+        let ids: Vec<&str> = page
+            .messages
+            .iter()
+            .map(|message| message["id"].as_str().expect("row id"))
+            .collect();
+        assert_eq!(ids, ["m1", "m2", "m3"]);
+        assert!(!page.has_more);
+        assert_eq!(page.active_leaf_id.as_deref(), Some("m3"));
+        assert_eq!(page.messages[0]["parentId"], Value::Null);
+        assert_eq!(page.messages[2]["parentId"], json!("m2"));
+        let super::SendReceipt::Accepted(receipt) =
+            history.receipt("bot", "t", "seed-send-id-0001")?
+        else {
+            panic!("expected the seed receipt");
+        };
+        assert_eq!(receipt["id"], json!("m3"));
+
+        let (user, replies) = History::append_turn(
+            &mut lease,
+            "t",
+            &"hello".into(),
+            Some("turn-send-id-0002"),
+            &["hi".into()],
+        )?;
+        let answer = &replies[0];
+        assert_eq!(user["parentId"], json!("m3"));
+        assert_eq!(answer["parentId"], user["id"]);
+        let next = history.page("t", 50, Anchor::Latest)?.expect("grown page");
+        assert_eq!(next.messages.len(), 5);
+        assert_eq!(next.active_leaf_id.as_deref(), answer["id"].as_str());
+        assert!(matches!(
+            history.receipt("bot", "t", "turn-send-id-0002")?,
+            super::SendReceipt::Accepted(receipt) if receipt == user
+        ));
+        assert!(matches!(
+            history.receipt("bot", "t", "queued-send-id")?,
+            super::SendReceipt::Queued(queued) if queued.id == "q" && queued.text.text == "waiting"
+        ));
+        assert!(matches!(
+            history.receipt("other-bot", "t", "queued-send-id")?,
+            super::SendReceipt::New
+        ));
+
+        let before = history
+            .page("t", 1, Anchor::Before("m3"))?
+            .expect("before page");
+        let ids: Vec<&str> = before
+            .messages
+            .iter()
+            .map(|message| message["id"].as_str().expect("row id"))
+            .collect();
+        assert_eq!(ids, ["m2"]);
+        assert!(before.has_more);
+        let around = history
+            .page("t", 2, Anchor::Around("m3"))?
+            .expect("around page");
+        let ids: Vec<&str> = around
+            .messages
+            .iter()
+            .map(|message| message["id"].as_str().expect("row id"))
+            .collect();
+        assert_eq!(ids, ["m3", user["id"].as_str().expect("user id")]);
+        assert!(around.has_more);
+        assert!(history.page("t", 50, Anchor::Before("missing"))?.is_none());
+        assert!(history.page("t", 50, Anchor::Around("missing"))?.is_none());
+        let empty = history.page("t", 0, Anchor::Latest)?.expect("zero page");
+        assert!(empty.messages.is_empty());
+        assert!(empty.has_more);
+        let empty_around = history
+            .page("t", 0, Anchor::Around("m3"))?
+            .expect("zero window");
+        assert!(empty_around.messages.is_empty());
+        assert!(empty_around.has_more);
+        Ok(())
+    }
+
+    #[test]
+    fn appended_turn_pins_the_wire_row_shape() -> io::Result<()> {
+        // Mirrors the chat-send contract the socket differential checks: a
+        // plain typed line stores no via or sender, the reply chains onto it
+        // with the turn pins the desktop client reads.
+        use omb_backend::workspace_lease::WorkspaceLease;
+
+        let dir = tempfile::tempdir()?;
+        sql(Connection::open(dir.path().join("messages.db"))).and_then(|db| {
+            sql(db.execute_batch(
+                "CREATE TABLE messages (thread_id TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL,
+              role TEXT NOT NULL, kind TEXT NOT NULL, text TEXT, json TEXT NOT NULL, search_text TEXT,
+              PRIMARY KEY (thread_id, id));
+             CREATE TABLE thread_state (thread_id TEXT PRIMARY KEY, active_leaf_id TEXT);",
+            ))
+        })?;
+        let seed = sql(Connection::open(dir.path().join("messages.db")))?;
+        sql(seed.execute(
+            "INSERT INTO messages (thread_id, id, at, role, kind, text, json, search_text)
+             VALUES ('t', 'line', 1, 'user', 'text', 'Line',
+                     '{\"id\":\"line\",\"at\":1,\"role\":\"user\",\"kind\":\"text\",\"text\":\"Line\"}', 'Line')",
+            [],
+        ))?;
+        sql(seed.execute(
+            "INSERT INTO thread_state (thread_id, active_leaf_id) VALUES ('t', 'line')",
+            [],
+        ))?;
+        drop(seed);
+
+        let mut lease = WorkspaceLease::acquire(dir.path())?;
+        let (user, replies) = History::append_turn(
+            &mut lease,
+            "t",
+            &"  hello  ".into(),
+            Some("send-1"),
+            &["hi there".into()],
+        )?;
+        let answer = &replies[0];
+        assert_eq!(user["role"], json!("user"));
+        assert_eq!(user["kind"], json!("text"));
+        assert_eq!(user["text"], json!("  hello  "));
+        assert_eq!(user["sendId"], json!("send-1"));
+        assert_eq!(user["parentId"], json!("line"));
+        for key in ["via", "sender", "from"] {
+            assert!(user.get(key).is_none(), "plain typed line stores no {key}");
+        }
+        assert_eq!(answer["role"], json!("bot"));
+        assert_eq!(answer["kind"], json!("text"));
+        assert_eq!(answer["text"], json!("hi there"));
+        assert_eq!(answer["parentId"], user["id"]);
+        assert_eq!(answer["requestMessageId"], user["id"]);
+        assert_eq!(answer["turnTerminal"], json!(true));
+        assert_eq!(answer["turnSucceeded"], json!(true));
+        assert_eq!(answer["turnCompletedAt"], answer["at"]);
+        for key in ["turnId", "itemId"] {
+            assert!(
+                answer[key].as_str().is_some_and(|id| !id.is_empty()),
+                "reply carries {key}"
+            );
+        }
+        for key in ["via", "sender", "from"] {
+            assert!(answer.get(key).is_none(), "fixture reply stores no {key}");
+        }
+
+        let history = History::open(&lease)?;
+        assert_eq!(
+            history.message("t", user["id"].as_str().expect("user id"), None)?,
+            Some(user.clone())
+        );
+        assert_eq!(
+            history.message("t", answer["id"].as_str().expect("reply id"), None)?,
+            Some(answer.clone())
+        );
+        let page = history.page("t", 50, Anchor::Latest)?.expect("turn page");
+        assert_eq!(page.active_leaf_id.as_deref(), answer["id"].as_str());
+        assert_eq!(page.messages.len(), 3);
+
+        let (plain, _) =
+            History::append_turn(&mut lease, "t", &"again".into(), None, &["ok".into()])?;
+        assert!(plain.get("sendId").is_none());
+        assert_eq!(plain["parentId"], answer["id"]);
+        Ok(())
+    }
+}
