@@ -3,8 +3,202 @@ use omb_backend::registry::{
     ApprovalSuggestion, BotDraft, FilePackage, RequiredApp, RoomDraft, RoomResponder,
 };
 use serde::Deserialize;
-use serde_json::Value;
-use std::collections::{HashMap, HashSet};
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+const MAX_SKILLS: usize = 120;
+const MAX_AGENT_SKILLS: usize = 30;
+const MAX_ROUTINES: usize = 50;
+const SKILL_MD_LIMIT: usize = 256 * 1024;
+const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
+const MAX_DATE_MS: f64 = 8_640_000_000_000_000.0;
+
+fn utf16_len(value: &str) -> usize {
+    value.encode_utf16().count()
+}
+
+fn valid_skill_name(name: &str) -> bool {
+    let mut parts = name.split('-');
+    parts.next().is_some_and(|first| {
+        !first.is_empty()
+            && first
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+    }) && parts.all(|part| {
+        !part.is_empty()
+            && part
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+    }) && name.len() <= 64
+}
+
+fn whole(value: &Value) -> Option<f64> {
+    value
+        .as_f64()
+        .filter(|number| number.fract() == 0.0 && number.is_finite())
+}
+
+fn clock_time(value: &Value) -> Option<&str> {
+    let time = value.as_str()?;
+    let bytes = time.as_bytes();
+    if bytes.len() != 5 || bytes[2] != b':' {
+        return None;
+    }
+    let hour: u8 = time[..2].parse().ok()?;
+    let minute: u8 = time[3..].parse().ok()?;
+    (hour <= 23 && minute <= 59).then_some(time)
+}
+
+fn weekday_index(day: &Value) -> Option<u32> {
+    if let Some(number) = whole(day) {
+        return (0.0..=7.0).contains(&number).then_some(number as u32);
+    }
+    let name = day.as_str()?.trim().to_ascii_lowercase();
+    const DAYS: [&str; 7] = [
+        "sunday",
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+    ];
+    DAYS.iter()
+        .position(|full| name == *full || name == full[..3])
+        .map(|index| index as u32)
+}
+
+fn daily_weekdays(value: &Value) -> Option<Vec<u32>> {
+    let days = value.as_array()?;
+    if days.is_empty() || days.len() > 7 {
+        return None;
+    }
+    let mut seen = HashSet::new();
+    let mut weekdays = Vec::with_capacity(days.len());
+    for day in days {
+        let index = weekday_index(day)? % 7;
+        if seen.insert(index) {
+            weekdays.push(index);
+        }
+    }
+    weekdays.iter().all(|day| *day <= 6).then_some(weekdays)
+}
+
+fn interval_weekdays(value: &Value) -> Option<Vec<u32>> {
+    let days = value.as_array()?;
+    if days.is_empty() || days.len() > 7 {
+        return None;
+    }
+    let mut seen = HashSet::new();
+    let mut weekdays = Vec::with_capacity(days.len());
+    for day in days {
+        let index = whole(day).filter(|number| (0.0..=6.0).contains(number))? as u32;
+        if !seen.insert(index) {
+            return None;
+        }
+        weekdays.push(index);
+    }
+    Some(weekdays)
+}
+
+fn routine_schedule(value: &Value) -> Result<(Value, bool), PreviewError> {
+    let schedule = value.as_object().ok_or(PreviewError::Invalid)?;
+    match schedule.get("type").and_then(Value::as_str) {
+        Some("cron") => {
+            if schedule
+                .keys()
+                .any(|field| !["type", "expression", "timeZone"].contains(&field.as_str()))
+                || schedule
+                    .get("expression")
+                    .and_then(Value::as_str)
+                    .is_none_or(|expression| {
+                        let trimmed = expression.trim();
+                        trimmed.is_empty() || utf16_len(trimmed) > 256
+                    })
+                || schedule
+                    .get("timeZone")
+                    .and_then(Value::as_str)
+                    .is_none_or(|zone| {
+                        let trimmed = zone.trim();
+                        trimmed.is_empty() || utf16_len(trimmed) > 100
+                    })
+            {
+                return Err(PreviewError::Invalid);
+            }
+            Err(PreviewError::Unsupported)
+        }
+        Some("once") => {
+            schedule
+                .get("at")
+                .and_then(whole)
+                .filter(|at| at.abs() <= MAX_DATE_MS)
+                .ok_or(PreviewError::Invalid)?;
+            Ok((json!({ "type": "once", "at": schedule["at"] }), false))
+        }
+        Some("daily") => {
+            let time = schedule
+                .get("time")
+                .and_then(clock_time)
+                .ok_or(PreviewError::Invalid)?;
+            let weekdays = schedule
+                .get("weekdays")
+                .and_then(daily_weekdays)
+                .ok_or(PreviewError::Invalid)?;
+            Ok((
+                json!({ "type": "daily", "time": time, "weekdays": weekdays }),
+                true,
+            ))
+        }
+        Some("interval") => {
+            let every = schedule
+                .get("everyMinutes")
+                .and_then(whole)
+                .filter(|every| (5.0..=1_440.0).contains(every))
+                .ok_or(PreviewError::Invalid)?;
+            let anchor = schedule
+                .get("anchorAt")
+                .and_then(whole)
+                .filter(|anchor| (0.0..=MAX_SAFE_INTEGER).contains(anchor))
+                .ok_or(PreviewError::Invalid)?;
+            let mut normalized =
+                json!({ "type": "interval", "everyMinutes": every, "anchorAt": anchor });
+            if let Some(weekdays) = schedule.get("weekdays") {
+                normalized["weekdays"] =
+                    json!(interval_weekdays(weekdays).ok_or(PreviewError::Invalid)?);
+            }
+            if let Some(window) = schedule.get("window") {
+                let bounds = window.as_object().ok_or(PreviewError::Invalid)?;
+                let start = bounds
+                    .get("start")
+                    .and_then(clock_time)
+                    .ok_or(PreviewError::Invalid)?;
+                let end = bounds
+                    .get("end")
+                    .and_then(clock_time)
+                    .ok_or(PreviewError::Invalid)?;
+                if start >= end {
+                    return Err(PreviewError::Invalid);
+                }
+                let span = |time: &str| {
+                    time[..2].parse::<u32>().unwrap_or(24) * 60
+                        + time[3..].parse::<u32>().unwrap_or(60)
+                };
+                if span(end) - span(start) < every as u32 {
+                    return Err(PreviewError::Invalid);
+                }
+                normalized["window"] = json!({ "start": start, "end": end });
+            }
+            if let Some(ends) = schedule.get("endsAt") {
+                let end = whole(ends)
+                    .filter(|end| (0.0..=MAX_SAFE_INTEGER).contains(end) && *end >= anchor)
+                    .ok_or(PreviewError::Invalid)?;
+                normalized["endsAt"] = json!(end);
+            }
+            Ok((normalized, true))
+        }
+        _ => Err(PreviewError::Invalid),
+    }
+}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -31,6 +225,18 @@ pub(crate) struct BotPackage {
     agents: Vec<Agent>,
     #[serde(default)]
     rooms: Vec<Room>,
+    #[serde(default)]
+    skills: Vec<String>,
+    #[serde(default, rename = "skillFiles")]
+    skill_files: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
+    routines: Vec<RawRoutine>,
+    #[serde(skip, default)]
+    pub skill_entries: Vec<PackageSkill>,
+    #[serde(skip, default)]
+    pub routine_plans: Vec<PackageRoutine>,
+    #[serde(skip, default)]
+    pub skipped: Vec<InstallSkip>,
 }
 
 #[derive(Deserialize)]
@@ -67,6 +273,62 @@ struct Agent {
     soul: Option<String>,
     appearance: Appearance,
     approval: Option<ApprovalSuggestion>,
+    #[serde(default)]
+    skills: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct RawRoutine {
+    key: Value,
+    name: Value,
+    agent: Value,
+    #[serde(default)]
+    room: Value,
+    prompt: Value,
+    #[serde(default, rename = "runOn")]
+    run_on: Value,
+    schedule: Value,
+    #[serde(default, rename = "durationMinutes")]
+    duration_minutes: Value,
+    #[serde(default, rename = "timeoutMinutes")]
+    timeout_minutes: Value,
+    #[serde(default)]
+    overlap: Value,
+    #[serde(default)]
+    continuity: Value,
+    #[serde(default, rename = "runOnStartup")]
+    run_on_startup: Value,
+    #[serde(default, rename = "enabledAfterInstall")]
+    enabled_after_install: Value,
+}
+
+pub(crate) struct PackageSkill {
+    pub name: String,
+    pub description: String,
+    pub instructions: String,
+    pub license: Option<String>,
+    pub compatibility: Option<String>,
+}
+
+pub(crate) struct PackageRoutine {
+    pub name: String,
+    pub agent: String,
+    pub room: Option<String>,
+    pub prompt: String,
+    pub run_on: String,
+    pub schedule: Value,
+    pub same_conversation: bool,
+    pub duration_minutes: u16,
+    pub timeout_minutes: Option<u16>,
+    pub overlap_queue: bool,
+    pub continuity: bool,
+    pub run_on_startup: bool,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct InstallSkip {
+    pub part: String,
+    pub reason: &'static str,
 }
 
 #[derive(Deserialize)]
@@ -101,17 +363,27 @@ pub(crate) enum InstallTemplate {
 impl InstallTemplate {
     pub(crate) fn uploaded(body: &[u8]) -> Result<Self, PreviewError> {
         let upload: Upload = serde_json::from_slice(body).map_err(|_| PreviewError::Invalid)?;
-        let (kind, content, _) = folder(&upload)?;
-        Self::parse(kind, content)
+        let (kind, content, files) = folder(&upload)?;
+        Self::parse(kind, content, &mut |path, limit| {
+            let content = files.get(path).ok_or(PreviewError::Invalid)?;
+            if content.len() > limit {
+                return Err(PreviewError::TooLarge);
+            }
+            Ok((*content).to_owned())
+        })
     }
 
-    pub(crate) fn parse(kind: ManifestKind, content: &str) -> Result<Self, PreviewError> {
+    pub(crate) fn parse(
+        kind: ManifestKind,
+        content: &str,
+        read: &mut impl FnMut(&str, usize) -> Result<String, PreviewError>,
+    ) -> Result<Self, PreviewError> {
         match kind {
             ManifestKind::Bot => {
-                parse_personal_manifest(content).map(|bot| Self::Personal(Box::new(bot)))
+                parse_personal_manifest(content, read).map(|bot| Self::Personal(Box::new(bot)))
             }
             ManifestKind::Team => {
-                parse_manifest(content, true).map(|team| Self::Team(Box::new(team)))
+                parse_manifest(content, true, read).map(|team| Self::Team(Box::new(team)))
             }
             ManifestKind::LegacyJson => {
                 #[derive(Deserialize)]
@@ -170,6 +442,86 @@ impl InstallTemplate {
             _ => Ok((None, Vec::new())),
         }
     }
+
+    pub(crate) fn room_keys(&self) -> Vec<&str> {
+        match self {
+            Self::Team(team) => team.rooms.iter().map(|room| room.key.as_str()).collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    pub(crate) fn skills(&self) -> &[PackageSkill] {
+        match self {
+            Self::Personal(bot) | Self::Team(bot) => &bot.skill_entries,
+            Self::Department(_) => &[],
+        }
+    }
+
+    pub(crate) fn agent_keys(&self) -> Vec<&str> {
+        match self {
+            Self::Personal(bot) | Self::Team(bot) => {
+                bot.agents.iter().map(|agent| agent.key.as_str()).collect()
+            }
+            Self::Department(_) => Vec::new(),
+        }
+    }
+
+    pub(crate) fn agent_skill_names(&self, index: usize) -> Vec<&str> {
+        match self {
+            Self::Personal(bot) | Self::Team(bot) => bot
+                .agents
+                .get(index)
+                .map(|agent| {
+                    let mut seen = HashSet::new();
+                    agent
+                        .skills
+                        .iter()
+                        .filter(|name| seen.insert(name.as_str()))
+                        .map(String::as_str)
+                        .collect()
+                })
+                .unwrap_or_default(),
+            Self::Department(_) => Vec::new(),
+        }
+    }
+
+    pub(crate) fn routine_plans(&self) -> &[PackageRoutine] {
+        match self {
+            Self::Personal(bot) | Self::Team(bot) => &bot.routine_plans,
+            Self::Department(_) => &[],
+        }
+    }
+
+    pub(crate) fn skipped(&self) -> &[InstallSkip] {
+        match self {
+            Self::Personal(bot) | Self::Team(bot) => &bot.skipped,
+            Self::Department(_) => &[],
+        }
+    }
+
+    pub(crate) fn package_id(&self) -> Option<&str> {
+        match self {
+            Self::Personal(bot) | Self::Team(bot) => Some(bot.id.as_str()),
+            Self::Department(_) => None,
+        }
+    }
+
+    pub(crate) fn offered_skills(&self) -> Vec<&str> {
+        match self {
+            Self::Personal(bot) | Self::Team(bot) => {
+                let mut referenced = HashSet::new();
+                for agent in &bot.agents {
+                    referenced.extend(agent.skills.iter().map(String::as_str));
+                }
+                bot.skill_entries
+                    .iter()
+                    .filter(|skill| !referenced.contains(skill.name.as_str()))
+                    .map(|skill| skill.name.as_str())
+                    .collect()
+            }
+            Self::Department(_) => Vec::new(),
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -226,11 +578,18 @@ fn mascot_body(value: &str) -> &str {
     }
 }
 
-pub(crate) fn parse_personal_manifest(markdown: &str) -> Result<BotPackage, PreviewError> {
-    parse_manifest(markdown, false)
+pub(crate) fn parse_personal_manifest(
+    markdown: &str,
+    read: &mut impl FnMut(&str, usize) -> Result<String, PreviewError>,
+) -> Result<BotPackage, PreviewError> {
+    parse_manifest(markdown, false, read)
 }
 
-fn parse_manifest(markdown: &str, department: bool) -> Result<BotPackage, PreviewError> {
+fn parse_manifest(
+    markdown: &str,
+    department: bool,
+    read: &mut impl FnMut(&str, usize) -> Result<String, PreviewError>,
+) -> Result<BotPackage, PreviewError> {
     let mut metadata = frontmatter::read(markdown)?;
     metadata.remove("publisher");
     if !department
@@ -240,14 +599,7 @@ fn parse_manifest(markdown: &str, department: bool) -> Result<BotPackage, Previe
     {
         return Err(PreviewError::Unsupported);
     }
-    for field in [
-        "skills",
-        "routines",
-        "playbooks",
-        "presets",
-        "connections",
-        "examples",
-    ] {
+    for field in ["playbooks", "presets", "connections", "examples"] {
         if metadata
             .remove(field)
             .is_some_and(|value| !value.as_array().is_some_and(Vec::is_empty))
@@ -257,13 +609,19 @@ fn parse_manifest(markdown: &str, department: bool) -> Result<BotPackage, Previe
     }
     if let Some(agents) = metadata.get_mut("agents").and_then(Value::as_array_mut) {
         for fields in agents.iter_mut().filter_map(Value::as_object_mut) {
-            for field in ["skills", "playbooks", "connections"] {
+            for field in ["playbooks", "connections"] {
                 if fields
                     .get(field)
-                    .is_some_and(|value| value.as_array().is_some_and(Vec::is_empty))
+                    .is_some_and(|value| !value.as_array().is_some_and(Vec::is_empty))
                 {
-                    fields.remove(field);
+                    return Err(PreviewError::Unsupported);
                 }
+            }
+            if fields
+                .get("skills")
+                .is_some_and(|value| value.as_array().is_some_and(Vec::is_empty))
+            {
+                fields.remove("skills");
             }
             if fields.get("recordBrowserSteps") == Some(&Value::Bool(false)) {
                 fields.remove("recordBrowserSteps");
@@ -273,6 +631,7 @@ fn parse_manifest(markdown: &str, department: bool) -> Result<BotPackage, Previe
     let mut template: BotPackage =
         serde_json::from_value(Value::Object(metadata)).map_err(|_| PreviewError::Invalid)?;
     template.validate(department)?;
+    template.load_files(read)?;
     Ok(template)
 }
 
@@ -334,12 +693,12 @@ impl BotPackage {
                 text(field, maximum_length)?;
             }
         }
-        let mut agent_keys = HashSet::new();
+        let mut agent_keys: HashSet<String> = HashSet::new();
         for agent in &mut self.agents {
             agent.key = text(&agent.key, 64)?.to_owned();
             text(&agent.name, 100)?;
             if !key(&agent.key, true)
-                || !agent_keys.insert(agent.key.as_str())
+                || !agent_keys.insert(agent.key.clone())
                 || !one_line(&agent.name)
                 || agent.title.as_ref().is_some_and(|title| {
                     !one_line(title) || title.trim().encode_utf16().count() > 200
@@ -392,6 +751,240 @@ impl BotPackage {
             app.label = text(&app.label, 100)?.to_owned();
             app.reason = text(&app.reason, 240)?.to_owned();
         }
+        let mut named_skills = HashSet::new();
+        for name in self
+            .skills
+            .iter()
+            .chain(self.agents.iter().flat_map(|agent| &agent.skills))
+        {
+            if !valid_skill_name(name) {
+                return Err(PreviewError::Invalid);
+            }
+            named_skills.insert(name.as_str());
+        }
+        if named_skills.len() > MAX_SKILLS {
+            return Err(PreviewError::Invalid);
+        }
+        for agent in &self.agents {
+            if agent.skills.len() > MAX_AGENT_SKILLS {
+                return Err(PreviewError::Invalid);
+            }
+        }
+        for (name, paths) in &self.skill_files {
+            if !named_skills.contains(name.as_str())
+                || paths.iter().any(|path| path.trim().is_empty())
+            {
+                return Err(PreviewError::Invalid);
+            }
+            if !paths.is_empty() {
+                return Err(PreviewError::Unsupported);
+            }
+        }
+        self.validate_routines(&agent_keys)?;
+        Ok(())
+    }
+
+    fn validate_routines(&mut self, agent_keys: &HashSet<String>) -> Result<(), PreviewError> {
+        if self.routines.len() > MAX_ROUTINES {
+            return Err(PreviewError::Invalid);
+        }
+        let rooms: Vec<(String, HashSet<String>)> = self
+            .rooms
+            .iter()
+            .map(|room| {
+                (
+                    room.key.trim().to_owned(),
+                    room.members.iter().cloned().collect(),
+                )
+            })
+            .collect();
+        let mut seen: HashSet<String> = HashSet::new();
+        let mut plans = Vec::with_capacity(self.routines.len());
+        for routine in std::mem::take(&mut self.routines) {
+            let raw_key = routine
+                .key
+                .as_str()
+                .filter(|key| !key.trim().is_empty())
+                .ok_or(PreviewError::Invalid)?;
+            let checked = text(raw_key, 64)?;
+            if !key(checked, true) || !seen.insert(checked.to_owned()) {
+                return Err(PreviewError::Invalid);
+            }
+            let name = routine
+                .name
+                .as_str()
+                .filter(|name| !name.trim().is_empty())
+                .ok_or(PreviewError::Invalid)?;
+            text(name, 80)?;
+            let agent = routine
+                .agent
+                .as_str()
+                .filter(|agent| agent_keys.contains(agent.trim()))
+                .ok_or(PreviewError::Invalid)?;
+            let prompt = routine
+                .prompt
+                .as_str()
+                .filter(|prompt| !prompt.trim().is_empty())
+                .ok_or(PreviewError::Invalid)?;
+            text(prompt, 20_000)?;
+            let run_on = routine
+                .run_on
+                .as_str()
+                .filter(|run| *run == "maus" || *run == "cloud")
+                .ok_or(PreviewError::Invalid)?;
+            let room = match routine.room {
+                Value::Null => None,
+                Value::String(ref room) if rooms.iter().any(|(key, _)| key == room.trim()) => {
+                    Some(room.trim().to_owned())
+                }
+                _ => return Err(PreviewError::Invalid),
+            };
+            if room.is_some() && run_on != "maus" {
+                return Err(PreviewError::Invalid);
+            }
+            let (schedule, repeating) = routine_schedule(&routine.schedule)?;
+            let duration = whole(&routine.duration_minutes)
+                .filter(|duration| (5.0..=240.0).contains(duration))
+                .ok_or(PreviewError::Invalid)? as u16;
+            let mut timeout = match routine.timeout_minutes {
+                Value::Null => None,
+                ref timeout => Some(
+                    whole(timeout)
+                        .filter(|timeout| (1.0..=1_440.0).contains(timeout))
+                        .ok_or(PreviewError::Invalid)? as u16,
+                ),
+            };
+            let mut timeout_skipped = false;
+            if timeout.is_some_and(|timeout| !(5..=240).contains(&timeout)) {
+                timeout = timeout.map(|timeout| timeout.clamp(5, 240));
+                timeout_skipped = true;
+            }
+            let overlap_queue = match routine.overlap {
+                Value::Null => false,
+                Value::String(ref overlap) if overlap == "skip" => false,
+                Value::String(ref overlap) if overlap == "queue" => true,
+                _ => return Err(PreviewError::Invalid),
+            };
+            let continuity = match routine.continuity {
+                Value::Null => false,
+                Value::Bool(continuity) => continuity,
+                _ => return Err(PreviewError::Invalid),
+            };
+            if continuity && room.is_some() {
+                return Err(PreviewError::Invalid);
+            }
+            let run_on_startup = match routine.run_on_startup {
+                Value::Null => false,
+                Value::Bool(startup) => startup,
+                _ => return Err(PreviewError::Invalid),
+            };
+            if !routine.enabled_after_install.is_boolean() {
+                return Err(PreviewError::Invalid);
+            }
+            if let Some(ref room) = room {
+                let member = rooms
+                    .iter()
+                    .find(|(key, _)| key == room)
+                    .is_some_and(|(_, members)| members.contains(agent.trim()));
+                if !member {
+                    self.skipped.push(InstallSkip {
+                        part: format!("routines[{checked}]"),
+                        reason: "lead_not_in_group_chat",
+                    });
+                    continue;
+                }
+            }
+            if timeout_skipped {
+                self.skipped.push(InstallSkip {
+                    part: format!("routines[{checked}].timeoutMinutes"),
+                    reason: "run_limit_adjusted",
+                });
+            }
+            let goal = room.is_some();
+            plans.push(PackageRoutine {
+                name: name.trim().to_owned(),
+                agent: agent.trim().to_owned(),
+                room,
+                prompt: prompt.trim().to_owned(),
+                run_on: run_on.to_owned(),
+                schedule,
+                same_conversation: !goal && repeating,
+                duration_minutes: duration,
+                timeout_minutes: timeout,
+                overlap_queue,
+                continuity,
+                run_on_startup,
+            });
+        }
+        self.routine_plans = plans;
+        Ok(())
+    }
+
+    fn skill_document(
+        content: &str,
+    ) -> Result<(String, String, Option<String>, Option<String>), PreviewError> {
+        let mut name = None;
+        let mut description = None;
+        let mut license = None;
+        let mut compatibility = None;
+        for line in super::frontmatter::block(content)?.lines() {
+            let Some((field, value)) = line.split_once(':') else {
+                continue;
+            };
+            let value = super::unquote_skill_field(value.trim());
+            if field.eq_ignore_ascii_case("name") {
+                name = Some(value);
+            } else if field.eq_ignore_ascii_case("description") {
+                description = Some(value);
+            } else if field.eq_ignore_ascii_case("license") {
+                license = Some(value);
+            } else if field.eq_ignore_ascii_case("compatibility") {
+                compatibility = Some(value);
+            }
+        }
+        Ok((
+            name.ok_or(PreviewError::Invalid)?,
+            description.ok_or(PreviewError::Invalid)?,
+            license.filter(|value| !value.trim().is_empty()),
+            compatibility.filter(|value| !value.trim().is_empty()),
+        ))
+    }
+
+    fn load_files(
+        &mut self,
+        read: &mut impl FnMut(&str, usize) -> Result<String, PreviewError>,
+    ) -> Result<(), PreviewError> {
+        let mut names: Vec<&str> = self
+            .skills
+            .iter()
+            .chain(self.agents.iter().flat_map(|agent| &agent.skills))
+            .map(String::as_str)
+            .collect();
+        names.sort_unstable();
+        names.dedup();
+        let mut entries = Vec::with_capacity(names.len());
+        for name in names {
+            let content = read(&format!("skills/{name}/SKILL.md"), SKILL_MD_LIMIT + 1)?;
+            if content.len() > SKILL_MD_LIMIT {
+                return Err(PreviewError::TooLarge);
+            }
+            let (skill, description, license, compatibility) = Self::skill_document(&content)?;
+            if !valid_skill_name(&skill)
+                || skill.as_str() != name
+                || description.trim().is_empty()
+                || utf16_len(description.trim()) > 1_024
+            {
+                return Err(PreviewError::Invalid);
+            }
+            entries.push(PackageSkill {
+                name: name.to_owned(),
+                description: description.trim().to_owned(),
+                instructions: content,
+                license,
+                compatibility,
+            });
+        }
+        self.skill_entries = entries;
         Ok(())
     }
 
@@ -519,6 +1112,267 @@ mod tests {
         format!("---\n{manifest}\n---\n\n# Template\n")
     }
 
+    fn parse(kind: ManifestKind, manifest: &str) -> Result<InstallTemplate, PreviewError> {
+        InstallTemplate::parse(kind, manifest, &mut |_, _| Err(PreviewError::Invalid))
+    }
+
+    fn skill_md(name: &str, description: &str) -> String {
+        format!("---\nname: {name}\ndescription: {description}\n---\n\n# {name}\n")
+    }
+
+    fn with_files(
+        kind: ManifestKind,
+        manifest: Value,
+        files: &[(&str, &str)],
+    ) -> Result<InstallTemplate, PreviewError> {
+        InstallTemplate::parse(kind, &md(manifest), &mut |path, limit| {
+            files
+                .iter()
+                .find(|(name, _)| *name == path)
+                .map(|(_, content)| {
+                    if content.len() > limit {
+                        Err(PreviewError::TooLarge)
+                    } else {
+                        Ok(content.to_string())
+                    }
+                })
+                .unwrap_or(Err(PreviewError::Invalid))
+        })
+    }
+
+    fn team_with_room() -> Value {
+        let mut manifest = package();
+        manifest["team"] = json!({ "name": "Dept", "leader": "helper" });
+        manifest["rooms"] = json!([{
+            "key": "war", "name": "War", "members": ["helper"], "bulletin": "B",
+            "defaultResponder": { "kind": "member", "agent": "helper" },
+        }]);
+        manifest
+    }
+
+    fn bot_routine(key: &str) -> Value {
+        json!({
+            "key": key, "name": "Daily digest", "agent": "helper",
+            "prompt": "Summarize the day", "runOn": "maus",
+            "schedule": { "type": "daily", "time": "09:00", "weekdays": [1, 2, 3] },
+            "durationMinutes": 30, "enabledAfterInstall": false,
+        })
+    }
+
+    #[test]
+    fn skills_install_ungranted_with_validated_documents() {
+        let mut manifest = team_with_room();
+        manifest["agents"] = json!([{
+            "key": "helper", "name": "Helper", "appearance": { "color": "blue" },
+            "skills": ["probe", "notes"],
+        }]);
+        manifest["skills"] = json!(["probe", "notes", "spare"]);
+        let files = [
+            ("skills/probe/SKILL.md", skill_md("probe", "Checks things")),
+            ("skills/notes/SKILL.md", skill_md("notes", "Takes notes")),
+            ("skills/spare/SKILL.md", skill_md("spare", "Unused skill")),
+        ];
+        let files: Vec<(&str, &str)> = files
+            .iter()
+            .map(|(name, content)| (*name, content.as_str()))
+            .collect();
+        let parsed = with_files(ManifestKind::Team, manifest, &files).unwrap();
+        assert_eq!(parsed.skills().len(), 3);
+        assert_eq!(parsed.offered_skills(), vec!["spare"]);
+        assert_eq!(parsed.agent_skill_names(0), vec!["probe", "notes"]);
+
+        let mut unknown = team_with_room();
+        unknown["agents"] = json!([{
+            "key": "helper", "name": "Helper", "appearance": { "color": "blue" },
+            "skills": ["ghost"],
+        }]);
+        assert!(matches!(
+            with_files(ManifestKind::Team, unknown, &[]),
+            Err(PreviewError::Invalid)
+        ));
+
+        let mut bad_name = team_with_room();
+        bad_name["skills"] = json!(["Bad_Name"]);
+        assert!(matches!(
+            with_files(ManifestKind::Team, bad_name, &[]),
+            Err(PreviewError::Invalid)
+        ));
+
+        let mut mismatched = team_with_room();
+        mismatched["skills"] = json!(["probe"]);
+        let wrong = skill_md("other", "Checks things");
+        assert!(matches!(
+            with_files(
+                ManifestKind::Team,
+                mismatched,
+                &[("skills/probe/SKILL.md", wrong.as_str())]
+            ),
+            Err(PreviewError::Invalid)
+        ));
+
+        let mut sidecars = team_with_room();
+        sidecars["skills"] = json!(["probe"]);
+        sidecars["skillFiles"] = json!({ "probe": ["references/extra.md"] });
+        let probe = skill_md("probe", "Checks things");
+        assert!(matches!(
+            with_files(
+                ManifestKind::Team,
+                sidecars,
+                &[("skills/probe/SKILL.md", probe.as_str())]
+            ),
+            Err(PreviewError::Unsupported)
+        ));
+    }
+
+    #[test]
+    fn routines_validate_before_any_write() {
+        let mut manifest = team_with_room();
+        manifest["routines"] = json!([
+            bot_routine("daily"),
+            {
+                "key": "once", "name": "One shot", "agent": "helper",
+                "prompt": "Run once", "runOn": "cloud",
+                "schedule": { "type": "once", "at": 1_800_000_000_000i64 },
+                "durationMinutes": 5, "timeoutMinutes": 600,
+                "overlap": "queue", "runOnStartup": true, "enabledAfterInstall": false,
+            },
+            {
+                "key": "goal", "name": "War room", "agent": "helper", "room": "war",
+                "prompt": "Coordinate", "runOn": "maus",
+                "schedule": { "type": "interval", "everyMinutes": 60, "anchorAt": 1_700_000_000_000i64 },
+                "durationMinutes": 30, "enabledAfterInstall": true,
+            },
+        ]);
+        let parsed = with_files(ManifestKind::Team, manifest, &[]).unwrap();
+        assert_eq!(parsed.routine_plans().len(), 3);
+        assert!(parsed.routine_plans()[0].same_conversation);
+        assert!(!parsed.routine_plans()[1].same_conversation);
+        assert_eq!(parsed.routine_plans()[1].timeout_minutes, Some(240));
+        assert_eq!(parsed.routine_plans()[2].room.as_deref(), Some("war"));
+        assert_eq!(
+            parsed.skipped(),
+            [("routines[once].timeoutMinutes", "run_limit_adjusted")]
+                .into_iter()
+                .map(|(part, reason)| InstallSkip {
+                    part: part.to_owned(),
+                    reason,
+                })
+                .collect::<Vec<_>>()
+                .as_slice()
+        );
+
+        for broken in [
+            json!({"key": "x"}),
+            json!({
+                "key": "x", "name": "N", "agent": "nobody", "prompt": "P",
+                "runOn": "maus",
+                "schedule": { "type": "daily", "time": "09:00", "weekdays": [1] },
+                "durationMinutes": 30, "enabledAfterInstall": false,
+            }),
+            json!({
+                "key": "x", "name": "N", "agent": "helper", "room": "missing",
+                "prompt": "P", "runOn": "maus",
+                "schedule": { "type": "daily", "time": "09:00", "weekdays": [1] },
+                "durationMinutes": 30, "enabledAfterInstall": false,
+            }),
+        ] {
+            let mut manifest = team_with_room();
+            manifest["routines"] = json!([broken]);
+            assert!(
+                matches!(
+                    with_files(ManifestKind::Team, manifest, &[]),
+                    Err(PreviewError::Invalid)
+                ),
+                "accepts {broken}"
+            );
+        }
+
+        let mut duplicate = team_with_room();
+        duplicate["routines"] = json!([bot_routine("same"), bot_routine("same")]);
+        assert!(matches!(
+            with_files(ManifestKind::Team, duplicate, &[]),
+            Err(PreviewError::Invalid)
+        ));
+
+        let mut cron = team_with_room();
+        cron["routines"] = json!([{
+            "key": "c", "name": "C", "agent": "helper", "prompt": "P", "runOn": "maus",
+            "schedule": { "type": "cron", "expression": "0 9 * * 1", "timeZone": "UTC" },
+            "durationMinutes": 30, "enabledAfterInstall": false,
+        }]);
+        assert!(matches!(
+            with_files(ManifestKind::Team, cron, &[]),
+            Err(PreviewError::Unsupported)
+        ));
+
+        let mut no_flag = team_with_room();
+        let mut routine = bot_routine("daily");
+        routine
+            .as_object_mut()
+            .unwrap()
+            .remove("enabledAfterInstall");
+        no_flag["routines"] = json!([routine]);
+        assert!(matches!(
+            with_files(ManifestKind::Team, no_flag, &[]),
+            Err(PreviewError::Invalid)
+        ));
+    }
+
+    #[test]
+    fn routine_goal_membership_and_continuity_guards() {
+        let mut manifest = team_with_room();
+        manifest["agents"] = json!([
+            { "key": "helper", "name": "Helper", "appearance": { "color": "blue" } },
+            { "key": "scout", "name": "Scout", "appearance": { "color": "green" } },
+        ]);
+        manifest["rooms"] = json!([{
+            "key": "war", "name": "War", "members": ["helper"], "bulletin": "B",
+            "defaultResponder": { "kind": "member", "agent": "helper" },
+        }]);
+        manifest["routines"] = json!([{
+            "key": "goal", "name": "War room", "agent": "scout", "room": "war",
+            "prompt": "Coordinate", "runOn": "maus",
+            "schedule": { "type": "daily", "time": "09:00", "weekdays": ["mon", 7] },
+            "durationMinutes": 30, "enabledAfterInstall": false,
+        }]);
+        let parsed = with_files(ManifestKind::Team, manifest, &[]).unwrap();
+        assert!(parsed.routine_plans().is_empty());
+        assert_eq!(parsed.skipped().len(), 1);
+        assert_eq!(parsed.skipped()[0].part, "routines[goal]");
+        assert_eq!(parsed.skipped()[0].reason, "lead_not_in_group_chat");
+
+        let mut cloud = team_with_room();
+        let mut goal = json!({
+            "key": "goal", "name": "War room", "agent": "helper", "room": "war",
+            "prompt": "Coordinate", "runOn": "cloud",
+            "schedule": { "type": "daily", "time": "09:00", "weekdays": [1] },
+            "durationMinutes": 30, "enabledAfterInstall": false,
+        });
+        goal["continuity"] = json!(true);
+        cloud["routines"] = json!([goal]);
+        assert!(matches!(
+            with_files(ManifestKind::Team, cloud, &[]),
+            Err(PreviewError::Invalid)
+        ));
+    }
+
+    #[test]
+    fn personal_routines_stay_without_rooms() {
+        let mut manifest = package();
+        manifest["routines"] = json!([bot_routine("daily")]);
+        let parsed = with_files(ManifestKind::Bot, manifest, &[]).unwrap();
+        assert_eq!(parsed.routine_plans().len(), 1);
+
+        let mut roomed = package();
+        let mut goal = bot_routine("goal");
+        goal["room"] = json!("war");
+        roomed["routines"] = json!([goal]);
+        assert!(matches!(
+            with_files(ManifestKind::Bot, roomed, &[]),
+            Err(PreviewError::Invalid)
+        ));
+    }
+
     fn package() -> Value {
         json!({
             "botmrr": 2.0, "id": "crew", "release": "1.0.0", "name": "Crew",
@@ -536,7 +1390,7 @@ mod tests {
 
     #[test]
     fn personal_manifest_parses_to_one_draft() {
-        let parsed = InstallTemplate::parse(ManifestKind::Bot, &md(package())).unwrap();
+        let parsed = parse(ManifestKind::Bot, &md(package())).unwrap();
         assert_eq!(parsed.name(), "Crew");
         assert_eq!(parsed.department(), None);
         assert_eq!(parsed.apps_to_connect(), 1);
@@ -553,12 +1407,12 @@ mod tests {
             { "key": "a", "name": "A", "appearance": { "color": "blue" } },
             { "key": "b", "name": "B", "appearance": { "color": "red" } },
         ]);
-        assert!(InstallTemplate::parse(ManifestKind::Bot, &md(two)).is_err());
+        assert!(parse(ManifestKind::Bot, &md(two)).is_err());
 
         let mut roomed = package();
         roomed["rooms"] = json!([{ "key": "war", "name": "War", "members": ["helper"] }]);
         assert!(matches!(
-            InstallTemplate::parse(ManifestKind::Bot, &md(roomed)),
+            parse(ManifestKind::Bot, &md(roomed)),
             Err(PreviewError::Unsupported)
         ));
     }
@@ -571,7 +1425,7 @@ mod tests {
             "key": "war", "name": "War", "members": ["helper"], "bulletin": "B",
             "defaultResponder": { "kind": "member", "agent": "helper" },
         }]);
-        let parsed = InstallTemplate::parse(ManifestKind::Team, &md(manifest)).unwrap();
+        let parsed = parse(ManifestKind::Team, &md(manifest)).unwrap();
         assert_eq!(parsed.department(), Some("Dept"));
         let (leader, rooms) = parsed.rooms().unwrap();
         assert_eq!(leader, Some(0));
@@ -581,7 +1435,7 @@ mod tests {
         let mut briefed = package();
         briefed["team"] = json!({ "brief": "A long lived brief" });
         assert!(matches!(
-            InstallTemplate::parse(ManifestKind::Team, &md(briefed)),
+            parse(ManifestKind::Team, &md(briefed)),
             Err(PreviewError::Unsupported)
         ));
 
@@ -591,7 +1445,7 @@ mod tests {
             "defaultResponder": { "kind": "mentions" },
         }]);
         ghost["team"] = json!({ "name": "Dept" });
-        let parsed = InstallTemplate::parse(ManifestKind::Team, &md(ghost)).unwrap();
+        let parsed = parse(ManifestKind::Team, &md(ghost)).unwrap();
         assert!(parsed.rooms().is_err());
     }
 
@@ -606,19 +1460,18 @@ mod tests {
                 }],
             },
         });
-        let parsed =
-            InstallTemplate::parse(ManifestKind::LegacyJson, &document.to_string()).unwrap();
+        let parsed = parse(ManifestKind::LegacyJson, &document.to_string()).unwrap();
         assert_eq!(parsed.department(), Some("Legacy"));
         assert_eq!(parsed.drafts()[0].mascot_body, Some("cursor"));
         assert_eq!(mascot_body("cat"), "cat");
 
         let other = json!({ "format": "openmaus.other", "version": 2, "team": {} });
         assert!(matches!(
-            InstallTemplate::parse(ManifestKind::LegacyJson, &other.to_string()),
+            parse(ManifestKind::LegacyJson, &other.to_string()),
             Err(PreviewError::Unsupported)
         ));
         assert!(matches!(
-            InstallTemplate::parse(ManifestKind::LegacyMarkdown, "# Old"),
+            parse(ManifestKind::LegacyMarkdown, "# Old"),
             Err(PreviewError::Unsupported)
         ));
     }
@@ -640,7 +1493,7 @@ mod tests {
             let mut manifest = package();
             manifest[patch.0] = patch.1;
             assert!(
-                InstallTemplate::parse(ManifestKind::Bot, &md(manifest)).is_err(),
+                parse(ManifestKind::Bot, &md(manifest)).is_err(),
                 "accepted {}",
                 patch.0
             );

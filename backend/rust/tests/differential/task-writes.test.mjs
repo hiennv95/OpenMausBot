@@ -162,7 +162,8 @@ test("a personal BotMRR package runs in Rust, downloads for Node reimport, and s
   assert.ok((await send(rust.url, files, { "content-type": "application/json" })).status >= 400);
   assert.ok((await send(rust.url, files, { ...headers, origin: "https://untrusted.invalid" })).status >= 400);
   const withRoutine = manifest.replace("botmrr: 2", "botmrr: 2\nroutines:\n  - key: deferred");
-  assert.equal((await send(rust.url, { "team.md": withRoutine })).status, 422);
+  assert.equal((await send(rust.url, { "team.md": withRoutine })).status, 400);
+  assert.equal((await send(node.info.url, { "team.md": withRoutine })).status, 400);
   const withTool = manifest.replace("botmrr: 2", "botmrr: 2\nconnections:\n  - key: injected");
   assert.equal((await send(rust.url, { "bot.md": withTool })).status, 422);
   const injectedModel = manifest.replace("botmrr: 2", "botmrr: 2\nmodelSelection: {instanceId: untrusted, model: untrusted}");
@@ -549,6 +550,192 @@ test("a personal BotMRR package runs in Rust, downloads for Node reimport, and s
   assert.deepEqual(restoredTeam.sections, sections);
   assert.ok(restoredTeam.bots.find((bot) => bot.id === rustTeam.body.bots[0].id)
     .tasks.some((item) => item.threadId === nodeRestored.resumed.threadId));
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+});
+
+test("a BotMRR team with skills and paused routines installs on Rust and reads back on Node", {
+  skip: process.platform === "win32", timeout: 60_000,
+}, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "omb-team-skills-"));
+  let rust;
+  t.after(async () => {
+    await waitForExit(rust?.child, { signal: "SIGTERM" });
+    await removeTempDir(root);
+  });
+  const seed = await store(root, "seed-http", randomUUID());
+  await writeFile(join(root, "environment-id"), randomUUID());
+  const owner = randomBytes(32).toString("base64url");
+  const headers = { [tokenHeader]: owner, "content-type": "application/json" };
+  const torqueMd = "---\nname: torque-specs\ndescription: Torque values for the bench\n---\n\n# Torque\n\n30 Nm on every bolt.\n";
+  const spareMd = "---\nname: spare-manual\ndescription: Spare parts manual\n---\n\n# Spare\n\nKeep a spare board.\n";
+  const source = parsePackageDocument({ format: "openmaus.package", version: 2, package: {
+    id: "repair-desk", release: "1.2.0", name: "Repair Desk", tagline: "Fixes hardware",
+    summary: "A team that fixes hardware", category: "Testing", author: { name: "Fixture author" },
+    license: "MIT", outcomes: ["Fixed hardware"], setupMinutes: 3,
+    requirements: { apps: [], capabilities: [] },
+    team: { name: "Repair Ops", leader: "lead" },
+    agents: [
+      { key: "lead", name: "Lead tech", soul: "Fix hardware.", appearance: { color: "cyan" }, skills: ["torque-specs"] },
+      { key: "scout", name: "Scout", soul: "Scout parts.", appearance: { color: "green" } },
+    ],
+    skills: { version: 1, entries: [
+      { name: "torque-specs", description: "Torque values for the bench", instructions: torqueMd },
+      { name: "spare-manual", description: "Spare parts manual", instructions: spareMd },
+    ] },
+    rooms: [{ key: "bench", name: "Bench", members: ["lead", "scout"], bulletin: "Fix here.",
+      defaultResponder: { kind: "agent", agent: "lead" } }],
+    routines: [
+      { key: "daily", name: "Daily check", agent: "lead", prompt: "Check the bench", runOn: "maus",
+        schedule: { type: "daily", time: "09:00", weekdays: [1, 2, 3] },
+        durationMinutes: 30, timeoutMinutes: 600, enabledAfterInstall: false },
+      { key: "goal", name: "Bench goal", agent: "lead", room: "bench", prompt: "Coordinate the fix", runOn: "maus",
+        schedule: { type: "interval", everyMinutes: 60, anchorAt: 1_700_000_000_000 },
+        durationMinutes: 30, overlap: "queue", enabledAfterInstall: false },
+    ],
+  } });
+  const files = writeShareFolder(source, "department");
+  const send = (base, packageFiles = files, auth = headers) => request(base, "/api/share/import", {
+    method: "POST", headers: auth, body: JSON.stringify({ files: packageFiles }),
+  });
+  const configuredModel = { instanceId: "claude", model: "claude-sonnet-5-5" };
+  await writeFile(join(root, "config.json"), JSON.stringify({ defaultModelSelection: configuredModel }));
+  const reply = "The installed team ran the fixture";
+  const engine = { FAKE_CLAUDE_TOOL_CALLS: "[]", FAKE_CLAUDE_REPLIES: JSON.stringify([reply]) };
+  const node = await nodeFixture(t, root, owner, engine, (config) => {
+    config.defaultModelSelection = configuredModel;
+  });
+  rust = await rustFixture(t, root, owner, { ...engine, OMB_CONTRACT_ENGINE_NODE: process.execPath });
+  const beforeRust = await request(rust.url, snapshotPath);
+
+  const nameMismatch = { ...files, "skills/torque-specs/SKILL.md": spareMd };
+  assert.equal((await send(node.info.url, nameMismatch)).status, 400);
+  assert.equal((await send(rust.url, nameMismatch)).status, 400);
+  assert.deepEqual(await request(rust.url, snapshotPath), beforeRust);
+  const noRoutines = await readFile(join(root, "routines.json"), "utf8").catch(() => null);
+  assert.equal(noRoutines, null);
+  const noSkills = await readdir(join(root, "skill-state")).catch(() => null);
+  assert.equal(noSkills, null);
+
+  const expected = await send(node.info.url);
+  const observed = await send(rust.url);
+  assert.equal(expected.status, 201, JSON.stringify(expected.body));
+  assert.equal(observed.status, 201, JSON.stringify(observed.body));
+  assert.deepEqual(observed.body.offeredSkills, ["spare-manual"]);
+  assert.deepEqual(expected.body.offeredSkills, ["spare-manual"]);
+  assert.deepEqual(observed.body.skipped, [{ part: "routines[daily].timeoutMinutes", reason: "run_limit_adjusted" }]);
+  assert.deepEqual(observed.body.skipped, expected.body.skipped);
+  assert.equal(observed.body.section, expected.body.section);
+  const portableBots = (body) => body.bots.map((bot) => ({
+    name: bot.name, section: bot.section,
+    model: bot.modelSelection, package: { ...bot.installedPackage, installId: "<installation>" },
+  }));
+  assert.deepEqual(portableBots(observed.body), portableBots(expected.body));
+  assert.ok(observed.body.bots.every((bot) => bot.approvalMode === "ask"));
+  assert.ok(expected.body.bots.every((bot) => bot.approvalMode === "full"));
+  const portableRoutines = (body) => body.routines.map((row) => ({
+    name: row.name, prompt: row.prompt, target: row.target,
+    agent: body.bots.find((bot) => bot.id === row.botId).installedPackage.agentKey,
+    room: row.groupId ? body.groups.find((group) => group.id === row.groupId).name : null,
+    runOn: row.runOn, enabled: row.enabled, schedule: row.schedule,
+    durationMinutes: row.durationMinutes, timeoutMinutes: row.timeoutMinutes ?? null,
+    overlap: row.overlap ?? null, continuity: row.continuity ?? null,
+    sameConversation: row.sameConversation ?? null, runOnStartup: row.runOnStartup ?? null,
+  })).sort((a, b) => (a.name < b.name ? -1 : 1));
+  assert.deepEqual(portableRoutines(observed.body), portableRoutines(expected.body));
+  assert.deepEqual(portableRoutines(observed.body), [
+    { name: "Bench goal", prompt: "Coordinate the fix", target: "room-goal", agent: "lead", room: "Bench",
+      runOn: "maus", enabled: false,
+      schedule: { type: "interval", everyMinutes: 60, anchorAt: 1_700_000_000_000 },
+      durationMinutes: 30, timeoutMinutes: null, overlap: "queue", continuity: null,
+      sameConversation: null, runOnStartup: null },
+    { name: "Daily check", prompt: "Check the bench", target: "bot", agent: "lead", room: null,
+      runOn: "maus", enabled: false,
+      schedule: { type: "daily", time: "09:00", weekdays: [1, 2, 3] },
+      durationMinutes: 30, timeoutMinutes: 240, overlap: null, continuity: null,
+      sameConversation: true, runOnStartup: null },
+  ]);
+
+  const portableSkills = (rows) => rows.map((skill) => ({
+    name: skill.name, description: skill.description, enabled: skill.enabled, source: skill.source,
+  })).sort((a, b) => (a.name < b.name ? -1 : 1));
+  const lead = expected.body.bots.find((bot) => bot.installedPackage.agentKey === "lead");
+  const nodeSkills = await request(node.info.url, `/api/bots/${lead.id}/skills`, { headers });
+  assert.equal(nodeSkills.status, 200);
+  assert.deepEqual(portableSkills(nodeSkills.body.skills), [
+    { name: "torque-specs", description: "Torque values for the bench", enabled: false, source: "package:repair-desk" },
+  ]);
+  const nodeRoutines = await request(node.info.url, "/api/routines", { headers });
+  assert.equal(nodeRoutines.status, 200);
+  assert.equal(nodeRoutines.body.routines.length, 2);
+  assert.ok(nodeRoutines.body.routines.every((row) => row.enabled === false));
+
+  const rustLead = observed.body.bots.find((bot) => bot.installedPackage.agentKey === "lead");
+  const manifest = JSON.parse(await readFile(join(root, "skill-state", rustLead.id, "skills.json"), "utf8"));
+  assert.equal(manifest["torque-specs"].enabled, false);
+  assert.equal(manifest["torque-specs"].source, "package:repair-desk");
+  assert.equal(manifest["torque-specs"].description, "Torque values for the bench");
+  assert.equal(
+    await readFile(join(root, "workspaces", rustLead.id, "skills", "torque-specs", "SKILL.md"), "utf8"),
+    torqueMd,
+  );
+  const stored = JSON.parse(await readFile(join(root, "routines.json"), "utf8"));
+  assert.equal(stored.routines.length, 2);
+  assert.ok(stored.routines.every((row) => row.enabled === false && row.nextRunAt === null));
+  const afterInstall = await request(rust.url, snapshotPath);
+
+  const cronFiles = writeShareFolder(parsePackageDocument({
+    ...JSON.parse(JSON.stringify(source)),
+    package: {
+      ...source.package,
+      routines: [{ key: "c", name: "Cron", agent: "lead", prompt: "Tick", runOn: "maus",
+        schedule: { type: "cron", expression: "0 9 * * 1", timeZone: "UTC" },
+        durationMinutes: 30, enabledAfterInstall: false }],
+    },
+  }), "department");
+  assert.equal((await send(node.info.url, cronFiles)).status, 201);
+  assert.equal((await send(rust.url, cronFiles)).status, 422);
+  assert.deepEqual(await request(rust.url, snapshotPath), afterInstall);
+  assert.equal(JSON.parse(await readFile(join(root, "routines.json"), "utf8")).routines.length, 2);
+
+  const stream = await openSse(rust.url + "/api/events?frames=thread");
+  t.after(() => stream.close());
+  await stream.until((event) => event.kind === "hello");
+  const sent = await request(rust.url, "/api/bots/" + rustLead.id + "/messages", {
+    method: "POST", headers: { ...headers, origin: rust.url }, body: JSON.stringify({
+      threadId: rustLead.threadId, text: "Fix the bench", sendId: randomUUID(),
+    }),
+  });
+  assert.equal(sent.status, 202, JSON.stringify(sent.body));
+  await stream.until((event) => event.kind === "message" && event.message?.text === reply);
+  stream.close();
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+
+  const roster = { starter: seed.bot, members: [seed.bot, ...observed.body.bots.map((bot) => bot.id)] };
+  const reopened = await nodeFixture(t, root, owner, engine, (config, dir) => {
+    copyFileSync(join(root, "routines.json"), join(dir, "routines.json"));
+    cpSync(join(root, "skill-state"), join(dir, "skill-state"), { recursive: true });
+    cpSync(join(root, "workspaces"), join(dir, "workspaces"), { recursive: true });
+  }, roster);
+  const reopenedSkills = await request(reopened.info.url, `/api/bots/${rustLead.id}/skills`, { headers });
+  assert.equal(reopenedSkills.status, 200);
+  assert.deepEqual(portableSkills(reopenedSkills.body.skills), [
+    { name: "torque-specs", description: "Torque values for the bench", enabled: false, source: "package:repair-desk" },
+  ]);
+  const reopenedRoutines = await request(reopened.info.url, "/api/routines", { headers });
+  assert.equal(reopenedRoutines.status, 200);
+  assert.equal(reopenedRoutines.body.routines.length, 2);
+  assert.ok(reopenedRoutines.body.routines.every((row) => row.enabled === false));
+  assert.deepEqual(
+    reopenedRoutines.body.routines.map((row) => row.schedule).sort((a, b) => (a.type < b.type ? -1 : 1)),
+    [{ type: "daily", time: "09:00", weekdays: [1, 2, 3] },
+     { type: "interval", everyMinutes: 60, anchorAt: 1_700_000_000_000 }],
+  );
+
+  rust = await rustFixture(t, root, owner);
+  const restored = await request(rust.url, snapshotPath);
+  assert.ok(restored.body.bots.some((bot) => bot.id === rustLead.id));
+  const reread = JSON.parse(await readFile(join(root, "routines.json"), "utf8"));
+  assert.equal(reread.routines.length, 2);
   await waitForExit(rust.child, { signal: "SIGTERM" });
 });
 

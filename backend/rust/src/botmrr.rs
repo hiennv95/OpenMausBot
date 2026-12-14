@@ -2,7 +2,7 @@
 pub(super) mod export;
 mod frontmatter;
 #[cfg(all(feature = "contract-fixture", unix))]
-mod install;
+pub(crate) mod install;
 mod legacy;
 #[cfg(all(feature = "contract-fixture", unix))]
 pub(super) use install::InstallTemplate;

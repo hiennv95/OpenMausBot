@@ -237,7 +237,7 @@ impl Draft {
         markdown: String,
         stamp: Value,
     ) -> Result<Self, PreviewError> {
-        parse_personal_manifest(&markdown)?;
+        parse_personal_manifest(&markdown, &mut |_, _| Err(PreviewError::Invalid))?;
         let manifest = super::frontmatter::read(&markdown)?;
         if manifest.get("id").and_then(Value::as_str) != Some(slug.as_str()) {
             return Err(PreviewError::Invalid);
