@@ -4,6 +4,7 @@
     "behavior": "Boot or reconnect to the local or saved server and load the React application.",
     "sources": [
       "electron/boot.mjs",
+      "electron/data-dir-lease.mjs",
       "electron/server-supervisor.mjs",
       "electron/server-boot-probe.mjs",
       "electron/server-session.mjs",
@@ -14,16 +15,17 @@
       "electron/preload.cjs"
     ],
     "stateOwner": "Electron supervisor and server session handler",
-    "security": "Validate server identity and keep the desktop owner token out of renderer state.",
+    "security": "Validate server identity, keep the desktop owner token out of renderer state, and bind a delegated workspace lease to the live parent and actual parent PID.",
     "externalDependencies": [],
     "license": "OSS source; bundled third-party components have separate notices",
-    "compatibility": "Match health, session, assets and launched process identity.",
+    "compatibility": "Match health, session, assets and launched process identity. Exercise overlapping fallback children, a stale delegation, parent and child interruption, and a standalone contender.",
     "acceptanceTests": [
       "electron/server-boot-probe.node-test.mjs",
+      "electron/data-dir-lease.node-test.mjs",
       "electron/server-supervisor.node-test.mjs",
       "electron/preload-contract.node-test.mjs"
     ],
-    "status": "Rust fixture only",
+    "status": "Default Rust passed selected Electron readiness and asset checks. The workspace read composition passed fixture checks. Rust delegated ownership and packaged launch and recovery remain open.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -483,6 +485,8 @@
     "sources": [
       "server/phone-relay.ts",
       "server/phone-push.ts",
+      "docs/ios-companion.md",
+      "companion/src/e2e/descriptor.ts",
       "companion/src/viewer-relay.ts",
       "packages/phone-protocol/src/pairing-link.ts",
       "server/routes/phone-push.ts",
@@ -498,8 +502,8 @@
     "stateOwner": "Relay service, phone push configuration and paired-device state",
     "security": "Preserve pairing authority; block automatic fallback to official endpoints in standalone.",
     "externalDependencies": [
-      "Official relay",
-      "Official push infrastructure"
+      "Official relay grant service and numbered relay hosts under openmausbot.com",
+      "Official push control plane and APNs or FCM credentials for the published app"
     ],
     "license": "OSS source; bundled third-party components have separate notices",
     "compatibility": "Compare relay reachability, background and locked-screen delivery, Live Activities and reconnect against upstream. Verify any replacement with the published app and record approved limitations explicitly.",
@@ -508,7 +512,7 @@
       "server/phone-push.e2e.test.ts",
       "companion/test/viewer-relay.test.ts"
     ],
-    "status": "Open dependency conflict. Direct foreground catch-up and a user-managed relay do not establish equivalence for push. The pinned pairing descriptor restricts relay hostnames.",
+    "status": "Open dependency conflict. The pinned relay descriptor rejects custom domains even when the server connector URL is overridden. The push control plane and installation credential are configurable at the server. Delivery to unchanged published apps with operator-controlled infrastructure still requires matching APNs or FCM authority and actual locked-screen evidence. The Android USB run covers foreground only.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [

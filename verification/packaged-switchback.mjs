@@ -3,7 +3,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { access, cp, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { waitFor } from "../companion/test/e2e/wait.ts";
@@ -15,15 +15,13 @@ import { upstreamPath } from "./upstream-source.mjs";
 const binary = process.env.OMB_RUST_CONTRACT_BIN ?? fileURLToPath(
   new URL("../backend/rust/target/contract-fixture/release/omb-backend", import.meta.url),
 );
+const publishedArchive = process.env.OMB_PUBLISHED_NODE_ARCHIVE;
 
-test("the pinned packaged Node server can resume and write the workspace after Rust writes", { timeout: 300_000 }, async (t) => {
+test(`${publishedArchive ? "Published Node 0.1.204" : "Pinned packaged Node"} can resume and write the workspace after Rust writes`, { timeout: 300_000 }, async (t) => {
   const source = upstreamPath(".");
-  const build = { cwd: source, stdio: ["ignore", 2, 2], timeout: 180_000 };
-  execFileSync("pnpm", ["--filter", ".", "install", "--frozen-lockfile", "--ignore-scripts"], build);
-  execFileSync("pnpm", ["run", "build:server"], build);
   const scratch = await mkdtemp(join(tmpdir(), "omb-packaged-switchback-"));
   const data = join(scratch, "workspace");
-  const bundle = join(scratch, "server");
+  const bundle = join(scratch, "dist-server");
   let child;
   const stop = async () => {
     await waitForExit(child, { signal: "SIGTERM" });
@@ -35,7 +33,19 @@ test("the pinned packaged Node server can resume and write the workspace after R
     await removeTempDir(scratch);
   });
   await mkdir(join(data, "tmp"), { recursive: true });
-  await cp(upstreamPath("dist-server"), bundle, { recursive: true });
+  if (publishedArchive) {
+    const archive = resolve(publishedArchive);
+    const digest = createHash("sha256").update(await readFile(archive)).digest("hex");
+    assert.equal(digest, "21c491931bab2b7862e05c7b9fbb22056eadc925799c264ac4d7e1b6da37b0c2");
+    execFileSync("tar", ["-xf", archive, "-C", scratch, "--strip-components=1",
+      "--exclude=package/dist-server/enterprise", "package/dist-server"]);
+    t.diagnostic(`Published Node archive SHA-256 ${digest}`);
+  } else {
+    const build = { cwd: source, stdio: ["ignore", 2, 2], timeout: 180_000 };
+    execFileSync("pnpm", ["--filter", ".", "install", "--frozen-lockfile", "--ignore-scripts"], build);
+    execFileSync("pnpm", ["run", "build:server"], build);
+    await cp(upstreamPath("dist-server"), bundle, { recursive: true });
+  }
   await assert.rejects(access(join(bundle, "enterprise")), { code: "ENOENT" });
   const seed = JSON.parse(execFileSync(process.execPath, [
     upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), data, "seed-http", randomUUID(),

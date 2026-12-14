@@ -86,6 +86,13 @@ node verification/with-upstream.mjs bash -e -c '
 
 The switchback exercises a format-3 fixture. The inventory records package contents, provenance and dependency metadata for those artifacts. The release checks also require the designated predecessor binary and complete distribution and license evidence.
 
+To repeat the switchback using the published Node 0.1.204 npm archive, use the release asset from [the 0.1.204 release](https://github.com/milind-soni/OpenMausBot/releases/tag/v0.1.204). The harness checks its SHA-256 and extracts the OSS server files into a temporary directory.
+
+```sh
+OMB_PUBLISHED_NODE_ARCHIVE=/path/to/openmausbot-0.1.204.tgz \
+  node verification/with-upstream.mjs node --test verification/packaged-switchback.mjs
+```
+
 To exercise the separate IPv4 LAN listener, run the mobile differential with a private IPv4 address assigned to the test machine:
 
 ```sh
