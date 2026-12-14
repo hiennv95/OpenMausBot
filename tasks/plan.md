@@ -27,6 +27,7 @@ The execution deadline is 23:59 UTC+7 on 2026-12-14. Prioritize the released-app
 - Bring the existing workspace reads out of the fixture in a separate slice. Acquire one existing workspace lease, open SQLite with query-only access and retain the existing route-level audience checks. Keep append recovery, queue restarts, retention tasks and fake-engine controls out of this composition. Use real workspace copies to verify layout support, lease exclusion, unchanged on-disk state, full projections, and release binary behavior before exposing the slice.
 - Before enabling those reads under current Electron, verify the parent and subordinate workspace lease protocol with separate child processes. Exercise mismatched and stale delegation, fallback-port overlap, abrupt parent and child exit, and Node and Rust mutual exclusion. Keep the delegation capability private and scoped to the actual parent process.
 - Verify Node Companion's private backend ingress before moving the Companion listener into a production composition. Keep its device trust separate from standalone server sessions. Source-level permission or capability differences remain explicit test cases while a production integration is still open.
+- Measure the published app's requested snapshot on large existing workspaces. The fixture's aggregate history budget can return HTTP 503. Test bounded encoding and delivery against pinned Node before replacing that fixture behavior in production.
 
 ## Mandatory acceptance criteria
 

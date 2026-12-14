@@ -953,7 +953,7 @@ fn send_receipt(
 
 async fn run(
     app: TurnRouter,
-    mut lease: OwnedMutexGuard<WorkspaceLease>,
+    lease: OwnedMutexGuard<WorkspaceLease>,
     target: PreparedSend,
     accept: &mut Option<oneshot::Sender<Response>>,
 ) -> Response {
@@ -966,12 +966,16 @@ async fn run(
         send_id,
         ..
     } = target;
+    let lease = Arc::new(lease);
+    app.live.share_batch_read_writer(&lease);
     let Ok(replies) = app.engine.answer(lease.directory(), &text.prompt()).await else {
         return error(StatusCode::BAD_GATEWAY, "fixture engine did not complete");
     };
     tokio::task::spawn_blocking(move || {
+        let workspace = app.app.workspace;
+        let mut state = workspace.state.lock().expect("workspace lock");
         let Ok((user, answers)) = History::append_turn(
-            &mut lease,
+            &lease,
             &thread,
             &text,
             send_id.as_ref().map(DesktopSendId::as_str),
@@ -979,8 +983,6 @@ async fn run(
         ) else {
             return failed();
         };
-        let workspace = app.app.workspace;
-        let mut state = workspace.state.lock().expect("workspace lock");
         if let Some(bot) = selected_bot(&mut state, &bot_id, &thread) {
             for row in std::iter::once(&user).chain(&answers) {
                 super::projection::append_snapshot(bot, row);

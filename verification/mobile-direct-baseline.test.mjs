@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { copyFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { mkdir, mkdtemp, readFile, rename, rmdir, unlink, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, rename, rmdir, unlink, writeFile } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -712,6 +712,85 @@ test("the reference phone pairs, sends, retries and replays chat through Node an
   assert.equal(written.length, 1);
   assert.equal(written[0].text, text);
   assert.equal(nodeRows.filter((row) => row.text === reply).length, 2);
+});
+
+test("a paired phone can mark a bot read while the engine is still working", {
+  skip: process.platform === "win32", timeout: 45_000,
+}, async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "omb-read-probe-workspace-"));
+  const owner = randomBytes(32).toString("base64url");
+  const companionToken = randomBytes(32).toString("base64url");
+  const wrapper = join(directory, "gated-node");
+  const marker = join(directory, "entered");
+  const release = join(directory, "release");
+  const reply = "isolated probe reply";
+  let rust;
+  let upstream;
+  t.after(async () => {
+    await writeFile(release, "go");
+    await waitForExit(rust, { signal: "SIGTERM" });
+    await upstream?.close();
+    await removeTempDir(directory);
+  });
+  const { stdout } = await promisify(execFile)(process.execPath, [seed, directory, "seed-http", randomUUID()], {
+    env: { HOME: directory, OMB_DATA_DIR: directory, OMB_THREAD_ROWS: "off" },
+    timeout: 15_000,
+  });
+  const { bot, active: threadId } = JSON.parse(stdout);
+  await writeFile(join(directory, "environment-id"), randomUUID());
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  await writeFile(wrapper, [
+    "#!/bin/sh",
+    '> "$HOME/entered"',
+    'while [ ! -f "$HOME/release" ]; do /bin/sleep 0.01; done',
+    "exec " + quote(process.execPath) + ' "$@"',
+  ].join("\n") + "\n", { mode: 0o700 });
+  upstream = await launchVerificationServer({
+    FAKE_CLAUDE_MODE: "hang", FAKE_CLAUDE_RELEASE: release, FAKE_CLAUDE_TOOL_CALLS: "[]",
+    OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken,
+  }, t.signal, undefined, undefined, undefined, undefined, [], undefined, undefined, (_, target) => {
+    for (const name of ["bots.json", "groups.json", "registry.db", "registry.generation", "data-format.json", "messages.db"]) {
+      copyFileSync(join(directory, name), join(target, name));
+    }
+  });
+  rust = spawn(binary, [], {
+    env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: directory, OMB_CONTRACT_TASK_WRITES: "1",
+      OMB_CONTRACT_ENGINE_NODE: wrapper, OMB_CONTRACT_ENGINE_REPLY: reply },
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+  const lines = createInterface({ input: rust.stdout });
+  t.after(() => lines.close());
+  rust.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner, companionToken }) + "\n");
+  const [announcement] = await once(lines, "line", { signal: AbortSignal.timeout(10_000) });
+  const rustUrl = announcement.split(" ").at(-1);
+  const [node, candidate] = await Promise.all([upstream.info.url, rustUrl].map(async (url) => {
+    const phone = await pairReferencePhone(t, url, companionToken);
+    const session = await phone.connect(phone.token);
+    t.after(() => session.shutdown());
+    return (route, body, token = phone.token) => http(session, "POST", `/api/bots/${bot}/${route}`, {
+      token, headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+    });
+  }));
+  const send = { threadId, text: "Read while the engine is working", sendId: randomUUID() };
+  assert.equal((await node("messages", send)).status, 202);
+  const pending = candidate("messages", send);
+  try {
+    await waitFor(() => access(marker).then(() => true, () => false), 5_000);
+    const read = { threadId, reason: "seen" };
+    const [expected, actual] = await Promise.all([node("read", read), candidate("read", read)]);
+    assert.equal(expected.status, 200);
+    assert.equal(actual.status, expected.status, "while the provider is still held");
+    for (const response of [expected, actual]) {
+      const task = json(response).bot.tasks.find((task) => task.threadId === threadId);
+      assert.equal(task.unread, false);
+      assert.equal(task.resumeCursors, undefined);
+    }
+    assert.equal((await candidate("read", read, "")).status, 401);
+    assert.equal((await candidate("read", { ...read, threadId: "missing" })).status, 404);
+  } finally {
+    await writeFile(release, "go");
+    assert.equal((await pending).status, 202);
+  }
 });
 
 test("a paired phone can cancel or steer queued sends and stop or restart a pinned Ask turn", {

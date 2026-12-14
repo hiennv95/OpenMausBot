@@ -56,7 +56,7 @@ pub(super) async fn mark(
         let _permit = permit;
         writes
             .live
-            .with_write_lease(&writes.lease, |lease| {
+            .with_read_mark_lease(&writes.lease, |lease| {
                 persist(&writes, lease, &bot, body, peer)
             })
             .unwrap_or_else(|| StatusCode::SERVICE_UNAVAILABLE.into_response())

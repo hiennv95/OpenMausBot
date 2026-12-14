@@ -29,6 +29,7 @@ use omb_backend::workspace_lease::WorkspaceLease;
 use queue::QueuedSend;
 pub(super) use queue::{QueueCancellation, QueueRecovery, StartedTurn, SteerClaim, SteeringBatch};
 pub(super) use read_position::ReadPosition;
+use rusqlite::config::DbConfig;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -90,6 +91,7 @@ impl History {
                 file,
                 OpenFlags::SQLITE_OPEN_READ_WRITE,
             ))?;
+            sql(db.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true))?;
             sql(db.pragma_update(None, "query_only", true))?;
             Some(db)
         } else {
@@ -150,7 +152,7 @@ impl History {
     }
 
     pub(super) fn append_turn(
-        lease: &mut WorkspaceLease,
+        lease: &WorkspaceLease,
         thread: &str,
         text: &TurnText,
         send_id: Option<&str>,
@@ -1299,6 +1301,42 @@ mod tests {
     use serde_json::Map;
 
     #[test]
+    fn closing_history_preserves_the_database_and_pending_wal() -> io::Result<()> {
+        let source = tempfile::tempdir()?;
+        let db = sql(Connection::open(source.path().join("messages.db")))?;
+        sql(db.execute_batch(
+            "PRAGMA journal_mode=WAL; CREATE TABLE sample(value); INSERT INTO sample VALUES (7)",
+        ))?;
+        let names = ["messages.db", "messages.db-wal"];
+        let before = [
+            fs::read(source.path().join(names[0]))?,
+            fs::read(source.path().join(names[1]))?,
+        ];
+        let workspace = tempfile::tempdir()?;
+        for (name, bytes) in names.into_iter().zip(&before) {
+            fs::write(workspace.path().join(name), bytes)?;
+        }
+        let lease = WorkspaceLease::acquire(workspace.path())?;
+        let history = History::open(&lease)?;
+        {
+            let guard = history.database.lock().unwrap();
+            let db = guard.as_ref().unwrap();
+            assert_eq!(
+                sql(db.query_row("SELECT value FROM sample", [], |row| row.get::<_, i32>(0)))?,
+                7
+            );
+        }
+        drop(history);
+        for (name, bytes) in names.into_iter().zip(before) {
+            assert!(
+                fs::read(workspace.path().join(name))? == bytes,
+                "{name} changed"
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
     fn whole_transcript_charges_inline_assets_against_its_budget() -> io::Result<()> {
         let db = sql(Connection::open_in_memory())?;
         sql(db.execute_batch(
@@ -1624,7 +1662,7 @@ mod tests {
               BEGIN SELECT RAISE(ABORT, 'fixture rejected reply'); END;",
             ))
         })?;
-        let mut lease = WorkspaceLease::acquire(dir.path())?;
+        let lease = WorkspaceLease::acquire(dir.path())?;
         let seed = sql(Connection::open(dir.path().join("messages.db")))?;
         sql(seed.execute(
             "INSERT INTO messages (thread_id, id, at, role, kind, text, json, search_text)
@@ -1640,9 +1678,7 @@ mod tests {
 
         let history = History::open(&lease)?;
         let before = history.page("t", 50, Anchor::Latest)?.expect("seeded page");
-        assert!(
-            History::append_turn(&mut lease, "t", &"hi".into(), None, &["reply".into()]).is_err()
-        );
+        assert!(History::append_turn(&lease, "t", &"hi".into(), None, &["reply".into()]).is_err());
         let after = history
             .page("t", 50, Anchor::Latest)?
             .expect("page after abort");
@@ -1757,7 +1793,7 @@ mod tests {
         ))?;
         drop(seed);
 
-        let mut lease = WorkspaceLease::acquire(dir.path())?;
+        let lease = WorkspaceLease::acquire(dir.path())?;
         let history = History::open(&lease)?;
         let page = history.page("t", 50, Anchor::Latest)?.expect("seed page");
         let ids: Vec<&str> = page
@@ -1778,7 +1814,7 @@ mod tests {
         assert_eq!(receipt["id"], json!("m3"));
 
         let (user, replies) = History::append_turn(
-            &mut lease,
+            &lease,
             "t",
             &"hello".into(),
             Some("turn-send-id-0002"),
@@ -1865,9 +1901,9 @@ mod tests {
         ))?;
         drop(seed);
 
-        let mut lease = WorkspaceLease::acquire(dir.path())?;
+        let lease = WorkspaceLease::acquire(dir.path())?;
         let (user, replies) = History::append_turn(
-            &mut lease,
+            &lease,
             "t",
             &"  hello  ".into(),
             Some("send-1"),
@@ -1913,8 +1949,7 @@ mod tests {
         assert_eq!(page.active_leaf_id.as_deref(), answer["id"].as_str());
         assert_eq!(page.messages.len(), 3);
 
-        let (plain, _) =
-            History::append_turn(&mut lease, "t", &"again".into(), None, &["ok".into()])?;
+        let (plain, _) = History::append_turn(&lease, "t", &"again".into(), None, &["ok".into()])?;
         assert!(plain.get("sendId").is_none());
         assert_eq!(plain["parentId"], answer["id"]);
         Ok(())

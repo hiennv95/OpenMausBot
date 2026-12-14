@@ -398,7 +398,7 @@
     "security": "Scope events to current viewer visibility and honor revocation.",
     "externalDependencies": [],
     "license": "OSS source; bundled third-party components have separate notices",
-    "compatibility": "Match transport, event ordering and cursor expiry behavior.",
+    "compatibility": "Match transport, event ordering and cursor expiry behavior. Exercise the published app's 50-message startup query on large workspaces and during active turns. Verify the full response within the memory target.",
     "acceptanceTests": [
       "server/first-snapshot-cursor.e2e.test.ts",
       "server/thread-events.test.ts",
@@ -485,7 +485,10 @@
     "sources": [
       "server/phone-relay.ts",
       "server/phone-push.ts",
+      "docs/phone-push.md",
       "docs/ios-companion.md",
+      "cloudflare/control-plane/src/push.ts",
+      "cloudflare/control-plane/src/push-fcm.ts",
       "companion/src/e2e/descriptor.ts",
       "companion/src/viewer-relay.ts",
       "packages/phone-protocol/src/pairing-link.ts",
@@ -512,7 +515,7 @@
       "server/phone-push.e2e.test.ts",
       "companion/test/viewer-relay.test.ts"
     ],
-    "status": "Open dependency conflict. The pinned relay descriptor rejects custom domains even when the server connector URL is overridden. The push control plane and installation credential are configurable at the server. Delivery to unchanged published apps with operator-controlled infrastructure still requires matching APNs or FCM authority and actual locked-screen evidence. The Android USB run covers foreground only.",
+    "status": "Open dependency conflict. The pinned relay descriptor rejects custom domains even when the server connector URL is overridden. An operator can configure another push control plane and installation credential. Delivery to the published apps still requires APNs authority for the published iOS topic or FCM authority for the Firebase project configured in the released Android app. The Android USB run covers foreground only.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -1242,6 +1245,8 @@
       "server/pairing-base.ts",
       "server/routes/pairing-code.ts",
       "docs/byo-vps.md",
+      "docs/self-hosting.md",
+      "deploy/Caddyfile",
       "packages/phone-protocol/src/pairing-code.ts"
     ],
     "callers": [
@@ -1255,7 +1260,7 @@
       "Administrator-configured reachable HTTPS origin"
     ],
     "license": "OSS source; review separate notices for external services and assets",
-    "compatibility": "Use pair --phone on pinned and candidate VPS packages, redeem with the published app, send and stream a turn, verify scope refusal and revoke.",
+    "compatibility": "Use pair --phone with an administrator-controlled trusted HTTPS origin on pinned and candidate VPS packages. Exercise both pairing routes, preserve the actual Host and remote scope, stream without buffering, and verify reconnect and revocation on the published app.",
     "acceptanceTests": [
       "server/cli-pair.test.ts",
       "server/cli-phone-setup.test.ts",
@@ -1690,7 +1695,7 @@
       "server/routes/config-reload.test.ts",
       "server/routes/config-engine-effect.test.ts"
     ],
-    "status": "Pinned route and test references classified. Production candidate evidence is open.",
+    "status": "The published Android 3.0.2 trace received HTTP 404 on GET /api/config through the Rust fixture. Production permission, redaction, and configuration behavior remain open.",
     "disposition": "unverified",
     "contracts": {
       "serverCommands": [

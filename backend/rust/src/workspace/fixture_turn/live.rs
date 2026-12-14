@@ -30,6 +30,7 @@ use tokio::sync::{Notify, OwnedMutexGuard, mpsc, oneshot, watch};
 pub(in crate::workspace) struct Slot {
     active: Mutex<Option<Active>>,
     writer: Mutex<Weak<OwnedMutexGuard<WorkspaceLease>>>,
+    batch_read_writer: Mutex<Weak<OwnedMutexGuard<WorkspaceLease>>>,
     pub(super) accepted: Notify,
     preparing: Mutex<Option<String>>,
 }
@@ -46,6 +47,29 @@ struct Active {
 }
 
 impl Slot {
+    pub(in crate::workspace) fn with_read_mark_lease<T>(
+        &self,
+        lease: &tokio::sync::Mutex<WorkspaceLease>,
+        mark: impl FnOnce(&WorkspaceLease) -> T,
+    ) -> Option<T> {
+        let writer = self
+            .batch_read_writer
+            .lock()
+            .expect("batch read writer lock")
+            .upgrade();
+        if let Some(lease) = writer {
+            return Some(mark(&lease));
+        }
+        self.with_write_lease(lease, mark)
+    }
+
+    pub(super) fn share_batch_read_writer(&self, lease: &Arc<OwnedMutexGuard<WorkspaceLease>>) {
+        *self
+            .batch_read_writer
+            .lock()
+            .expect("batch read writer lock") = Arc::downgrade(lease);
+    }
+
     pub(in crate::workspace) fn with_write_lease<T>(
         &self,
         lease: &tokio::sync::Mutex<WorkspaceLease>,
