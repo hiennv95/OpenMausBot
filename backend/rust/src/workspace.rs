@@ -1,15 +1,15 @@
-#[cfg(unix)]
+#[cfg(all(unix, feature = "contract-fixture"))]
 mod audit;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "contract-fixture"))]
 mod fixture_turn;
 #[cfg(unix)]
 mod history;
-#[cfg(all(test, unix))]
+#[cfg(unix)]
 mod inbox;
 #[cfg(unix)]
 mod projection;
 mod snapshot_cache;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "contract-fixture"))]
 mod task_writes;
 mod turn_text;
 
@@ -23,19 +23,30 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
 use futures_util::StreamExt;
+#[cfg(all(unix, feature = "contract-fixture"))]
+use omb_backend::companion::direct::origin::CompanionRead;
 #[cfg(unix)]
-use omb_backend::companion::direct::origin::{CompanionRead, scrub};
-use omb_backend::events::{BotFrameForm, ReplayBuffer, ReplayFrame};
+use omb_backend::companion::scrub;
+#[cfg(feature = "contract-fixture")]
+use omb_backend::events::ReplayFrame;
+use omb_backend::events::{BotFrameForm, ReplayBuffer};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use snapshot_cache::Snapshot;
-use std::io::{self, BufRead, Read};
+use std::io;
+#[cfg(feature = "contract-fixture")]
+use std::io::{BufRead, Read};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore, watch};
 use tokio::time::{Instant, sleep_until};
 
+#[cfg(all(unix, not(feature = "contract-fixture")))]
+#[derive(Clone)]
+enum CompanionRead {}
+
+#[cfg(feature = "contract-fixture")]
 const MAX_FIXTURE_BYTES: u64 = 1024 * 1024;
 const MAX_STREAMS: usize = 16;
 const DEFAULT_HEARTBEAT: Duration = Duration::from_secs(15);
@@ -44,11 +55,11 @@ const COMPANION_QUEUE_PREFIX: &str = "phone-";
 const SNAPSHOT_TAIL: usize = 20;
 #[cfg(unix)]
 const SNAPSHOT_HISTORY_BYTES: usize = 2 * 1024 * 1024;
-#[cfg(unix)]
+#[cfg(all(unix, feature = "contract-fixture"))]
 const DEFAULT_PAGE: usize = 50;
 const MESSAGE_PAGE_MAX: usize = 200;
 
-#[cfg(unix)]
+#[cfg(all(unix, feature = "contract-fixture"))]
 fn now_ms() -> io::Result<u64> {
     let at = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -57,7 +68,7 @@ fn now_ms() -> io::Result<u64> {
     u64::try_from(at).map_err(io::Error::other)
 }
 
-#[cfg(unix)]
+#[cfg(all(unix, feature = "contract-fixture"))]
 fn timestamp(db: &rusqlite::Connection, at: u64) -> io::Result<String> {
     db.query_row(
         "SELECT strftime('%Y-%m-%dT%H:%M:%fZ', ?1 / 1000.0, 'unixepoch')",
@@ -98,18 +109,21 @@ struct Fixture {
     snapshot: Map<String, Value>,
 }
 
+#[cfg(feature = "contract-fixture")]
 #[derive(Deserialize)]
 struct Change {
     snapshot: Map<String, Value>,
     bot: Value,
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(super) enum Mode {
     Replay(std::path::PathBuf),
     #[cfg(unix)]
     TaskWrites(std::path::PathBuf),
 }
 
+#[cfg(feature = "contract-fixture")]
 impl Mode {
     pub(super) fn from_env() -> io::Result<Option<Self>> {
         let snapshot = std::env::var_os("OMB_CONTRACT_SNAPSHOT");
@@ -191,6 +205,7 @@ struct OrderedState {
 }
 
 impl Workspace {
+    #[cfg(feature = "contract-fixture")]
     fn open(path: &Path) -> io::Result<Self> {
         let fixture: Fixture = serde_json::from_slice(&read_fixture(std::fs::File::open(path)?)?)?;
         if fixture.epoch.is_empty()
@@ -223,20 +238,24 @@ impl Workspace {
         }
     }
 
+    #[cfg(feature = "contract-fixture")]
     fn replace(&self, change: Change) -> u64 {
         let mut state = self.state.lock().expect("workspace lock");
         state.snapshot = Snapshot::new(change.snapshot);
         self.publish(&mut state, change.bot)
     }
 
+    #[cfg(feature = "contract-fixture")]
     fn publish(&self, state: &mut OrderedState, bot: Value) -> u64 {
         self.publish_frame(state, "bot", json!({ "bot": bot }))
     }
 
+    #[cfg(feature = "contract-fixture")]
     fn publish_frame(&self, state: &mut OrderedState, kind: &str, payload: Value) -> u64 {
         self.publish_event(state, kind, payload, None, None)
     }
 
+    #[cfg(feature = "contract-fixture")]
     fn publish_frame_to(
         &self,
         state: &mut OrderedState,
@@ -247,7 +266,7 @@ impl Workspace {
         self.publish_event(state, kind, payload, client, None)
     }
 
-    #[cfg(unix)]
+    #[cfg(all(unix, feature = "contract-fixture"))]
     fn publish_thread_change(&self, state: &mut OrderedState, changed: Value, whole: Value) {
         let partial = self.publish_event(
             state,
@@ -269,6 +288,7 @@ impl Workspace {
         }
     }
 
+    #[cfg(feature = "contract-fixture")]
     fn publish_event(
         &self,
         state: &mut OrderedState,
@@ -365,7 +385,12 @@ fn fixture_reader(
     if companion.is_some() {
         return Ok(FixturePeer::Companion);
     }
-    app.desktop.authorize_fixture_read(headers)
+    #[cfg(feature = "contract-fixture")]
+    return app.desktop.authorize_fixture_read(headers);
+    #[cfg(not(feature = "contract-fixture"))]
+    app.desktop
+        .authorize_read(headers)
+        .map(|_| FixturePeer::Local)
 }
 
 async fn snapshot(
@@ -741,6 +766,7 @@ async fn events(
     response
 }
 
+#[cfg(feature = "contract-fixture")]
 fn read_fixture(reader: impl Read) -> io::Result<Vec<u8>> {
     let mut data = Vec::new();
     reader.take(MAX_FIXTURE_BYTES + 1).read_to_end(&mut data)?;
@@ -753,6 +779,7 @@ fn read_fixture(reader: impl Read) -> io::Result<Vec<u8>> {
     Ok(data)
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(super) fn router(
     desktop: Arc<Desktop>,
     mode: Mode,
@@ -803,6 +830,64 @@ fn owned_read_router(
     (app, routes)
 }
 
+/// SQLite rolls back a hot journal on the first read even under `query_only`.
+#[cfg(unix)]
+fn refuse_unsettled_databases(directory: &Path) -> io::Result<()> {
+    for name in ["registry.db", "messages.db"] {
+        let unsettled = std::fs::symlink_metadata(directory.join(name))
+            .is_ok_and(|metadata| metadata.file_type().is_symlink())
+            || history::exists(&directory.join(format!("{name}-journal")))?;
+        if unsettled {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("unsupported workspace layout: {name} is a link or has a rollback journal"),
+            ));
+        }
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+pub(super) fn owned_reads(
+    desktop: Arc<Desktop>,
+    directory: &Path,
+    delegation: Option<&str>,
+    stopping: watch::Receiver<()>,
+) -> io::Result<Option<Router>> {
+    let mut present = false;
+    for name in [
+        "data-format.json",
+        "bots.json",
+        "registry.db",
+        "messages.db",
+    ] {
+        present |= history::exists(&directory.join(name))?;
+    }
+    if !present {
+        return Ok(None);
+    }
+    let lease = match delegation {
+        Some(capability) => {
+            omb_backend::workspace_lease::WorkspaceLease::acquire_delegated(directory, capability)?
+        }
+        None => omb_backend::workspace_lease::WorkspaceLease::acquire(directory)?,
+    };
+    refuse_unsettled_databases(directory)?;
+    let history = Arc::new(history::History::open(&lease)?);
+    let (fixture, roster, owners) = projection::load_read_only(&lease, &history)?;
+    let inbox = inbox::Inbox::load(&lease, inbox::Roster::new(&roster.bots, &roster.rooms));
+    drop(roster);
+    let lease = Arc::new(tokio::sync::Mutex::new(lease));
+    let (app, routes) =
+        owned_read_router(desktop, stopping, fixture, history.clone(), lease.clone());
+    Ok(Some(
+        routes
+            .merge(inbox::router(app.clone(), history.clone(), inbox))
+            .merge(history::search::router(app, history, lease, owners)),
+    ))
+}
+
+#[cfg(feature = "contract-fixture")]
 fn start_replay_fixture(workspace: &Arc<Workspace>) -> io::Result<()> {
     let producer = Arc::clone(workspace);
     std::thread::Builder::new()
@@ -907,6 +992,7 @@ mod tests {
         assert_eq!(heartbeat_interval(None), DEFAULT_HEARTBEAT);
     }
 
+    #[cfg(feature = "contract-fixture")]
     #[tokio::test]
     async fn stalled_subscriber_releases_its_slot_when_replay_evicts_its_cursor() {
         let workspace = Arc::new(Workspace::from_fixture(Fixture {
@@ -937,6 +1023,7 @@ mod tests {
         assert_eq!(workspace.slots.available_permits(), MAX_STREAMS);
     }
 
+    #[cfg(feature = "contract-fixture")]
     #[test]
     fn snapshot_bytes_stay_separate_and_follow_updates() {
         let workspace = Workspace::from_fixture(Fixture {
@@ -994,6 +1081,7 @@ mod tests {
         assert_eq!(payload(&cached)["bots"][0]["name"], "Before");
     }
 
+    #[cfg(feature = "contract-fixture")]
     #[tokio::test]
     async fn companion_advances_past_private_and_unclassified_frames() {
         let workspace = Arc::new(Workspace::from_fixture(Fixture {
@@ -1036,6 +1124,7 @@ mod tests {
         assert_eq!(subscriber.sequence, 3);
     }
 
+    #[cfg(feature = "contract-fixture")]
     #[test]
     fn resume_prefers_last_event_id_and_rejects_uncovered_cursors() {
         let workspace = Workspace::from_fixture(Fixture {
@@ -1090,6 +1179,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "contract-fixture")]
     #[test]
     fn resume_rejects_a_cursor_pushed_out_of_replay() {
         let workspace = Workspace::from_fixture(Fixture {

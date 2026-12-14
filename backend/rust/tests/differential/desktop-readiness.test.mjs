@@ -1,16 +1,20 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdir, mkdtemp, readFile, readdir, rename, rmdir, stat, symlink, truncate, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, rmdir, stat, symlink, truncate, writeFile } from "node:fs/promises";
 import { get as getHttp } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { importUpstream, launchVerificationServer, upstreamPath } from "../../../../verification/upstream-source.mjs";
+import { promisify } from "node:util";
+import {
+  copyVerificationWorkspace, importUpstream, launchVerificationServer, upstreamPath,
+} from "../../../../verification/upstream-source.mjs";
 import { removeTempDir, waitForExit } from "../../../../server/testing/cleanup.ts";
+import { openSse } from "../../../../server/testing/sse.ts";
 import { freePortBlock } from "../../../../server/testing/ports.ts";
 import { verificationServerArgs, verificationServerEnvironment } from "../../../../scripts/control-omb.ts";
 import { waitFor } from "../../../../companion/test/e2e/wait.ts";
@@ -726,4 +730,320 @@ test("the production banner survives failed publication, process exit, and Node 
   assert.deepEqual(await observe(resumed, rustEtag, "image/webp"), rustBytes);
   const final = await put(resumed, "png");
   assert.deepEqual(await observe(resumed, final, "image/png"), nodeBytes);
+});
+
+const run = promisify(execFile);
+const LEASE_FILE = "openmausbot-server.lease";
+const WORKSPACE_FILES = [
+  "data-format.json", "bots.json", "groups.json", "messages.db", "messages.db-wal", "registry.db", "registry.db-wal",
+];
+const EMPTY_FILE = createHash("sha256").digest("hex");
+
+async function workspaceDigests(dir) {
+  const digests = {};
+  for (const name of WORKSPACE_FILES) {
+    digests[name] = await readFile(join(dir, name)).then(
+      (bytes) => createHash("sha256").update(bytes).digest("hex"),
+      (error) => {
+        if (error.code === "ENOENT") return null;
+        throw error;
+      },
+    );
+  }
+  return digests;
+}
+
+function assertUnchanged(before, after) {
+  for (const name of WORKSPACE_FILES) {
+    const initializedWal = name.endsWith("-wal") && before[name] === null && after[name] === EMPTY_FILE;
+    assert.ok(initializedWal || before[name] === after[name], `${name} changed while Rust only read it`);
+  }
+}
+
+async function leaveCommittedWal(database) {
+  const writer = `const { DatabaseSync } = require("node:sqlite");
+    const db = new DatabaseSync(${JSON.stringify(database)});
+    db.exec("PRAGMA wal_autocheckpoint = 0; BEGIN; INSERT INTO thread_purges (thread_id, requested_at) VALUES ('wal-probe', 0); DELETE FROM thread_purges WHERE thread_id = 'wal-probe'; COMMIT;");
+    process.kill(process.pid, "SIGKILL");`;
+  await run(process.execPath, ["-e", writer]).then(
+    () => assert.fail("the writer must die before closing its database"),
+    (error) => assert.equal(error.signal, "SIGKILL"),
+  );
+  assert.ok((await stat(database + "-wal")).size > 0, "committed frames stay in the WAL");
+}
+
+async function leaseHolder(dir) {
+  return readFile(join(dir, LEASE_FILE), "utf8").then((record) => JSON.parse(record).pid, (error) => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  });
+}
+
+async function startOwnedReads(t, dir, owner) {
+  const rust = await startRust(t, { OMB_DATA_DIR: dir, OMB_DESKTOP_PARENT: "1" });
+  rust.child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
+  await waitFor(async () => (await get(rust, "/api/auth/session", {
+    origin: rust.url, "sec-fetch-site": "same-origin", [ownerHeader]: owner,
+  })).status === 200, 3_000);
+  return rust;
+}
+
+async function refusedStart(dir, env = {}) {
+  const child = spawn(binary, [], {
+    stdio: ["pipe", "pipe", "pipe"], env: { OMB_DATA_DIR: dir, OMB_DESKTOP_PARENT: "1", ...env },
+  });
+  child.stdin.end();
+  let output = "";
+  child.stdout.on("data", (chunk) => { output += chunk; });
+  child.stderr.on("data", (chunk) => { output += chunk; });
+  const [code] = await once(child, "exit", { signal: AbortSignal.timeout(10_000) });
+  assert.notEqual(code, 0, output);
+  assert.doesNotMatch(output, /openmausbot server on/);
+  return output;
+}
+
+async function resumeWithNode(t, dir, owner) {
+  const port = await freePortBlock([0, 1]);
+  const env = verificationServerEnvironment({
+    OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", OMB_VERIFY_LOOPBACK_ONLY: "1",
+  }, dir, port);
+  const source = upstreamPath(".");
+  const node = spawn(process.execPath, verificationServerArgs(env, source), {
+    cwd: source, env, stdio: ["ignore", "ignore", "inherit"],
+  });
+  t.after(() => waitForExit(node, { signal: "SIGTERM" }));
+  const url = `http://127.0.0.1:${port}`;
+  await waitFor(async () => {
+    assert.equal(node.exitCode, null, "pinned Node exited before reading the workspace Rust served");
+    const health = await get({ url }, "/api/health").catch(() => null);
+    return health?.body.pid === node.pid;
+  }, 15_000);
+  return { node, url };
+}
+
+async function helloFrames(server, cursor, headers) {
+  const frames = [];
+  for (const since of [cursor, "stale:0"]) {
+    const stream = await openSse(`${server.url}/api/events?window=1&frames=thread&since=${encodeURIComponent(since)}`, headers);
+    try {
+      const { cursor: current, ...hello } = await stream.until((frame) => frame.kind === "hello", 5_000);
+      assert.equal(current, cursor);
+      frames.push(hello);
+    } finally {
+      stream.close();
+    }
+  }
+  return frames;
+}
+
+async function assertReadOnlySurface(server, bot, owner) {
+  const headers = { [ownerHeader]: owner, "content-type": "application/json" };
+  for (const [method, path, body] of [
+    ["POST", `/api/bots/${bot.id}/messages`, { text: "hello", threadId: bot.threadId }],
+    ["POST", `/api/bots/${bot.id}/tasks`, { title: "new" }],
+    ["POST", `/api/bots/${bot.id}/read`, {}],
+    ["PATCH", `/api/bots/${bot.id}`, { title: "renamed" }],
+    ["POST", "/api/notifications/read-all", {}],
+  ]) {
+    const response = await fetch(server.url + path, {
+      method, headers, body: JSON.stringify(body), signal: AbortSignal.timeout(3_000),
+    });
+    await response.arrayBuffer();
+    assert.ok([404, 405].includes(response.status), `${method} ${path} answered ${response.status}`);
+  }
+}
+
+test("the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it", {
+  skip: process.platform === "win32", timeout: 90_000,
+}, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "omb-owned-reads-"));
+  t.after(() => removeTempDir(dir));
+  await run(process.execPath, [fileURLToPath(new URL("../../../../verification/fixtures/workspace-projection.mjs", import.meta.url)), dir], {
+    timeout: 60_000,
+  });
+  await writeFile(join(dir, "environment-id"), randomUUID());
+  const expected = JSON.parse(await readFile(join(dir, "expected.json"), "utf8"));
+  const before = await workspaceDigests(dir);
+  const owner = randomBytes(32).toString("base64url");
+  const desktop = { "sec-fetch-site": "same-origin", [ownerHeader]: owner };
+
+  const rust = await startOwnedReads(t, dir, owner);
+  assert.equal(await leaseHolder(dir), rust.pid);
+  assert.equal((await get(rust, "/api/bots?messages=50", { "sec-fetch-site": "same-origin" })).status, 401);
+  const snapshot = await get(rust, "/api/bots?messages=50", desktop);
+  assert.equal(snapshot.status, 200);
+  const { cursor, ...projection } = snapshot.body;
+  assert.deepEqual(projection, expected.snapshot);
+  const bot = projection.bots[0];
+  const thread = await get(rust, `/api/threads/${bot.threadId}/messages`, desktop);
+  assert.equal(thread.status, 200);
+  assert.deepEqual(thread.body, expected.thread);
+  assert.deepEqual(await helloFrames(rust, cursor, desktop), expected.events);
+  await assertReadOnlySurface(rust, bot, owner);
+
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+  assert.equal(rust.child.exitCode, 0);
+  assert.equal(await leaseHolder(dir), null);
+  assertUnchanged(before, await workspaceDigests(dir));
+
+  const node = await resumeWithNode(t, dir, owner);
+  const resumed = await get(node, "/api/bots?messages=50", desktop);
+  assert.equal(resumed.status, 200);
+  const { cursor: _resumedCursor, ...reopened } = resumed.body;
+  assert.deepEqual(projection, reopened);
+  const banner = await fetch(node.url + "/api/workspace/banner", {
+    method: "PUT", headers: { [ownerHeader]: owner },
+    body: await readFile(upstreamPath("server/testing/fixtures/banner-metadata.png")), signal: AbortSignal.timeout(3_000),
+  });
+  assert.equal(banner.status, 200, await banner.text());
+});
+
+test("the default backend matches Node's snapshot of a settled format-3 workspace without writing it", {
+  skip: process.platform === "win32", timeout: 90_000,
+}, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "omb-owned-reads-settled-"));
+  t.after(() => removeTempDir(root));
+  await run(process.execPath, [upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), root, "seed-http", randomUUID()], {
+    env: { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", PATH: process.env.PATH }, timeout: 15_000,
+  });
+  await writeFile(join(root, "environment-id"), randomUUID());
+  await leaveCommittedWal(join(root, "messages.db"));
+  const owner = randomBytes(32).toString("base64url");
+  const desktop = { "sec-fetch-site": "same-origin", [ownerHeader]: owner };
+  const node = await launchVerificationServer({
+    OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0",
+  }, undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (_config, copy) => {
+    copyVerificationWorkspace(root, copy);
+  });
+  t.after(() => node.close());
+  const before = await workspaceDigests(root);
+
+  const rust = await startOwnedReads(t, root, owner);
+  for (const path of ["/api/bots?messages=50", "/api/bots?messages=0", "/api/bots?messages=200&tail=20"]) {
+    const [ours, theirs] = await Promise.all([get(rust, path, desktop), get({ url: node.info.url }, path, desktop)]);
+    assert.equal(ours.status, theirs.status, path);
+    const { cursor: _ours, ...rustProjection } = ours.body;
+    const { cursor: _theirs, ...nodeProjection } = theirs.body;
+    assert.deepEqual(rustProjection, nodeProjection, path);
+  }
+  const { body } = await get(rust, "/api/bots?messages=50", desktop);
+  for (const bot of body.bots) {
+    const [ours, theirs] = await Promise.all([
+      get(rust, `/api/threads/${bot.threadId}/messages`, desktop),
+      get({ url: node.info.url }, `/api/threads/${bot.threadId}/messages`, desktop),
+    ]);
+    assert.deepEqual(ours, theirs);
+  }
+  for (const server of [rust, { url: node.info.url }]) {
+    const burst = await Promise.all(Array.from({ length: 32 }, () =>
+      get(server, `/api/threads/${body.bots[0].threadId}/messages`, desktop)));
+    assert.deepEqual(burst.map(({ status }) => status), Array(32).fill(200), `${server.url}: concurrent transcript reads must queue, not fail`);
+  }
+  await assertReadOnlySurface(rust, body.bots[0], owner);
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+  assert.equal(rust.child.exitCode, 0);
+  assert.equal(await leaseHolder(root), null);
+  assertUnchanged(before, await workspaceDigests(root));
+});
+
+const DEFAULT_WRITE_ROUTES = ["DELETE /api/workspace/banner", "POST /api/stop-line", "PUT /api/time-zone", "PUT /api/workspace/banner"];
+
+async function declaredWriteRoutes() {
+  const sources = (await readdir(fileURLToPath(new URL("../../src", import.meta.url)), { recursive: true }))
+    .filter((path) => path.endsWith(".rs"));
+  const routes = new Set();
+  for (const path of sources) {
+    const text = await readFile(fileURLToPath(new URL(`../../src/${path}`, import.meta.url)), "utf8");
+    for (let at = text.indexOf(".route("); at >= 0; at = text.indexOf(".route(", at + 1)) {
+      let depth = 0, end = at + ".route".length;
+      for (; end < text.length; end++) {
+        if (text[end] === "(") depth++;
+        else if (text[end] === ")" && --depth === 0) break;
+      }
+      const declaration = text.slice(at, end);
+      const route = /"([^"]+)"/.exec(declaration)?.[1];
+      if (!route?.startsWith("/api/")) continue;
+      for (const [, method] of declaration.matchAll(/\b(post|put|patch|delete|any)\(/g)) {
+        for (const verb of method === "any" ? ["POST", "PUT", "PATCH", "DELETE"] : [method.toUpperCase()]) routes.add(`${verb} ${route}`);
+      }
+    }
+  }
+  return [...routes].sort();
+}
+
+test("the default backend accepts only its allowlisted write routes", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const declared = await declaredWriteRoutes();
+  assert.ok(declared.length >= 30, `found only ${declared.length} declared write routes`);
+  const root = await mkdtemp(join(tmpdir(), "omb-owned-writes-"));
+  t.after(() => removeTempDir(root));
+  await run(process.execPath, [upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), root, "seed-http", randomUUID()], {
+    env: { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", PATH: process.env.PATH }, timeout: 15_000,
+  });
+  await writeFile(join(root, "environment-id"), randomUUID());
+  const owner = randomBytes(32).toString("base64url");
+  const rust = await startOwnedReads(t, root, owner);
+  const before = await workspaceDigests(root);
+  const accepted = [];
+  for (const route of declared) {
+    const [method, path] = route.split(" ");
+    const response = await fetch(rust.url + path.replaceAll(/\{[^}]+\}/g, "route-probe"), {
+      method, headers: { "sec-fetch-site": "same-origin", [ownerHeader]: owner, "content-type": "application/json" },
+      body: "{}", signal: AbortSignal.timeout(3_000),
+    });
+    const body = await response.arrayBuffer();
+    const unrouted = response.status === 405 || (response.status === 404 && body.byteLength === 0);
+    if (!unrouted) accepted.push(route);
+  }
+  assert.deepEqual(accepted, DEFAULT_WRITE_ROUTES);
+  assertUnchanged(before, await workspaceDigests(root));
+});
+
+test("the default backend refuses unsupported layouts and forged delegation without claiming the workspace", {
+  skip: process.platform === "win32", timeout: 60_000,
+}, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "omb-owned-reads-refused-"));
+  t.after(() => removeTempDir(dir));
+  await run(process.execPath, [fileURLToPath(new URL("../../../../verification/fixtures/workspace-projection.mjs", import.meta.url)), dir], {
+    timeout: 60_000,
+  });
+  await writeFile(join(dir, "environment-id"), randomUUID());
+  const before = await workspaceDigests(dir);
+
+  const forged = `v1:${process.pid}:${randomUUID()}`;
+  await refusedStart(dir, { OPENMAUSBOT_INTERNAL_DATA_DIR_LEASE: forged });
+  assert.equal(await leaseHolder(dir), null);
+  assertUnchanged(before, await workspaceDigests(dir));
+
+  const marker = await readFile(join(dir, "data-format.json"));
+  await writeFile(join(dir, "data-format.json"), JSON.stringify({ format: 99 }));
+  assert.match(await refusedStart(dir), /unsupported workspace layout/);
+  assert.equal(await leaseHolder(dir), null);
+  await writeFile(join(dir, "data-format.json"), marker);
+  assertUnchanged(before, await workspaceDigests(dir));
+
+  const journal = join(dir, "messages.db-journal");
+  await writeFile(journal, randomBytes(512));
+  assert.match(await refusedStart(dir), /rollback journal/);
+  assert.equal(await leaseHolder(dir), null);
+  assertUnchanged(before, await workspaceDigests(dir));
+  await rm(journal);
+
+  const moved = join(dir, "messages-real.db");
+  await rename(join(dir, "messages.db"), moved);
+  await symlink(moved, join(dir, "messages.db"));
+  assert.match(await refusedStart(dir), /is a link/);
+  assert.equal(await leaseHolder(dir), null);
+  await rm(join(dir, "messages.db"));
+  await rename(moved, join(dir, "messages.db"));
+  assertUnchanged(before, await workspaceDigests(dir));
+
+  const fresh = await mkdtemp(join(tmpdir(), "omb-owned-reads-fresh-"));
+  t.after(() => removeTempDir(fresh));
+  await writeFile(join(fresh, "environment-id"), randomUUID());
+  const owner = randomBytes(32).toString("base64url");
+  const rust = await startOwnedReads(t, fresh, owner);
+  assert.equal(await leaseHolder(fresh), null);
+  assert.equal((await get(rust, "/api/bots?messages=50", { "sec-fetch-site": "same-origin", [ownerHeader]: owner })).status, 404);
 });
