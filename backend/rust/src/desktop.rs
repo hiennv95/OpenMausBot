@@ -94,6 +94,10 @@ impl Desktop {
         &self.environment_id
     }
 
+    pub(super) fn cookie_name(&self) -> &str {
+        &self.cookie_name
+    }
+
     pub fn from_env(port: u16, read_parent: bool) -> io::Result<Option<Self>> {
         Self::from_settings(
             std::env::var("OMB_DESKTOP_PARENT").as_deref() == Ok("1"),

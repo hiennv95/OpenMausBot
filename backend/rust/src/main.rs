@@ -7,6 +7,8 @@ mod desktop;
 mod environment;
 mod protocol;
 mod seats;
+#[cfg(unix)]
+mod standalone_sessions;
 mod stop_line;
 mod time_zone;
 #[cfg(any(unix, feature = "contract-fixture"))]
@@ -64,7 +66,7 @@ async fn main() -> io::Result<()> {
             .as_deref()
             .map(std::path::Path::new),
         workspace_installs,
-    );
+    )?;
     let router = router.merge(omb_backend::harness_mcp::router(std::sync::Arc::new(
         omb_backend::harness_mcp::Harness::new(|_| false),
     )));

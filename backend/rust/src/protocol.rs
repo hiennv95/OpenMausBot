@@ -31,12 +31,14 @@ impl AsRef<[u8]> for BotMrrBody {
     }
 }
 
-struct AppState {
+pub(super) struct AppState {
     desktop: Option<Arc<Desktop>>,
     community_catalog: Option<Catalog>,
     static_ready: bool,
     static_dir: Option<PathBuf>,
     data_dir: Option<PathBuf>,
+    #[cfg(unix)]
+    pub(super) standalone: Option<Arc<crate::standalone_sessions::StandaloneAuth>>,
 }
 
 #[derive(Serialize)]
@@ -88,6 +90,12 @@ async fn session(
     let Some(desktop) = &state.desktop else {
         return StatusCode::NOT_FOUND.into_response();
     };
+    #[cfg(unix)]
+    if let Some(auth) = state.standalone.as_ref()
+        && let Some(response) = crate::standalone_sessions::session_identity(auth, &headers)
+    {
+        return response;
+    }
     match desktop.authorize_read(&headers) {
         Ok(environment_id) => Json(json!({
             "kind": "loopback", "scopes": ["admin", "client"], "environmentId": environment_id,
@@ -805,7 +813,7 @@ pub(super) fn router(
     static_dir: Option<PathBuf>,
     community_catalog: Option<&Path>,
     workspace_installs: bool,
-) -> Router {
+) -> io::Result<Router> {
     let static_ui = static_dir.and_then(|dir| {
         let root = std::fs::canonicalize(&dir).ok()?;
         let index = resolve_inside(&root, "/index.html")?;
@@ -814,6 +822,14 @@ pub(super) fn router(
         }
         Some(root)
     });
+    let data_dir = std::env::var_os("OMB_DATA_DIR").map(PathBuf::from);
+    #[cfg(unix)]
+    let standalone = desktop
+        .clone()
+        .zip(data_dir.clone())
+        .map(|(desktop, dir)| crate::standalone_sessions::StandaloneAuth::open(desktop, &dir))
+        .transpose()?
+        .map(Arc::new);
     let state = Arc::new(AppState {
         desktop,
         community_catalog: community_catalog.and_then(|path| match Catalog::open(path) {
@@ -825,8 +841,12 @@ pub(super) fn router(
         }),
         static_ready: static_ui.is_some(),
         static_dir: static_ui,
-        data_dir: std::env::var_os("OMB_DATA_DIR").map(PathBuf::from),
+        data_dir,
+        #[cfg(unix)]
+        standalone,
     });
+    #[cfg(unix)]
+    use crate::standalone_sessions as sessions;
     let router = Router::new()
         .route("/.well-known/openmausbot/environment", any(environment))
         .route("/api/health", any(health))
@@ -844,6 +864,14 @@ pub(super) fn router(
     };
     #[cfg(unix)]
     let router = router.route("/api/team-library/teams/{slug}", any(team_preview));
+    #[cfg(unix)]
+    let router = router
+        .route("/api/auth/pairing", any(sessions::pairing_collection))
+        .route("/api/auth/pairing/{id}", any(sessions::cancel_pairing))
+        .route("/api/auth/pair", any(sessions::exchange_pair))
+        .route("/api/pair", any(sessions::exchange_legacy))
+        .route("/api/auth/sessions", any(sessions::list_sessions))
+        .route("/api/auth/sessions/{id}", any(sessions::revoke_session));
     let mut router = router.with_state(Arc::clone(&state));
     if state.static_dir.is_some() {
         router = router.merge(
@@ -853,7 +881,7 @@ pub(super) fn router(
                 .with_state(state),
         );
     }
-    router
+    Ok(router)
 }
 
 async fn static_root(state: State<Arc<AppState>>, headers: HeaderMap) -> Response {
@@ -871,6 +899,8 @@ mod tests {
             static_ready: true,
             static_dir: Some(dir.to_owned()),
             data_dir: None,
+            #[cfg(unix)]
+            standalone: None,
         })
     }
 
@@ -1017,6 +1047,8 @@ mod tests {
             static_ready: false,
             static_dir: None,
             data_dir: None,
+            #[cfg(unix)]
+            standalone: None,
         });
         let call = |method: Method, body: &'static str| {
             let state = Arc::clone(&state);
@@ -1071,6 +1103,8 @@ mod tests {
             static_ready: false,
             static_dir: None,
             data_dir: None,
+            #[cfg(unix)]
+            standalone: None,
         });
         let mut headers = HeaderMap::new();
         headers.insert(header::HOST, HeaderValue::from_static("127.0.0.1:1"));
@@ -1109,6 +1143,8 @@ mod tests {
             static_ready: false,
             static_dir: None,
             data_dir: None,
+            #[cfg(unix)]
+            standalone: None,
         })
     }
 
@@ -1278,7 +1314,8 @@ mod tests {
             Some(dir.path().to_owned()),
             None,
             false,
-        );
+        )
+        .expect("router");
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("listener");
@@ -1348,6 +1385,8 @@ mod tests {
             static_ready: false,
             static_dir: None,
             data_dir: Some(dir.path().to_owned()),
+            #[cfg(unix)]
+            standalone: None,
         });
         let call = |method: Method, body: Vec<u8>, headers: &[(&str, &str)]| {
             let state = Arc::clone(&state);
@@ -1493,6 +1532,8 @@ mod tests {
             static_ready: false,
             static_dir: None,
             data_dir: Some(dir.path().to_owned()),
+            #[cfg(unix)]
+            standalone: None,
         });
         std::fs::write(
             dir.path().join("workspace-banner.json"),
@@ -1585,6 +1626,8 @@ mod tests {
             static_ready: false,
             static_dir: None,
             data_dir: None,
+            #[cfg(unix)]
+            standalone: None,
         });
         let response =
             team_catalog(State(Arc::clone(&state)), Method::GET, loopback_headers()).await;
@@ -1620,5 +1663,345 @@ mod tests {
         );
         assert!(etag_matches(&headers, "W/\"ff-1000\""));
         assert!(!etag_matches(&headers, "W/\"ff-1001\""));
+    }
+
+    #[cfg(unix)]
+    fn standalone_state(dir: &Path) -> Arc<AppState> {
+        let desktop = Arc::new(Desktop::for_fixture_test([b'k'; 43]));
+        let auth = crate::standalone_sessions::StandaloneAuth::open(Arc::clone(&desktop), dir)
+            .expect("standalone sessions");
+        Arc::new(AppState {
+            desktop: Some(desktop),
+            community_catalog: None,
+            static_ready: false,
+            static_dir: None,
+            data_dir: Some(dir.to_owned()),
+            standalone: Some(Arc::new(auth)),
+        })
+    }
+
+    #[cfg(unix)]
+    fn standalone_request(
+        method: Method,
+        uri: &str,
+        headers: &[(&str, &str)],
+        body: Vec<u8>,
+    ) -> Request {
+        let mut builder = Request::builder().method(method).uri(uri);
+        builder = builder.header(header::HOST, "127.0.0.1:1");
+        for (name, value) in headers {
+            builder = builder.header(*name, *value);
+        }
+        builder.body(Body::from(body)).expect("request")
+    }
+
+    #[cfg(unix)]
+    fn loopback_headers_with(pairs: &[(&str, &str)]) -> HeaderMap {
+        let mut headers = loopback_headers();
+        for (name, value) in pairs {
+            headers.insert(
+                axum::http::HeaderName::from_bytes(name.as_bytes()).expect("header name"),
+                HeaderValue::from_str(value).expect("header value"),
+            );
+        }
+        headers
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn standalone_pairing_redeems_lists_and_revokes() {
+        use crate::standalone_sessions as sessions;
+
+        let dir = tempfile::tempdir().expect("data dir");
+        let state = standalone_state(dir.path());
+
+        let invite = sessions::pairing_collection(
+            State(Arc::clone(&state)),
+            standalone_request(Method::POST, "/api/auth/pairing", &[], Vec::new()),
+        )
+        .await;
+        assert_eq!(invite.status(), StatusCode::OK);
+        let invite = body_json(invite).await;
+        let credential = invite["credential"]
+            .as_str()
+            .expect("credential")
+            .to_owned();
+        let code = invite["code"].as_str().expect("code").to_owned();
+        assert!(
+            !invite["serverName"]
+                .as_str()
+                .expect("server name")
+                .is_empty()
+        );
+
+        let listed_pairings = sessions::pairing_collection(
+            State(Arc::clone(&state)),
+            standalone_request(Method::GET, "/api/auth/pairing", &[], Vec::new()),
+        )
+        .await;
+        assert_eq!(listed_pairings.status(), StatusCode::OK);
+        assert_eq!(
+            body_json(listed_pairings).await["pairings"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+
+        let plain = sessions::exchange_legacy(
+            State(Arc::clone(&state)),
+            standalone_request(
+                Method::POST,
+                "/api/pair",
+                &[("content-type", "text/plain")],
+                br#"{"credential":"x"}"#.to_vec(),
+            ),
+        )
+        .await;
+        assert_eq!(plain.status(), StatusCode::UNSUPPORTED_MEDIA_TYPE);
+        assert_eq!(body_json(plain).await["code"], "pairing_bad_request");
+
+        let pairing = sessions::exchange_legacy(
+            State(Arc::clone(&state)),
+            standalone_request(
+                Method::POST,
+                "/api/pair",
+                &[("content-type", "application/json")],
+                format!(
+                    r#"{{"credential":{credential:?},"deviceName":"Fixture phone","platform":"ios","pairRequestId":"attempt-01"}}"#,
+                )
+                .into_bytes(),
+            ),
+        )
+        .await;
+        assert_eq!(pairing.status(), StatusCode::OK);
+        let pairing = body_json(pairing).await;
+        let token = pairing["token"].as_str().expect("token").to_owned();
+        let id = pairing["device"]["id"].as_str().expect("id").to_owned();
+        assert_eq!(pairing["device"]["name"], "Fixture phone");
+
+        let retry = sessions::exchange_legacy(
+            State(Arc::clone(&state)),
+            standalone_request(
+                Method::POST,
+                "/api/pair",
+                &[("content-type", "application/json")],
+                format!(
+                    r#"{{"credential":{credential:?},"deviceName":"Fixture phone","pairRequestId":"attempt-01"}}"#,
+                )
+                .into_bytes(),
+            ),
+        )
+        .await;
+        assert_eq!(retry.status(), StatusCode::OK);
+        assert_eq!(body_json(retry).await["token"], token);
+
+        let typed = sessions::exchange_pair(
+            State(Arc::clone(&state)),
+            standalone_request(
+                Method::POST,
+                "/api/auth/pair",
+                &[("content-type", "application/json")],
+                format!(r#"{{"code":{code:?},"attemptId":"{id}"}}"#).into_bytes(),
+            ),
+        )
+        .await;
+        assert_eq!(typed.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(body_json(typed).await["code"], "pairing_code_wrong");
+
+        let bearer = format!("Bearer {token}");
+        let identity = session(
+            State(Arc::clone(&state)),
+            Method::GET,
+            loopback_headers_with(&[("authorization", bearer.as_str())]),
+        )
+        .await;
+        assert_eq!(identity.status(), StatusCode::OK);
+        let identity = body_json(identity).await;
+        assert_eq!(identity["kind"], "session");
+        assert_eq!(identity["id"], id);
+        assert_eq!(identity["scopes"], json!(["client"]));
+
+        let denied = sessions::list_sessions(
+            State(Arc::clone(&state)),
+            standalone_request(
+                Method::GET,
+                "/api/auth/sessions",
+                &[("authorization", bearer.as_str())],
+                Vec::new(),
+            ),
+        )
+        .await;
+        assert_eq!(denied.status(), StatusCode::FORBIDDEN);
+        assert_eq!(
+            body_json(denied).await["errorKey"],
+            "serverError.auth.lacksScope"
+        );
+
+        let mint_denied = sessions::pairing_collection(
+            State(Arc::clone(&state)),
+            standalone_request(
+                Method::POST,
+                "/api/auth/pairing",
+                &[("authorization", bearer.as_str())],
+                Vec::new(),
+            ),
+        )
+        .await;
+        assert_eq!(mint_denied.status(), StatusCode::FORBIDDEN);
+
+        let listed = sessions::list_sessions(
+            State(Arc::clone(&state)),
+            standalone_request(Method::GET, "/api/auth/sessions", &[], Vec::new()),
+        )
+        .await;
+        assert_eq!(listed.status(), StatusCode::OK);
+        let listed = body_json(listed).await;
+        assert_eq!(listed["sessions"].as_array().unwrap().len(), 1);
+        assert_eq!(listed["current"], Value::Null);
+
+        let revoked = sessions::revoke_session(
+            State(Arc::clone(&state)),
+            standalone_request(
+                Method::DELETE,
+                &format!("/api/auth/sessions/{id}"),
+                &[],
+                Vec::new(),
+            ),
+        )
+        .await;
+        assert_eq!(revoked.status(), StatusCode::OK);
+
+        let missing = sessions::revoke_session(
+            State(Arc::clone(&state)),
+            standalone_request(
+                Method::DELETE,
+                &format!("/api/auth/sessions/{id}"),
+                &[],
+                Vec::new(),
+            ),
+        )
+        .await;
+        assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+
+        let gone = session(
+            State(Arc::clone(&state)),
+            Method::GET,
+            loopback_headers_with(&[("authorization", bearer.as_str())]),
+        )
+        .await;
+        assert_eq!(gone.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(body_json(gone).await["code"], "session_revoked");
+
+        let cancel_missing = sessions::cancel_pairing(
+            State(Arc::clone(&state)),
+            standalone_request(
+                Method::DELETE,
+                "/api/auth/pairing/no-such-id",
+                &[],
+                Vec::new(),
+            ),
+        )
+        .await;
+        assert_eq!(cancel_missing.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn standalone_pairing_served_over_a_real_socket() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let dir = tempfile::tempdir().expect("data dir");
+        let previous_data_dir = std::env::var_os("OMB_DATA_DIR");
+        unsafe {
+            std::env::set_var("OMB_DATA_DIR", dir.path());
+        }
+        let app = router(
+            Some(Arc::new(Desktop::for_fixture_test([b'k'; 43]))),
+            None,
+            None,
+            false,
+        )
+        .expect("router");
+        match previous_data_dir {
+            Some(previous) => unsafe {
+                std::env::set_var("OMB_DATA_DIR", previous);
+            },
+            None => unsafe {
+                std::env::remove_var("OMB_DATA_DIR");
+            },
+        }
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("listener");
+        let address = listener.local_addr().expect("address");
+        let server = tokio::spawn(async move {
+            axum::serve(listener, app).await.expect("serve");
+        });
+
+        let call = |request: String| async move {
+            let mut stream = tokio::net::TcpStream::connect(address)
+                .await
+                .expect("connect");
+            stream.write_all(request.as_bytes()).await.expect("write");
+            let mut response = Vec::new();
+            stream.read_to_end(&mut response).await.expect("read");
+            String::from_utf8_lossy(&response).into_owned()
+        };
+        let body_of = |response: &str| {
+            let (_, body) = response.split_once("\r\n\r\n").expect("body");
+            serde_json::from_str::<Value>(body).expect("json")
+        };
+
+        let invite = call(format!(
+            "POST /api/auth/pairing HTTP/1.1\r\nhost: {address}\r\ncontent-type: application/json\r\ncontent-length: 19\r\nconnection: close\r\n\r\n{{\"scopes\":[\"client\"]}}"
+        ))
+        .await;
+        assert!(invite.contains("200 OK"), "{invite}");
+        let invite = body_of(&invite);
+        let credential = invite["credential"]
+            .as_str()
+            .expect("credential")
+            .to_owned();
+
+        let pairing_body = format!(
+            r#"{{"credential":{credential:?},"deviceName":"Socket phone","platform":"android"}}"#
+        );
+        let pairing = call(format!(
+            "POST /api/pair HTTP/1.1\r\nhost: {address}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{pairing_body}",
+            pairing_body.len(),
+        ))
+        .await;
+        assert!(pairing.contains("200 OK"), "{pairing}");
+        let pairing = body_of(&pairing);
+        let token = pairing["token"].as_str().expect("token").to_owned();
+        let id = pairing["device"]["id"].as_str().expect("id").to_owned();
+
+        let scoped = call(format!(
+            "GET /api/auth/sessions HTTP/1.1\r\nhost: {address}\r\nauthorization: Bearer {token}\r\nconnection: close\r\n\r\n"
+        ))
+        .await;
+        assert!(scoped.contains("403 Forbidden"), "{scoped}");
+
+        let identity = call(format!(
+            "GET /api/auth/session HTTP/1.1\r\nhost: {address}\r\nauthorization: Bearer {token}\r\nconnection: close\r\n\r\n"
+        ))
+        .await;
+        assert!(identity.contains("200 OK"), "{identity}");
+        assert_eq!(body_of(&identity)["id"], id);
+
+        let revoked = call(format!(
+            "DELETE /api/auth/sessions/{id} HTTP/1.1\r\nhost: {address}\r\nconnection: close\r\n\r\n"
+        ))
+        .await;
+        assert!(revoked.contains("200 OK"), "{revoked}");
+
+        let gone = call(format!(
+            "GET /api/auth/session HTTP/1.1\r\nhost: {address}\r\nauthorization: Bearer {token}\r\nconnection: close\r\n\r\n"
+        ))
+        .await;
+        assert!(gone.contains("401 Unauthorized"), "{gone}");
+
+        server.abort();
     }
 }
