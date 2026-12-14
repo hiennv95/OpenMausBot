@@ -111,7 +111,7 @@ pub(super) async fn send(
                 picks,
                 send_id.as_ref().map(DesktopSendId::as_str),
             )
-            .map_err(|_| failed())?;
+            .map_err(|_| Box::new(failed()))?;
             return Ok(queued_response(&target.thread, &queued));
         }
         let lease = app
@@ -122,13 +122,13 @@ pub(super) async fn send(
         let send_id = send_id.as_ref().map(DesktopSendId::as_str);
         let RoomRoute::Speak(speaker) = target.route else {
             let row = History::record_room_message(&lease, &target.thread, &text, send_id)
-                .map_err(|_| failed())?;
+                .map_err(|_| Box::new(failed()))?;
             let response = accepted(&target.thread, &row);
             publish_room_message(workspace, &mut state, &room, &target.thread, "message", row);
             return Ok(response);
         };
         let (turn, row) = History::start_room_turn(&lease, target.thread, speaker, &text, send_id)
-            .map_err(|_| failed())?;
+            .map_err(|_| Box::new(failed()))?;
         let response = accepted(&turn.thread, &row);
         let start = RoomStart {
             turn,
