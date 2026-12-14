@@ -25,6 +25,7 @@ use std::sync::Arc;
 use tokio::sync::{Mutex, OwnedMutexGuard, Semaphore, watch};
 
 mod admin_activity;
+mod attachments;
 mod bot_api;
 mod branch;
 pub(super) mod folder;
@@ -384,7 +385,9 @@ pub(super) fn router(
         Followers::default(),
     )
     .sharing_turns(live.clone());
+    let uploads = attachments::router(app.desktop.clone(), dir, history.clone());
     let routes = reads
+        .merge(uploads)
         .merge(audit::decision_router(app.clone(), audit.clone()))
         .merge(compat::router(compat::Compat::new(
             app.clone(),

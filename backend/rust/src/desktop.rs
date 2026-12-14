@@ -65,7 +65,7 @@ impl ParentMessage {
 }
 
 #[cfg(any(unix, feature = "contract-fixture"))]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum FixturePeer {
     Local,
     Companion,

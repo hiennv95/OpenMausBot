@@ -181,6 +181,18 @@ impl History {
         read_receipt(db, ReceiptOwner::Bot(bot), thread, send_id)
     }
 
+    pub(super) fn references_attachment(&self, name: &str) -> io::Result<bool> {
+        let guard = self.database.lock().expect("message database lock");
+        let Some(db) = guard.as_ref() else {
+            return Ok(false);
+        };
+        sql(db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM messages WHERE instr(json, ?1) > 0)",
+            [name],
+            |row| row.get(0),
+        ))
+    }
+
     pub(super) fn contains_message(&self, thread: &str, id: &str) -> io::Result<bool> {
         let guard = self.database.lock().expect("message database lock");
         let Some(db) = guard.as_ref() else {
