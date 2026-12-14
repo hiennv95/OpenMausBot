@@ -1,0 +1,182 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 256
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.4s using pnpm v11.25.0
+✔ the pinned standalone server pairs, scopes, and revokes a native phone session (2083.861833ms)
+pairing refused from 127.0.0.1: exchange refused
+▶ the default Rust standalone typed-code session matches pinned Node over HTTP
+  ✖ paired (0.620584ms)
+  ✔ identity (0.053791ms)
+  ✔ administrative (0.029833ms)
+  ✔ reused (0.022584ms)
+  ✔ revoked (0.020791ms)
+  ✔ ended (0.022042ms)
+  ✔ invalid (0.02975ms)
+  ✖ workspace (0.233166ms)
+  ✖ startup (0.136417ms)
+  ✔ endedWorkspace (0.022708ms)
+✖ the default Rust standalone typed-code session matches pinned Node over HTTP (1983.791125ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 8
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4542.787417
+
+✖ failing tests:
+
+test at verification/mobile-standalone-baseline.test.mjs:225:13
+✖ paired (0.620584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      environment: {
+        capabilities: {
+  -       botLink: 3,
+  -       botMove: 1,
+          emailSignIn: false,
+          jobs: true,
+  -       move: 1,
+          moveBack: 1,
+          remoteSessions: true,
+          selfUpdate: 'desktop-managed'
+        },
+        environmentId: 'environment-id',
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/mobile-standalone-baseline.test.mjs:225:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/mobile-standalone-baseline.test.mjs:225:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { environment: { capabilities: [Object], environmentId: 'environment-id', label: 'Mac-9.local', platform: 'darwin', version: '0.1.204' }, session: { createdAt: 0, deviceKind: 'phone', expiresAt: 0, id: 'session-id', label: 'Fixture Android', lastSeenAt: 0, scopes: [Array] }, token: 'session-token' },
+    expected: { token: 'session-token', session: { id: 'session-id', label: 'Fixture Android', scopes: [Array], createdAt: 0, lastSeenAt: 0, expiresAt: 0, deviceKind: 'phone' }, environment: { environmentId: 'environment-id', label: 'Mac-9.local', platform: 'darwin', version: '0.1.204', capabilities: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/mobile-standalone-baseline.test.mjs:225:13
+✖ workspace (0.233166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        botQueuedMessages: {},
+        bots: [
+          {
+  ...
+        },
+  +     cursor: 'stream-epoch:0',
+  -     cursor: 'stream-epoch:11',
+        departmentMeta: {
+          coordination: {
+            enabled: false,
+            mode: 'all'
+          },
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/mobile-standalone-baseline.test.mjs:225:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/mobile-standalone-baseline.test.mjs:225:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { botQueuedMessages: {}, bots: [Array], computerControl: [Object], departmentMeta: [Object], groups: [], sections: [], together: [Object], cursor: 'stream-epoch:0' }, cookie: null },
+    expected: { status: 200, body: { cursor: 'stream-epoch:11', bots: [Array], botQueuedMessages: {}, sections: [], departmentMeta: [Object], groups: [], computerControl: [Object], together: [Object] }, cookie: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/mobile-standalone-baseline.test.mjs:225:13
+✖ startup (0.136417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 2
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 3
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 4
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 5
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 6
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 7
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 8
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 9
+  -   },
+  -   {
+  -     kind: 'bot',
+  -     seq: 10
+  -   },
+  -   {
+  -     kind: 'bot',
+  -     seq: 11
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/mobile-standalone-baseline.test.mjs:225:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/mobile-standalone-baseline.test.mjs:225:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 }, { kind: 'config', seq: 2 }, { kind: 'config', seq: 3 }, { kind: 'config', seq: 4 }, { kind: 'config', seq: 5 }, { kind: 'config', seq: 6 }, { kind: 'config', seq: 7 }, { kind: 'config', seq: 8 }, { kind: 'config', seq: 9 }, { kind: 'bot', seq: 10 }, { kind: 'bot', seq: 11 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+real 12.05
+user 7.30
+sys 11.06

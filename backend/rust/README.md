@@ -83,6 +83,14 @@ Homebrew's cargo 1.99.1 strips release artifacts and fails every release build w
 
 The reference launcher prepares a separate OSS Git archive from the revision in the upstream lock and installs the reference dependencies from its own frozen lockfile. The HTTP tests use fresh workspace copies and run the reference server from that archive. The fake engine is controlled by the verification harness. See the [implementation plan](../../tasks/plan.md) for production acceptance and packaged client checks.
 
+For changes to standalone pairing, session scope or startup replay, rebuild the default binary and run the standalone differential before the full suite:
+
+```sh
+cargo build --manifest-path backend/rust/Cargo.toml --locked --release
+node verification/with-upstream.mjs node --test \
+  --test-name-pattern="default Rust standalone typed-code" verification/mobile-standalone-baseline.test.mjs
+```
+
 To check Electron's direct child delegation and rejection of a credential relayed by its utility process, run the following in a desktop session with the pinned Electron executable:
 
 ```sh

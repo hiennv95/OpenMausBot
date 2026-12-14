@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } from "./upstream-source.mjs";
 import { removeTempDir, waitForExit } from "../server/testing/cleanup.ts";
+import { openSse } from "../server/testing/sse.ts";
 import { waitFor } from "../companion/test/e2e/wait.ts";
 
 test("the pinned standalone server pairs, scopes, and revokes a native phone session", { timeout: 60_000 }, async (t) => {
@@ -98,6 +99,32 @@ function normalizeSession(body) {
   };
 }
 
+async function startupReplay(url, headers, cursor) {
+  const match = /^([^:]+):(\d+)$/.exec(cursor);
+  assert.ok(match, "snapshot returns an SSE cursor");
+  const [, epoch, rawSequence] = match;
+  const sequence = Number(rawSequence);
+  assert.ok(Number.isSafeInteger(sequence));
+  const stream = await openSse(
+    `${url}/api/events?since=${encodeURIComponent(`${epoch}:0`)}`, headers,
+  );
+  try {
+    const hello = await stream.until((frame) => frame.kind === "hello", 5_000);
+    assert.equal(hello.cursor, cursor);
+    assert.equal(hello.resumed, true);
+    if (sequence > 0) await stream.until((frame) => frame.seq === sequence, 5_000);
+    const replay = stream.frames.filter((frame) => Number.isSafeInteger(frame.seq));
+    let previous = 0;
+    for (const frame of replay) {
+      assert.ok(frame.seq > previous && frame.seq <= sequence, "startup replay is ordered and bounded by the snapshot");
+      previous = frame.seq;
+    }
+    return replay.map(({ kind, seq }) => ({ kind, seq }));
+  } finally {
+    stream.close();
+  }
+}
+
 async function standaloneContracts(url, owner, dataDir) {
   const request = async (path, options = {}) => {
     const response = await fetch(url + path, { ...options, signal: AbortSignal.timeout(5_000) });
@@ -140,6 +167,7 @@ async function standaloneContracts(url, owner, dataDir) {
   if (process.platform !== "win32") assert.equal((await stat(join(dataDir, "sessions.json"))).mode & 0o777, 0o600);
   const administrative = await request("/api/auth/sessions", { headers });
   const workspace = await request("/api/bots?messages=50", { headers });
+  const startup = workspace.status === 200 ? await startupReplay(url, headers, workspace.body.cursor) : null;
   const revoked = await request(`/api/auth/sessions/${session.id}`, { method: "DELETE", headers: desktop });
   assert.equal(revoked.status, 200, JSON.stringify(revoked));
   const ended = await request("/api/auth/session", { headers });
@@ -150,6 +178,7 @@ async function standaloneContracts(url, owner, dataDir) {
     identity: { ...identity, body: { ...identity.body, id: "session-id", environmentId: "environment-id", expiresAt: 0, reactor: "session-person", speaker: "session-person" } },
     administrative, reused, revoked, ended, invalid,
     workspace: workspace.status === 200 ? { ...workspace, body: { ...workspace.body, cursor: workspace.body.cursor.replace(/^[^:]+:/, "stream-epoch:") } } : workspace,
+    startup,
     endedWorkspace,
   };
 }
