@@ -44,7 +44,7 @@ pub(super) async fn edit(
     let body = match chat_body(request).await {
         Ok(Value::Object(body)) => body,
         Ok(_) => return error(StatusCode::BAD_REQUEST, "body must be a JSON object"),
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let lease = loop {
         let accepted = app.live.accepted.notified();
@@ -52,7 +52,7 @@ pub(super) async fn edit(
             break lease;
         }
         if let Err(response) = inspect(&app, &bot, &message, &body, &peer).await {
-            return response;
+            return *response;
         }
         tokio::select! {
             lease = app.lease.clone().lock_owned() => break lease,
@@ -61,7 +61,7 @@ pub(super) async fn edit(
     };
     let target = match inspect(&app, &bot, &message, &body, &peer).await {
         Ok(prepared) => prepared,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     start_prepared(app, lease, slot, target).await
 }
@@ -72,7 +72,7 @@ async fn inspect(
     message: &str,
     body: &Map<String, Value>,
     peer: &FixturePeer,
-) -> Result<PreparedSend, Response> {
+) -> Result<PreparedSend, Box<Response>> {
     let (thread, busy, target) = {
         let state = app.app.workspace.state.lock().expect("workspace lock");
         let bot = state.snapshot["bots"]
@@ -85,12 +85,12 @@ async fn inspect(
         let requested = match body.get("threadId") {
             None => {
                 if let Some(refusal) = unpinned_client_refusal(peer, tasks.len()) {
-                    return Err(refusal);
+                    return Err(refusal.into());
                 }
                 None
             }
             Some(Value::String(thread)) if is_task_id(thread) => Some(thread.clone()),
-            _ => return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id")),
+            _ => return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id").into()),
         };
         let thread = task_thread(bot, requested)
             .map_err(|()| error(StatusCode::NOT_FOUND, "no such task"))?;
@@ -103,7 +103,7 @@ async fn inspect(
     let text = match body.get("text") {
         None | Some(Value::Null) => "",
         Some(Value::String(text)) => text,
-        _ => return Err(error(StatusCode::BAD_REQUEST, "text must be a string")),
+        _ => return Err(error(StatusCode::BAD_REQUEST, "text must be a string").into()),
     };
     let text = typed_text(text).map_err(|message| error(StatusCode::BAD_REQUEST, message))?;
     let (history, lookup_thread, lookup_message, bot) = (
@@ -130,7 +130,7 @@ async fn inspect(
                 .map_err(|_| failed())?,
             None => SendReceipt::New,
         };
-        Ok::<_, Response>((source, send_id, receipt))
+        Ok::<_, Box<Response>>((source, send_id, receipt))
     })
     .await
     .map_err(|_| failed())??;
@@ -141,13 +141,15 @@ async fn inspect(
                 StatusCode::ACCEPTED,
                 Json(json!({ "ok": true, "message": row })),
             )
-                .into_response());
+                .into_response()
+                .into());
         }
         _ => {
             return Err(error(
                 StatusCode::CONFLICT,
                 "sendId already belongs to another message",
-            ));
+            )
+            .into());
         }
     }
     if busy {
@@ -158,11 +160,12 @@ async fn inspect(
                 "errorKey": "serverError.chat.busyEdit",
             })),
         )
-            .into_response());
+            .into_response()
+            .into());
     }
     let target = target.ok_or_else(api_thread_refusal)?;
     if source.requires_api_retry(text) {
-        return Err(error(StatusCode::CONFLICT, "this retry requires Node"));
+        return Err(error(StatusCode::CONFLICT, "this retry requires Node").into());
     }
     let context = DataContext::parse(body.get("dataContext"))
         .and_then(|supplied| {

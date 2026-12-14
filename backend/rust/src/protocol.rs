@@ -587,7 +587,7 @@ pub(super) async fn preview_template_from(
     }
     let (body, slot) = match template_body(request).await {
         Ok(content) => content,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let result = tokio::task::spawn_blocking(move || {
         let details = preview(&body)?;
@@ -609,13 +609,15 @@ pub(super) async fn preview_template_from(
 
 pub(super) async fn template_body(
     request: Request,
-) -> Result<(Bytes, SemaphorePermit<'static>), Response> {
+) -> Result<(Bytes, SemaphorePermit<'static>), Box<Response>> {
     let Ok(slot) = BOTMRR_REQUEST.try_acquire() else {
-        return Err((
-            StatusCode::SERVICE_UNAVAILABLE,
-            Json(json!({ "error": "Template processing is busy" })),
-        )
-            .into_response());
+        return Err(Box::new(
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(json!({ "error": "Template processing is busy" })),
+            )
+                .into_response(),
+        ));
     };
     match tokio::time::timeout(
         Duration::from_secs(15),
@@ -624,8 +626,8 @@ pub(super) async fn template_body(
     .await
     {
         Ok(Ok(body)) => Ok((body, slot)),
-        Ok(Err(_)) => Err(StatusCode::PAYLOAD_TOO_LARGE.into_response()),
-        Err(_) => Err(StatusCode::REQUEST_TIMEOUT.into_response()),
+        Ok(Err(_)) => Err(Box::new(StatusCode::PAYLOAD_TOO_LARGE.into_response())),
+        Err(_) => Err(Box::new(StatusCode::REQUEST_TIMEOUT.into_response())),
     }
 }
 
