@@ -25,6 +25,8 @@ mod bot_api;
 mod branch;
 pub(super) mod folder;
 mod notifications;
+#[cfg(feature = "contract-fixture")]
+mod presence;
 mod room_tasks;
 mod selection;
 mod template;
@@ -413,7 +415,7 @@ pub(super) fn router(
             history,
             live.clone(),
         )?);
-    Ok(routes.merge(
+    let routes = routes.merge(
         Router::new()
             .route(
                 "/api/bots/{id}",
@@ -465,13 +467,16 @@ pub(super) fn router(
                     .layer(DefaultBodyLimit::max(8192)),
             )
             .with_state(TaskWrites {
-                app,
+                app: app.clone(),
                 audit,
                 lease,
                 pending,
                 live,
             }),
-    ))
+    );
+    #[cfg(feature = "contract-fixture")]
+    let routes = routes.merge(presence::router(app, dir));
+    Ok(routes)
 }
 
 #[cfg(test)]

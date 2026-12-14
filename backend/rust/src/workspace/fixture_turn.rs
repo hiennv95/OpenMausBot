@@ -750,7 +750,7 @@ async fn send(
     };
     let raw = match chat_body(request).await {
         Ok(raw) => raw,
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let Ok(body) = serde_json::from_value::<Send>(raw) else {
         return error(StatusCode::BAD_REQUEST, MESSAGE_BODY_ERROR);
@@ -776,7 +776,7 @@ async fn send(
         }
         let target = match inspect_send(&app, &bot, &body, text, &peer, !direct_steer).await {
             Ok(target) => target,
-            Err(response) => return response,
+            Err(response) => return *response,
         };
         if direct_steer && let Some(response) = live::steer_direct(&app, &target, peer).await {
             return response;
@@ -793,7 +793,7 @@ async fn send(
     };
     let target = match inspect_send(&app, &bot, &body, text, &peer, true).await {
         Ok(target) => target,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     start_prepared(app, lease, slot, target).await
 }
@@ -823,7 +823,7 @@ async fn inspect_send(
     text: &str,
     peer: &FixturePeer,
     look_up_receipt: bool,
-) -> Result<PreparedSend, Response> {
+) -> Result<PreparedSend, Box<Response>> {
     let (thread, send_id, target) = {
         let state = app.app.workspace.state.lock().expect("workspace lock");
         let Some(bot) = state.snapshot["bots"]
@@ -832,17 +832,22 @@ async fn inspect_send(
             .iter()
             .find(|bot| bot["id"] == bot_id)
         else {
-            return Err(error(StatusCode::NOT_FOUND, "no such bot"));
+            return Err(Box::new(error(StatusCode::NOT_FOUND, "no such bot")));
         };
         let current = bot["threadId"].as_str().expect("validated selected thread");
         let tasks = bot["tasks"].as_array().expect("validated task array");
         let companion = matches!(peer, FixturePeer::Companion);
         let thread = match body.thread_id.as_ref() {
             Some(Value::String(thread)) if is_task_id(thread) => thread,
-            Some(_) => return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id")),
+            Some(_) => {
+                return Err(Box::new(error(
+                    StatusCode::BAD_REQUEST,
+                    "threadId must be a task id",
+                )));
+            }
             None => {
                 if let Some(response) = unpinned_client_refusal(peer, tasks.len()) {
-                    return Err(response);
+                    return Err(Box::new(response));
                 }
                 current
             }
@@ -850,27 +855,27 @@ async fn inspect_send(
         let send_id = match super::task_writes::parse_send_id(body.send_id.clone()) {
             Ok(key) => key,
             Err(()) => {
-                return Err(error(
+                return Err(Box::new(error(
                     StatusCode::BAD_REQUEST,
                     "sendId must be a client-generated id",
-                ));
+                )));
             }
         };
         let Some(task) = tasks.iter().find(|task| task["threadId"] == thread) else {
-            return Err(if companion {
+            return Err(Box::new(if companion {
                 error(
                     StatusCode::CONFLICT,
                     "the bot switched tasks before it could receive the message",
                 )
             } else {
                 error(StatusCode::NOT_FOUND, "no such task")
-            });
+            }));
         };
         (thread.to_owned(), send_id, TurnTarget::local(bot_id, task))
     };
 
     let context = DataContext::parse(body.data_context.as_ref())
-        .map_err(|message| error(StatusCode::BAD_REQUEST, message))?;
+        .map_err(|message| Box::new(error(StatusCode::BAD_REQUEST, message)))?;
     if look_up_receipt && let Some(send_id) = &send_id {
         let history = app.history.clone();
         let (lookup_bot, lookup_thread, key) = (
@@ -882,14 +887,14 @@ async fn inspect_send(
             tokio::task::spawn_blocking(move || history.receipt(&lookup_bot, &lookup_thread, &key))
                 .await
         else {
-            return Err(failed());
+            return Err(Box::new(failed()));
         };
         if let Some(response) = send_receipt(receipt, &thread, text, *peer, SendScope::Bot) {
-            return Err(response);
+            return Err(Box::new(response));
         }
     }
     Ok(PreparedSend {
-        target: target.ok_or_else(api_thread_refusal)?,
+        target: target.ok_or_else(|| Box::new(api_thread_refusal()))?,
         text: TurnText {
             text: text.to_owned(),
             context,
@@ -1055,7 +1060,7 @@ async fn interrupt(
     };
     let body = match interrupt_body(request, 8192).await {
         Ok(body) => body,
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let (thread, turn) = {
         let state = app.app.workspace.state.lock().expect("workspace lock");
@@ -1113,17 +1118,23 @@ async fn interrupt(
     (StatusCode::OK, Json(json!({ "ok": true }))).into_response()
 }
 
-async fn interrupt_body(request: Request, limit: usize) -> Result<Value, Response> {
+async fn interrupt_body(request: Request, limit: usize) -> Result<Value, Box<Response>> {
     let bytes = axum::body::to_bytes(request.into_body(), limit)
         .await
-        .map_err(|_| error(StatusCode::PAYLOAD_TOO_LARGE, "body too large"))?;
+        .map_err(|_| Box::new(error(StatusCode::PAYLOAD_TOO_LARGE, "body too large")))?;
     if bytes.is_empty() {
         return Ok(Value::Null);
     }
     match serde_json::from_slice(&bytes) {
         Ok(body @ (Value::Object(_) | Value::Null)) => Ok(body),
-        Ok(_) => Err(error(StatusCode::BAD_REQUEST, "body must be a JSON object")),
-        Err(_) => Err(error(StatusCode::BAD_REQUEST, "invalid JSON body")),
+        Ok(_) => Err(Box::new(error(
+            StatusCode::BAD_REQUEST,
+            "body must be a JSON object",
+        ))),
+        Err(_) => Err(Box::new(error(
+            StatusCode::BAD_REQUEST,
+            "invalid JSON body",
+        ))),
     }
 }
 
@@ -1169,7 +1180,7 @@ async fn queue_target(
     bot: &str,
     queue: &str,
     request: Request,
-) -> Result<(FixturePeer, String), Response> {
+) -> Result<(FixturePeer, String), Box<Response>> {
     let peer = if request.extensions().get::<CompanionQueue>().is_some() {
         FixturePeer::Companion
     } else {
@@ -1179,28 +1190,44 @@ async fn queue_target(
             .authorize_fixture_mutation(request.headers())
         {
             Ok(peer) => peer,
-            Err(refusal) => return Err(crate::protocol::refusal_response(refusal)),
+            Err(refusal) => return Err(Box::new(crate::protocol::refusal_response(refusal))),
         }
     };
     let steer = request.method() == axum::http::Method::POST;
     let Ok(bytes) = axum::body::to_bytes(request.into_body(), 8192).await else {
-        return Err(error(StatusCode::PAYLOAD_TOO_LARGE, "body too large"));
+        return Err(Box::new(error(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "body too large",
+        )));
     };
     let body = if bytes.is_empty() {
         Value::Null
     } else {
         match serde_json::from_slice(&bytes) {
             Ok(body) => body,
-            Err(_) => return Err(error(StatusCode::BAD_REQUEST, "invalid JSON body")),
+            Err(_) => {
+                return Err(Box::new(error(
+                    StatusCode::BAD_REQUEST,
+                    "invalid JSON body",
+                )));
+            }
         }
     };
     let thread = match body.get("threadId") {
         None => None,
         Some(Value::String(thread)) if is_task_id(thread) => Some(thread.clone()),
-        _ => return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id")),
+        _ => {
+            return Err(Box::new(error(
+                StatusCode::BAD_REQUEST,
+                "threadId must be a task id",
+            )));
+        }
     };
     if !is_task_id(queue) {
-        return Err(error(StatusCode::NOT_FOUND, "no such queued message"));
+        return Err(Box::new(error(
+            StatusCode::NOT_FOUND,
+            "no such queued message",
+        )));
     }
     let thread = {
         let state = app.app.workspace.state.lock().expect("workspace lock");
@@ -1210,30 +1237,30 @@ async fn queue_target(
             .iter()
             .find(|candidate| candidate["id"] == bot)
         else {
-            return Err(error(StatusCode::NOT_FOUND, "no such bot"));
+            return Err(Box::new(error(StatusCode::NOT_FOUND, "no such bot")));
         };
         let tasks = stored["tasks"].as_array().expect("validated task array");
         if thread.is_none()
             && let Some(refusal) = unpinned_client_refusal(&peer, tasks.len())
         {
-            return Err(refusal);
+            return Err(Box::new(refusal));
         }
         let Ok(thread) = task_thread(stored, thread) else {
-            return Err(error(StatusCode::NOT_FOUND, "no such task"));
+            return Err(Box::new(error(StatusCode::NOT_FOUND, "no such task")));
         };
         let task = tasks
             .iter()
             .find(|task| task["threadId"] == thread)
             .expect("resolved task");
         if steer && task["botApi"] == true {
-            return Err(api_thread_refusal());
+            return Err(Box::new(api_thread_refusal()));
         }
         thread
     };
     if matches!(peer, FixturePeer::Companion) && !companion_queue_id(queue) {
-        return Err(crate::protocol::refusal_response(
+        return Err(Box::new(crate::protocol::refusal_response(
             crate::desktop::Refusal::InvalidCompanion,
-        ));
+        )));
     }
     Ok((peer, thread))
 }
@@ -1245,7 +1272,7 @@ async fn cancel_queued(
 ) -> Response {
     let (peer, thread) = match queue_target(&app, &bot, &queue, request).await {
         Ok(target) => target,
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let Ok(slot) = app.pending.clone().try_acquire_owned() else {
         return error(
@@ -1347,7 +1374,7 @@ async fn steer_queued(
 ) -> Response {
     let (peer, thread) = match queue_target(&app, &bot, &queue, request).await {
         Ok(target) => target,
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let Ok(_slot) = app.pending.clone().try_acquire_owned() else {
         return error(

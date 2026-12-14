@@ -7,7 +7,7 @@ license = "Apache-2.0"
 
 [features]
 companion-direct = ["axum/ws"]
-contract-fixture = ["companion-direct", "axum/query", "dep:crc32fast", "dep:hyper", "dep:hyper-util", "dep:tower", "tokio/process"]
+contract-fixture = ["companion-direct", "axum/query", "dep:crc32fast", "dep:hyper", "dep:hyper-util", "dep:jiff", "dep:tower", "tokio/process"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
@@ -29,6 +29,7 @@ tempfile = "3"
 regex = { version = "1", default-features = false, features = ["std", "perf-dfa", "perf-literal", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script"] }
 base64 = "0.22.1"
 unicode-normalization = "0.1"
+jiff = { version = "1.1.1", default-features = false, features = ["std", "tzdb-bundle-always"], optional = true }
 
 [target.'cfg(unix)'.dependencies]
 url = "2.5.8"

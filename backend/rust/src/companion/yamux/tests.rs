@@ -9,9 +9,9 @@ static VECTORS: LazyLock<Value> = LazyLock::new(|| {
 
 fn hex(value: &Value) -> Vec<u8> {
     let value = value.as_str().unwrap();
-    value
-        .as_bytes()
-        .chunks_exact(2)
+    let (pairs, _) = value.as_bytes().as_chunks::<2>();
+    pairs
+        .iter()
         .map(|pair| u8::from_str_radix(str::from_utf8(pair).unwrap(), 16).unwrap())
         .collect()
 }

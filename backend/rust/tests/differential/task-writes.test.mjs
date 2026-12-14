@@ -3419,6 +3419,143 @@ test("desktop switches a saved conversation and Node reopens the Rust selection"
   assert.ok(reopened.messages.some((row) => row.text === "Persisted reply"));
 });
 
+test("desktop presence activation matches Node through either Companion and leaves state untouched", {
+  skip: process.platform === "win32", timeout: 60_000,
+}, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "omb-presence-active-"));
+  let rust;
+  t.after(async () => {
+    await waitForExit(rust?.child, { signal: "SIGTERM" });
+    await removeTempDir(root);
+  });
+  const seed = await store(root, "seed-history", randomUUID());
+  await writeFile(join(root, "environment-id"), randomUUID());
+  const owner = randomBytes(32).toString("base64url");
+  const companionToken = randomBytes(32).toString("base64url");
+  await writeFile(join(root, "brief.json"), JSON.stringify({
+    version: 1, important: [], dismissed: [], preps: [], lastActiveAt: Date.now() - 4 * 3_600_000,
+  }));
+  const node = await nodeFixture(t, root, owner, { OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken });
+  const nodePhone = await pairReferencePhone(t, node.info.url, companionToken);
+  const fleet = join(root, "companion");
+  const script = upstreamPath("backend/rust/tests/fixtures/companion-direct.mjs");
+  const { stdout } = await run(process.execPath, [script, "seed-local"], {
+    env: { HOME: root, OMB_COMPANION_DIR: fleet }, timeout: 10_000,
+  });
+  const { key, token, otherToken } = JSON.parse(stdout);
+  rust = await rustFixture(t, root, owner, {
+    OMB_CONTRACT_COMPANION_DIR: fleet, OMB_CONTRACT_ENGINE_NODE: process.execPath,
+    OMB_CONTRACT_ENGINE_REPLY: "Presence reply",
+  }, companionToken);
+  const transitional = await pairReferencePhone(t, rust.url, companionToken);
+  const remoteStatic = Buffer.from(key, "base64url");
+  const direct = { token, connect: (bearer) => dial({
+    url: rust.url.replace(/^http:/, "ws:") + "/v1/e2e", transportByte: TRANSPORT_DIRECT,
+    remoteStatic, psk: psk(credentialHash(bearer), keyId(remoteStatic)), app: REFERENCE_PHONE_APP,
+  }) };
+  const post = (base, body, headers = {}) => {
+    const merged = { origin: base, [tokenHeader]: owner, "content-type": "application/json", ...headers };
+    for (const key of Object.keys(merged)) if (merged[key] === undefined) delete merged[key];
+    return request(base, "/api/presence/active", { method: "POST", headers: merged, body });
+  };
+  const compare = async (label, body, headers) => {
+    const expected = await post(node.info.url, body, headers);
+    const actual = await post(rust.url, body, headers);
+    assert.equal(actual.status, expected.status, label);
+    assert.deepEqual(actual.body, expected.body, label);
+    return expected.body;
+  };
+  const snapshot = (base) => request(base, snapshotPath);
+  const strip = (body) => {
+    const { cursor, ...rest } = body;
+    return rest;
+  };
+  const before = await snapshot(node.info.url);
+  assert.equal(before.status, 200);
+  assert.deepEqual(strip((await snapshot(rust.url)).body), strip(before.body));
+  // Away for hours: the same pre-seeded timestamp answers a return on both backends, then settles again.
+  const away = JSON.stringify({ source: "desktop" });
+  assert.deepEqual(await compare("away return", away), { ok: true, returned: true });
+  assert.deepEqual(await compare("settled return", away), { ok: true, returned: false });
+  const pad = "x".repeat(4096 - Buffer.byteLength('{"source":"desktop","pad":""}'));
+  const bodies = [
+    ["phone source", JSON.stringify({ source: "phone" })],
+    ["open thread typing", JSON.stringify({ source: "desktop", threadId: seed.active, typing: true })],
+    ["typing string stays false", JSON.stringify({ threadId: seed.active, typing: "yes" })],
+    ["ill-formed thread", JSON.stringify({ threadId: "../etc" })],
+    ["unknown thread", JSON.stringify({ threadId: "missing-thread-1" })],
+    ["language and zone", JSON.stringify({ language: "de-DE", timeZone: "Asia/Kolkata" })],
+    ["unreadable zone and language", JSON.stringify({ timeZone: "Not/A Zone; drop", language: "<script>" })],
+    ["empty object", JSON.stringify({})],
+    ["empty body", ""],
+    ["array body", "[1]"],
+    ["broken json", "{oops"],
+    ["oversize body", JSON.stringify({ pad: "x".repeat(5000) })],
+    ["4096 byte body", `{"source":"desktop","pad":"${pad}"}`],
+    ["4097 byte body", `{"source":"desktop","pad":"${pad}x"}`],
+  ];
+  for (const [label, body] of bodies) {
+    await compare(label, body);
+  }
+  assert.equal(Buffer.byteLength(`{"source":"desktop","pad":"${pad}"}`), 4096);
+  await compare("no content type", JSON.stringify({ source: "desktop" }), { "content-type": undefined });
+  const guest = { origin: undefined, [tokenHeader]: undefined, "content-type": "application/json" };
+  assert.deepEqual(await compare("guest refused", JSON.stringify({ source: "desktop" }), guest), await compare("guest refused again", JSON.stringify({ source: "desktop" }), guest));
+  await compare("wrong owner token", JSON.stringify({ source: "desktop" }), { [tokenHeader]: "wrong" });
+  await compare("cross origin", JSON.stringify({ source: "desktop" }), { origin: "https://other.invalid" });
+  await compare("missing origin", JSON.stringify({ source: "desktop" }), { origin: undefined });
+  for (const method of ["GET", "PUT"]) {
+    const expected = await request(node.info.url, "/api/presence/active", { method, headers: { origin: node.info.url, [tokenHeader]: owner } });
+    const actual = await request(rust.url, "/api/presence/active", { method, headers: { origin: rust.url, [tokenHeader]: owner } });
+    assert.equal(actual.status, expected.status, method);
+    assert.deepEqual(actual.body, expected.body, method);
+  }
+  const ping = async (phone, payload, probe = false) => {
+    const session = await phone.connect(phone.token);
+    try {
+      const send = (body, auth) => http(session, "POST", "/api/presence/active", {
+        token: auth === undefined ? phone.token : auth, headers: { "content-type": "application/json" }, body,
+      });
+      if (probe) {
+        assert.equal((await send(payload, otherToken)).status, 401);
+        assert.equal((await send(payload, "")).status, 401);
+      }
+      const response = await send(payload);
+      return { status: response.status, body: json(response) };
+    } finally {
+      session.shutdown();
+    }
+  };
+  const phoneBodies = [
+    JSON.stringify({ source: "phone", threadId: seed.active, typing: true }),
+    JSON.stringify({ source: "desktop", language: "pt-BR" }),
+    JSON.stringify({ threadId: "../etc" }),
+    "{oops",
+  ];
+  for (const [index, payload] of phoneBodies.entries()) {
+    const oracle = await ping(nodePhone, payload, index === 0);
+    assert.deepEqual(await ping(transitional, payload, index === 0), oracle, `transitional ${payload}`);
+    assert.deepEqual(await ping(direct, payload, index === 0), oracle, `direct ${payload}`);
+  }
+  const after = await snapshot(node.info.url);
+  assert.deepEqual(strip((await snapshot(rust.url)).body), strip(after.body));
+  assert.deepEqual(strip(after.body), strip(before.body));
+  const brief = JSON.parse(await readFile(join(root, "brief.json"), "utf8"));
+  assert.equal(brief.version, 1);
+  assert.equal(brief.language, "pt-br");
+  assert.equal(brief.timeZone, "Asia/Kolkata");
+  assert.ok(typeof brief.lastActiveAt === "number" && brief.lastActiveAt > Date.now() - 3_600_000);
+  const people = JSON.parse(await readFile(join(root, "person-languages.json"), "utf8"));
+  assert.equal(people.version, 1);
+  assert.deepEqual(Object.keys(people.people), ["this-computer"]);
+  assert.equal(people.people["this-computer"].language, "pt-br");
+  assert.ok(typeof people.people["this-computer"].at === "number");
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+  const rollback = await nodeFixture(t, root, owner);
+  assert.deepEqual(strip((await snapshot(rollback.info.url)).body), strip(after.body));
+  assert.deepEqual((await post(rollback.info.url, away)).body, { ok: true, returned: false });
+});
+
 test("desktop notification actions match Node and leave imported private notifications untouched", {
   skip: process.platform === "win32", timeout: 35_000,
 }, async (t) => {
@@ -6279,4 +6416,181 @@ test("desktop Restart turn queues once, interrupts the old turn and leaves its s
   const page = await request(after.info.url, `/api/threads/${seed.active}/messages`);
   const ids = new Set(rows.map((row) => row.id));
   assert.deepEqual(page.body.messages.filter((row) => ids.has(row.id)), rows);
+});
+
+test("desktop and paired phones record presence arrivals without opening the brief", {
+  skip: process.platform === "win32", timeout: 40_000,
+}, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "omb-presence-"));
+  let rust;
+  t.after(async () => {
+    await waitForExit(rust?.child, { signal: "SIGTERM" });
+    await removeTempDir(root);
+  });
+  const seed = await store(root, "seed-switched", randomUUID());
+  await writeFile(join(root, "environment-id"), randomUUID());
+  const owner = randomBytes(32).toString("base64url");
+  const companionToken = randomBytes(32).toString("base64url");
+  const awayAt = Date.now() - 4 * 3600_000;
+  await writeFile(join(root, "brief.json"), `${JSON.stringify({
+    version: 1, important: [], dismissed: [], preps: [], lastActiveAt: awayAt,
+  })}\n`);
+  const node = await nodeFixture(t, root, owner, { OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken });
+  const nodePhone = await pairReferencePhone(t, node.info.url, companionToken);
+  const fleet = join(root, "companion");
+  const script = upstreamPath("backend/rust/tests/fixtures/companion-direct.mjs");
+  const { stdout } = await run(process.execPath, [script, "seed-local"], {
+    env: { HOME: root, OMB_COMPANION_DIR: fleet }, timeout: 10_000,
+  });
+  const { key, token, otherToken } = JSON.parse(stdout);
+  assert.equal(typeof otherToken, "string");
+  rust = await rustFixture(t, root, owner, {
+    OMB_CONTRACT_COMPANION_DIR: fleet, OMB_CONTRACT_ENGINE_NODE: process.execPath,
+    OMB_CONTRACT_ENGINE_REPLY: "Presence reply",
+  }, companionToken);
+  const transitional = await pairReferencePhone(t, rust.url, companionToken);
+  const remoteStatic = Buffer.from(key, "base64url");
+  const direct = {
+    token, connect: (bearer) => dial({
+      url: rust.url.replace(/^http:/, "ws:") + "/v1/e2e", transportByte: TRANSPORT_DIRECT,
+      remoteStatic, psk: psk(credentialHash(bearer), keyId(remoteStatic)), app: REFERENCE_PHONE_APP,
+    }),
+  };
+  const presence = "/api/presence/active";
+  const post = (base, body, headers = {}) => request(base, presence, {
+    method: "POST",
+    headers: { origin: base, [tokenHeader]: owner, "content-type": "application/json", ...headers },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+  const compare = async (body, headers) => {
+    const expected = await post(node.info.url, body, headers);
+    assert.deepEqual(await post(rust.url, body, headers), expected, JSON.stringify(body)?.slice(0, 120));
+    return expected;
+  };
+  assert.deepEqual(await compare({ source: "desktop" }), {
+    status: 200, body: { ok: true, returned: true },
+  });
+  assert.deepEqual(await compare({ source: "desktop" }), {
+    status: 200, body: { ok: true, returned: false },
+  });
+  for (const body of [
+    { source: "phone", timeZone: "Asia/Kolkata", language: "pt-BR", threadId: seed.firstTask, typing: true },
+    { threadId: seed.firstTask, typing: "yes" },
+    { source: "sidekick", timeZone: "Not/A Zone; drop", language: "<script>", threadId: "../etc" },
+    { threadId: "x".repeat(101) },
+    { threadId: 42 },
+    { language: "abcdef" },
+    { language: "zh-Hant-HK" },
+    { timeZone: "A".repeat(200) },
+    ["array", "body"],
+    {},
+  ]) {
+    assert.equal((await compare(body)).status, 200, JSON.stringify(body)?.slice(0, 120));
+  }
+  const sized = (thread) => JSON.stringify({ threadId: thread });
+  const fits = "x".repeat(4096 - sized("").length);
+  assert.deepEqual(await compare({ threadId: fits }), {
+    status: 200, body: { ok: true, returned: false },
+  });
+  assert.deepEqual(await compare({ threadId: `x${fits}` }), {
+    status: 413, body: { error: "body too large" },
+  });
+  assert.deepEqual(await compare("{oops"), {
+    status: 400, body: { error: "invalid JSON body" },
+  });
+  const get = async (base) => {
+    const response = await fetch(base + presence, { headers: { origin: base, [tokenHeader]: owner } });
+    return { status: response.status, body: await response.json() };
+  };
+  assert.deepEqual(await get(rust.url), await get(node.info.url));
+  assert.deepEqual(await get(node.info.url), {
+    status: 404, body: { error: "no route: GET /api/presence/active" },
+  });
+  const denied = await post(node.info.url, {}, { [tokenHeader]: "wrong" });
+  assert.equal(denied.status, 403);
+  assert.deepEqual(await post(rust.url, {}, { [tokenHeader]: "wrong" }), denied);
+  const bogus = {
+    "x-openmausbot-companion": "1", "x-openmausbot-companion-device": "fixture",
+    "x-openmausbot-companion-auth": "bogus",
+  };
+  const refused = await request(node.info.url, presence, {
+    method: "POST", headers: { origin: node.info.url, "content-type": "application/json", ...bogus }, body: "{}",
+  });
+  assert.equal(refused.status, 403);
+  assert.deepEqual(await request(rust.url, presence, {
+    method: "POST", headers: { origin: rust.url, "content-type": "application/json", ...bogus }, body: "{}",
+  }), refused);
+  const scrubbed = (text) => {
+    const file = JSON.parse(text);
+    if (typeof file.lastActiveAt === "number") file.lastActiveAt = 0;
+    if (file.people && typeof file.people === "object") {
+      for (const person of Object.values(file.people)) person.at = 0;
+    }
+    return file;
+  };
+  assert.deepEqual(
+    scrubbed(await readFile(join(root, "brief.json"), "utf8")),
+    scrubbed(await readFile(join(node.info.dataDir, "brief.json"), "utf8")),
+  );
+  assert.deepEqual(
+    scrubbed(await readFile(join(root, "person-languages.json"), "utf8")),
+    scrubbed(await readFile(join(node.info.dataDir, "person-languages.json"), "utf8")),
+  );
+  const brief = JSON.parse(await readFile(join(root, "brief.json"), "utf8"));
+  assert.equal(brief.language, "zh-hant-hk");
+  assert.equal(brief.timeZone, "Asia/Kolkata");
+  const people = JSON.parse(await readFile(join(root, "person-languages.json"), "utf8")).people;
+  assert.equal(people["this-computer"].language, "zh-hant-hk");
+  assert.equal(typeof people["this-computer"].at, "number");
+  for (const [dir, file] of [
+    [root, "brief.json"], [node.info.dataDir, "brief.json"],
+    [root, "person-languages.json"], [node.info.dataDir, "person-languages.json"],
+  ]) {
+    assert.equal((await stat(join(dir, file))).mode & 0o777, 0o600, `${dir}/${file}`);
+  }
+  const phonePost = async (phone, body) => {
+    const session = await phone.connect(phone.token);
+    try {
+      const response = await http(session, "POST", presence, {
+        token: phone.token, headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+      });
+      return { status: response.status, body: json(response) };
+    } finally {
+      session.shutdown();
+    }
+  };
+  const arrivalBody = {
+    source: "phone", timeZone: "Asia/Kolkata", language: "fr", threadId: seed.firstTask, typing: true,
+  };
+  for (const phone of [nodePhone, transitional, direct]) {
+    assert.deepEqual(await phonePost(phone, arrivalBody), {
+      status: 200, body: { ok: true, returned: false },
+    });
+  }
+  // A paired device counts like the desktop app: its language lands in both stores.
+  assert.equal(JSON.parse(await readFile(join(node.info.dataDir, "brief.json"), "utf8")).language, "fr");
+  assert.equal(JSON.parse(await readFile(join(root, "brief.json"), "utf8")).language, "fr");
+  assert.equal(JSON.parse(await readFile(join(node.info.dataDir, "person-languages.json"), "utf8")).people["this-computer"].language, "fr");
+  assert.equal(JSON.parse(await readFile(join(root, "person-languages.json"), "utf8")).people["this-computer"].language, "fr");
+  const big = JSON.stringify({ threadId: `x${fits}` });
+  const limits = [];
+  for (const phone of [nodePhone, transitional, direct]) {
+    const session = await phone.connect(phone.token);
+    try {
+      const response = await http(session, "POST", presence, {
+        token: phone.token, headers: { "content-type": "application/json" }, body: big,
+      });
+      limits.push(response.status);
+    } finally {
+      session.shutdown();
+    }
+  }
+  assert.deepEqual(limits, [limits[0], limits[0], limits[0]]);
+  assert.equal(limits[0], 413);
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+  const rollback = await nodeFixture(t, root, owner);
+  assert.deepEqual(await post(rollback.info.url, { source: "desktop" }), {
+    status: 200, body: { ok: true, returned: false },
+  });
+  assert.equal(JSON.parse(await readFile(join(rollback.info.dataDir, "brief.json"), "utf8")).language, "fr");
 });
