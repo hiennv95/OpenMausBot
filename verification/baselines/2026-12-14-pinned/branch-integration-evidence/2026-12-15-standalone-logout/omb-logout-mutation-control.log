@@ -1,0 +1,10 @@
+['cargo', 'test', '--manifest-path', '/private/tmp/omb-ticket-mutation-ipt_ob8h/Cargo.toml', '--target-dir', '/private/tmp/omb-ticket-mutation-target', '--locked', '--all-features', '--bin', 'omb-backend', 'standalone_sessions::tests::logout_preserves_other_sessions_and_open_codes_for_the_same_installation', '--', '--exact']
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-ticket-mutation-ipt_ob8h)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.62s
+     Running unittests src/main.rs (/private/tmp/omb-ticket-mutation-target/debug/deps/omb_backend-ade00c829068a8ac)
+
+running 1 test
+test standalone_sessions::tests::logout_preserves_other_sessions_and_open_codes_for_the_same_installation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 246 filtered out; finished in 0.08s
+

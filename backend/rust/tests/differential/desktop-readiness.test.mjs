@@ -970,7 +970,7 @@ test("the default backend matches Node's snapshot of a settled format-3 workspac
 const DEFAULT_WRITE_ROUTES = [
   "DELETE /api/auth/pairing/{id}", "DELETE /api/auth/sessions/{id}",
   "DELETE /api/workspace/banner", "PATCH /api/bots/{id}/tasks/{thread}",
-  "POST /api/auth/pair", "POST /api/auth/pairing", "POST /api/auth/stream-ticket", "POST /api/bots/{id}/read",
+  "POST /api/auth/logout", "POST /api/auth/pair", "POST /api/auth/pairing", "POST /api/auth/stream-ticket", "POST /api/bots/{id}/read",
   "POST /api/notifications/clear", "POST /api/notifications/read-all", "POST /api/notifications/{id}/read",
   "POST /api/pair", "POST /api/stop-line", "PUT /api/time-zone", "PUT /api/workspace/banner",
 ];

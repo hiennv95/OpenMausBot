@@ -1,0 +1,36 @@
+{
+  "upstream": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "rustRelease": {
+    "passed": 368,
+    "failed": 0,
+    "ignored": 6
+  },
+  "focusedHttp": {
+    "passed": 9,
+    "failed": 4,
+    "countIncludesParent": true,
+    "passedLogout": true,
+    "existingFailures": [
+      "environment move/link capabilities",
+      "snapshot cursor",
+      "startup replay"
+    ]
+  },
+  "mutation": {
+    "change": "Force the installation-wide removal branch during logout",
+    "controlPassed": true,
+    "caughtBy": "logout_preserves_other_sessions_and_open_codes_for_the_same_installation"
+  },
+  "open": [
+    "Re-pairing with an existing browser cookie and durable pairedAgainAt",
+    "Production release gates"
+  ],
+  "defaultArtifact": "40b7e69594315a07e2e318a24b1aed894c75c2398e0c231bfb1acb7c8ffca440",
+  "releaseReady": false,
+  "newQualifyingBenchmarks": 0,
+  "commands": [
+    "CARGO_PROFILE_RELEASE_STRIP=none cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features",
+    "CARGO_PROFILE_RELEASE_STRIP=none cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "node verification/with-upstream.mjs node --test --test-name-pattern=\"default Rust standalone typed-code|only its allowlisted write routes\" verification/mobile-standalone-baseline.test.mjs backend/rust/tests/differential/desktop-readiness.test.mjs"
+  ]
+}

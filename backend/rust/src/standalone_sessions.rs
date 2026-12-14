@@ -1016,6 +1016,10 @@ impl SessionStore {
     }
 
     fn remove_device(&mut self, id: &str) -> io::Result<bool> {
+        self.revoke_session(id, true)
+    }
+
+    fn revoke_session(&mut self, id: &str, remove_installation: bool) -> io::Result<bool> {
         let Some(record) = self
             .sessions
             .iter()
@@ -1030,7 +1034,7 @@ impl SessionStore {
             self.ended.clone(),
             self.removals.clone(),
         );
-        if let Some(installation) = record.installation {
+        if remove_installation && let Some(installation) = record.installation {
             let person = person_email(record.extra.get("email").and_then(Value::as_str));
             let mine = |email: Option<&str>| person.is_none() || person_email(email) == person;
             let ended: Vec<_> = self
@@ -1504,6 +1508,26 @@ impl StandaloneAuth {
             })
             .then_some(grant)
             .ok_or_else(expired)
+    }
+
+    fn write_session(
+        self: &Arc<Self>,
+        headers: &HeaderMap,
+    ) -> Result<Option<SessionRead>, Box<Response>> {
+        let Some(grant) = self.read_session(headers)? else {
+            self.desktop
+                .authorize_write(headers)
+                .map_err(|refusal| Box::new(crate::protocol::refusal_response(refusal)))?;
+            return Ok(None);
+        };
+        grant.require_client()?;
+        if grant.authority.cookie_only == Some(true) && !proves_same_origin(headers) {
+            return Err((StatusCode::FORBIDDEN, Json(json!({
+                "error": "forbidden: this browser's session makes changes only from its own page",
+                "errorKey": "serverError.auth.browserSessionOwnPage",
+            }))).into_response().into());
+        }
+        Ok(Some(grant))
     }
 
     pub(super) fn read_session(
@@ -2295,6 +2319,38 @@ fn standalone(
     Ok((Arc::clone(auth), caller))
 }
 
+pub(super) async fn logout(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
+    let Some(auth) = state.standalone.as_ref() else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    match auth.write_session(&headers) {
+        Ok(Some(grant)) => {
+            let mut store = auth.lock();
+            if !store.sessions.iter().any(|record| {
+                record.id == grant.id
+                    && record.expires_at > (store.now)()
+                    && grant.authority.matches(record)
+            }) {
+                return session_end_body("session_revoked");
+            }
+            if store.revoke_session(&grant.id, false).is_err() {
+                return (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({ "error": "could not revoke that session" })),
+                )
+                    .into_response();
+            }
+        }
+        Ok(None) => (),
+        Err(response) => return *response,
+    }
+    (
+        [(header::SET_COOKIE, clear_cookie(auth.desktop.cookie_name()))],
+        Json(json!({ "ok": true })),
+    )
+        .into_response()
+}
+
 pub(super) async fn issue_stream_ticket(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -2302,30 +2358,14 @@ pub(super) async fn issue_stream_ticket(
     let Some(auth) = state.standalone.as_ref() else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    let grant = match auth.read_session(&headers) {
+    let grant = match auth.write_session(&headers) {
         Ok(Some(grant)) => grant,
         Ok(None) => {
-            return match auth.desktop.authorize_write(&headers) {
-                Ok(_) => Json(json!({ "ticket": null, "reason": "loopback needs no ticket" }))
-                    .into_response(),
-                Err(refusal) => crate::protocol::refusal_response(refusal),
-            };
+            return Json(json!({ "ticket": null, "reason": "loopback needs no ticket" }))
+                .into_response();
         }
         Err(response) => return *response,
     };
-    if let Err(response) = grant.require_client() {
-        return *response;
-    }
-    if grant.authority.cookie_only == Some(true) && !proves_same_origin(&headers) {
-        return (
-            StatusCode::FORBIDDEN,
-            Json(json!({
-                "error": "forbidden: this browser's session makes changes only from its own page",
-                "errorKey": "serverError.auth.browserSessionOwnPage",
-            })),
-        )
-            .into_response();
-    }
     let Ok(bytes) = random_bytes::<24>() else {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
@@ -2522,6 +2562,7 @@ pub(super) async fn exchange_pair(
         .and_then(Value::as_str)
         .and_then(valid_attempt_id);
     let browser = body.get("browser").and_then(Value::as_bool) == Some(true);
+    let wants_cookie = body.get("cookie").and_then(Value::as_bool) == Some(true);
     if browser && body.get("preview").and_then(Value::as_bool) == Some(true) {
         let credential = body_string(&body, "code");
         return match auth.lock().preview(&credential) {
@@ -2536,7 +2577,7 @@ pub(super) async fn exchange_pair(
             ),
         };
     }
-    if browser && body.get("cookie").and_then(Value::as_bool) != Some(true) {
+    if browser && !wants_cookie {
         return exchange_refusal(
             StatusCode::BAD_REQUEST,
             "pairing_bad_request",
@@ -2559,7 +2600,7 @@ pub(super) async fn exchange_pair(
         Err(refusal) => return exchange_failure(refusal, &source, "exchange refused"),
     };
     let environment = auth.environment();
-    if browser && body.get("cookie").and_then(Value::as_bool) == Some(true) {
+    if wants_cookie {
         let secure = request_origin(&headers).is_some_and(|origin| origin.starts_with("https://"));
         let max_age = result.session.expires_at.saturating_sub(system_now_ms()) / 1000;
         let mut response = Json(json!({
@@ -3571,6 +3612,46 @@ mod tests {
         assert!(reopened.authenticate(&result.token).is_none());
         assert_eq!(reopened.session_end(&result.token), "installation_removed");
         assert_eq!(reopened.removals[0]["installation"], installation);
+    }
+
+    #[test]
+    fn logout_preserves_other_sessions_and_open_codes_for_the_same_installation() {
+        let (dir, mut store) = store();
+        let installation = "mbx_AAAAAAAAAAAAAAAAAAAAAA";
+        let request = || PairingRequest {
+            label: "phone".into(),
+            scopes: Some(vec![Scope::Client]),
+            ttl_ms: None,
+            token_ttl_ms: None,
+            installation: Some(installation.into()),
+            renewal: false,
+        };
+        let mut pair = || {
+            let opened = store.open_pairing(request()).unwrap();
+            store
+                .exchange(ExchangeInput {
+                    code: opened.credential,
+                    label: "phone".into(),
+                    source: "192.0.2.42".into(),
+                    user_agent: None,
+                    platform: None,
+                    installation: Some(installation.into()),
+                    attempt_id: None,
+                    browser: false,
+                })
+                .unwrap()
+        };
+        let first = pair();
+        let sibling = pair();
+        store.open_pairing(request()).unwrap();
+        assert!(store.revoke_session(&first.session.id, false).unwrap());
+        assert_eq!(store.pairings.len(), 1);
+        assert!(store.removals.is_empty());
+        let mut reopened = SessionStore::open(dir.path()).unwrap();
+        assert_eq!(reopened.session_end(&first.token), "session_revoked");
+        assert!(reopened.authenticate(&first.token).is_none());
+        assert!(reopened.authenticate(&sibling.token).is_some());
+        assert!(reopened.removals.is_empty());
     }
 
     #[test]

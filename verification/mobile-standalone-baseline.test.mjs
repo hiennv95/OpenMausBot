@@ -201,12 +201,48 @@ async function standaloneContracts(url, owner, dataDir) {
   const ended = await request("/api/auth/session", { headers });
   const endedWorkspace = await request("/api/bots?messages=50", { headers });
   const invalid = await request("/api/auth/session", { headers: { authorization: "Bearer omb_sess_neverissued" } });
+  const openSession = async (cookie) => {
+    const invitation = await post("/api/auth/pairing", { scopes: ["client"] }, desktop);
+    assert.equal(invitation.status, 200);
+    const joined = await post("/api/auth/pair", { code: invitation.body.code, cookie, label: "Logout fixture" }, { origin: url });
+    assert.equal(joined.status, 200);
+    return joined;
+  };
+  const browser = await openSession(true);
+  const phone = await openSession(false);
+  assert.ok(browser.cookie);
+  const cookie = browser.cookie.split(";", 1)[0];
+  const cookieName = cookie.split("=", 1)[0];
+  const logout = (headers) => post("/api/auth/logout", {}, headers);
+  const browserHeaders = { cookie, origin: url };
+  const phoneHeaders = { authorization: `Bearer ${phone.body.token}` };
+  assert.equal((await logout({ cookie, origin: "https://other.invalid" })).status, 403);
+  assert.equal((await logout({ ...browserHeaders, authorization: "Bearer omb_sess_invalid" })).status, 401);
+  assert.equal((await request("/api/auth/session", { headers: browserHeaders })).status, 200);
+  const browserLogout = await logout(browserHeaders);
+  assert.equal(browserLogout.status, 200);
+  assert.deepEqual(browserLogout.body, { ok: true });
+  assert.equal(browserLogout.cookie, `${cookieName}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+  assert.equal((await request("/api/auth/session", { headers: browserHeaders })).body.code, "session_revoked");
+  assert.equal((await request("/api/auth/session", { headers: phoneHeaders })).status, 200);
+  const phoneStream = await openSse(`${url}/api/events`, phoneHeaders);
+  try {
+    await phoneStream.until((frame) => frame.kind === "hello", 5_000);
+    const closed = assert.rejects(phoneStream.until(() => false, 5_000), /stream closed/);
+    await Promise.all([logout(phoneHeaders).then((result) => assert.equal(result.status, 200)), closed]);
+  } finally {
+    phoneStream.close();
+  }
+  assert.equal((await request("/api/auth/session", { headers: phoneHeaders })).body.code, "session_revoked");
+  const signedOut = JSON.parse(await readFile(join(dataDir, "sessions.json"), "utf8"));
+  assert.deepEqual(signedOut.sessions, []);
   return {
     paired: normalizeSession(paired.body),
     identity: { ...identity, body: { ...identity.body, id: "session-id", environmentId: "environment-id", expiresAt: 0, reactor: "session-person", speaker: "session-person" } },
     administrative, reused, revoked, ended, invalid,
     workspace: workspace.status === 200 ? { ...workspace, body: { ...workspace.body, cursor: workspace.body.cursor.replace(/^[^:]+:/, "stream-epoch:") } } : workspace,
     startup,
+    logout: { ...browserLogout, cookie: browserLogout.cookie.replace(cookieName, "session-cookie") },
     endedWorkspace,
   };
 }
