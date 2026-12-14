@@ -83,6 +83,14 @@ OMB_TEST_ELECTRON_BINARY=/path/to/Electron \
   --locked --test workspace_lease electron_can_delegate_directly -- --ignored --nocapture
 ```
 
+To verify private stdin bootstrap and Chromium session authorization against the default Rust release binary, build it without fixture features and run:
+
+```sh
+node verification/with-upstream.mjs /path/to/Electron \
+  "$PWD/backend/rust/tests/electron-desktop-session.mjs" \
+  "$PWD/backend/rust/target/release/omb-backend"
+```
+
 To rehearse a switchback with a locally built pinned bundle and inventory its artifacts alongside the default Rust binary, run both checks in one reference archive.
 
 ```sh

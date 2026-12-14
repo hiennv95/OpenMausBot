@@ -25,11 +25,12 @@
       "electron/server-supervisor.node-test.mjs",
       "electron/preload-contract.node-test.mjs"
     ],
-    "status": "Default Rust passed selected readiness and asset checks. Pinned Node and Rust process tests verify delegated ownership, contention, child crash recovery, and exclusion after the parent dies until its surviving Rust child releases. Electron 43.8.13 on macOS arm64 could delegate directly to a Rust test child and could not relay the capability through its utility process. Packaged launch, private session setup, and other platforms remain open.",
+    "status": "Default Rust passed selected readiness and asset checks. Pinned Node and Rust process tests verify delegated ownership, contention, child crash recovery, and exclusion after the parent dies until its surviving Rust child releases. Electron 43.8.13 on macOS arm64 delegated directly to a Rust test child and refused a capability relayed through its utility process. A separate real Electron probe verified Rust PID readiness and Chromium session authorization using a private stdin pipe. Packaged launch and other platforms remain open.",
     "disposition": "unverified",
     "referenceEvidence": [
       "backend/rust/tests/workspace_lease.rs",
-      "backend/rust/tests/fixtures/electron-delegated-lease.cjs"
+      "backend/rust/tests/fixtures/electron-delegated-lease.cjs",
+      "backend/rust/tests/electron-desktop-session.mjs"
     ],
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -144,11 +145,12 @@
       "server/vault-store.test.ts",
       "server/workspace-backup-thread-rows.test.ts"
     ],
-    "status": "Pinned Node writes format 2 and reads through 3. Rust detached reads cover selected layouts. Leased Rust registry validation and roster reads preserved the database and committed WAL byte-for-byte, and pinned Node reopened the workspace and appended a task. Switchback with the rebuilt pinned bundle and published 0.1.204 server covers a settled format-3 fixture. Production startup and recovery across supported layouts remain open.",
+    "status": "Pinned Node writes format 2 and reads through 3. An unflipped format-2 workspace reads from its inline roster both before SQLite exists and after SQLite contains conflicting shadow rows. Rust detached reads cover selected layouts. Leased Rust registry validation and roster reads preserved the database and committed WAL byte-for-byte, and pinned Node reopened the workspace and appended a task. Switchback with the rebuilt pinned bundle and published 0.1.204 server covers a settled format-3 fixture. Production startup and recovery across supported layouts remain open.",
     "disposition": "unverified",
     "referenceEvidence": [
       "backend/rust/tests/registry.rs",
       "backend/rust/tests/task_rollback.rs",
+      "verification/workspace-layout.test.mjs",
       "verification/packaged-switchback.mjs"
     ]
   },
