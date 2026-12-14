@@ -1,0 +1,22 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-codex-probe-mutation.Y9eEPi)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.25s
+     Running tests/codex_catalog.rs (/private/tmp/omb-codex-probe-mutation.Y9eEPi/target/debug/deps/codex_catalog-b247bb0d0a497e47)
+
+running 1 test
+test cancelling_model_discovery_stops_the_child_and_its_process_group ... FAILED
+
+failures:
+
+---- cancelling_model_discovery_stops_the_child_and_its_process_group stdout ----
+
+thread 'cancelling_model_discovery_stops_the_child_and_its_process_group' (16740491) panicked at tests/codex_catalog.rs:213:13:
+probe process 58849 is still running
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cancelling_model_discovery_stops_the_child_and_its_process_group
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 3.02s
+
+error: test failed, to rerun pass `--test codex_catalog`

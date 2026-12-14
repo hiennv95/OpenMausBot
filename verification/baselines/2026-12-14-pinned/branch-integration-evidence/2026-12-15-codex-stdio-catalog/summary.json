@@ -1,0 +1,97 @@
+{
+  "upstream": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "parent": "4b0759cf",
+  "scope": "Unix Rust library for the installed Codex CLI app-server stdio model list, including pagination and model projection.",
+  "environment": {
+    "os": "Darwin arm64",
+    "node": "26.13.0",
+    "cargo": "1.99.1 (Homebrew)",
+    "codex": "0.166.0"
+  },
+  "verification": {
+    "installedCli": {
+      "models": 16,
+      "default": "gpt-6.1-sol",
+      "exactCatalogMatchesNode": true,
+      "network": "macOS sandbox-exec denied network for both the Rust test and its Node and Codex child processes. A loopback TCP preflight returned PermissionDenied.",
+      "isolation": "Each implementation was run with an empty, separate HOME and CODEX_HOME and without inherited account credentials.",
+      "finalLog": "final-focused.log",
+      "initialLog": "real-cli.log"
+    },
+    "fixedFixtures": "Pinned reference comparison of protocol initialization, malformed banner lines, unsolicited messages, repeated cursors, duplicate rows, canonical effort order, Fast tiers, display labels and last-default selection.",
+    "resourceChecks": "Read timeout, cumulative 4 MiB output limit, task cancellation and process-group cleanup. The process-group fault left an owned helper alive and the test detected and cleaned it.",
+    "mutationControl": "control.log",
+    "mutation": "without-process-group-kill.log",
+    "review": "muse-review.md",
+    "releaseBeforeOneShotCleanup": {
+      "passed": 376,
+      "failed": 0,
+      "ignored": 7,
+      "log": "release.log"
+    },
+    "finalReleaseFocused": {
+      "regularPassed": 3,
+      "installedCliPassedInSeparateRun": 1,
+      "log": "final-focused.log"
+    },
+    "finalHttp": {
+      "passed": 3,
+      "failed": 0,
+      "log": "http.log",
+      "scope": "Default public health, standalone hidden providers, encrypted reference phone reads."
+    },
+    "lint": [
+      "lint.log",
+      "final-lint.log"
+    ],
+    "dependencyPolicy": {
+      "version": "0.20.2",
+      "passed": [
+        "advisories",
+        "bans",
+        "licenses",
+        "sources"
+      ],
+      "offline": true,
+      "log": "dependencies.log"
+    },
+    "artifacts": {
+      "default": {
+        "sha256": "074bb0763ab72a8b990255b96b831e882078f060ef09d331b46957d631c6dcb3",
+        "bytes": 9682384
+      },
+      "fixture": {
+        "sha256": "7900d36357a12e5be0dbaf5db55f0bd0f74ed6bcc1de66bd5829c7263857e9da",
+        "bytes": 14452560
+      }
+    }
+  },
+  "decisions": [
+    "Use Tokio child process support on Unix for cancellable stdio and the existing ModelCatalog representation for the returned data.",
+    "Claim a process group and signal it once before reaping, including on cancellation. Descendants that intentionally leave the process group are not covered by this guard.",
+    "Use a bounded cleanup wait after the protocol deadline. The Rust library reports I/O and timeout failures explicitly. The pinned Node startup caller treats most failed probes as missing and may retry. The Rust production caller still needs the corresponding retry and fallback policy.",
+    "A cumulative 4 MiB response limit and rejecting nonnull JSON-RPC errors are stricter than pinned Node. Release approval for observable compatibility differences remains open."
+  ],
+  "remaining": [
+    "Wire the adapter into the production engine registry, cache refresh and scoped config events.",
+    "Port the Codex account-mode and configured local-provider catalog paths and test real account-backed turns.",
+    "Verify detached process containment, actual mobile and desktop workflows, and the release-wide resource and performance gates."
+  ],
+  "commands": {
+    "focused": "node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --test codex_catalog",
+    "realCli": "Build the codex_catalog release test with --no-run --message-format=json. Under node verification/with-upstream.mjs, set OMB_TEST_CODEX_CLI to the installed codex path and execute the test binary with --ignored --nocapture under sandbox-exec -p '(version 1)(allow default)(deny network*)'.",
+    "rust": "CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features",
+    "fixture": "CARGO_PROFILE_RELEASE_STRIP=none cargo build --manifest-path backend/rust/Cargo.toml --locked --release --features contract-fixture --target-dir backend/rust/target/contract-fixture",
+    "default": "CARGO_PROFILE_RELEASE_STRIP=none cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "mutation": "In a temporary Rust source copy, cargo test --locked --test codex_catalog cancelling_model_discovery_stops_the_child_and_its_process_group with and without the process-group signal.",
+    "dependencyPolicy": "/Volumes/CORSAIR/dotfiles/cargo/bin/cargo-deny --manifest-path backend/rust/Cargo.toml --locked --offline check",
+    "http": "OMB_TEST_PORTS=25300-26900 node verification/with-upstream.mjs node --test --test-concurrency=1 --test-name-pattern='preserves upstream|projects hidden providers|serves paired phones the reads' backend/rust/tests/differential/public-health.test.mjs verification/mobile-standalone-baseline.test.mjs verification/mobile-direct-baseline.test.mjs"
+  },
+  "worktrees": {
+    "newGitWorktrees": 0,
+    "isolatedMutationSourceCopies": 1
+  },
+  "newQualifiedProductBenchmarks": 0,
+  "releaseReady": false,
+  "reviewDisposition": "Tokio invalidates its child ID on a successful wait. The final guard also takes ownership of the group ID once before reaping. The process-group mutation is caught and the test releases its orphan on failure. Cleanup latency, detached descendants and the discovery fallback policy are still explicit integration requirements."
+}

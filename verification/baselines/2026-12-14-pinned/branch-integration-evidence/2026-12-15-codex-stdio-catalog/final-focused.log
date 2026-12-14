@@ -1,0 +1,45 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 45
+Progress: resolved 606, reused 606, downloaded 0, added 161
+Progress: resolved 606, reused 606, downloaded 0, added 374
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 4.6s using pnpm v11.25.0
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `release` profile [optimized] target(s) in 12.66s
+     Running tests/codex_catalog.rs (backend/rust/target/release/deps/codex_catalog-ca12e9c5eb53e221)
+
+running 4 tests
+test installed_codex_matches_the_pinned_model_discovery ... ignored, requires an installed Codex CLI and a network-denied test environment
+test cancelling_model_discovery_stops_the_child_and_its_process_group ... ok
+test exhausted_read_and_output_budgets_stop_the_probe ... ok
+test pages_tiers_effort_and_default_match_pinned_node ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+    Finished `release` profile [optimized] target(s) in 0.07s
+codex-cli 0.166.0
+
+running 1 test
+default "gpt-6.1-sol" and 16 models
+test installed_codex_matches_the_pinned_model_discovery ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.65s
+
+   Compiling tokio v1.54.2
+   Compiling hyper v1.9.0
+   Compiling tokio-tungstenite v0.29.0
+   Compiling tower v0.5.3
+   Compiling hyper-util v0.1.20
+   Compiling axum v0.8.9
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `release` profile [optimized] target(s) in 14.32s
+real 39.50
+user 115.98
+sys 13.41

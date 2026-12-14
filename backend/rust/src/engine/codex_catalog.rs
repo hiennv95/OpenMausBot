@@ -1,0 +1,216 @@
+use super::startup_catalog::ModelCatalog;
+use rustix::process::{Pid, Signal, kill_process_group};
+use serde_json::{Value, json};
+use std::collections::HashSet;
+use std::io;
+use std::process::Stdio;
+use std::time::Duration;
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader, Take};
+use tokio::process::{Child, ChildStdin, ChildStdout, Command};
+
+const MAX_RESPONSE_BYTES: u64 = 4 * 1024 * 1024;
+const EFFORT_LEVELS: [&str; 7] = ["none", "low", "medium", "high", "xhigh", "max", "ultra"];
+
+struct Probe {
+    child: Child,
+    group: Option<Pid>,
+}
+
+impl Probe {
+    fn stop_group(&mut self) {
+        if let Some(pid) = self.group.take() {
+            let _ = kill_process_group(pid, Signal::KILL);
+        }
+    }
+}
+
+impl Drop for Probe {
+    fn drop(&mut self) {
+        self.stop_group();
+    }
+}
+
+pub async fn read(command: &mut Command, deadline: Duration) -> io::Result<Option<ModelCatalog>> {
+    let child = command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .process_group(0)
+        .kill_on_drop(true)
+        .spawn()?;
+    let group = child.id().and_then(|id| Pid::from_raw(id as i32));
+    let mut probe = Probe { child, group };
+    let mut input = probe.child.stdin.take().expect("piped Codex stdin");
+    let stdout = probe.child.stdout.take().expect("piped Codex stdout");
+    let mut output = BufReader::new(stdout.take(MAX_RESPONSE_BYTES));
+    let result = tokio::time::timeout(deadline, discover(&mut input, &mut output)).await;
+    probe.stop_group();
+    drop(input);
+    drop(output);
+    tokio::time::timeout(Duration::from_secs(1), probe.child.wait()).await??;
+    result?
+}
+
+async fn discover(
+    input: &mut ChildStdin,
+    output: &mut BufReader<Take<ChildStdout>>,
+) -> io::Result<Option<ModelCatalog>> {
+    send(
+        input,
+        json!({"jsonrpc":"2.0", "id":1, "method":"initialize",
+               "params":{"clientInfo":{"name":"openmausbot","version":"1"}}}),
+    )
+    .await?;
+    if reply(output, 1).await?.is_none() {
+        return Ok(None);
+    }
+    send(
+        input,
+        json!({"jsonrpc":"2.0","method":"initialized","params":{}}),
+    )
+    .await?;
+    let mut cursor: Option<String> = None;
+    let mut cursors = HashSet::new();
+    let mut catalog = Catalog::default();
+    let mut id = 2;
+    loop {
+        send(
+            input,
+            json!({"jsonrpc":"2.0","id":id,"method":"model/list","params":{"cursor":cursor,"limit":100}}),
+        )
+        .await?;
+        let Some(page) = reply(output, id).await? else {
+            return Ok(None);
+        };
+        if let Some(rows) = page["data"].as_array() {
+            for row in rows {
+                catalog.add(row);
+            }
+        }
+        cursor = page["nextCursor"]
+            .as_str()
+            .filter(|next| !next.is_empty() && cursors.insert(next.to_string()))
+            .map(str::to_owned);
+        if cursor.is_none() {
+            return Ok(catalog.finish());
+        }
+        id += 1;
+    }
+}
+
+async fn send(input: &mut ChildStdin, message: Value) -> io::Result<()> {
+    let mut line = serde_json::to_vec(&message)?;
+    line.push(b'\n');
+    input.write_all(&line).await
+}
+
+async fn reply(output: &mut BufReader<Take<ChildStdout>>, id: u64) -> io::Result<Option<Value>> {
+    let mut line = Vec::new();
+    loop {
+        line.clear();
+        if output.read_until(b'\n', &mut line).await? == 0 || line.last() != Some(&b'\n') {
+            return Err(if output.get_ref().limit() == 0 {
+                io::ErrorKind::FileTooLarge
+            } else {
+                io::ErrorKind::UnexpectedEof
+            }
+            .into());
+        }
+        let Ok(mut message) = serde_json::from_slice::<Value>(&line) else {
+            continue;
+        };
+        if message["id"].as_u64() == Some(id) {
+            return Ok(message["error"].is_null().then(|| message["result"].take()));
+        }
+    }
+}
+
+#[derive(Default)]
+struct Catalog {
+    default: Option<String>,
+    ids: HashSet<String>,
+    options: Vec<Value>,
+}
+
+fn word(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || byte == b'_'
+}
+
+fn model_id(id: &str) -> bool {
+    let mut bytes = id.bytes();
+    bytes.next().is_some_and(word)
+        && bytes.all(|byte| word(byte) || matches!(byte, b'.' | b'/' | b':' | b'+' | b'-'))
+}
+
+fn tier_id(id: &str) -> bool {
+    let mut bytes = id.bytes();
+    bytes.next().is_some_and(|byte| byte.is_ascii_alphabetic())
+        && bytes.all(|byte| word(byte) || byte == b'-')
+}
+
+impl Catalog {
+    fn add(&mut self, row: &Value) {
+        let Some(id) = row["id"].as_str().filter(|id| model_id(id)) else {
+            return;
+        };
+        if row["hidden"] == true || !self.ids.insert(id.to_owned()) {
+            return;
+        }
+        let label = row["displayName"]
+            .as_str()
+            .filter(|label| !label.trim().is_empty())
+            .unwrap_or(id);
+        let efforts: HashSet<_> = row["supportedReasoningEfforts"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|item| {
+                item.as_str().or_else(|| {
+                    if item["reasoningEffort"].is_null() {
+                        item["effort"].as_str()
+                    } else {
+                        item["reasoningEffort"].as_str()
+                    }
+                })
+            })
+            .collect();
+        let efforts: Vec<_> = EFFORT_LEVELS
+            .into_iter()
+            .filter(|level| efforts.contains(level))
+            .collect();
+        let mut option = json!({"id": id, "label": label});
+        if !efforts.is_empty() {
+            option["effortLevels"] = json!(efforts);
+        }
+        if row["isDefault"] == true {
+            self.default = Some(id.to_owned());
+        }
+        self.options.push(option.clone());
+        if id.rsplit_once('+').is_some_and(|(_, tier)| tier_id(tier)) {
+            return;
+        }
+        for tier in row["serviceTiers"].as_array().into_iter().flatten() {
+            let Some(tier_id) = tier["id"].as_str().filter(|id| tier_id(id)) else {
+                continue;
+            };
+            let name = tier["name"].as_str().unwrap_or_default().trim();
+            if !name.to_ascii_lowercase().contains("fast") || row["defaultServiceTier"] == tier_id {
+                continue;
+            }
+            let qualified = format!("{id}+{tier_id}");
+            if self.ids.insert(qualified.clone()) {
+                option["id"] = json!(qualified);
+                option["label"] = json!(format!("{label} · {name}"));
+                self.options.push(option.clone());
+            }
+        }
+    }
+
+    fn finish(self) -> Option<ModelCatalog> {
+        let default = self
+            .default
+            .as_deref()
+            .or_else(|| self.options.first()?["id"].as_str())?;
+        ModelCatalog::from_value(json!({"default": default, "options": self.options}))
+    }
+}
