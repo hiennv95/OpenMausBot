@@ -1,13 +1,13 @@
-use super::{TaskWrites, error, history};
+use super::{ConversationWrites, Gate, error};
+use crate::workspace::history::NotificationEdit;
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use history::{History, NotificationEdit};
 use serde_json::json;
 
 pub(super) async fn read_one(
-    State(writes): State<TaskWrites>,
+    State(writes): State<ConversationWrites>,
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Response {
@@ -24,12 +24,15 @@ pub(super) async fn read_one(
     .await
 }
 
-pub(super) async fn read_all(State(writes): State<TaskWrites>, headers: HeaderMap) -> Response {
+pub(super) async fn read_all(
+    State(writes): State<ConversationWrites>,
+    headers: HeaderMap,
+) -> Response {
     write(writes, &headers, || Ok(NotificationEdit::ReadAll)).await
 }
 
 pub(super) async fn clear(
-    State(writes): State<TaskWrites>,
+    State(writes): State<ConversationWrites>,
     headers: HeaderMap,
     Query(query): Query<Vec<(String, String)>>,
 ) -> Response {
@@ -50,25 +53,25 @@ pub(super) async fn clear(
 }
 
 async fn write(
-    writes: TaskWrites,
+    writes: ConversationWrites,
     headers: &HeaderMap,
     command: impl FnOnce() -> Result<NotificationEdit<'static>, Box<Response>>,
 ) -> Response {
-    if let Err(refusal) = writes.app.desktop.authorize_fixture_write(headers) {
+    if let Err(refusal) = writes.app.desktop.authorize_write(headers) {
         return crate::protocol::refusal_response(refusal);
     }
     let edit = match command() {
         Ok(command) => command,
         Err(response) => return *response,
     };
-    let Ok(permit) = writes.pending.clone().try_acquire_owned() else {
+    let Some(slot) = writes.slot() else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
     tokio::task::spawn_blocking(move || {
-        let _permit = permit;
+        let _slot = slot;
         let single = matches!(edit, NotificationEdit::ReadOne(_));
-        match writes.live.with_write_lease(&writes.lease, |lease| {
-            History::edit_notifications(lease, edit)
+        match writes.with_lease(Gate::Write, |lease| {
+            writes.writable.messages().edit_notifications(lease, edit)
         }) {
             Some(Ok(ids)) if single && ids.is_empty() => (
                 StatusCode::NOT_FOUND,

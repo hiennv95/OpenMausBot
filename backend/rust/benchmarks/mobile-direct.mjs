@@ -25,6 +25,7 @@ const { values } = parseArgs({
     tasks: { type: "string", default: "2" }, devices: { type: "string", default: "1" },
     pairing: { type: "string", default: "encrypted" },
     "rust-before": { type: "string" },
+    default: { type: "boolean", default: false },
   },
 });
 const runs = Number(values.runs);
@@ -41,8 +42,9 @@ const readsPerConnection = 10;
 const sampleIntervalMs = 25;
 const backendBudgetBytes = 30_000_000;
 const snapshotPath = "/api/bots?messages=200&tail=20";
-const binary = process.env.OMB_RUST_CONTRACT_BIN
-  ?? fileURLToPath(new URL("../target/contract-fixture/release/omb-backend", import.meta.url));
+const binary = values.default
+  ? process.env.OMB_RUST_BIN ?? fileURLToPath(new URL("../target/release/omb-backend", import.meta.url))
+  : process.env.OMB_RUST_CONTRACT_BIN ?? fileURLToPath(new URL("../target/contract-fixture/release/omb-backend", import.meta.url));
 const seed = upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs");
 const companionSeed = upstreamPath("backend/rust/tests/fixtures/companion-direct.mjs");
 const referenceRevision = (await readFile(new URL("../../../verification/upstream.lock", import.meta.url), "utf8")).trim();
@@ -64,10 +66,12 @@ async function launchRust(scope, template, owner, executable) {
   const { key, token, device } = JSON.parse(stdout);
   const remoteStatic = Buffer.from(key, "base64url");
   child = spawn(executable, [], {
-    env: {
-      OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: directory, OMB_CONTRACT_TASK_WRITES: "1",
-      OMB_CONTRACT_COMPANION_DIR: companionDir,
-    },
+    env: values.default
+      ? { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: directory, OMB_COMPANION_DIR: companionDir }
+      : {
+        OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: directory, OMB_CONTRACT_TASK_WRITES: "1",
+        OMB_CONTRACT_COMPANION_DIR: companionDir,
+      },
     stdio: ["pipe", "pipe", "inherit"],
   });
   child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
@@ -266,7 +270,7 @@ for (let index = 0; index < runs; index++) {
 }
 console.log(JSON.stringify({
   workload: "Paired reference phone snapshot reads over direct Noise",
-  reference, tasks, pairedDevices, pairing: values.pairing,
+  reference, rustBuild: values.default ? "default" : "contract-fixture", tasks, pairedDevices, pairing: values.pairing,
   referenceRevision, platform: platform(), arch: arch(), release: release(), node: process.version,
   logicalCores: cpus().length, physicalMemoryBytes: totalmem(), loadAtStart, loadAtEnd: loadavg(),
   readsPerConnection, backendBudgetBytes, sampleIntervalMs, pairs,

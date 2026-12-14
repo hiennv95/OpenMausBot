@@ -174,13 +174,13 @@ pub(super) async fn get(
         };
         room["tasks"]
             .as_array()
-            .expect("validated room tasks")
-            .iter()
+            .into_iter()
+            .flatten()
             .filter(|task| archived || super::super::projection::is_open(task))
             .filter_map(|task| task["threadId"].as_str().map(str::to_owned))
             .collect()
     };
-    let Ok(permit) = reads.slots.try_acquire_owned() else {
+    let Some(permit) = reads.slots.acquire().await else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
     match tokio::task::spawn_blocking(move || {

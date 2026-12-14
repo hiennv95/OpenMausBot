@@ -161,7 +161,7 @@ impl DeviceStore {
         self.redeem(credential, name, request_id, replaces_token, now, false)
     }
 
-    #[cfg(feature = "contract-fixture")]
+    #[cfg(feature = "companion-direct")]
     pub(crate) fn redeem_encrypted_pairing(
         &mut self,
         credential: &str,

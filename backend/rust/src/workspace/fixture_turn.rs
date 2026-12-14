@@ -4,6 +4,7 @@ use omb_backend::companion::direct::origin::{
 mod edit;
 mod live;
 mod room;
+pub(super) use super::writable::{is_task_id, unpinned_client_refusal};
 pub(super) use live::Slot as TurnSlot;
 
 use super::{
@@ -1152,22 +1153,6 @@ fn interrupt_selection(body: &Value) -> Result<(Option<String>, Option<String>),
     Ok((thread, turn))
 }
 
-pub(super) fn unpinned_client_refusal(peer: &FixturePeer, task_count: usize) -> Option<Response> {
-    (matches!(peer, FixturePeer::Companion) && task_count > 1).then(|| {
-        error(
-            StatusCode::CONFLICT,
-            "This bot has more than one thread. Update the OpenMausBot app on this device, then choose a thread and try again.",
-        )
-    })
-}
-
-pub(super) fn is_task_id(thread: &str) -> bool {
-    !thread.is_empty()
-        && thread
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-}
-
 async fn queue_target(
     app: &TurnRouter,
     bot: &str,
@@ -1693,7 +1678,7 @@ mod tests {
             .expect("node on PATH");
         let lease = omb_backend::workspace_lease::WorkspaceLease::acquire(&dir).expect("lease");
         let history = std::sync::Arc::new(History::open(&lease).expect("history"));
-        let fixture = super::super::projection::load(&lease, &history).expect("projection");
+        let (fixture, _) = super::super::projection::load(&lease, &history).expect("projection");
         let audit = Arc::new(Audit::open(&lease).expect("audit"));
         let app = TurnRouter {
             app: super::super::FixtureRouter {

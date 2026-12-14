@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { DATA_DIR } from "../../../../server/config.ts";
 import { stampDataFormat } from "../../../../server/data-format.ts";
 import { acquireDataDirLease } from "../../../../server/data-dir-lease.ts";
-import { closeMessageDb } from "../../../../server/message-db.ts";
+import { closeMessageDb, insertNotificationLog } from "../../../../server/message-db.ts";
 import { roomThreadSummaries } from "../../../../server/message-db-thread-summaries.ts";
 import { mainThreadToKeep } from "../../../../server/main-thread.ts";
 import { REGISTRY_DB_FILES } from "../../../../server/registry-db.ts";
@@ -20,7 +20,7 @@ import { handFlip, metaOf } from "../../../../server/testing/flipped-folder.ts";
 const [directory, operation, title, extraTasks] = process.argv.slice(2);
 assert.equal(realpathSync(DATA_DIR), realpathSync(directory));
 assert.equal(process.env.HOME, directory);
-const seed = ["seed", "seed-http", "seed-history", "seed-snapshot", "seed-room-switch", "seed-room-chat", "seed-room-multi-chat", "seed-room-mentions", "seed-room-mention-routing", "seed-switched", "seed-archived", "seed-message-pin", "seed-automation-retry", "seed-bot-api-threads"].includes(operation);
+const seed = ["seed", "seed-http", "seed-model", "seed-history", "seed-snapshot", "seed-room-switch", "seed-room-chat", "seed-room-multi-chat", "seed-room-mentions", "seed-room-mention-routing", "seed-switched", "seed-archived", "seed-message-pin", "seed-automation-retry", "seed-bot-api-threads", "seed-search", "seed-conversation-writes"].includes(operation);
 const lease = acquireDataDirLease(DATA_DIR);
 let result;
 try {
@@ -41,6 +41,7 @@ try {
         store.appendMessage(bot.threadId, { role: "bot", kind: "text", text: "Persisted reply" });
       }
     }
+    if (operation === "seed-model") store.patchBot(bot.id, { modelSelection: { instanceId: "claude", model: "claude-opus-5", effort: "high" } });
     if (operation === "seed-http" && extraTasks !== undefined) {
       const count = Number(extraTasks);
       assert.ok(Number.isSafeInteger(count) && count >= 0 && count <= 498);
@@ -59,6 +60,36 @@ try {
       const room = store.createGroup("Snapshot room", [bot.id], false, section, { completed: true });
       store.appendMessage(room.threadId, { role: "bot", kind: "activity", text: "A persisted room activity" });
       store.createGroup("Empty snapshot room", [bot.id], false, section, { completed: true });
+    }
+    let search;
+    if (operation === "seed-search") {
+      const say = (threadId, text, extra = {}) => store.appendMessage(threadId, { role: "user", kind: "text", text, ...extra });
+      for (const text of [
+        "The quick brown fox jumps over the lazy dog",
+        "QUICK uppercase Quick mixed quick",
+        "東京の天気は晴れです。明日も東京に行きます",
+        "한국어 텍스트 검색 needle",
+        "Ünïcödé ÉCOLE straße İstanbul ΟΔΥΣΣΕΥΣ Kelvin",
+        "emoji 🐁 mouse 🐭 trap needle",
+        `${"a".repeat(100)} needle in the middle ${"b".repeat(300)}\n\n  spaced   needle\tend`,
+        `50% off_now \\ "quoted" (paren) * star AND OR NEAR(x y) term* ) "`,
+        "  leading and trailing whitespace needle  ",
+      ]) say(bot.threadId, text);
+      store.appendMessage(bot.threadId, { role: "bot", kind: "text", text: "Signed needle reply", from: { botId: bot.id, name: "Search Helper" } });
+      store.appendMessage(bot.threadId, { role: "bot", kind: "activity", tool: { name: "WebSearch", output: "needle output only" } });
+      store.appendMessage(bot.threadId, { role: "bot", kind: "screen", png: "c2NyZWVuIGZpeHR1cmU=", text: "screen needle" });
+      const second = store.createTask(bot.id, "Second search task", false, undefined, undefined, "ask");
+      const kept = say(second.threadId, "branch needle original");
+      say(second.threadId, "branch needle follow-up");
+      store.branchMessage(second.threadId, kept.id, "branch needle edited");
+      for (let i = 0; i < 110; i++) say(second.threadId, `bulk needle ${i}`);
+      const section = "Search department";
+      store.patchBot(bot.id, { section });
+      const room = store.createGroup("Search room", [bot.id], false, section, { completed: true });
+      store.appendMessage(room.threadId, { role: "bot", kind: "text", text: "room needle message", from: { botId: bot.id } });
+      const saved = store.createGroupTask(room.id, "Saved room needle thread", false);
+      say(saved.threadId, "room thread needle");
+      search = { main: bot.threadId, second: second.threadId, room: room.threadId, roomThread: saved.threadId };
     }
     let roomSwitch;
     if (["seed-room-switch", "seed-room-chat", "seed-room-multi-chat", "seed-room-mentions", "seed-room-mention-routing"].includes(operation)) {
@@ -144,6 +175,29 @@ try {
         return { threadId: task.threadId, message };
       });
     }
+    let conversation;
+    if (operation === "seed-conversation-writes") {
+      const held = store.createTask(bot.id, "Held conversation", false, undefined, undefined, "ask");
+      store.appendMessage(held.threadId, { role: "user", kind: "text", text: "Held question" });
+      const heldReply = store.appendMessage(held.threadId, { role: "bot", kind: "text", text: "Held reply" });
+      store.patchTask(bot.id, held.threadId, { unread: true, heldUnread: heldReply.id });
+      const unread = store.createTask(bot.id, "Unread conversation", false, undefined, undefined, "ask");
+      store.appendMessage(unread.threadId, { role: "user", kind: "text", text: "Unread question" });
+      const unreadReply = store.appendMessage(unread.threadId, { role: "bot", kind: "text", text: "Unread reply" });
+      store.patchTask(bot.id, unread.threadId, { unread: true });
+      const at = 1_700_000_000_000;
+      const notification = (id, offset, threadId, extra = {}) => insertNotificationLog({
+        id, at: at + offset, kind: "done", botId: bot.id, botName: "Fixture Starter", threadId,
+        title: `Title ${id}`, body: `Body ${id}`, ...extra,
+      });
+      notification("note-held", 1, held.threadId);
+      notification("note-unread-a", 2, unread.threadId);
+      notification("note-unread-b", 3, unread.threadId, { avatarUrl: "/api/avatar.png" });
+      notification("note-main", 4, bot.threadId);
+      notification("note-other", 5, task.threadId);
+      notification("note-recent", 9_000, task.threadId);
+      conversation = { held: held.threadId, heldReply: heldReply.id, unread: unread.threadId, unreadReply: unreadReply.id };
+    }
     if (operation === "seed-message-pin") {
       const initial = store.messagesFor(bot.threadId).find((message) => message.text === "Persisted request");
       assert.ok(initial);
@@ -158,7 +212,7 @@ try {
     if (!existsSync(groups)) writeFileSync(groups, "[]");
     handFlip(directory);
     stampDataFormat(directory, "fixture", { reads: 3, writes: 3 });
-    result = { bot: bot.id, active: store.bot(bot.id).threadId, firstTask: task.threadId, archived, automation, apiThreads, roomSwitch };
+    result = { bot: bot.id, active: store.bot(bot.id).threadId, firstTask: task.threadId, archived, automation, apiThreads, roomSwitch, search, conversation };
   } else if (operation === "inspect-template") {
     const host = createShareHost({
       dataDir: directory,

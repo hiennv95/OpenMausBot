@@ -3,7 +3,7 @@ use axum::{
     Json, Router,
     extract::Path,
     http::{HeaderMap, HeaderValue, StatusCode, header},
-    response::IntoResponse,
+    response::{IntoResponse, Response},
     routing::{delete, post},
     serve::Listener,
 };
@@ -20,8 +20,17 @@ use std::{
 };
 use tokio::{net::TcpListener, sync::watch};
 
+#[cfg(feature = "contract-fixture")]
+const DIRECTORY_ENV: &str = "OMB_CONTRACT_COMPANION_DIR";
+#[cfg(feature = "contract-fixture")]
 const LAN_ENV: &str = "OMB_CONTRACT_COMPANION_LAN";
+#[cfg(not(feature = "contract-fixture"))]
+const DIRECTORY_ENV: &str = "OMB_COMPANION_DIR";
+#[cfg(not(feature = "contract-fixture"))]
+const LAN_ENV: &str = "OMB_COMPANION_LAN";
 
+/// Security invariant: the standalone host key is only loaded, never created, so enabling
+/// Companion cannot mint a new trust root.
 pub(super) async fn attach(
     origin: Router,
     desktop: Option<Arc<Desktop>>,
@@ -29,37 +38,35 @@ pub(super) async fn attach(
     stopping: watch::Receiver<()>,
 ) -> io::Result<(Router, Option<LanServer>)> {
     let configured = std::env::var_os(LAN_ENV);
-    let Some(directory) = std::env::var_os("OMB_CONTRACT_COMPANION_DIR") else {
+    let Some(directory) = std::env::var_os(DIRECTORY_ENV) else {
         if configured.is_some() {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "Companion LAN requires a fixture directory",
-            ));
+            return Err(invalid(format!("{LAN_ENV} requires {DIRECTORY_ENV}")));
         }
         return Ok((origin, None));
     };
+    if desktop.is_none() && (configured.is_some() || cfg!(not(feature = "contract-fixture"))) {
+        return Err(invalid(format!(
+            "{DIRECTORY_ENV} requires desktop authorization"
+        )));
+    }
     let (public, listener) = match configured {
         Some(value) => {
-            if desktop.is_none() {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "Companion LAN requires desktop authorization",
-                ));
-            }
-            let address = value.to_str().and_then(|value| value.parse::<SocketAddrV4>().ok())
+            let address = value
+                .to_str()
+                .and_then(|value| value.parse::<SocketAddrV4>().ok())
                 .filter(|address| private_lan(*address.ip()))
-                .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput,
-                    "OMB_CONTRACT_COMPANION_LAN requires a private or link-local IPv4 address and port"))?;
+                .ok_or_else(|| {
+                    invalid(format!(
+                        "{LAN_ENV} requires a private or link-local IPv4 address and port"
+                    ))
+                })?;
             let listener = LanListener(TcpListener::bind(address).await?);
             (listener.local_addr()?, Some(listener))
         }
         None => (local, None),
     };
     let SocketAddr::V4(endpoint) = public else {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "Companion endpoint requires IPv4",
-        ));
+        return Err(invalid("Companion endpoint requires IPv4".into()));
     };
 
     let directory = PathBuf::from(directory);
@@ -94,43 +101,64 @@ pub(super) async fn attach(
     Ok((origin, lan))
 }
 
+fn invalid(message: String) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidInput, message)
+}
+
+#[derive(Clone)]
+struct Owner {
+    desktop: Arc<Desktop>,
+    control: direct::Control,
+}
+
+#[cfg(feature = "contract-fixture")]
 fn owner_routes(desktop: Arc<Desktop>, control: direct::Control) -> Router {
-    let pairing_owner = desktop.clone();
-    let pairing = control.clone();
     Router::new()
-        .route(
-            "/__contract/companion/pairing",
-            post(move |headers: HeaderMap| async move {
-                if let Err(refusal) = pairing_owner.authorize_fixture_write(&headers) {
-                    return protocol::refusal_response(refusal);
-                }
-                let mut response = match pairing.open_pairing() {
-                    Ok(invitation) => (StatusCode::CREATED, Json(invitation)).into_response(),
-                    Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
-                };
-                response.headers_mut().insert(
-                    header::CACHE_CONTROL,
-                    HeaderValue::from_static("private, no-store"),
-                );
-                response
-            }),
-        )
-        .route(
-            "/__contract/companion/devices/{id}",
-            delete(
-                move |Path(id): Path<String>, headers: HeaderMap| async move {
-                    if let Err(refusal) = desktop.authorize_fixture_write(&headers) {
-                        return protocol::refusal_response(refusal);
-                    }
-                    match control.revoke(&id) {
-                        Ok(true) => StatusCode::NO_CONTENT,
-                        Ok(false) => StatusCode::NOT_FOUND,
-                        Err(_) => StatusCode::INTERNAL_SERVER_ERROR,
-                    }
-                    .into_response()
-                },
-            ),
-        )
+        .route("/__contract/companion/pairing", post(open_pairing))
+        .route("/__contract/companion/devices/{id}", delete(revoke))
+        .with_state(Owner { desktop, control })
+}
+
+#[cfg(not(feature = "contract-fixture"))]
+fn owner_routes(desktop: Arc<Desktop>, control: direct::Control) -> Router {
+    Router::new()
+        .route("/api/companion/pairing", post(open_pairing))
+        .route("/api/companion/devices/{id}", delete(revoke))
+        .with_state(Owner { desktop, control })
+}
+
+async fn open_pairing(
+    axum::extract::State(owner): axum::extract::State<Owner>,
+    headers: HeaderMap,
+) -> Response {
+    if let Err(refusal) = owner.desktop.authorize_write(&headers) {
+        return protocol::refusal_response(refusal);
+    }
+    let mut response = match owner.control.open_pairing() {
+        Ok(invitation) => (StatusCode::CREATED, Json(invitation)).into_response(),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    };
+    response.headers_mut().insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("private, no-store"),
+    );
+    response
+}
+
+async fn revoke(
+    axum::extract::State(owner): axum::extract::State<Owner>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    if let Err(refusal) = owner.desktop.authorize_write(&headers) {
+        return protocol::refusal_response(refusal);
+    }
+    match owner.control.revoke(&id) {
+        Ok(true) => StatusCode::NO_CONTENT,
+        Ok(false) => StatusCode::NOT_FOUND,
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR,
+    }
+    .into_response()
 }
 
 pub(super) struct LanServer {
