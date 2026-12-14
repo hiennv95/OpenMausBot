@@ -227,7 +227,12 @@
     },
     "engineTag": "<engine tag>",
     "privateDir": "<data>/tmp/omb-claude-<private>",
-    "requestId": "<request id>"
+    "requestId": "<request id>",
+    "promptFiles": {
+      "bots.json": "[{\"id\":\"<bot id>\",\"threadId\":\"<thread id>\",\"name\":\"Fixture Starter\",\"title\":\"\",\"description\":\"\",\"soul\":\"\",\"soulHash\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"notifications\":true,\"color\":\"green\",\"modelSelection\":{\"instanceId\":\"claude\",\"model\":\"claude-sonnet-5\"},\"createdAt\":1797236298850,\"defaultBot\":{},\"approvalMode\":\"ask\",\"autoApprove\":false,\"mainThreadKept\":{\"id\":\"<thread id>\"},\"threadsIn\":{\"generation\":6}}]\n",
+      "config.json": "{\n  \"features\": {\n    \"smartSetupChoices\": false\n  },\n  \"instances\": {\n    \"claude\": {\n      \"driver\": \"claudeAgent\",\n      \"displayName\": \"Verification fixture\",\n      \"config\": {\n        \"cli\": \"<fake cli>\"\n      }\n    }\n  }\n}",
+      "workspaces/<bot id>/MEMORY.md": "# Memory\n\nDurable notes this bot keeps between tasks. The first 200 lines\nload at the start of every session — keep this file short and curated.\nLonger notes belong in memory/<topic>.md files, read on demand.\n"
+    }
   },
   "invocation": {
     "program": "<fake cli>",
