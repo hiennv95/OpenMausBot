@@ -41,10 +41,10 @@ pub(super) async fn clear(
         let before = match before {
             None => f64::INFINITY,
             Some((_, raw)) => finite_number(raw).ok_or_else(|| {
-                error(
+                Box::new(error(
                     StatusCode::BAD_REQUEST,
                     "before must be a time in milliseconds",
-                )
+                ))
             })?,
         };
         Ok(NotificationEdit::ClearBefore(before))

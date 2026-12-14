@@ -38,6 +38,7 @@ const PIPE_BYTES: usize = 8192;
 const SESSION_PENDING_BYTES: usize = 512 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
 pub const MESSAGE_BODY_LIMIT: usize = 8192;
+const PRESENCE_BODY_LIMIT: usize = 4096;
 pub const DATA_MESSAGE_BODY_LIMIT: usize = MESSAGE_BODY_LIMIT + 6 * 100 * 1024 + 512;
 pub const MESSAGE_BODY_ERROR: &str = "fixture requires a plain text message";
 
@@ -91,6 +92,9 @@ pub struct CompanionUpload(pub ());
 
 pub const UPLOAD_BODY_LIMIT: usize = 100 * 1024 * 1024 + 64 * 1024;
 
+#[derive(Clone)]
+pub struct CompanionPresence(());
+
 enum Route {
     Health,
     Pair,
@@ -107,6 +111,7 @@ enum Route {
     Approval,
     Compat,
     Upload,
+    Presence,
 }
 
 const COMPAT_BODY_MAX: usize = 1024 * 1024;
@@ -426,7 +431,9 @@ async fn forward(
     } else {
         None
     };
-    let body_limit = if extended {
+    let body_limit = if matches!(route, Route::Presence) {
+        PRESENCE_BODY_LIMIT
+    } else if extended {
         DATA_MESSAGE_BODY_LIMIT
     } else if matches!(route, Route::Upload) {
         UPLOAD_BODY_LIMIT
@@ -445,7 +452,8 @@ async fn forward(
         | Route::ThreadMetadata
         | Route::Branch
         | Route::Edit
-        | Route::Upload => {
+        | Route::Upload
+        | Route::Presence => {
             let bytes =
                 tokio::time::timeout(REQUEST_TIMEOUT, to_bytes(Body::new(incoming), body_limit))
                     .await
@@ -464,7 +472,8 @@ async fn forward(
                         | Route::ThreadMetadata
                         | Route::Branch
                         | Route::Edit
-                        | Route::Upload => (
+                        | Route::Upload
+                        | Route::Presence => (
                             StatusCode::PAYLOAD_TOO_LARGE,
                             Cow::Borrowed("body too large"),
                         ),
@@ -501,6 +510,9 @@ async fn forward(
                 }
                 Route::Upload => {
                     parts.extensions.insert(CompanionUpload(()));
+                }
+                Route::Presence => {
+                    parts.extensions.insert(CompanionPresence(()));
                 }
                 _ => {
                     parts.extensions.insert(CompanionSend(()));
@@ -744,6 +756,7 @@ fn authorize_locked(
                 Route::RoomTask(device.id.clone())
             }
             Method::POST if resource_route(path, "/api/bots/", "/read") => Route::ThreadRead,
+            Method::POST if path == "/api/presence/active" => Route::Presence,
             Method::POST
                 if resource_route(path, "/api/bots/", "/interrupt")
                     || resource_route(path, "/api/groups/", "/interrupt") =>
@@ -836,6 +849,7 @@ fn authorize_locked(
             | Route::Edit
             | Route::Compat
             | Route::Upload
+            | Route::Presence
     ) && (headers.contains_key(header::TRANSFER_ENCODING)
         || headers
             .get(header::CONTENT_LENGTH)

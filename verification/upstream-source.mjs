@@ -21,7 +21,7 @@ export function copyVerificationWorkspace(source, target) {
   for (const name of ["bots.json", "groups.json", "registry.db", "registry.generation", "data-format.json", "messages.db"]) {
     copyFileSync(join(source, name), join(target, name));
   }
-  for (const name of ["registry.db-wal", "messages.db-wal"]) {
+  for (const name of ["registry.db-wal", "messages.db-wal", "brief.json", "person-languages.json"]) {
     try {
       copyFileSync(join(source, name), join(target, name));
     } catch (error) {
