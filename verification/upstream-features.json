@@ -25,8 +25,12 @@
       "electron/server-supervisor.node-test.mjs",
       "electron/preload-contract.node-test.mjs"
     ],
-    "status": "Default Rust passed selected Electron readiness and asset checks. The workspace read composition passed fixture checks. Rust delegated ownership and packaged launch and recovery remain open.",
+    "status": "Default Rust passed selected readiness and asset checks. Pinned Node and Rust process tests verify delegated ownership, contention, child crash recovery, and exclusion after the parent dies until its surviving Rust child releases. Electron 43.8.13 on macOS arm64 could delegate directly to a Rust test child and could not relay the capability through its utility process. Packaged launch, private session setup, and other platforms remain open.",
     "disposition": "unverified",
+    "referenceEvidence": [
+      "backend/rust/tests/workspace_lease.rs",
+      "backend/rust/tests/fixtures/electron-delegated-lease.cjs"
+    ],
     "contracts": {
       "desktopBridgeNamespaces": [
         "app",
@@ -140,10 +144,11 @@
       "server/vault-store.test.ts",
       "server/workspace-backup-thread-rows.test.ts"
     ],
-    "status": "Pinned Node writes format 2 and reads through 3. Rust detached reads cover selected layouts. Switchback with the rebuilt pinned bundle and published 0.1.204 server covers a settled format-3 fixture. Production startup and recovery across supported layouts remain open.",
+    "status": "Pinned Node writes format 2 and reads through 3. Rust detached reads cover selected layouts. Leased Rust registry validation and roster reads preserved the database and committed WAL byte-for-byte, and pinned Node reopened the workspace and appended a task. Switchback with the rebuilt pinned bundle and published 0.1.204 server covers a settled format-3 fixture. Production startup and recovery across supported layouts remain open.",
     "disposition": "unverified",
     "referenceEvidence": [
       "backend/rust/tests/registry.rs",
+      "backend/rust/tests/task_rollback.rs",
       "verification/packaged-switchback.mjs"
     ]
   },

@@ -1,15 +1,17 @@
-use rustix::fs::{Mode, OFlags};
+use rustix::fs::{AtFlags, CWD, Mode, OFlags, fstat, linkat, mkdirat, openat, unlinkat};
 use rustix::io::Errno;
-use rustix::process::{Pid, test_kill_process};
+use rustix::process::{Pid, getppid, test_kill_process};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::fs::{self, File};
+#[cfg(any(target_os = "linux", test))]
+use std::fs;
+use std::fs::File;
 use std::io::{self, Read, Write};
+use std::os::fd::{AsFd, OwnedFd};
 use std::path::{Path, PathBuf};
 use std::process;
 use std::sync::OnceLock;
 use std::time::SystemTime;
-use tempfile::NamedTempFile;
 use uuid::Uuid;
 
 const LEASE: &str = "openmausbot-server.lease";
@@ -81,11 +83,7 @@ impl Record {
             && !self.host.is_empty()
             && self.host.encode_utf16().count() <= 255
             && !self.host.contains(['\r', '\n', '\0'])
-            && Uuid::parse_str(&self.token).is_ok_and(|id| {
-                id.get_version_num() == 4
-                    && id.get_variant() == uuid::Variant::RFC4122
-                    && id.to_string() == self.token
-            })
+            && valid_token(&self.token)
             && (1..(1 << 53)).contains(&self.created_at)
             && self.boot.as_deref().is_none_or(valid_boot_id)
             && self.ns.as_deref().is_none_or(valid_namespace)
@@ -131,6 +129,14 @@ impl Record {
             Err(error) => Err(error.into()),
         }
     }
+}
+
+fn valid_token(token: &str) -> bool {
+    Uuid::parse_str(token).is_ok_and(|id| {
+        id.get_version_num() == 4
+            && id.get_variant() == uuid::Variant::RFC4122
+            && id.to_string() == token
+    })
 }
 
 fn read_uptime<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<u64>, D::Error> {
@@ -258,31 +264,74 @@ fn hash_prefix(text: &str) -> String {
     format!("{:x}", Sha256::digest(text.as_bytes()))[..32].to_owned()
 }
 
-/// Exclusive standalone ownership of an existing workspace, using the Node lease format.
+/// Exclusive ownership of an existing workspace, using the Node lease format.
 pub struct WorkspaceLease {
     directory: PathBuf,
+    slot: OwnedFd,
     record: Vec<u8>,
 }
 
 impl WorkspaceLease {
     pub fn acquire(directory: &Path) -> io::Result<Self> {
         let directory = directory.canonicalize()?;
-        check_delegated(&directory)?;
+        let root = open_directory(CWD, &directory)?;
         let local = Record::current()?;
-        let (candidate, record) = prepare_record(&directory, &local)?;
-        let path = directory.join(LEASE);
+        Self::claim(directory, root, &local, |directory, root| {
+            check_directory(CWD, directory, root)?;
+            check_delegated(root, &local)
+        })
+    }
+
+    /// Claim a subordinate slot from the live desktop process that launched this child.
+    pub fn acquire_delegated(directory: &Path, capability: &str) -> io::Result<Self> {
+        let (pid, token) = parse_delegation(capability)?;
+        let directory = directory.canonicalize()?;
+        let root = open_directory(CWD, &directory)?;
+        let local = Record::current()?;
+        validate_parent(&root, &local, pid, token)?;
+        match mkdirat(&root, DELEGATED, Mode::RWXU) {
+            Ok(()) | Err(Errno::EXIST) => {}
+            Err(error) => return Err(error.into()),
+        }
+        let slot = open_directory(&root, DELEGATED)?;
+        Self::claim(directory, slot, &local, |directory, slot| {
+            check_directory(CWD, directory, &root)?;
+            check_directory(&root, DELEGATED, slot)?;
+            validate_parent(&root, &local, pid, token)
+        })
+    }
+
+    fn claim(
+        directory: PathBuf,
+        slot: OwnedFd,
+        local: &Record,
+        check: impl Fn(&Path, &OwnedFd) -> io::Result<()>,
+    ) -> io::Result<Self> {
+        check(&directory, &slot)?;
+        let (candidate, record) = prepare_record(&slot, local)?;
         loop {
-            check_delegated(&directory)?;
-            match fs::hard_link(candidate.path(), &path) {
+            check(&directory, &slot)?;
+            match linkat(
+                &slot,
+                candidate.name.as_str(),
+                &slot,
+                LEASE,
+                AtFlags::empty(),
+            ) {
                 Ok(()) => {
-                    let lease = Self { directory, record };
-                    check_delegated(&lease.directory)?;
+                    drop(candidate);
+                    let lease = Self {
+                        directory,
+                        slot,
+                        record,
+                    };
+                    check(&lease.directory, &lease.slot)?;
                     return Ok(lease);
                 }
-                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
-                    retire_dead_owner(&directory, &path, &local)?;
+                Err(Errno::EXIST) => {
+                    retire_dead_owner(&slot, local, || check(&directory, &slot))?;
                 }
-                Err(error) => return Err(error),
+                Err(error) => return Err(error.into()),
             }
         }
     }
@@ -292,11 +341,10 @@ impl WorkspaceLease {
     }
 
     fn release_owned(&self) -> io::Result<()> {
-        let path = self.directory.join(LEASE);
-        if read_record_bytes(&path)?.as_ref() != Some(&self.record) {
+        if read_record_bytes(&self.slot, LEASE)?.as_ref() != Some(&self.record) {
             return Err(io::Error::other("workspace lease owner changed"));
         }
-        fs::remove_file(path)
+        Ok(unlinkat(&self.slot, LEASE, AtFlags::empty())?)
     }
 }
 
@@ -312,17 +360,97 @@ fn busy(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::AlreadyExists, message)
 }
 
-fn check_delegated(directory: &Path) -> io::Result<()> {
-    match fs::symlink_metadata(directory.join(DELEGATED).join(LEASE)) {
-        Ok(_) => Err(busy("workspace has a delegated server lease")),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(error),
-    }
+fn invalid_delegation() -> io::Error {
+    io::Error::new(
+        io::ErrorKind::PermissionDenied,
+        "invalid desktop workspace lease delegation",
+    )
 }
 
-fn read_record_bytes(path: &Path) -> io::Result<Option<Vec<u8>>> {
+fn parse_delegation(capability: &str) -> io::Result<(i32, &str)> {
+    let (pid, token) = capability
+        .strip_prefix("v1:")
+        .and_then(|value| value.split_once(':'))
+        .ok_or_else(invalid_delegation)?;
+    if pid.starts_with('0') || !pid.bytes().all(|byte| byte.is_ascii_digit()) || !valid_token(token)
+    {
+        return Err(invalid_delegation());
+    }
+    let pid = pid.parse::<i32>().map_err(|_| invalid_delegation())?;
+    Ok((pid, token))
+}
+
+fn validate_parent(root: &OwnedFd, local: &Record, pid: i32, token: &str) -> io::Result<()> {
+    if Pid::as_raw(getppid()) != pid {
+        return Err(invalid_delegation());
+    }
+    let Some((owner, _)) = read_record(root, LEASE, None)? else {
+        return Err(invalid_delegation());
+    };
+    let boot_conflict =
+        matches!((&owner.boot, &local.boot), (Some(parent), Some(ours)) if parent != ours);
+    let same_boot = owner.boot.is_some() && owner.boot == local.boot;
+    let machine_conflict =
+        matches!((&owner.machine, &local.machine), (Some(parent), Some(ours)) if parent != ours);
+    let same_mac =
+        cfg!(target_os = "macos") && owner.machine.is_some() && owner.machine == local.machine;
+    if owner.pid != pid
+        || owner.token != token
+        || machine_conflict
+        || boot_conflict
+        || !(same_boot || same_mac || owner.host == local.host)
+        || (cfg!(target_os = "linux") && (owner.ns.is_none() || owner.ns != local.ns))
+        || (cfg!(target_os = "linux")
+            && owner.start.is_some()
+            && owner.start != process_start(pid as u32))
+        || Pid::as_raw(getppid()) != pid
+    {
+        return Err(invalid_delegation());
+    }
+    Ok(())
+}
+
+fn open_directory(parent: impl AsFd, path: impl rustix::path::Arg) -> rustix::io::Result<OwnedFd> {
+    openat(
+        parent,
+        path,
+        OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC | OFlags::NOFOLLOW,
+        Mode::empty(),
+    )
+}
+
+fn check_directory(
+    parent: impl AsFd,
+    path: impl rustix::path::Arg,
+    directory: &OwnedFd,
+) -> io::Result<()> {
+    let expected = fstat(directory)?;
+    let current = fstat(open_directory(parent, path)?)?;
+    if (expected.st_dev, expected.st_ino) != (current.st_dev, current.st_ino) {
+        return Err(busy("workspace lease directory changed"));
+    }
+    Ok(())
+}
+
+fn check_delegated(root: &OwnedFd, local: &Record) -> io::Result<()> {
+    let child = match open_directory(root, DELEGATED) {
+        Ok(child) => child,
+        Err(Errno::NOENT) => return Ok(()),
+        Err(error) => return Err(error.into()),
+    };
+    if let Some((owner, _)) = read_record(&child, LEASE, None)? {
+        owner.prove_dead(local)?;
+    }
+    Ok(())
+}
+
+fn read_record_bytes(
+    directory: impl AsFd,
+    path: impl rustix::path::Arg,
+) -> io::Result<Option<Vec<u8>>> {
     let invalid = || busy("workspace lease record is invalid");
-    let fd = match rustix::fs::open(
+    let fd = match openat(
+        directory,
         path,
         OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NOFOLLOW | OFlags::NONBLOCK,
         Mode::empty(),
@@ -344,8 +472,12 @@ fn read_record_bytes(path: &Path) -> io::Result<Option<Vec<u8>>> {
     Ok(Some(bytes))
 }
 
-fn read_record(path: &Path, target: Option<&str>) -> io::Result<Option<(Record, Vec<u8>)>> {
-    let Some(bytes) = read_record_bytes(path)? else {
+fn read_record(
+    directory: &OwnedFd,
+    path: &str,
+    target: Option<&str>,
+) -> io::Result<Option<(Record, Vec<u8>)>> {
+    let Some(bytes) = read_record_bytes(directory, path)? else {
         return Ok(None);
     };
     let record: Record =
@@ -356,51 +488,79 @@ fn read_record(path: &Path, target: Option<&str>) -> io::Result<Option<(Record, 
     Ok(Some((record, bytes)))
 }
 
-fn prepare_record(directory: &Path, record: &Record) -> io::Result<(NamedTempFile, Vec<u8>)> {
+struct Candidate<'a> {
+    slot: &'a OwnedFd,
+    name: String,
+}
+
+impl Drop for Candidate<'_> {
+    fn drop(&mut self) {
+        let _ = unlinkat(self.slot, self.name.as_str(), AtFlags::empty());
+    }
+}
+
+fn prepare_record<'a>(slot: &'a OwnedFd, record: &Record) -> io::Result<(Candidate<'a>, Vec<u8>)> {
     let mut bytes = serde_json::to_vec(record)?;
     bytes.push(b'\n');
-    let mut candidate = NamedTempFile::new_in(directory)?;
-    candidate.write_all(&bytes)?;
-    candidate.as_file().sync_all()?;
+    let name = format!("{LEASE}.candidate-{}-{}", record.pid, record.token);
+    let fd = openat(
+        slot,
+        name.as_str(),
+        OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::CLOEXEC,
+        Mode::RUSR | Mode::WUSR,
+    )?;
+    let candidate = Candidate { slot, name };
+    let mut file = File::from(fd);
+    file.write_all(&bytes)?;
+    file.sync_all()?;
     Ok((candidate, bytes))
 }
 
-fn retire_dead_owner(directory: &Path, lease_path: &Path, local: &Record) -> io::Result<()> {
-    let Some((stale, snapshot)) = read_record(lease_path, None)? else {
+fn retire_dead_owner(
+    directory: &OwnedFd,
+    local: &Record,
+    check: impl FnOnce() -> io::Result<()>,
+) -> io::Result<()> {
+    let Some((stale, snapshot)) = read_record(directory, LEASE, None)? else {
         return Ok(());
     };
     stale.prove_dead(local)?;
     claim_reaper(directory, local, &stale.token)?;
-    check_delegated(directory)?;
-    if read_record_bytes(lease_path)?.as_ref() == Some(&snapshot) {
+    check()?;
+    if read_record_bytes(directory, LEASE)?.as_ref() == Some(&snapshot) {
         stale.prove_dead(local)?;
-        match fs::remove_file(lease_path) {
-            Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error),
+        match unlinkat(directory, LEASE, AtFlags::empty()) {
+            Ok(()) | Err(Errno::NOENT) => {}
+            Err(error) => return Err(error.into()),
         }
     }
     Ok(())
 }
 
-fn claim_reaper(directory: &Path, local: &Record, target: &str) -> io::Result<()> {
+fn claim_reaper(directory: &OwnedFd, local: &Record, target: &str) -> io::Result<()> {
     let mut reaper = local.clone();
     reaper.token = Uuid::new_v4().to_string();
     reaper.target_token = Some(target.to_owned());
     let (candidate, _) = prepare_record(directory, &reaper)?;
-    let mut path = directory.join(format!("{LEASE}.reap-{target}"));
+    let mut name = format!("{LEASE}.reap-{target}");
     // These immutable election records and successor names also arbitrate Node contenders.
     for _ in 0..MAX_REAPER_GENERATIONS {
-        match fs::hard_link(candidate.path(), &path) {
+        match linkat(
+            directory,
+            candidate.name.as_str(),
+            directory,
+            name.as_str(),
+            AtFlags::empty(),
+        ) {
             Ok(()) => return Ok(()),
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
-                if let Some((owner, _)) = read_record(&path, Some(target))? {
+            Err(Errno::EXIST) => {
+                if let Some((owner, _)) = read_record(directory, &name, Some(target))? {
                     owner.prove_dead(local)?;
                     let digest = hash_prefix(&owner.token);
-                    path = directory.join(format!("{LEASE}.reap-{target}-{digest}"));
+                    name = format!("{LEASE}.reap-{target}-{digest}");
                 }
             }
-            Err(error) => return Err(error),
+            Err(error) => return Err(error.into()),
         }
     }
     Err(busy(
@@ -471,6 +631,39 @@ mod tests {
     }
 
     #[test]
+    fn delegation_requires_canonical_pid_and_token() {
+        let token = "f2bba42e-46c3-43c4-9843-9b423b175a6d";
+        assert_eq!(
+            parse_delegation(&format!("v1:42:{token}")).unwrap(),
+            (42, token)
+        );
+        for pid in ["", "0", "01", "-1", "+1", "2147483648"] {
+            assert!(parse_delegation(&format!("v1:{pid}:{token}")).is_err());
+        }
+        for token in [token.to_uppercase(), format!("{token}:extra")] {
+            assert!(parse_delegation(&format!("v1:42:{token}")).is_err());
+        }
+    }
+
+    #[test]
+    fn release_only_unlinks_within_the_original_directory() {
+        let fixture = tempfile::tempdir().unwrap();
+        let workspace = fixture.path().join("workspace");
+        let moved = fixture.path().join("moved");
+        fs::create_dir(&workspace).unwrap();
+        let lease = WorkspaceLease::acquire(&workspace).unwrap();
+        let record = fs::read(workspace.join(LEASE)).unwrap();
+        fs::rename(&workspace, &moved).unwrap();
+        fs::create_dir(&workspace).unwrap();
+        fs::write(workspace.join(LEASE), &record).unwrap();
+
+        drop(lease);
+
+        assert!(!moved.join(LEASE).exists());
+        assert_eq!(fs::read(workspace.join(LEASE)).unwrap(), record);
+    }
+
+    #[test]
     fn lease_roundtrip_and_live_owner_refusal() {
         let dir = tempfile::tempdir().unwrap();
         let lease = WorkspaceLease::acquire(dir.path()).unwrap();
@@ -537,9 +730,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let sub = dir.path().join("sub");
         fs::create_dir(&sub).unwrap();
-        assert!(read_record_bytes(&sub).is_err());
+        assert!(read_record_bytes(CWD, &sub).is_err());
         assert_eq!(
-            read_record_bytes(&dir.path().join("missing")).unwrap(),
+            read_record_bytes(CWD, dir.path().join("missing")).unwrap(),
             None
         );
 
@@ -547,6 +740,6 @@ mod tests {
         fs::write(&target, "{}").unwrap();
         let link = dir.path().join("link");
         std::os::unix::fs::symlink(&target, &link).unwrap();
-        assert!(read_record_bytes(&link).is_err());
+        assert!(read_record_bytes(CWD, &link).is_err());
     }
 }

@@ -3,7 +3,9 @@
 #[path = "../src/test_upstream.rs"]
 mod test_upstream;
 
-use omb_backend::registry::{TaskSave, create_unselected_ask_task};
+use omb_backend::registry::{
+    Part, TaskSave, create_unselected_ask_task, read_leased_part, validate_task_workspace,
+};
 use omb_backend::workspace_lease::WorkspaceLease;
 use rusqlite::Connection;
 use serde_json::Value;
@@ -39,6 +41,45 @@ fn task_content(mut task: Value) -> Value {
         assert!(fields.remove(key).is_some(), "missing {key}");
     }
     task
+}
+
+#[test]
+fn leased_registry_reads_preserve_a_committed_node_wal() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path();
+    let seed = node(dir, "seed", "");
+    let saved = node(dir, "write-uncheckpointed", "Node committed before exit");
+    let files = [dir.join("registry.db"), dir.join("registry.db-wal")];
+    let persisted_files = || files.each_ref().map(|file| fs::read(file).unwrap());
+    let before = persisted_files();
+    assert!(before[1].len() > 32, "Node must leave WAL frames");
+
+    let lease = WorkspaceLease::acquire(dir).unwrap();
+    validate_task_workspace(&lease).unwrap();
+    assert!(
+        persisted_files() == before,
+        "validation changed registry files"
+    );
+    let bots = read_leased_part(&lease, Part::Bots).unwrap();
+    assert_eq!(bots[0]["id"], seed["bot"]);
+    assert!(
+        bots[0]["tasks"]
+            .as_array()
+            .unwrap()
+            .contains(&saved["task"])
+    );
+    assert!(
+        persisted_files() == before,
+        "roster read changed registry files"
+    );
+    drop(lease);
+
+    let resumed = node(dir, "write", "Node after Rust reads");
+    assert_eq!(resumed["active"], seed["active"]);
+    assert_eq!(resumed["previous"][0], saved["task"]);
+    let reopened = node(dir, "read", "");
+    assert_eq!(reopened["previous"][0], resumed["task"]);
+    assert_eq!(reopened["previous"][1], saved["task"]);
 }
 
 #[test]

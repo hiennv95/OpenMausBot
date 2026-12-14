@@ -57,7 +57,9 @@ pub enum ReadError {
 
 /// Read the named roster part, preserving unrecognized fields and materializing live tasks in storage order.
 pub fn read_part(directory: &Path, part: Part) -> Result<Value, ReadError> {
-    read_part_with_flags(directory, part, OpenFlags::SQLITE_OPEN_READ_ONLY)
+    read_part_with(directory, part, |path| {
+        Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+    })
 }
 
 /// Read an owned roster and let SQLite initialize missing WAL sidecars under the workspace lease.
@@ -66,13 +68,23 @@ pub fn read_leased_part(
     lease: &crate::workspace_lease::WorkspaceLease,
     part: Part,
 ) -> Result<Value, ReadError> {
-    read_part_with_flags(lease.directory(), part, OpenFlags::SQLITE_OPEN_READ_WRITE)
+    read_part_with(lease.directory(), part, open_owned_registry_read)
 }
 
-fn read_part_with_flags(
+#[cfg(unix)]
+fn open_owned_registry_read(path: &Path) -> rusqlite::Result<Connection> {
+    use rusqlite::config::DbConfig;
+
+    let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+    db.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true)?;
+    db.pragma_update(None, "query_only", true)?;
+    Ok(db)
+}
+
+fn read_part_with(
     directory: &Path,
     part: Part,
-    flags: OpenFlags,
+    open: impl FnOnce(&Path) -> rusqlite::Result<Connection>,
 ) -> Result<Value, ReadError> {
     let file = File::open(directory.join(part.file())).map_err(ReadError::File)?;
     let mut roster: Value =
@@ -87,8 +99,7 @@ fn read_part_with_flags(
     let marked = records
         .iter()
         .any(|record| record.get("threadsIn").is_some());
-    let open = Connection::open_with_flags(directory.join("registry.db"), flags);
-    let mut db = match open {
+    let mut db = match open(&directory.join("registry.db")) {
         Ok(db) => db,
         Err(error) if marked => return Err(ReadError::Database(error)),
         Err(_) => return Ok(roster),

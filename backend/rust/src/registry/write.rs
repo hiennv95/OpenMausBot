@@ -499,7 +499,7 @@ fn edit_bot_thread<T>(
 /// Check that the owned workspace can safely load settled format-3 task rows.
 pub fn validate_task_workspace(lease: &WorkspaceLease) -> io::Result<()> {
     let directory = lease.directory();
-    let mut db = open_settled_registry(directory)?;
+    let mut db = open_settled_registry_with(directory, super::open_owned_registry_read)?;
     let tx = sql(db.transaction_with_behavior(TransactionBehavior::Deferred))?;
     let (_, generation) = checked_generation(directory, &tx)?;
     checked_roster(directory, &tx, "bots.json", "bot", generation)?;
@@ -508,6 +508,15 @@ pub fn validate_task_workspace(lease: &WorkspaceLease) -> io::Result<()> {
 }
 
 fn open_settled_registry(directory: &Path) -> io::Result<Connection> {
+    open_settled_registry_with(directory, |path| {
+        Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)
+    })
+}
+
+fn open_settled_registry_with(
+    directory: &Path,
+    open: impl FnOnce(&Path) -> rusqlite::Result<Connection>,
+) -> io::Result<Connection> {
     let format = fs::read_to_string(directory.join("data-format.json"))?;
     if serde_json::from_str::<Value>(format.trim_start_matches('\u{feff}'))?["format"] != 3 {
         return Err(invalid("task writes require workspace format 3"));
@@ -518,10 +527,7 @@ fn open_settled_registry(directory: &Path) -> io::Result<Connection> {
         Err(error) => return Err(error),
     }
 
-    let db = sql(Connection::open_with_flags(
-        directory.join("registry.db"),
-        OpenFlags::SQLITE_OPEN_READ_WRITE,
-    ))?;
+    let db = sql(open(&directory.join("registry.db")))?;
     sql(db.busy_timeout(std::time::Duration::from_millis(250)))?;
     if sql(db.pragma_query_value(None, "journal_mode", |row| row.get::<_, String>(0)))? != "wal" {
         return Err(invalid("task writes require the registry's WAL layout"));

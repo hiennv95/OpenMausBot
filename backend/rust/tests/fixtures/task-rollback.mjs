@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, realpathSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { join } from "node:path";
 import { DATA_DIR } from "../../../../server/config.ts";
 import { stampDataFormat } from "../../../../server/data-format.ts";
@@ -211,11 +211,17 @@ try {
     const bot = store.bots[0];
     assert.ok(bot);
     const previous = bot.tasks.map(persistedTask);
-    const task = operation === "write"
+    const write = operation === "write" || operation === "write-uncheckpointed";
+    const task = write
       ? store.createTask(bot.id, title, false, undefined, undefined, "ask")
       : undefined;
-    if (operation === "write") assert.ok(task);
+    if (write) assert.ok(task);
     result = { active: bot.threadId, previous, task: task && persistedTask(task) };
+    if (operation === "write-uncheckpointed") {
+      flushLaterSaves();
+      writeSync(1, `${JSON.stringify(result)}\n`);
+      process.exit(0);
+    }
     if (operation === "inspect-chat") result.messages = store.messagesFor(bot.threadId);
   }
 } finally {
