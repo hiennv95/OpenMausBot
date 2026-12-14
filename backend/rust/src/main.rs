@@ -9,7 +9,7 @@ mod protocol;
 mod seats;
 mod stop_line;
 mod time_zone;
-#[cfg(feature = "contract-fixture")]
+#[cfg(any(unix, feature = "contract-fixture"))]
 mod workspace;
 
 use std::io;
@@ -21,6 +21,8 @@ const SHUTDOWN_DEADLINE: Duration = Duration::from_secs(8);
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> io::Result<()> {
+    #[cfg(unix)]
+    let delegation = take_lease_delegation();
     let signal = shutdown_signal()?;
     let (running, mut stopping) = tokio::sync::watch::channel(());
     let port = std::env::var("OMB_PORT")
@@ -61,10 +63,29 @@ async fn main() -> io::Result<()> {
         workspace_installs,
     );
     #[cfg(feature = "contract-fixture")]
+    let owns_workspace = fixture_routes.is_none();
+    #[cfg(not(feature = "contract-fixture"))]
+    let owns_workspace = true;
+    #[cfg(feature = "contract-fixture")]
     let router = if let Some(routes) = fixture_routes {
         router.merge(routes)
     } else {
         router
+    };
+    #[cfg(unix)]
+    let router = match (owns_workspace, &desktop, std::env::var_os("OMB_DATA_DIR")) {
+        (true, Some(owner), Some(directory)) => {
+            match workspace::owned_reads(
+                owner.clone(),
+                std::path::Path::new(&directory),
+                delegation.as_deref(),
+                stopping.clone(),
+            )? {
+                Some(reads) => router.merge(reads),
+                None => router,
+            }
+        }
+        _ => router,
     };
     #[cfg(all(unix, feature = "contract-fixture"))]
     let (router, lan) =
@@ -99,6 +120,17 @@ async fn main() -> io::Result<()> {
             }
         }
     }
+}
+
+/// Security invariant: the desktop's lease delegation is consumed before any other thread or
+/// child process exists, so nothing this backend starts can inherit it.
+#[cfg(unix)]
+fn take_lease_delegation() -> Option<String> {
+    const DELEGATION: &str = "OPENMAUSBOT_INTERNAL_DATA_DIR_LEASE";
+    let value = std::env::var_os(DELEGATION)?;
+    // SAFETY: runs first in `main` on the current-thread runtime, before any other thread starts.
+    unsafe { std::env::remove_var(DELEGATION) };
+    Some(value.to_string_lossy().into_owned())
 }
 
 #[cfg(unix)]

@@ -14,7 +14,7 @@ use hyper::{
     service::service_fn,
 };
 use hyper_util::rt::{TokioIo, TokioTimer};
-use serde_json::{Value, json};
+use serde_json::json;
 use std::{
     borrow::Cow,
     collections::BTreeMap,
@@ -93,18 +93,7 @@ enum Route {
     Approval,
 }
 
-pub fn scrub(value: &mut Value) {
-    match value {
-        Value::Object(fields) => {
-            for key in ["resumeCursors", "sshAlias", "vpsAlias", "vpsAliases"] {
-                fields.remove(key);
-            }
-            fields.values_mut().for_each(scrub);
-        }
-        Value::Array(items) => items.iter_mut().for_each(scrub),
-        _ => {}
-    }
-}
+pub use crate::companion::scrub;
 
 pub async fn serve(mut session: DirectSession, app: Router, mut stopping: watch::Receiver<()>) {
     let mut streams: BTreeMap<StreamId, Pipe> = BTreeMap::new();

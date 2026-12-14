@@ -52,6 +52,20 @@ impl Transport {
     }
 }
 
+/// Removes the desktop-private fields that a paired phone must never receive.
+pub fn scrub(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Object(fields) => {
+            for key in ["resumeCursors", "sshAlias", "vpsAlias", "vpsAliases"] {
+                fields.remove(key);
+            }
+            fields.values_mut().for_each(scrub);
+        }
+        serde_json::Value::Array(items) => items.iter_mut().for_each(scrub),
+        _ => {}
+    }
+}
+
 pub struct HostKey {
     secret: SecretKey,
     public: [u8; PUBLIC_BYTES],

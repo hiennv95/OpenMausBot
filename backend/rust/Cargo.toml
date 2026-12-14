@@ -7,7 +7,7 @@ license = "Apache-2.0"
 
 [features]
 companion-direct = ["axum/ws"]
-contract-fixture = ["companion-direct", "axum/query", "dep:crc32fast", "dep:hyper", "dep:hyper-util", "dep:tower", "tokio/process"]
+contract-fixture = ["companion-direct", "dep:crc32fast", "dep:hyper", "dep:hyper-util", "dep:tower", "tokio/process"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
@@ -20,7 +20,7 @@ hyper = { version = "1", features = ["http1", "server"], optional = true }
 hyper-util = { version = "0.1", features = ["tokio"], optional = true }
 tower = { version = "0.5", features = ["util"], optional = true }
 
-axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio"] }
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt", "signal", "sync", "time"] }
 subtle = "2.6"
 uuid = { version = "1", default-features = false, features = ["v4"] }
@@ -41,3 +41,11 @@ rustix = { version = "1.1.5", features = ["fs", "process", "system"] }
 
 [dev-dependencies]
 tokio = { version = "1", default-features = false, features = ["test-util"] }
+tower = { version = "0.5", features = ["util"] }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"
