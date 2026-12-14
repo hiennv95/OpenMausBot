@@ -1,6 +1,8 @@
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod audit;
 #[cfg(all(unix, feature = "contract-fixture"))]
+mod compat;
+#[cfg(all(unix, feature = "contract-fixture"))]
 mod fixture_turn;
 #[cfg(unix)]
 mod history;

@@ -19,7 +19,7 @@ use std::collections::{HashMap, HashSet};
 use std::io::{self, Read, Write};
 use std::sync::{Arc, RwLock};
 
-const FILE: &str = "place-inbox.json";
+pub(super) const FILE: &str = "place-inbox.json";
 const MAX_ROWS: usize = 2_000;
 const ID_CHARS: usize = 512;
 const NAME_CHARS: usize = 200;
@@ -35,7 +35,7 @@ const PEER_CARD_TOOLS: [&str; 3] = ["ask_bot", "delegate_bot", "post_to_room"];
 const YOUR_COMPUTER_TOOL: &str = "use_your_computer";
 
 #[derive(Debug, Default)]
-struct DurableInbox {
+pub(super) struct DurableInbox {
     lines: Vec<Line>,
     seen_asks: HashSet<String>,
     seen_ask_order: Vec<String>,
@@ -43,57 +43,57 @@ struct DurableInbox {
 
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Line {
-    id: String,
-    bot_id: String,
-    thread_id: String,
+pub(super) struct Line {
+    pub(super) id: String,
+    pub(super) bot_id: String,
+    pub(super) thread_id: String,
     #[serde(
         default,
         deserialize_with = "present",
         skip_serializing_if = "Option::is_none"
     )]
-    group_id: Option<String>,
-    kind: LineKind,
-    from: String,
+    pub(super) group_id: Option<String>,
+    pub(super) kind: LineKind,
+    pub(super) from: String,
     #[serde(
         default,
         deserialize_with = "present",
         skip_serializing_if = "Option::is_none"
     )]
-    working_for: Option<WorkingFor>,
+    pub(super) working_for: Option<WorkingFor>,
     #[serde(
         default,
         deserialize_with = "present",
         skip_serializing_if = "Option::is_none"
     )]
-    guest: Option<String>,
-    text: String,
+    pub(super) guest: Option<String>,
+    pub(super) text: String,
     #[serde(serialize_with = "js_number")]
-    at: Number,
+    pub(super) at: Number,
     #[serde(
         default,
         deserialize_with = "present",
         skip_serializing_if = "Option::is_none"
     )]
-    seen: Option<bool>,
+    pub(super) seen: Option<bool>,
     #[serde(
         default,
         deserialize_with = "present",
         skip_serializing_if = "Option::is_none"
     )]
-    done: Option<bool>,
+    pub(super) done: Option<bool>,
     #[serde(
         default,
         deserialize_with = "present",
         skip_serializing_if = "Option::is_none"
     )]
-    job: Option<String>,
+    pub(super) job: Option<String>,
     #[serde(
         default,
         deserialize_with = "present",
         skip_serializing_if = "Option::is_none"
     )]
-    until_reply: Option<bool>,
+    pub(super) until_reply: Option<bool>,
     /// Node parses lines in schema order but sets `seen` on the parsed object afterwards,
     /// so a line marked seen while open writes the key last.
     #[serde(
@@ -101,7 +101,7 @@ struct Line {
         rename(serialize = "seen"),
         skip_serializing_if = "Option::is_none"
     )]
-    marked_seen: Option<bool>,
+    pub(super) marked_seen: Option<bool>,
 }
 
 fn js_number<S: Serializer>(number: &Number, serializer: S) -> Result<S::Ok, S::Error> {
@@ -115,7 +115,7 @@ fn js_number<S: Serializer>(number: &Number, serializer: S) -> Result<S::Ok, S::
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
-enum LineKind {
+pub(super) enum LineKind {
     Message,
     Result,
     Notice,
@@ -133,9 +133,9 @@ impl LineKind {
 
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct WorkingFor {
-    bot_id: String,
-    name: String,
+pub(super) struct WorkingFor {
+    pub(super) bot_id: String,
+    pub(super) name: String,
 }
 
 fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
@@ -170,7 +170,7 @@ impl Line {
 }
 
 impl DurableInbox {
-    fn read(lease: &WorkspaceLease) -> io::Result<Option<Self>> {
+    pub(super) fn read(lease: &WorkspaceLease) -> io::Result<Option<Self>> {
         let file = match rustix::fs::open(
             lease.directory().join(FILE),
             OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
@@ -265,6 +265,87 @@ impl DurableInbox {
             .persist(directory.join(FILE))
             .map(drop)
             .map_err(|failed| failed.error)
+    }
+
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn visible(&self, sees: impl Fn(&str) -> bool) -> impl Iterator<Item = &Line> {
+        self.owners_lines()
+            .filter(move |line| sees(&line.thread_id))
+    }
+
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn empty() -> Self {
+        Self::default()
+    }
+
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn seen_asks(&self) -> &HashSet<String> {
+        &self.seen_asks
+    }
+
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn mark_line_read(
+        &mut self,
+        id: &str,
+        read: bool,
+        shown: impl Fn(&Line) -> bool,
+    ) -> bool {
+        let Some(line) = self
+            .lines
+            .iter_mut()
+            .find(|line| line.id == id && shown(line))
+        else {
+            return false;
+        };
+        match line.seen {
+            Some(_) => line.seen = Some(read),
+            None => line.marked_seen = Some(read),
+        }
+        true
+    }
+
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn mark_all_read(&mut self, shown: impl Fn(&Line) -> bool) {
+        for line in self.lines.iter_mut().filter(|line| shown(line)) {
+            match line.seen {
+                Some(_) => line.seen = Some(true),
+                None => line.marked_seen = Some(true),
+            }
+        }
+    }
+
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn mark_line_done(&mut self, id: &str, shown: impl Fn(&Line) -> bool) -> bool {
+        let Some(line) = self
+            .lines
+            .iter_mut()
+            .find(|line| line.id == id && shown(line))
+        else {
+            return false;
+        };
+        line.done = Some(true);
+        match line.seen {
+            Some(_) => line.seen = Some(true),
+            None => line.marked_seen = Some(true),
+        }
+        true
+    }
+
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn mark_ask_read(&mut self, id: &str, read: bool) {
+        if read {
+            if self.seen_asks.insert(id.to_owned()) {
+                self.seen_ask_order.push(id.to_owned());
+            }
+        } else {
+            self.seen_asks.remove(id);
+            self.seen_ask_order.retain(|seen| seen != id);
+        }
+    }
+
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn save_compat(&mut self, lease: &WorkspaceLease) -> io::Result<()> {
+        self.save(lease, now_ms())
     }
 
     fn owners_lines(&self) -> impl Iterator<Item = &Line> {
@@ -584,6 +665,11 @@ fn counts_for_you(row: &Map<String, Value>) -> bool {
 }
 
 impl Inbox {
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn replace_durable(&mut self, durable: DurableInbox) {
+        self.durable = durable;
+    }
+
     pub(super) fn load(lease: &WorkspaceLease, roster: Roster) -> Self {
         let durable = match DurableInbox::read(lease) {
             Ok(durable) => durable.unwrap_or_default(),

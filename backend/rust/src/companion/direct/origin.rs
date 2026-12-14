@@ -45,6 +45,15 @@ pub const MESSAGE_BODY_ERROR: &str = "fixture requires a plain text message";
 pub struct CompanionRead(());
 
 #[derive(Clone)]
+pub struct CompanionDevice(pub String);
+
+impl CompanionDevice {
+    pub fn id(&self) -> &str {
+        &self.0
+    }
+}
+
+#[derive(Clone)]
 pub struct CompanionRoomTask(String);
 
 impl CompanionRoomTask {
@@ -91,6 +100,24 @@ enum Route {
     Stop,
     Queue,
     Approval,
+    Compat,
+}
+
+const COMPAT_BODY_MAX: usize = 1024 * 1024;
+
+fn inbox_line_route(path: &str) -> bool {
+    let Some(rest) = path.strip_prefix("/api/inbox/") else {
+        return false;
+    };
+    let mut segments = rest.split('/');
+    let (Some(id), Some(action), None) = (segments.next(), segments.next(), segments.next()) else {
+        return false;
+    };
+    !id.is_empty()
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+        && matches!(action, "read" | "unread" | "done")
 }
 
 pub use crate::companion::scrub;
@@ -362,7 +389,7 @@ async fn forward(
     identity: &watch::Sender<Peer>,
     request: Request<Incoming>,
 ) -> Result<Response, Denial> {
-    let route = authorize(
+    let (route, device) = authorize(
         state,
         identity,
         request.method(),
@@ -472,6 +499,34 @@ async fn forward(
             parts.extensions.insert(CompanionRead(()));
             Body::empty()
         }
+        Route::Compat => {
+            let bytes = tokio::time::timeout(
+                REQUEST_TIMEOUT,
+                to_bytes(Body::new(incoming), COMPAT_BODY_MAX),
+            )
+            .await
+            .map_err(|_| {
+                (
+                    StatusCode::REQUEST_TIMEOUT,
+                    Cow::Borrowed("request timed out"),
+                )
+            })?
+            .map_err(|_| {
+                (
+                    StatusCode::PAYLOAD_TOO_LARGE,
+                    Cow::Borrowed("body too large"),
+                )
+            })?;
+            authorize(state, identity, &parts.method, &parts.uri, &parts.headers)?;
+            if let Some(value) = parts.headers.remove(header::CONTENT_TYPE) {
+                forwarded.insert(header::CONTENT_TYPE, value);
+            }
+            parts.extensions.insert(CompanionRead(()));
+            if let Some(device) = device {
+                parts.extensions.insert(CompanionDevice(device));
+            }
+            Body::from(bytes)
+        }
         Route::Health => Body::empty(),
     };
     parts.headers = forwarded;
@@ -548,7 +603,7 @@ fn authorize(
     method: &Method,
     uri: &axum::http::Uri,
     headers: &axum::http::HeaderMap,
-) -> Result<Route, Denial> {
+) -> Result<(Route, Option<String>), Denial> {
     let mut store = state.store.lock().map_err(|_| {
         (
             StatusCode::SERVICE_UNAVAILABLE,
@@ -564,7 +619,7 @@ fn authorize_locked(
     method: &Method,
     uri: &axum::http::Uri,
     headers: &axum::http::HeaderMap,
-) -> Result<Route, Denial> {
+) -> Result<(Route, Option<String>), Denial> {
     let error = |status, message| (status, Cow::Borrowed(message));
     if uri.scheme().is_some() || uri.authority().is_some() || uri.path().starts_with("//") {
         return Err(error(StatusCode::BAD_REQUEST, "invalid request target"));
@@ -582,6 +637,7 @@ fn authorize_locked(
         .filter(|(scheme, _)| scheme.eq_ignore_ascii_case("bearer"))
         .map(|(_, token)| token.trim());
     let authenticated = bearer.and_then(|token| store.devices.authenticate(token));
+    let device_id = authenticated.as_ref().map(|device| device.id.clone());
     let peer = identity.borrow();
     let path = uri.path();
     let pair = *method == Method::POST && path == "/api/pair";
@@ -669,6 +725,35 @@ fn authorize_locked(
             {
                 Route::Approval
             }
+            Method::GET
+                if matches!(
+                    path,
+                    "/api/inbox"
+                        | "/api/inbox/count"
+                        | "/api/config"
+                        | "/api/instances"
+                        | "/api/instances/hidden"
+                        | "/api/push/activity"
+                        | "/api/limit-resets"
+                        | "/api/live/call"
+                ) =>
+            {
+                Route::Compat
+            }
+            Method::PUT if matches!(path, "/api/config" | "/api/push/activity") => Route::Compat,
+            Method::PATCH if path == "/api/config" => Route::Compat,
+            Method::DELETE if path == "/api/push/activity" => Route::Compat,
+            Method::POST
+                if matches!(
+                    path,
+                    "/api/inbox/read-all"
+                        | "/api/live/call/end"
+                        | "/api/live/session"
+                        | "/api/limit-resets/continue"
+                ) || inbox_line_route(path) =>
+            {
+                Route::Compat
+            }
             _ => {
                 return Err(match host_only(path) {
                     Some(reason) => error(StatusCode::FORBIDDEN, reason),
@@ -692,6 +777,7 @@ fn authorize_locked(
             | Route::ThreadMetadata
             | Route::Branch
             | Route::Edit
+            | Route::Compat
     ) && (headers.contains_key(header::TRANSFER_ENCODING)
         || headers
             .get(header::CONTENT_LENGTH)
@@ -704,7 +790,7 @@ fn authorize_locked(
     {
         store.confirm_device(id);
     }
-    Ok(route)
+    Ok((route, device_id))
 }
 
 #[cfg(test)]
@@ -755,7 +841,7 @@ mod tests {
         ));
         assert!(matches!(
             authorize(&control.0, &used_peer, &Method::GET, &snapshot, &headers),
-            Ok(Route::Read)
+            Ok((Route::Read, _))
         ));
 
         tokio::time::sleep(UNCONFIRMED_DEVICE_TIMEOUT - Duration::from_millis(1)).await;
@@ -793,6 +879,99 @@ mod tests {
         .expect("device store lock released after origin shutdown");
         assert!(store.authenticate(unused.token()).is_none());
         assert!(store.authenticate(used.token()).is_some());
+    }
+
+    #[tokio::test]
+    async fn compat_routes_reach_the_fixture_through_noise() {
+        use super::super::{Endpoints, now_ms, router};
+        use crate::{companion::HostKey, devices::DeviceStore};
+
+        let directory = tempfile::tempdir().unwrap();
+        let now = now_ms().unwrap();
+        let mut devices = DeviceStore::open(directory.path(), now).unwrap();
+        let code = devices.open_pairing(now).unwrap().token().to_owned();
+        let paired = devices
+            .redeem_encrypted_pairing(&code, "Phone", None, None, now)
+            .unwrap()
+            .receipt;
+        let (_, control) = router(
+            HostKey::from_private(&[1; 32]).unwrap(),
+            devices,
+            Endpoints::new("127.0.0.1:1".parse().unwrap(), None, None),
+            |_| async {},
+        );
+        let peer = control
+            .0
+            .store
+            .lock()
+            .unwrap()
+            .device_peer(paired.device.id.clone());
+        let (identity, _) = watch::channel(peer);
+        let mut headers = axum::http::HeaderMap::new();
+        headers.insert(
+            header::AUTHORIZATION,
+            format!("Bearer {}", paired.token()).parse().unwrap(),
+        );
+        let check = |method: &Method, path: &str| {
+            let uri: axum::http::Uri = path.parse().unwrap();
+            authorize(&control.0, &identity, method, &uri, &headers)
+        };
+        for (method, path) in [
+            (Method::GET, "/api/inbox"),
+            (Method::GET, "/api/inbox/count"),
+            (Method::POST, "/api/inbox/read-all"),
+            (Method::POST, "/api/inbox/news-1/read"),
+            (Method::POST, "/api/inbox/news-1/unread"),
+            (Method::POST, "/api/inbox/news-1/done"),
+            (Method::GET, "/api/config"),
+            (Method::PUT, "/api/config"),
+            (Method::PATCH, "/api/config"),
+            (Method::GET, "/api/instances"),
+            (Method::GET, "/api/instances/hidden"),
+            (Method::GET, "/api/push/activity"),
+            (Method::PUT, "/api/push/activity"),
+            (Method::DELETE, "/api/push/activity"),
+            (Method::GET, "/api/limit-resets"),
+            (Method::POST, "/api/limit-resets/continue"),
+            (Method::GET, "/api/live/call"),
+            (Method::POST, "/api/live/call/end"),
+            (Method::POST, "/api/live/session"),
+        ] {
+            assert!(
+                matches!(check(&method, path), Ok((Route::Compat, Some(_)))),
+                "{method} {path} must forward to the fixture"
+            );
+        }
+        for (method, path) in [
+            (Method::POST, "/api/limit-resets/release"),
+            (Method::POST, "/api/limit-resets/after-reset"),
+            (Method::PATCH, "/api/live/settings"),
+            (Method::POST, "/api/instances/openai-compat"),
+            (Method::PUT, "/api/inbox"),
+            (Method::POST, "/api/inbox/news-1/archive"),
+            (Method::DELETE, "/api/config"),
+        ] {
+            assert!(
+                matches!(check(&method, path), Err((StatusCode::NOT_FOUND, _))),
+                "{method} {path} must stay closed to phones"
+            );
+        }
+        assert!(matches!(
+            check(&Method::GET, "/api/inbox"),
+            Ok((Route::Compat, Some(id))) if id == paired.device.id
+        ));
+        let mut bare = axum::http::HeaderMap::new();
+        bare.insert(header::HOST, "127.0.0.1:1".parse().unwrap());
+        assert!(matches!(
+            authorize(
+                &control.0,
+                &identity,
+                &Method::GET,
+                &"/api/inbox".parse().unwrap(),
+                &bare
+            ),
+            Err((StatusCode::UNAUTHORIZED, _))
+        ));
     }
 
     #[tokio::test(start_paused = true)]

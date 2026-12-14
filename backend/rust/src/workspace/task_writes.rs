@@ -3,8 +3,8 @@ use super::writable::{
     publish_read_notifications, settings,
 };
 use super::{
-    FixtureRouter, OrderedState, Workspace, audit, fixture_turn, history, owned_read_router,
-    projection,
+    FixtureRouter, OrderedState, Workspace, audit, compat, fixture_turn, history,
+    owned_read_router, projection,
 };
 use crate::desktop::Desktop;
 use axum::extract::{DefaultBodyLimit, FromRef, FromRequest, Path, Request, State};
@@ -386,6 +386,12 @@ pub(super) fn router(
     .sharing_turns(live.clone());
     let routes = reads
         .merge(audit::decision_router(app.clone(), audit.clone()))
+        .merge(compat::router(compat::Compat::new(
+            app.clone(),
+            dir.to_path_buf(),
+            lease.clone(),
+            history.clone(),
+        )))
         .merge(fixture_turn::router(
             app.clone(),
             audit.clone(),
