@@ -46,6 +46,9 @@
         "windowControls",
         "windowFrame",
         "workspaces"
+      ],
+      "mcpStdioTools": [
+        "get_system_health"
       ]
     }
   },
@@ -160,6 +163,12 @@
       ],
       "serverCommands": [
         "status"
+      ],
+      "mcpStdioTools": [
+        "list_bots",
+        "create_bot",
+        "update_bot_profile",
+        "set_bot_model"
       ]
     }
   },
@@ -238,6 +247,11 @@
         "run",
         "wait",
         "interrupt"
+      ],
+      "mcpStdioTools": [
+        "send_bot_message",
+        "wait_for_conversation",
+        "interrupt_conversation"
       ]
     }
   },
@@ -298,6 +312,9 @@
     "contracts": {
       "headlessCommands": [
         "edit"
+      ],
+      "mcpStdioTools": [
+        "edit_bot_message"
       ]
     }
   },
@@ -375,6 +392,12 @@
         "threads archive",
         "threads unarchive",
         "messages"
+      ],
+      "mcpStdioTools": [
+        "get_bot_messages",
+        "create_task",
+        "switch_task",
+        "rename_task"
       ]
     }
   },
@@ -564,6 +587,9 @@
         "set-model",
         "engine set",
         "engine list"
+      ],
+      "mcpStdioTools": [
+        "list_available_models"
       ]
     },
     "providerDrivers": [
@@ -1068,7 +1094,8 @@
       "scripts/bundle-server.mjs",
       "Dockerfile",
       "compose.yaml",
-      "server/routes/cli-login.ts"
+      "server/routes/cli-login.ts",
+      "scripts/mcp-server.ts"
     ],
     "callers": [
       "package.json",
@@ -1081,13 +1108,13 @@
       "Docker and Caddy for the upstream Compose path"
     ],
     "license": "OSS source; bundled third-party components have separate notices",
-    "compatibility": "Exercise commands, output, exit statuses, process recovery and packaged startup against their upstream callers.",
+    "compatibility": "Exercise commands, output, exit statuses, process recovery and packaged startup against their upstream callers. Compare MCP stdio initialization, tool schemas, scoped calls, cancellation and process drain.",
     "acceptanceTests": [
       "server/cli-program.test.ts",
       "server/cli-service-trust.e2e.test.ts",
       "scripts/smoke-packaged-server.mjs"
     ],
-    "status": "Upstream evidence identified",
+    "status": "Pinned packaged MCP smoke passed. All advertised MCP stdio tools have inventory dispositions. Candidate package and tool behavior remain open.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -1593,6 +1620,9 @@
       ],
       "headlessCommands": [
         "export"
+      ],
+      "mcpStdioTools": [
+        "search_messages"
       ]
     }
   },
@@ -1746,6 +1776,13 @@
       "headlessCommands": [
         "team apply",
         "team export"
+      ],
+      "mcpStdioTools": [
+        "list_channels",
+        "get_channel_messages",
+        "send_channel_message",
+        "create_channel",
+        "update_channel"
       ]
     }
   },

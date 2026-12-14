@@ -84,6 +84,13 @@ async function nodeFixture(t, root, owner, env = {}, configure, roster) {
     for (const name of ["bots.json", "groups.json", "registry.db", "registry.generation", "data-format.json", "messages.db"]) {
       copyFileSync(join(root, name), join(dir, name));
     }
+    for (const name of ["registry.db-wal", "messages.db-wal"]) {
+      try {
+        copyFileSync(join(root, name), join(dir, name));
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+      }
+    }
     configure?.(config, dir);
   }, roster);
   t.after(() => server.close());

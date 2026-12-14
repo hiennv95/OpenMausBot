@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { upstreamPath } from "./upstream-source.mjs";
 
 const cwd = fileURLToPath(new URL("..", import.meta.url));
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
@@ -55,7 +56,7 @@ test("every pinned server route, Companion and phone protocol module is represen
   }
 });
 
-test("the inventory covers the pinned desktop bridge and CLI declarations", () => {
+test("the inventory covers the pinned desktop bridge, CLI declarations and MCP stdio tools", () => {
   const source = (path) => git("show", `${revision}:${path}`);
   const expectCoverage = (field, expected) => {
     const classified = features.flatMap(({ contracts }) => contracts?.[field] ?? []);
@@ -77,6 +78,23 @@ test("the inventory covers the pinned desktop bridge and CLI declarations", () =
   const alias = /^  if \(argv\[0\] === "(account)"\)/m.exec(source("server/cli-usage.ts"));
   assert.ok(alias);
   expectCoverage("serverCommands", [...JSON.parse(classic[1]), ...dispatched, alias[1]]);
+
+  const stdio = /^export const TOOLS: McpToolDefinition\[\] = \[\n([\s\S]*?)^\];/m.exec(source("scripts/mcp-server.ts"));
+  assert.ok(stdio);
+  expectCoverage("mcpStdioTools", [...stdio[1].matchAll(/^    name: "(\w+)",$/gm)].map((entry) => entry[1]));
+});
+
+test("pinned MCP stdio advertises all inventoried tools", {
+  skip: !process.env.OMB_VERIFY_UPSTREAM_SOURCE && "run through verification/with-upstream.mjs",
+}, () => {
+  const input = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) + "\n";
+  const output = execFileSync(process.execPath, [upstreamPath("scripts/mcp-server.ts")], {
+    input, encoding: "utf8", timeout: 5_000, stdio: ["pipe", "pipe", "pipe"],
+  });
+  const response = JSON.parse(output);
+  assert.equal(response.id, 1);
+  assert.deepEqual(response.result.tools.map(({ name }) => name).sort(),
+    features.flatMap(({ contracts }) => contracts?.mcpStdioTools ?? []).sort());
 });
 
 test("every registered upstream provider has a source and an explicit disposition", () => {
