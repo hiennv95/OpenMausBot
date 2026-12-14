@@ -411,16 +411,20 @@ Gaps and failures, each with its observed value
 
 ## Missing tooling
 
-1. A launcher that starts Node, pinned or the designated predecessor, on an
-   existing workspace directory. `control-omb launch` always makes a temp data
-   dir; only `verification/packaged-switchback.mjs` runs Node on a chosen one,
-   inside a test.
-2. A launcher for the three mobile topologies, including a Node Companion in
-   front of pinned Node or Rust, and the Rust fixture with the owner token on
-   stdin. Today only test code launches the Rust fixture; the Companion-in-front
-   compositions above are untried.
-3. An invite-to-`openmausbot://pair` link and QR helper. `phonePairingLink`
-   has no CLI; the control APIs return JSON only.
+1. A launcher that starts the designated predecessor Node on an existing
+   workspace directory. `control-omb launch` always makes a temp data dir and
+   only `verification/packaged-switchback.mjs` runs Node on a chosen one,
+   inside a test; `verification/mobile-topologies.mjs` (topology a) now starts
+   pinned Node on a seeded workspace, but no predecessor binary or launcher
+   exists.
+2. Done: `verification/mobile-topologies.mjs` launches the three mobile
+   topologies (`a` pinned Node + Node Companion, `b` Rust + Node Companion,
+   `c` Rust + Rust Companion), each on an isolated temp workspace, with owner
+   tokens over stdin or the private parent channel only. The phone-facing rows
+   above still need a person with the published app.
+3. Done: `verification/pairing-link.mjs` turns a Companion invite (or a
+   standalone credential) into the `openmausbot://pair` link plus a terminal
+   QR code with the existing `phonePairingLink` builder.
 4. A Rust standalone pairing route (`/api/auth/pairing`, `/api/auth/pair`,
    `/api/auth/sessions`) for the direct pairing check.
 5. Fixture gaps: attachment upload; approvals other than `echo fixture-approval`;
