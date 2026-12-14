@@ -64,7 +64,32 @@ pub(super) fn router(compat: Compat) -> Router {
         .route("/api/live/call", any(live_call))
         .route("/api/live/call/end", any(live_call_end))
         .route("/api/live/session", any(live_session))
+        .route_layer(axum::middleware::from_fn_with_state(
+            compat.clone(),
+            authorize_writes,
+        ))
         .with_state(compat)
+}
+
+async fn authorize_writes(
+    State(compat): State<Compat>,
+    request: Request,
+    next: axum::middleware::Next,
+) -> Response {
+    let reads = matches!(
+        *request.method(),
+        axum::http::Method::GET | axum::http::Method::HEAD
+    );
+    if !reads && request.extensions().get::<CompanionRead>().is_none() {
+        if let Err(refusal) = compat
+            .app
+            .desktop
+            .authorize_fixture_mutation(request.headers())
+        {
+            return crate::protocol::refusal_response(refusal);
+        }
+    }
+    next.run(request).await
 }
 
 fn peer(
