@@ -262,7 +262,7 @@ impl Mux {
         Some(window(id, ACK, OPEN_DELTA))
     }
 
-    #[cfg(feature = "contract-fixture")]
+    #[cfg(feature = "companion-direct")]
     pub(super) fn writable(&self, id: StreamId) -> usize {
         self.streams
             .get(&id)

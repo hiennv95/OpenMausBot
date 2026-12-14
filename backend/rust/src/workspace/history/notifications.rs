@@ -1,11 +1,11 @@
-use super::{History, MAX_PAGE_BYTES, Reads, error, sql, write_messages};
+use super::{History, MAX_PAGE_BYTES, MessageWriter, Reads, error, sql};
 use crate::workspace::{CompanionRead, FixturePeer, fixture_reader};
 use axum::Json;
 use axum::extract::{Extension, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use omb_backend::workspace_lease::WorkspaceLease;
-use rusqlite::{Connection, Row, ToSql};
+use rusqlite::{Connection, Row};
 use serde_json::{Value, json};
 use std::io;
 
@@ -64,23 +64,27 @@ impl History {
         }
         Ok(result)
     }
+}
 
+impl MessageWriter {
     pub(in crate::workspace) fn read_thread_notifications(
+        &self,
         lease: &WorkspaceLease,
         thread: &str,
     ) -> io::Result<Vec<String>> {
-        Self::edit_notifications(lease, NotificationEdit::ReadThread(thread))
+        self.edit_notifications(lease, NotificationEdit::ReadThread(thread))
     }
 
     pub(in crate::workspace) fn edit_notifications(
+        &self,
         lease: &WorkspaceLease,
         edit: NotificationEdit<'_>,
     ) -> io::Result<Vec<String>> {
-        write_messages(lease, |db| {
+        self.write(lease, |db| {
             let Some(recent) = recent(db)? else {
                 return Ok(Vec::new());
             };
-            let (filter, args): (&str, &[&dyn ToSql]) = match &edit {
+            let (filter, args): (&str, &[&dyn rusqlite::ToSql]) = match &edit {
                 NotificationEdit::ReadThread(thread) => ("thread_id = ? AND read = 0", &[thread]),
                 NotificationEdit::ReadOne(id) => ("id = ?", &[id]),
                 NotificationEdit::ReadAll => ("read = 0", &[]),
@@ -166,7 +170,7 @@ pub(super) async fn feed(
         Ok(FixturePeer::Companion) => return StatusCode::NOT_FOUND.into_response(),
         Err(refusal) => return crate::protocol::refusal_response(refusal),
     }
-    let Ok(permit) = reads.slots.try_acquire_owned() else {
+    let Some(permit) = reads.slots.acquire().await else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
     match tokio::task::spawn_blocking(move || {

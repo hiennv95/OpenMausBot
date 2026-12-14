@@ -1,0 +1,255 @@
+use std::sync::Arc;
+
+use axum::Router;
+use axum::body::{Body, to_bytes};
+use axum::extract::{Request, State};
+use axum::http::{Method, StatusCode, header};
+use axum::response::{IntoResponse, Response};
+use axum::routing::any;
+
+use super::capability::{Capabilities, Capability, Kind};
+use super::catalog::catalog;
+use super::hook;
+use super::json::Json;
+
+pub const MAX_BODY_BYTES: usize = 1_000_000;
+pub const TURN_ENDED_REFUSAL: &str = "This bot turn has already ended (it finished or was stopped), so this call was refused. \
+Anything the call started before the turn ended may still have run.";
+const DATA_NOT_PORTED: &str = "Data tools are unavailable: the Rust backend has not ported the data engine, so no data tool call runs here";
+
+/// The backend side of OpenMausBot's own MCP servers and Claude Code hooks: every call carries a turn's capability.
+pub struct Harness {
+    pub capabilities: Capabilities,
+    bot_exists: Box<dyn Fn(&str) -> bool + Send + Sync>,
+}
+
+impl Harness {
+    pub fn new(bot_exists: impl Fn(&str) -> bool + Send + Sync + 'static) -> Self {
+        Self {
+            capabilities: Capabilities::default(),
+            bot_exists: Box::new(bot_exists),
+        }
+    }
+}
+
+pub fn router(harness: Arc<Harness>) -> Router {
+    Router::new()
+        .route("/api/internal/{*rest}", any(internal))
+        .with_state(harness)
+}
+
+fn json(status: StatusCode, body: &Json) -> Response {
+    let text = serde_json::to_string(body).unwrap_or_default();
+    (status, [(header::CONTENT_TYPE, "application/json")], text).into_response()
+}
+
+fn error(status: StatusCode, message: &str) -> Response {
+    json(
+        status,
+        &Json::Object(vec![("error".to_owned(), Json::text(message))]),
+    )
+}
+
+fn required_kind(path: &str) -> Kind {
+    match path {
+        "/api/internal/hook" => Kind::Hooks,
+        "/api/internal/browser/mcp" => Kind::Browser,
+        "/api/internal/data/mcp" => Kind::Data,
+        "/api/internal/email/mcp" => Kind::Email,
+        "/api/internal/device/mcp" => Kind::Device,
+        "/api/internal/phone/claim" => Kind::Phone,
+        "/api/internal/computer-control"
+        | "/api/internal/computer/mcp"
+        | "/api/internal/computer/journal" => Kind::Computer,
+        _ if path.starts_with("/api/internal/lent/mcp/") => Kind::Lent,
+        _ if path.starts_with("/api/internal/connectors/") => Kind::Connectors,
+        _ => Kind::Agents,
+    }
+}
+
+/// The opaque bearer is the authority: a request naming another bot or conversation than its record is refused.
+fn claimed_identity_refusal(
+    fields: &[(String, String)],
+    capability: &Capability,
+) -> Option<&'static str> {
+    let first = |key: &str| {
+        fields
+            .iter()
+            .find(|(name, _)| name == key)
+            .map(|(_, value)| value)
+    };
+    let named = |keys: &[&str], own: &str| {
+        keys.iter()
+            .any(|key| first(key).is_some_and(|value| value != own))
+    };
+    if named(&["self", "fromBotId", "botId"], &capability.bot_id) {
+        return Some("the internal capability belongs to a different bot");
+    }
+    if named(&["fromThreadId"], &capability.thread_id) {
+        return Some("the internal capability belongs to a different conversation");
+    }
+    None
+}
+
+fn body_identity_refusal(body: &Json, capability: &Capability) -> Option<&'static str> {
+    let Json::Object(_) = body else {
+        return None;
+    };
+    let differs =
+        |key: &str, own: &str| body.get(key).is_some_and(|value| value.js_string() != own);
+    if differs("fromBotId", &capability.bot_id) || differs("botId", &capability.bot_id) {
+        return Some("the internal capability belongs to a different bot");
+    }
+    if differs("fromThreadId", &capability.thread_id) || differs("threadId", &capability.thread_id)
+    {
+        return Some("the internal capability belongs to a different conversation");
+    }
+    None
+}
+
+async fn read_body(body: Body) -> Result<Json, (StatusCode, &'static str)> {
+    let bytes = to_bytes(body, MAX_BODY_BYTES)
+        .await
+        .map_err(|_| (StatusCode::PAYLOAD_TOO_LARGE, "body too large"))?;
+    if bytes.is_empty() {
+        return Ok(Json::Object(Vec::new()));
+    }
+    serde_json::from_slice(&bytes).map_err(|_| (StatusCode::BAD_REQUEST, "invalid JSON body"))
+}
+
+async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Response {
+    let (parts, body) = request.into_parts();
+    let path = parts.uri.path().to_owned();
+    let authorization = parts
+        .headers
+        .get(header::AUTHORIZATION)
+        .map(|value| value.as_bytes());
+    let Some(capability) = harness
+        .capabilities
+        .authorize(authorization)
+        .or_else(|| harness.capabilities.ended_turn_hooks(authorization))
+    else {
+        return error(StatusCode::UNAUTHORIZED, "unauthorized");
+    };
+    if !(harness.bot_exists)(&capability.bot_id) {
+        return error(StatusCode::UNAUTHORIZED, "unauthorized");
+    }
+    if capability.kind != required_kind(&path) {
+        return error(
+            StatusCode::FORBIDDEN,
+            "this internal capability cannot access that service",
+        );
+    }
+    let query: Vec<(String, String)> = parts.uri.query().map(url_pairs).unwrap_or_default();
+    if let Some(refusal) = claimed_identity_refusal(&query, &capability) {
+        return error(StatusCode::FORBIDDEN, refusal);
+    }
+    match (&parts.method, path.as_str()) {
+        (&Method::POST, "/api/internal/data/mcp") => data_mcp(&harness, &capability, body).await,
+        (&Method::POST, "/api/internal/hook") => {
+            hook_event(&harness, &capability, authorization, body).await
+        }
+        (method, path) => error(
+            StatusCode::NOT_IMPLEMENTED,
+            &format!("not ported to the Rust backend: {method} {path}"),
+        ),
+    }
+}
+
+async fn data_mcp(harness: &Harness, capability: &Capability, body: Body) -> Response {
+    let body = match read_body(body).await {
+        Ok(body) => body,
+        Err((status, message)) => return error(status, message),
+    };
+    if !harness.capabilities.is_active(capability) {
+        return error(StatusCode::UNAUTHORIZED, TURN_ENDED_REFUSAL);
+    }
+    if let Some(refusal) = body_identity_refusal(&body, capability) {
+        return error(StatusCode::FORBIDDEN, refusal);
+    }
+    if body.get("method").and_then(Json::as_str) == Some("tools/list") {
+        let data = &catalog().data;
+        let result = Json::Object(vec![
+            ("tools".to_owned(), Json::Array(data.tools.clone())),
+            (
+                "instructions".to_owned(),
+                Json::String(data.instructions.clone()),
+            ),
+        ]);
+        return json(
+            StatusCode::OK,
+            &Json::Object(vec![("result".to_owned(), result)]),
+        );
+    }
+    error(StatusCode::SERVICE_UNAVAILABLE, DATA_NOT_PORTED)
+}
+
+async fn hook_event(
+    harness: &Harness,
+    capability: &Capability,
+    authorization: Option<&[u8]>,
+    body: Body,
+) -> Response {
+    let body = match read_body(body).await {
+        Ok(body) => body,
+        Err((status, message)) => return error(status, message),
+    };
+    let turn_ended = !harness.capabilities.is_active(capability);
+    if turn_ended
+        && harness
+            .capabilities
+            .ended_turn_hooks(authorization)
+            .is_none()
+    {
+        return error(StatusCode::UNAUTHORIZED, TURN_ENDED_REFUSAL);
+    }
+    if let Some(refusal) = body_identity_refusal(&body, capability) {
+        return error(StatusCode::FORBIDDEN, refusal);
+    }
+    match hook::ingest(&body, turn_ended) {
+        Ok(answer) => json(StatusCode::OK, &answer),
+        Err(hook::WritesState(what)) => error(
+            StatusCode::NOT_IMPLEMENTED,
+            &format!("this hook writes {what}, which the Rust backend has not ported"),
+        ),
+    }
+}
+
+/// `URLSearchParams` pairs: `+` is a space and percent escapes decode as UTF-8, lossily.
+fn url_pairs(query: &str) -> Vec<(String, String)> {
+    query
+        .split('&')
+        .filter(|pair| !pair.is_empty())
+        .map(|pair| {
+            let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+            (decode(key), decode(value))
+        })
+        .collect()
+}
+
+fn decode(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'+' => out.push(b' '),
+            b'%' if index + 2 < bytes.len()
+                && hex(bytes[index + 1]).is_some()
+                && hex(bytes[index + 2]).is_some() =>
+            {
+                out.push(
+                    hex(bytes[index + 1]).unwrap_or(0) * 16 + hex(bytes[index + 2]).unwrap_or(0),
+                );
+                index += 2;
+            }
+            byte => out.push(byte),
+        }
+        index += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn hex(byte: u8) -> Option<u8> {
+    (byte as char).to_digit(16).map(|digit| digit as u8)
+}

@@ -1,8 +1,5 @@
-#[cfg(feature = "contract-fixture")]
 mod endpoints;
-#[cfg(feature = "contract-fixture")]
 pub use endpoints::Endpoints;
-#[cfg(feature = "contract-fixture")]
 pub mod origin;
 
 use super::{
@@ -39,29 +36,25 @@ const PROTOCOL: u16 = 4000;
 const NORMAL: u16 = 1000;
 const GOING_AWAY: u16 = 1001;
 const PAIRING_TIMEOUT: Duration = Duration::from_secs(150);
-#[cfg(feature = "contract-fixture")]
 const UNCONFIRMED_DEVICE_TIMEOUT: Duration = Duration::from_secs(300);
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 const SEND_TIMEOUT: Duration = Duration::from_secs(10);
 const PING_INTERVAL: Duration = Duration::from_secs(20);
 const PONG_TIMEOUT: Duration = Duration::from_secs(10);
+const MAX_SESSIONS: usize = 64;
 
 struct State {
     key: HostKey,
-    #[cfg(feature = "contract-fixture")]
     endpoints: Endpoints,
     store: Mutex<Registry>,
     pending: Semaphore,
-    #[cfg(feature = "contract-fixture")]
     large_chat_bodies: Semaphore,
 }
 
 struct Registry {
     devices: DeviceStore,
     sessions: BTreeMap<String, watch::Sender<()>>,
-    #[cfg(feature = "contract-fixture")]
     invitation_expiry: Option<tokio::task::AbortHandle>,
-    #[cfg(feature = "contract-fixture")]
     unconfirmed: BTreeMap<String, tokio::task::AbortHandle>,
 }
 
@@ -71,7 +64,6 @@ enum Peer {
         deadline: Instant,
     },
     Device {
-        #[cfg(feature = "contract-fixture")]
         id: Arc<str>,
         revoked: watch::Receiver<()>,
     },
@@ -85,13 +77,11 @@ impl Registry {
             .or_insert_with(|| watch::channel(()).0)
             .subscribe();
         Peer::Device {
-            #[cfg(feature = "contract-fixture")]
             id: Arc::from(id),
             revoked,
         }
     }
 
-    #[cfg(feature = "contract-fixture")]
     fn confirm_device(&mut self, id: &str) {
         if let Some(timer) = self.unconfirmed.remove(id) {
             timer.abort();
@@ -100,7 +90,6 @@ impl Registry {
 
     fn detach_device(&mut self, id: &str) {
         self.sessions.remove(id);
-        #[cfg(feature = "contract-fixture")]
         self.confirm_device(id);
     }
 
@@ -113,7 +102,6 @@ impl Registry {
     }
 }
 
-#[cfg(feature = "contract-fixture")]
 impl Drop for Registry {
     fn drop(&mut self) {
         if let Some(timer) = &self.invitation_expiry {
@@ -125,7 +113,6 @@ impl Drop for Registry {
     }
 }
 
-#[cfg(feature = "contract-fixture")]
 impl State {
     fn track_unconfirmed(self: &Arc<Self>, store: &mut Registry, id: &str) {
         let id = id.to_owned();
@@ -149,7 +136,6 @@ impl State {
 pub struct Control(Arc<State>);
 
 impl Control {
-    #[cfg(feature = "contract-fixture")]
     pub fn open_pairing(&self) -> io::Result<serde_json::Value> {
         let now = now_ms()?;
         let mut store = self
@@ -191,7 +177,7 @@ impl Control {
 pub fn router<F>(
     key: HostKey,
     store: DeviceStore,
-    #[cfg(feature = "contract-fixture")] endpoints: Endpoints,
+    endpoints: Endpoints,
     serve: impl Fn(DirectSession) -> F + Clone + Send + Sync + 'static,
 ) -> (Router, Control)
 where
@@ -199,21 +185,18 @@ where
 {
     let state = Arc::new(State {
         key,
-        #[cfg(feature = "contract-fixture")]
         endpoints,
         store: Mutex::new(Registry {
             devices: store,
             sessions: BTreeMap::new(),
-            #[cfg(feature = "contract-fixture")]
             invitation_expiry: None,
-            #[cfg(feature = "contract-fixture")]
             unconfirmed: BTreeMap::new(),
         }),
         pending: Semaphore::new(16),
-        #[cfg(feature = "contract-fixture")]
         large_chat_bodies: Semaphore::new(2),
     });
     let control = Control(Arc::clone(&state));
+    let open = Arc::new(Semaphore::new(MAX_SESSIONS));
     let router = Router::new().route(
         "/v1/e2e",
         any(
@@ -243,6 +226,9 @@ where
                     .max_message_size(MAX_RECORD_BYTES)
                     .max_frame_size(MAX_RECORD_BYTES)
                     .on_upgrade(move |mut socket| async move {
+                        let Ok(_open) = open.try_acquire_owned() else {
+                            return close(&mut socket, GOING_AWAY).await;
+                        };
                         let session = match state.pending.try_acquire() {
                             Ok(slot) => handshake(&mut socket, &state, slot).await,
                             Err(_) => Err(REJECTED),
@@ -255,7 +241,6 @@ where
                                     noise,
                                     peer,
                                     _identity: identity,
-                                    #[cfg(feature = "contract-fixture")]
                                     state,
                                     mux: Mux::default(),
                                     output: Vec::new(),
@@ -349,7 +334,6 @@ async fn handshake(
             {
                 return Err(REJECTED);
             }
-            #[cfg(feature = "contract-fixture")]
             store.confirm_device(&id);
             store.device_peer(id)
         } else {
@@ -450,7 +434,6 @@ pub struct DirectSession {
     noise: Session,
     peer: watch::Receiver<Peer>,
     _identity: watch::Sender<Peer>,
-    #[cfg(feature = "contract-fixture")]
     state: Arc<State>,
     mux: Mux,
     output: Vec<u8>,
@@ -661,7 +644,6 @@ impl DirectSession {
 mod tests {
     use super::*;
 
-    #[cfg(feature = "contract-fixture")]
     #[tokio::test(start_paused = true)]
     async fn pairing_replay_expires_without_another_request() {
         let directory = tempfile::tempdir().unwrap();

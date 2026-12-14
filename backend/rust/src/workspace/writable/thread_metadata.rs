@@ -1,11 +1,7 @@
-use super::{TaskWrites, error, history, selection::settings};
+use super::{ConversationWrites, Gate, error, publish_task_change, settings};
 use crate::{
     desktop::FixturePeer,
-    workspace::{
-        DEFAULT_PAGE,
-        projection::{MainProjection, counts_as_unread, mirror_active_task},
-        snapshot_cache::expire_snooze,
-    },
+    workspace::{DEFAULT_PAGE, history, projection::StoredBots},
 };
 use axum::extract::{FromRequest, Path, Request, State};
 use axum::http::StatusCode;
@@ -13,7 +9,7 @@ use axum::response::{IntoResponse, Response};
 use axum::{Json, body::Bytes};
 use omb_backend::workspace_lease::WorkspaceLease;
 use omb_backend::{
-    companion::direct::origin::{CompanionThreadMetadata, scrub},
+    companion::scrub,
     registry::{
         BotThreadMetadata, MessagePin, ThreadArchive, ThreadLinkChange, ThreadSnooze,
         ThreadTimestamp,
@@ -23,25 +19,20 @@ use omb_backend::{
 use serde_json::{Map, Value, json};
 
 pub(super) async fn patch(
-    State(writes): State<TaskWrites>,
+    State(writes): State<ConversationWrites>,
     Path((bot, thread)): Path<(String, String)>,
     request: Request,
 ) -> Response {
-    let peer = if request
+    #[cfg(feature = "contract-fixture")]
+    let companion = request
         .extensions()
-        .get::<CompanionThreadMetadata>()
-        .is_some()
-    {
-        FixturePeer::Companion
-    } else {
-        match writes
-            .app
-            .desktop
-            .authorize_fixture_mutation(request.headers())
-        {
-            Ok(peer) => peer,
-            Err(refusal) => return crate::protocol::refusal_response(refusal),
-        }
+        .get::<omb_backend::companion::direct::origin::CompanionThreadMetadata>()
+        .is_some();
+    #[cfg(not(feature = "contract-fixture"))]
+    let companion = false;
+    let peer = match writes.peer(request.headers(), companion) {
+        Ok(peer) => peer,
+        Err(refusal) => return crate::protocol::refusal_response(refusal),
     };
     let bytes = match Bytes::from_request(request, &()).await {
         Ok(bytes) => bytes,
@@ -50,14 +41,13 @@ pub(super) async fn patch(
     let Ok(Value::Object(body)) = serde_json::from_slice(&bytes) else {
         return error(StatusCode::BAD_REQUEST, "body must be a JSON object");
     };
-    let Ok(permit) = writes.pending.clone().try_acquire_owned() else {
+    let Some(slot) = writes.slot() else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
     tokio::task::spawn_blocking(move || {
-        let _permit = permit;
+        let _slot = slot;
         writes
-            .live
-            .with_write_lease(&writes.lease, |lease| {
+            .with_lease(Gate::Write, |lease| {
                 persist(&writes, lease, &bot, &thread, &body, peer)
             })
             .unwrap_or_else(|| StatusCode::SERVICE_UNAVAILABLE.into_response())
@@ -67,7 +57,7 @@ pub(super) async fn patch(
 }
 
 fn persist(
-    writes: &TaskWrites,
+    writes: &ConversationWrites,
     lease: &WorkspaceLease,
     id: &str,
     thread: &str,
@@ -84,14 +74,14 @@ fn persist(
     else {
         return error(StatusCode::NOT_FOUND, "no such task");
     };
-    let Some(index) = bot["tasks"]
+    if !bot["tasks"]
         .as_array()
         .expect("projected tasks")
         .iter()
-        .position(|task| task["threadId"] == thread)
-    else {
+        .any(|task| task["threadId"] == thread)
+    {
         return error(StatusCode::NOT_FOUND, "no such task");
-    };
+    }
     if body.keys().any(|key| {
         !matches!(
             key.as_str(),
@@ -101,6 +91,7 @@ fn persist(
         return error(StatusCode::BAD_REQUEST, "unsupported thread setting");
     }
     let title = body.get("title").and_then(Value::as_str);
+    let title_changed = title.is_some();
     if body.contains_key("title") && title.is_none() {
         return error(StatusCode::BAD_REQUEST, "title must be a string");
     }
@@ -129,12 +120,7 @@ fn persist(
         );
     };
 
-    let history = &writes
-        .app
-        .snapshot_history
-        .as_ref()
-        .expect("stored workspace")
-        .history;
+    let history = &writes.history;
     if let Some(raw) = body.get("snoozedUntil") {
         let snooze = match raw {
             Value::Null => Some(ThreadSnooze::Clear),
@@ -183,37 +169,103 @@ fn persist(
         };
         edit = edit.with_message_pin(pin);
     }
-    let active = bot["threadId"].as_str().expect("selected thread");
-    let mirror_pin = active == thread && message_pin.is_some();
-    let plan = if let Some(archive) = archive {
+    if let Some(archive) = archive {
         edit = edit.with_archive(archive);
-        let Some(plan) = MainProjection::read(lease, id, active, |_, tasks| {
-            let target = tasks.iter_mut().find(|task| task["threadId"] == thread)?;
-            edit.apply(target.as_object_mut()?);
-            Some(())
-        }) else {
-            return failed();
-        };
-        Some(plan)
-    } else {
-        None
-    };
+    }
+    let active = bot["threadId"].as_str().expect("selected thread");
     let Ok(Some(page)) = history.page(active, DEFAULT_PAGE, history::Anchor::Latest) else {
         return failed();
     };
-    let stored_title = match edit.save(
+    let saved = match writes.writable.stored() {
+        Some(mut stored) => save_stored(&mut stored, lease, bot, id, thread, &edit),
+        #[cfg(feature = "contract-fixture")]
+        None => save_listed(
+            lease,
+            bot,
+            (id, thread),
+            &edit,
+            (body.contains_key("archivedAt"), message_pin.is_some()),
+        ),
+        #[cfg(not(feature = "contract-fixture"))]
+        None => Err(std::io::Error::other("no stored bots")),
+    };
+    let result = match saved {
+        Ok(result) => result,
+        Err(cause) => {
+            eprintln!("conversation edit failed: {cause}");
+            return failed();
+        }
+    };
+    if title_changed {
+        writes.followers.retitle(id, thread, &result["title"]);
+    }
+    let mut response = settings(bot);
+    response["messages"] = Value::Array(page.messages);
+    response["activeLeafId"] = json!(page.active_leaf_id);
+    response["hasMore"] = json!(page.has_more);
+    let whole = settings(bot);
+    publish_task_change(workspace, &mut state, &whole, thread);
+    let mut output = json!({ "bot": response, "task": result });
+    if matches!(peer, FixturePeer::Companion) {
+        scrub(&mut output);
+    }
+    Json(output).into_response()
+}
+
+fn save_stored(
+    stored: &mut StoredBots,
+    lease: &WorkspaceLease,
+    bot: &mut Value,
+    id: &str,
+    thread: &str,
+    edit: &BotThreadMetadata,
+) -> std::io::Result<Value> {
+    let next = stored
+        .reproject(id, thread, |task| {
+            edit.apply(task);
+            true
+        })?
+        .expect("an applied edit");
+    edit.save(lease, id, thread, next.kept())?;
+    let result = next.task(thread);
+    stored.commit(next, true, bot);
+    Ok(result)
+}
+
+#[cfg(feature = "contract-fixture")]
+fn save_listed(
+    lease: &WorkspaceLease,
+    bot: &mut Value,
+    (id, thread): (&str, &str),
+    edit: &BotThreadMetadata,
+    (archives, pins_message): (bool, bool),
+) -> std::io::Result<Value> {
+    use crate::workspace::projection::{MainProjection, counts_as_unread, mirror_active_task};
+    use crate::workspace::snapshot_cache::expire_snooze;
+    let active = bot["threadId"].as_str().expect("selected thread");
+    let mirror_pin = active == thread && pins_message;
+    let plan = archives
+        .then(|| {
+            MainProjection::read(lease, id, active, |_, tasks| {
+                let target = tasks.iter_mut().find(|task| task["threadId"] == thread)?;
+                edit.apply(target.as_object_mut()?);
+                Some(())
+            })
+            .ok_or_else(|| std::io::Error::other("cannot re-project the main thread"))
+        })
+        .transpose()?;
+    let stored_title = edit.save(
         lease,
         id,
         thread,
         plan.as_ref().and_then(|plan| plan.kept.as_deref()),
-    ) {
-        Ok(title) => title,
-        Err(cause) => {
-            eprintln!("fixture conversation edit failed: {cause}");
-            return failed();
-        }
-    };
-    let task = &mut bot["tasks"][index];
+    )?;
+    let task = bot["tasks"]
+        .as_array_mut()
+        .expect("projected tasks")
+        .iter_mut()
+        .find(|task| task["threadId"] == thread)
+        .expect("edited task");
     edit.apply(task.as_object_mut().expect("projected task"));
     let mut result = task.clone();
     expire_snooze(&mut result);
@@ -233,20 +285,7 @@ fn persist(
     if mirror_pin {
         mirror_active_task(bot);
     }
-    let mut response = settings(bot);
-    response["messages"] = Value::Array(page.messages);
-    response["activeLeafId"] = json!(page.active_leaf_id);
-    response["hasMore"] = json!(page.has_more);
-    let whole = settings(bot);
-    let mut changed = whole.clone();
-    let changed_task = whole["tasks"][index].clone();
-    changed["tasks"] = json!([changed_task]);
-    workspace.publish_thread_change(&mut state, changed, whole);
-    let mut output = json!({ "bot": response, "task": result });
-    if matches!(peer, FixturePeer::Companion) {
-        scrub(&mut output);
-    }
-    Json(output).into_response()
+    Ok(result)
 }
 
 fn failed() -> Response {

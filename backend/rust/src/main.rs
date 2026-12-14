@@ -1,15 +1,15 @@
 mod banner_check;
 mod botmrr;
 mod community_catalog;
+#[cfg(all(unix, feature = "companion-direct"))]
+mod companion_host;
 mod desktop;
 mod environment;
-#[cfg(all(unix, feature = "contract-fixture"))]
-mod fixture_companion;
 mod protocol;
 mod seats;
 mod stop_line;
 mod time_zone;
-#[cfg(feature = "contract-fixture")]
+#[cfg(any(unix, feature = "contract-fixture"))]
 mod workspace;
 
 use std::io;
@@ -21,6 +21,11 @@ const SHUTDOWN_DEADLINE: Duration = Duration::from_secs(8);
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> io::Result<()> {
+    #[cfg(unix)]
+    let delegation = take_lease_delegation();
+    if let Some(server) = mcp_server_argument() {
+        return serve_mcp(server);
+    }
     let signal = shutdown_signal()?;
     let (running, mut stopping) = tokio::sync::watch::channel(());
     let port = std::env::var("OMB_PORT")
@@ -60,24 +65,45 @@ async fn main() -> io::Result<()> {
             .map(std::path::Path::new),
         workspace_installs,
     );
+    let router = router.merge(omb_backend::harness_mcp::router(std::sync::Arc::new(
+        omb_backend::harness_mcp::Harness::new(|_| false),
+    )));
+    #[cfg(feature = "contract-fixture")]
+    let owns_workspace = fixture_routes.is_none();
+    #[cfg(not(feature = "contract-fixture"))]
+    let owns_workspace = true;
     #[cfg(feature = "contract-fixture")]
     let router = if let Some(routes) = fixture_routes {
         router.merge(routes)
     } else {
         router
     };
-    #[cfg(all(unix, feature = "contract-fixture"))]
-    let (router, lan) =
-        fixture_companion::attach(router, desktop, address, stopping.clone()).await?;
+    #[cfg(unix)]
+    let router = match (owns_workspace, &desktop, std::env::var_os("OMB_DATA_DIR")) {
+        (true, Some(owner), Some(directory)) => {
+            match workspace::owned_reads(
+                owner.clone(),
+                std::path::Path::new(&directory),
+                delegation.as_deref(),
+                stopping.clone(),
+            )? {
+                Some(reads) => router.merge(reads),
+                None => router,
+            }
+        }
+        _ => router,
+    };
+    #[cfg(all(unix, feature = "companion-direct"))]
+    let (router, lan) = companion_host::attach(router, desktop, address, stopping.clone()).await?;
     println!("openmausbot server on http://{address}");
-    #[cfg(feature = "contract-fixture")]
+    #[cfg(feature = "companion-direct")]
     let listener = omb_backend::write_deadline::DeadlineListener(listener);
     let server = axum::serve(listener, router)
         .with_graceful_shutdown(async move {
             let _ = stopping.changed().await;
         })
         .into_future();
-    #[cfg(all(unix, feature = "contract-fixture"))]
+    #[cfg(all(unix, feature = "companion-direct"))]
     let server = async {
         if let Some(lan) = lan {
             tokio::try_join!(server, lan.serve()).map(|_| ())
@@ -99,6 +125,41 @@ async fn main() -> io::Result<()> {
             }
         }
     }
+}
+
+/// `omb-backend mcp agents|phone`: the stdio MCP server an engine starts for a turn, configured by its environment.
+fn mcp_server_argument() -> Option<omb_backend::harness_mcp::StdioServer> {
+    let mut args = std::env::args().skip(1);
+    if args.next().as_deref() != Some("mcp") {
+        return None;
+    }
+    args.next()
+        .as_deref()
+        .and_then(omb_backend::harness_mcp::StdioServer::parse)
+        .or_else(|| {
+            eprintln!("usage: omb-backend mcp agents|phone");
+            std::process::exit(2)
+        })
+}
+
+fn serve_mcp(server: omb_backend::harness_mcp::StdioServer) -> io::Result<()> {
+    omb_backend::harness_mcp::serve(
+        server,
+        &|name| std::env::var(name).ok(),
+        io::stdin().lock(),
+        io::stdout().lock(),
+    )
+}
+
+/// Security invariant: the desktop's lease delegation is consumed before any other thread or
+/// child process exists, so nothing this backend starts can inherit it.
+#[cfg(unix)]
+fn take_lease_delegation() -> Option<String> {
+    const DELEGATION: &str = "OPENMAUSBOT_INTERNAL_DATA_DIR_LEASE";
+    let value = std::env::var_os(DELEGATION)?;
+    // SAFETY: runs first in `main` on the current-thread runtime, before any other thread starts.
+    unsafe { std::env::remove_var(DELEGATION) };
+    Some(value.to_string_lossy().into_owned())
 }
 
 #[cfg(unix)]

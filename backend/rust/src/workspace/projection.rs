@@ -1,16 +1,31 @@
-use omb_backend::registry::{Part, department_names, read_leased_part, validate_task_workspace};
+#[cfg(feature = "contract-fixture")]
+use omb_backend::registry::department_names;
+use omb_backend::registry::{Part, read_leased_part, validate_task_workspace};
+#[cfg(feature = "contract-fixture")]
 use omb_backend::thread_link::ThreadLink;
 use omb_backend::workspace_lease::WorkspaceLease;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
+#[cfg(feature = "contract-fixture")]
+use serde::Serialize;
 use serde_json::{Map, Value, json};
+#[cfg(feature = "contract-fixture")]
 use std::collections::{HashMap, HashSet};
 use std::io;
 
 use super::{
-    Fixture, MESSAGE_PAGE_MAX, SNAPSHOT_TAIL,
-    history::{Anchor, History, Page},
+    Fixture,
+    history::{History, Page, search::ThreadOwners},
 };
+#[cfg(feature = "contract-fixture")]
+use super::{MESSAGE_PAGE_MAX, SNAPSHOT_TAIL, history::Anchor};
 
+mod departments;
+mod js;
+mod startup;
+
+pub(super) use startup::StoredBots;
+
+#[cfg(feature = "contract-fixture")]
 const BOT_FIELDS: &[&str] = &[
     "id",
     "threadId",
@@ -35,6 +50,7 @@ const BOT_FIELDS: &[&str] = &[
     "chiefOfStaff",
     "hidden",
 ];
+#[cfg(feature = "contract-fixture")]
 const TASK_FIELDS: &[&str] = &[
     "threadId",
     "title",
@@ -65,7 +81,25 @@ const TASK_FIELDS: &[&str] = &[
     "outside",
 ];
 
-pub(super) fn load(lease: &WorkspaceLease, history: &History) -> io::Result<Fixture> {
+/// Only `validate_task_workspace` succeeding produces this value.
+pub(super) struct SettledRows(Option<StoredBots>);
+
+impl SettledRows {
+    pub(super) fn into_stored(self) -> Option<StoredBots> {
+        self.0
+    }
+}
+
+pub(super) enum Layout {
+    Settled(SettledRows),
+    Inline,
+}
+
+#[cfg(feature = "contract-fixture")]
+pub(super) fn load(
+    lease: &WorkspaceLease,
+    history: &History,
+) -> io::Result<(Fixture, SettledRows)> {
     validate_task_workspace(lease)?;
     let read = |part| {
         read_leased_part(lease, part)
@@ -76,28 +110,89 @@ pub(super) fn load(lease: &WorkspaceLease, history: &History) -> io::Result<Fixt
         Vec::<Value>::deserialize(read(Part::Rooms)?)?,
         department_names(lease)?,
         history,
-        false,
     )
+    .map(|fixture| (fixture, SettledRows(None)))
 }
 
-#[cfg(test)]
-fn load_inline_read(lease: &WorkspaceLease, history: &History) -> io::Result<Fixture> {
+pub(super) struct Roster {
+    pub(super) bots: Vec<Value>,
+    pub(super) rooms: Vec<Value>,
+}
+
+pub(super) fn load_read_only(
+    lease: &WorkspaceLease,
+    history: &History,
+) -> io::Result<(Fixture, Roster, ThreadOwners, Layout)> {
+    let settled = match validate_task_workspace(lease) {
+        Ok(()) => {
+            let read = |part| {
+                read_leased_part(lease, part)
+                    .map_err(|error| io::Error::other(format!("cannot read registry: {error:?}")))
+            };
+            let roster = Roster {
+                bots: Vec::<Value>::deserialize(read(Part::Bots)?)?,
+                rooms: Vec::<Value>::deserialize(read(Part::Rooms)?)?,
+            };
+            let (fixture, stored, roster, owners) = project_read_only(lease, history, roster)?;
+            return Ok((
+                fixture,
+                roster,
+                owners,
+                Layout::Settled(SettledRows(Some(stored))),
+            ));
+        }
+        Err(error) => error,
+    };
+    let (fixture, roster, owners) = load_inline_read(lease, history).map_err(|inline| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("unsupported workspace layout: {settled}; {inline}"),
+        )
+    })?;
+    Ok((fixture, roster, owners, Layout::Inline))
+}
+
+fn load_inline_read(
+    lease: &WorkspaceLease,
+    history: &History,
+) -> io::Result<(Fixture, Roster, ThreadOwners)> {
     let roster = omb_backend::registry::read_inline_workspace(lease)?;
-    project_roster(
-        roster.bots,
-        roster.rooms,
-        department_names(lease)?,
+    let roster = Roster {
+        bots: roster.bots,
+        rooms: roster.rooms,
+    };
+    project_read_only(lease, history, roster)
+        .map(|(fixture, _, roster, owners)| (fixture, roster, owners))
+}
+
+fn project_read_only(
+    lease: &WorkspaceLease,
+    history: &History,
+    roster: Roster,
+) -> io::Result<(Fixture, StoredBots, Roster, ThreadOwners)> {
+    let owners = ThreadOwners::from_roster(&roster.bots, &roster.rooms);
+    let (fixture, stored) = startup::project(
+        lease.directory(),
         history,
-        true,
+        roster.bots.clone(),
+        roster.rooms.clone(),
+    )?;
+    Ok((fixture, stored, roster, owners))
+}
+
+fn unsupported(reason: impl std::fmt::Display) -> io::Error {
+    io::Error::new(
+        io::ErrorKind::InvalidData,
+        format!("unsupported workspace state: {reason}"),
     )
 }
 
+#[cfg(feature = "contract-fixture")]
 fn project_roster(
     mut bots: Vec<Value>,
     groups: Vec<Value>,
     sections: Vec<String>,
     history: &History,
-    read_only: bool,
 ) -> io::Result<Fixture> {
     let mut computer_control = Map::new();
     for bot in &mut bots {
@@ -115,7 +210,7 @@ fn project_roster(
         {
             return Err(outside_scope());
         }
-        *bot = project_bot(std::mem::take(bot), read_only, |active| {
+        *bot = project_bot(std::mem::take(bot), |active| {
             history
                 .page(active, SNAPSHOT_TAIL, Anchor::Latest)
                 .map_err(|_| outside_scope())?
@@ -152,8 +247,9 @@ fn project_roster(
     })
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(super) fn project_empty_bot(bot: Value) -> io::Result<Value> {
-    project_bot(bot, false, |_| {
+    project_bot(bot, |_| {
         Ok(Page {
             messages: Vec::new(),
             has_more: false,
@@ -162,6 +258,7 @@ pub(super) fn project_empty_bot(bot: Value) -> io::Result<Value> {
     })
 }
 
+#[cfg(feature = "contract-fixture")]
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct KeptMain {
@@ -174,9 +271,10 @@ pub(super) fn is_open(task: &Value) -> bool {
 }
 
 pub(super) fn counts_as_unread(task: &Value) -> bool {
-    task["unread"] == true && is_open(task)
+    js::truthy(task.get("unread")) && !js::truthy(task.get("routineRunId")) && is_open(task)
 }
 
+#[cfg(feature = "contract-fixture")]
 fn main_thread(
     record: &mut Map<String, Value>,
     tasks: &[Value],
@@ -188,6 +286,7 @@ fn main_thread(
     Ok(main)
 }
 
+#[cfg(feature = "contract-fixture")]
 fn archive_main(
     record: &Map<String, Value>,
     tasks: &[Value],
@@ -260,12 +359,14 @@ fn visible_task_title(task: &Map<String, Value>, main: bool) -> Option<Value> {
     }
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(super) struct MainProjection {
     main: String,
     pub(super) kept: Option<String>,
     titles: HashMap<String, Value>,
 }
 
+#[cfg(feature = "contract-fixture")]
 impl MainProjection {
     pub(super) fn read(
         lease: &WorkspaceLease,
@@ -308,19 +409,15 @@ impl MainProjection {
     }
 }
 
-fn project_bot(
-    bot: Value,
-    read_only: bool,
-    read_page: impl FnOnce(&str) -> io::Result<Page>,
-) -> io::Result<Value> {
+#[cfg(feature = "contract-fixture")]
+fn project_bot(bot: Value, read_page: impl FnOnce(&str) -> io::Result<Page>) -> io::Result<Value> {
     let active = fixture_id(&bot["threadId"])?.to_owned();
     let model = serde_json::to_value(Model::deserialize(bot["modelSelection"].clone())?)?;
     let mut record = Map::deserialize(bot)?;
     let tasks = Vec::<Value>::deserialize(record.remove("tasks").ok_or_else(outside_scope)?)?;
     let main = main_thread(&mut record, &tasks, &active)?;
-    if (!read_only
-        && (record.get("approvalMode").and_then(Value::as_str) != Some("ask")
-            || record.get("autoApprove").is_some_and(|auto| auto != false)))
+    if record.get("approvalMode").and_then(Value::as_str) != Some("ask")
+        || record.get("autoApprove").is_some_and(|auto| auto != false)
         || record
             .get("defaultBot")
             .is_some_and(|value| value != &json!({}))
@@ -425,9 +522,7 @@ fn project_bot(
         || record
             .get("chiefOfStaff")
             .is_some_and(|value| !value.is_boolean())
-        || !read_only
-            && record.get("chiefOfStaff") == Some(&Value::Bool(true))
-            && record.get("section").is_none()
+        || record.get("chiefOfStaff") == Some(&Value::Bool(true)) && record.get("section").is_none()
         || record
             .get("connectorTools")
             .is_some_and(|value| value != &json!({}))
@@ -449,25 +544,8 @@ fn project_bot(
             "rewound",
         ],
     )?;
-    if read_only {
-        let approval = match record.get("approvalMode") {
-            Some(mode)
-                if matches!(
-                    mode.as_str(),
-                    Some("ask" | "edits" | "auto" | "full" | "custom")
-                ) =>
-            {
-                mode.clone()
-            }
-            _ if record.get("autoApprove") == Some(&Value::Bool(true)) => json!("auto"),
-            None => json!("full"),
-            Some(_) => json!("ask"),
-        };
-        record.insert("approvalMode".into(), approval);
-    } else {
-        record.insert("activity".into(), json!("idle"));
-        record.insert("busy".into(), json!(false));
-    }
+    record.insert("activity".into(), json!("idle"));
+    record.insert("busy".into(), json!(false));
     let page = read_page(&active)?;
     record.extend([
         ("unread".into(), json!(shown.iter().any(counts_as_unread))),
@@ -484,6 +562,7 @@ fn project_bot(
     Ok(bot)
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(super) fn mirror_active_task(bot: &mut Value) {
     let task = bot["tasks"]
         .as_array()
@@ -502,6 +581,7 @@ pub(super) fn mirror_active_task(bot: &mut Value) {
     }
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(super) fn project_group(group: Value, bots: &[Value]) -> io::Result<Value> {
     let id = fixture_id(&group["id"])?;
     let active = fixture_id(&group["threadId"])?;
@@ -614,6 +694,7 @@ pub(super) fn project_group(group: Value, bots: &[Value]) -> io::Result<Value> {
     Ok(Value::Object(record))
 }
 
+#[cfg(feature = "contract-fixture")]
 fn validate_room_read_fields(fields: &Map<String, Value>) -> io::Result<()> {
     if fields
         .get("unread")
@@ -633,6 +714,7 @@ pub(super) fn group_snapshot_page(group: &mut Value, page: Page) {
     group["activeLeafId"] = json!(page.active_leaf_id);
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(super) fn append_snapshot(bot: &mut Value, row: &Value) {
     let messages = bot["messages"].as_array_mut().expect("validated messages");
     if let Some(existing) = messages
@@ -662,6 +744,7 @@ pub(super) fn owned_task<'a>(bots: &'a [Value], owner: &str, thread: &str) -> Op
         .find(|task| task["threadId"] == thread)
 }
 
+#[cfg(feature = "contract-fixture")]
 fn fields(record: &mut Map<String, Value>, public: &[&str], private: &[&str]) -> io::Result<()> {
     for field in private {
         record.remove(*field);
@@ -679,6 +762,7 @@ fn fields(record: &mut Map<String, Value>, public: &[&str], private: &[&str]) ->
     Ok(())
 }
 
+#[cfg(feature = "contract-fixture")]
 fn fixture_id(value: &Value) -> io::Result<&str> {
     value
         .as_str()
@@ -692,6 +776,7 @@ fn fixture_id(value: &Value) -> io::Result<&str> {
         .ok_or_else(outside_scope)
 }
 
+#[cfg(feature = "contract-fixture")]
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Model {
@@ -699,6 +784,7 @@ struct Model {
     model: String,
 }
 
+#[cfg(feature = "contract-fixture")]
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PackageWire {
@@ -720,12 +806,14 @@ struct PackageWire {
     _suggested_approval: Option<omb_backend::registry::ApprovalSuggestion>,
 }
 
+#[cfg(feature = "contract-fixture")]
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum PackageSource {
     File,
 }
 
+#[cfg(feature = "contract-fixture")]
 fn outside_scope() -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidData,
@@ -779,7 +867,7 @@ mod tests {
         let lease = WorkspaceLease::acquire(workspace).unwrap();
         assert!(validate_task_workspace(&lease).is_err());
         let history = Arc::new(History::open(&lease).unwrap());
-        let fixture = load_inline_read(&lease, &history).unwrap();
+        let (fixture, _, _) = load_inline_read(&lease, &history).unwrap();
         let (_running, stopping) = watch::channel(());
         let (app, routes) = owned_read_router(
             Arc::new(Desktop::for_fixture_test([b'a'; 43])),
@@ -875,6 +963,7 @@ mod tests {
         WorkspaceLease::acquire(workspace).unwrap();
     }
 
+    #[cfg(feature = "contract-fixture")]
     #[test]
     fn a_row_already_loaded_by_navigation_keeps_its_position_and_active_leaf() {
         let mut bot = json!({
@@ -893,6 +982,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "contract-fixture")]
     #[test]
     fn main_thread_prefers_open_tasks_and_falls_back_when_every_task_is_archived() {
         let archived =
@@ -923,6 +1013,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "contract-fixture")]
     #[test]
     fn old_main_thread_markers_follow_the_saved_choice() {
         let tasks = [

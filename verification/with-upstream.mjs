@@ -34,7 +34,8 @@ try {
   const fixtureDirectory = "backend/rust/tests/fixtures";
   mkdirSync(join(source, fixtureDirectory), { recursive: true });
   for (const file of [
-    "companion-devices.mjs", "companion-direct.mjs", "companion-noise.mjs", "registry-oracle.mjs", "task-rollback.mjs",
+    "companion-devices.mjs", "companion-direct.mjs", "companion-noise.mjs", "harness-mcp-oracle.mjs", "registry-oracle.mjs",
+    "task-rollback.mjs",
   ]) {
     copyFileSync(join(repository, fixtureDirectory, file), join(source, fixtureDirectory, file), constants.COPYFILE_EXCL);
   }

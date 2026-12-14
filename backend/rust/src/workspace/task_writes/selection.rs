@@ -1,4 +1,4 @@
-use super::{TaskWrites, error, history, publish_read_notifications};
+use super::{TaskWrites, error, history, publish_read_notifications, settings};
 use crate::workspace::{
     DEFAULT_PAGE, SNAPSHOT_TAIL, message_limit,
     projection::{MainProjection, is_open, mirror_active_task},
@@ -143,7 +143,13 @@ fn persist_switch(
     *stored = snapshot;
     workspace.publish(&mut state, event);
     if query.seen.as_deref() != Some("0")
-        && let Err(cause) = publish_read_notifications(workspace, &mut state, lease, thread)
+        && let Err(cause) = publish_read_notifications(
+            workspace,
+            &mut state,
+            writes.conversation.writable.messages(),
+            lease,
+            thread,
+        )
     {
         eprintln!("fixture notification read failed: {cause}");
         return failed();
@@ -196,15 +202,6 @@ const MAIN_SAVE_FAILED: (StatusCode, &str) = (
     StatusCode::INTERNAL_SERVER_ERROR,
     "couldn't change the main conversation",
 );
-
-pub(super) fn settings(bot: &Value) -> Value {
-    let mut shown = limit_messages(bot, 0);
-    let fields = shown.as_object_mut().expect("projected bot");
-    for field in ["messages", "hasMore", "activeLeafId"] {
-        fields.remove(field);
-    }
-    shown
-}
 
 fn failed() -> Response {
     error(

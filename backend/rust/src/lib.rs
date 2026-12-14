@@ -2,14 +2,16 @@
 pub mod companion;
 #[cfg(unix)]
 pub mod devices;
+pub mod engine;
 pub mod events;
+pub mod harness_mcp;
 pub mod registry;
 pub mod template_privacy;
 #[cfg(unix)]
 pub mod thread_link;
 #[cfg(unix)]
 pub mod workspace_lease;
-#[cfg(feature = "contract-fixture")]
+#[cfg(feature = "companion-direct")]
 pub mod write_deadline;
 
 #[cfg(test)]

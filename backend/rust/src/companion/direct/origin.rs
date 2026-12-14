@@ -14,7 +14,7 @@ use hyper::{
     service::service_fn,
 };
 use hyper_util::rt::{TokioIo, TokioTimer};
-use serde_json::{Value, json};
+use serde_json::json;
 use std::{
     borrow::Cow,
     collections::BTreeMap,
@@ -93,18 +93,7 @@ enum Route {
     Approval,
 }
 
-pub fn scrub(value: &mut Value) {
-    match value {
-        Value::Object(fields) => {
-            for key in ["resumeCursors", "sshAlias", "vpsAlias", "vpsAliases"] {
-                fields.remove(key);
-            }
-            fields.values_mut().for_each(scrub);
-        }
-        Value::Array(items) => items.iter_mut().for_each(scrub),
-        _ => {}
-    }
-}
+pub use crate::companion::scrub;
 
 pub async fn serve(mut session: DirectSession, app: Router, mut stopping: watch::Receiver<()>) {
     let mut streams: BTreeMap<StreamId, Pipe> = BTreeMap::new();
@@ -534,6 +523,25 @@ fn transcript_route(path: &str) -> bool {
     }
 }
 
+/// Node Companion's explained denials for families that a phone can never reach.
+fn host_only(path: &str) -> Option<&'static str> {
+    let family = |prefix: &str| {
+        path.strip_prefix(prefix)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    };
+    if family("/api/companion") || family("/api/devices") {
+        Some("Remote access settings are managed on the host computer")
+    } else if family("/api/local-computer") {
+        Some("the Local VM is set up on your computer")
+    } else if family("/api/webhooks") {
+        Some("webhooks are set up on your computer")
+    } else if family("/api/teams") {
+        Some("teams are imported and exported on your computer")
+    } else {
+        None
+    }
+}
+
 fn authorize(
     state: &State,
     identity: &watch::Sender<Peer>,
@@ -605,8 +613,10 @@ fn authorize_locked(
         match *method {
             Method::GET if path == "/api/companion/endpoints" => Route::Endpoints(device.routes),
             Method::GET
-                if matches!(path, "/api/bots" | "/api/events")
-                    || transcript_route(path)
+                if matches!(
+                    path,
+                    "/api/bots" | "/api/events" | "/api/inbox" | "/api/inbox/count" | "/api/search"
+                ) || transcript_route(path)
                     || resource_route(path, "/api/groups/", "/threads/summary") =>
             {
                 Route::Read
@@ -660,10 +670,13 @@ fn authorize_locked(
                 Route::Approval
             }
             _ => {
-                return Err((
-                    StatusCode::NOT_FOUND,
-                    Cow::Owned(format!("no route: {method} {path}")),
-                ));
+                return Err(match host_only(path) {
+                    Some(reason) => error(StatusCode::FORBIDDEN, reason),
+                    None => (
+                        StatusCode::NOT_FOUND,
+                        Cow::Owned(format!("no route: {method} {path}")),
+                    ),
+                });
             }
         }
     };

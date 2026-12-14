@@ -54,6 +54,27 @@
       ],
       "mcpStdioTools": [
         "get_system_health"
+      ],
+      "durableFiles": [
+        "environment-id"
+      ],
+      "environment": [
+        "OMB_APP_VERSION",
+        "OMB_BROWSER_CONNECTION",
+        "OMB_CLOUD_MOVES",
+        "OMB_COMPANION_HOSTED_URL",
+        "OMB_COMPANION_INTERNAL_ORIGIN",
+        "OMB_COMPANION_TAILNET_NAME",
+        "OMB_CONTROL_PLANE_URL",
+        "OMB_EXTENSION_IDS",
+        "OMB_LINUX_GPU",
+        "OMB_PHONE_SECRET_PUBLIC_KEY",
+        "OMB_SERVER_COMPILE_CACHE",
+        "OMB_SMOKE_BUNDLED_CUA",
+        "OMB_SMOKE_CUA",
+        "OMB_SMOKE_KEEP_OPEN",
+        "OMB_SMOKE_TEST",
+        "OMB_UPDATE_INSTALL"
       ]
     }
   },
@@ -74,7 +95,9 @@
       "packages/phone-protocol/src/command-allowlist.ts",
       "packages/phone-protocol/src/outside-write.ts",
       "packages/phone-protocol/src/profile-request.ts",
-      "packages/phone-protocol/src/sign-in-request.ts"
+      "packages/phone-protocol/src/sign-in-request.ts",
+      "server/sessions.ts",
+      "server/host/access-requests.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -113,6 +136,17 @@
         "login",
         "logout",
         "access"
+      ],
+      "durableFiles": [
+        "admin-activity",
+        "sessions.json"
+      ],
+      "environment": [
+        "OMB_ADMIN",
+        "OMB_DEV_TRUST_LOCAL_BROWSER",
+        "OMB_LOOPBACK_TRUST",
+        "OMB_SESSION_MAX_DAYS",
+        "OMB_SESSION_TTL_DAYS"
       ]
     }
   },
@@ -158,7 +192,18 @@
       "verification/fixtures/workspace-projection.mjs",
       "verification/workspace-layout.test.mjs",
       "verification/packaged-switchback.mjs"
-    ]
+    ],
+    "contracts": {
+      "durableFiles": [
+        "task-workspaces",
+        "tmp",
+        "workspaces"
+      ],
+      "environment": [
+        "OMB_REGISTRY_RECOVERY",
+        "OMB_THREAD_ROWS"
+      ]
+    }
   },
   {
     "id": "bot-registry",
@@ -177,7 +222,6 @@
       "server/routes/bot-settings.ts",
       "server/routes/bot-soul-history.ts",
       "server/routes/bulk-delete.ts",
-      "server/routes/channels.ts",
       "server/routes/setup-import.ts",
       "server/routes/setup-request.ts",
       "server/routes/sidebar-sections.ts",
@@ -222,8 +266,22 @@
         "create_bot",
         "update_bot_profile",
         "set_bot_model"
+      ],
+      "durableFiles": [
+        "bots",
+        "bots.json",
+        "groups.json",
+        "paused-bots.json"
+      ],
+      "environment": [
+        "OMB_BOTS_FULL_SAVE",
+        "OMB_BOTS_SAVE_CHECK"
       ]
-    }
+    },
+    "referenceEvidence": [
+      "backend/rust/src/registry/write/bots.rs",
+      "backend/rust/tests/differential/task-writes.test.mjs"
+    ]
   },
   {
     "id": "chat-turns",
@@ -262,7 +320,8 @@
       "packages/phone-protocol/src/reply-style.ts",
       "packages/phone-protocol/src/subagents.ts",
       "packages/phone-protocol/src/task-provenance.ts",
-      "packages/phone-protocol/src/turn-progress.ts"
+      "packages/phone-protocol/src/turn-progress.ts",
+      "server/routes/channels.ts"
     ],
     "callers": [
       "server/routes/channels.ts",
@@ -286,7 +345,7 @@
       "server/decision-log.test.ts",
       "server/decision-log-wiring.test.ts"
     ],
-    "status": "Rust fixture only; queued unaddressed notes in mentions-only rooms are committed after the active digest, including after restart. Node resumes the resulting transcript and receipts. Room steer matches Node when queued lines pick different members with the same name. The multi-member round is verified on Node and remains open in Rust. In the fixture, decision history and Settings Activity read Node journals as JSON or CSV and enforce time-based retention, and Node reads Rust decisions after switchback",
+    "status": "Rust fixture only; queued unaddressed notes in mentions-only rooms are committed after the active digest, including after restart. Node resumes the resulting transcript and receipts. Room steer matches Node when queued lines pick different members with the same name. The multi-member round is verified on Node and remains open in Rust. In the fixture, decision history and Settings Activity read Node journals as JSON or CSV and enforce time-based retention, and Node reads Rust decisions after switchback Golden pinned Claude invocation recorded in verification/baselines/2026-12-14-pinned/claude-invocation.json by verification/engine-invocation.mjs; the Rust contract fixture lacks 11 driver flags, the agents/data/phone MCP servers, hook settings and system prompt assembly, so Rust engine execution is fixture-only.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -305,8 +364,16 @@
         "send_bot_message",
         "wait_for_conversation",
         "interrupt_conversation"
+      ],
+      "environment": [
+        "OMB_DECISION_RETENTION_DAYS"
       ]
-    }
+    },
+    "referenceEvidence": [
+      "backend/rust/tests/differential/task-writes.test.mjs",
+      "verification/baselines/2026-12-14-pinned/claude-invocation.json",
+      "verification/engine-invocation.mjs"
+    ]
   },
   {
     "id": "conversation-branch",
@@ -332,7 +399,10 @@
       "server/routes/threads-page-leaf.test.ts"
     ],
     "status": "Rust fixture verified with desktop and reference phone clients",
-    "disposition": "unverified"
+    "disposition": "unverified",
+    "referenceEvidence": [
+      "backend/rust/tests/differential/task-writes.test.mjs"
+    ]
   },
   {
     "id": "conversation-edit-and-retry",
@@ -368,8 +438,15 @@
       ],
       "mcpStdioTools": [
         "edit_bot_message"
+      ],
+      "durableFiles": [
+        "asked-at-filled",
+        "thread-model-copies-cleared"
       ]
-    }
+    },
+    "referenceEvidence": [
+      "backend/rust/tests/differential/task-writes.test.mjs"
+    ]
   },
   {
     "id": "bot-api",
@@ -402,7 +479,15 @@
       "server/admin-activity.test.ts"
     ],
     "status": "Rust fixture preserves existing API transcripts and queues. Desktop key management round-trips through Node's bot-api.json and Settings Activity reads Rust-written audit rows after rollback. Public ingress, Rust Activity reads and retention, owner authority grants, and confined execution remain open.",
-    "disposition": "unverified"
+    "disposition": "unverified",
+    "contracts": {
+      "durableFiles": [
+        "bot-api.json"
+      ]
+    },
+    "referenceEvidence": [
+      "backend/rust/tests/differential/task-writes.test.mjs"
+    ]
   },
   {
     "id": "tasks-and-threads",
@@ -451,8 +536,17 @@
         "create_task",
         "switch_task",
         "rename_task"
+      ],
+      "durableFiles": [
+        "events",
+        "messages.db",
+        "prepared-threads.json"
       ]
-    }
+    },
+    "referenceEvidence": [
+      "backend/rust/tests/differential/task-writes.test.mjs",
+      "backend/rust/tests/task_rollback.rs"
+    ]
   },
   {
     "id": "live-events",
@@ -486,7 +580,11 @@
       "headlessCommands": [
         "events"
       ]
-    }
+    },
+    "referenceEvidence": [
+      "backend/rust/tests/differential/snapshot-resume.test.mjs",
+      "backend/rust/tests/sse_replay.rs"
+    ]
   },
   {
     "id": "mobile-direct",
@@ -544,7 +642,7 @@
       "server/phone-claim.e2e.test.ts",
       "companion/test/e2e/interop.test.ts"
     ],
-    "status": "Published Android 3.0.2 completed encrypted chat over isolated USB against pinned Node, Node Companion with the Rust fixture and the integrated Rust fixture. The integrated run covered app relaunch and device revocation. Production Companion, LAN/VPN and iOS remain open.",
+    "status": "Published Android 3.0.2 completed encrypted chat over isolated USB against pinned Node, Node Companion with the Rust fixture and the integrated Rust fixture. The integrated run covered app relaunch and device revocation. Production Companion, LAN/VPN and iOS remain open. Audit gap: companion/src/e2e/gen-vectors.ts and interop-server.ts are test tooling.",
     "disposition": "unverified",
     "referenceEvidence": [
       "verification/baselines/2026-12-14-pinned/published-android.txt"
@@ -552,6 +650,22 @@
     "contracts": {
       "desktopBridgeNamespaces": [
         "companion"
+      ],
+      "durableFiles": [
+        "devices.json",
+        "e2e-key.json",
+        "phones.json"
+      ],
+      "environment": [
+        "OMB_COMPANION_BONJOUR",
+        "OMB_COMPANION_DIR",
+        "OMB_COMPANION_E2E",
+        "OMB_COMPANION_EXTRA_URL",
+        "OMB_COMPANION_NAME",
+        "OMB_COMPANION_PORT",
+        "OMB_COMPANION_RELAY_URL",
+        "OMB_COMPANION_ROUTES",
+        "OMB_CONTROL_PORT"
       ]
     }
   },
@@ -591,11 +705,18 @@
       "server/phone-push.e2e.test.ts",
       "companion/test/viewer-relay.test.ts"
     ],
-    "status": "Open dependency conflict. The pinned relay descriptor rejects custom domains even when the server connector URL is overridden. An operator can configure another push control plane and installation credential. Delivery to the published apps still requires APNs authority for the published iOS topic or FCM authority for the Firebase project configured in the released Android app. The Android USB run covers foreground only.",
+    "status": "Open dependency conflict. The pinned relay descriptor rejects custom domains even when the server connector URL is overridden. An operator can configure another push control plane and installation credential. Delivery to the published apps still requires APNs authority for the published iOS topic or FCM authority for the Firebase project configured in the released Android app. The Android USB run covers foreground only. Audit confirms the relay descriptor accepts only relayN.openmausbot.com and push to the published apps needs the vendor APNs topic and Firebase credentials. Whether the released app binary enforces the relay host rule is unconfirmed. Hosted dependency audit: verification/hosted-dependencies.md.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
         "companionAccount"
+      ],
+      "environment": [
+        "OMB_INSTALLATION_CREDENTIAL",
+        "OMB_PHONE_PUSH",
+        "OMB_PHONE_RELAY",
+        "OMB_PHONE_RELAY_URL",
+        "OMB_PUSH_CREDENTIAL"
       ]
     }
   },
@@ -632,7 +753,7 @@
       "server/routes/instances.test.ts",
       "server/external-runtime-timeout.e2e.test.ts"
     ],
-    "status": "Pinned Companion returns a configured engine catalog and models. Direct standalone client sessions receive a reduced projection. Rust production provider discovery, real engines and the original app acceptance remain open.",
+    "status": "Pinned Companion returns a configured engine catalog and models. Direct standalone client sessions receive a reduced projection. Rust production provider discovery, real engines and the original app acceptance remain open. Golden pinned Claude invocation recorded in verification/baselines/2026-12-14-pinned/claude-invocation.json by verification/engine-invocation.mjs; the Rust contract fixture lacks 11 driver flags, the agents/data/phone MCP servers, hook settings and system prompt assembly, so Rust engine execution is fixture-only. Audit gap: ollama, added openai-compat endpoints, openrouter-free, bedrock, device sign-in providers.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [
@@ -643,6 +764,92 @@
       ],
       "mcpStdioTools": [
         "list_available_models"
+      ],
+      "durableFiles": [
+        "auth",
+        "codex-instructions",
+        "config.yaml",
+        "cursor-session.json",
+        "engine-launches.json",
+        "external-runtimes.json",
+        "hook-tokens",
+        "native",
+        "pi-sessions",
+        "prompt-split",
+        "refused-quick-models.json",
+        "tool-list-records",
+        "tools"
+      ],
+      "environment": [
+        "OMB_ACP_LIMIT_QUIET_MS",
+        "OMB_ACP_NO_SIGNS_STOP_MS",
+        "OMB_ACP_PLAN_LINES",
+        "OMB_ACP_QUIET_NOTICE_MS",
+        "OMB_ACP_QUIET_TICK_MS",
+        "OMB_ACP_SESSION_IDLE",
+        "OMB_ACP_SHARED_RECYCLE_MS",
+        "OMB_AGY_RUNTIMES",
+        "OMB_AGY_STOP",
+        "OMB_ANTIGRAVITY_NATIVE_CLI",
+        "OMB_APP_HOSTING",
+        "OMB_BOT_ID",
+        "OMB_CHIEF_OF_STAFF",
+        "OMB_CLAUDE_AUTOCOMPACT",
+        "OMB_CLAUDE_INHERIT_USER_CONFIG",
+        "OMB_CLAUDE_SESSION_IDLE",
+        "OMB_CLAUDE_USER_HOOKS",
+        "OMB_CLINE_PROVIDER",
+        "OMB_CLOUD_HOME",
+        "OMB_CODEX_AUTH_SECRET",
+        "OMB_CODEX_AUTH_SOCKET",
+        "OMB_CODEX_LAUNCH_SLOTS",
+        "OMB_CODEX_SESSION_KEEP",
+        "OMB_COMMS_TOKEN",
+        "OMB_COMPUTER_SELECTION",
+        "OMB_COPILOT_MCP_CONFIG",
+        "OMB_CUA_ARGS",
+        "OMB_CUA_COMMAND",
+        "OMB_CUA_PLATFORM",
+        "OMB_ENGINE_PRESTART",
+        "OMB_EVENT_LOG_BATCH_LINES",
+        "OMB_EVENT_LOG_DRAIN_THREADS",
+        "OMB_EVENT_LOG_QUEUE_BYTES",
+        "OMB_EVENT_LOG_QUEUE_EVENTS",
+        "OMB_EXTERNAL_RUNTIME",
+        "OMB_GATE_CONFIG",
+        "OMB_GROK_BUILD_DIR",
+        "OMB_GROK_BUILD_TEST_SDK",
+        "OMB_HARNESS_URL",
+        "OMB_HOOK",
+        "OMB_HOST_FILES",
+        "OMB_IDLE_ENGINES_MAX",
+        "OMB_IMAGE_ENGINES",
+        "OMB_IMAGE_GENERATION",
+        "OMB_LOCAL_VM",
+        "OMB_MAUSBOT",
+        "OMB_MCP_CONFIG",
+        "OMB_MEETINGS",
+        "OMB_MEMORY_ENABLED",
+        "OMB_OWN_MCP_HTTP",
+        "OMB_PI_SESSION_KEEP",
+        "OMB_REMOTE_MCP_CONFIG",
+        "OMB_RESEARCH",
+        "OMB_ROOM",
+        "OMB_SESSION_IDLE_MIN_MS",
+        "OMB_SESSION_IDLE_MS",
+        "OMB_SESSION_TOOL_BUDGET",
+        "OMB_SHARED_COMPUTERS_ENABLED",
+        "OMB_SKILL_AUTHORING_ENABLED",
+        "OMB_SKILL_BURGER",
+        "OMB_SPEECH",
+        "OMB_TEAMMATE_SKILLS",
+        "OMB_TEAM_BOARD",
+        "OMB_TEAM_PEOPLE",
+        "OMB_TOOLS_OFF",
+        "OMB_TOOL_SCHEMA_PROFILE",
+        "OMB_VIDEO_GENERATION",
+        "OMB_VOICE_NOTES",
+        "OMB_X_RESEARCH"
       ]
     },
     "providerDrivers": [
@@ -869,7 +1076,13 @@
       "packages/phone-protocol/src/skill-request.ts",
       "packages/phone-protocol/src/tool-groups.ts",
       "packages/phone-protocol/src/tool-scope.ts",
-      "packages/phone-protocol/src/wire-tool.ts"
+      "packages/phone-protocol/src/wire-tool.ts",
+      "server/skill-learn.ts",
+      "server/skill-review.ts",
+      "server/skill-library.ts",
+      "server/imported-skills.ts",
+      "server/department-skills.ts",
+      "server/agents-bridge-switch.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -892,6 +1105,22 @@
     "contracts": {
       "headlessCommands": [
         "mcp"
+      ],
+      "durableFiles": [
+        "claude-user-skills",
+        "imported-skills",
+        "skill-review-routines.json",
+        "skill-review.json",
+        "skill-state",
+        "skill-switch",
+        "skills",
+        "skills-library",
+        "teammate-skills",
+        "workspace-skills"
+      ],
+      "environment": [
+        "OMB_AGENTS_TOOL_BRIDGE",
+        "OMB_MCP_TOKEN_COMPUTER"
       ]
     }
   },
@@ -936,8 +1165,15 @@
     "contracts": {
       "desktopBridgeNamespaces": [
         "onPackageInstall"
+      ],
+      "durableFiles": [
+        "share"
       ]
-    }
+    },
+    "referenceEvidence": [
+      "backend/rust/tests/differential/desktop-readiness.test.mjs",
+      "backend/rust/tests/differential/task-writes.test.mjs"
+    ]
   },
   {
     "id": "workspace-backup",
@@ -967,6 +1203,9 @@
     "contracts": {
       "desktopBridgeNamespaces": [
         "companyBackups"
+      ],
+      "durableFiles": [
+        ".backups"
       ]
     }
   },
@@ -993,7 +1232,11 @@
       "packages/phone-protocol/src/routines.ts",
       "packages/phone-protocol/src/saved-steps.ts",
       "packages/phone-protocol/src/wait-request.ts",
-      "packages/phone-protocol/src/waits.ts"
+      "packages/phone-protocol/src/waits.ts",
+      "server/routines.ts",
+      "server/waits.ts",
+      "server/host/proactive.ts",
+      "server/saved-steps/saved-steps.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1017,6 +1260,17 @@
     "contracts": {
       "desktopBridgeNamespaces": [
         "routines"
+      ],
+      "durableFiles": [
+        "bursts.db",
+        "owner-routines.json",
+        "routine-computers.json",
+        "routine-holds.json",
+        "routines.json",
+        "waits.json"
+      ],
+      "environment": [
+        "OMB_BURST_PART_MAX_RESTARTS"
       ]
     }
   },
@@ -1031,7 +1285,14 @@
       "server/routes/vault.ts",
       "companion/src/phone-secret-key.ts",
       "packages/phone-protocol/src/credential-request.ts",
-      "packages/phone-protocol/src/phone-secret-envelope.ts"
+      "packages/phone-protocol/src/phone-secret-envelope.ts",
+      "server/routes/logins.ts",
+      "server/bot-logins.ts",
+      "server/bot-box/detect.ts",
+      "server/bot-box/env.ts",
+      "server/safety-floor-gate.ts",
+      "server/host/loop-guard.ts",
+      "server/github/git-credential.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1058,6 +1319,43 @@
         "copyText",
         "openExternal",
         "setCredential"
+      ],
+      "durableFiles": [
+        "boat-replacements.json",
+        "box",
+        "box-create-requests.json",
+        "box-create-requests.lock",
+        "box-delete-requests.json",
+        "box-delete-requests.lock",
+        "box-uploads",
+        "command-allowlist.json"
+      ],
+      "environment": [
+        "OMB_AGENTS_DEFER_TOOLS",
+        "OMB_BOAT_SIGN_IN",
+        "OMB_BOT_BOX",
+        "OMB_BOX_CANARY",
+        "OMB_BOX_PROBE",
+        "OMB_BOX_SELF_CHECK_MUTATE",
+        "OMB_CACHE_ROOT",
+        "OMB_CLOUD",
+        "OMB_CLOUD_CLOCK_FD",
+        "OMB_CLOUD_COMPUTER_AUTO_REPLACE",
+        "OMB_CLOUD_COMPUTER_DEAD_CONFIRM_MS",
+        "OMB_CLOUD_SECRETS_FD",
+        "OMB_IMAGE",
+        "OMB_LOOP_GUARD",
+        "OMB_LOOP_GUARD_STOP_AT",
+        "OMB_LOOP_GUARD_UNATTENDED_STOP_AT",
+        "OMB_MCP_TOKEN",
+        "OMB_NAMES",
+        "OMB_PERMISSION_TOOL_SCOPE",
+        "OMB_PHONE_TOKEN",
+        "OMB_PREFIXES",
+        "OMB_SAFETY_FLOOR",
+        "OMB_SERVER_IMAGE",
+        "OMB_TOOL_LIST_RECORD",
+        "OMB_TOOL_LIST_SHARE"
       ]
     }
   },
@@ -1108,6 +1406,36 @@
         "localControl",
         "openHtmlInBrowser",
         "screenFrame"
+      ],
+      "durableFiles": [
+        "browser",
+        "browser-cleanups.json",
+        "browser-uploads",
+        "evidence",
+        "scrcpy"
+      ],
+      "environment": [
+        "OMB_AGENT_BROWSER_PATH",
+        "OMB_BROWSER_CGROUP",
+        "OMB_BROWSER_HOLD_IDLE_MS",
+        "OMB_BROWSER_LANG",
+        "OMB_BROWSER_LEGACY_SHELL",
+        "OMB_BROWSER_MAX_RUNNING",
+        "OMB_BROWSER_MEMORY_MAX",
+        "OMB_BROWSER_PROFILE",
+        "OMB_BROWSER_SANDBOX",
+        "OMB_BROWSER_SCREEN",
+        "OMB_BROWSER_TIMEZONE",
+        "OMB_BROWSER_TIMING",
+        "OMB_CHROME_PATH",
+        "OMB_CLOUD_BROWSER",
+        "OMB_CLOUD_BROWSER_RUNNER",
+        "OMB_HOST_LOCALE",
+        "OMB_LAUNCHER_PATH",
+        "OMB_LAUNCHER_SOURCE",
+        "OMB_PROCESS_ID",
+        "OMB_RESOURCES_PATH",
+        "OMB_TEST_COOKIE_KEY"
       ]
     }
   },
@@ -1138,7 +1466,16 @@
       "server/enterprise.test.ts"
     ],
     "status": "Source boundary identified",
-    "disposition": "enterprise-excluded"
+    "disposition": "enterprise-excluded",
+    "contracts": {
+      "environment": [
+        "OMB_ADMIN_MEMBERSHIP",
+        "OMB_ADMIN_URL",
+        "OMB_ADMIN_WORKSPACE",
+        "OMB_ENTERPRISE_DIR",
+        "OMB_SHARED_WORKSPACE_FULL_ACCESS"
+      ]
+    }
   },
   {
     "id": "cli-and-packaging",
@@ -1192,6 +1529,21 @@
         "-v",
         "version",
         "sentinel"
+      ],
+      "environment": [
+        "OMB_CLI_OWNER_STDIN",
+        "OMB_CLI_PREFIX",
+        "OMB_ENGINE_TAG",
+        "OMB_ENVIRONMENT_LABEL",
+        "OMB_HOOK_URL",
+        "OMB_PORT",
+        "OMB_SERVES_TUNNEL",
+        "OMB_SERVE_READY_TIMEOUT_MS",
+        "OMB_SIGNIN_EMAILS",
+        "OMB_SIGNIN_MEMBER_EMAILS",
+        "OMB_SKILLS_DIR",
+        "OMB_TUNNEL_SOCKET",
+        "OMB_WEBHOOK_PORT"
       ]
     }
   },
@@ -1212,7 +1564,8 @@
       "server/routes/x-connector.ts",
       "server/routes/x-research.ts",
       "packages/phone-protocol/src/connector-card.ts",
-      "packages/phone-protocol/src/connector-scopes.ts"
+      "packages/phone-protocol/src/connector-scopes.ts",
+      "electron/managed-composio.mjs"
     ],
     "callers": [
       "server/index.ts",
@@ -1231,8 +1584,58 @@
       "server/chat-apps-mcp.e2e.test.ts",
       "server/mcp-oauth-refresh-races.test.ts"
     ],
-    "status": "Upstream evidence identified",
-    "disposition": "unverified"
+    "status": "Upstream evidence identified The packaged desktop auto-registers with the vendor Composio broker on launch unless the user has an own key or OMB_COMPOSIO_BROKER=off; remote website icons load from a third party. Proposed: broker off by default, user-owned Composio key preserved. Hosted dependency audit: verification/hosted-dependencies.md.",
+    "disposition": "unverified",
+    "contracts": {
+      "durableFiles": [
+        "composio-auth-configs.json",
+        "composio-users.json",
+        "github",
+        "mcp-bot-servers.json",
+        "mcp-health.json",
+        "mcp-lists",
+        "mcp-oauth.json",
+        "mcp-url-checks.json",
+        "sign-in-resume.json"
+      ],
+      "environment": [
+        "OMB_COMPOSIO_API",
+        "OMB_COMPOSIO_BROKER",
+        "OMB_COMPOSIO_BROKER_TOKEN",
+        "OMB_COMPOSIO_TOOLKITS_API",
+        "OMB_COMPOSIO_WEB",
+        "OMB_CONNECTOR_ALLOWED_TOOLS",
+        "OMB_CONNECTOR_APP_TOOLS",
+        "OMB_CONNECTOR_APP_TOOL_NAMES",
+        "OMB_CONNECTOR_SERVICE_SLUGS",
+        "OMB_CONNECTOR_TOKEN",
+        "OMB_CONNECTOR_UPSTREAM_HEADERS",
+        "OMB_CONNECTOR_UPSTREAM_URL",
+        "OMB_CREDENTIAL_STORE",
+        "OMB_GATE",
+        "OMB_GATE_APPS",
+        "OMB_GATE_BUDGET",
+        "OMB_GATE_DIRECTORY",
+        "OMB_GATE_NAME",
+        "OMB_GATE_RECORD",
+        "OMB_GATE_SEARCH",
+        "OMB_GATE_SPILL_DIR",
+        "OMB_GATE_SPILL_HINT",
+        "OMB_GATE_TOOL_SCOPE",
+        "OMB_GATE_UPSTREAM",
+        "OMB_MCP_CLOCK_DIR",
+        "OMB_MCP_LIST_CACHE",
+        "OMB_MCP_LIST_WAIT_MS",
+        "OMB_MCP_RESTART",
+        "OMB_MCP_RESULT_BUDGET",
+        "OMB_MCP_TEXT_ONLY",
+        "OMB_REMOTE_MCP_APPS",
+        "OMB_REMOTE_MCP_DIRECTORY",
+        "OMB_REMOTE_MCP_SERVER",
+        "OMB_THREAD_ID",
+        "OMB_TOOL_LIMIT"
+      ]
+    }
   },
   {
     "id": "hosted-sign-in-and-cloud",
@@ -1248,7 +1651,10 @@
       "server/routes/cloud-sync.ts",
       "server/routes/hosted-slack.ts",
       "server/routes/sign-in.ts",
-      "server/routes/sign-in-cards.ts"
+      "server/routes/sign-in-cards.ts",
+      "electron/cloud-account.mjs",
+      "server/cloud-move-http.ts",
+      "server/team-move-in.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1266,7 +1672,7 @@
       "server/cloud-connections.e2e.test.ts",
       "server/cloud-home-server.test.ts"
     ],
-    "status": "Upstream evidence identified",
+    "status": "Upstream evidence identified Hosted OTP sign-in has an administrator SMTP replacement (OMB_SIGNIN_SMTP_URL); Cloud account, plan-offer fetch, checkout, clock check and org portal default are hosted-only and stay off in the standalone distribution. Hosted dependency audit: verification/hosted-dependencies.md.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -1281,6 +1687,65 @@
       "serverCommands": [
         "fleet",
         "account"
+      ],
+      "durableFiles": [
+        "cloud-browser",
+        "cloud-owner.json",
+        "connectors-stayed-told.json",
+        "team-move-ins.json"
+      ],
+      "environment": [
+        "OMB_BOAT_API",
+        "OMB_CLOUD_ADMIN_URL",
+        "OMB_CLOUD_AI_TOKEN",
+        "OMB_CLOUD_AI_URL",
+        "OMB_CLOUD_BOAT_TOKEN",
+        "OMB_CLOUD_BOAT_URL",
+        "OMB_CLOUD_BOOTSTRAP_SECRET",
+        "OMB_CLOUD_CAPS_DROPPED",
+        "OMB_CLOUD_CLIENT_IP_HEADER",
+        "OMB_CLOUD_CONNECTED_APPS_GRANT",
+        "OMB_CLOUD_DECIDER_TOKEN",
+        "OMB_CLOUD_DECIDER_URL",
+        "OMB_CLOUD_EDGE_ACME_EMAIL",
+        "OMB_CLOUD_EDGE_ACME_FALLBACK_ONLY",
+        "OMB_CLOUD_EDGE_BIN",
+        "OMB_CLOUD_EDGE_CERT_ISSUERS",
+        "OMB_CLOUD_EDGE_CLIENT_IP_HEADER",
+        "OMB_CLOUD_EDGE_CONFIG",
+        "OMB_CLOUD_EDGE_HOLD",
+        "OMB_CLOUD_EDGE_STORAGE",
+        "OMB_CLOUD_EDGE_TLS",
+        "OMB_CLOUD_EDGE_TRUSTED_PROXIES",
+        "OMB_CLOUD_FOCUS_WAKE",
+        "OMB_CLOUD_HARDEN",
+        "OMB_CLOUD_HOSTING_TOKEN",
+        "OMB_CLOUD_HOSTING_URL",
+        "OMB_CLOUD_LEGACY_ORIGINS",
+        "OMB_CLOUD_MACHINE_ID",
+        "OMB_CLOUD_PUBLIC_HOST",
+        "OMB_CLOUD_STAGING",
+        "OMB_CLOUD_STOPPED_HOLD_DAYS",
+        "OMB_CLOUD_TEAM_ID",
+        "OMB_CLOUD_TEAM_LANGUAGE",
+        "OMB_CLOUD_TEAM_NAME",
+        "OMB_CLOUD_TRUSTED_PROXIES",
+        "OMB_CLOUD_TUNNEL_BIN",
+        "OMB_CLOUD_TUNNEL_TOKEN",
+        "OMB_CLOUD_VOICE_TOKEN",
+        "OMB_CLOUD_VOICE_URL",
+        "OMB_CLOUD_X_TOKEN",
+        "OMB_CLOUD_X_URL",
+        "OMB_COMPOSIO_BROKER_URL",
+        "OMB_HOSTED",
+        "OMB_HOSTED_MODELS",
+        "OMB_HOSTED_MODEL_TOKEN",
+        "OMB_HOSTED_MODEL_URL",
+        "OMB_PUBLIC_URL",
+        "OMB_SYNC_ROOT",
+        "OMB_TREG_URL",
+        "OMB_TTS_DEFAULT_VOICE",
+        "OMB_WEBHOOK_PUBLIC_URL"
       ]
     }
   },
@@ -1292,7 +1757,10 @@
       "server/routes/update-check.ts",
       "electron/cloud-cadence.mjs",
       "server/routes/upgrades.ts",
-      "packages/phone-protocol/src/devs-report-status.ts"
+      "packages/phone-protocol/src/devs-report-status.ts",
+      "shared/privacy.ts",
+      "server/update-check.ts",
+      "server/devs-report-send.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1310,15 +1778,27 @@
       "server/routes/update-check.test.ts",
       "electron/cloud-background.node-test.mjs"
     ],
-    "status": "Upstream evidence identified",
+    "status": "Upstream evidence identified Pinned daily check-in and web page events default on without a consent prompt (shared/privacy.ts privacyStatus; server/daily-checkin.ts). Decision 2026-12-14: the Rust OSS distribution sends no vendor telemetry, update checks or @devs reports unless the user explicitly opts in or configures an administrator-controlled endpoint; existing privacy config fields stay readable. Rust acceptance needs a network-observation denial test. Hosted dependency audit: verification/hosted-dependencies.md.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
         "desktopAnalytics",
         "updater",
         "updatesConsent"
+      ],
+      "environment": [
+        "OMB_BUG_REPORT_URL",
+        "OMB_DAILY_CHECKIN",
+        "OMB_INSTALLED_BY",
+        "OMB_OFF_THE_GRID",
+        "OMB_PODMAN_SERVICE",
+        "OMB_TELEMETRY",
+        "OMB_UPDATE_CHANNEL"
       ]
-    }
+    },
+    "referenceEvidence": [
+      "verification/hosted-dependencies.md"
+    ]
   },
   {
     "id": "mobile-standalone-pairing",
@@ -1387,8 +1867,14 @@
       "server/share-github.test.ts",
       "server/share.e2e.test.ts"
     ],
-    "status": "Open dependency conflict. Fixture preserves local export. Independent repository publishing is a proposal and has no acceptance evidence.",
-    "disposition": "unverified"
+    "status": "Open dependency conflict. Fixture preserves local export. Independent repository publishing is a proposal and has no acceptance evidence. Audit confirms submission goes through the vendor Admin GitHub App; local export is preserved. Hosted dependency audit: verification/hosted-dependencies.md.",
+    "disposition": "unverified",
+    "contracts": {
+      "durableFiles": [
+        "published-library.json",
+        "published-teams.json"
+      ]
+    }
   },
   {
     "id": "webhooks",
@@ -1397,7 +1883,9 @@
       "server/routes/webhooks.ts",
       "docs/bot-api.md",
       "packages/phone-protocol/src/webhook-request.ts",
-      "packages/phone-protocol/src/webhooks.ts"
+      "packages/phone-protocol/src/webhooks.ts",
+      "server/webhooks.ts",
+      "server/webhook-ingress.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -1413,7 +1901,13 @@
       "server/routes/webhooks.test.ts"
     ],
     "status": "Pinned entry points and tests identified. Production candidate evidence is open.",
-    "disposition": "unverified"
+    "disposition": "unverified",
+    "contracts": {
+      "durableFiles": [
+        "app-triggers.json",
+        "webhooks.json"
+      ]
+    }
   },
   {
     "id": "notifications",
@@ -1440,7 +1934,7 @@
       "server/routes/notifications-admin.test.ts",
       "server/routes/inbox.test.ts"
     ],
-    "status": "Published Android startup observed GET /api/inbox returning 404 through Rust. The notification log and place inbox have separate contracts. A test-only reader covers durable rows. Production still needs actionable items, acknowledgements, and bounded reading at the full supported disk size.",
+    "status": "Published Android startup observed GET /api/inbox returning 404 through Rust. The notification log and place inbox have separate contracts. A test-only reader covers durable rows. Production still needs actionable items, acknowledgements, and bounded reading at the full supported disk size. On settled format-3 workspaces the default binary acknowledges notifications (one, all, clear) and marks place inbox lines seen when a conversation is read, compared with pinned Node in backend/rust/tests/differential/conversation-writes.test.mjs.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -1483,7 +1977,7 @@
       "server/routes/video-tools-direct.test.ts",
       "server/routes/tts.test.ts"
     ],
-    "status": "Pinned entry points and tests identified. Production candidate evidence is open.",
+    "status": "Pinned entry points and tests identified. Production candidate evidence is open. Audit gap: enumerate image(7)/video(4)/tts(9)/live providers.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -1497,6 +1991,27 @@
         "speechStart",
         "speechStop",
         "talkShortcut"
+      ],
+      "durableFiles": [
+        "calendar-calls.json",
+        "video-tmp"
+      ],
+      "environment": [
+        "OMB_AZURE_OPENAI_LIVE_DEPLOYMENT",
+        "OMB_AZURE_OPENAI_LIVE_ENDPOINT",
+        "OMB_CUSTOM_LIVE_ENDPOINT",
+        "OMB_CUSTOM_LIVE_MODEL",
+        "OMB_DEEPSEEK_SPEECH_API",
+        "OMB_ELEVENLABS_API",
+        "OMB_FISH_AUDIO_API",
+        "OMB_FISH_LIVE_AGENT_ID",
+        "OMB_FISH_LIVE_URL",
+        "OMB_GEMINI_LIVE_MODEL",
+        "OMB_GEMINI_LIVE_URL",
+        "OMB_GEMINI_TTS_API",
+        "OMB_LIVE_PROVIDER",
+        "OMB_OPENAI_LIVE_URL",
+        "OMB_XAI_TTS_API"
       ]
     }
   },
@@ -1521,7 +2036,16 @@
       "server/cache-sweep/sweeper.test.ts"
     ],
     "status": "Worktree prototype preserved. Upstream desktop refuses these routes. Hosted behavior needs disposition.",
-    "disposition": "unverified"
+    "disposition": "unverified",
+    "contracts": {
+      "durableFiles": [
+        "cache"
+      ],
+      "environment": [
+        "OMB_CACHE_CAP_APP",
+        "OMB_CACHE_CAP_TOOLS"
+      ]
+    }
   },
   {
     "id": "performance-diagnostics",
@@ -1549,6 +2073,9 @@
       "desktopBridgeNamespaces": [
         "exportDiagnostics",
         "openLogsFolder"
+      ],
+      "durableFiles": [
+        "logs"
       ]
     }
   },
@@ -1558,7 +2085,9 @@
     "sources": [
       "server/routes/announcements.ts",
       "server/announcements/feed.ts",
-      "server/announcements/release-notes.ts"
+      "server/announcements/release-notes.ts",
+      "server/announcements/remote-file.ts",
+      "server/announcements/prompts.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -1574,8 +2103,14 @@
       "server/announcements/feed.test.ts",
       "server/announcements/release-notes.test.ts"
     ],
-    "status": "Worktree prototype preserved. Standalone source and refresh policy remain open.",
-    "disposition": "unverified"
+    "status": "Worktree prototype preserved. Standalone source and refresh policy remain open. Announcements, release notes and upgrade-prompt feeds are fetched from the vendor GitHub repository on a schedule. Proposed: bundled feeds, no automatic fetch. Hosted dependency audit: verification/hosted-dependencies.md.",
+    "disposition": "unverified",
+    "contracts": {
+      "environment": [
+        "OMB_DISABLE_ANNOUNCEMENTS",
+        "OMB_UPGRADE_PROMPTS"
+      ]
+    }
   },
   {
     "id": "workspace-appearance",
@@ -1638,6 +2173,11 @@
       "desktopBridgeNamespaces": [
         "applySkin",
         "desktopLanguage"
+      ],
+      "durableFiles": [
+        "brand.json",
+        "themes",
+        "workspace-banner.json"
       ]
     }
   },
@@ -1679,6 +2219,15 @@
       ],
       "mcpStdioTools": [
         "search_messages"
+      ],
+      "durableFiles": [
+        "attachment-names.key",
+        "attachment-originals",
+        "attachments",
+        "tool-results"
+      ],
+      "environment": [
+        "OMB_ATTACHMENTS_MAX_BYTES"
       ]
     }
   },
@@ -1687,7 +2236,10 @@
     "behavior": "Persist, retrieve, revise and forget bot memory.",
     "sources": [
       "server/routes/bot-memory.ts",
-      "docs/memory.md"
+      "docs/memory.md",
+      "server/memory-store.ts",
+      "server/memory-journal.ts",
+      "server/memory-upkeep.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -1703,7 +2255,16 @@
       "server/memory-layer.e2e.test.ts"
     ],
     "status": "Pinned source and upstream tests identified. Production acceptance evidence is open.",
-    "disposition": "unverified"
+    "disposition": "unverified",
+    "contracts": {
+      "durableFiles": [
+        "memory-capture-pending.json",
+        "memory-journal",
+        "memory-upkeep.json",
+        "profile-learned.json",
+        "team-memory.json"
+      ]
+    }
   },
   {
     "id": "netlify-publishing",
@@ -1728,7 +2289,17 @@
       "server/skill-publish-to-netlify.test.ts"
     ],
     "status": "Pinned source and upstream tests identified. Production acceptance evidence is open.",
-    "disposition": "unverified"
+    "disposition": "unverified",
+    "contracts": {
+      "durableFiles": [
+        "owner-pages",
+        "owner-pages.json",
+        "published-pages.json"
+      ],
+      "environment": [
+        "OMB_NETLIFY_API_URL"
+      ]
+    }
   },
   {
     "id": "standalone-network-exposure",
@@ -1758,8 +2329,24 @@
       "server/tailnet-listener.e2e.test.ts",
       "server/tailnet-lan.test.ts"
     ],
-    "status": "Pinned source and upstream tests identified. Production acceptance evidence is open.",
-    "disposition": "unverified"
+    "status": "Pinned source and upstream tests identified. Production acceptance evidence is open. The vendor tunnel has standalone replacements: custom domain, Tailscale or --domain. Hosted dependency audit: verification/hosted-dependencies.md.",
+    "disposition": "unverified",
+    "contracts": {
+      "durableFiles": [
+        "caddy",
+        "tailscale-serve.marker"
+      ],
+      "environment": [
+        "OMB_CADDY_PATH",
+        "OMB_CLOUDFLARED_PATH",
+        "OMB_TAILNET_ADDRESSES",
+        "OMB_TAILNET_CUSTOM_DOMAIN",
+        "OMB_TAILNET_NAME",
+        "OMB_TAILNET_SERVED",
+        "OMB_TEST_TAILNET_STAND_IN",
+        "OMB_TUNNEL_ORIGIN_PORT"
+      ]
+    }
   },
   {
     "id": "workspace-configuration",
@@ -1767,7 +2354,9 @@
     "sources": [
       "server/routes/config.ts",
       "server/routes/config-engine-effect.ts",
-      "server/routes/config-reload.ts"
+      "server/routes/config-reload.ts",
+      "server/config.ts",
+      "server/side-jobs.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -1781,13 +2370,215 @@
       "server/routes/config-reload.test.ts",
       "server/routes/config-engine-effect.test.ts"
     ],
-    "status": "The published Android 3.0.2 trace received HTTP 404 on GET /api/config through the Rust fixture. Production permission, redaction, and configuration behavior remain open.",
+    "status": "The published Android 3.0.2 trace received HTTP 404 on GET /api/config through the Rust fixture. Production permission, redaction, and configuration behavior remain open. Audit gap: add contracts.configFields checked against appConfigSchema/featureConfigSchema/helperStoredShape; add server/config.ts.",
     "disposition": "unverified",
     "contracts": {
       "serverCommands": [
         "config"
+      ],
+      "configFields": [
+        "app.anthropic",
+        "app.automaticRecovery",
+        "app.billing",
+        "app.box",
+        "app.browserEngine",
+        "app.browserProfiles",
+        "app.budgets",
+        "app.cacheKeepWarm",
+        "app.cerebras",
+        "app.cliStartup",
+        "app.composio",
+        "app.context",
+        "app.customDomain",
+        "app.decider",
+        "app.decisions",
+        "app.deepseek",
+        "app.defaultModelSelection",
+        "app.everyBotRules",
+        "app.features",
+        "app.greenference",
+        "app.groq",
+        "app.helper",
+        "app.imageGen",
+        "app.instances",
+        "app.language",
+        "app.live",
+        "app.loopGuard",
+        "app.mcp",
+        "app.mcpServers",
+        "app.memory",
+        "app.meta",
+        "app.mistral",
+        "app.newBotDefaults",
+        "app.newBots",
+        "app.onboarding",
+        "app.openai",
+        "app.openaiCompat",
+        "app.opencodeGo",
+        "app.openrouter",
+        "app.rooms",
+        "app.safetyFloor",
+        "app.signIn",
+        "app.threadTitles",
+        "app.threads",
+        "app.tts",
+        "app.videoGen",
+        "app.vps",
+        "app.vpsIdle",
+        "app.vpsServers",
+        "app.xai",
+        "features.acpPlanLines",
+        "features.agentsToolBridge",
+        "features.autoRecall",
+        "features.browser",
+        "features.claudeUserMcp",
+        "features.claudeUserSkills",
+        "features.cloudComputerAutoReplace",
+        "features.continueAfterLimit",
+        "features.llmThreadTitles",
+        "features.parallelRoomJobs",
+        "features.phonePush",
+        "features.pointAndAsk",
+        "features.promotions",
+        "features.roomMemoryCapture",
+        "features.savedSteps",
+        "features.shareLearnedSkills",
+        "features.sharedComputers",
+        "features.showToolCalls",
+        "features.skillAuthoring",
+        "features.skillBurger",
+        "features.skillReview",
+        "features.skillReviewSteps",
+        "features.skillsLibrary",
+        "features.smartSetupChoices",
+        "features.suggestedReplies",
+        "features.threadTabs",
+        "features.usbPhoneTakeover"
+      ],
+      "durableFiles": [
+        "config.json"
+      ],
+      "environment": [
+        "OMB_ADB_PATH",
+        "OMB_AI_CHECKS",
+        "OMB_ANTHROPIC_API_KEY",
+        "OMB_ANTHROPIC_API_URL",
+        "OMB_ARG",
+        "OMB_BACKGROUND_TEXT_MAX",
+        "OMB_BENCH",
+        "OMB_BOARD_TIME_SCALE",
+        "OMB_BODY",
+        "OMB_BOT_MEMORY_MAX_MB",
+        "OMB_BRAND_FILE",
+        "OMB_BROWSER_IDLE_HANDOVER_MS",
+        "OMB_CACHE_SWEEP",
+        "OMB_CARTESIA_API_KEY",
+        "OMB_CHECKPOINT_GIT_MAX",
+        "OMB_CLAUDE_SIGN_IN",
+        "OMB_CLOUD_COMPUTER_IDLE_MS",
+        "OMB_CLOUD_COMPUTER_START_BUDGET_MS",
+        "OMB_CLOUD_EXPORT_ONLY",
+        "OMB_CLOUD_IMAGE",
+        "OMB_CLOUD_ROLE",
+        "OMB_CLOUD_TURN_CAP",
+        "OMB_CODE",
+        "OMB_COMPUTER_CALL_ACT_WITHIN_MS",
+        "OMB_COMPUTER_CALL_WAIT_MS",
+        "OMB_COMPUTER_JOURNAL",
+        "OMB_COMPUTER_WAIT_MAX_MS",
+        "OMB_CONTROL_TOKEN",
+        "OMB_CONTROL_URL",
+        "OMB_CONVERSATION_FOLDER_CLEANUP",
+        "OMB_CUSTOM_DECIDER_KEY",
+        "OMB_CUSTOM_IMAGE_KEY",
+        "OMB_DATA_DIR",
+        "OMB_DEEPSEEK_API_KEY",
+        "OMB_DESKTOP_LAUNCH_ID",
+        "OMB_DESKTOP_PARENT",
+        "OMB_DEVS_STATUS_MS",
+        "OMB_END",
+        "OMB_ENGINE_SESSION_SWEEP",
+        "OMB_EOF",
+        "OMB_EXTRA_PATH",
+        "OMB_FIRST_REPLY_NOTICE_MS",
+        "OMB_FISH_AUDIO_API_KEY",
+        "OMB_FLEET_SOCKET",
+        "OMB_GEMINI_API_KEY",
+        "OMB_GEMINI_IMAGE_KEY",
+        "OMB_GREENFERENCE_API_KEY",
+        "OMB_GROQ_API_KEY",
+        "OMB_HELPER_INSTANCE",
+        "OMB_HELPER_MODEL",
+        "OMB_HOOKS",
+        "OMB_HOOK_TIMEOUT_MS",
+        "OMB_HOOK_TOKEN_FILE",
+        "OMB_IDLE_RECLAIM",
+        "OMB_JEV_API_KEY",
+        "OMB_LAN",
+        "OMB_LICENSE_KEY",
+        "OMB_LOCAL_VM_PATH_MAP",
+        "OMB_LOCAL_VM_UPDATE_WAIT_MS",
+        "OMB_MATH",
+        "OMB_META_API_KEY",
+        "OMB_MINIMAX_API_KEY",
+        "OMB_MODELGO_API_KEY",
+        "OMB_NAME",
+        "OMB_OPENAI_API_KEY",
+        "OMB_OPENAI_IMAGE_KEY",
+        "OMB_OPENAI_LIVE_KEY",
+        "OMB_OPENROUTER_API_KEY",
+        "OMB_OPENROUTER_DECIDER_KEY",
+        "OMB_ORPHAN_SWEEP",
+        "OMB_ORPHAN_SWEEP_MAX_SHARE",
+        "OMB_PATH",
+        "OMB_PERSON_FIRST_MS",
+        "OMB_POSTIZ_API_KEY",
+        "OMB_POSTIZ_CLOUD_URL",
+        "OMB_PUBLIC_IPV4",
+        "OMB_QUOTA_SWITCH",
+        "OMB_REPLAY_TOOL_HISTORY",
+        "OMB_ROUTINE_FAILURES_BEFORE_SPACING",
+        "OMB_ROUTINE_FAILURE_SPACING_MAX_MS",
+        "OMB_ROUTINE_FAILURE_SPACING_MS",
+        "OMB_ROUTINE_GOAL_RUN_LIMIT_HOURS",
+        "OMB_ROUTINE_RESTART_STAGGER_MS",
+        "OMB_ROUTINE_RUN_LIMIT_HOURS",
+        "OMB_SERVER_NAME",
+        "OMB_SERVER_UPDATE_DIR",
+        "OMB_SIGNIN_SMTP_FROM",
+        "OMB_SIGNIN_SMTP_URL",
+        "OMB_SSE_HEARTBEAT_MS",
+        "OMB_STARTUP_ROUTINE_GAP_MS",
+        "OMB_STATIC_DIR",
+        "OMB_TASK_WORKSPACE_RETENTION",
+        "OMB_TEST_INTERNAL_CAPABILITY_KEY",
+        "OMB_TEST_ORG_LIBRARY_KEY",
+        "OMB_TEST_SEALED_PATH",
+        "OMB_THREAD_CACHE_MB",
+        "OMB_THREAD_LOG_CAP",
+        "OMB_THREAD_LOG_CUT",
+        "OMB_THREAD_LOG_SWEEP",
+        "OMB_TOOL_RESULTS_SWEEP",
+        "OMB_TOOL_STALL_MS",
+        "OMB_TREG_KEY",
+        "OMB_TTS_KEY",
+        "OMB_TURNS_MAX_RUNNING",
+        "OMB_TURN_STALL_MS",
+        "OMB_UNATTENDED_TURN_MAX_DENIALS",
+        "OMB_UNATTENDED_TURN_MAX_MS",
+        "OMB_UNATTENDED_TURN_MAX_REQUESTS",
+        "OMB_UNDER_IMAGE_INIT",
+        "OMB_USAGE_DATA_OPTED_OUT",
+        "OMB_USER_DATA",
+        "OMB_WARM_SUMMARY",
+        "OMB_WARM_SUMMARY_TIME_SCALE",
+        "OMB_WEBHOOK_SOCKET",
+        "OMB_WORKERS_AI_TOKEN"
       ]
-    }
+    },
+    "referenceEvidence": [
+      "verification/baselines/2026-12-14-pinned/published-android.txt"
+    ]
   },
   {
     "id": "rooms-teams-and-delegation",
@@ -1809,7 +2600,11 @@
       "packages/phone-protocol/src/group-goal-run.ts",
       "packages/phone-protocol/src/room-threads.ts",
       "packages/phone-protocol/src/team-presence.ts",
-      "packages/phone-protocol/src/team-setup.ts"
+      "packages/phone-protocol/src/team-setup.ts",
+      "server/runtime-coordinator.ts",
+      "server/incidents.ts",
+      "server/host/team-presence-host.ts",
+      "server/host/team-away-host.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -1839,6 +2634,27 @@
         "send_channel_message",
         "create_channel",
         "update_channel"
+      ],
+      "durableFiles": [
+        "check-work.json",
+        "delegation-receipts.json",
+        "delegations.json",
+        "handoff-files.json",
+        "people",
+        "person-names.json",
+        "remote-teammate-work.json",
+        "remote-teammates.json",
+        "runtime.db",
+        "section-contexts.json"
+      ],
+      "environment": [
+        "OMB_CHIEF_INCIDENT_TURNS_PER_HOUR",
+        "OMB_GOAL_WAIT_MAX_MS",
+        "OMB_HANDOFF_MAX_FAILURES",
+        "OMB_HANDOFF_MAX_TURNS",
+        "OMB_ROOM_SESSIONS",
+        "OMB_TEAM_AWAY_WINDOW_MS",
+        "OMB_TEAM_PRESENCE_GRACE_MS"
       ]
     }
   },
@@ -1846,7 +2662,8 @@
     "id": "conversation-sharing",
     "behavior": "Share conversations through supported share links with audience control and revocation.",
     "sources": [
-      "server/routes/conversation-share.ts"
+      "server/routes/conversation-share.ts",
+      "server/host/conversation-shares.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -1863,7 +2680,12 @@
       "server/host/conversation-shares.test.ts"
     ],
     "status": "Pinned route and test references classified. Production candidate evidence is open.",
-    "disposition": "unverified"
+    "disposition": "unverified",
+    "contracts": {
+      "durableFiles": [
+        "thread-starters.json"
+      ]
+    }
   },
   {
     "id": "compute-placement-and-moves",
@@ -1903,6 +2725,20 @@
         "computers list",
         "computers start",
         "computers sleep"
+      ],
+      "durableFiles": [
+        "lending-memory.json",
+        "lending-routines.json",
+        "lent-computers.json",
+        "local-vm-stops",
+        "moved.json",
+        "sync",
+        "team-computers.json",
+        "vm-home",
+        "vm-homes"
+      ],
+      "environment": [
+        "OMB_TEST_LOOPBACK_CLOUD"
       ]
     }
   },
@@ -1975,7 +2811,13 @@
       "server/routes/published-apps.test.ts"
     ],
     "status": "Pinned route and test references classified. Production candidate evidence is open.",
-    "disposition": "unverified"
+    "disposition": "unverified",
+    "contracts": {
+      "durableFiles": [
+        "local-apps-removed.json",
+        "local-apps.json"
+      ]
+    }
   },
   {
     "id": "collaboration-board-and-undo",
@@ -1998,7 +2840,12 @@
       "server/routes/board-tools.test.ts"
     ],
     "status": "Pinned route and test references classified. Production candidate evidence is open.",
-    "disposition": "unverified"
+    "disposition": "unverified",
+    "contracts": {
+      "durableFiles": [
+        "checkpoints"
+      ]
+    }
   },
   {
     "id": "usage-accounting",
@@ -2029,16 +2876,35 @@
     "disposition": "unverified",
     "referenceEvidence": [
       "verification/mobile-provider-baseline.test.mjs"
-    ]
+    ],
+    "contracts": {
+      "durableFiles": [
+        "claude-cost-history.json",
+        "limit-failovers.json",
+        "limit-holds.json",
+        "limit-notices.json",
+        "limit-takeover-holds.json",
+        "tool-usage.json",
+        "usage"
+      ],
+      "environment": [
+        "OMB_TEST_PLAN_USAGE_FILE",
+        "OMB_USAGE_CAP_DAILY_TOKENS",
+        "OMB_USAGE_CAP_DAILY_USD",
+        "OMB_USAGE_CAP_MONTHLY_TOKENS",
+        "OMB_USAGE_CAP_MONTHLY_USD",
+        "OMB_USAGE_CAP_STOPS"
+      ]
+    }
   },
   {
     "id": "email-integrations",
     "behavior": "Use supported email features with administrator-approved identity and service configuration.",
     "sources": [
       "server/routes/email.ts",
-      "server/routes/logins.ts",
       "packages/phone-protocol/src/email-draft.ts",
-      "packages/phone-protocol/src/email.ts"
+      "packages/phone-protocol/src/email.ts",
+      "server/email-draft-card.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -2113,6 +2979,250 @@
       "companion/test/browser-revocation.test.ts"
     ],
     "status": "Selected fixture paths verified. Complete allowlist, production mount and published-client evidence remain open.",
-    "disposition": "unverified"
+    "disposition": "unverified",
+    "referenceEvidence": [
+      "verification/mobile-direct-baseline.test.mjs"
+    ]
+  },
+  {
+    "id": "remote-storage-flag",
+    "behavior": "A server timer polls a vendor-hosted flag that switches the thread-rows storage path on a running server.",
+    "sources": [
+      "server/thread-rows/flag.ts",
+      "server/thread-rows/checks.ts",
+      "server/thread-rows/trace.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Server thread-rows flag cache",
+    "security": "A remote party can change a storage code path of a self-hosted server without the operator acting.",
+    "externalDependencies": [
+      "Vendor GitHub repository raw file"
+    ],
+    "license": "OSS source",
+    "compatibility": "OMB_THREAD_ROWS and OMB_DISABLE_ANNOUNCEMENTS continue to select the path locally.",
+    "acceptanceTests": [
+      "server/thread-rows/checks.test.ts"
+    ],
+    "status": "Open. Proposed disposition: no remote flag in the Rust distribution; the storage path is chosen by the workspace layout and local configuration only. Hosted dependency audit: verification/hosted-dependencies.md.",
+    "disposition": "unverified",
+    "referenceEvidence": [
+      "verification/hosted-dependencies.md"
+    ],
+    "contracts": {
+      "environment": [
+        "OMB_THREAD_ROWS_CHECK"
+      ]
+    }
+  },
+  {
+    "id": "model-catalog-feeds",
+    "behavior": "Fetch the model manifest and the models.dev catalog to refresh provider model lists and prices.",
+    "sources": [
+      "server/model-manifest/manifest.ts",
+      "server/model-manifest/bundled.ts",
+      "server/model-manifest/schema.ts",
+      "server/model-manifest/model-manifest.json",
+      "server/model-catalog/catalog.ts"
+    ],
+    "callers": [
+      "server/agent-endpoint-models.ts",
+      "server/model-prices.ts",
+      "server/harness/registry.ts"
+    ],
+    "stateOwner": "Server model manifest cache",
+    "security": "Anonymous GETs reveal install activity; manifests must be schema validated before use.",
+    "externalDependencies": [
+      "Vendor GitHub repository raw file",
+      "models.dev"
+    ],
+    "license": "OSS source; models.dev data terms apply",
+    "compatibility": "OMB_DISABLE_MODEL_MANIFEST_FETCH keeps the bundled manifest.",
+    "acceptanceTests": [
+      "server/model-manifest/manifest.test.ts",
+      "server/model-manifest/wiring.test.ts"
+    ],
+    "status": "Open. Proposed disposition: bundled, administrator-updatable manifest with no automatic fetch by default. Hosted dependency audit: verification/hosted-dependencies.md.",
+    "disposition": "unverified",
+    "contracts": {
+      "durableFiles": [
+        "providers"
+      ],
+      "environment": [
+        "OMB_DISABLE_MODEL_CATALOG_FETCH",
+        "OMB_DISABLE_MODEL_MANIFEST_FETCH"
+      ]
+    }
+  },
+  {
+    "id": "meetings",
+    "behavior": "A bot joins Google Meet, Microsoft Teams or Jitsi meetings and posts notes to its conversation.",
+    "sources": [
+      "server/meetings/manager.ts",
+      "server/meetings/meetbot.ts",
+      "server/meetings/routes.ts",
+      "server/host/meetings-host.ts",
+      "docs/meeting-notes.md"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Meetings manager",
+    "security": "Joins third-party meetings only on the user's request; recordings and transcripts stay in the workspace.",
+    "externalDependencies": [
+      "Meeting platforms chosen by the user"
+    ],
+    "license": "OSS source",
+    "compatibility": "Preserve routes, stored files and user-visible behavior against the pinned revision.",
+    "acceptanceTests": [
+      "server/meetings/manager.test.ts",
+      "server/meetings/meetbot.test.ts",
+      "server/meetings/cards.test.ts"
+    ],
+    "status": "Open. No Rust implementation. Independent inventory audit 2026-12-14 (verification/inventory-audit.md).",
+    "disposition": "unverified",
+    "contracts": {
+      "durableFiles": [
+        "meetings"
+      ]
+    },
+    "referenceEvidence": [
+      "verification/inventory-audit.md"
+    ]
+  },
+  {
+    "id": "data-workspace",
+    "behavior": "Load CSV, TSV, Parquet, JSON, XLSX, SQLite, folders, URLs, Postgres, MySQL and Google Sheets into a DuckDB data workspace with tables, sheets and charts.",
+    "sources": [
+      "server/data/routes.ts",
+      "server/data/engine.ts",
+      "server/data/tools.ts",
+      "server/data/sheet.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Data workspace engine",
+    "security": "Database credentials and remote sources are user-authorized; queries are bounded and local.",
+    "externalDependencies": [
+      "DuckDB and its extensions",
+      "User-configured databases and sheets"
+    ],
+    "license": "OSS source",
+    "compatibility": "Preserve routes, stored files and user-visible behavior against the pinned revision.",
+    "acceptanceTests": [
+      "server/data/chart-compiler.test.ts",
+      "server/data/card-result-tables.test.ts"
+    ],
+    "status": "Open. No Rust implementation. Independent inventory audit 2026-12-14 (verification/inventory-audit.md).",
+    "disposition": "unverified",
+    "contracts": {
+      "durableFiles": [
+        "duckdb-extensions"
+      ],
+      "environment": [
+        "OMB_DUCKDB_DIR",
+        "OMB_DUCKDB_MAX_TEMP_SIZE",
+        "OMB_DUCKDB_MEMORY_LIMIT"
+      ]
+    },
+    "referenceEvidence": [
+      "verification/inventory-audit.md"
+    ]
+  },
+  {
+    "id": "skill-burgers",
+    "behavior": "Run saved scripted multi-step skills (Skill Burgers) inside conversations with recorded run history.",
+    "sources": [
+      "server/skill-burger/routes.ts",
+      "server/skill-burger/runs.ts",
+      "server/skill-burger/store.ts",
+      "shared/skill-burger/format.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Skill Burger store and runs",
+    "security": "Scripts run with the turn's capabilities and per-run internal capability tokens.",
+    "externalDependencies": [],
+    "license": "OSS source",
+    "compatibility": "Preserve routes, stored files and user-visible behavior against the pinned revision.",
+    "acceptanceTests": [
+      "server/skill-burger/app-results.test.ts",
+      "server/skill-burger/app-failures.test.ts"
+    ],
+    "status": "Open. No Rust implementation. Independent inventory audit 2026-12-14 (verification/inventory-audit.md).",
+    "disposition": "unverified",
+    "contracts": {
+      "durableFiles": [
+        "skill-burger-runs",
+        "skill-burger-scripts"
+      ]
+    },
+    "referenceEvidence": [
+      "verification/inventory-audit.md"
+    ]
+  },
+  {
+    "id": "sentinel",
+    "behavior": "Opt-in health scanner that detects and normalizes workspace and engine problems.",
+    "sources": [
+      "server/sentinel/store.ts",
+      "docs/sentinel.md"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Sentinel store",
+    "security": "Read-only diagnostics; reports stay local unless the user sends them.",
+    "externalDependencies": [],
+    "license": "OSS source",
+    "compatibility": "Preserve routes, stored files and user-visible behavior against the pinned revision.",
+    "acceptanceTests": [
+      "server/sentinel/cli.test.ts",
+      "server/sentinel/normalize.test.ts"
+    ],
+    "status": "Open. No Rust implementation. Independent inventory audit 2026-12-14 (verification/inventory-audit.md).",
+    "disposition": "unverified",
+    "referenceEvidence": [
+      "verification/inventory-audit.md"
+    ]
+  },
+  {
+    "id": "org-library",
+    "behavior": "Browse and install from an organization library catalog of bots and skills.",
+    "sources": [
+      "server/org-library.ts",
+      "electron/org-library.mjs",
+      "docs/org-library.md",
+      "docs/desktop-library.md"
+    ],
+    "callers": [
+      "server/index.ts",
+      "electron/main.mjs"
+    ],
+    "stateOwner": "Organization library client",
+    "security": "Catalog origin is administrator-configured; installs go through package validation.",
+    "externalDependencies": [
+      "Organization library service (hosted default admin.openmausbot.com)"
+    ],
+    "license": "OSS source",
+    "compatibility": "Preserve routes, stored files and user-visible behavior against the pinned revision.",
+    "acceptanceTests": [
+      "server/org-library.test.ts"
+    ],
+    "status": "Open. No Rust implementation. Independent inventory audit 2026-12-14 (verification/inventory-audit.md).",
+    "disposition": "unverified",
+    "contracts": {
+      "durableFiles": [
+        "blobs",
+        "catalog.json",
+        "org-library"
+      ]
+    },
+    "referenceEvidence": [
+      "verification/inventory-audit.md"
+    ]
   }
 ]

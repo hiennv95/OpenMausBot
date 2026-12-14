@@ -3,7 +3,7 @@ import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { DatabaseSync } from "node:sqlite";
-import { access, mkdir, mkdtemp, readFile, rename, rmdir, unlink, writeFile } from "node:fs/promises";
+import { access, copyFile, mkdir, mkdtemp, readFile, rename, rmdir, unlink, writeFile } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -37,6 +37,9 @@ const snapshotPath = "/api/bots?messages=200&tail=20";
 const binary = process.env.OMB_RUST_CONTRACT_BIN ?? fileURLToPath(
   new URL("../backend/rust/target/contract-fixture/release/omb-backend", import.meta.url),
 );
+const defaultBinary = process.env.OMB_RUST_BIN ?? fileURLToPath(
+  new URL("../backend/rust/target/release/omb-backend", import.meta.url),
+);
 const seed = upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs");
 const companionSeed = upstreamPath("backend/rust/tests/fixtures/companion-direct.mjs");
 
@@ -50,7 +53,7 @@ test("the Rust Companion rejects unsafe LAN configuration before serving", async
   const privateAddress = "192.168.32.1:0";
   const invalidAddress = /requires a private or link-local IPv4 address and port/;
   const cases = [
-    [privateAddress, {}, /requires a fixture directory/],
+    [privateAddress, {}, /requires OMB_CONTRACT_COMPANION_DIR/],
     [privateAddress, directory, /requires desktop authorization/],
     ...["0.0.0.0:0", "127.0.0.1:0", "192.0.2.4:0", "[::]:0"].map((value) =>
       [value, desktop, invalidAddress]),
@@ -1162,4 +1165,274 @@ test("a paired phone can cancel or steer queued sends and stop or restart a pinn
     for (const row of [...steered.messages, directRow]) assert.deepEqual(messages.filter((item) => item.sendId === row.sendId), [row]);
     for (const row of restartRows) assert.deepEqual(messages.filter((item) => item.id === row.id), [row]);
   }
+});
+
+async function startDefaultRust(t, env, owner) {
+  const child = spawn(defaultBinary, [], { env, stdio: ["pipe", "pipe", "inherit"] });
+  const lines = createInterface({ input: child.stdout });
+  t.after(() => lines.close());
+  child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
+  const [announcement] = await once(lines, "line", { signal: AbortSignal.timeout(10_000) });
+  assert.match(announcement, /^openmausbot server on http:\/\/127\.0\.0\.1:[1-9]\d*$/);
+  return { child, url: announcement.split(" ").at(-1) };
+}
+
+test("the default Rust binary refuses Companion settings it cannot honour without creating trust", {
+  skip: process.platform === "win32", timeout: 30_000,
+}, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "omb-default-companion-config-"));
+  t.after(() => removeTempDir(root));
+  await writeFile(join(root, "environment-id"), randomUUID());
+  const fleet = join(root, "fleet");
+  await mkdir(fleet, { mode: 0o700 });
+  const desktop = { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: root };
+  const cases = [
+    [{ OMB_COMPANION_LAN: "192.168.32.1:0" }, /OMB_COMPANION_LAN requires OMB_COMPANION_DIR/],
+    [{ OMB_COMPANION_DIR: fleet }, /OMB_COMPANION_DIR requires desktop authorization/],
+    [{ ...desktop, OMB_COMPANION_DIR: fleet, OMB_COMPANION_LAN: "0.0.0.0:0" }, /requires a private or link-local IPv4/],
+    [{ ...desktop, OMB_COMPANION_DIR: fleet }, /No such file or directory/],
+  ];
+  for (const [env, message] of cases) {
+    await assert.rejects(promisify(execFile)(defaultBinary, [], { env, timeout: 5_000 }), (error) => {
+      assert.equal(error.code, 1, JSON.stringify(env));
+      assert.match(error.stderr, message);
+      return true;
+    });
+  }
+  await assert.rejects(access(join(fleet, "e2e-key.json")), { code: "ENOENT" });
+  await assert.rejects(access(join(fleet, "devices.json")), { code: "ENOENT" });
+});
+
+test("the default Rust binary serves paired phones the reads Node Companion serves", {
+  skip: process.platform === "win32", timeout: 90_000,
+}, async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "omb-default-companion-"));
+  let rust;
+  t.after(async () => {
+    await waitForExit(rust?.child, { signal: "SIGTERM" });
+    await removeTempDir(directory);
+  });
+  const { stdout: seededHistory } = await promisify(execFile)(process.execPath, [seed, directory, "seed-history", randomUUID()], {
+    env: { HOME: directory, OMB_DATA_DIR: directory, OMB_THREAD_ROWS: "off" }, timeout: 15_000,
+  });
+  const { active: mainThread, firstTask: assetThread } = JSON.parse(seededHistory);
+  await writeFile(join(directory, "environment-id"), randomUUID());
+  const db = new DatabaseSync(join(directory, "messages.db"));
+  try {
+    const last = db.prepare("SELECT id, at FROM messages WHERE thread_id = ? ORDER BY rowid DESC LIMIT 1").get(mainThread);
+    const row = { id: "phone-private-row", at: last.at, parentId: last.id, role: "bot", kind: "text", text: "Private fields",
+      vpsAlias: "held-alias", meta: { sshAlias: "held-ssh", resumeCursors: { claude: "held-cursor" } } };
+    db.prepare("INSERT INTO messages (thread_id, id, at, role, kind, text, json) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(mainThread, row.id, row.at, row.role, row.kind, row.text, JSON.stringify(row));
+    db.prepare("INSERT OR REPLACE INTO thread_state (thread_id, active_leaf_id) VALUES (?, ?)").run(mainThread, row.id);
+  } finally {
+    db.close();
+  }
+  const at = Date.now();
+  await writeFile(join(directory, "place-inbox.json"), JSON.stringify({ version: 1, seenAsks: [], lines: [
+    { id: "phone-news", botId: "gone-bot", threadId: "gone-thread", kind: "notice", from: "Gone", text: "News for the phone", at },
+    { id: "phone-done", botId: "gone-bot", threadId: "gone-thread", kind: "message", from: "Gone", text: "Settled", at: at - 1, done: true, seen: true },
+  ] }), { mode: 0o600 });
+  const owner = randomBytes(32).toString("base64url");
+  const companionToken = randomBytes(32).toString("base64url");
+  const upstream = await launchVerificationServer({
+    OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken,
+  }, t.signal, undefined, undefined, undefined, undefined, [], undefined, undefined, async (_config, target) => {
+    copyVerificationWorkspace(directory, target);
+    await copyFile(join(directory, "place-inbox.json"), join(target, "place-inbox.json"));
+  });
+  t.after(() => upstream.close());
+  const nodePhone = await pairReferencePhone(t, upstream.info.url, companionToken);
+
+  const companionDir = join(directory, "rust-companion");
+  const { stdout: seeded } = await promisify(execFile)(process.execPath, [companionSeed, "seed-local"], {
+    env: { HOME: directory, OMB_COMPANION_DIR: companionDir }, timeout: 10_000,
+  });
+  const direct = JSON.parse(seeded);
+  rust = await startDefaultRust(t, {
+    OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: directory, OMB_COMPANION_DIR: companionDir,
+    OMB_COMPANION_NAME: "Default Rust", OMB_APP_VERSION: "1.2.3",
+  }, owner);
+  const asOwner = { "x-openmausbot-desktop-owner": owner };
+  const ownerRoute = (path, method, headers) => fetch(rust.url + path, { method, headers, signal: AbortSignal.timeout(5_000) });
+  for (const headers of [{}, { authorization: `Bearer ${direct.token}` }, { ...asOwner, origin: "https://example.invalid" }]) {
+    const denied = await ownerRoute("/api/companion/pairing", "POST", headers);
+    assert.equal(denied.status, 403);
+    await denied.arrayBuffer();
+  }
+  for (const path of ["/__contract/companion/pairing", "/api/pair"]) {
+    const absent = await ownerRoute(path, "POST", asOwner);
+    assert.ok([404, 405].includes(absent.status), path);
+    await absent.arrayBuffer();
+  }
+  const invited = await ownerRoute("/api/companion/pairing", "POST", asOwner);
+  assert.equal(invited.status, 201);
+  assert.equal(invited.headers.get("cache-control"), "private, no-store");
+  const invitation = await invited.json();
+  assert.deepEqual(invitation.e2e.descriptor, { v: 1, k: direct.key });
+  const remoteStatic = parseDescriptor(invitation.e2e.descriptor).transportKey;
+  const rustPhone = {
+    connect: (token) => dial({
+      url: new URL("/v1/e2e", invitation.endpoints[0].url.replace(/^http:/, "ws:")).href,
+      remoteStatic, transportByte: TRANSPORT_DIRECT,
+      psk: psk(credentialHash(token), keyId(remoteStatic)), app: "OpenMausBot",
+    }),
+  };
+  const pairing = await rustPhone.connect(invitation.token);
+  try {
+    const paired = await http(pairing, "POST", "/api/pair", {
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ credential: invitation.token, deviceName: "Default phone", pairRequestId: randomUUID() }),
+    });
+    assert.equal(paired.status, 201, paired.body.toString());
+    const receipt = json(paired);
+    rustPhone.token = receipt.token;
+    rustPhone.device = receipt.device;
+    assert.ok(!(await readFile(join(companionDir, "devices.json"), "utf8")).includes(receipt.token));
+  } finally {
+    pairing.shutdown();
+  }
+
+  const read = async (phone, path, init = {}) => {
+    const session = await phone.connect(phone.token);
+    try {
+      const response = await http(session, init.method ?? "GET", path, { token: phone.token, ...init });
+      const type = response.headers["content-type"]?.split(";")[0];
+      const body = type === "application/json" ? json(response) : response.body.toString("base64");
+      if (body && typeof body === "object" && !Array.isArray(body)) delete body.cursor;
+      return { status: response.status, type, cache: response.headers["cache-control"], body };
+    } finally {
+      session.shutdown();
+    }
+  };
+  const nodeSnapshot = await read(nodePhone, snapshotPath);
+  assert.equal(nodeSnapshot.status, 200);
+  const { body: { bots: [bot] } } = nodeSnapshot;
+  const anchor = bot.messages.find((row) => row.text === "Persisted reply").id;
+  const transcript = `/api/threads/${bot.threadId}/messages`;
+  const routes = [
+    snapshotPath, "/api/bots?messages=50",
+    `${transcript}?limit=1`, `${transcript}?limit=1&before=${anchor}`, `${transcript}?limit=2&around=${anchor}`,
+    "/api/threads/missing-conversation/messages",
+    `/api/threads/${assetThread}/messages/alternate-screen/image`,
+    `/api/threads/${assetThread}/messages/alternate-step/tool`,
+    `/api/threads/${mainThread}/messages/alternate-screen/image`,
+    "/api/inbox", "/api/inbox/count",
+    "/api/search?q=persisted", "/api/search?q=Persisted&limit=1", `/api/search?q=reply&threadId=${mainThread}`,
+    "/api/search?q=reply&threadId=missing-conversation", "/api/search?q=",
+    "/api/companion/pairing", "/api/devices", "/api/teams/x", "/api/auth/session", "/api/%62ots",
+  ];
+  const compared = [];
+  for (const path of routes) {
+    const [node, ours] = await Promise.all([read(nodePhone, path), read(rustPhone, path)]);
+    assert.deepEqual(ours, node, path);
+    compared.push([path, ours.status]);
+  }
+  assert.ok(compared.filter(([, status]) => status === 200).length >= 10, JSON.stringify(compared));
+  for (const path of [snapshotPath, `${transcript}?limit=1`]) {
+    const phone = JSON.stringify((await read(rustPhone, path)).body);
+    assert.ok(phone.includes("phone-private-row") && !phone.includes("held-"), path);
+    const desktop = await fetch(rust.url + path, { headers: asOwner, signal: AbortSignal.timeout(5_000) });
+    assert.match(await desktop.text(), /held-alias/, path);
+  }
+  const inbox = await read(rustPhone, "/api/inbox");
+  assert.ok(inbox.body.rows.some((row) => row.id === "phone-news"));
+  const unserved = [];
+  for (const path of ["/api/bots", "/api/live/call", "/api/instances", "/api/push/activity", "/api/config", "/api/limit-resets"]) {
+    const [node, ours] = await Promise.all([read(nodePhone, path), read(rustPhone, path)]);
+    if (JSON.stringify(ours) !== JSON.stringify(node)) unserved.push(`${path} ${node.status}->${ours.status}`);
+  }
+  t.diagnostic(`published-app routes that differ from Node: ${unserved.join(", ")}`);
+
+  for (const [method, path] of [["POST", `/api/companion/pairing`], ["DELETE", `/api/companion/devices/${direct.device}`]]) {
+    const [node, ours] = await Promise.all([read(nodePhone, path, { method }), read(rustPhone, path, { method })]);
+    assert.deepEqual(ours, node, `${method} ${path}`);
+    assert.equal(ours.status, 403);
+  }
+  const unpaired = await rustPhone.connect(rustPhone.token);
+  try {
+    for (const path of [snapshotPath, "/api/inbox", "/api/search?q=persisted"]) {
+      assert.equal((await http(unpaired, "GET", path)).status, 401, path);
+      assert.equal((await http(unpaired, "GET", path, { token: rustPhone.token, headers: { Origin: "https://example.invalid" } })).status, 403, path);
+    }
+    const write = await http(unpaired, "POST", `/api/bots/${bot.id}/messages`, {
+      token: rustPhone.token, headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: "no writes", threadId: bot.threadId, sendId: randomUUID() }),
+    });
+    assert.equal(write.status, 404, "the default binary serves no phone writes");
+  } finally {
+    unpaired.shutdown();
+  }
+
+  const replayHello = async (phone, cursor) => {
+    const session = await phone.connect(phone.token);
+    try {
+      const [hello] = await replay(session, phone.token, cursor, (frame) => frame.kind === "hello");
+      return hello;
+    } finally {
+      session.shutdown();
+    }
+  };
+  const nodeCursor = json(await (async () => {
+    const session = await nodePhone.connect(nodePhone.token);
+    try { return await http(session, "GET", snapshotPath, { token: nodePhone.token }); } finally { session.shutdown(); }
+  })()).cursor;
+  const rustCursor = json(await (async () => {
+    const session = await rustPhone.connect(rustPhone.token);
+    try { return await http(session, "GET", snapshotPath, { token: rustPhone.token }); } finally { session.shutdown(); }
+  })()).cursor;
+  for (const [node, ours] of [[nodeCursor, rustCursor], ["expired-epoch:0", "expired-epoch:0"]]) {
+    const [nodeHello, rustHello] = await Promise.all([replayHello(nodePhone, node), replayHello(rustPhone, ours)]);
+    assert.deepEqual({ ...rustHello, cursor: undefined }, { ...nodeHello, cursor: undefined });
+  }
+
+  const [streaming, second, unaffected] = await Promise.all([
+    rustPhone.connect(rustPhone.token), rustPhone.connect(rustPhone.token), rustPhone.connect(direct.otherToken),
+  ]);
+  const { req, response } = await openEvents(streaming, rustPhone.token, rustCursor);
+  response.on("error", () => {});
+  response.resume();
+  const streamClosed = new Promise((resolve) => response.once("close", resolve));
+  try {
+    for (const headers of [{}, { ...asOwner, origin: "https://example.invalid" }]) {
+      const denied = await ownerRoute(`/api/companion/devices/${rustPhone.device.id}`, "DELETE", headers);
+      assert.equal(denied.status, 403);
+      await denied.arrayBuffer();
+    }
+    const revoked = await ownerRoute(`/api/companion/devices/${rustPhone.device.id}`, "DELETE", asOwner);
+    assert.equal(revoked.status, 204);
+    assert.deepEqual(await Promise.all([streaming.closed, second.closed]), [4001, 4001]);
+    assert.ok(streaming.removed && second.removed);
+    await streamClosed;
+    await assert.rejects(rustPhone.connect(rustPhone.token), new SessionClosed(4001));
+    assert.equal((await http(unaffected, "GET", snapshotPath, { token: direct.otherToken })).status, 200);
+    const repeated = await ownerRoute(`/api/companion/devices/${rustPhone.device.id}`, "DELETE", asOwner);
+    assert.equal(repeated.status, 404);
+    await repeated.arrayBuffer();
+  } finally {
+    req.destroy();
+    streaming.shutdown();
+    second.shutdown();
+  }
+
+  const lingering = await rustPhone.connect(direct.otherToken);
+  const goingAway = lingering.closed;
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+  assert.equal(rust.child.exitCode, 0);
+  rust = undefined;
+  assert.equal(await goingAway, 1000);
+  unaffected.shutdown();
+  const { port } = new URL(invitation.endpoints[0].url);
+  const socket = createConnection({ host: "127.0.0.1", port: Number(port) });
+  try {
+    await assert.rejects(once(socket, "connect", { signal: AbortSignal.timeout(3_000) }), { code: "ECONNREFUSED" });
+  } finally {
+    socket.destroy();
+  }
+  const reopened = spawn(process.execPath, [companionSeed, "verify-revoked"], {
+    env: { HOME: directory, OMB_COMPANION_DIR: companionDir }, stdio: ["pipe", "ignore", "inherit"],
+  });
+  reopened.stdin.end(JSON.stringify({ ...direct, token: rustPhone.token, revokedToken: rustPhone.token }));
+  const [exit] = await once(reopened, "exit", { signal: AbortSignal.timeout(5_000) });
+  assert.equal(exit, 0);
 });
