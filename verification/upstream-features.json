@@ -74,7 +74,9 @@
       "packages/phone-protocol/src/command-allowlist.ts",
       "packages/phone-protocol/src/outside-write.ts",
       "packages/phone-protocol/src/profile-request.ts",
-      "packages/phone-protocol/src/sign-in-request.ts"
+      "packages/phone-protocol/src/sign-in-request.ts",
+      "server/sessions.ts",
+      "server/host/access-requests.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -177,7 +179,6 @@
       "server/routes/bot-settings.ts",
       "server/routes/bot-soul-history.ts",
       "server/routes/bulk-delete.ts",
-      "server/routes/channels.ts",
       "server/routes/setup-import.ts",
       "server/routes/setup-request.ts",
       "server/routes/sidebar-sections.ts",
@@ -262,7 +263,8 @@
       "packages/phone-protocol/src/reply-style.ts",
       "packages/phone-protocol/src/subagents.ts",
       "packages/phone-protocol/src/task-provenance.ts",
-      "packages/phone-protocol/src/turn-progress.ts"
+      "packages/phone-protocol/src/turn-progress.ts",
+      "server/routes/channels.ts"
     ],
     "callers": [
       "server/routes/channels.ts",
@@ -286,7 +288,7 @@
       "server/decision-log.test.ts",
       "server/decision-log-wiring.test.ts"
     ],
-    "status": "Rust fixture only; queued unaddressed notes in mentions-only rooms are committed after the active digest, including after restart. Node resumes the resulting transcript and receipts. Room steer matches Node when queued lines pick different members with the same name. The multi-member round is verified on Node and remains open in Rust. In the fixture, decision history and Settings Activity read Node journals as JSON or CSV and enforce time-based retention, and Node reads Rust decisions after switchback",
+    "status": "Rust fixture only; queued unaddressed notes in mentions-only rooms are committed after the active digest, including after restart. Node resumes the resulting transcript and receipts. Room steer matches Node when queued lines pick different members with the same name. The multi-member round is verified on Node and remains open in Rust. In the fixture, decision history and Settings Activity read Node journals as JSON or CSV and enforce time-based retention, and Node reads Rust decisions after switchback Golden pinned Claude invocation recorded in verification/baselines/2026-12-14-pinned/claude-invocation.json by verification/engine-invocation.mjs; the Rust contract fixture lacks 11 driver flags, the agents/data/phone MCP servers, hook settings and system prompt assembly, so Rust engine execution is fixture-only.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -544,7 +546,7 @@
       "server/phone-claim.e2e.test.ts",
       "companion/test/e2e/interop.test.ts"
     ],
-    "status": "Published Android 3.0.2 completed encrypted chat over isolated USB against pinned Node, Node Companion with the Rust fixture and the integrated Rust fixture. The integrated run covered app relaunch and device revocation. Production Companion, LAN/VPN and iOS remain open.",
+    "status": "Published Android 3.0.2 completed encrypted chat over isolated USB against pinned Node, Node Companion with the Rust fixture and the integrated Rust fixture. The integrated run covered app relaunch and device revocation. Production Companion, LAN/VPN and iOS remain open. Audit gap: companion/src/e2e/gen-vectors.ts and interop-server.ts are test tooling.",
     "disposition": "unverified",
     "referenceEvidence": [
       "verification/baselines/2026-12-14-pinned/published-android.txt"
@@ -591,7 +593,7 @@
       "server/phone-push.e2e.test.ts",
       "companion/test/viewer-relay.test.ts"
     ],
-    "status": "Open dependency conflict. The pinned relay descriptor rejects custom domains even when the server connector URL is overridden. An operator can configure another push control plane and installation credential. Delivery to the published apps still requires APNs authority for the published iOS topic or FCM authority for the Firebase project configured in the released Android app. The Android USB run covers foreground only.",
+    "status": "Open dependency conflict. The pinned relay descriptor rejects custom domains even when the server connector URL is overridden. An operator can configure another push control plane and installation credential. Delivery to the published apps still requires APNs authority for the published iOS topic or FCM authority for the Firebase project configured in the released Android app. The Android USB run covers foreground only. Audit confirms the relay descriptor accepts only relayN.openmausbot.com and push to the published apps needs the vendor APNs topic and Firebase credentials. Whether the released app binary enforces the relay host rule is unconfirmed. Hosted dependency audit: verification/hosted-dependencies.md.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -632,7 +634,7 @@
       "server/routes/instances.test.ts",
       "server/external-runtime-timeout.e2e.test.ts"
     ],
-    "status": "Pinned Companion returns a configured engine catalog and models. Direct standalone client sessions receive a reduced projection. Rust production provider discovery, real engines and the original app acceptance remain open.",
+    "status": "Pinned Companion returns a configured engine catalog and models. Direct standalone client sessions receive a reduced projection. Rust production provider discovery, real engines and the original app acceptance remain open. Golden pinned Claude invocation recorded in verification/baselines/2026-12-14-pinned/claude-invocation.json by verification/engine-invocation.mjs; the Rust contract fixture lacks 11 driver flags, the agents/data/phone MCP servers, hook settings and system prompt assembly, so Rust engine execution is fixture-only. Audit gap: ollama, added openai-compat endpoints, openrouter-free, bedrock, device sign-in providers.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [
@@ -869,7 +871,13 @@
       "packages/phone-protocol/src/skill-request.ts",
       "packages/phone-protocol/src/tool-groups.ts",
       "packages/phone-protocol/src/tool-scope.ts",
-      "packages/phone-protocol/src/wire-tool.ts"
+      "packages/phone-protocol/src/wire-tool.ts",
+      "server/skill-learn.ts",
+      "server/skill-review.ts",
+      "server/skill-library.ts",
+      "server/imported-skills.ts",
+      "server/department-skills.ts",
+      "server/agents-bridge-switch.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -993,7 +1001,11 @@
       "packages/phone-protocol/src/routines.ts",
       "packages/phone-protocol/src/saved-steps.ts",
       "packages/phone-protocol/src/wait-request.ts",
-      "packages/phone-protocol/src/waits.ts"
+      "packages/phone-protocol/src/waits.ts",
+      "server/routines.ts",
+      "server/waits.ts",
+      "server/host/proactive.ts",
+      "server/saved-steps/saved-steps.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1031,7 +1043,14 @@
       "server/routes/vault.ts",
       "companion/src/phone-secret-key.ts",
       "packages/phone-protocol/src/credential-request.ts",
-      "packages/phone-protocol/src/phone-secret-envelope.ts"
+      "packages/phone-protocol/src/phone-secret-envelope.ts",
+      "server/routes/logins.ts",
+      "server/bot-logins.ts",
+      "server/bot-box/detect.ts",
+      "server/bot-box/env.ts",
+      "server/safety-floor-gate.ts",
+      "server/host/loop-guard.ts",
+      "server/github/git-credential.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1212,7 +1231,8 @@
       "server/routes/x-connector.ts",
       "server/routes/x-research.ts",
       "packages/phone-protocol/src/connector-card.ts",
-      "packages/phone-protocol/src/connector-scopes.ts"
+      "packages/phone-protocol/src/connector-scopes.ts",
+      "electron/managed-composio.mjs"
     ],
     "callers": [
       "server/index.ts",
@@ -1231,7 +1251,7 @@
       "server/chat-apps-mcp.e2e.test.ts",
       "server/mcp-oauth-refresh-races.test.ts"
     ],
-    "status": "Upstream evidence identified",
+    "status": "Upstream evidence identified The packaged desktop auto-registers with the vendor Composio broker on launch unless the user has an own key or OMB_COMPOSIO_BROKER=off; remote website icons load from a third party. Proposed: broker off by default, user-owned Composio key preserved. Hosted dependency audit: verification/hosted-dependencies.md.",
     "disposition": "unverified"
   },
   {
@@ -1248,7 +1268,10 @@
       "server/routes/cloud-sync.ts",
       "server/routes/hosted-slack.ts",
       "server/routes/sign-in.ts",
-      "server/routes/sign-in-cards.ts"
+      "server/routes/sign-in-cards.ts",
+      "electron/cloud-account.mjs",
+      "server/cloud-move-http.ts",
+      "server/team-move-in.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1266,7 +1289,7 @@
       "server/cloud-connections.e2e.test.ts",
       "server/cloud-home-server.test.ts"
     ],
-    "status": "Upstream evidence identified",
+    "status": "Upstream evidence identified Hosted OTP sign-in has an administrator SMTP replacement (OMB_SIGNIN_SMTP_URL); Cloud account, plan-offer fetch, checkout, clock check and org portal default are hosted-only and stay off in the standalone distribution. Hosted dependency audit: verification/hosted-dependencies.md.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -1292,7 +1315,10 @@
       "server/routes/update-check.ts",
       "electron/cloud-cadence.mjs",
       "server/routes/upgrades.ts",
-      "packages/phone-protocol/src/devs-report-status.ts"
+      "packages/phone-protocol/src/devs-report-status.ts",
+      "shared/privacy.ts",
+      "server/update-check.ts",
+      "server/devs-report-send.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1310,7 +1336,7 @@
       "server/routes/update-check.test.ts",
       "electron/cloud-background.node-test.mjs"
     ],
-    "status": "Upstream evidence identified",
+    "status": "Upstream evidence identified Pinned daily check-in and web page events default on without a consent prompt (shared/privacy.ts privacyStatus; server/daily-checkin.ts). Decision 2026-12-14: the Rust OSS distribution sends no vendor telemetry, update checks or @devs reports unless the user explicitly opts in or configures an administrator-controlled endpoint; existing privacy config fields stay readable. Rust acceptance needs a network-observation denial test. Hosted dependency audit: verification/hosted-dependencies.md.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -1387,7 +1413,7 @@
       "server/share-github.test.ts",
       "server/share.e2e.test.ts"
     ],
-    "status": "Open dependency conflict. Fixture preserves local export. Independent repository publishing is a proposal and has no acceptance evidence.",
+    "status": "Open dependency conflict. Fixture preserves local export. Independent repository publishing is a proposal and has no acceptance evidence. Audit confirms submission goes through the vendor Admin GitHub App; local export is preserved. Hosted dependency audit: verification/hosted-dependencies.md.",
     "disposition": "unverified"
   },
   {
@@ -1397,7 +1423,9 @@
       "server/routes/webhooks.ts",
       "docs/bot-api.md",
       "packages/phone-protocol/src/webhook-request.ts",
-      "packages/phone-protocol/src/webhooks.ts"
+      "packages/phone-protocol/src/webhooks.ts",
+      "server/webhooks.ts",
+      "server/webhook-ingress.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -1483,7 +1511,7 @@
       "server/routes/video-tools-direct.test.ts",
       "server/routes/tts.test.ts"
     ],
-    "status": "Pinned entry points and tests identified. Production candidate evidence is open.",
+    "status": "Pinned entry points and tests identified. Production candidate evidence is open. Audit gap: enumerate image(7)/video(4)/tts(9)/live providers.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -1558,7 +1586,9 @@
     "sources": [
       "server/routes/announcements.ts",
       "server/announcements/feed.ts",
-      "server/announcements/release-notes.ts"
+      "server/announcements/release-notes.ts",
+      "server/announcements/remote-file.ts",
+      "server/announcements/prompts.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -1574,7 +1604,7 @@
       "server/announcements/feed.test.ts",
       "server/announcements/release-notes.test.ts"
     ],
-    "status": "Worktree prototype preserved. Standalone source and refresh policy remain open.",
+    "status": "Worktree prototype preserved. Standalone source and refresh policy remain open. Announcements, release notes and upgrade-prompt feeds are fetched from the vendor GitHub repository on a schedule. Proposed: bundled feeds, no automatic fetch. Hosted dependency audit: verification/hosted-dependencies.md.",
     "disposition": "unverified"
   },
   {
@@ -1687,7 +1717,10 @@
     "behavior": "Persist, retrieve, revise and forget bot memory.",
     "sources": [
       "server/routes/bot-memory.ts",
-      "docs/memory.md"
+      "docs/memory.md",
+      "server/memory-store.ts",
+      "server/memory-journal.ts",
+      "server/memory-upkeep.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -1758,7 +1791,7 @@
       "server/tailnet-listener.e2e.test.ts",
       "server/tailnet-lan.test.ts"
     ],
-    "status": "Pinned source and upstream tests identified. Production acceptance evidence is open.",
+    "status": "Pinned source and upstream tests identified. Production acceptance evidence is open. The vendor tunnel has standalone replacements: custom domain, Tailscale or --domain. Hosted dependency audit: verification/hosted-dependencies.md.",
     "disposition": "unverified"
   },
   {
@@ -1767,7 +1800,9 @@
     "sources": [
       "server/routes/config.ts",
       "server/routes/config-engine-effect.ts",
-      "server/routes/config-reload.ts"
+      "server/routes/config-reload.ts",
+      "server/config.ts",
+      "server/side-jobs.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -1781,11 +1816,90 @@
       "server/routes/config-reload.test.ts",
       "server/routes/config-engine-effect.test.ts"
     ],
-    "status": "The published Android 3.0.2 trace received HTTP 404 on GET /api/config through the Rust fixture. Production permission, redaction, and configuration behavior remain open.",
+    "status": "The published Android 3.0.2 trace received HTTP 404 on GET /api/config through the Rust fixture. Production permission, redaction, and configuration behavior remain open. Audit gap: add contracts.configFields checked against appConfigSchema/featureConfigSchema/helperStoredShape; add server/config.ts.",
     "disposition": "unverified",
     "contracts": {
       "serverCommands": [
         "config"
+      ],
+      "configFields": [
+        "app.anthropic",
+        "app.automaticRecovery",
+        "app.billing",
+        "app.box",
+        "app.browserEngine",
+        "app.browserProfiles",
+        "app.budgets",
+        "app.cacheKeepWarm",
+        "app.cerebras",
+        "app.cliStartup",
+        "app.composio",
+        "app.context",
+        "app.customDomain",
+        "app.decider",
+        "app.decisions",
+        "app.deepseek",
+        "app.defaultModelSelection",
+        "app.everyBotRules",
+        "app.features",
+        "app.greenference",
+        "app.groq",
+        "app.helper",
+        "app.imageGen",
+        "app.instances",
+        "app.language",
+        "app.live",
+        "app.loopGuard",
+        "app.mcp",
+        "app.mcpServers",
+        "app.memory",
+        "app.meta",
+        "app.mistral",
+        "app.newBotDefaults",
+        "app.newBots",
+        "app.onboarding",
+        "app.openai",
+        "app.openaiCompat",
+        "app.opencodeGo",
+        "app.openrouter",
+        "app.rooms",
+        "app.safetyFloor",
+        "app.signIn",
+        "app.threadTitles",
+        "app.threads",
+        "app.tts",
+        "app.videoGen",
+        "app.vps",
+        "app.vpsIdle",
+        "app.vpsServers",
+        "app.xai",
+        "features.acpPlanLines",
+        "features.agentsToolBridge",
+        "features.autoRecall",
+        "features.browser",
+        "features.claudeUserMcp",
+        "features.claudeUserSkills",
+        "features.cloudComputerAutoReplace",
+        "features.continueAfterLimit",
+        "features.llmThreadTitles",
+        "features.parallelRoomJobs",
+        "features.phonePush",
+        "features.pointAndAsk",
+        "features.promotions",
+        "features.roomMemoryCapture",
+        "features.savedSteps",
+        "features.shareLearnedSkills",
+        "features.sharedComputers",
+        "features.showToolCalls",
+        "features.skillAuthoring",
+        "features.skillBurger",
+        "features.skillReview",
+        "features.skillReviewSteps",
+        "features.skillsLibrary",
+        "features.smartSetupChoices",
+        "features.suggestedReplies",
+        "features.threadTabs",
+        "features.usbPhoneTakeover"
       ]
     }
   },
@@ -1809,7 +1923,11 @@
       "packages/phone-protocol/src/group-goal-run.ts",
       "packages/phone-protocol/src/room-threads.ts",
       "packages/phone-protocol/src/team-presence.ts",
-      "packages/phone-protocol/src/team-setup.ts"
+      "packages/phone-protocol/src/team-setup.ts",
+      "server/runtime-coordinator.ts",
+      "server/incidents.ts",
+      "server/host/team-presence-host.ts",
+      "server/host/team-away-host.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -1846,7 +1964,8 @@
     "id": "conversation-sharing",
     "behavior": "Share conversations through supported share links with audience control and revocation.",
     "sources": [
-      "server/routes/conversation-share.ts"
+      "server/routes/conversation-share.ts",
+      "server/host/conversation-shares.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -2036,9 +2155,9 @@
     "behavior": "Use supported email features with administrator-approved identity and service configuration.",
     "sources": [
       "server/routes/email.ts",
-      "server/routes/logins.ts",
       "packages/phone-protocol/src/email-draft.ts",
-      "packages/phone-protocol/src/email.ts"
+      "packages/phone-protocol/src/email.ts",
+      "server/email-draft-card.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -2113,6 +2232,187 @@
       "companion/test/browser-revocation.test.ts"
     ],
     "status": "Selected fixture paths verified. Complete allowlist, production mount and published-client evidence remain open.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "remote-storage-flag",
+    "behavior": "A server timer polls a vendor-hosted flag that switches the thread-rows storage path on a running server.",
+    "sources": [
+      "server/thread-rows/flag.ts",
+      "server/thread-rows/checks.ts",
+      "server/thread-rows/trace.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Server thread-rows flag cache",
+    "security": "A remote party can change a storage code path of a self-hosted server without the operator acting.",
+    "externalDependencies": [
+      "Vendor GitHub repository raw file"
+    ],
+    "license": "OSS source",
+    "compatibility": "OMB_THREAD_ROWS and OMB_DISABLE_ANNOUNCEMENTS continue to select the path locally.",
+    "acceptanceTests": [
+      "server/thread-rows/checks.test.ts"
+    ],
+    "status": "Open. Proposed disposition: no remote flag in the Rust distribution; the storage path is chosen by the workspace layout and local configuration only. Hosted dependency audit: verification/hosted-dependencies.md.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "model-catalog-feeds",
+    "behavior": "Fetch the model manifest and the models.dev catalog to refresh provider model lists and prices.",
+    "sources": [
+      "server/model-manifest/manifest.ts",
+      "server/model-manifest/bundled.ts",
+      "server/model-manifest/schema.ts",
+      "server/model-manifest/model-manifest.json",
+      "server/model-catalog/catalog.ts"
+    ],
+    "callers": [
+      "server/agent-endpoint-models.ts",
+      "server/model-prices.ts",
+      "server/harness/registry.ts"
+    ],
+    "stateOwner": "Server model manifest cache",
+    "security": "Anonymous GETs reveal install activity; manifests must be schema validated before use.",
+    "externalDependencies": [
+      "Vendor GitHub repository raw file",
+      "models.dev"
+    ],
+    "license": "OSS source; models.dev data terms apply",
+    "compatibility": "OMB_DISABLE_MODEL_MANIFEST_FETCH keeps the bundled manifest.",
+    "acceptanceTests": [
+      "server/model-manifest/manifest.test.ts",
+      "server/model-manifest/wiring.test.ts"
+    ],
+    "status": "Open. Proposed disposition: bundled, administrator-updatable manifest with no automatic fetch by default. Hosted dependency audit: verification/hosted-dependencies.md.",
+    "disposition": "unverified"
+  },
+  {
+    "id": "meetings",
+    "behavior": "A bot joins Google Meet, Microsoft Teams or Jitsi meetings and posts notes to its conversation.",
+    "sources": [
+      "server/meetings/manager.ts",
+      "server/meetings/meetbot.ts",
+      "server/meetings/routes.ts",
+      "server/host/meetings-host.ts",
+      "docs/meeting-notes.md"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Meetings manager",
+    "security": "Joins third-party meetings only on the user's request; recordings and transcripts stay in the workspace.",
+    "externalDependencies": [
+      "Meeting platforms chosen by the user"
+    ],
+    "license": "OSS source",
+    "compatibility": "Preserve routes, stored files and user-visible behavior against the pinned revision.",
+    "acceptanceTests": [
+      "server/meetings/manager.test.ts",
+      "server/meetings/meetbot.test.ts",
+      "server/meetings/cards.test.ts"
+    ],
+    "status": "Open. No Rust implementation. Independent inventory audit 2026-12-14 (verification/inventory-audit.md).",
+    "disposition": "unverified"
+  },
+  {
+    "id": "data-workspace",
+    "behavior": "Load CSV, TSV, Parquet, JSON, XLSX, SQLite, folders, URLs, Postgres, MySQL and Google Sheets into a DuckDB data workspace with tables, sheets and charts.",
+    "sources": [
+      "server/data/routes.ts",
+      "server/data/engine.ts",
+      "server/data/tools.ts",
+      "server/data/sheet.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Data workspace engine",
+    "security": "Database credentials and remote sources are user-authorized; queries are bounded and local.",
+    "externalDependencies": [
+      "DuckDB and its extensions",
+      "User-configured databases and sheets"
+    ],
+    "license": "OSS source",
+    "compatibility": "Preserve routes, stored files and user-visible behavior against the pinned revision.",
+    "acceptanceTests": [
+      "server/data/chart-compiler.test.ts",
+      "server/data/card-result-tables.test.ts"
+    ],
+    "status": "Open. No Rust implementation. Independent inventory audit 2026-12-14 (verification/inventory-audit.md).",
+    "disposition": "unverified"
+  },
+  {
+    "id": "skill-burgers",
+    "behavior": "Run saved scripted multi-step skills (Skill Burgers) inside conversations with recorded run history.",
+    "sources": [
+      "server/skill-burger/routes.ts",
+      "server/skill-burger/runs.ts",
+      "server/skill-burger/store.ts",
+      "shared/skill-burger/format.ts"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Skill Burger store and runs",
+    "security": "Scripts run with the turn's capabilities and per-run internal capability tokens.",
+    "externalDependencies": [],
+    "license": "OSS source",
+    "compatibility": "Preserve routes, stored files and user-visible behavior against the pinned revision.",
+    "acceptanceTests": [
+      "server/skill-burger/app-results.test.ts",
+      "server/skill-burger/app-failures.test.ts"
+    ],
+    "status": "Open. No Rust implementation. Independent inventory audit 2026-12-14 (verification/inventory-audit.md).",
+    "disposition": "unverified"
+  },
+  {
+    "id": "sentinel",
+    "behavior": "Opt-in health scanner that detects and normalizes workspace and engine problems.",
+    "sources": [
+      "server/sentinel/store.ts",
+      "docs/sentinel.md"
+    ],
+    "callers": [
+      "server/index.ts"
+    ],
+    "stateOwner": "Sentinel store",
+    "security": "Read-only diagnostics; reports stay local unless the user sends them.",
+    "externalDependencies": [],
+    "license": "OSS source",
+    "compatibility": "Preserve routes, stored files and user-visible behavior against the pinned revision.",
+    "acceptanceTests": [
+      "server/sentinel/cli.test.ts",
+      "server/sentinel/normalize.test.ts"
+    ],
+    "status": "Open. No Rust implementation. Independent inventory audit 2026-12-14 (verification/inventory-audit.md).",
+    "disposition": "unverified"
+  },
+  {
+    "id": "org-library",
+    "behavior": "Browse and install from an organization library catalog of bots and skills.",
+    "sources": [
+      "server/org-library.ts",
+      "electron/org-library.mjs",
+      "docs/org-library.md",
+      "docs/desktop-library.md"
+    ],
+    "callers": [
+      "server/index.ts",
+      "electron/main.mjs"
+    ],
+    "stateOwner": "Organization library client",
+    "security": "Catalog origin is administrator-configured; installs go through package validation.",
+    "externalDependencies": [
+      "Organization library service (hosted default admin.openmausbot.com)"
+    ],
+    "license": "OSS source",
+    "compatibility": "Preserve routes, stored files and user-visible behavior against the pinned revision.",
+    "acceptanceTests": [
+      "server/org-library.test.ts"
+    ],
+    "status": "Open. No Rust implementation. Independent inventory audit 2026-12-14 (verification/inventory-audit.md).",
     "disposition": "unverified"
   }
 ]

@@ -1,7 +1,7 @@
 use crate::desktop::FixturePeer;
 use axum::body::Bytes;
 #[cfg(unix)]
-use omb_backend::companion::direct::origin::scrub;
+use omb_backend::companion::scrub;
 use serde_json::{Map, Value};
 use std::ops::{Deref, DerefMut};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -174,6 +174,7 @@ fn now_ms() -> f64 {
         .as_millis() as f64
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(super) fn expire_snooze(task: &mut Value) {
     expire_snooze_at(task, now_ms());
 }

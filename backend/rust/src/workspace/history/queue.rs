@@ -1,6 +1,7 @@
+use super::queued::{QueueRow, place, queue_chip};
 use super::{
-    DataContext, History, SendReceipt, TurnText, active_leaf, insert_live_summary, insert_request,
-    now_ms, read_receipt, set_leaf, sql, timestamp, update_message, write_messages,
+    History, SendReceipt, TurnText, active_leaf, insert_live_summary, insert_request, now_ms,
+    read_receipt, set_leaf, sql, timestamp, update_message, write_messages,
 };
 use crate::{
     desktop::FixturePeer,
@@ -107,62 +108,8 @@ impl QueuedSend {
     }
 }
 
-struct QueueRow<'a> {
-    text: &'a str,
-    context: Option<DataContext>,
-    at: u64,
-    first: bool,
-}
-
-impl<'a> QueueRow<'a> {
-    fn read(payload: &'a Value) -> io::Result<Option<Self>> {
-        if [
-            "sender",
-            "rowId",
-            "reason",
-            "blockedBy",
-            "peerAsk",
-            "aheadOfOthers",
-            "via",
-        ]
-        .iter()
-        .any(|field| payload.get(field).is_some_and(|value| !value.is_null()))
-            || payload["unattended"] == true
-        {
-            return Ok(None);
-        }
-        let Some(text) = payload["text"].as_str() else {
-            return Err(io::Error::other("queued text is absent"));
-        };
-        let Ok(context) = DataContext::parse(payload.get("dataContext")) else {
-            return Ok(None);
-        };
-        Ok(Some(Self {
-            text,
-            context,
-            at: payload["queuedAt"].as_u64().unwrap_or(0),
-            first: payload["first"] == true,
-        }))
-    }
-}
-
-fn queue_chip(id: &str, text: &str) -> Value {
-    json!({ "queueId": id, "text": text })
-}
-
 fn queue_visible_to(id: &str, peer: FixturePeer) -> bool {
     matches!(peer, FixturePeer::Local) || companion_queue_id(id)
-}
-
-fn place<T>(queue: &mut Vec<T>, first: bool, item: T, queued_at: impl Fn(&T) -> u64) {
-    let index = if first {
-        queue
-            .iter()
-            .position(|other| queued_at(other) > queued_at(&item))
-    } else {
-        None
-    };
-    queue.insert(index.unwrap_or(queue.len()), item);
 }
 
 fn supported_pending(
@@ -301,55 +248,6 @@ pub(in crate::workspace) enum QueueRecovery {
 }
 
 impl History {
-    pub(in crate::workspace) fn queued_chips(
-        &self,
-        owns: impl Fn(&str, &str) -> bool,
-    ) -> io::Result<Value> {
-        let guard = self.database.lock().expect("message database lock");
-        let Some(db) = guard.as_ref() else {
-            return Ok(json!({}));
-        };
-        let mut stmt = sql(db.prepare(
-            "SELECT owner_id, thread_id, id, payload FROM chat_followups
-             WHERE kind = 'bot' AND status = 'pending' ORDER BY rowid",
-        ))?;
-        let mut rows = sql(stmt.query([]))?;
-        let mut queues = std::collections::BTreeMap::<String, Vec<(u64, Value)>>::new();
-        while let Some(row) = sql(rows.next())? {
-            let owner: String = sql(row.get(0))?;
-            let thread: String = sql(row.get(1))?;
-            if !owns(&owner, &thread) {
-                continue;
-            }
-            let raw: String = sql(row.get(3))?;
-            let id: String = sql(row.get(2))?;
-            let payload = serde_json::from_str(&raw)?;
-            let Some(QueueRow {
-                text, at, first, ..
-            }) = QueueRow::read(&payload)?
-            else {
-                continue;
-            };
-            place(
-                queues.entry(thread).or_default(),
-                first,
-                (at, queue_chip(&id, text)),
-                |entry| entry.0,
-            );
-        }
-        Ok(Value::Object(
-            queues
-                .into_iter()
-                .map(|(thread, queue)| {
-                    (
-                        thread,
-                        Value::Array(queue.into_iter().map(|(_, chip)| chip).collect()),
-                    )
-                })
-                .collect(),
-        ))
-    }
-
     pub(in crate::workspace) fn recover_interrupted_work(
         &self,
         lease: &WorkspaceLease,

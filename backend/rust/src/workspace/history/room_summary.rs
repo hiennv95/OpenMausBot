@@ -180,7 +180,7 @@ pub(super) async fn get(
             .filter_map(|task| task["threadId"].as_str().map(str::to_owned))
             .collect()
     };
-    let Ok(permit) = reads.slots.try_acquire_owned() else {
+    let Some(permit) = reads.slots.acquire().await else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
     match tokio::task::spawn_blocking(move || {

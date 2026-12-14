@@ -13,6 +13,9 @@ Use the OpenMausBot revision in [upstream.lock](../../verification/upstream.lock
 | Standalone OSS edition | The default Rust binary uses the desktop authorization gate for `GET /api/edition`. The desktop differential checks the Node OSS response, authorization refusals and missing Enterprise-only routes even with a license environment variable set. [Desktop differential](tests/differential/desktop-readiness.test.mjs) |
 | Offline community catalog | Set `OMB_COMMUNITY_CATALOG` to the local path of an `openmaus.catalog` v1 JSON snapshot. The default binary validates the file at startup and serves the existing desktop route. Snapshots may include PNG, JPEG, and WebP data URLs. The backend makes no downloads for this route. The [desktop differential](tests/differential/desktop-readiness.test.mjs) compares 500 entries with upstream and checks invalid paths, duplicate slugs, and oversized input. |
 | Offline legacy team preview | On Unix, `GET /api/team-library/teams/{slug}` reads catalog-listed `openmaus.team` v1 and v2 manifests from paths relative to the snapshot directory. Manifest and directory symlinks are refused. The [desktop differential](tests/differential/desktop-readiness.test.mjs) compares the response with Node, including a v2 file written by the Node exporter. |
+| Leased workspace reads in the default binary | On Unix, a desktop-parented default binary with `OMB_DATA_DIR` serves the owner's snapshot, transcript pages and SSE for a settled format-3 or unflipped format-2 workspace under its own or a delegated lease. It has no write routes, leaves the workspace files unchanged, and refuses unknown layouts, forged delegation, database symlinks and pending rollback journals without taking the lease. The [desktop differential](tests/differential/desktop-readiness.test.mjs) compares both layouts with pinned Node and has Node write afterward. |
+| Standalone inbox reads | The same default binary serves the desktop owner's `GET /api/inbox` and `GET /api/inbox/count` from `place-inbox.json` and the open cards in `messages.db` without writing either. It lists no lines from a malformed, oversized or non-regular inbox file. The [inbox differential](tests/differential/inbox-reads.test.mjs) compares both routes with pinned Node on a workspace whose lines and question were produced by the scripted engine, plus guest, settled, stale and copied rows. Work handed on by another bot is not labelled with `workingFor` on ask rows, and paired phones get 404. |
+| Loopback-only operation | The [macOS sandbox check](tests/differential/hosted-independence.test.mjs) runs the default binary on a workspace with all non-loopback outbound connections refused by the kernel and verifies the served routes. |
 | Public HTTP reachability | The Rust binary and an isolated Node server agree on status, media type, and the public JSON body in [the HTTP differential test](tests/differential/public-health.test.mjs). |
 | Desktop readiness and local identity | The existing Electron probe checks the real Rust PID. The fixture reads mounted assets and compares local session and public health with Node in [the desktop differential test](tests/differential/desktop-readiness.test.mjs). |
 | Snapshot and reconnect fixture | A Node-authored task change is delivered once and in order when Rust serves the initial snapshot and replays an event across a reconnect in [the HTTP differential test](tests/differential/snapshot-resume.test.mjs). |
@@ -124,6 +127,15 @@ node verification/with-upstream.mjs node backend/rust/benchmarks/loopback-health
 ```
 
 Each pair uses separate temporary workspaces with the same environment ID. The benchmark alternates run order and samples simultaneous process-tree RSS through the verified health response and 500 ms of idle. This workload measures startup only. The 30 MB release gate requires the full workloads and their mandatory helper processes.
+
+## Measure desktop owner reads
+
+```sh
+cargo build --manifest-path backend/rust/Cargo.toml --locked --release
+node verification/with-upstream.mjs node backend/rust/benchmarks/desktop-reads.mjs --runs 7 --reads 2000 --tasks 160
+```
+
+Each pair seeds one format-3 workspace with 160 conversations and serves copies of it from pinned Node and from the default Rust binary, alternating which runs first. Eight clients issue the reads concurrently, 60% snapshots and 40% transcripts, while four SSE streams stay open. Every response shape is checked against the first backend measured. The report gives latency percentiles, throughput, startup, first byte, process-tree CPU and sampled RSS. Each metric's paired difference gets a seeded 95% bootstrap interval and is classified as a confirmed regression, a confirmed improvement or inconclusive. [Apple silicon results](../../verification/baselines/2026-12-14-pinned/desktop-reads.json)
 
 ## Measure desktop static asset delivery
 

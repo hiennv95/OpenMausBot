@@ -64,7 +64,7 @@ impl ParentMessage {
     }
 }
 
-#[cfg(feature = "contract-fixture")]
+#[cfg(any(unix, feature = "contract-fixture"))]
 #[derive(Clone, Copy)]
 pub(super) enum FixturePeer {
     Local,
@@ -337,7 +337,7 @@ fn loopback(authority: &Authority) -> bool {
 
 pub(super) enum Refusal {
     UnknownSession,
-    #[cfg(feature = "contract-fixture")]
+    #[cfg(any(unix, feature = "contract-fixture"))]
     UnknownTicket,
     Proxied,
     NonLoopback,
@@ -351,7 +351,7 @@ impl Refusal {
     pub fn wire(&self) -> (StatusCode, &'static str, &'static str) {
         use StatusCode as Status;
         match self {
-            #[cfg(feature = "contract-fixture")]
+            #[cfg(any(unix, feature = "contract-fixture"))]
             Self::UnknownTicket => (
                 Status::UNAUTHORIZED,
                 "sessionExpired",
