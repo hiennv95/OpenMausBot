@@ -1,0 +1,89 @@
+{
+  "upstream": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "parent": "99dfd9367ccbc76b749ac55b5db7556cfeb82812",
+  "scope": "Startup model cache storage and freshness predicate in the Rust engine library. This is a model-cache switchback, independent of the release-wide data switchback.",
+  "verification": {
+    "focused": {
+      "passed": 2,
+      "wallSecondsIncludingReferencePreparation": 10.08,
+      "focusedTestProcessSeconds": 0.26,
+      "rawJsonCases": 9,
+      "additionalInvalidJsonCases": 1,
+      "freshnessDecisions": 10,
+      "log": "focused.log"
+    },
+    "clippy": [
+      "all-features",
+      "default-features",
+      "no-default-features"
+    ],
+    "clippyAndFormatLog": "lint.log",
+    "independentReview": "muse-review.md",
+    "mutationControl": "control.log",
+    "caughtMutations": {
+      "accept the exact stale boundary": "stale-boundary.log",
+      "mark an unconfirmed refresh as current": "unconfirmed-stamp.log",
+      "follow linked directories during reads and writes": "linked-directory.log",
+      "follow linked directories during writes only": "linked-write-directory.log"
+    },
+    "releaseRust": {
+      "passed": 372,
+      "failed": 0,
+      "ignored": 6,
+      "wallSeconds": 96.92,
+      "log": "release.log"
+    },
+    "artifacts": {
+      "default": {
+        "sha256": "6ce8b3f99bcdf294778c9a3182dfbc3df3873d135074417d6e05dddd94c6d324",
+        "buildLog": "default-build.log"
+      },
+      "fixture": {
+        "sha256": "b9ad1f764fcfac99d8830f2521e44de8ae3d9d3bdf792f0dabc27fcfc14fbe13",
+        "buildLog": "fixture-build.log"
+      }
+    },
+    "standaloneHttp": {
+      "passed": 9,
+      "failed": 4,
+      "includesFailingParent": true,
+      "wallSeconds": 10.16,
+      "log": "standalone.log",
+      "openComparisons": [
+        "move/link capabilities",
+        "snapshot cursor",
+        "startup config replay (Node 9 frames, Rust 0)"
+      ]
+    },
+    "logWhitespace": "Console logs are retained verbatim, including the test reporter\u2019s blank indentation."
+  },
+  "reviewDisposition": {
+    "applied": "Writes now always carry a build stamp and a refresh-start timestamp, or zero for an unconfirmed refresh. A non-finite supplied timestamp is rejected before disk writes.",
+    "open": "Test supported workspace paths and ownership before production use. The Rust cache has a 4 MiB limit, owner-only permissions on newly created paths, and rejects linked paths on read. A write may safely replace a linked cache filename. Cache I/O errors are explicit. JSON with an out-of-f64-range numeric literal can be rejected as a whole by the Rust parser, while Node can drop the invalid field. No cache behavior deviation has been approved for release.",
+    "runtime": "Registry lifecycle, small-machine queue, real model discovery, scoped config frame publication, and user-visible API parity remain open."
+  },
+  "commands": {
+    "focused": "node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --test startup_catalog",
+    "rust": "CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features",
+    "defaultBuild": "CARGO_PROFILE_RELEASE_STRIP=none cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "fixtureBuild": "CARGO_PROFILE_RELEASE_STRIP=none cargo build --manifest-path backend/rust/Cargo.toml --locked --release --features contract-fixture --target-dir backend/rust/target/contract-fixture",
+    "mutations": "In a temporary copy of Rust sources, tests and Cargo manifests, cargo test --locked --test startup_catalog through the pinned launcher. The filesystem-only write mutation does not invoke Node.",
+    "standaloneHttp": "node verification/with-upstream.mjs node --test --test-name-pattern=\"default Rust standalone typed-code\" verification/mobile-standalone-baseline.test.mjs"
+  },
+  "worktrees": {
+    "newGitWorktrees": 0,
+    "isolatedMutationSourceCopies": 1
+  },
+  "releaseReady": false,
+  "newQualifiedProductBenchmarks": 0,
+  "environment": {
+    "os": "Darwin arm64",
+    "node": "26.13.0",
+    "cargo": "1.99.1 (Homebrew)"
+  },
+  "sources": {
+    "backend/rust/src/engine.rs": "776a65b15a04ad93691704bc2bcdb19875b40ff9f330cc838d925dc45dd567bd",
+    "backend/rust/src/engine/startup_catalog.rs": "f7fdc88b6c5d079babc93d9fc5836fdbcce2cb4b87272fa884a55970f95820d8",
+    "backend/rust/tests/startup_catalog.rs": "14103d2727c04e9c16306f8bd403a83ad6bad73529f829ef71fc5174c33e5568"
+  }
+}

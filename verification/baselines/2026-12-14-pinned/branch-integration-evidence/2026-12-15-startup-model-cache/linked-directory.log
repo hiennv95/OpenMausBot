@@ -1,0 +1,22 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-catalog-mutation.jw2eTA)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.35s
+     Running tests/startup_catalog.rs (/private/tmp/omb-catalog-mutation.jw2eTA/target/debug/deps/startup_catalog-623381dd76a48274)
+
+running 1 test
+test unsafe_paths_and_failed_replacement_preserve_other_data ... FAILED
+
+failures:
+
+---- unsafe_paths_and_failed_replacement_preserve_other_data stdout ----
+
+thread 'unsafe_paths_and_failed_replacement_preserve_other_data' (16641050) panicked at tests/startup_catalog.rs:220:5:
+assertion failed: read(data, "untouched").is_err()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    unsafe_paths_and_failed_replacement_preserve_other_data
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `--test startup_catalog`
