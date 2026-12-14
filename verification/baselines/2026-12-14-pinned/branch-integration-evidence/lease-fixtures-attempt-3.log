@@ -1,0 +1,29 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 245
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.3s using pnpm v11.25.0
+community catalog unavailable: teams[0]: unsafe catalog path
+community catalog unavailable: invalid or repeated slug at teams[1]
+community catalog unavailable: community file exceeds 2000000 bytes
+✔ the Rust backend serves a validated community catalog from disk (131.782833ms)
+✔ Electron's existing probe verifies the Rust child and its mounted assets (2196.991625ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (518.595209ms)
+✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (3963.55325ms)
+✔ standalone sessions keep one workspace writer even before a roster exists (47.245166ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7280.982625

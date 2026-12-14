@@ -1,0 +1,115 @@
+{
+  "readGrantSha256": "5ef5df241b42d21b09091a960a2f61b51192b1c17c68a4539edb4f0f4627a1bd",
+  "results": [
+    {
+      "case": "privacy-control",
+      "exit": 0,
+      "caught": false,
+      "controlPassed": true,
+      "elapsedSeconds": 15.867742750095204,
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust/Cargo.toml",
+        "--locked",
+        "--release",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "workspace::read_grant::tests::nested_inbox_origins_spend_and_hidden_computer_help_are_filtered",
+        "--",
+        "--exact",
+        "--nocapture"
+      ]
+    },
+    {
+      "case": "inbox-no-authorization",
+      "exit": 101,
+      "caught": true,
+      "controlPassed": false,
+      "elapsedSeconds": 14.38892470812425,
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust/Cargo.toml",
+        "--locked",
+        "--release",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "workspace::read_grant::tests::nested_inbox_origins_spend_and_hidden_computer_help_are_filtered",
+        "--",
+        "--exact",
+        "--nocapture"
+      ]
+    },
+    {
+      "case": "spend-visible",
+      "exit": 101,
+      "caught": true,
+      "controlPassed": false,
+      "elapsedSeconds": 14.464318082900718,
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust/Cargo.toml",
+        "--locked",
+        "--release",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "workspace::read_grant::tests::nested_inbox_origins_spend_and_hidden_computer_help_are_filtered",
+        "--",
+        "--exact",
+        "--nocapture"
+      ]
+    },
+    {
+      "case": "hidden-help-visible",
+      "exit": 101,
+      "caught": true,
+      "controlPassed": false,
+      "elapsedSeconds": 14.8307912920136,
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust/Cargo.toml",
+        "--locked",
+        "--release",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "workspace::read_grant::tests::nested_inbox_origins_spend_and_hidden_computer_help_are_filtered",
+        "--",
+        "--exact",
+        "--nocapture"
+      ]
+    },
+    {
+      "case": "duplicate-transcript-visible",
+      "exit": 101,
+      "caught": true,
+      "controlPassed": false,
+      "elapsedSeconds": 14.63550545903854,
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust/Cargo.toml",
+        "--locked",
+        "--release",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "workspace::read_grant::tests::duplicate_visible_holders_cannot_expose_a_hidden_first_owners_transcript",
+        "--",
+        "--exact",
+        "--nocapture"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.67s
+     Running unittests src/main.rs (backend/rust/target/debug/deps/omb_backend-ade00c829068a8ac)
+
+running 6 tests
+test workspace::read_grant::tests::explicit_cross_department_rooms_keep_the_pinned_exception ... ok
+test workspace::read_grant::tests::restricted_bot_transitions_withdraw_old_copy_and_never_replay_hidden_words ... ok
+test workspace::read_grant::tests::nested_inbox_origins_spend_and_hidden_computer_help_are_filtered ... ok
+test workspace::read_grant::tests::permission_changes_invalidate_scoped_replay_without_invalidating_ordinary_edits ... ok
+test workspace::read_grant::tests::duplicate_visible_holders_cannot_expose_a_hidden_first_owners_transcript ... ok
+test workspace::read_grant::tests::pinned_standalone_member_visibility_filters_every_owned_surface ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 238 filtered out; finished in 0.01s
+

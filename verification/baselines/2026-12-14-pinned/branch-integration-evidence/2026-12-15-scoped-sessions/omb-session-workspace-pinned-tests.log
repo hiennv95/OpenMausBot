@@ -1,0 +1,168 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 254
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.3s using pnpm v11.25.0
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.53s
+     Running unittests src/main.rs (backend/rust/target/debug/deps/omb_backend-ade00c829068a8ac)
+
+running 132 tests
+test workspace::audit::retention::tests::a_successful_write_throttles_only_its_own_journal ... ok
+test workspace::compat::tests::clip_matches_the_pinned_truncation ... ok
+test workspace::compat::tests::inbox_counts_cover_only_waiting_and_unread_news ... ok
+test workspace::compat::tests::live_session_bodies_match_the_pinned_shape ... ok
+test workspace::compat::tests::phone_patches_match_the_pinned_key_rules ... ok
+test workspace::compat::tests::activity_registrations_match_the_pinned_schema ... ok
+test workspace::compat::tests::push_keys_come_only_from_a_paired_device ... ok
+workspace lease release failed: workspace lease owner changed
+test workspace::fixture_turn::live::steering::tests::a_partial_frame_is_uncertain_and_a_closed_pipe_refuses ... ok
+workspace lease release failed: workspace lease owner changedtest workspace::compat::tests::ask_rows_keep_their_card_until_answered_where_asked ... ok
+
+workspace lease release failed: workspace lease owner changed
+test workspace::compat::tests::missing_routes_answer_like_the_pinned_harness ... ok
+workspace lease release failed: workspace lease owner changed
+test workspace::audit::retention::tests::keeps_a_month_until_its_end_at_the_utc_cutoff ... workspace lease release failed: workspace lease owner changed
+ok
+workspace lease release failed: workspace lease owner changed
+test workspace::compat::tests::limit_and_live_refusals_match_the_pinned_wire ... ok
+test workspace::audit::retention::tests::idle_retention_uses_the_workspace_lease ... ok
+test workspace::compat::tests::unauthenticated_and_foreign_requests_are_refused ... ok
+test workspace::fixture_turn::tests::interrupt_body_matches_the_upstream_stop_refusals ... ok
+workspace lease release failed: workspace lease owner changed
+test workspace::fixture_turn::live::tests::reads_can_share_a_finishing_turn_writer_until_it_releases_the_lease ... ok
+test workspace::fixture_turn::tests::send_text_matches_the_upstream_text_refusal ... ok
+workspace lease release failed: workspace lease owner changed
+workspace lease release failed: workspace lease owner changed
+test workspace::compat::tests::config_round_trips_through_the_fixture_file ... ok
+test workspace::fixture_turn::tests::typed_text_matches_the_upstream_message_refusal ... ok
+test workspace::compat::tests::config_changes_respect_the_workspace_lease_and_keep_prior_settings ... ok
+test workspace::compat::tests::inbox_marks_follow_the_pinned_acknowledgements ... ok
+test workspace::history::search::tests::active_path_chains_rows_without_parents_and_skips_other_branches ... ok
+test workspace::history::search::tests::limits_follow_javascript_number_coercion ... ok
+test workspace::history::search::tests::patterns_longer_than_sqlite_allows_fail_like_node ... ok
+test workspace::history::search::tests::query_text_never_reaches_the_sql_as_syntax ... ok
+test workspace::history::queue::tests::a_refused_direct_steer_enters_the_existing_queue_once ... ok
+test workspace::history::search::tests::scoped_search_filters_hidden_threads_before_the_result_limit ... ok
+test workspace::history::search::tests::snippets_count_javascript_string_indices ... ok
+test workspace::history::search::tests::the_first_owner_of_a_thread_names_the_hit ... ok
+test workspace::history::queue::tests::a_rejected_queue_batch_leaves_every_receipt_pending ... ok
+test workspace::history::queue::tests::only_a_definite_steer_refusal_returns_the_batch_to_the_queue ... ok
+test workspace::history::tests::asset_transfer_holds_its_slot_and_scrubs_mobile_tool_output ... ok
+test workspace::history::tests::first_row_without_a_parent_links_to_nothing ... ok
+test workspace::history::tests::limit_spellings_match_the_upstream_page_size ... ok
+test workspace::history::tests::closing_history_preserves_the_database_and_pending_wal ... ok
+test workspace::history::queue::tests::queued_chips_keep_row_validation_and_order_without_rendering_prompts ... ok
+test workspace::history::tests::appended_turn_pins_the_wire_row_shape ... ok
+test workspace::history::tests::parent_links_chain_onto_the_previous_row ... ok
+test workspace::history::tests::read_slots_queue_a_bounded_number_of_waiters_until_a_deadline ... ok
+test workspace::history::tests::page_shapes_media_like_the_upstream_page_message ... ok
+test workspace::history::tests::pages_chain_and_append_round_trip_through_sqlite ... ok
+test workspace::history::tests::search_text_matches_the_upstream_cjk_index ... ok
+test workspace::history::tests::rejected_digest_keeps_the_committed_reply_unsettled ... ok
+test workspace::inbox::js::tests::clip_counts_utf16_units_and_never_splits_a_pair ... ok
+test workspace::inbox::js::tests::values_follow_javascript_truthiness_and_arithmetic ... ok
+test workspace::inbox::person_wait::tests::a_direct_question_is_passed_once_the_person_writes_after_it ... ok
+test workspace::history::tests::rejected_turn_leaves_no_rows_behind ... ok
+test workspace::inbox::person_wait::tests::a_routine_question_rests_until_a_later_report_or_the_person_settles_it ... ok
+test workspace::inbox::person_wait::tests::waits_follow_each_card_kind_and_its_settlement ... ok
+test workspace::inbox::tests::cards_left_open_rest_on_the_person_within_the_window ... ok
+test workspace::inbox::tests::durable_lines_keep_guests_out_and_settle_by_tab ... ok
+test workspace::inbox::person_wait::tests::a_room_question_is_passed_only_by_a_reply_a_mention_or_that_bot_speaking_later ... ok
+test workspace::inbox::tests::open_questions_follow_the_conversation_and_its_owner ... ok
+test workspace::history::tests::message_subroutes_serve_the_stored_asset_and_full_output ... ok
+test workspace::inbox::tests::the_view_keeps_active_rows_first_and_stops_at_its_limit ... ok
+test workspace::inbox::tests::titles_fall_back_from_room_to_task_to_bot_and_text_is_clipped ... ok
+test workspace::projection::startup::tests::a_pending_elevation_is_revoked_and_unknown_levels_fall_back ... ok
+test workspace::projection::startup::tests::main_thread_follows_the_saved_choice_then_the_latest_person_line ... ok
+test workspace::projection::tests::a_row_already_loaded_by_navigation_keeps_its_position_and_active_leaf ... ok
+test workspace::projection::tests::main_thread_prefers_open_tasks_and_falls_back_when_every_task_is_archived ... ok
+test workspace::projection::tests::old_main_thread_markers_follow_the_saved_choice ... ok
+test workspace::history::tests::whole_transcript_charges_inline_assets_against_its_budget ... ok
+test workspace::read_grant::tests::duplicate_visible_holders_cannot_expose_a_hidden_first_owners_transcript ... ok
+test workspace::read_grant::tests::explicit_cross_department_rooms_keep_the_pinned_exception ... ok
+test workspace::read_grant::tests::nested_inbox_origins_spend_and_hidden_computer_help_are_filtered ... ok
+test workspace::read_grant::tests::permission_changes_invalidate_scoped_replay_without_invalidating_ordinary_edits ... ok
+test workspace::read_grant::tests::pinned_standalone_member_visibility_filters_every_owned_surface ... ok
+test workspace::read_grant::tests::restricted_bot_transitions_withdraw_old_copy_and_never_replay_hidden_words ... ok
+test workspace::snapshot_cache::tests::benchmark_cursor_only_snapshot_encoding ... ignored, snapshot encoding benchmark
+test workspace::snapshot_cache::tests::cursor_changes_preserve_each_audience_projection ... ok
+test workspace::snapshot_cache::tests::large_snapshots_are_served_without_retaining_the_encoded_body ... ok
+test workspace::task_writes::attachments::tests::attachment_reads_and_retries_refuse_symlinks ... ok
+test workspace::task_writes::attachments::tests::attachment_reads_refuse_linked_directories_and_bound_existing_files ... ok
+test workspace::task_writes::attachments::tests::audio_ranges_match_the_pinned_cases ... ok
+test workspace::task_writes::attachments::tests::companion_devices_cannot_claim_or_discard_each_others_uploads ... ok
+test workspace::task_writes::attachments::tests::companion_uploads_belong_to_the_companion ... ok
+test workspace::task_writes::attachments::tests::declared_lengths_reject_non_integers ... ok
+test workspace::fixture_turn::tests::fake_engine_turn_returns_the_scripted_reply ... ok
+test workspace::task_writes::attachments::tests::discards_refuse_files_named_by_a_message ... ok
+test workspace::task_writes::attachments::tests::discards_require_the_uploader ... ok
+test workspace::task_writes::attachments::tests::generic_files_keep_a_short_extension_and_streams ... ok
+test workspace::task_writes::attachments::tests::image_upload_round_trips_through_download_and_discard ... ok
+test workspace::task_writes::attachments::tests::mime_tables_match_the_pinned_contract ... ok
+test workspace::task_writes::attachments::tests::shared_names_reject_paths_and_keep_short_extensions ... ok
+test workspace::task_writes::attachments::tests::stored_names_never_escape_the_attachments_dir ... ok
+test workspace::task_writes::attachments::tests::discard_waits_for_leased_message_publication ... ok
+test workspace::task_writes::attachments::tests::upload_ids_match_the_pinned_format ... ok
+test workspace::task_writes::attachments::tests::streaming_quota_includes_other_partial_uploads_and_cancellation_cleans_them ... ok
+test workspace::task_writes::attachments::tests::upload_slots_are_bounded_and_cancelled_bodies_release_them ... ok
+test workspace::task_writes::attachments::tests::upload_ids_stay_stable_across_retries ... ok
+test workspace::task_writes::attachments::tests::upload_writes_stay_on_the_open_directory_after_replacement ... ok
+test workspace::task_writes::attachments::tests::upload_validation_matches_the_pinned_statuses ... ok
+test workspace::task_writes::attachments::tests::uploads_require_the_desktop_owner ... ok
+test workspace::task_writes::attachments::tests::uploads_refuse_linked_directories_without_cleaning_or_writing_targets ... ok
+test workspace::task_writes::attachments::tests::voice_notes_support_byte_ranges ... ok
+test workspace::task_writes::folder::tests::selection_matrix_matches_the_picker_rules ... ok
+test workspace::task_writes::folder::tests::read_guards_reject_non_files_symlinks_and_overflow ... ok
+test workspace::task_writes::presence::tests::brief_round_trip_preserves_pinned_shape_and_key_order ... ok
+test workspace::task_writes::presence::tests::language_tags_match_the_pinned_route_pattern ... ok
+test workspace::task_writes::presence::tests::zone_names_match_the_pinned_route_pattern ... ok
+test workspace::task_writes::presence::tests::bundled_zone_database_days_match_known_boundaries ... ok
+test workspace::task_writes::template::tests::config_and_default_model_guards ... ok
+test workspace::task_writes::template::tests::asset_reads_avatars_as_data_uris_and_rejects_escapes ... ok
+test workspace::task_writes::template::tests::local_folder_open_maps_selection_errors ... ok
+test workspace::task_writes::template::tests::package_dir_finds_each_manifest_kind ... ok
+test workspace::task_writes::template::tests::package_dir_rejects_ambiguous_and_empty_folders ... ok
+test workspace::task_writes::template_export::disk::tests::name_and_generation_rules ... ok
+test workspace::task_writes::template_export::disk::tests::open_and_lookup_guards ... ok
+test workspace::inbox::tests::pinned_node_reads_the_same_durable_lines ... ok
+test workspace::task_writes::template_export::tests::a_pending_download_keeps_its_slot_until_last_body_reference_drops ... ok
+test workspace::task_writes::tests::create_task_body_matches_the_fixture_contract ... ok
+test workspace::task_writes::tests::send_id_validation_matches_the_differential_matrix ... ok
+test workspace::tests::an_empty_workspace_keeps_the_callers_lease_without_mounting_reads ... ok
+test workspace::tests::companion_advances_past_private_and_unclassified_frames ... ok
+test workspace::tests::heartbeat_intervals_match_node_timer_bounds ... ok
+test workspace::tests::owned_read_router_holds_the_lease_and_mounts_only_reads ... ok
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid inbox file); listing none of its lines
+test workspace::task_writes::template_export::disk::tests::save_to_writes_the_manifest_and_refuses_occupied_folders ... ok
+test workspace::task_writes::template_export::disk::tests::a_failed_index_publish_preserves_the_last_committed_generation ... ok
+test workspace::tests::resume_prefers_last_event_id_and_rejects_uncovered_cursors ... ok
+test workspace::tests::resume_rejects_a_cursor_pushed_out_of_replay ... ok
+test workspace::tests::person_frames_reach_only_the_named_person ... ok
+test workspace::tests::snapshot_bytes_stay_separate_and_follow_updates ... ok
+test workspace::tests::scoped_sessions_read_narrowed_snapshots_and_idle_streams_end_on_revoke ... ok
+test workspace::tests::stalled_subscriber_releases_its_slot_when_replay_evicts_its_cursor ... ok
+test workspace::tests::parked_streams_wake_only_for_frames_they_may_see ... ok
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid type: null, expected a string at line 1 column 57); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid inbox file); listing none of its lines
+workspace lease release failed: workspace lease owner changed
+test workspace::fixture_turn::tests::steering_without_a_queue_reports_no_queued_message ... ok
+workspace lease release failed: workspace lease owner changed
+workspace lease release failed: workspace lease owner changed
+test workspace::fixture_turn::tests::context_reports_a_null_breakdown_for_a_fresh_thread ... ok
+test workspace::fixture_turn::tests::interrupt_settles_an_idle_thread_without_a_live_turn ... ok
+test workspace::fixture_turn::tests::cancelling_without_a_queue_reports_no_queued_message ... ok
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid inbox file); listing none of its lines
+test workspace::history::search::tests::random_queries_scan_without_errors_and_agree_with_unicode_lowercase ... ok
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid inbox file); listing none of its lines
+test workspace::inbox::tests::malformed_excessive_and_non_regular_files_list_no_lines ... ok
+test workspace::projection::tests::reads_a_pinned_inline_workspace_with_the_same_phone_snapshot ... ok
+
+test result: ok. 131 passed; 0 failed; 1 ignored; 0 measured; 112 filtered out; finished in 4.40s
+

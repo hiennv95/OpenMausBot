@@ -1,0 +1,44 @@
+   Compiling omb-backend v0.1.0 (/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust)
+warning: method `matches` is never used
+    --> src/standalone_sessions.rs:1386:8
+     |
+1374 | impl ReadAuthority {
+     | ------------------ method in this implementation
+...
+1386 |     fn matches(&self, record: &StoredSession) -> bool {
+     |        ^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `authority` is never read
+    --> src/standalone_sessions.rs:1400:5
+     |
+1397 | pub(super) struct SessionRead {
+     |                   ----------- field in this struct
+...
+1400 |     authority: ReadAuthority,
+     |     ^^^^^^^^^
+     |
+     = note: `SessionRead` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: `omb-backend` (bin "omb-backend" test) generated 2 warnings
+    Finished `release` profile [optimized] target(s) in 14.05s
+     Running unittests src/main.rs (/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust/target/release/deps/omb_backend-a8ce94483f7fdd05)
+
+running 1 test
+
+thread 'standalone_sessions::tests::session_read_live_is_nonrenewing_and_tracks_authority_and_expiry' (16418174) panicked at src/standalone_sessions.rs:2854:9:
+assertion `left == right` failed
+  left: Some(1799879433461)
+ right: None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test standalone_sessions::tests::session_read_live_is_nonrenewing_and_tracks_authority_and_expiry ... FAILED
+
+failures:
+
+failures:
+    standalone_sessions::tests::session_read_live_is_nonrenewing_and_tracks_authority_and_expiry
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 244 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--bin omb-backend`

@@ -1,0 +1,95 @@
+{
+  "sourceRevision": "7bab5ee2fdab99aa49b6a811f95c890e010cc46e",
+  "uncommittedSource": true,
+  "standaloneSha256": "7092f6867677ece2a44c4ac46ca563af442ff13725dea9179d4ac4b0ad4e10a0",
+  "results": [
+    {
+      "case": "control",
+      "exit": 0,
+      "caught": false,
+      "controlPassed": true,
+      "elapsedSeconds": 25.63536262488924,
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust/Cargo.toml",
+        "--locked",
+        "--release",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "standalone_sessions::tests::session_read_live_is_nonrenewing_and_tracks_authority_and_expiry",
+        "--",
+        "--exact",
+        "--nocapture"
+      ]
+    },
+    {
+      "case": "expiry",
+      "exit": 101,
+      "caught": true,
+      "controlPassed": false,
+      "elapsedSeconds": 15.247605584096164,
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust/Cargo.toml",
+        "--locked",
+        "--release",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "standalone_sessions::tests::session_read_live_is_nonrenewing_and_tracks_authority_and_expiry",
+        "--",
+        "--exact",
+        "--nocapture"
+      ]
+    },
+    {
+      "case": "authority",
+      "exit": 101,
+      "caught": true,
+      "controlPassed": false,
+      "elapsedSeconds": 14.488220208091661,
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust/Cargo.toml",
+        "--locked",
+        "--release",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "standalone_sessions::tests::session_read_live_is_nonrenewing_and_tracks_authority_and_expiry",
+        "--",
+        "--exact",
+        "--nocapture"
+      ]
+    },
+    {
+      "case": "revocation-watch",
+      "exit": 101,
+      "caught": true,
+      "controlPassed": false,
+      "elapsedSeconds": 19.110581499990076,
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust/Cargo.toml",
+        "--locked",
+        "--release",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "standalone_sessions::tests::session_read_notifies_committed_revocation_but_not_failed_publication",
+        "--",
+        "--exact",
+        "--nocapture"
+      ]
+    }
+  ]
+}

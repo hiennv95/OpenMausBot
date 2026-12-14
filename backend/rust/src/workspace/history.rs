@@ -1161,13 +1161,16 @@ async fn bot(
     companion: Option<axum::Extension<super::CompanionRead>>,
 ) -> Response {
     let not_found = || error(StatusCode::NOT_FOUND, "no such bot");
-    match super::fixture_reader(&reads.app, &headers, companion) {
-        Ok(super::FixturePeer::Local) => (),
-        Ok(super::FixturePeer::Companion) => return not_found(),
-        Err(refusal) => return crate::protocol::refusal_response(refusal),
-    }
+    let grant = match super::workspace_reader(&reads.app, &headers, companion) {
+        Ok(grant) if !grant.companion() => grant,
+        Ok(_) => return not_found(),
+        Err(refusal) => return *refusal,
+    };
     let (thread, limit) = {
         let state = reads.app.workspace.state.lock().expect("workspace lock");
+        if !grant.visibility(&state.snapshot).bot(&id) {
+            return not_found();
+        }
         let Some(bot) = projected_bot(&state.snapshot, &id) else {
             return not_found();
         };
@@ -1181,10 +1184,19 @@ async fn bot(
             Some(Some(limit)) => Some(limit),
             None => None,
         };
+        if bot["threadId"]
+            .as_str()
+            .is_some_and(|thread| !grant.visibility(&state.snapshot).thread(thread))
+        {
+            let mut bot = bot.clone();
+            grant.visibility(&state.snapshot).narrow_bot(&mut bot);
+            return grant.response(Json(json!({"bot":bot})).into_response());
+        }
         if let Some(limit) = limit.filter(|&n| n <= super::SNAPSHOT_TAIL) {
-            let bot = super::snapshot_cache::limit_messages(bot, limit);
+            let mut bot = super::snapshot_cache::limit_messages(bot, limit);
+            grant.visibility(&state.snapshot).narrow_bot(&mut bot);
             drop(state);
-            return Json(json!({ "bot": bot })).into_response();
+            return grant.response(Json(json!({ "bot": bot })).into_response());
         }
         (
             bot["threadId"]
@@ -1218,6 +1230,9 @@ async fn bot(
         let active_leaf = json!(page.active_leaf_id);
         let mut bot = {
             let state = reads.app.workspace.state.lock().expect("workspace lock");
+            if !grant.visibility(&state.snapshot).bot(&id) {
+                return not_found();
+            }
             let Some(bot) = projected_bot(&state.snapshot, &id) else {
                 return not_found();
             };
@@ -1238,7 +1253,15 @@ async fn bot(
                 .expect("projected bot")
                 .remove("hasMore");
         }
-        Json(json!({ "bot": bot })).into_response()
+        {
+            let state = reads.app.workspace.state.lock().expect("workspace lock");
+            let visible = grant.visibility(&state.snapshot);
+            if !visible.bot(&id) {
+                return not_found();
+            }
+            visible.narrow_bot(&mut bot);
+        }
+        grant.response(Json(json!({ "bot": bot })).into_response())
     })
     .await
     .unwrap_or_else(|_| failed())
@@ -1293,11 +1316,23 @@ async fn messages(
     Query(query): Query<MessageQuery>,
     companion: Option<axum::Extension<super::CompanionRead>>,
 ) -> Response {
-    let peer = match super::fixture_reader(&reads.app, &headers, companion) {
+    let peer = match super::workspace_reader(&reads.app, &headers, companion) {
         Ok(peer) => peer,
-        Err(refusal) => return crate::protocol::refusal_response(refusal),
+        Err(refusal) => return *refusal,
     };
-    if !known_thread(&reads, &thread) {
+    if !known_thread(&reads, &thread)
+        || !peer
+            .visibility(
+                &reads
+                    .app
+                    .workspace
+                    .state
+                    .lock()
+                    .expect("workspace lock")
+                    .snapshot,
+            )
+            .thread(&thread)
+    {
         return error(StatusCode::NOT_FOUND, "no such conversation");
     }
     let limit = match query.limit.as_deref().map(message_limit) {
@@ -1333,10 +1368,24 @@ async fn messages(
         };
         match reads.history.page(&thread, limit, anchor) {
             Ok(Some(mut page)) => {
-                if matches!(peer, super::FixturePeer::Companion) {
+                if peer.companion() {
                     page.messages.iter_mut().for_each(super::scrub);
                 }
-                Json(page).into_response()
+                if !peer
+                    .visibility(
+                        &reads
+                            .app
+                            .workspace
+                            .state
+                            .lock()
+                            .expect("workspace lock")
+                            .snapshot,
+                    )
+                    .thread(&thread)
+                {
+                    return error(StatusCode::NOT_FOUND, "no such conversation");
+                }
+                peer.response(Json(page).into_response())
             }
             Ok(None) => error(StatusCode::NOT_FOUND, "no such message"),
             Err(e) if e.kind() == io::ErrorKind::Unsupported => {
@@ -1461,11 +1510,23 @@ async fn read_asset(
     companion: Option<axum::Extension<super::CompanionRead>>,
     asset: MessageAsset,
 ) -> Response {
-    let peer = match super::fixture_reader(&reads.app, &headers, companion) {
+    let peer = match super::workspace_reader(&reads.app, &headers, companion) {
         Ok(peer) => peer,
-        Err(refusal) => return crate::protocol::refusal_response(refusal),
+        Err(refusal) => return *refusal,
     };
-    if !known_thread(&reads, &thread) {
+    if !known_thread(&reads, &thread)
+        || !peer
+            .visibility(
+                &reads
+                    .app
+                    .workspace
+                    .state
+                    .lock()
+                    .expect("workspace lock")
+                    .snapshot,
+            )
+            .thread(&thread)
+    {
         return asset.missing_thread();
     }
     let Some(permit) = reads.asset_slots.acquire().await else {
@@ -1473,9 +1534,30 @@ async fn read_asset(
     };
     tokio::task::spawn_blocking(move || {
         let _lease = reads.lease;
-        let limit = matches!(peer, super::FixturePeer::Companion).then_some(MAX_PAGE_BYTES);
+        let limit = peer.companion().then_some(MAX_PAGE_BYTES);
         match reads.history.message(&thread, &message_id, limit) {
-            Ok(Some(row)) => asset.response(row, peer, permit),
+            Ok(Some(row)) => {
+                if !peer
+                    .visibility(
+                        &reads
+                            .app
+                            .workspace
+                            .state
+                            .lock()
+                            .expect("workspace lock")
+                            .snapshot,
+                    )
+                    .thread(&thread)
+                {
+                    return asset.missing_thread();
+                }
+                let wire_peer = if peer.companion() {
+                    super::FixturePeer::Companion
+                } else {
+                    super::FixturePeer::Local
+                };
+                peer.response(asset.response(row, wire_peer, permit))
+            }
             Ok(None) => asset.missing(),
             Err(reason) if reason.kind() == io::ErrorKind::FileTooLarge => error(
                 StatusCode::BAD_GATEWAY,

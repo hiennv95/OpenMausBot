@@ -59,7 +59,7 @@ test("the Rust Companion rejects unsafe LAN configuration before serving", async
       [value, desktop, invalidAddress]),
   ];
 
-  await Promise.all(cases.map(async ([address, env, message]) => {
+  for (const [address, env, message] of cases) {
     await assert.rejects(promisify(execFile)(binary, [], {
       env: { ...env, OMB_CONTRACT_COMPANION_LAN: address },
       timeout: 5_000,
@@ -69,7 +69,7 @@ test("the Rust Companion rejects unsafe LAN configuration before serving", async
       assert.equal(error.stdout, "");
       return true;
     });
-  }));
+  }
 });
 
 test("the reference phone pairs, sends, resumes and is revoked through Node Companion", {
@@ -1260,11 +1260,14 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
     assert.equal(denied.status, 403);
     await denied.arrayBuffer();
   }
-  for (const path of ["/__contract/companion/pairing", "/api/pair"]) {
+  for (const path of ["/__contract/companion/pairing"]) {
     const absent = await ownerRoute(path, "POST", asOwner);
     assert.ok([404, 405].includes(absent.status), path);
     await absent.arrayBuffer();
   }
+  const untypedSessionPairing = await ownerRoute("/api/pair", "POST", asOwner);
+  assert.equal(untypedSessionPairing.status, 415);
+  await untypedSessionPairing.arrayBuffer();
   const invited = await ownerRoute("/api/companion/pairing", "POST", asOwner);
   assert.equal(invited.status, 201);
   assert.equal(invited.headers.get("cache-control"), "private, no-store");

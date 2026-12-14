@@ -75,6 +75,8 @@ pub(super) struct Desktop {
     environment_id: String,
     cookie_name: String,
     capabilities: Arc<OnceLock<Capabilities>>,
+    #[cfg(unix)]
+    sessions: OnceLock<std::sync::Weak<crate::standalone_sessions::StandaloneAuth>>,
 }
 
 impl Desktop {
@@ -88,6 +90,8 @@ impl Desktop {
                 #[cfg(feature = "contract-fixture")]
                 companion: None,
             })),
+            #[cfg(unix)]
+            sessions: OnceLock::new(),
         }
     }
     pub fn environment_id(&self) -> &str {
@@ -96,6 +100,26 @@ impl Desktop {
 
     pub(super) fn cookie_name(&self) -> &str {
         &self.cookie_name
+    }
+
+    #[cfg(unix)]
+    pub(super) fn bind_sessions(
+        &self,
+        authority: &Arc<crate::standalone_sessions::StandaloneAuth>,
+    ) -> io::Result<()> {
+        self.sessions.set(Arc::downgrade(authority)).map_err(|_| {
+            io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                "session authority already installed",
+            )
+        })
+    }
+
+    #[cfg(unix)]
+    pub(super) fn session_authority(
+        &self,
+    ) -> Option<Arc<crate::standalone_sessions::StandaloneAuth>> {
+        self.sessions.get()?.upgrade()
     }
 
     pub fn from_env(port: u16, read_parent: bool) -> io::Result<Option<Self>> {
@@ -160,6 +184,8 @@ impl Desktop {
             environment_id,
             cookie_name,
             capabilities,
+            #[cfg(unix)]
+            sessions: OnceLock::new(),
         }))
     }
 
@@ -435,6 +461,8 @@ mod tests {
             environment_id: ENVIRONMENT_ID.into(),
             cookie_name: COOKIE_NAME.into(),
             capabilities: holder,
+            #[cfg(unix)]
+            sessions: OnceLock::new(),
         }
     }
 

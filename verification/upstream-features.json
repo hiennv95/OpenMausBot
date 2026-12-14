@@ -113,7 +113,7 @@
       "server/request-auth.e2e.test.ts",
       "server/live-config-auth.e2e.test.ts"
     ],
-    "status": "The Rust desktop probe matches pinned Node's local CLI and authenticated browser session behavior for the exercised routes. Repeated Cookie fields retain the last session value, so an expired cookie in a later field cannot fall back to the loopback owner. Production workspace ingress, member and remote sessions, and hosted authorization equivalence remain open.",
+    "status": "The Rust desktop probe matches selected pinned Node local CLI and browser authorization. Integrated standalone client reads now use a typed live session grant, preserve bearer/cookie precedence and browser binding, narrow snapshots/history/inbox/search/notifications by pinned standalone visibility, and terminate idle SSE after committed revocation. Scoped route, privacy and nonrenewing grant regressions pass, and seven controlled security mutations are caught. Full standalone HTTP parity still fails environment move/link capabilities and initial cursor comparison; hosted/member account authority, full production ingress and original-app qualification remain open.",
     "disposition": "unverified",
     "referenceEvidence": [
       "backend/rust/tests/differential/desktop-readiness.test.mjs",
@@ -1829,7 +1829,7 @@
       "server/cli-phone-setup.test.ts",
       "server/pairing-base.test.ts"
     ],
-    "status": "Pinned Node real-device USB smoke completed one chat using the released Android app's typed address flow. The socket test verifies both pairing routes, replay, client scope and revocation. Production Rust, deployed HTTPS and the iOS path remain open.",
+    "status": "Pinned Node real-device USB smoke completed one chat using the released Android typed-address flow. Integrated Rust production HTTP tests verify typed code redemption, stable person identity, client scope, registry persistence, and revocation for selected standalone reads. The full comparison remains failing on environment botLink/move/botMove capabilities and startup cursor sequence. Deployed trusted HTTPS, full mobile workflows, original-app Rust production requalification and iOS remain open.",
     "disposition": "unverified",
     "referenceEvidence": [
       "verification/mobile-standalone-baseline.test.mjs",
@@ -2718,7 +2718,7 @@
       "server/routes/bot-cloud-computer.test.ts",
       "server/cloud-send-memory.test.ts"
     ],
-    "status": "Pinned route and test references classified. Production candidate evidence is open.",
+    "status": "Pinned route and test references classified. The combined-branch standalone HTTP differential confirms Rust does not implement the Node botLink v3, move v1 or botMove v1 workflows. Rust does not advertise those absent protocols; full parity remains open and the descriptor comparison is retained as a failing gate. Production placement, transfer, failure and recovery evidence is open.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [

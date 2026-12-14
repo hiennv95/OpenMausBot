@@ -8,8 +8,9 @@ use std::collections::{HashMap, VecDeque};
 use std::io;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tokio::sync::watch;
 
 use axum::Json;
 use axum::body::to_bytes;
@@ -418,6 +419,7 @@ struct SessionStore {
     now: fn() -> u64,
     session_ttl_ms: u64,
     session_max_ms: u64,
+    revisions: watch::Sender<u64>,
 }
 
 struct OpenedPairing {
@@ -475,6 +477,7 @@ impl SessionStore {
             now: system_now_ms,
             session_ttl_ms: days_ms(std::env::var("OMB_SESSION_TTL_DAYS").ok(), 30),
             session_max_ms: days_ms(std::env::var("OMB_SESSION_MAX_DAYS").ok(), 180),
+            revisions: watch::channel(0).0,
         };
         store.load()?;
         Ok(store)
@@ -597,6 +600,8 @@ impl SessionStore {
         staged.as_file().sync_all()?;
         staged.persist(&self.path)?;
         *published = true;
+        self.revisions
+            .send_modify(|revision| *revision = revision.wrapping_add(1));
         #[cfg(unix)]
         {
             std::fs::File::open(directory)?.sync_all()?;
@@ -912,6 +917,16 @@ impl SessionStore {
         self.code_failures.remove(UNNAMED);
     }
 
+    fn has_other_people(&self) -> bool {
+        let now = (self.now)();
+        self.sessions.iter().any(|record| {
+            record.expires_at > now
+                && (record.extra.get("audience").and_then(Value::as_str) == Some("guest")
+                    || !record.scopes.contains(&Scope::Admin)
+                        && record.extra.get("audience").and_then(Value::as_str) != Some("own"))
+        })
+    }
+
     fn authenticate(&mut self, token: &str) -> Option<AuthenticatedSession> {
         let now = (self.now)();
         let index = self
@@ -919,18 +934,7 @@ impl SessionStore {
             .iter()
             .position(|session| same_digest(&session.token_hash, &sha_hex(token)))?;
         let record = self.sessions.get(index)?.clone();
-        if record.expires_at <= now
-            || [
-                "userId",
-                "email",
-                "membershipAuthority",
-                "teamRole",
-                "moveIn",
-                "owner",
-            ]
-            .iter()
-            .any(|field| record.extra.contains_key(*field))
-        {
+        if record.expires_at <= now || !local_session(&record) {
             return None;
         }
         let authenticated = AuthenticatedSession {
@@ -1116,10 +1120,33 @@ struct ExchangeInput {
     browser: bool,
 }
 
+fn person_key(id: &str, email: Option<&str>) -> String {
+    let basis = match person_email(email) {
+        Some(email) => format!("email:{email}"),
+        None => format!("session:{id}"),
+    };
+    let digest = Sha256::digest(basis.as_bytes());
+    let encoded = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(digest);
+    format!("p_{}", &encoded[..22])
+}
+
 fn person_email(email: Option<&str>) -> Option<String> {
     email
         .filter(|email| !email.is_empty())
         .map(|email| email.trim().to_lowercase())
+}
+
+fn local_session(record: &StoredSession) -> bool {
+    ![
+        "userId",
+        "email",
+        "membershipAuthority",
+        "teamRole",
+        "moveIn",
+        "owner",
+    ]
+    .iter()
+    .any(|field| record.extra.contains_key(*field))
 }
 
 fn effective_scopes(record: &StoredSession) -> Vec<Scope> {
@@ -1328,17 +1355,198 @@ fn unnamed_source(source: &str) -> bool {
         || source.starts_with("::ffff:127.")
 }
 
+#[derive(Clone, PartialEq, Eq)]
+pub(super) enum SessionViewer {
+    Admin,
+    Client { email: Option<String> },
+}
+
+#[derive(Clone, PartialEq, Eq)]
+struct ReadAuthority {
+    token_hash: String,
+    created_at: u64,
+    scopes: Vec<Scope>,
+    installation: Option<String>,
+    cookie_only: Option<bool>,
+    extra: serde_json::Map<String, Value>,
+}
+
+impl ReadAuthority {
+    fn of(record: &StoredSession) -> Self {
+        Self {
+            token_hash: record.token_hash.clone(),
+            created_at: record.created_at,
+            scopes: effective_scopes(record),
+            installation: record.installation.clone(),
+            cookie_only: record.cookie_only,
+            extra: record.extra.clone(),
+        }
+    }
+
+    fn matches(&self, record: &StoredSession) -> bool {
+        self.token_hash == record.token_hash
+            && self.created_at == record.created_at
+            && self.scopes == effective_scopes(record)
+            && self.installation == record.installation
+            && self.cookie_only == record.cookie_only
+            && self.extra == record.extra
+    }
+}
+
+#[derive(Clone)]
+pub(super) struct SessionRead {
+    auth: Weak<StandaloneAuth>,
+    id: String,
+    authority: ReadAuthority,
+    viewer: SessionViewer,
+    changes: watch::Receiver<u64>,
+}
+
+impl SessionRead {
+    pub(super) fn viewer(&self) -> SessionViewer {
+        self.viewer.clone()
+    }
+
+    #[cfg(test)]
+    fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub(super) fn person(&self) -> Option<String> {
+        None
+    }
+
+    pub(super) fn live(&self) -> Option<u64> {
+        let auth = self.auth.upgrade()?;
+        let store = auth.lock();
+        let record = store.sessions.iter().find(|record| record.id == self.id)?;
+        (record.expires_at > (store.now)() && self.authority.matches(record))
+            .then_some(record.expires_at)
+    }
+
+    pub(super) fn changes(&self) -> watch::Receiver<u64> {
+        self.changes.clone()
+    }
+}
+
 pub(super) struct StandaloneAuth {
     desktop: Arc<Desktop>,
     store: Mutex<SessionStore>,
 }
 
 impl StandaloneAuth {
+    pub(super) fn has_other_people(&self) -> bool {
+        self.lock().has_other_people()
+    }
+
     pub(super) fn open(desktop: Arc<Desktop>, dir: &Path) -> io::Result<Self> {
         Ok(Self {
             desktop,
             store: Mutex::new(SessionStore::open(dir)?),
         })
+    }
+
+    pub(super) fn read_session(
+        self: &Arc<Self>,
+        headers: &HeaderMap,
+    ) -> Result<Option<SessionRead>, Box<Response>> {
+        let session_bearer = headers
+            .get(header::AUTHORIZATION)
+            .and_then(|value| value.to_str().ok())
+            .is_some_and(|value| {
+                value
+                    .split_once(char::is_whitespace)
+                    .is_some_and(|(scheme, token)| {
+                        scheme.eq_ignore_ascii_case("bearer")
+                            && token.trim_start().starts_with(SESSION_PREFIX)
+                    })
+            });
+        let session_cookie = cookie_value(headers, self.desktop.cookie_name())
+            .is_some_and(|value| !value.is_empty());
+        if !session_bearer && !session_cookie {
+            return Ok(None);
+        }
+        if session_bearer
+            && !bearer_token(headers).is_some_and(|token| token.starts_with(SESSION_PREFIX))
+        {
+            return Err(session_end_body("session_unknown").into());
+        }
+        let caller = authenticate_caller(self, headers, &Method::GET)?;
+        let Caller::Session { id, .. } = caller else {
+            return Err(session_end_body("session_unknown").into());
+        };
+        let proof = bearer_token(headers)
+            .filter(|token| token.starts_with(SESSION_PREFIX))
+            .or_else(|| cookie_value(headers, self.desktop.cookie_name()))
+            .ok_or_else(|| Box::new(session_end_body("session_unknown")))?;
+        let digest = sha_hex(proof);
+        let store = self.lock();
+        let record = store
+            .sessions
+            .iter()
+            .find(|record| {
+                record.id == id
+                    && record.expires_at > (store.now)()
+                    && local_session(record)
+                    && same_digest(&record.token_hash, &digest)
+                    && (!session_bearer || !record.cookie_only.unwrap_or(false))
+            })
+            .ok_or_else(|| Box::new(session_end_body("session_revoked")))?;
+        let scopes = effective_scopes(record);
+        let viewer = if scopes.contains(&Scope::Admin) {
+            SessionViewer::Admin
+        } else {
+            SessionViewer::Client {
+                email: person_email(record.extra.get("email").and_then(Value::as_str)),
+            }
+        };
+        Ok(Some(SessionRead {
+            auth: Arc::downgrade(self),
+            id,
+            authority: ReadAuthority::of(record),
+            viewer,
+            changes: store.revisions.subscribe(),
+        }))
+    }
+
+    #[cfg(test)]
+    pub(super) fn read_test_session(
+        desktop: Arc<Desktop>,
+        directory: &Path,
+    ) -> (Arc<Self>, String, String) {
+        let mut store = SessionStore::open(directory).unwrap();
+        let opened = store
+            .open_pairing(PairingRequest {
+                label: "read fixture".into(),
+                scopes: Some(vec![Scope::Client]),
+                ttl_ms: None,
+                token_ttl_ms: None,
+                installation: None,
+                renewal: false,
+            })
+            .unwrap();
+        let result = store
+            .exchange(ExchangeInput {
+                code: opened.credential,
+                label: "read fixture".into(),
+                source: "192.0.2.42".into(),
+                user_agent: None,
+                platform: None,
+                installation: None,
+                attempt_id: None,
+                browser: false,
+            })
+            .unwrap();
+        let auth = Arc::new(Self {
+            desktop,
+            store: Mutex::new(store),
+        });
+        (auth, result.token, result.session.id)
+    }
+
+    #[cfg(test)]
+    pub(super) fn revoke_read_test_session(&self, id: &str) {
+        assert!(self.lock().remove_device(id).unwrap());
     }
 
     fn environment_id(&self) -> &str {
@@ -2354,8 +2562,12 @@ pub(super) fn session_identity(auth: &StandaloneAuth, headers: &HeaderMap) -> Op
             )
                 .into_response(),
         ),
-        Some(session) => Some(
-            Json(json!({
+        Some(session) => {
+            let record = store.sessions.iter().find(|record| record.id == session.id)?;
+            let owner = session.scopes.contains(&Scope::Admin)
+                || record.extra.get("audience").and_then(Value::as_str) == Some("own");
+            let key = person_key(&session.id, record.extra.get("email").and_then(Value::as_str));
+            let mut body = json!({
                 "kind": "session",
                 "id": session.id,
                 "label": session.label,
@@ -2363,9 +2575,11 @@ pub(super) fn session_identity(auth: &StandaloneAuth, headers: &HeaderMap) -> Op
                 "expiresAt": session.expires_at,
                 "via": via,
                 "environmentId": auth.environment_id(),
-            }))
-            .into_response(),
-        ),
+            });
+            if !owner { body["reactor"] = json!(key); }
+            if !owner || store.has_other_people() { body["speaker"] = json!(key); }
+            Some(Json(body).into_response())
+        },
         None => Some(session_end_body(store.session_end(token))),
     }
 }
@@ -2490,6 +2704,202 @@ mod tests {
             attempt_id: attempt.map(str::to_owned),
             browser: false,
         })
+    }
+
+    fn read_auth(scopes: Vec<Scope>) -> (tempfile::TempDir, Arc<StandaloneAuth>, String) {
+        let (dir, mut store) = store();
+        let opened = open(&mut store, scopes);
+        let session = exchange_credential(&mut store, &opened.credential, None).unwrap();
+        let auth = Arc::new(StandaloneAuth {
+            desktop: Arc::new(Desktop::for_fixture_test([b'a'; 43])),
+            store: Mutex::new(store),
+        });
+        (dir, auth, session.token)
+    }
+
+    fn bearer_headers(token: &str) -> HeaderMap {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::AUTHORIZATION,
+            HeaderValue::from_str(&format!("Bearer {token}")).unwrap(),
+        );
+        headers
+    }
+
+    #[tokio::test]
+    async fn session_identity_keeps_person_keys_and_owner_labels_stable() {
+        async fn identity(auth: &StandaloneAuth, token: &str) -> Value {
+            let response = session_identity(auth, &bearer_headers(token)).unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            serde_json::from_slice(&to_bytes(response.into_body(), 65536).await.unwrap()).unwrap()
+        }
+        assert_eq!(person_key("session-1", None), "p_q4HO1hQmab4Qz5D83-3_6E");
+        assert_eq!(
+            person_key("ignored", Some(" Alice@Example.test ")),
+            "p_mwSRMQvV2VxjtQIsxAp2nu"
+        );
+        let (_dir, auth, token) = read_auth(vec![Scope::Client]);
+        let client = identity(&auth, &token).await;
+        let key = person_key(client["id"].as_str().unwrap(), None);
+        assert_eq!(client["reactor"], key);
+        assert_eq!(client["speaker"], key);
+        assert!(auth.has_other_people());
+        auth.lock().sessions[0]
+            .extra
+            .insert("audience".into(), json!("own"));
+        let own = identity(&auth, &token).await;
+        assert!(own.get("reactor").is_none());
+        assert!(own.get("speaker").is_none());
+        assert!(!auth.has_other_people());
+        let mut other = auth.lock().sessions[0].clone();
+        other.id = "another-session".into();
+        other.token_hash = sha_hex("another-token");
+        other.extra.remove("audience");
+        auth.lock().sessions.push(other);
+        assert!(auth.has_other_people());
+        let own = identity(&auth, &token).await;
+        assert!(own.get("reactor").is_none());
+        assert_eq!(own["speaker"], key);
+        auth.lock().sessions[1].expires_at = 1;
+        assert!(!auth.has_other_people());
+        let own = identity(&auth, &token).await;
+        assert!(own.get("speaker").is_none());
+        let (_dir, admin, token) = read_auth(vec![Scope::Admin, Scope::Client]);
+        let owner = identity(&admin, &token).await;
+        assert!(owner.get("reactor").is_none());
+        assert!(owner.get("speaker").is_none());
+    }
+
+    #[test]
+    fn session_read_preserves_credential_precedence_and_browser_boundaries() {
+        let (_dir, auth, token) = read_auth(vec![Scope::Client]);
+        assert!(auth.read_session(&HeaderMap::new()).unwrap().is_none());
+        let grant = auth.read_session(&bearer_headers(&token)).unwrap().unwrap();
+        assert!(matches!(
+            grant.viewer(),
+            SessionViewer::Client { email: None }
+        ));
+        assert_eq!(grant.person(), None);
+        let cookie = format!("{}={token}", auth.desktop.cookie_name());
+        let mut headers = bearer_headers("omb_sess_invalid");
+        headers.insert(header::COOKIE, HeaderValue::from_str(&cookie).unwrap());
+        assert_eq!(
+            auth.read_session(&headers).err().unwrap().status(),
+            StatusCode::UNAUTHORIZED
+        );
+        headers.insert(
+            header::AUTHORIZATION,
+            HeaderValue::from_static("Bearer omb_sess_invalid extra"),
+        );
+        assert_eq!(
+            auth.read_session(&headers).err().unwrap().status(),
+            StatusCode::UNAUTHORIZED
+        );
+        headers = bearer_headers(&token);
+        headers.insert(
+            header::COOKIE,
+            HeaderValue::from_str(&format!("{}=invalid", auth.desktop.cookie_name())).unwrap(),
+        );
+        assert_eq!(
+            auth.read_session(&headers).unwrap().unwrap().id(),
+            grant.id()
+        );
+        auth.lock().sessions[0].cookie_only = Some(true);
+        assert_eq!(
+            auth.read_session(&headers).err().unwrap().status(),
+            StatusCode::UNAUTHORIZED
+        );
+        headers.remove(header::AUTHORIZATION);
+        headers.insert(header::COOKIE, HeaderValue::from_str(&cookie).unwrap());
+        headers.insert(header::HOST, HeaderValue::from_static("127.0.0.1:1234"));
+        headers.insert(
+            header::ORIGIN,
+            HeaderValue::from_static("https://other.example"),
+        );
+        assert_eq!(
+            auth.read_session(&headers).err().unwrap().status(),
+            StatusCode::FORBIDDEN
+        );
+        headers.insert(
+            header::ORIGIN,
+            HeaderValue::from_static("http://127.0.0.1:1234"),
+        );
+        assert!(auth.read_session(&headers).unwrap().is_some());
+    }
+
+    #[test]
+    fn session_read_live_is_nonrenewing_and_tracks_authority_and_expiry() {
+        let (dir, auth, token) = read_auth(vec![Scope::Admin, Scope::Client]);
+        auth.lock().sessions[0]
+            .extra
+            .insert("audience".into(), json!("guest"));
+        let grant = auth.read_session(&bearer_headers(&token)).unwrap().unwrap();
+        assert!(matches!(
+            grant.viewer(),
+            SessionViewer::Client { email: None }
+        ));
+        let path = dir.path().join("sessions.json");
+        let bytes = std::fs::read(&path).unwrap();
+        let changes = grant.changes();
+        let expires = grant.live().unwrap();
+        for _ in 0..100 {
+            assert_eq!(grant.live(), Some(expires));
+        }
+        assert!(!changes.has_changed().unwrap());
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+        auth.lock().sessions[0].expires_at = 1;
+        assert_eq!(grant.live(), None);
+        auth.lock().sessions[0].expires_at = expires;
+        auth.lock().sessions[0].extra.remove("audience");
+        assert_eq!(grant.live(), None);
+        let admin = auth.read_session(&bearer_headers(&token)).unwrap().unwrap();
+        assert!(matches!(admin.viewer(), SessionViewer::Admin));
+        auth.lock().sessions[0].scopes = vec![Scope::Client];
+        assert_eq!(admin.live(), None);
+        drop(auth);
+        assert_eq!(grant.live(), None);
+    }
+
+    #[tokio::test]
+    async fn session_read_notifies_committed_revocation_but_not_failed_publication() {
+        let (dir, auth, token) = read_auth(vec![Scope::Client]);
+        let grant = auth.read_session(&bearer_headers(&token)).unwrap().unwrap();
+        let mut changes = grant.changes();
+        let path = dir.path().join("sessions.json");
+        let saved = dir.path().join("sessions.saved");
+        std::fs::rename(&path, &saved).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        assert!(auth.lock().remove_device(grant.id()).is_err());
+        assert!(!changes.has_changed().unwrap());
+        assert!(grant.live().is_some());
+        std::fs::remove_dir(&path).unwrap();
+        std::fs::rename(&saved, &path).unwrap();
+        assert!(auth.lock().remove_device(grant.id()).unwrap());
+        tokio::time::timeout(Duration::from_millis(100), changes.changed())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(grant.live(), None);
+    }
+
+    #[test]
+    fn other_http_reads_can_renew_a_live_grant_without_changing_its_viewer() {
+        let (_dir, auth, token) = read_auth(vec![Scope::Client]);
+        let grant = auth.read_session(&bearer_headers(&token)).unwrap().unwrap();
+        let mut changes = grant.changes();
+        let short = system_now_ms() + 60_000;
+        auth.lock().sessions[0].expires_at = short;
+        assert_eq!(grant.live(), Some(short));
+        assert!(!changes.has_changed().unwrap());
+        auth.read_session(&bearer_headers(&token)).unwrap().unwrap();
+        assert!(grant.live().unwrap() > short);
+        assert!(changes.has_changed().unwrap());
+        changes.borrow_and_update();
+        assert!(matches!(
+            grant.viewer(),
+            SessionViewer::Client { email: None }
+        ));
+        assert!(!changes.has_changed().unwrap());
     }
 
     #[test]

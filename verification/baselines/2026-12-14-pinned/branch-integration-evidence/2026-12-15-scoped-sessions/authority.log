@@ -1,0 +1,15 @@
+   Compiling omb-backend v0.1.0 (/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust)
+error[E0425]: cannot find value `reader` in this scope
+    --> src/workspace.rs:1310:22
+     |
+1310 |         let person = reader.person();
+     |                      ^^^^^^ not found in this scope
+
+error[E0425]: cannot find value `reader` in this scope
+    --> src/workspace.rs:1311:20
+     |
+1311 |         let seen = reader
+     |                    ^^^^^^ not found in this scope
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `omb-backend` (bin "omb-backend" test) due to 2 previous errors

@@ -1,0 +1,46 @@
+{
+  "sourceRevision": "7bab5ee2fdab99aa49b6a811f95c890e010cc46e",
+  "worktreeSource": true,
+  "results": [
+    {
+      "mutant": "expiry",
+      "exit": 101,
+      "caught": false,
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust/Cargo.toml",
+        "--locked",
+        "--release",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "standalone_sessions::tests::session_read_live_is_nonrenewing_and_tracks_authority_and_expiry",
+        "--",
+        "--exact",
+        "--nocapture"
+      ]
+    },
+    {
+      "mutant": "authority",
+      "exit": 101,
+      "caught": false,
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust/Cargo.toml",
+        "--locked",
+        "--release",
+        "--all-features",
+        "--bin",
+        "omb-backend",
+        "standalone_sessions::tests::session_read_live_is_nonrenewing_and_tracks_authority_and_expiry",
+        "--",
+        "--exact",
+        "--nocapture"
+      ]
+    }
+  ]
+}

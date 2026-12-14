@@ -1,0 +1,54 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 234
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.3s using pnpm v11.25.0
+community catalog unavailable: teams[0]: unsafe catalog path
+community catalog unavailable: invalid or repeated slug at teams[1]
+community catalog unavailable: community file exceeds 2000000 bytes
+✔ the Rust backend serves a validated community catalog from disk (124.469041ms)
+✖ Electron's existing probe verifies the Rust child and its mounted assets (5223.674167ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+workspace lease release failed: workspace lease owner changed
+✔ the default backend accepts only its allowlisted write routes (526.584042ms)
+workspace lease release failed: workspace lease owner changed
+✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (3788.219459ms)
+workspace lease release failed: workspace lease owner changed
+✔ standalone sessions keep one workspace writer even before a roster exists (48.769125ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10136.867333
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/desktop-readiness.test.mjs:353:1
+✖ Electron's existing probe verifies the Rust child and its mounted assets (5223.674167ms)
+  Error [AbortError]: The operation was aborted
+      at AbortSignal.abortListener (node:events:1036:14)
+      at [nodejs.internal.kHybridDispatch] (node:internal/event_target:872:20)
+      at AbortSignal.dispatchEvent (node:internal/event_target:813:26)
+      at runAbort (node:internal/abort_controller:563:10)
+      at abortSignal (node:internal/abort_controller:527:3)
+      at Timeout._onTimeout (node:internal/abort_controller:210:7)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7) {
+    code: 'ABORT_ERR',
+    [cause]: TimeoutError: The operation was aborted due to timeout
+        at new DOMException (node:internal/per_context/domexception:79:18)
+        at Timeout._onTimeout (node:internal/abort_controller:212:9)
+        at listOnTimeout (node:internal/timers:685:17)
+        at process.processTimers (node:internal/timers:618:7)
+  }

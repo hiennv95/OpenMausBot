@@ -97,10 +97,24 @@ async fn session(
         return response;
     }
     match desktop.authorize_read(&headers) {
-        Ok(environment_id) => Json(json!({
-            "kind": "loopback", "scopes": ["admin", "client"], "environmentId": environment_id,
-        }))
-        .into_response(),
+        Ok(environment_id) => {
+            let body = json!({
+                "kind": "loopback", "scopes": ["admin", "client"], "environmentId": environment_id,
+            });
+            #[cfg(unix)]
+            let body = {
+                let mut body = body;
+                if state
+                    .standalone
+                    .as_ref()
+                    .is_some_and(|auth| auth.has_other_people())
+                {
+                    body["speaker"] = json!("loopback");
+                }
+                body
+            };
+            Json(body).into_response()
+        }
         Err(refusal) => refusal_response(refusal),
     }
 }
@@ -845,6 +859,10 @@ fn router_with_data_dir(
         .map(|(desktop, dir)| crate::standalone_sessions::StandaloneAuth::open(desktop, &dir))
         .transpose()?
         .map(Arc::new);
+    #[cfg(unix)]
+    if let (Some(desktop), Some(authority)) = (&desktop, &standalone) {
+        desktop.bind_sessions(authority)?;
+    }
     let state = Arc::new(AppState {
         desktop,
         community_catalog: community_catalog.and_then(|path| match Catalog::open(path) {
@@ -880,13 +898,17 @@ fn router_with_data_dir(
     #[cfg(unix)]
     let router = router.route("/api/team-library/teams/{slug}", any(team_preview));
     #[cfg(unix)]
-    let router = router
-        .route("/api/auth/pairing", any(sessions::pairing_collection))
-        .route("/api/auth/pairing/{id}", any(sessions::cancel_pairing))
-        .route("/api/auth/pair", any(sessions::exchange_pair))
-        .route("/api/pair", any(sessions::exchange_legacy))
-        .route("/api/auth/sessions", any(sessions::list_sessions))
-        .route("/api/auth/sessions/{id}", any(sessions::revoke_session));
+    let router = if state.standalone.is_some() {
+        router
+            .route("/api/auth/pairing", any(sessions::pairing_collection))
+            .route("/api/auth/pairing/{id}", any(sessions::cancel_pairing))
+            .route("/api/auth/pair", any(sessions::exchange_pair))
+            .route("/api/pair", any(sessions::exchange_legacy))
+            .route("/api/auth/sessions", any(sessions::list_sessions))
+            .route("/api/auth/sessions/{id}", any(sessions::revoke_session))
+    } else {
+        router
+    };
     let mut router = router.with_state(Arc::clone(&state));
     if state.static_dir.is_some() {
         router = router.merge(

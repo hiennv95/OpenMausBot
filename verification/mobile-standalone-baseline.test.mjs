@@ -127,6 +127,9 @@ async function standaloneContracts(url, owner, dataDir) {
   assert.equal(identity.status, 200, JSON.stringify(identity));
   assert.equal(identity.body.id, session.id);
   assert.equal(identity.body.environmentId, paired.body.environment.environmentId);
+  const person = `p_${createHash("sha256").update(`session:${session.id}`).digest("base64url").slice(0, 22)}`;
+  assert.equal(identity.body.reactor, person);
+  assert.equal(identity.body.speaker, person);
   const stored = await readFile(join(dataDir, "sessions.json"), "utf8");
   assert.ok(!stored.includes(token) && !stored.includes(invite.body.credential));
   const rows = JSON.parse(stored).sessions;
@@ -144,7 +147,7 @@ async function standaloneContracts(url, owner, dataDir) {
   const invalid = await request("/api/auth/session", { headers: { authorization: "Bearer omb_sess_neverissued" } });
   return {
     paired: normalizeSession(paired.body),
-    identity: { ...identity, body: { ...identity.body, id: "session-id", environmentId: "environment-id", expiresAt: 0 } },
+    identity: { ...identity, body: { ...identity.body, id: "session-id", environmentId: "environment-id", expiresAt: 0, reactor: "session-person", speaker: "session-person" } },
     administrative, reused, revoked, ended, invalid,
     workspace: workspace.status === 200 ? { ...workspace, body: { ...workspace.body, cursor: workspace.body.cursor.replace(/^[^:]+:/, "stream-epoch:") } } : workspace,
     endedWorkspace,

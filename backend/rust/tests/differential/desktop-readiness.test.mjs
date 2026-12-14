@@ -259,8 +259,10 @@ test("the Rust backend serves a validated community catalog from disk", { timeou
   assert.ok(refusal.status >= 400);
   assert.deepEqual(refusal, await get(rust, "/api/auth/session", crossOrigin));
   const unavailable = { status: 502, type: "application/json", body: { error: "The team library is unavailable" } };
+  await waitForExit(rust.child, { signal: "SIGTERM" });
   const uncached = await startRust(t, env);
   assert.deepEqual(await get(uncached, route), unavailable);
+  await waitForExit(uncached.child, { signal: "SIGTERM" });
   const badCatalogs = [
     ["escapes", JSON.stringify({ ...source, teams: [{ ...source.teams[0], manifest: "teams/sample-0/../private.mausteam.json" }] })],
     ["duplicate", JSON.stringify({ ...source, teams: [source.teams[0], source.teams[0]] })],
@@ -272,6 +274,7 @@ test("the Rust backend serves a validated community catalog from disk", { timeou
     const invalid = await startRust(t, { ...env, OMB_COMMUNITY_CATALOG: path });
     assert.deepEqual(await get(invalid, route), unavailable, name);
     assert.equal((await get(invalid, "/api/health")).status, 200);
+    await waitForExit(invalid.child, { signal: "SIGTERM" });
   }
 });
 
@@ -349,7 +352,11 @@ test("the offline team preview matches Node's legacy manifests and stays inside 
 
 test("Electron's existing probe verifies the Rust child and its mounted assets", { timeout: 60_000 }, async (t) => {
   const root = await mkdtemp(join(tmpdir(), "omb-rust-desktop-"));
-  t.after(() => removeTempDir(root));
+  let rust;
+  t.after(async () => {
+    await waitForExit(rust?.child, { signal: "SIGTERM" });
+    await removeTempDir(root);
+  });
   const ui = join(root, "ui");
   const rustData = join(root, "rust");
   const emptyUi = join(root, "incomplete-ui");
@@ -381,7 +388,7 @@ test("Electron's existing probe verifies the Rust child and its mounted assets",
     OMB_DATA_DIR: rustData, OMB_STATIC_DIR: ui, OMB_DESKTOP_PARENT: "1",
     OMB_LICENSE_KEY: "omb1.not.real", OMB_ENTERPRISE_DIR: join(root, "missing-enterprise"),
   };
-  const rust = await startRust(t, env);
+  rust = await startRust(t, env);
 
   assert.equal((await identity(node)).outcome, "ready");
   assert.equal((await identity(rust)).outcome, "ready");
@@ -543,8 +550,12 @@ test("Electron's existing probe verifies the Rust child and its mounted assets",
     }
   }
 
+  const incompleteData = join(root, "incomplete-data");
+  await mkdir(incompleteData);
+  await writeFile(join(incompleteData, "environment-id"), environmentId);
   const incomplete = await startRust(t, {
     ...env,
+    OMB_DATA_DIR: incompleteData,
     OMB_STATIC_DIR: emptyUi,
     OMB_TEST_DESKTOP_OWNER_TOKEN: token,
   });
@@ -957,9 +968,11 @@ test("the default backend matches Node's snapshot of a settled format-3 workspac
 });
 
 const DEFAULT_WRITE_ROUTES = [
-  "DELETE /api/workspace/banner", "PATCH /api/bots/{id}/tasks/{thread}", "POST /api/bots/{id}/read",
+  "DELETE /api/auth/pairing/{id}", "DELETE /api/auth/sessions/{id}",
+  "DELETE /api/workspace/banner", "PATCH /api/bots/{id}/tasks/{thread}",
+  "POST /api/auth/pair", "POST /api/auth/pairing", "POST /api/bots/{id}/read",
   "POST /api/notifications/clear", "POST /api/notifications/read-all", "POST /api/notifications/{id}/read",
-  "POST /api/stop-line", "PUT /api/time-zone", "PUT /api/workspace/banner",
+  "POST /api/pair", "POST /api/stop-line", "PUT /api/time-zone", "PUT /api/workspace/banner",
 ];
 
 async function declaredWriteRoutes() {
@@ -991,13 +1004,13 @@ test("the default backend accepts only its allowlisted write routes", {
   const declared = await declaredWriteRoutes();
   assert.ok(declared.length >= 30, `found only ${declared.length} declared write routes`);
   const root = await mkdtemp(join(tmpdir(), "omb-owned-writes-"));
-  t.after(() => removeTempDir(root));
   await run(process.execPath, [upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), root, "seed-http", randomUUID()], {
     env: { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", PATH: process.env.PATH }, timeout: 15_000,
   });
   await writeFile(join(root, "environment-id"), randomUUID());
   const owner = randomBytes(32).toString("base64url");
   const rust = await startOwnedReads(t, root, owner);
+  t.after(() => removeTempDir(root));
   const before = await workspaceDigests(root);
   const accepted = [];
   for (const route of declared) {
@@ -1006,8 +1019,15 @@ test("the default backend accepts only its allowlisted write routes", {
       method, headers: { "sec-fetch-site": "same-origin", [ownerHeader]: owner, "content-type": "application/json" },
       body: "{}", signal: AbortSignal.timeout(3_000),
     });
-    const body = await response.arrayBuffer();
-    const unrouted = response.status === 405 || (response.status === 404 && body.byteLength === 0);
+    const body = await response.text();
+    if (path === "/api/internal/{*rest}") {
+      assert.equal(response.status, 401, route);
+      assert.deepEqual(JSON.parse(body), { error: "unauthorized" }, route);
+      continue;
+    }
+    const unresolvedPath = path.replaceAll(/\{[^}]+\}/g, "route-probe");
+    const noRoute = JSON.stringify({ error: `no route: ${method} ${unresolvedPath}` });
+    const unrouted = response.status === 405 || (response.status === 404 && (body === "" || body === noRoute));
     if (!unrouted) accepted.push(route);
   }
   assert.deepEqual(accepted, DEFAULT_WRITE_ROUTES);
@@ -1054,20 +1074,20 @@ test("the default backend refuses unsupported layouts and forged delegation with
   assertUnchanged(before, await workspaceDigests(dir));
 
   const fresh = await mkdtemp(join(tmpdir(), "omb-owned-reads-fresh-"));
-  t.after(() => removeTempDir(fresh));
   await writeFile(join(fresh, "environment-id"), randomUUID());
   const owner = randomBytes(32).toString("base64url");
   const rust = await startOwnedReads(t, fresh, owner);
-  assert.equal(await leaseHolder(fresh), null);
+  t.after(() => removeTempDir(fresh));
+  assert.equal(await leaseHolder(fresh), rust.child.pid);
   assert.equal((await get(rust, "/api/bots?messages=50", { "sec-fetch-site": "same-origin", [ownerHeader]: owner })).status, 404);
 });
 
 test("standalone sessions keep one workspace writer even before a roster exists", { timeout: 30_000 }, async (t) => {
   const root = await mkdtemp(join(tmpdir(), "omb-rust-session-lease-"));
-  t.after(() => removeTempDir(root));
   await writeFile(join(root, "environment-id"), randomUUID());
   const env = { OMB_DATA_DIR: root, OMB_DESKTOP_PARENT: "1" };
   const first = await startRust(t, env);
+  t.after(() => removeTempDir(root));
   const owner = randomBytes(32).toString("base64url");
   first.child.stdin.write(`${JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner })}\n`);
   let invite;
@@ -1081,7 +1101,7 @@ test("standalone sessions keep one workspace writer even before a roster exists"
     invite = body;
     return true;
   });
-  const paired = await fetch(`${first.url}/api/auth/pair`, {
+  const paired = await fetch(`${first.url}/api/pair`, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ credential: invite.credential, deviceName: "Lease phone" }),
     signal: AbortSignal.timeout(3_000),

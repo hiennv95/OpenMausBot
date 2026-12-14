@@ -2,7 +2,7 @@ mod js;
 mod person_wait;
 
 use super::history::{History, ReadSlots};
-use super::{CompanionRead, FixturePeer, FixtureRouter, fixture_reader};
+use super::{CompanionRead, FixtureRouter, workspace_reader};
 use axum::extract::{Extension, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -1050,9 +1050,9 @@ async fn answer(
     companion: Option<Extension<CompanionRead>>,
     render: fn(Rows) -> Value,
 ) -> Response {
-    let peer = match fixture_reader(&reads.app, &headers, companion) {
+    let peer = match workspace_reader(&reads.app, &headers, companion) {
         Ok(peer) => peer,
-        Err(refusal) => return crate::protocol::refusal_response(refusal),
+        Err(refusal) => return *refusal,
     };
     let Some(permit) = reads.slots.acquire().await else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
@@ -1070,11 +1070,24 @@ async fn answer(
     .await;
     match read {
         Ok(Ok(rows)) => {
+            let visible = peer.visibility(
+                &reads
+                    .app
+                    .workspace
+                    .state
+                    .lock()
+                    .expect("workspace lock")
+                    .snapshot,
+            );
+            let rows = rows
+                .into_iter()
+                .filter(|row| visible.inbox_row(row))
+                .collect();
             let mut body = render(rows);
-            if matches!(peer, FixturePeer::Companion) {
+            if peer.companion() {
                 super::scrub(&mut body);
             }
-            Json(body).into_response()
+            peer.response(Json(body).into_response())
         }
         _ => (
             StatusCode::INTERNAL_SERVER_ERROR,

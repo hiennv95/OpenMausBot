@@ -1,0 +1,19 @@
+   Compiling omb-backend v0.1.0 (/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust)
+    Finished `release` profile [optimized] target(s) in 14.13s
+     Running unittests src/main.rs (/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust/target/release/deps/omb_backend-a8ce94483f7fdd05)
+
+running 1 test
+
+thread 'workspace::read_grant::tests::duplicate_visible_holders_cannot_expose_a_hidden_first_owners_transcript' (16433571) panicked at src/workspace/read_grant.rs:774:9:
+assertion failed: duplicate.get("threadId").is_none()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test workspace::read_grant::tests::duplicate_visible_holders_cannot_expose_a_hidden_first_owners_transcript ... FAILED
+
+failures:
+
+failures:
+    workspace::read_grant::tests::duplicate_visible_holders_cannot_expose_a_hidden_first_owners_transcript
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 244 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--bin omb-backend`

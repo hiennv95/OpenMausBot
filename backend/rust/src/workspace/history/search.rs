@@ -1,5 +1,5 @@
 use super::{History, ReadSlots, active_leaf, open_reader};
-use crate::workspace::{CompanionRead, FixturePeer, FixtureRouter, fixture_reader};
+use crate::workspace::{CompanionRead, FixtureRouter, workspace_reader};
 use axum::extract::{RawQuery, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -164,9 +164,9 @@ async fn search(
     RawQuery(query): RawQuery,
     companion: Option<Extension<CompanionRead>>,
 ) -> Response {
-    let peer = match fixture_reader(&search.app, &headers, companion) {
+    let peer = match workspace_reader(&search.app, &headers, companion) {
         Ok(peer) => peer,
-        Err(refusal) => return crate::protocol::refusal_response(refusal),
+        Err(refusal) => return *refusal,
     };
     let first = |name: &str| {
         query.as_deref().and_then(|query| {
@@ -182,13 +182,23 @@ async fn search(
     let thread = first("threadId")
         .map(|raw| js_trim(&raw).to_owned())
         .filter(|id| !id.is_empty());
+    let visible = peer.visibility(
+        &search
+            .app
+            .workspace
+            .state
+            .lock()
+            .expect("workspace lock")
+            .snapshot,
+    );
     if thread.as_ref().is_some_and(|id| {
-        !search
-            .owners
-            .read()
-            .expect("search owners lock")
-            .0
-            .contains_key(id)
+        !visible.thread(id)
+            || !search
+                .owners
+                .read()
+                .expect("search owners lock")
+                .0
+                .contains_key(id)
     }) {
         return super::error(StatusCode::NOT_FOUND, "no such conversation");
     }
@@ -198,6 +208,17 @@ async fn search(
     let Some(permit) = search.slots.acquire().await else {
         return unavailable("Search is busy. Try again shortly.");
     };
+    let allowed = peer.member().then(|| {
+        search
+            .owners
+            .read()
+            .expect("search owners lock")
+            .0
+            .keys()
+            .filter(|thread| visible.thread(thread))
+            .cloned()
+            .collect::<HashSet<_>>()
+    });
     let outcome = tokio::task::spawn_blocking(move || {
         let _permit = permit;
         let _lease = search.lease;
@@ -206,17 +227,34 @@ async fn search(
             return Ok(Vec::new());
         };
         db.progress_handler(PROGRESS_STEPS, Some(move || Instant::now() >= deadline));
-        hits(&db, &search.owners, &needle, limit, thread.as_deref())
+        hits(
+            &db,
+            &search.owners,
+            &needle,
+            limit,
+            thread.as_deref(),
+            allowed,
+        )
     })
     .await;
     match outcome {
         Ok(Ok(mut hits)) => {
-            if matches!(peer, FixturePeer::Companion) {
+            if peer.companion() {
                 hits.iter_mut()
                     .filter_map(|hit| hit.from.as_mut())
                     .for_each(crate::workspace::scrub);
             }
-            Json(Hits { hits }).into_response()
+            let visible = peer.visibility(
+                &search
+                    .app
+                    .workspace
+                    .state
+                    .lock()
+                    .expect("workspace lock")
+                    .snapshot,
+            );
+            hits.retain(|hit| visible.thread(&hit.thread_id));
+            peer.response(Json(Hits { hits }).into_response())
         }
         Ok(Err(Failure::Interrupted)) => unavailable("Search was interrupted. Try again shortly."),
         Ok(Err(Failure::Unfinished)) | Err(_) => {
@@ -257,8 +295,9 @@ fn hits(
     needle: &str,
     limit: f64,
     thread: Option<&str>,
+    allowed: Option<HashSet<String>>,
 ) -> Result<Vec<Hit>, Failure> {
-    let rows = scan(db, needle, limit, thread)?;
+    let rows = scan(db, needle, limit, thread, allowed)?;
     let mut paths: HashMap<String, HashSet<String>> = HashMap::new();
     let mut hits = Vec::with_capacity(rows.len());
     for row in rows {
@@ -324,6 +363,7 @@ fn scan(
     needle: &str,
     limit: f64,
     thread: Option<&str>,
+    allowed: Option<HashSet<String>>,
 ) -> rusqlite::Result<Vec<Row>> {
     db.create_scalar_function(
         "omb_search_lower",
@@ -336,10 +376,21 @@ fn scan(
             })
         },
     )?;
+    let visibility = if let Some(allowed) = allowed {
+        db.create_scalar_function(
+            "omb_search_visible",
+            1,
+            FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
+            move |context| Ok(allowed.contains(&context.get::<String>(0)?)),
+        )?;
+        "omb_search_visible(thread_id) AND "
+    } else {
+        ""
+    };
     let pattern = like_pattern(needle);
     let statement = match thread {
-        Some(_) => format!("{SCAN}WHERE thread_id = ? AND {MATCHES}"),
-        None => format!("{SCAN}WHERE {MATCHES}"),
+        Some(_) => format!("{SCAN}WHERE {visibility}thread_id = ? AND {MATCHES}"),
+        None => format!("{SCAN}WHERE {visibility}{MATCHES}"),
     };
     let mut statement = db.prepare(&statement)?;
     let read = |row: &rusqlite::Row<'_>| {
@@ -590,6 +641,35 @@ mod tests {
         db
     }
 
+    #[test]
+    fn scoped_search_filters_hidden_threads_before_the_result_limit() {
+        let db = database(&[
+            (
+                "hidden",
+                "newest",
+                3,
+                "bot",
+                "text",
+                Some("needle private"),
+                "{}",
+            ),
+            (
+                "visible",
+                "older",
+                2,
+                "bot",
+                "text",
+                Some("needle public"),
+                "{}",
+            ),
+        ]);
+        let visible = HashSet::from(["visible".to_owned()]);
+        let rows = scan(&db, "needle", 1.0, None, Some(visible)).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].thread_id, "visible");
+        assert_eq!(rows[0].message_id, "older");
+    }
+
     struct Random(u64);
 
     impl Random {
@@ -634,7 +714,7 @@ mod tests {
             if needle.is_empty() {
                 continue;
             }
-            let rows = scan(&db, &needle, MAX_LIMIT * 3.0, None).expect("LIKE scan");
+            let rows = scan(&db, &needle, MAX_LIMIT * 3.0, None, None).expect("LIKE scan");
             let expected = texts
                 .iter()
                 .filter(|text| text.to_lowercase().contains(&needle))
@@ -676,7 +756,7 @@ mod tests {
             ("_", 1),
         ] {
             assert_eq!(
-                scan(&db, needle, 40.0, None).unwrap().len(),
+                scan(&db, needle, 40.0, None, None).unwrap().len(),
                 found,
                 "{needle}"
             );
@@ -687,9 +767,9 @@ mod tests {
     #[test]
     fn patterns_longer_than_sqlite_allows_fail_like_node() {
         let db = database(&[("t", "m", 1, "user", "text", Some("x"), "{}")]);
-        assert!(scan(&db, &"x".repeat(60_000), 40.0, None).is_err());
-        assert!(scan(&db, "x", 2.5, None).is_err());
-        assert!(scan(&db, "x", 2.0, None).is_ok());
+        assert!(scan(&db, &"x".repeat(60_000), 40.0, None, None).is_err());
+        assert!(scan(&db, "x", 2.5, None, None).is_err());
+        assert!(scan(&db, "x", 2.0, None, None).is_ok());
     }
 
     #[test]

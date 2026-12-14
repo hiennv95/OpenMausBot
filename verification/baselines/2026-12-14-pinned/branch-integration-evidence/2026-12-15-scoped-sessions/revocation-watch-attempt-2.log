@@ -1,0 +1,19 @@
+   Compiling omb-backend v0.1.0 (/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust)
+    Finished `release` profile [optimized] target(s) in 18.45s
+     Running unittests src/main.rs (/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-session-grant-mutants-dd7qzi3l/rust/target/release/deps/omb_backend-a8ce94483f7fdd05)
+
+running 1 test
+
+thread 'standalone_sessions::tests::session_read_notifies_committed_revocation_but_not_failed_publication' (16419220) panicked at src/standalone_sessions.rs:2879:14:
+called `Result::unwrap()` on an `Err` value: Elapsed(())
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test standalone_sessions::tests::session_read_notifies_committed_revocation_but_not_failed_publication ... FAILED
+
+failures:
+
+failures:
+    standalone_sessions::tests::session_read_notifies_committed_revocation_but_not_failed_publication
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 244 filtered out; finished in 0.13s
+
+error: test failed, to rerun pass `--bin omb-backend`

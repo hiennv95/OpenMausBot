@@ -154,9 +154,10 @@ pub(super) async fn get(
     headers: HeaderMap,
     companion: Option<axum::Extension<super::super::CompanionRead>>,
 ) -> Response {
-    if let Err(refusal) = super::super::fixture_reader(&reads.app, &headers, companion) {
-        return crate::protocol::refusal_response(refusal);
-    }
+    let grant = match super::super::workspace_reader(&reads.app, &headers, companion) {
+        Ok(grant) => grant,
+        Err(refusal) => return *refusal,
+    };
     let archived = query.as_deref().is_some_and(|query| {
         url::form_urlencoded::parse(query.as_bytes())
             .find(|(key, _)| key == "archived")
@@ -164,6 +165,9 @@ pub(super) async fn get(
     });
     let threads = {
         let state = reads.app.workspace.state.lock().expect("workspace lock");
+        if !grant.visibility(&state.snapshot).group(&id) {
+            return error(StatusCode::NOT_FOUND, "no such room");
+        }
         let Some(room) = state.snapshot["groups"]
             .as_array()
             .expect("validated rooms")
@@ -189,7 +193,23 @@ pub(super) async fn get(
     })
     .await
     {
-        Ok(Ok(threads)) => Json(RoomSummaries { threads }).into_response(),
+        Ok(Ok(threads)) => {
+            if !grant
+                .visibility(
+                    &reads
+                        .app
+                        .workspace
+                        .state
+                        .lock()
+                        .expect("workspace lock")
+                        .snapshot,
+                )
+                .group(&id)
+            {
+                return error(StatusCode::NOT_FOUND, "no such room");
+            }
+            grant.response(Json(RoomSummaries { threads }).into_response())
+        }
         _ => error(
             StatusCode::INTERNAL_SERVER_ERROR,
             "couldn't read room threads",

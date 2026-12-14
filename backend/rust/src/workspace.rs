@@ -10,7 +10,9 @@ mod history;
 mod inbox;
 #[cfg(unix)]
 mod projection;
+mod read_grant;
 mod snapshot_cache;
+use read_grant::ReadGrant;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod task_writes;
 mod turn_text;
@@ -204,6 +206,7 @@ struct OrderedState {
     sequence: u64,
     replay: ReplayBuffer,
     whole_skipped_at: u64,
+    audience: read_grant::AudienceState,
 }
 
 impl Workspace {
@@ -228,6 +231,7 @@ impl Workspace {
         Self {
             epoch: fixture.epoch,
             state: Mutex::new(OrderedState {
+                audience: read_grant::AudienceState::new(&fixture.snapshot),
                 snapshot: Snapshot::new(fixture.snapshot),
                 sequence: 0,
                 replay: ReplayBuffer::default(),
@@ -300,6 +304,7 @@ impl Workspace {
         person: Option<String>,
     ) -> u64 {
         let seq = state.sequence + 1;
+        state.audience.observe(&state.snapshot, kind, &payload, seq);
         payload["seq"] = json!(seq);
         payload["kind"] = json!(kind);
         state.sequence = seq;
@@ -395,20 +400,48 @@ fn fixture_reader(
         .map(|_| FixturePeer::Local)
 }
 
+fn workspace_reader(
+    app: &FixtureRouter,
+    headers: &HeaderMap,
+    #[cfg(unix)] companion: Option<Extension<CompanionRead>>,
+) -> Result<ReadGrant, Box<Response>> {
+    #[cfg(unix)]
+    if companion.is_some() {
+        return Ok(ReadGrant::Companion);
+    }
+    #[cfg(unix)]
+    if let Some(authority) = app.desktop.session_authority()
+        && let Some(session) = authority.read_session(headers)?
+    {
+        return Ok(ReadGrant::Session(session));
+    }
+    fixture_reader(
+        app,
+        headers,
+        #[cfg(unix)]
+        companion,
+    )
+    .map(|peer| match peer {
+        FixturePeer::Local => ReadGrant::Owner,
+        FixturePeer::Companion => ReadGrant::Companion,
+    })
+    .map_err(|refusal| Box::new(crate::protocol::refusal_response(refusal)))
+}
+
 async fn snapshot(
     State(app): State<FixtureRouter>,
     headers: HeaderMap,
     Query(query): Query<SnapshotQuery>,
     #[cfg(unix)] companion: Option<Extension<CompanionRead>>,
 ) -> Response {
-    let reader = match fixture_reader(
+    let reader = match workspace_reader(
         &app,
         &headers,
         #[cfg(unix)]
         companion,
     ) {
         Ok(reader) => reader,
-        Err(refusal) => return crate::protocol::refusal_response(refusal),
+        Err(refusal) => return *refusal,
     };
     let bad_limit = |field| {
         (
@@ -437,7 +470,8 @@ async fn snapshot(
             (state.snapshot.with_message_limit(messages), state.sequence)
         };
         return snapshot_response(
-            snapshot.encode(reader, sequence, || app.workspace.cursor(sequence)),
+            &reader,
+            reader.encode(&mut snapshot, sequence, || app.workspace.cursor(sequence)),
         );
     }
     #[cfg(unix)]
@@ -474,9 +508,8 @@ async fn snapshot(
                     .any(wants_page)
                 {
                     return snapshot_response(
-                        state
-                            .snapshot
-                            .encode(reader, sequence, || workspace.cursor(sequence)),
+                        &reader,
+                        reader.encode(&mut state.snapshot, sequence, || workspace.cursor(sequence)),
                     );
                 }
                 ((*state.snapshot).clone(), sequence)
@@ -497,7 +530,10 @@ async fn snapshot(
                 bot["activeLeafId"] = json!(page.active_leaf_id);
             }
             snapshot_response(
-                Snapshot::new(projection).encode(reader, sequence, || workspace.cursor(sequence)),
+                &reader,
+                reader.encode(&mut Snapshot::new(projection), sequence, || {
+                    workspace.cursor(sequence)
+                }),
             )
         })
         .await
@@ -512,7 +548,7 @@ async fn snapshot(
 async fn snapshot_without_tail(
     workspace: Arc<Workspace>,
     source: SnapshotHistory,
-    reader: FixturePeer,
+    reader: ReadGrant,
     messages: usize,
 ) -> Response {
     const CONVERSATIONS: [&str; 2] = ["bots", "groups"];
@@ -533,7 +569,8 @@ async fn snapshot_without_tail(
             .any(needs_page)
         {
             return snapshot_response(
-                snapshot.encode(reader, sequence, || workspace.cursor(sequence)),
+                &reader,
+                reader.encode(&mut snapshot, sequence, || workspace.cursor(sequence)),
             );
         }
         let Ok(lease) = source.lease.try_lock_owned() else {
@@ -563,27 +600,32 @@ async fn snapshot_without_tail(
                 item["activeLeafId"] = json!(page.active_leaf_id);
             }
         }
-        snapshot_response(snapshot.encode(reader, sequence, || workspace.cursor(sequence)))
+        snapshot_response(
+            &reader,
+            reader.encode(&mut snapshot, sequence, || workspace.cursor(sequence)),
+        )
     })
     .await
     .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
 }
 
-fn cached_snapshot(workspace: &Workspace, reader: FixturePeer) -> Response {
+fn cached_snapshot(workspace: &Workspace, reader: ReadGrant) -> Response {
     let mut state = workspace.state.lock().expect("workspace lock");
     let sequence = state.sequence;
     snapshot_response(
-        state
-            .snapshot
-            .encode(reader, sequence, || workspace.cursor(sequence)),
+        &reader,
+        reader.encode(&mut state.snapshot, sequence, || workspace.cursor(sequence)),
     )
 }
 
-fn snapshot_response(encoded: serde_json::Result<axum::body::Bytes>) -> Response {
-    match encoded {
+fn snapshot_response(
+    reader: &ReadGrant,
+    encoded: serde_json::Result<axum::body::Bytes>,
+) -> Response {
+    reader.response(match encoded {
         Ok(body) => ([(header::CONTENT_TYPE, "application/json")], body).into_response(),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
-    }
+    })
 }
 
 fn heartbeat_interval(configured: Option<&str>) -> Duration {
@@ -615,17 +657,24 @@ struct Subscriber {
     hello: Option<Event>,
     whole_listener: Option<Arc<()>>,
     next_heartbeat: Instant,
-    reader: FixturePeer,
+    reader: ReadGrant,
     person: Option<String>,
+    seen: read_grant::Seen,
     _slot: OwnedSemaphorePermit,
 }
 
 impl Subscriber {
     async fn next(mut self) -> Option<(Result<Event, std::convert::Infallible>, Self)> {
+        if !self.reader.live() {
+            return None;
+        }
         if let Some(hello) = self.hello.take() {
             return Some((Ok(hello), self));
         }
         loop {
+            if !self.reader.live() {
+                return None;
+            }
             let now = Instant::now();
             self.updates.borrow_and_update();
             let next = {
@@ -662,7 +711,7 @@ impl Subscriber {
                         "bot.queued" | "thread" => frame.client_json.is_some(),
                         _ => false,
                     };
-                    if matches!(self.reader, FixturePeer::Companion) && !companion_frame {
+                    if self.reader.companion() && !companion_frame {
                         continue;
                     }
                     let data = frame
@@ -671,7 +720,7 @@ impl Subscriber {
                         .expect("fixture publishes JSON frames");
                     let event = Event::default().id(self.workspace.cursor(frame.seq));
                     #[cfg(unix)]
-                    if matches!(self.reader, FixturePeer::Companion) {
+                    if self.reader.companion() {
                         if matches!(frame.kind.as_str(), "bot.queued" | "thread") {
                             let Some(data) = &frame.client_json else {
                                 continue;
@@ -686,7 +735,21 @@ impl Subscriber {
                         next = Some(event.data(value.to_string()));
                         break;
                     }
-                    next = Some(event.data(data));
+                    if self.reader.member() {
+                        let Ok(value) = serde_json::from_str(data) else {
+                            continue;
+                        };
+                        let Some(value) = self.reader.visibility(&state.snapshot).frame(
+                            value,
+                            &mut self.seen,
+                            &state.snapshot,
+                        ) else {
+                            continue;
+                        };
+                        next = Some(event.data(value.to_string()));
+                    } else {
+                        next = Some(event.data(data));
+                    }
                     break;
                 }
                 next
@@ -696,7 +759,8 @@ impl Subscriber {
             }
             tokio::select! {
                 update = self.updates.changed() => update.ok()?,
-                _ = sleep_until(self.next_heartbeat) => {}
+                _ = sleep_until(self.next_heartbeat) => {},
+                _ = self.reader.authority_changed() => {},
             }
         }
     }
@@ -708,14 +772,14 @@ async fn events(
     Query(query): Query<ResumeQuery>,
     #[cfg(unix)] companion: Option<Extension<CompanionRead>>,
 ) -> Response {
-    let reader = match fixture_reader(
+    let reader = match workspace_reader(
         &app,
         &headers,
         #[cfg(unix)]
         companion,
     ) {
         Ok(reader) => reader,
-        Err(refusal) => return crate::protocol::refusal_response(refusal),
+        Err(refusal) => return *refusal,
     };
     if query
         .ticket
@@ -742,12 +806,21 @@ async fn events(
             (query.frames.as_deref() != Some("thread")).then(|| workspace.whole_listeners.clone());
         let resume = workspace
             .resume_sequence(&state, header, query.since.as_deref())
-            .filter(|&sequence| whole_listener.is_none() || sequence >= state.whole_skipped_at);
+            .filter(|&sequence| whole_listener.is_none() || sequence >= state.whole_skipped_at)
+            .filter(|&sequence| {
+                !reader.member()
+                    || sequence > state.audience.changed_at
+                    || state.audience.changed_at == 0
+            });
         let hello = Event::default().data(json!({
             "kind": "hello", "cursor": workspace.cursor(state.sequence), "resumed": resume.is_some(),
         }).to_string());
         (resume.unwrap_or(state.sequence), hello, whole_listener)
     };
+    let person = reader.person();
+    let seen = reader
+        .visibility(&workspace.state.lock().expect("workspace lock").snapshot)
+        .seen();
     let subscriber = Subscriber {
         next_heartbeat: Instant::now() + workspace.heartbeat,
         workspace,
@@ -756,7 +829,8 @@ async fn events(
         hello: Some(hello),
         whole_listener,
         reader,
-        person: None,
+        person,
+        seen,
         _slot: slot,
     };
     let mut stopping = app.stopping;
@@ -953,6 +1027,166 @@ mod tests {
 
     #[cfg(unix)]
     #[tokio::test]
+    async fn scoped_sessions_read_narrowed_snapshots_and_idle_streams_end_on_revoke() {
+        use axum::{
+            body::{Body, to_bytes},
+            http::Request,
+        };
+        use tower::ServiceExt;
+
+        let directory = tempfile::tempdir().unwrap();
+        let desktop = Arc::new(Desktop::for_fixture_test([b'a'; 43]));
+        let (authority, token, id) = crate::standalone_sessions::StandaloneAuth::read_test_session(
+            desktop.clone(),
+            directory.path(),
+        );
+        desktop.bind_sessions(&authority).unwrap();
+        let (_running, stopping) = watch::channel(());
+        let app = FixtureRouter {
+            desktop,
+            workspace: Arc::new(Workspace::from_fixture(Fixture {
+                epoch: "session".into(),
+                snapshot: serde_json::from_value(json!({
+                    "bots": [
+                        {"id":"public", "threadId":"public-chat", "messages":[], "tasks":[], "vpsAlias":"private-ssh"},
+                        {"id":"secret", "threadId":"secret-chat", "messages":[], "tasks":[], "visibility":"admins"}
+                    ],
+                    "groups":[], "computerControl":{"public":{},"secret":{}},
+                    "botQueuedMessages":{"public-chat":[],"secret-chat":[{"text":"classified"}]}
+                })).unwrap(),
+            })),
+            stopping,
+            snapshot_history: None,
+        };
+        let at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as u64;
+        std::fs::write(directory.path().join(inbox::FILE), serde_json::to_vec(&json!({ "version":1,"seenAsks":[],"lines":[
+            {"id":"public-notice","botId":"public","threadId":"public-chat","kind":"message","from":"Public","text":"hello","at":at},
+            {"id":"secret-notice","botId":"secret","threadId":"secret-chat","kind":"message","from":"Secret","text":"classified inbox","at":at}
+        ]})).unwrap()).unwrap();
+        let lease =
+            omb_backend::workspace_lease::WorkspaceLease::acquire(directory.path()).unwrap();
+        let history = Arc::new(history::History::open(&lease).unwrap());
+        let inbox = {
+            let state = app.workspace.state.lock().unwrap();
+            let roster = inbox::Roster::new(
+                state.snapshot["bots"].as_array().unwrap(),
+                state.snapshot["groups"].as_array().unwrap(),
+            );
+            Arc::new(std::sync::RwLock::new(inbox::Inbox::load(&lease, roster)))
+        };
+        let routes = read_router(app.clone())
+            .merge(inbox::router(app.clone(), history.clone(), inbox))
+            .merge(history::router(
+                app,
+                history,
+                Arc::new(tokio::sync::Mutex::new(lease)),
+            ));
+        let request = |path: &str, credential: Option<&str>| {
+            let mut request = Request::builder()
+                .uri(path)
+                .header(header::HOST, "127.0.0.1");
+            if let Some(token) = credential {
+                request = request.header(header::AUTHORIZATION, format!("Bearer {token}"));
+            }
+            request.body(Body::empty()).unwrap()
+        };
+        let response = routes
+            .clone()
+            .oneshot(request("/api/bots", Some(&token)))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body: Value =
+            serde_json::from_slice(&to_bytes(response.into_body(), 65536).await.unwrap()).unwrap();
+        assert_eq!(body["bots"].as_array().unwrap().len(), 1);
+        assert_eq!(body["bots"][0]["id"], "public");
+        let body = body.to_string();
+        assert!(!body.contains("secret"));
+        assert!(!body.contains("private-ssh"));
+        let owner = routes
+            .clone()
+            .oneshot(request("/api/bots", None))
+            .await
+            .unwrap();
+        assert_eq!(owner.status(), StatusCode::OK);
+        let owner: Value =
+            serde_json::from_slice(&to_bytes(owner.into_body(), 65536).await.unwrap()).unwrap();
+        assert_eq!(owner["bots"].as_array().unwrap().len(), 2);
+        for path in [
+            "/api/bots/secret",
+            "/api/threads/secret-chat/messages",
+            "/api/threads/secret-chat/messages/msg/image",
+            "/api/threads/secret-chat/messages/msg/tool",
+        ] {
+            assert_eq!(
+                routes
+                    .clone()
+                    .oneshot(request(path, Some(&token)))
+                    .await
+                    .unwrap()
+                    .status(),
+                StatusCode::NOT_FOUND,
+                "{path}"
+            );
+        }
+        for (path, expected) in [
+            ("/api/inbox", json!({"rows":1})),
+            ("/api/inbox/count", json!({"count":1})),
+        ] {
+            let response = routes
+                .clone()
+                .oneshot(request(path, Some(&token)))
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            let body: Value =
+                serde_json::from_slice(&to_bytes(response.into_body(), 65536).await.unwrap())
+                    .unwrap();
+            assert!(!body.to_string().contains("classified"));
+            if path.ends_with("count") {
+                assert_eq!(body, expected);
+            } else {
+                assert_eq!(body["rows"].as_array().unwrap().len(), 1);
+            }
+        }
+        let response = routes
+            .clone()
+            .oneshot(request("/api/events", Some(&token)))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let mut stream = response.into_body().into_data_stream();
+        let hello = stream.next().await.unwrap().unwrap();
+        assert!(std::str::from_utf8(&hello).unwrap().contains("hello"));
+        let mut pending = tokio::spawn(async move { stream.next().await });
+        assert!(
+            tokio::time::timeout(Duration::from_millis(25), &mut pending)
+                .await
+                .is_err()
+        );
+        authority.revoke_read_test_session(&id);
+        assert!(
+            tokio::time::timeout(Duration::from_secs(1), pending)
+                .await
+                .unwrap()
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(
+            routes
+                .oneshot(request("/api/bots", Some(&token)))
+                .await
+                .unwrap()
+                .status(),
+            StatusCode::UNAUTHORIZED
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
     async fn an_empty_workspace_keeps_the_callers_lease_without_mounting_reads() {
         use omb_backend::workspace_lease::WorkspaceLease;
 
@@ -1061,8 +1295,9 @@ mod tests {
             hello: None,
             whole_listener: Some(workspace.whole_listeners.clone()),
             next_heartbeat: Instant::now() + DEFAULT_HEARTBEAT,
-            reader: FixturePeer::Local,
+            reader: ReadGrant::Owner,
             person: None,
+            seen: read_grant::Seen::default(),
             _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
         };
         assert_eq!(workspace.slots.available_permits(), MAX_STREAMS - 1);
@@ -1149,8 +1384,9 @@ mod tests {
             hello: None,
             whole_listener: Some(workspace.whole_listeners.clone()),
             next_heartbeat: Instant::now() + DEFAULT_HEARTBEAT,
-            reader: FixturePeer::Companion,
+            reader: ReadGrant::Companion,
             person: None,
+            seen: read_grant::Seen::default(),
             _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
         };
         {
@@ -1206,8 +1442,9 @@ mod tests {
             hello: None,
             whole_listener: None,
             next_heartbeat: Instant::now() + DEFAULT_HEARTBEAT,
-            reader: FixturePeer::Local,
+            reader: ReadGrant::Owner,
             person,
+            seen: read_grant::Seen::default(),
             _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
         };
         for (viewer, first, second) in [
@@ -1251,8 +1488,9 @@ mod tests {
             hello: None,
             whole_listener: None,
             next_heartbeat: Instant::now() + DEFAULT_HEARTBEAT,
-            reader: FixturePeer::Local,
+            reader: ReadGrant::Owner,
             person,
+            seen: read_grant::Seen::default(),
             _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
         };
         for (viewer, own) in [(Some("p_ada".to_owned()), "p_ada"), (None, "shared")] {

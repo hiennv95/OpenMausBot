@@ -1,5 +1,5 @@
 use super::{History, MAX_PAGE_BYTES, MessageWriter, Reads, error, sql};
-use crate::workspace::{CompanionRead, FixturePeer, fixture_reader};
+use crate::workspace::{CompanionRead, workspace_reader};
 use axum::Json;
 use axum::extract::{Extension, State};
 use axum::http::{HeaderMap, StatusCode};
@@ -165,11 +165,11 @@ pub(super) async fn feed(
     headers: HeaderMap,
     companion: Option<Extension<CompanionRead>>,
 ) -> Response {
-    match fixture_reader(&reads.app, &headers, companion) {
-        Ok(FixturePeer::Local) => (),
-        Ok(FixturePeer::Companion) => return StatusCode::NOT_FOUND.into_response(),
-        Err(refusal) => return crate::protocol::refusal_response(refusal),
-    }
+    let grant = match workspace_reader(&reads.app, &headers, companion) {
+        Ok(grant) if !grant.companion() => grant,
+        Ok(_) => return StatusCode::NOT_FOUND.into_response(),
+        Err(refusal) => return *refusal,
+    };
     let Some(permit) = reads.slots.acquire().await else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
@@ -179,7 +179,19 @@ pub(super) async fn feed(
     })
     .await
     {
-        Ok(Ok(notifications)) => Json(json!({ "notifications": notifications })).into_response(),
+        Ok(Ok(mut notifications)) => {
+            let visible = grant.visibility(
+                &reads
+                    .app
+                    .workspace
+                    .state
+                    .lock()
+                    .expect("workspace lock")
+                    .snapshot,
+            );
+            notifications.retain(|row| visible.notification(row));
+            grant.response(Json(json!({ "notifications": notifications })).into_response())
+        }
         _ => error(
             StatusCode::INTERNAL_SERVER_ERROR,
             "couldn't read notifications",
