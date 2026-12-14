@@ -46,4 +46,4 @@ The execution deadline is 23:59 UTC+7 on 2026-12-14. Prioritize the released-app
 
 For the 34-bot workload, record each bot's runtime identity and interval of active work. Confirm all intervals overlap while taking simultaneous memory samples. Exercise a stopped or failed bot during overlapping work and verify the others continue with their own state and permissions. Report external engines, browsers, virtual machines and local inference as distinct workload classes when they are required, with their memory included for each applicable class.
 
-Follow the [repository verification workflow](../docs/verification/README.md) and use isolated fixtures for all mutations. Keep test progress in the checklist and feature evidence in the inventory.
+Follow the [repository verification workflow](../docs/verification/README.md) and use isolated fixtures for all mutations. Physical-device, rollback and hosted-independence runs follow the [human-assisted checks](../docs/verification/human-assisted-checks.md), which also lists the tooling those gates still lack. Keep test progress in the checklist and feature evidence in the inventory.
