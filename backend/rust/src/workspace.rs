@@ -772,22 +772,44 @@ async fn events(
     Query(query): Query<ResumeQuery>,
     #[cfg(unix)] companion: Option<Extension<CompanionRead>>,
 ) -> Response {
-    let reader = match workspace_reader(
-        &app,
-        &headers,
-        #[cfg(unix)]
-        companion,
-    ) {
-        Ok(reader) => reader,
-        Err(refusal) => return *refusal,
+    #[cfg(unix)]
+    let ticket_reader = match query.ticket.as_deref().filter(|ticket| !ticket.is_empty()) {
+        Some(ticket) if companion.is_none() => match app.desktop.session_authority() {
+            Some(auth) => match auth.read_stream_session(&headers, ticket) {
+                Ok(grant) => Some(ReadGrant::Session(grant)),
+                Err(refusal) => return *refusal,
+            },
+            None => {
+                return crate::protocol::refusal_response(crate::desktop::Refusal::UnknownTicket);
+            }
+        },
+        Some(_) => {
+            return crate::protocol::refusal_response(crate::desktop::Refusal::UnknownTicket);
+        }
+        None => None,
     };
-    if query
+    #[cfg(not(unix))]
+    let ticket_reader = if query
         .ticket
-        .as_deref()
+        .as_ref()
         .is_some_and(|ticket| !ticket.is_empty())
     {
         return crate::protocol::refusal_response(crate::desktop::Refusal::UnknownTicket);
-    }
+    } else {
+        None
+    };
+    let reader = match ticket_reader {
+        Some(grant) => grant,
+        None => match workspace_reader(
+            &app,
+            &headers,
+            #[cfg(unix)]
+            companion,
+        ) {
+            Ok(reader) => reader,
+            Err(refusal) => return *refusal,
+        },
+    };
     if !matches!(query.frames.as_deref(), None | Some("thread")) {
         return StatusCode::NOT_IMPLEMENTED.into_response();
     }

@@ -1,0 +1,35 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 256
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.3s using pnpm v11.25.0
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (1350.187125ms)
+pairing refused from 127.0.0.1: exchange refused
+✖ the default Rust standalone typed-code session matches pinned Node over HTTP (2221.928292ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2604.970208
+
+✖ failing tests:
+
+test at verification/mobile-standalone-baseline.test.mjs:214:1
+✖ the default Rust standalone typed-code session matches pinned Node over HTTP (2221.928292ms)
+  SyntaxError [Error]: Unexpected token 'F', "Failed to "... is not valid JSON
+      at JSON.parse (<anonymous>)
+      at parseJSONFromBytes (node:internal/deps/undici/undici:3226:19)
+      at successSteps (node:internal/deps/undici/undici:7169:27)
+      at readAllBytes (node:internal/deps/undici/undici:4682:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

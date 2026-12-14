@@ -1,0 +1,45 @@
+{
+  "upstream": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "sourceSha256": "c4b6ed3835e0384ffed8f5cc320cd1c33317f1b5a288d275419476ac94ca4b50",
+  "rustRelease": {
+    "passed": 367,
+    "failed": 0,
+    "ignored": 6
+  },
+  "focusedHttp": {
+    "passed": 8,
+    "failed": 4,
+    "countIncludesParent": true,
+    "existingFailures": [
+      "paired environment move and link",
+      "initial workspace cursor",
+      "startup replay frame list"
+    ]
+  },
+  "ticketChecks": [
+    "five outstanding per session",
+    "single redemption",
+    "bearer before ticket",
+    "route binding",
+    "no cleartext ticket persisted",
+    "denial after revocation"
+  ],
+  "mutation": {
+    "file": "backend/rust/src/standalone_sessions.rs",
+    "change": "Remove only the expired-ticket purge inside read_stream_session",
+    "caught": true,
+    "unmodifiedControlPassed": true
+  },
+  "museReview": {
+    "outcome": "No report: reached the 10-step limit",
+    "raw": "/private/tmp/omb-stream-ticket-muse.jsonl"
+  },
+  "releaseReady": false,
+  "newQualifyingBenchmarks": 0,
+  "commands": [
+    "node verification/with-upstream.mjs bash -e -c <release tests, default build and focused HTTP>",
+    "CARGO_PROFILE_RELEASE_STRIP=none cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features",
+    "CARGO_PROFILE_RELEASE_STRIP=none cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "node --test --test-name-pattern=\"default Rust standalone typed-code|only its allowlisted write routes\" verification/mobile-standalone-baseline.test.mjs backend/rust/tests/differential/desktop-readiness.test.mjs"
+  ]
+}

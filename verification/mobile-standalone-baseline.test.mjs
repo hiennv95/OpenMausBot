@@ -168,8 +168,36 @@ async function standaloneContracts(url, owner, dataDir) {
   const administrative = await request("/api/auth/sessions", { headers });
   const workspace = await request("/api/bots?messages=50", { headers });
   const startup = workspace.status === 200 ? await startupReplay(url, headers, workspace.body.cursor) : null;
+  const tickets = [];
+  for (let i = 0; i < 6; i++) {
+    const issued = await post("/api/auth/stream-ticket", {}, headers);
+    assert.equal(issued.status, 200);
+    assert.match(issued.body.ticket, /^omb_tick_[A-Za-z0-9_-]{32}$/);
+    assert.ok(issued.body.expiresAt > Date.now());
+    tickets.push(issued.body.ticket);
+  }
+  assert.equal(new Set(tickets).size, tickets.length);
+  const ticketPath = (ticket) => `/api/events?ticket=${encodeURIComponent(ticket)}`;
+  assert.equal((await request(ticketPath(tickets[0]))).status, 401);
+  const streamPath = ticketPath(tickets[1]);
+  assert.equal((await request(streamPath, { headers: { authorization: "Bearer omb_sess_invalid" } })).status, 401);
+  const ticketStream = await openSse(url + streamPath);
+  try {
+    const hello = await ticketStream.until((frame) => frame.kind === "hello", 5_000);
+    assert.equal(hello.cursor, workspace.body.cursor);
+    assert.equal(hello.resumed, false);
+    assert.equal((await request(streamPath)).status, 401);
+  } finally {
+    ticketStream.close();
+  }
+  assert.equal((await request(`/api/auth/session?ticket=${encodeURIComponent(tickets[2])}`, {
+    headers: { "x-forwarded-for": "192.0.2.42" },
+  })).status, 403);
+  const withTicket = await readFile(join(dataDir, "sessions.json"), "utf8");
+  assert.ok(tickets.every((ticket) => !withTicket.includes(ticket)));
   const revoked = await request(`/api/auth/sessions/${session.id}`, { method: "DELETE", headers: desktop });
   assert.equal(revoked.status, 200, JSON.stringify(revoked));
+  assert.equal((await request(ticketPath(tickets[2]))).status, 401);
   const ended = await request("/api/auth/session", { headers });
   const endedWorkspace = await request("/api/bots?messages=50", { headers });
   const invalid = await request("/api/auth/session", { headers: { authorization: "Bearer omb_sess_neverissued" } });

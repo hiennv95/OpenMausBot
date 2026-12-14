@@ -408,10 +408,20 @@ impl SessionEnd {
     }
 }
 
+const STREAM_TICKET_TTL_MS: u64 = 5 * 60_000;
+const STREAM_TICKETS_PER_SESSION: usize = 5;
+
+struct StreamTicket {
+    digest: String,
+    expires_at: u64,
+    grant: SessionRead,
+}
+
 struct SessionStore {
     path: PathBuf,
     sessions: Vec<StoredSession>,
     pairings: Vec<Pairing>,
+    tickets: VecDeque<StreamTicket>,
     replays: Vec<Replay>,
     code_failures: HashMap<String, FailureEntry>,
     ended: VecDeque<(String, SessionEnd, u64)>,
@@ -470,6 +480,7 @@ impl SessionStore {
             path: dir.join("sessions.json"),
             sessions: Vec::new(),
             pairings: Vec::new(),
+            tickets: VecDeque::new(),
             replays: Vec::new(),
             code_failures: HashMap::new(),
             ended: VecDeque::new(),
@@ -1403,6 +1414,14 @@ pub(super) struct SessionRead {
 }
 
 impl SessionRead {
+    fn require_client(&self) -> Result<(), Box<Response>> {
+        if self.authority.scopes.contains(&Scope::Client) {
+            Ok(())
+        } else {
+            Err(scope_refusal_for("client").into())
+        }
+    }
+
     pub(super) fn viewer(&self) -> SessionViewer {
         self.viewer.clone()
     }
@@ -1446,21 +1465,52 @@ impl StandaloneAuth {
         })
     }
 
+    pub(super) fn read_stream_session(
+        self: &Arc<Self>,
+        headers: &HeaderMap,
+        ticket: &str,
+    ) -> Result<SessionRead, Box<Response>> {
+        let expired = || {
+            Box::new(crate::protocol::refusal_response(
+                crate::desktop::Refusal::UnknownTicket,
+            ))
+        };
+        if has_session_bearer(headers) {
+            let grant = self.read_session(headers)?.ok_or_else(expired)?;
+            grant.require_client()?;
+            return Ok(grant);
+        }
+        if ticket
+            .strip_prefix("omb_tick_")
+            .is_none_or(|encoded| encoded.len() != 32)
+        {
+            return Err(expired());
+        }
+        let digest = sha_hex(ticket);
+        let mut store = self.lock();
+        let now = (store.now)();
+        store.tickets.retain(|entry| entry.expires_at > now);
+        let index = store
+            .tickets
+            .iter()
+            .position(|entry| same_digest(&entry.digest, &digest))
+            .ok_or_else(expired)?;
+        let grant = store.tickets.remove(index).ok_or_else(expired)?.grant;
+        store
+            .sessions
+            .iter()
+            .any(|record| {
+                record.id == grant.id && record.expires_at > now && grant.authority.matches(record)
+            })
+            .then_some(grant)
+            .ok_or_else(expired)
+    }
+
     pub(super) fn read_session(
         self: &Arc<Self>,
         headers: &HeaderMap,
     ) -> Result<Option<SessionRead>, Box<Response>> {
-        let session_bearer = headers
-            .get(header::AUTHORIZATION)
-            .and_then(|value| value.to_str().ok())
-            .is_some_and(|value| {
-                value
-                    .split_once(char::is_whitespace)
-                    .is_some_and(|(scheme, token)| {
-                        scheme.eq_ignore_ascii_case("bearer")
-                            && token.trim_start().starts_with(SESSION_PREFIX)
-                    })
-            });
+        let session_bearer = has_session_bearer(headers);
         let session_cookie = cookie_value(headers, self.desktop.cookie_name())
             .is_some_and(|value| !value.is_empty());
         if !session_bearer && !session_cookie {
@@ -1683,12 +1733,16 @@ fn session_end_body(code: &str) -> Response {
 }
 
 fn scope_refusal() -> Response {
+    scope_refusal_for("admin")
+}
+
+fn scope_refusal_for(scope: &str) -> Response {
     (
         StatusCode::FORBIDDEN,
         Json(json!({
-            "error": "forbidden: this session lacks the admin scope",
+            "error": format!("forbidden: this session lacks the {scope} scope"),
             "errorKey": "serverError.auth.lacksScope",
-            "errorParams": { "scope": "admin" },
+            "errorParams": { "scope": scope },
         })),
     )
         .into_response()
@@ -1700,6 +1754,20 @@ fn no_route(method: &Method, path: &str) -> Response {
         Json(json!({ "error": format!("no route: {method} {path}") })),
     )
         .into_response()
+}
+
+fn has_session_bearer(headers: &HeaderMap) -> bool {
+    headers
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| {
+            value
+                .split_once(char::is_whitespace)
+                .is_some_and(|(scheme, token)| {
+                    scheme.eq_ignore_ascii_case("bearer")
+                        && token.trim_start().starts_with(SESSION_PREFIX)
+                })
+        })
 }
 
 fn authenticate_caller(
@@ -2225,6 +2293,69 @@ fn standalone(
             .into_response()));
     }
     Ok((Arc::clone(auth), caller))
+}
+
+pub(super) async fn issue_stream_ticket(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+) -> Response {
+    let Some(auth) = state.standalone.as_ref() else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let grant = match auth.read_session(&headers) {
+        Ok(Some(grant)) => grant,
+        Ok(None) => {
+            return match auth.desktop.authorize_write(&headers) {
+                Ok(_) => Json(json!({ "ticket": null, "reason": "loopback needs no ticket" }))
+                    .into_response(),
+                Err(refusal) => crate::protocol::refusal_response(refusal),
+            };
+        }
+        Err(response) => return *response,
+    };
+    if let Err(response) = grant.require_client() {
+        return *response;
+    }
+    if grant.authority.cookie_only == Some(true) && !proves_same_origin(&headers) {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({
+                "error": "forbidden: this browser's session makes changes only from its own page",
+                "errorKey": "serverError.auth.browserSessionOwnPage",
+            })),
+        )
+            .into_response();
+    }
+    let Ok(bytes) = random_bytes::<24>() else {
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    };
+    let ticket = format!(
+        "omb_tick_{}",
+        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)
+    );
+    let mut store = auth.lock();
+    let now = (store.now)();
+    store.tickets.retain(|entry| entry.expires_at > now);
+    let mine: Vec<_> = store
+        .tickets
+        .iter()
+        .enumerate()
+        .filter_map(|(index, entry)| (entry.grant.id == grant.id).then_some(index))
+        .collect();
+    if mine.len() >= STREAM_TICKETS_PER_SESSION {
+        store.tickets.remove(mine[0]);
+    }
+    let expires_at = now.saturating_add(STREAM_TICKET_TTL_MS);
+    store.tickets.push_back(StreamTicket {
+        digest: sha_hex(&ticket),
+        expires_at,
+        grant,
+    });
+    (
+        [(header::CACHE_CONTROL, "no-store")],
+        Json(json!({ "ticket": ticket, "expiresAt": expires_at })),
+    )
+        .into_response()
 }
 
 pub(super) async fn pairing_collection(
@@ -2768,6 +2899,46 @@ mod tests {
         let owner = identity(&admin, &token).await;
         assert!(owner.get("reactor").is_none());
         assert!(owner.get("speaker").is_none());
+    }
+
+    #[test]
+    fn stream_tickets_expire_and_redeeming_does_not_renew_the_session() {
+        let (dir, auth, token) = read_auth(vec![Scope::Client]);
+        let grant = auth.read_session(&bearer_headers(&token)).unwrap().unwrap();
+        let active = format!("omb_tick_{}", "a".repeat(32));
+        let expired = format!("omb_tick_{}", "b".repeat(32));
+        let session_expires = system_now_ms() + 60_000;
+        {
+            let mut store = auth.lock();
+            store.sessions[0].expires_at = session_expires;
+            for (ticket, expires_at) in [(&active, session_expires), (&expired, 1)] {
+                store.tickets.push_back(StreamTicket {
+                    digest: sha_hex(ticket),
+                    expires_at,
+                    grant: grant.clone(),
+                });
+            }
+        }
+        let path = dir.path().join("sessions.json");
+        let bytes = std::fs::read(&path).unwrap();
+        let headers = HeaderMap::new();
+        assert_eq!(
+            auth.read_stream_session(&headers, &expired)
+                .err()
+                .unwrap()
+                .status(),
+            StatusCode::UNAUTHORIZED
+        );
+        let redeemed = auth.read_stream_session(&headers, &active).unwrap();
+        assert_eq!(redeemed.live(), Some(session_expires));
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+        assert_eq!(
+            auth.read_stream_session(&headers, &active)
+                .err()
+                .unwrap()
+                .status(),
+            StatusCode::UNAUTHORIZED
+        );
     }
 
     #[test]

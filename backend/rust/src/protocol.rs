@@ -900,6 +900,10 @@ fn router_with_data_dir(
     #[cfg(unix)]
     let router = if state.standalone.is_some() {
         router
+            .route(
+                "/api/auth/stream-ticket",
+                post(sessions::issue_stream_ticket),
+            )
             .route("/api/auth/pairing", any(sessions::pairing_collection))
             .route("/api/auth/pairing/{id}", any(sessions::cancel_pairing))
             .route("/api/auth/pair", any(sessions::exchange_pair))

@@ -1,0 +1,22 @@
+    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+error: this boolean expression can be simplified
+    --> src/standalone_sessions.rs:1483:12
+     |
+1483 |           if !ticket
+     |  ____________^
+1484 | |             .strip_prefix("omb_tick_")
+1485 | |             .is_some_and(|encoded| encoded.len() == 32)
+     | |_______________________________________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.93.0/index.html#nonminimal_bool
+     = note: `-D clippy::nonminimal-bool` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::nonminimal_bool)]`
+help: try
+     |
+1483 ~         if ticket
+1484 +             .strip_prefix("omb_tick_").is_none_or(|encoded| encoded.len() != 32)
+     |
+
+error: could not compile `omb-backend` (bin "omb-backend") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `omb-backend` (bin "omb-backend" test) due to 1 previous error
