@@ -247,7 +247,7 @@ impl Desktop {
             .filter_map(|cookie| cookie.split_once('='))
             .filter(|(name, _)| name.trim() == self.cookie_name)
             .map(|(_, value)| value.trim())
-            .last();
+            .next_back();
         if [header::AUTHORIZATION, header::COOKIE].iter().any(|name| {
             headers.contains_key(name)
                 && headers
