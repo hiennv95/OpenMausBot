@@ -796,7 +796,12 @@ async function refusedStart(dir, env = {}) {
   let output = "";
   child.stdout.on("data", (chunk) => { output += chunk; });
   child.stderr.on("data", (chunk) => { output += chunk; });
-  const [code] = await once(child, "exit", { signal: AbortSignal.timeout(10_000) });
+  let code;
+  try {
+    [code] = await once(child, "exit", { signal: AbortSignal.timeout(10_000) });
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) await waitForExit(child, { signal: "SIGKILL" });
+  }
   assert.notEqual(code, 0, output);
   assert.doesNotMatch(output, /openmausbot server on/);
   return output;
