@@ -62,11 +62,12 @@ test("pinned Companion inbox exposes durable owner news and actionable asks", { 
   const phone = await pairReferencePhone(t, server.info.url, companionToken);
   const socket = await phone.connect(phone.token);
   assert.equal((await http(socket, "GET", "/api/inbox")).status, 401);
-  const phoneGet = async (path) => {
-    const response = await http(socket, "GET", path, { token: phone.token });
-    assert.equal(response.status, 200);
+  const phoneRequest = async (method, path, status = 200) => {
+    const response = await http(socket, method, path, { token: phone.token });
+    assert.equal(response.status, status, response.body.toString());
     return json(response);
   };
+  const phoneGet = (path) => phoneRequest("GET", path);
   const beforeReads = await readFile(dataPath, "utf8");
   const view = await inbox();
   assert.deepEqual(await phoneGet("/api/inbox"), view);
@@ -98,4 +99,18 @@ test("pinned Companion inbox exposes durable owner news and actionable asks", { 
   const saved = JSON.parse(await readFile(dataPath, "utf8"));
   assert.equal(saved.lines.find((line) => line.id === message.id).seen, true);
   assert.deepEqual(saved.seenAsks, [question.id]);
+
+  await phoneRequest("POST", `/api/inbox/${guest.id}/read`, 404);
+  await phoneRequest("POST", `/api/inbox/${question.id}/done`, 409);
+  assert.deepEqual(JSON.parse(await readFile(dataPath, "utf8")), saved);
+  await phoneRequest("POST", `/api/inbox/${message.id}/unread`);
+  await phoneRequest("POST", `/api/inbox/${question.id}/unread`);
+  assert.deepEqual(await phoneGet("/api/inbox/count"), { count: 2 });
+  assert.deepEqual(await phoneRequest("POST", "/api/inbox/read-all"), marked);
+  await phoneRequest("POST", `/api/inbox/${message.id}/done`);
+  const finished = await inbox();
+  assert.equal(finished.rows.find((row) => row.id === message.id).tab, "done");
+  assert.equal(finished.rows.find((row) => row.id === question.id).tab, "needs-you");
+  assert.deepEqual(await phoneGet("/api/inbox"), finished);
+  assert.deepEqual(await phoneGet("/api/inbox/count"), { count: 1 });
 });
