@@ -4,6 +4,7 @@ pub mod companion;
 pub mod devices;
 pub mod engine;
 pub mod events;
+pub mod harness_mcp;
 pub mod registry;
 pub mod template_privacy;
 #[cfg(unix)]
