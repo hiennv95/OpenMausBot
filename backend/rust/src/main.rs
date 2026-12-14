@@ -7,6 +7,8 @@ mod environment;
 mod fixture_companion;
 mod protocol;
 mod seats;
+#[cfg(unix)]
+mod standalone_sessions;
 mod stop_line;
 mod time_zone;
 #[cfg(feature = "contract-fixture")]
@@ -59,7 +61,7 @@ async fn main() -> io::Result<()> {
             .as_deref()
             .map(std::path::Path::new),
         workspace_installs,
-    );
+    )?;
     #[cfg(feature = "contract-fixture")]
     let router = if let Some(routes) = fixture_routes {
         router.merge(routes)
