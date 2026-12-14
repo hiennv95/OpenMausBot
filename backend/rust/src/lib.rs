@@ -2,6 +2,7 @@
 pub mod companion;
 #[cfg(unix)]
 pub mod devices;
+pub mod engine;
 pub mod events;
 pub mod registry;
 pub mod template_privacy;

@@ -27,6 +27,9 @@
 //   FAKE_CLAUDE_MCP_RECONNECT  JSON-lines file: an mcp_reconnect control_request is appended to it and answered with
 //     success, as Claude Code 2.1.321 answers once the server is connected again; "refuse" answers it as a failure
 //   FAKE_CLAUDE_LAUNCHES  JSON-lines file every stream-json process appends its {pid, argv} to as it starts
+//   FAKE_CLAUDE_LAUNCH_FILES  1: each FAKE_CLAUDE_LAUNCHES record also has rawArgv (before the `=` split), script, and the
+//     {path, mode, contents} of its --settings and --mcp-config files as they are at start
+//   FAKE_CLAUDE_STDIN_LOG  JSON-lines file every stdin chunk of every process is appended to as {pid, chunk}, as read
 //   FAKE_CLAUDE_STARTUP_MS  ms a stream-json process takes to start up before it reads its input, as the real CLI takes
 //     seconds to load and connect its MCP servers
 //   FAKE_CLAUDE_CONNECTS_MCP  1: a stream-json process connects every --mcp-config command server (initialize, tools/list)
@@ -1711,9 +1714,20 @@ function answerSdkControl(control: { request_id: unknown; request: Record<string
   }
 }
 
-if (process.env.FAKE_CLAUDE_LAUNCHES) appendFileSync(process.env.FAKE_CLAUDE_LAUNCHES, `${JSON.stringify({ pid: process.pid, argv })}\n`);
+const launchFile = (flag: string): { path: string; mode: number; contents: string } | null => {
+  const path = argAfter(flag);
+  if (!path || path.trimStart().startsWith("{")) return null;
+  try { return { path, mode: statSync(path).mode & 0o777, contents: readFileSync(path, "utf8") }; } catch { return null; }
+};
+if (process.env.FAKE_CLAUDE_LAUNCHES) {
+  const files = process.env.FAKE_CLAUDE_LAUNCH_FILES === "1"
+    ? { rawArgv: process.argv.slice(2), script: process.argv[1], settingsFile: launchFile("--settings"), mcpConfigFile: launchFile("--mcp-config") }
+    : {};
+  appendFileSync(process.env.FAKE_CLAUDE_LAUNCHES, `${JSON.stringify({ pid: process.pid, argv, ...files })}\n`);
+}
 let buf = "";
 process.stdin.on("data", (c) => {
+  if (process.env.FAKE_CLAUDE_STDIN_LOG) appendFileSync(process.env.FAKE_CLAUDE_STDIN_LOG, `${JSON.stringify({ pid: process.pid, chunk: String(c) })}\n`);
   buf += c;
   let nl;
   while ((nl = buf.indexOf("\n")) !== -1) {

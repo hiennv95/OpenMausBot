@@ -20,7 +20,7 @@ import { handFlip, metaOf } from "../../../../server/testing/flipped-folder.ts";
 const [directory, operation, title, extraTasks] = process.argv.slice(2);
 assert.equal(realpathSync(DATA_DIR), realpathSync(directory));
 assert.equal(process.env.HOME, directory);
-const seed = ["seed", "seed-http", "seed-history", "seed-snapshot", "seed-room-switch", "seed-room-chat", "seed-room-multi-chat", "seed-room-mentions", "seed-room-mention-routing", "seed-switched", "seed-archived", "seed-message-pin", "seed-automation-retry", "seed-bot-api-threads"].includes(operation);
+const seed = ["seed", "seed-http", "seed-model", "seed-history", "seed-snapshot", "seed-room-switch", "seed-room-chat", "seed-room-multi-chat", "seed-room-mentions", "seed-room-mention-routing", "seed-switched", "seed-archived", "seed-message-pin", "seed-automation-retry", "seed-bot-api-threads", "seed-search"].includes(operation);
 const lease = acquireDataDirLease(DATA_DIR);
 let result;
 try {
@@ -41,6 +41,7 @@ try {
         store.appendMessage(bot.threadId, { role: "bot", kind: "text", text: "Persisted reply" });
       }
     }
+    if (operation === "seed-model") store.patchBot(bot.id, { modelSelection: { instanceId: "claude", model: "claude-opus-5", effort: "high" } });
     if (operation === "seed-http" && extraTasks !== undefined) {
       const count = Number(extraTasks);
       assert.ok(Number.isSafeInteger(count) && count >= 0 && count <= 498);
@@ -59,6 +60,36 @@ try {
       const room = store.createGroup("Snapshot room", [bot.id], false, section, { completed: true });
       store.appendMessage(room.threadId, { role: "bot", kind: "activity", text: "A persisted room activity" });
       store.createGroup("Empty snapshot room", [bot.id], false, section, { completed: true });
+    }
+    let search;
+    if (operation === "seed-search") {
+      const say = (threadId, text, extra = {}) => store.appendMessage(threadId, { role: "user", kind: "text", text, ...extra });
+      for (const text of [
+        "The quick brown fox jumps over the lazy dog",
+        "QUICK uppercase Quick mixed quick",
+        "東京の天気は晴れです。明日も東京に行きます",
+        "한국어 텍스트 검색 needle",
+        "Ünïcödé ÉCOLE straße İstanbul ΟΔΥΣΣΕΥΣ Kelvin",
+        "emoji 🐁 mouse 🐭 trap needle",
+        `${"a".repeat(100)} needle in the middle ${"b".repeat(300)}\n\n  spaced   needle\tend`,
+        `50% off_now \\ "quoted" (paren) * star AND OR NEAR(x y) term* ) "`,
+        "  leading and trailing whitespace needle  ",
+      ]) say(bot.threadId, text);
+      store.appendMessage(bot.threadId, { role: "bot", kind: "text", text: "Signed needle reply", from: { botId: bot.id, name: "Search Helper" } });
+      store.appendMessage(bot.threadId, { role: "bot", kind: "activity", tool: { name: "WebSearch", output: "needle output only" } });
+      store.appendMessage(bot.threadId, { role: "bot", kind: "screen", png: "c2NyZWVuIGZpeHR1cmU=", text: "screen needle" });
+      const second = store.createTask(bot.id, "Second search task", false, undefined, undefined, "ask");
+      const kept = say(second.threadId, "branch needle original");
+      say(second.threadId, "branch needle follow-up");
+      store.branchMessage(second.threadId, kept.id, "branch needle edited");
+      for (let i = 0; i < 110; i++) say(second.threadId, `bulk needle ${i}`);
+      const section = "Search department";
+      store.patchBot(bot.id, { section });
+      const room = store.createGroup("Search room", [bot.id], false, section, { completed: true });
+      store.appendMessage(room.threadId, { role: "bot", kind: "text", text: "room needle message", from: { botId: bot.id } });
+      const saved = store.createGroupTask(room.id, "Saved room needle thread", false);
+      say(saved.threadId, "room thread needle");
+      search = { main: bot.threadId, second: second.threadId, room: room.threadId, roomThread: saved.threadId };
     }
     let roomSwitch;
     if (["seed-room-switch", "seed-room-chat", "seed-room-multi-chat", "seed-room-mentions", "seed-room-mention-routing"].includes(operation)) {
@@ -158,7 +189,7 @@ try {
     if (!existsSync(groups)) writeFileSync(groups, "[]");
     handFlip(directory);
     stampDataFormat(directory, "fixture", { reads: 3, writes: 3 });
-    result = { bot: bot.id, active: store.bot(bot.id).threadId, firstTask: task.threadId, archived, automation, apiThreads, roomSwitch };
+    result = { bot: bot.id, active: store.bot(bot.id).threadId, firstTask: task.threadId, archived, automation, apiThreads, roomSwitch, search };
   } else if (operation === "inspect-template") {
     const host = createShareHost({
       dataDir: directory,

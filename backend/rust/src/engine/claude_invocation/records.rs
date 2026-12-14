@@ -1,0 +1,189 @@
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Deserializer};
+use serde_json::Value;
+
+use super::js;
+
+/// A field as JavaScript sees it: `None` is `undefined`, `Some(Value::Null)` is `null`.
+type Field = Option<Value>;
+
+fn present<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Field, D::Error> {
+    Value::deserialize(deserializer).map(Some)
+}
+
+fn nullish(field: &Field) -> bool {
+    matches!(field, None | Some(Value::Null))
+}
+
+/// The persisted `BotRecord` fields a turn's invocation depends on (`server/store.ts`, `bots.json`).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BotRecord {
+    pub id: String,
+    #[serde(default, deserialize_with = "present")]
+    pub approval_mode: Field,
+    #[serde(default, deserialize_with = "present")]
+    pub auto_approve: Field,
+    #[serde(default, deserialize_with = "present")]
+    pub approval_grant: Field,
+    #[serde(default, deserialize_with = "present")]
+    pub model_selection: Field,
+}
+
+/// The persisted `TaskRecord` fields of the conversation the turn runs in.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ThreadRecord {
+    pub thread_id: String,
+    #[serde(default, deserialize_with = "present")]
+    pub approval_mode: Field,
+    #[serde(default, deserialize_with = "present")]
+    pub auto_approve: Field,
+    #[serde(default, deserialize_with = "present")]
+    pub model_selection: Field,
+    #[serde(default)]
+    pub resume_cursors: BTreeMap<String, Value>,
+}
+
+/// `ApprovalMode` from `packages/phone-protocol/src/approval-mode.ts`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ApprovalMode {
+    Ask,
+    Edits,
+    Auto,
+    Full,
+    Custom,
+}
+
+impl ApprovalMode {
+    fn parse(value: &Value) -> Option<Self> {
+        match value.as_str()? {
+            "ask" => Some(Self::Ask),
+            "edits" => Some(Self::Edits),
+            "auto" => Some(Self::Auto),
+            "full" => Some(Self::Full),
+            "custom" => Some(Self::Custom),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModelSelection {
+    pub instance_id: String,
+    pub model: String,
+    pub effort: Option<String>,
+}
+
+/// `approvalModeForTurn` for a conversation the person drives, over the bot as `projectBotForTask` shows it for that
+/// thread.
+pub(super) fn turn_approval(
+    bot: &BotRecord,
+    thread: &ThreadRecord,
+    default: ApprovalMode,
+) -> ApprovalMode {
+    let grant = bot.approval_grant.as_ref().filter(|grant| {
+        let thread_only = grant.get("threadOnly").is_some_and(js::truthy);
+        !(thread_only && grant.get("threadId") != Some(&Value::String(thread.thread_id.clone())))
+    });
+    let approval_mode = if nullish(&thread.approval_mode) {
+        if thread.auto_approve.is_none() {
+            bot.approval_mode.clone()
+        } else {
+            None
+        }
+    } else {
+        thread.approval_mode.clone()
+    };
+    let auto_approve = if nullish(&thread.auto_approve) {
+        &bot.auto_approve
+    } else {
+        &thread.auto_approve
+    };
+    let mode = approval_mode_for(
+        &approval_mode,
+        auto_approve,
+        grant,
+        &thread.thread_id,
+        default,
+    );
+    if mode == ApprovalMode::Custom {
+        ApprovalMode::Ask
+    } else {
+        mode
+    }
+}
+
+fn approval_mode_for(
+    approval_mode: &Field,
+    auto_approve: &Field,
+    grant: Option<&Value>,
+    thread_id: &str,
+    default: ApprovalMode,
+) -> ApprovalMode {
+    if let Some(grant) = grant.filter(|grant| js::truthy(grant)) {
+        let other_thread = grant.get("threadOnly") == Some(&Value::Bool(true))
+            && grant
+                .get("threadId")
+                .and_then(Value::as_str)
+                .is_some_and(|granted| granted != thread_id);
+        if !other_thread {
+            return ApprovalMode::Ask;
+        }
+    }
+    if let Some(mode) = approval_mode.as_ref().and_then(ApprovalMode::parse) {
+        return mode;
+    }
+    if auto_approve == &Some(Value::Bool(true)) {
+        return ApprovalMode::Auto;
+    }
+    if approval_mode.is_none() {
+        default
+    } else {
+        ApprovalMode::Ask
+    }
+}
+
+/// The thread's model selection, else the bot's, as `projectBotForTask` takes it; `None` when neither is set.
+pub(super) fn model_selection(
+    bot: &BotRecord,
+    thread: &ThreadRecord,
+) -> Result<Option<ModelSelection>, &'static str> {
+    let chosen = if nullish(&thread.model_selection) {
+        &bot.model_selection
+    } else {
+        &thread.model_selection
+    };
+    let Some(selection) = chosen.as_ref().filter(|value| !value.is_null()) else {
+        return Ok(None);
+    };
+    let text = |key: &str| {
+        selection
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+    };
+    let (Some(instance_id), Some(model)) = (text("instanceId"), text("model")) else {
+        return Err("a model selection names its instance and model");
+    };
+    let effort = match selection.get("effort") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(effort)) => Some(effort.clone()),
+        Some(_) => return Err("a model selection's effort is a string"),
+    };
+    Ok(Some(ModelSelection {
+        instance_id,
+        model,
+        effort,
+    }))
+}
+
+/// The thread's resume cursor for this instance; an empty one starts a new session, as the driver's truthiness check does.
+pub(super) fn resume_cursor<'a>(thread: &'a ThreadRecord, instance_id: &str) -> Option<&'a str> {
+    thread
+        .resume_cursors
+        .get(instance_id)
+        .and_then(Value::as_str)
+        .filter(|cursor| !cursor.is_empty())
+}
