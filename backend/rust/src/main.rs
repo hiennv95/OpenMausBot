@@ -23,6 +23,9 @@ const SHUTDOWN_DEADLINE: Duration = Duration::from_secs(8);
 async fn main() -> io::Result<()> {
     #[cfg(unix)]
     let delegation = take_lease_delegation();
+    if let Some(server) = mcp_server_argument() {
+        return serve_mcp(server);
+    }
     let signal = shutdown_signal()?;
     let (running, mut stopping) = tokio::sync::watch::channel(());
     let port = std::env::var("OMB_PORT")
@@ -62,6 +65,9 @@ async fn main() -> io::Result<()> {
             .map(std::path::Path::new),
         workspace_installs,
     );
+    let router = router.merge(omb_backend::harness_mcp::router(std::sync::Arc::new(
+        omb_backend::harness_mcp::Harness::new(|_| false),
+    )));
     #[cfg(feature = "contract-fixture")]
     let owns_workspace = fixture_routes.is_none();
     #[cfg(not(feature = "contract-fixture"))]
@@ -119,6 +125,30 @@ async fn main() -> io::Result<()> {
             }
         }
     }
+}
+
+/// `omb-backend mcp agents|phone`: the stdio MCP server an engine starts for a turn, configured by its environment.
+fn mcp_server_argument() -> Option<omb_backend::harness_mcp::StdioServer> {
+    let mut args = std::env::args().skip(1);
+    if args.next().as_deref() != Some("mcp") {
+        return None;
+    }
+    args.next()
+        .as_deref()
+        .and_then(omb_backend::harness_mcp::StdioServer::parse)
+        .or_else(|| {
+            eprintln!("usage: omb-backend mcp agents|phone");
+            std::process::exit(2)
+        })
+}
+
+fn serve_mcp(server: omb_backend::harness_mcp::StdioServer) -> io::Result<()> {
+    omb_backend::harness_mcp::serve(
+        server,
+        &|name| std::env::var(name).ok(),
+        io::stdin().lock(),
+        io::stdout().lock(),
+    )
 }
 
 /// Security invariant: the desktop's lease delegation is consumed before any other thread or
