@@ -209,8 +209,8 @@ fn scan(
                 }
             }
             FileType::RegularFile
-                if !matches!(location, Location::ThreadFolders)
-                    && !(matches!(location, Location::Workspace) && name == "MEMORY.md") =>
+                if !(matches!(location, Location::ThreadFolders)
+                    || matches!(location, Location::Workspace) && name == "MEMORY.md") =>
             {
                 estimate.files += 1;
                 let size = u64::try_from(stat.st_size).map_err(io::Error::other)?;

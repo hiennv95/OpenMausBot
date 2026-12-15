@@ -1480,7 +1480,7 @@ impl ReadAuthority {
 
 #[derive(Clone)]
 pub(super) struct SessionRead {
-    renewal: Option<HeaderValue>,
+    renewal: Option<Box<HeaderValue>>,
     auth: Weak<StandaloneAuth>,
     id: String,
     authority: ReadAuthority,
@@ -1490,7 +1490,7 @@ pub(super) struct SessionRead {
 
 impl SessionRead {
     pub(super) fn apply_renewal(&self, response: &mut Response) {
-        if let Some(cookie) = &self.renewal {
+        if let Some(cookie) = self.renewal.as_deref() {
             response
                 .headers_mut()
                 .entry(header::SET_COOKIE)
@@ -1684,7 +1684,7 @@ impl StandaloneAuth {
             let mut value = HeaderValue::from_str(&serialized)
                 .map_err(|_| Box::new(session_end_body("session_unknown")))?;
             value.set_sensitive(true);
-            Some(value)
+            Some(Box::new(value))
         } else {
             None
         };
