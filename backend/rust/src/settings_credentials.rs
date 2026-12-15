@@ -219,7 +219,7 @@ pub(crate) fn live_credentials<'a>(
         key_for = Some(target.clone().unwrap_or_else(|| "nowhere".into()));
     }
     let key = match env_key {
-        Some(value) => credential_configured(Some(&value)).then(|| Cow::Owned(value)),
+        Some(value) => credential_configured(Some(&value)).then_some(Cow::Owned(value)),
         None => saved_key.map(Cow::Borrowed),
     };
     let live_key = key

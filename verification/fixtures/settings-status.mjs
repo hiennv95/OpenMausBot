@@ -27,6 +27,10 @@ const cases = [
         "X-Zebra": "  public value  ", "X-API-Token": "fixture-token-MASK", "X-Alpha": "région",
       } },
     },
+    live: {
+      provider: "azure", azureEndpoint: " https://tenant.openai.azure.us/openai/v1 ",
+      key: "fixture-pinned-live-key", keyFor: "azure:tenant.openai.azure.us", standby: true,
+    },
     onboarding: {
       completedAt: " 2026-12-14T00:00:00Z ", version: 3, reelSeen: true,
       hintsSeen: [" first ", "\uFEFFsecond"], firstTurnAt: " 2026-12-15T00:00:00Z ",
@@ -47,6 +51,7 @@ const cases = [
     openaiCompat: { key: "fixture-compatible-key-COMP", customHeaders: {
       enabled: true, headers: [{ name: "host", value: "protected.example.invalid" }],
     } },
+    live: { provider: "custom", customEndpoint: "http://remote.example.invalid", voice: "Invalid", idleMinutes: 61 },
     onboarding: { completedAt: 7, version: 1001, reelSeen: false, hintsSeen: ["valid", "", 7, " 😺 "], firstTurnAt: " " },
   }],
   ["profile character count, underscore avatar, and oversized sign-in list", {

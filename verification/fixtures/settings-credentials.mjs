@@ -58,6 +58,8 @@ try {
     ["Codex mode keeps the older saved Live key binding",
       { live: { provider: "custom", key: "fixture-live-key-LIVE", keyFor: "custom:gateway.example.invalid", customEndpoint: "https://gateway.example.invalid" } },
       { OMB_LIVE_PROVIDER: " Codex " }],
+    ["saved Codex mode takes precedence over the saved provider",
+      { live: { useCodex: true, provider: "gemini" }, tts: { geminiKey: "fixture-gemini-key" } }, {}],
     ["operator provider leaves Codex mode and normalizes endpoints and model",
       { live: { useCodex: true } },
       { OMB_LIVE_PROVIDER: "CUSTOM", OMB_CUSTOM_LIVE_ENDPOINT: " http://localhost:8844/v1 ", OMB_CUSTOM_LIVE_MODEL: " realm/model:v1 ", OMB_OPENAI_LIVE_KEY: "fixture-live-key" }],
@@ -67,6 +69,12 @@ try {
       { live: { provider: "custom", customEndpoint: "https://user:test@gateway.example.invalid/v1?checked=1", key: "fixture-live-key", keyFor: "custom:gateway.example.invalid" } }, {}],
     ["Azure accepts its supported suffix and deployment",
       { live: { provider: "azure", azureEndpoint: " https://tenant.openai.azure.us/openai/v1 ", azureDeployment: " speech-production.2 ", key: "fixture-azure-key", keyFor: "azure:tenant.openai.azure.us" } }, {}],
+    ["Azure uses its default deployment when the binding is complete",
+      { live: { provider: "azure", azureEndpoint: "https://tenant.openai.azure.com", key: "fixture-azure-key", keyFor: "azure:tenant.openai.azure.com" } }, {}],
+    ["saved custom endpoint permits supplementary Unicode within the character limit",
+      { live: { provider: "custom", customEndpoint: "https://gateway.example.invalid/" + "🐭".repeat(140), key: "fixture-live-key", keyFor: "custom:gateway.example.invalid" } }, {}],
+    ["saved custom endpoint exceeding the character limit is discarded",
+      { live: { provider: "custom", customEndpoint: "https://gateway.example.invalid/" + "🐭".repeat(270), key: "fixture-live-key", keyFor: "custom:gateway.example.invalid" } }, {}],
     ["Azure rejects a DNS suffix lookalike",
       { live: { provider: "azure", azureEndpoint: "https://tenant.openai.azure.com.example.invalid", key: "fixture-azure-key", keyFor: "azure:tenant.openai.azure.com.example.invalid" } }, {}],
     ["Fish legacy key and provider history ceiling",
@@ -79,6 +87,9 @@ try {
     ["included voice token cannot act as an ElevenLabs key",
       { live: { provider: "elevenlabs" }, tts: { key: "fixture-voice-relay-token" } },
       { OMB_CLOUD_VOICE_URL: "https://relay.example.invalid", OMB_CLOUD_VOICE_TOKEN: "fixture-voice-relay-token" }],
+    ["a voice token without a relay URL has no included route",
+      { live: { provider: "elevenlabs" }, tts: { key: "fixture-unpaired-voice-token" } },
+      { OMB_CLOUD_VOICE_TOKEN: "fixture-unpaired-voice-token" }],
   ];
   const results = [];
   const keys = [...Object.keys(providers), "opencodeGo"];
