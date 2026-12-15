@@ -1,0 +1,38 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 35
+Progress: resolved 606, reused 606, downloaded 0, added 117
+Progress: resolved 606, reused 606, downloaded 0, added 291
+Progress: resolved 606, reused 606, downloaded 0, added 598
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 5.2s using pnpm v11.25.0
+    Blocking waiting for file lock on package cache
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-engine-member-20261215/mutant/backend/rust)
+    Finished `release` profile [optimized] target(s) in 39.93s
+     Running tests/engine_member_view.rs (/private/tmp/omb-runtime-settings-20261215/mutant/backend/rust/target/release/deps/engine_member_view-028aeb825000386e)
+
+running 1 test
+test client_engine_description_matches_the_pinned_route_without_settings_secrets ... FAILED
+
+failures:
+
+---- client_engine_description_matches_the_pinned_route_without_settings_secrets stdout ----
+
+thread 'client_engine_description_matches_the_pinned_route_without_settings_secrets' (17484255) panicked at tests/engine_member_view.rs:24:5:
+assertion failed: !actual.to_string().contains("settings-private")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    client_engine_description_matches_the_pinned_route_without_settings_secrets
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.55s
+
+error: test failed, to rerun pass `--test engine_member_view`
+Exit status 101

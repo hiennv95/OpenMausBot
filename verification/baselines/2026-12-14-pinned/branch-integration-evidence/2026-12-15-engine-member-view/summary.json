@@ -1,0 +1,66 @@
+{
+  "revision": "b31e6f9db5d7a0282ee888e6ae546baded193a0d",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "integrated_branch_tips_verified": 22,
+  "workspaces": {
+    "source_worktree": "/Volumes/CORSAIR/projects/openmuse",
+    "mutation_copy": "/private/tmp/omb-engine-member-20261215/mutant"
+  },
+  "source_sha256": {
+    "backend/rust/src/engine.rs": "32c96b6b4580a828781457d4828457feeb84e58e567df524641d85dadf4d411e",
+    "backend/rust/src/engine/provider_view.rs": "792bc84cd5123d3664784e6aedfc11e286305416e5ae183c7a1002af892b16cf",
+    "backend/rust/tests/engine_member_view.rs": "81c50f3cf07d632347565d9639633603abda65493f274af14820371b79bcc11b",
+    "tasks/todo.md": "6fd2c45384a9c3dcbfa403a4b995f2392e263c2b9d98efaa4dd575724a779f85",
+    "verification/fixtures/engine-member-view.mjs": "0841544b7b79773ba686a190f1d4f27edebaf45f6b8d66f75c2b3f77383ec83d",
+    "verification/upstream-features.json": "e3b68ffd4758029bf7b74e1bf0af2aacb981cb9d29735b7a2bfb0b87810bfa87"
+  },
+  "evidence_sha256": {
+    "focused.log": "a10e8a4dde4968c468126b9e388c98c1796e6c2a16076e259d0cca029598f677",
+    "release.log": "53389f7b9b1a3c4423d13b6a75ddcad694aae8a9b1d5eee5324ceef3901c5c01",
+    "quality.log": "77655900d43b9d7aeb2dee7cdfc1fe8e0692f4d1edc73137618f842dade30265",
+    "oracle-mobile.log": "1afd2a14272cd9bf83218f37057e3a250a6b78df8cfa4af424ef26b5f4d2fecd",
+    "mutation.log": "53d69b02d00ec609fbbb67b96ef8dbecd009af72fb39dec07e1f90a64b3372ab",
+    "default-build.log": "a887ada8abe1fd482bce8c719732473106363fd8ad2e16472b115577e7ecfc40",
+    "default-http.log": "55df8617c08d353c36ceccdba98118671e84c5fe59eea2d20c7fcdbbd8e501c1",
+    "review.md": "273e7a7a5926b6fc444561b20c96a5a706e6dcb499729195c1bddcf956d4e5d6"
+  },
+  "checks": {
+    "client_projection": {
+      "pinned_route_descriptions": 4,
+      "passed": 1,
+      "log": "focused.log"
+    },
+    "all_features_release": {
+      "passed": 384,
+      "failed": 0,
+      "ignored": 7,
+      "wall_seconds": 95.49
+    },
+    "node_only_mobile_and_inventory": {
+      "pinned_mobile_protocol": 1,
+      "inventory": 9,
+      "log": "oracle-mobile.log"
+    },
+    "default_release_existing_http": {
+      "passed": 2,
+      "log": "default-http.log"
+    },
+    "clippy_no_default_and_all_features": true,
+    "unfiltered_snapshot_mutation": {
+      "caught": true,
+      "log": "mutation.log"
+    },
+    "muse_review": "review.md"
+  },
+  "commands": {
+    "focused": "OMB_TEST_PORTS=45060-45350 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs bash -e -c 'node verification/fixtures/engine-member-view.mjs >/dev/null; cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --test engine_member_view'",
+    "release": "OMB_TEST_PORTS=45810-46300 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs bash -e -c '/usr/bin/time -p cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --no-fail-fast'",
+    "oracle_mobile_and_inventory": "OMB_TEST_PORTS=45360-45800 node verification/with-upstream.mjs node --test verification/mobile-provider-baseline.test.mjs verification/upstream.test.mjs",
+    "default_build": "CARGO_TARGET_DIR=<isolated default target> cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "default_http": "OMB_TEST_PORTS=46310-46750 OMB_RUST_BIN=<default binary> node verification/with-upstream.mjs node --test --test-name-pattern='leased Rust startup|projects hidden providers' verification/codex-startup.test.mjs verification/mobile-standalone-baseline.test.mjs",
+    "quality": "cargo fmt --manifest-path backend/rust/Cargo.toml --check, then locked cargo clippy with --all-targets and each of --no-default-features and --all-features, with -D warnings",
+    "mutation": "Use an isolated archive of backend/rust at the source revision, replace the client-filtered snapshot with the full source snapshot, and run the same focused release test through verification/with-upstream.mjs."
+  },
+  "newQualifiedProductBenchmarks": 0,
+  "releaseReady": false
+}
