@@ -232,6 +232,35 @@ fn bundled_catalog(entry: &ProviderInstance, manifest: &Value) -> Option<Value> 
     if let Some((id, label)) = cli_default {
         return Some(json!({"default": id, "options": [{"id": id, "label": label}]}));
     }
+    let acp_options: &[(&str, &str)] = match entry.driver.as_str() {
+        "deepseekAgent" => &[
+            ("deepseek-official/deepseek-v4-flash", "DeepSeek-V4-Flash"),
+            ("deepseek-official/deepseek-flash", "DeepSeek-V4.1-Flash"),
+            ("deepseek-official/deepseek-v4-pro", "DeepSeek-V4-Pro"),
+        ],
+        "mistralVibeAgent" => &[
+            ("mistral-medium-3.5", "Mistral Medium 3.5"),
+            ("mistral-medium", "Mistral Medium"),
+            ("mistral-large", "Mistral Large"),
+            ("codestral", "Codestral"),
+            ("zai-glm-5-3", "Z.ai GLM 5.3"),
+            ("zai-glm-5-3-flash", "Z.ai GLM 5.3 Flash"),
+        ],
+        _ => &[],
+    };
+    if let Some((default, _)) = acp_options.first() {
+        let options: Vec<_> = acp_options
+            .iter()
+            .map(|(id, label)| json!({"id": id, "label": label}))
+            .collect();
+        return Some(json!({"default": default, "options": options}));
+    }
+    if entry.driver == "ompAgent" {
+        return Some(json!({
+            "default": "agent-default",
+            "options": [{"id": "agent-default", "label": "OMP default (configured)", "custom": true}]
+        }));
+    }
     let fallback: &[(&str, &str, Option<u64>)] = match entry.driver.as_str() {
         "cerebras" => &[
             ("gpt-oss-120b", "GPT OSS 120B", Some(65536)),

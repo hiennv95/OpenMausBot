@@ -1452,6 +1452,7 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   for (const id of [
     "xaiApi", "cerebras", "groq", "greenference", "mistral",
     "githubCopilot", "commandCode", "kiro", "devin", "minimaxCode", "qoderCli", "cline",
+    "deepseek", "mistralVibe", "omp",
   ]) {
     assert.deepEqual(modelCatalog(rustEngineFields, id), modelCatalog(nodeEngineFields, id), id);
   }
