@@ -1,0 +1,44 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 18
+Progress: resolved 606, reused 606, downloaded 0, added 54
+Progress: resolved 606, reused 606, downloaded 0, added 144
+Progress: resolved 606, reused 606, downloaded 0, added 291
+Progress: resolved 606, reused 606, downloaded 0, added 457
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 8.2s using pnpm v11.25.0
+    Blocking waiting for file lock on package cache
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-provider-fleet-20261215/mutant/backend/rust)
+    Finished `release` profile [optimized] target(s) in 23.81s
+     Running tests/provider_fleet.rs (/private/tmp/omb-runtime-settings-20261215/mutant/backend/rust/target/release/deps/provider_fleet-bdf17e76d8a33314)
+
+running 2 tests
+test malformed_explicit_fleet_does_not_select_default_codex ... ok
+test ordered_fleet_and_instance_identity_match_the_pinned_workspace_loader ... FAILED
+
+failures:
+
+---- ordered_fleet_and_instance_identity_match_the_pinned_workspace_loader stdout ----
+
+thread 'ordered_fleet_and_instance_identity_match_the_pinned_workspace_loader' (17428669) panicked at tests/provider_fleet.rs:40:9:
+assertion `left == right` failed: "explicit isolated fleet"
+  left: Array [Object {"access": String("custom"), "displayName": String("Codex"), "driver": String("codex"), "enabled": Bool(true), "hidden": Bool(false), "id": String("desk")}, Object {"access": Null, "displayName": String("Laptop"), "driver": String("openai-compat"), "enabled": Bool(true), "hidden": Bool(false), "id": String("local")}, Object {"access": Null, "displayName": String("Grok Build"), "driver": String("grokBuild"), "enabled": Bool(true), "hidden": Bool(false), "id": String("grokBuild")}, Object {"access": Null, "displayName": String("Grok (SuperGrok)"), "driver": String("grokAgent"), "enabled": Bool(true), "hidden": Bool(false), "id": String("grok")}, Object {"access": Null, "displayName": String("ChatGPT plan"), "driver": String("codex"), "enabled": Bool(true), "hidden": Bool(false), "id": String("chatgpt")}, Object {"access": Null, "displayName": String("GitHub Copilot"), "driver": String("copilotAgent"), "enabled": Bool(true), "hidden": Bool(false), "id": String("githubCopilot")}, Object {"access": Null, "displayName": String("Command Code"), "driver": String("commandCodeAgent"), "enabled": Bool(true), "hidden": Bool(false), "id": String("commandCode")}, Object {"access": Null, "displayName": String("Kiro"), "driver": String("kiroAgent"), "enabled": Bool(true), "hidden": Bool(false), "id": String("kiro")}, Object {"access": Null, "displayName": String("Devin"), "driver": String("devinAgent"), "enabled": Bool(true), "hidden": Bool(false), "id": String("devin")}, Object {"access": Null, "displayName": String("Other (OpenAI-compatible)"), "driver": String("openai-compat"), "enabled": Bool(true), "hidden": Bool(false), "id": String("openaiCompat")}, Object {"access": Null, "displayName": String("Mistral (API)"), "driver": String("mistral"), "enabled": Bool(true), "hidden": Bool(false), "id": String("mistral")}, Object {"access": Null, "displayName": String("MiniMax (API)"), "driver": String("minimax"), "enabled": Bool(true), "hidden": Bool(false), "id": String("minimax")}, Object {"access": Null, "displayName": String("MiniMax Code"), "driver": String("minimaxCodeAgent"), "enabled": Bool(true), "hidden": Bool(false), "id": String("minimaxCode")}, Object {"access": Null, "displayName": String("Qoder"), "driver": String("qoderAgent"), "enabled": Bool(true), "hidden": Bool(false), "id": String("qoderCli")}, Object {"access": Null, "displayName": String("Cerebras (API)"), "driver": String("cerebras"), "enabled": Bool(true), "hidden": Bool(false), "id": String("cerebras")}, Object {"access": Null, "displayName": String("Groq (API)"), "driver": String("groq"), "enabled": Bool(true), "hidden": Bool(false), "id": String("groq")}, Object {"access": Null, "displayName": String("Greenference (API)"), "driver": String("greenference"), "enabled": Bool(true), "hidden": Bool(false), "id": String("greenference")}, Object {"access": Null, "displayName": String("ModelGo (API)"), "driver": String("modelgo"), "enabled": Bool(true), "hidden": Bool(false), "id": String("modelgo")}, Object {"access": Null, "displayName": String("Meta Muse (API)"), "driver": String("meta"), "enabled": Bool(true), "hidden": Bool(false), "id": String("meta")}, Object {"access": Null, "displayName": String("DeepSeek Harness"), "driver": String("deepseekAgent"), "enabled": Bool(true), "hidden": Bool(false), "id": String("deepseek")}, Object {"access": Null, "displayName": String("Muse Code"), "driver": String("museCode"), "enabled": Bool(true), "hidden": Bool(false), "id": String("museCode")}, Object {"access": String("api"), "displayName": String("OpenAI"), "driver": String("openai-compat"), "enabled": Bool(true), "hidden": Bool(false), "id": String("openai")}, Object {"access": String("api"), "displayName": String("Claude (API key)"), "driver": String("claudeAgent"), "enabled": Bool(true), "hidden": Bool(false), "id": String("claudeApi")}, Object {"access": String("api"), "displayName": String("xAI"), "driver": String("grok"), "enabled": Bool(true), "hidden": Bool(false), "id": String("xaiApi")}, Object {"access": String("api"), "displayName": String("OpenRouter"), "driver": String("openai-compat"), "enabled": Bool(true), "hidden": Bool(false), "id": String("openrouter")}, Object {"access": Null, "displayName": String("Qwen"), "driver": String("qwenAgent"), "enabled": Bool(true), "hidden": Bool(false), "id": String("qwen")}, Object {"access": Null, "displayName": String("Hermes"), "driver": String("hermesAgent"), "enabled": Bool(true), "hidden": Bool(false), "id": String("hermes")}, Object {"access": Null, "displayName": String("Cline"), "driver": String("clineAgent"), "enabled": Bool(true), "hidden": Bool(false), "id": String("cline")}, Object {"access": Null, "displayName": String("pi"), "driver": String("piAgent"), "enabled": Bool(true), "hidden": Bool(false), "id": String("pi")}, Object {"access": Null, "displayName": String("OMP"), "driver": String("ompAgent"), "enabled": Bool(true), "hidden": Bool(false), "id": String("omp")}, Object {"access": Null, "displayName": String("Mistral (Vibe)"), "driver": String("mistralVibeAgent"), "enabled": Bool(true), "hidden": Bool(false), "id": String("mistralVibe")}]
+ right: Array [Object {"access": String("custom"), "displayName": String("Codex"), "driver": String("codex"), "enabled": Bool(true), "hidden": Bool(false), "id": String("desk")}, Object {"access": Null, "displayName": String("Laptop"), "driver": String("openai-compat"), "enabled": Bool(true), "hidden": Bool(false), "id": String("local")}]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    ordered_fleet_and_instance_identity_match_the_pinned_workspace_loader
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.46s
+
+error: test failed, to rerun pass `--test provider_fleet`
+
+Exit status 101

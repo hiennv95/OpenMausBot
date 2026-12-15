@@ -1,0 +1,9 @@
+# Provider fleet verification
+
+The provider fleet resolver supplies the configured order, provider IDs and driver kinds, display names, access modes, and enable and hidden flags. Hidden-provider HTTP reads and anonymous Codex catalog discovery both use it. Engine discoveries remain responsible for model data and readiness.
+
+The fixture compares these fields with the immutable Node workspace loader. It covers default and explicitly saved fleets, legacy additions, driver removal, aliases, malformed fields, and JavaScript object ordering. Names and access defaults apply only when the saved driver matches the relevant built-in provider. The resolver does not retain credential environments or provider endpoints in the returned instances.
+
+Muse CLI identified that Node can recover a default fleet from an invalid fleet container or a saved map with no usable drivers. The final resolver restores the same identity defaults. The existing Rust startup guard still requires a configured eligible Codex instance or an absent or empty fleet for anonymous discovery. Recovery from rejected settings does not start a CLI on its own. Muse CLI’s follow-up caught that ordinary optional deserialization conflated explicit null with an absent field. The field deserializer now preserves that distinction. The pinned loader confirmed that a valid fleet containing only the retired Computer driver produces an empty roster. Tests cover both the matching metadata and the guarded execution decision.
+
+The release HTTP checks exercise the two current runtime consumers. The installed Codex probe repeats model discovery with outbound connections denied and checks catalog equality with pinned Node. Account-backed execution, live engine and model status, the complete instances endpoint, and the startup events consumed by the snapshot cursor remain open.

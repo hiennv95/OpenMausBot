@@ -1,0 +1,80 @@
+{
+  "revision": "88257d95603e77eac004009a3283193cd9dbf1cc",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "integrated_branch_tips_verified": 22,
+  "worktrees": {
+    "source": "/Volumes/CORSAIR/projects/openmuse",
+    "mutation_copy": "/private/tmp/omb-provider-fleet-20261215/mutant"
+  },
+  "source_sha256": {
+    "backend/rust/src/engine.rs": "f9f4e5d000c3d6bbb418a98aef336b7d43ac21c39e343bf95079073dfe2ff824",
+    "backend/rust/src/engine/provider_fleet.rs": "59b8ab1bee0aaf8eaff6abc4a0f0cabdbcf7eaabf5a58d7bb6d2fd074a3adad9",
+    "backend/rust/src/workspace/provider_settings.rs": "73c5d1505671e571f1a6ae0ea4c690bc19d06a8145365dd31e96475b475c4e1f",
+    "backend/rust/tests/provider_fleet.rs": "1a390827de35723eb528dd710b8d7a86afc8447b02141fdf9854bacac0de2eaa",
+    "tasks/todo.md": "8b04980e935027025fc20ea35cd13ec1cf7fe8d358bd35e36ed36e869ec21408",
+    "verification/fixtures/provider-fleet.mjs": "bf1cec2db3e4c3cb80f39059165a768837f1178e16265ce8e24da38c5b383fba",
+    "verification/upstream-features.json": "daba5621785b3b02eb8694e3a97be58208cf68b0e311fae3caa3976be375baa4"
+  },
+  "evidence_sha256": {
+    "default-build.log": "1521d9a1e3a74a86f8c0367b4fe2b800d1b9fcad50e36944544b1acbc8ae75ff",
+    "http-and-codex.log": "820db4e8083a7a38161ca24304c3dda85ed368bf5a4d2cee84c2a4b01647700e",
+    "inventory.log": "08e7a9ca00d8adbed2e6002eed573957aec42be023a7692c9a8a8e5f80834119",
+    "mutation.log": "fe6cca0ad5ff92a53dc17f106ab7986f804065f932838e873b868823e67144f5",
+    "quality.log": "c58dac0efde6215e27f144e70ca87bac35aa472d1e8253fd2da88b7e034e5b01",
+    "release.log": "9aa77de0f105084c849988c2bd42d05c5dba3345ad8a092dcabd1695ae615f25",
+    "review.md": "1a7df02d3e7890de4609d366b6422bf7d66f6a4cff016d12853a0dc6bc1b9e71"
+  },
+  "checks": {
+    "fleet_identity": {
+      "pinned_loader_cases": 13,
+      "malformed_config_execution_guard": true,
+      "log": "release.log"
+    },
+    "default_release_http": {
+      "passed": 2,
+      "failed": 0,
+      "binary_sha256": "16a32d9b6b2f63f4b6617c79df7f31510d754423da49364c4e95849a1e0c5972",
+      "log": "http-and-codex.log"
+    },
+    "installed_codex_network_denial": {
+      "default": "gpt-6.1-sol",
+      "option_count": 16,
+      "catalog_sha256": "27926c492155b116aea1f7c907b7e8fe02aed4dbb89bf129697cb32cab353282",
+      "binary_sha256": "16a32d9b6b2f63f4b6617c79df7f31510d754423da49364c4e95849a1e0c5972",
+      "wall_seconds": 1.49,
+      "log": "http-and-codex.log"
+    },
+    "product_additions_mutation": {
+      "caught": true,
+      "log": "mutation.log"
+    },
+    "quality": {
+      "fmt": true,
+      "clippy_no_default_and_all_features": true,
+      "log": "quality.log"
+    },
+    "inventory": {
+      "passed": 9,
+      "log": "inventory.log"
+    },
+    "all_features_release": {
+      "passed": 381,
+      "failed": 0,
+      "ignored": 7,
+      "wall_seconds": 74.4,
+      "log": "release.log"
+    },
+    "muse_review": "review.md"
+  },
+  "commands": {
+    "focused_fleet": "CARGO_PROFILE_RELEASE_STRIP=none OMB_TEST_PORTS=43010-43400 node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --test provider_fleet",
+    "default_build": "CARGO_TARGET_DIR=<isolated target> cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "default_http": "OMB_RUST_BIN=<default> OMB_TEST_PORTS=43410-43800 node verification/with-upstream.mjs node --test --test-name-pattern='leased Rust startup|projects hidden providers' verification/codex-startup.test.mjs verification/mobile-standalone-baseline.test.mjs",
+    "installed_codex": "node verification/with-upstream.mjs python3 verification/baselines/2026-12-14-pinned/branch-integration-evidence/2026-12-15-production-codex-startup/network-denied.py <default binary>",
+    "all_features_release": "CARGO_PROFILE_RELEASE_STRIP=none OMB_TEST_PORTS=43010-43400 node verification/with-upstream.mjs bash -e -c '/usr/bin/time -p cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --no-fail-fast'",
+    "mutation": "Invert the legacy product-fleet additions guard in a scratch copy and run the provider_fleet differential with the pinned workspace loader.",
+    "inventory": "node verification/with-upstream.mjs node --test verification/upstream.test.mjs"
+  },
+  "releaseReady": false,
+  "newQualifiedProductBenchmarks": 0
+}
