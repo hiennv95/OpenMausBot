@@ -1,3 +1,4 @@
+use super::settings_status::trim;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::borrow::Cow;
@@ -98,10 +99,6 @@ impl<'a> KeyStatus<'a> {
 
 pub fn credential_configured(secret: Option<&str>) -> bool {
     secret.is_some_and(|value| !trim(value).is_empty())
-}
-
-fn trim(value: &str) -> &str {
-    value.trim_matches(|c: char| c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}'))
 }
 
 fn setting<'a>(

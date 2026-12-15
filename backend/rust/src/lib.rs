@@ -8,6 +8,8 @@ pub mod harness_mcp;
 pub mod registry;
 #[cfg(unix)]
 pub mod settings_credentials;
+#[cfg(unix)]
+pub mod settings_status;
 pub mod template_privacy;
 #[cfg(unix)]
 pub mod thread_link;
