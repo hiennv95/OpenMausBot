@@ -80,6 +80,11 @@ pub struct ProviderInstance {
     pub access: Option<String>,
     pub enabled: bool,
     pub hidden: bool,
+    pub(super) configured_name: bool,
+    pub(super) enabled_setting: Option<bool>,
+    pub(super) cli: Option<String>,
+    pub(super) icon: Option<Value>,
+    pub(super) endpoint_models: Vec<String>,
     anonymous_codex_routing: bool,
 }
 
@@ -127,16 +132,31 @@ impl ProviderInstance {
                 && config["endpoint"].is_null()
                 && config["managed"].is_null()
                 && (config["cli"].is_null() || config["cli"] == "codex"),
+            cli: config["cli"]
+                .as_str()
+                .filter(|cli| !cli.is_empty())
+                .map(str::to_owned),
+            icon: preset_icon(&raw["icon"]),
+            endpoint_models: config["endpointModels"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .filter(|id| !id.is_empty())
+                .map(str::to_owned)
+                .collect(),
             id,
             driver,
             display_name,
             access,
+            configured_name: raw["displayName"].is_string(),
+            enabled_setting: raw["enabled"].as_bool(),
             enabled: raw["enabled"] != false,
             hidden: raw["hidden"] == true,
         }
     }
 
-    fn allows_anonymous_codex_catalog(&self) -> bool {
+    pub(super) fn allows_anonymous_codex_catalog(&self) -> bool {
         self.driver == "codex"
             && self.id != "chatgpt"
             && self.enabled
@@ -252,7 +272,7 @@ impl<'de> Visitor<'de> for InstanceOrder {
     }
 }
 
-fn driver_name(driver: &str) -> Option<&'static str> {
+pub(super) fn driver_name(driver: &str) -> Option<&'static str> {
     Some(match driver {
         "grok" => "Grok (API)",
         "grokBuild" => "Grok Build",
@@ -289,4 +309,28 @@ fn driver_name(driver: &str) -> Option<&'static str> {
         "deepseekAgent" => "DeepSeek Harness",
         _ => return None,
     })
+}
+
+fn preset_icon(raw: &Value) -> Option<Value> {
+    let preset = raw["preset"].as_str()?;
+    (raw["kind"] == "preset"
+        && matches!(
+            preset,
+            "openai"
+                | "anthropic"
+                | "google"
+                | "azure"
+                | "aws"
+                | "xai"
+                | "deepseek"
+                | "meta"
+                | "mistral"
+                | "qwen"
+                | "moonshot"
+                | "cohere"
+                | "openrouter"
+                | "ollama"
+                | "zai"
+        ))
+    .then(|| serde_json::json!({"kind": "preset", "preset": preset}))
 }

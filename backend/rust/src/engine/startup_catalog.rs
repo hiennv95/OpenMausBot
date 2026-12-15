@@ -158,6 +158,10 @@ pub fn read(data: &Path, instance: &str) -> io::Result<Option<CacheEntry>> {
     read_from(&root, "engine-models", &name)
 }
 
+pub(super) fn read_instance(root: &File, instance: &str) -> io::Result<Option<CacheEntry>> {
+    read_from(root, "engine-models", &filename(instance)?)
+}
+
 pub fn read_official_codex(data: &File) -> io::Result<Option<CacheEntry>> {
     read_from(data, "codex-official", "models.json")
 }
