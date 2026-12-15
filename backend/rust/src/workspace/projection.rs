@@ -562,7 +562,6 @@ fn project_bot(bot: Value, read_page: impl FnOnce(&str) -> io::Result<Page>) -> 
     Ok(bot)
 }
 
-#[cfg(feature = "contract-fixture")]
 pub(super) fn mirror_active_task(bot: &mut Value) {
     let task = bot["tasks"]
         .as_array()

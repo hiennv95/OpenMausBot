@@ -520,7 +520,7 @@
       "server/message-search.e2e.test.ts",
       "server/routes/threads-snapshot-tail.test.ts"
     ],
-    "status": "Rust fixture only",
+    "status": "The default release supports owner-authorized desktop thread selection on settled format-3 workspaces. The pinned differential covers history paging, deferred seen marking, notification and inbox changes, committed selection through a subsequent task edit, private resume cursors, and reading that selection after switchback to pinned Node. A replaced workspace lease leaves generation unchanged. Rust fixture only",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [

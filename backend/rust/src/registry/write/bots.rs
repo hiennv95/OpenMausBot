@@ -230,6 +230,7 @@ fn select_thread(
     main: &str,
     checkpoint: impl Fn(Phase),
 ) -> io::Result<()> {
+    lease.ensure_current()?;
     let directory = lease.directory();
     let mut db = open_settled_registry(directory)?;
     sql(db.pragma_update(None, "synchronous", "FULL"))?;
@@ -255,6 +256,29 @@ fn select_thread(
     let task: Value = serde_json::from_str(&task)?;
     let mut replacement = bots[index].clone();
     let fields = replacement.as_object_mut().expect("validated bot roster");
+    apply_bot_thread_selection(fields, &task, thread, main);
+    if replacement == bots[index] {
+        return Ok(());
+    }
+    let staged = stage_roster_change(
+        directory,
+        &tx,
+        (database, generation),
+        (Roster::Bots, index),
+        replacement,
+        vec![],
+    )?;
+    lease.ensure_current()?;
+    sql(tx.commit())?;
+    staged.finish(directory, &mut db, checkpoint)
+}
+
+pub fn apply_bot_thread_selection(
+    fields: &mut serde_json::Map<String, Value>,
+    task: &Value,
+    thread: &str,
+    main: &str,
+) {
     fields.insert("threadId".into(), json!(thread));
     fields.remove("pinnedMessageId");
     for field in ["resumeCursors", "rewound"] {
@@ -269,19 +293,6 @@ fn select_thread(
         kept["under"] = choice.clone();
     }
     fields.insert("mainThreadKept".into(), kept);
-    if replacement == bots[index] {
-        return Ok(());
-    }
-    let staged = stage_roster_change(
-        directory,
-        &tx,
-        (database, generation),
-        (Roster::Bots, index),
-        replacement,
-        vec![],
-    )?;
-    sql(tx.commit())?;
-    staged.finish(directory, &mut db, checkpoint)
 }
 
 pub fn set_bot_main_thread(

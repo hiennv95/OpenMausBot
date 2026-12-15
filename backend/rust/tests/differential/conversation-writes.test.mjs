@@ -6,6 +6,7 @@ import { cp, mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -185,6 +186,95 @@ async function replay(server, script) {
   }
   return answers;
 }
+
+test("desktop selection persists a different conversation in the default Rust backend", {
+  skip: process.platform === "win32", timeout: 85_000,
+}, async (t) => {
+  const { root, children, streams } = await fixture(t, "omb-production-selection-");
+  const nodeDir = await mkdtemp(join(root, "node-"));
+  const rustDir = join(root, "rust");
+  const seeded = await seed(nodeDir);
+  await copyWorkspace(nodeDir, rustDir);
+  const owner = randomBytes(32).toString("base64url");
+  const node = { ...await startNode(children, nodeDir, owner), owner };
+  const rust = { ...await startRust(children, rustDir, owner), owner };
+  const { bot, active, firstTask, conversation: { unread, held } } = seeded;
+  const task = (thread) => `/api/bots/${bot}/tasks/${thread}`;
+  const before = await Promise.all([node, rust].map((server) => views(server, seeded)));
+  assert.deepEqual(before[1], before[0]);
+  const reads = [];
+  for (const [server, directory] of [[node, nodeDir], [rust, rustDir]]) {
+    const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner });
+    streams.push(stream);
+    await stream.until((frame) => frame.kind === "hello");
+    const atStart = await call(server, "POST", task(unread) + "?seen=0&messages=0", {});
+    assert.equal(atStart.status, 200);
+    assert.equal(atStart.body.bot.threadId, unread);
+    assert.equal(atStart.body.bot.mainThreadId, active);
+    assert.equal(atStart.body.bot.messages, undefined);
+    assert.deepEqual(await call(server, "GET", "/api/notifications"), before[0].notifications);
+    assert.deepEqual(await call(server, "GET", "/api/inbox"), before[0].inbox);
+    await stream.until((frame) => frame.kind === "bot" && frame.bot?.threadId === unread);
+    const denied = await call(server, "POST", task(held), {}, { [ownerHeader]: owner, origin: "https://elsewhere.example" });
+    assert.equal(denied.status, 403);
+    assert.equal((await call(server, "GET", SNAPSHOT)).body.bots.find((row) => row.id === bot).threadId, unread);
+
+    const selected = await call(server, "POST", task(unread) + "?seen=0&messages=1", {});
+    assert.equal(selected.status, 200);
+    assert.equal(selected.body.bot.messages.length, 1);
+    const cursorTask = await call(server, "POST", task(firstTask) + "?seen=0&messages=0", {});
+    assert.equal(cursorTask.status, 200);
+    assert.ok(!JSON.stringify(cursorTask).includes("fixture-private-provider-cursor"));
+    let savedBot;
+    await waitFor(async () => {
+      savedBot = JSON.parse(await readFile(join(directory, "bots.json"), "utf8")).find(({ id }) => id === bot);
+      return savedBot.threadId === firstTask;
+    }, 3_000);
+    const registry = new DatabaseSync(join(directory, "registry.db"), { readOnly: true });
+    try {
+      const { record } = registry.prepare("SELECT record FROM threads WHERE owner_kind = 'bot' AND owner_id = ? AND thread_id = ?").get(bot, firstTask);
+      assert.deepEqual(JSON.parse(record).resumeCursors, { claude: "fixture-private-provider-cursor" });
+    } finally {
+      registry.close();
+    }
+    if (server === rust) {
+      assert.deepEqual(savedBot.resumeCursors, { claude: "fixture-private-provider-cursor" });
+      assert.equal(savedBot.mainThreadKept.id, active);
+    }
+    const full = await call(server, "POST", task(held), {});
+    assert.equal(full.status, 200);
+    assert.equal(full.body.bot.messages.length, 2);
+    assert.equal(full.body.bot.tasks.find((task) => task.threadId === held).heldUnread, seeded.conversation.heldReply);
+    assert.notDeepEqual(await call(server, "GET", "/api/inbox"), before[0].inbox);
+    assert.notDeepEqual(await call(server, "GET", "/api/notifications"), before[0].notifications);
+    const edited = await call(server, "PATCH", task(unread), { title: "Later conversation" });
+    assert.equal(edited.status, 200);
+    assert.equal(edited.body.bot.threadId, held, "metadata write must keep the newly selected thread");
+    const absent = await call(server, "POST", task("no-such-thread"), {});
+    assert.equal(absent.status, 404);
+    const bad = await call(server, "POST", task(active) + "?messages=-1", {});
+    assert.equal(bad.status, 400);
+    reads.push({ atStart, selected, full, edited, views: await views(server, seeded) });
+  }
+  assert.deepEqual(reads[1], reads[0]);
+  const leaseFile = join(rustDir, LEASE_FILE);
+  const leaseRecord = await readFile(leaseFile);
+  const generationPath = join(rustDir, "registry.generation");
+  const generation = await readFile(generationPath);
+  await writeFile(leaseFile, "{}");
+  try {
+    const lost = await call(rust, "POST", task(active) + "?seen=0&messages=0", {});
+    assert.equal(lost.status, 500);
+    assert.deepEqual(await readFile(generationPath), generation);
+  } finally {
+    await writeFile(leaseFile, leaseRecord);
+  }
+  assert.deepEqual(await views(rust, seeded), reads[0].views);
+  streams.forEach((stream) => stream.close());
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+  const reopened = { ...await startNode(children, rustDir, owner), owner };
+  assert.deepEqual(await views(reopened, seeded), reads[0].views);
+});
 
 test("desktop conversation writes match pinned Node and survive switchback", {
   skip: process.platform === "win32", timeout: 180_000,

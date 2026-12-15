@@ -18,6 +18,7 @@ use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore};
 
 mod notifications;
 mod read_mark;
+mod selection;
 mod thread_metadata;
 
 #[cfg(feature = "contract-fixture")]
@@ -289,7 +290,9 @@ where
         )
         .route(
             "/api/bots/{id}/tasks/{thread}",
-            patch(thread_metadata::patch).layer(DefaultBodyLimit::max(8192)),
+            patch(thread_metadata::patch)
+                .post(selection::switch)
+                .layer(DefaultBodyLimit::max(8192)),
         )
         .route("/api/notifications/read-all", post(notifications::read_all))
         .route("/api/notifications/clear", post(notifications::clear))

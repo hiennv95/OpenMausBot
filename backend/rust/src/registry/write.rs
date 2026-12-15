@@ -16,8 +16,9 @@ mod bots;
 mod departments;
 pub use bots::{
     ApprovalSuggestion, BotDraft, CreatedBot, FilePackage, ModelChoice, RequiredApp, RoomDraft,
-    RoomResponder, RoomTaskSave, TeamBatch, add_personal_bots, add_team, create_room_task,
-    recover_pending_bot_append, select_bot_thread, select_room_task, set_bot_main_thread,
+    RoomResponder, RoomTaskSave, TeamBatch, add_personal_bots, add_team,
+    apply_bot_thread_selection, create_room_task, recover_pending_bot_append, select_bot_thread,
+    select_room_task, set_bot_main_thread,
 };
 pub use departments::department_names;
 

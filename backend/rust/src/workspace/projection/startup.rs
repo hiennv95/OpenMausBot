@@ -194,6 +194,34 @@ impl Reprojection {
 }
 
 impl StoredBots {
+    pub(in crate::workspace) fn select(
+        &mut self,
+        id: &str,
+        thread: &str,
+        main: &str,
+        save: impl FnOnce() -> io::Result<()>,
+    ) -> io::Result<()> {
+        let missing = || io::Error::new(io::ErrorKind::NotFound, "no such stored task");
+        let record = self
+            .bots
+            .iter_mut()
+            .find(|bot| bot["id"] == id)
+            .ok_or_else(missing)?;
+        let task = tasks(record)
+            .find(|task| task["threadId"] == thread)
+            .cloned()
+            .ok_or_else(missing)?;
+        save()?;
+        omb_backend::registry::apply_bot_thread_selection(
+            record,
+            &Value::Object(task),
+            thread,
+            main,
+        );
+        self.unsaved_keeps.remove(id);
+        Ok(())
+    }
+
     pub(in crate::workspace) fn reproject(
         &self,
         id: &str,

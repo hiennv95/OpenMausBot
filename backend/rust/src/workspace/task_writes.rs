@@ -440,10 +440,6 @@ pub(super) fn router(
                 "/api/bots/{id}/tasks",
                 post(create).layer(DefaultBodyLimit::max(8192)),
             )
-            .route(
-                "/api/bots/{id}/tasks/{thread}",
-                post(selection::switch).layer(DefaultBodyLimit::max(8192)),
-            )
             .with_state(TaskWrites {
                 app: app.clone(),
                 lease,
