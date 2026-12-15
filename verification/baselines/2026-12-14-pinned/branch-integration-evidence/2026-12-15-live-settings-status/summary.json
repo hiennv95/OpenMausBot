@@ -1,0 +1,115 @@
+{
+  "revision": "69a44d6d6ea71180445378bc9a5ca9c8d525fe61",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "source_sha256": {
+    "backend/rust/src/settings_credentials.rs": "00e778983b2ee5bfe82b62b5e47445b20a89586c470cbd66de7697046a0362f2",
+    "backend/rust/src/settings_status.rs": "782fbc7e8cafebe57aa310025da6aced1f13ec88758366ce90772d329a76e80b",
+    "backend/rust/src/settings_status/live.rs": "530040dfa9ff7e638d07143a8bb91c4c9d9e01d2c3be767591178f0183a2ac0d",
+    "backend/rust/src/workspace.rs": "dbc188f3d4537b3de761ee3669b4a95edef64fb203e61fc3eeaafff650e1a7f9",
+    "backend/rust/tests/settings_credentials.rs": "775b09ee0b8af03674ecbc2202067486136748744f8e3393ad1a4c6a0d2a372d",
+    "backend/rust/tests/settings_status.rs": "2e89e9dd4bea38a34f6dbe3b64359128419180c9b219eae18c5d29fd55d12c66",
+    "verification/fixtures/config-audience.mjs": "9cbfae8d34bd0bbde4d173fd1ce2594da61678be14dd46d680f4d796f710a3cb",
+    "verification/fixtures/settings-credentials.mjs": "59003520ff6a7a5b39252165c672e20831855f47c7f7abce07bb118da4143aae",
+    "verification/fixtures/settings-status.mjs": "9cbb2b47ecd2739378a96f390ece4e0f5338e90397fd69281f998ddeedaa8d98",
+    "verification/upstream-features.json": "43115fb66be62914a338e8b16abbb7b48990352a77a541ae394a4d6967eadeb7"
+  },
+  "evidence_sha256": {
+    "ancestry.log": "8b4ec892430ff497baf137dea208404eea133138f5f3e1c727c76e188f0e3b8b",
+    "final-clippy.log": "0d53d0670489a077a411a6b059ce0b747f16ad5522a0437bf2416f18fdd09137",
+    "final-release.log": "c93a3512eb84f3a5f840de677687beae7a125e615fea472f44a2a52092029b7b",
+    "focused.log": "c90b033ed79e511ba5c548942589d145346ffebfa4979f8709ffd809c338a0eb",
+    "full-release.log": "f789e54d352b5fb7a4782ddab246107ae83864cdfed6754d18cba1185f57c6c1",
+    "http-mutation.log": "65e6de48e9387eded44df1375746075d316fa7b5cd90e1b1b84fe073accd8b88",
+    "independent-review.md": "312660839c935865c26c252267aaaaf22d3b1ba730e2d9b884a441a7fa9ce8d4",
+    "inventory.log": "166824e2905d688f903dac42251ab58d3da6d74eda52f14bcae33e3fec88e8b6",
+    "production-http.log": "9bf42fd3eb5b979ae45d34732812edc376a6d5ad601301bafafad1631e685798",
+    "standard-release.log": "7ecf864ae636634da3c6b22a75bbe725db81a8f730550551b54e31df3ff4bff6"
+  },
+  "checks": {
+    "branch_ancestry": {
+      "passed": 22,
+      "log": "ancestry.log"
+    },
+    "format": "passed",
+    "clippy": {
+      "status": "passed",
+      "log": "final-clippy.log"
+    },
+    "inventory": {
+      "passed": 9,
+      "log": "inventory.log"
+    },
+    "focused": {
+      "passed": 4,
+      "credential_and_live_cases": 28,
+      "owner_http_fields": 14,
+      "owner_http_cases": 5,
+      "log": "final-release.log"
+    },
+    "all_features_release": {
+      "passed": 379,
+      "failed": 0,
+      "ignored": 7,
+      "strip": "none",
+      "log": "final-release.log",
+      "total_seconds_including_setup_and_focused": 130.16
+    },
+    "insecure_http_mutation": {
+      "detected": true,
+      "exit": 101,
+      "checkout": "isolated archive of 331c3ef5",
+      "changed_guard": "Accept plaintext HTTP for any custom gateway host.",
+      "log": "http-mutation.log"
+    },
+    "standard_release": {
+      "status": "passed",
+      "seconds": 30.0,
+      "sha256": "9219f73a1b6e8f95a5d17433d658fb6f95da21400d57c373e4e7648a1e362429",
+      "log": "standard-release.log"
+    },
+    "production_http": {
+      "passed": 11,
+      "failed": 4,
+      "log": "production-http.log",
+      "differences": [
+        "move and link capability descriptors",
+        "workspace cursor (Rust 0, Node 9)",
+        "startup event replay (Rust 0, Node 9)",
+        "enclosing standalone test"
+      ]
+    }
+  },
+  "commands": {
+    "release": "OMB_TEST_PORTS=32960-33600 CARGO_PROFILE_RELEASE_STRIP=none /usr/bin/time -p node verification/with-upstream.mjs bash -e -c 'cargo test --manifest-path backend/rust/Cargo.toml --locked --release --test settings_status --test settings_credentials; cargo test --manifest-path backend/rust/Cargo.toml --locked --release --bin omb-backend resume_uses_the_client_config_and_advances_past_unretained_events; cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features'",
+    "clippy": "cargo clippy --manifest-path backend/rust/Cargo.toml --locked --all-features --all-targets -- -D warnings",
+    "format": "cargo fmt --manifest-path backend/rust/Cargo.toml --all -- --check",
+    "inventory": "node verification/with-upstream.mjs node --test verification/upstream.test.mjs",
+    "standard_release": "PATH=<Homebrew rust-objcopy shim>:$PATH CARGO_TARGET_DIR=<separate target> /usr/bin/time -p cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "production_http": "OMB_RUST_BIN=<standard release> OMB_TEST_PORTS=33610-34100 node verification/with-upstream.mjs node --test --test-name-pattern='matches Node.s snapshot of a settled format-3 workspace|only its allowlisted write routes|default Rust standalone typed-code' backend/rust/tests/differential/desktop-readiness.test.mjs verification/mobile-standalone-baseline.test.mjs"
+  },
+  "independent_review": {
+    "tool": "Muse CLI",
+    "run": "01a27817-4cf6-7100-99d2-5738d0a7f071",
+    "log": "independent-review.md",
+    "disposition": [
+      "Pinned live-call.ts explicitly defaults empty Azure deployments and custom models to LIVE_MODEL. The comparison covers both defaults.",
+      "Pinned fishLiveEndpoint, geminiLiveEndpoint and elevenLabsLiveEndpoint return endpoint objects before agent setup. The readiness comparison exercises the key-only state.",
+      "Pinned liveConfigSchema normalizes stored fields before liveSettingsFor reads them. liveConfigWithEnv trims endpoint/model overrides and handles explicit Codex mode.",
+      "Pinned includedService requires both a nonempty normalized relay URL and a token. The oracle covers matched tokens with and without a URL.",
+      "The pinned owner/client comparison directly verifies that private endpoint and model fields are removed from client frames."
+    ]
+  },
+  "decision": "Keep the incomplete status composer outside the real GET /api/config handler and startup publisher while required status fields and refresh producers are incomplete.",
+  "verification_notes": [
+    "The standard artifact used a fresh target directory with the project worktree, Homebrew rustc 1.99.1, Node 26.13.0, and pnpm 11.25.0 on Apple silicon. Tests ran against an immutable upstream archive.",
+    "A diagnostic reuse of the isolated mutant Cargo target picked up an earlier mutated artifact. The separate release target passed the same input. This diagnostic is excluded from the pass count.",
+    "No product latency, memory-budget or physical-device measurement was made for this change."
+  ],
+  "release_ready": false,
+  "pending": [
+    "complete production settings route and startup replay",
+    "move and link protocols",
+    "real Live-call behavior",
+    "integrated migration release gates"
+  ]
+}
