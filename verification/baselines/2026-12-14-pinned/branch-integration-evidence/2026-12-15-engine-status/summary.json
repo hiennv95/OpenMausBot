@@ -1,0 +1,71 @@
+{
+  "revision": "0e30decc7b97accb2472654f42229270183bcb66",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "integrated_branch_tips_verified": 22,
+  "workspaces": {
+    "source_worktree": "/Volumes/CORSAIR/projects/openmuse",
+    "mutation_copy": "/private/tmp/omb-engine-status-20261215/mutant"
+  },
+  "source_sha256": {
+    "backend/rust/src/engine.rs": "f47ad087e0e0cad5326a621503b181b9d1ca5d88de53d317ab5e5b830146df82",
+    "backend/rust/src/engine/engine_status.rs": "e7b863221078471a2e7126a2a93c621a22e89567524c8419ab39991aef89d1c5",
+    "backend/rust/src/engine/startup_catalog.rs": "1148a141508b49f29448923b640b20f1ca528339bfb6955b3894d5a0a27afee1",
+    "backend/rust/tests/engine_status.rs": "034f5525c484715e486455e54121b920c2301499bda0a53ff6dea7699fc4f4af",
+    "tasks/todo.md": "827f07400db7226c135fc965d619119cdb0bf269ba2a26fb0dd2aebdb9f0bc8a",
+    "verification/fixtures/engine-status.mjs": "c387a8063d64fba0f499fcc73926739df1b0baad1076bd1a1b3afd5c7b7f76d4",
+    "verification/upstream-features.json": "6112b7f9b0d14456a4c09443f2b7e3e1be8be30b6ebbc3fea6e660ae3b69a375"
+  },
+  "evidence_sha256": {
+    "focused.log": "8f87d34228ec33fd2924a0e8bdc50ada27af13c1ffa3556a105093f1c1f89d64",
+    "full.log": "090b56d90325cad3eb628f6d8e9b3ff5d5be31562231ed7b9e1fcfe5adc475e7",
+    "default-build.log": "233aa93023d20696599dc454197df21503134bf5cf64f3ef280548ac2d688b17",
+    "default-http.log": "1afca00eacc750225483848f724b5103f0a75c65d14347e6b2816cde7604a7d0",
+    "mutation.log": "1861a411883f64143840c11972adceaaca39380c592ab2de0c055b94c6adaabf",
+    "quality.log": "a4570599d756e26d5b1d1abb801fde96f3845977d3a3e43f22441d90924ba7fb",
+    "review.md": "1531d9d9458b1d7ee7f4143b114c794acea1438342cc706f3e471745a0868e60",
+    "superseded-fixture-failure.log": "b7a33b701a1a319b424ebb784a685b584890cbd55ac8fe4d948ba76abd45b24b"
+  },
+  "checks": {
+    "saved_engine_status": {
+      "passed": 2,
+      "oracle_files": [
+        "Node-written",
+        "historical",
+        "broken",
+        "missing"
+      ],
+      "reason_codes_compared": 14
+    },
+    "existing_model_cache": {
+      "passed": 2
+    },
+    "all_features_release": {
+      "passed": 383,
+      "failed": 0,
+      "ignored": 7,
+      "wall_seconds": 82.29
+    },
+    "default_release_http": {
+      "passed": 2,
+      "binary_sha256": "af42321c4a748f1f581e96959fefecee6c4adbdc9aec9e717e8ee658ebcaa6a3"
+    },
+    "inventory": {
+      "passed": 9
+    },
+    "clippy_no_default_and_all_features": true,
+    "cli_target_mutation": {
+      "caught": true,
+      "log": "mutation.log"
+    }
+  },
+  "commands": {
+    "focused": "OMB_TEST_PORTS=44210-44610 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --test engine_status --test startup_catalog",
+    "full": "OMB_TEST_PORTS=44210-44610 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs bash -e -c '/usr/bin/time -p cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --no-fail-fast; node --test verification/upstream.test.mjs'",
+    "default_build": "CARGO_TARGET_DIR=<default target> cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "default_http": "OMB_TEST_PORTS=44620-45050 OMB_RUST_BIN=<default binary> node verification/with-upstream.mjs node --test --test-name-pattern='leased Rust startup|projects hidden providers' verification/codex-startup.test.mjs verification/mobile-standalone-baseline.test.mjs",
+    "quality": "cargo fmt --manifest-path backend/rust/Cargo.toml --check, then locked cargo clippy with --all-targets and each of --no-default-features and --all-features, with -D warnings",
+    "mutation": "Isolated archive of backend/rust at afc4f323 with the final reader and test files copied in, then Some(cli) => saved_cli == cli changed to Some(_) => true. Run the saved_status_matches_the_pinned_reader_on_node_written_and_legacy_files release test through verification/with-upstream.mjs."
+  },
+  "newQualifiedProductBenchmarks": 0,
+  "releaseReady": false
+}

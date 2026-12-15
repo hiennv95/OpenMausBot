@@ -1,0 +1,23 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `release` profile [optimized] target(s) in 25.11s
+     Running tests/engine_status.rs (backend/rust/target/release/deps/engine_status-b315b3763aeee2b7)
+
+running 2 tests
+test saved_status_refuses_linked_provider_paths_and_oversized_files ... FAILED
+test saved_status_matches_the_pinned_reader_on_node_written_and_legacy_files ... ok
+
+failures:
+
+---- saved_status_refuses_linked_provider_paths_and_oversized_files stdout ----
+
+thread 'saved_status_refuses_linked_provider_paths_and_oversized_files' (17459155) panicked at tests/engine_status.rs:67:21:
+Formatting argument out of range
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    saved_status_refuses_linked_provider_paths_and_oversized_files
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+error: test failed, to rerun pass `--test engine_status`

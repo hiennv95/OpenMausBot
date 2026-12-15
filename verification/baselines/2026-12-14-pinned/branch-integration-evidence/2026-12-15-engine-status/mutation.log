@@ -1,0 +1,39 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 35
+Progress: resolved 606, reused 606, downloaded 0, added 148
+Progress: resolved 606, reused 606, downloaded 0, added 333
+Progress: resolved 606, reused 606, downloaded 0, added 597
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 4.9s using pnpm v11.25.0
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-engine-status-20261215/mutant/backend/rust)
+    Finished `release` profile [optimized] target(s) in 0.62s
+     Running tests/engine_status.rs (/private/tmp/omb-runtime-settings-20261215/mutant/backend/rust/target/release/deps/engine_status-b315b3763aeee2b7)
+
+running 1 test
+test saved_status_matches_the_pinned_reader_on_node_written_and_legacy_files ... FAILED
+
+failures:
+
+---- saved_status_matches_the_pinned_reader_on_node_written_and_legacy_files stdout ----
+
+thread 'saved_status_matches_the_pinned_reader_on_node_written_and_legacy_files' (17465922) panicked at tests/engine_status.rs:35:9:
+assertion `left == right` failed: written
+  left: Array [Array [String("desktop"), Object {"account": Object {"email": String("fixture@example.invalid"), "method": String("login"), "organization": String("fixture")}, "authenticated": Bool(true), "authenticationUnavailableReason": String("fixture"), "billing": String("subscription"), "chatgptPlan": Bool(false), "freeFallback": Bool(false), "paidPlanRequired": String("login"), "reason": String("reviewed"), "state": String("available"), "unverified": Bool(true), "update": Object {"command": String("fixture update"), "message": String("new version"), "serverInstall": Bool(false), "title": String("update")}, "version": Null, "warning": Object {"message": String("fixture warning"), "title": String("warning")}}], Array [String("no-cli"), Object {"authenticated": Bool(false), "billing": String("metered"), "busy": Bool(true), "state": String("unavailable"), "version": String("1.2.3")}], Array [String("cli-changed"), Object {"account": Object {"email": String("fixture@example.invalid"), "method": String("login"), "organization": String("fixture")}, "authenticated": Bool(true), "authenticationUnavailableReason": String("fixture"), "billing": String("subscription"), "chatgptPlan": Bool(false), "freeFallback": Bool(false), "paidPlanRequired": String("login"), "reason": String("reviewed"), "state": String("available"), "unverified": Bool(true), "update": Object {"command": String("fixture update"), "message": String("new version"), "serverInstall": Bool(false), "title": String("update")}, "version": Null, "warning": Object {"message": String("fixture warning"), "title": String("warning")}}]]
+ right: Array [Array [String("desktop"), Object {"account": Object {"email": String("fixture@example.invalid"), "method": String("login"), "organization": String("fixture")}, "authenticated": Bool(true), "authenticationUnavailableReason": String("fixture"), "billing": String("subscription"), "chatgptPlan": Bool(false), "freeFallback": Bool(false), "paidPlanRequired": String("login"), "reason": String("reviewed"), "state": String("available"), "unverified": Bool(true), "update": Object {"command": String("fixture update"), "message": String("new version"), "serverInstall": Bool(false), "title": String("update")}, "version": Null, "warning": Object {"message": String("fixture warning"), "title": String("warning")}}], Array [String("no-cli"), Object {"authenticated": Bool(false), "billing": String("metered"), "busy": Bool(true), "state": String("unavailable"), "version": String("1.2.3")}]]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    saved_status_matches_the_pinned_reader_on_node_written_and_legacy_files
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.57s
+
+error: test failed, to rerun pass `--test engine_status`
+Exit status 101
