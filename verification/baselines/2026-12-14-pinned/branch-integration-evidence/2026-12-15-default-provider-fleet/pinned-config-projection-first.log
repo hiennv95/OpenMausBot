@@ -1,0 +1,35 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 76
+Progress: resolved 606, reused 606, downloaded 0, added 187
+Progress: resolved 606, reused 606, downloaded 0, added 376
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 6.1s using pnpm v11.25.0
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+[TypeError: Failed to parse URL from undefined/api/auth/pairing] {
+  [cause]: TypeError: Invalid URL
+      at new URL (node:internal/url:911:25)
+      at new Request (node:internal/deps/undici/undici:13331:25)
+      at fetch (node:internal/deps/undici/undici:14262:25)
+      at fetch (node:internal/deps/undici/undici:19339:10)
+      at fetch (node:internal/bootstrap/web/exposed-window-or-worker:85:12)
+      at request (file:///Volumes/CORSAIR/projects/openmuse/verification/baselines/2026-12-14-pinned/branch-integration-evidence/2026-12-15-default-provider-fleet/capture-config.mjs:17:44)
+      at file:///Volumes/CORSAIR/projects/openmuse/verification/baselines/2026-12-14-pinned/branch-integration-evidence/2026-12-15-default-provider-fleet/capture-config.mjs:25:24
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+    code: 'ERR_INVALID_URL',
+    input: 'undefined/api/auth/pairing'
+  }
+}
+
+Node.js v26.13.0

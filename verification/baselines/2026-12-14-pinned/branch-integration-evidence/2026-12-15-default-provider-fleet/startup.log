@@ -1,0 +1,12 @@
+✔ leased Rust startup refreshes the official cache and preserves the Node cache (2438.867333ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2824.185041
+real 3.36
+user 0.82
+sys 0.27

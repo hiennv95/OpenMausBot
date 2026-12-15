@@ -1,0 +1,12 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `release` profile [optimized] target(s) in 12.79s
+e45c5c7be448efcbc1099b18b684804c0b5209c8f6299432f14245569f3568e6  backend/rust/target/release/omb-backend
+✔ leased Rust startup refreshes the official cache and preserves the Node cache (2688.438667ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2876.56125

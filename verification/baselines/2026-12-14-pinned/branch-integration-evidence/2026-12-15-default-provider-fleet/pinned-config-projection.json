@@ -1,0 +1,223 @@
+{
+  "adminFields": [
+    "anthropic",
+    "automaticRecovery",
+    "billing",
+    "box",
+    "browserEngine",
+    "browserProfiles",
+    "budgets",
+    "cacheKeepWarm",
+    "cerebras",
+    "cloudStarter",
+    "composio",
+    "computerName",
+    "decider",
+    "decisions",
+    "deepseek",
+    "edition",
+    "everyBotRules",
+    "features",
+    "fleet",
+    "greenference",
+    "groq",
+    "heldBots",
+    "helpers",
+    "imageGen",
+    "language",
+    "live",
+    "localVm",
+    "managedPolicy",
+    "mcp",
+    "membership",
+    "meta",
+    "minimax",
+    "mistral",
+    "modelgo",
+    "newBots",
+    "onboarding",
+    "openai",
+    "openaiCompat",
+    "opencodeGo",
+    "openrouter",
+    "pausedBots",
+    "pausedByPerson",
+    "postiz",
+    "privacy",
+    "profile",
+    "rooms",
+    "safetyFloor",
+    "savedKeys",
+    "signIn",
+    "teammateSkills",
+    "threadTitles",
+    "threads",
+    "toolGroups",
+    "treg",
+    "tts",
+    "videoGen",
+    "vps",
+    "waitingForRoom",
+    "workspaceBanner",
+    "xResearch",
+    "xai"
+  ],
+  "clientFields": [
+    "anthropic",
+    "automaticRecovery",
+    "billing",
+    "box",
+    "browserEngine",
+    "browserProfiles",
+    "budgets",
+    "cacheKeepWarm",
+    "cerebras",
+    "cloudStarter",
+    "composio",
+    "computerName",
+    "decider",
+    "decisions",
+    "deepseek",
+    "edition",
+    "features",
+    "fleet",
+    "greenference",
+    "groq",
+    "heldBots",
+    "helpers",
+    "imageGen",
+    "language",
+    "live",
+    "localVm",
+    "managedPolicy",
+    "mcp",
+    "membership",
+    "meta",
+    "minimax",
+    "mistral",
+    "modelgo",
+    "newBots",
+    "onboarding",
+    "openai",
+    "openaiCompat",
+    "opencodeGo",
+    "openrouter",
+    "pausedBots",
+    "pausedByPerson",
+    "postiz",
+    "privacy",
+    "profile",
+    "rooms",
+    "safetyFloor",
+    "savedKeys",
+    "signIn",
+    "teammateSkills",
+    "threadTitles",
+    "threads",
+    "toolGroups",
+    "treg",
+    "tts",
+    "videoGen",
+    "vps",
+    "waitingForRoom",
+    "workspaceBanner",
+    "xResearch",
+    "xai"
+  ],
+  "differences": {
+    "everyBotRules": {
+      "admin": "Fixture owner rules"
+    },
+    "profile": {
+      "admin": {
+        "name": "Fixture Person",
+        "email": "fixture-owner@example.invalid",
+        "aboutMe": "Fixture profile notes"
+      },
+      "client": {
+        "name": "Fixture Person",
+        "email": ""
+      }
+    },
+    "savedKeys": {
+      "admin": {
+        "ttsKey": {
+          "configured": false
+        },
+        "fishAudioKey": {
+          "configured": false
+        },
+        "geminiTtsKey": {
+          "configured": false
+        },
+        "cartesiaTtsKey": {
+          "configured": true,
+          "last4": "7R4K"
+        },
+        "jevApiKey": {
+          "configured": false
+        },
+        "openrouterDeciderKey": {
+          "configured": false
+        },
+        "workersAiToken": {
+          "configured": false
+        },
+        "customDeciderKey": {
+          "configured": false
+        },
+        "openaiImageApiKey": {
+          "configured": false
+        },
+        "customImageApiKey": {
+          "configured": false
+        },
+        "geminiImageApiKey": {
+          "configured": false
+        },
+        "openaiLiveKey": {
+          "configured": false
+        }
+      },
+      "client": {
+        "ttsKey": {
+          "configured": false
+        },
+        "fishAudioKey": {
+          "configured": false
+        },
+        "geminiTtsKey": {
+          "configured": false
+        },
+        "cartesiaTtsKey": {
+          "configured": true
+        },
+        "jevApiKey": {
+          "configured": false
+        },
+        "openrouterDeciderKey": {
+          "configured": false
+        },
+        "workersAiToken": {
+          "configured": false
+        },
+        "customDeciderKey": {
+          "configured": false
+        },
+        "openaiImageApiKey": {
+          "configured": false
+        },
+        "customImageApiKey": {
+          "configured": false
+        },
+        "geminiImageApiKey": {
+          "configured": false
+        },
+        "openaiLiveKey": {
+          "configured": false
+        }
+      }
+    }
+  },
+  "fullKeyReturned": false
+}

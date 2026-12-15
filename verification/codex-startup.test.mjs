@@ -73,7 +73,6 @@ test("leased Rust startup refreshes the official cache and preserves the Node ca
   await mkdir(linkedBin);
   await symlink(planted, join(linkedBin, "codex"));
   const config = join(directory, "config.json");
-  await writeFile(config, JSON.stringify({ instances: { codex: { driver: "codex" } } }));
   await writeFile(join(directory, "environment-id"), randomUUID());
   await mkdir(cli);
   await writeFile(join(cli, "codex"), fakeCodex, { mode: 0o700 });
@@ -127,6 +126,9 @@ test("leased Rust startup refreshes the official cache and preserves the Node ca
 
   const stale = JSON.stringify({ ...initial, checkedAt: 1 });
   await writeFile(catalog, stale);
+  await writeFile(config, JSON.stringify({
+    instances: { codex: { driver: "codex", environment: { CODEX_HOME: "" } } },
+  }));
   await writeFile(mode, "fail");
   await start();
   await waitFor(async () => (await calls()).length >= 3, 4_000);
@@ -154,12 +156,26 @@ test("leased Rust startup refreshes the official cache and preserves the Node ca
       local: { driver: "codex", config: { endpoint: "http://127.0.0.1:9" } },
       plan: { driver: "codex", config: { authMode: "chatgpt" } },
       managed: { driver: "codex", config: { managed: true } },
+      account: { driver: "codex", environment: { CODEX_HOME: "/some/saved/account" } },
+      invalid: { driver: "codex", config: { authMode: null } },
     },
   }));
   await start();
   await sleep(350);
   await stop();
   assert.equal((await calls()).length, 4);
+  await writeFile(config, '{"instances":{"claude":{"driver":"claudeAgent"}}}');
+  await start();
+  await sleep(350);
+  await stop();
+  assert.equal((await calls()).length, 4, "a saved fleet without Codex stays that way");
+
+  await writeFile(config, '{"instances":{}}');
+  await writeFile(mode, "normal");
+  await start();
+  await waitFor(async () => JSON.parse(await readFile(catalog, "utf8")).checkedAt > 1, 4_000);
+  await stop();
+  assert.equal((await calls()).length, 5, "an empty fleet uses default Codex");
   await assert.rejects(readFile(planted + ".ran"), { code: "ENOENT" });
   assert.equal(await readFile(predecessor, "utf8"), oldCache);
 });

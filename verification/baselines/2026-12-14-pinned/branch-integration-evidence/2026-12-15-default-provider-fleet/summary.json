@@ -1,0 +1,229 @@
+{
+  "upstream": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "candidate_parent": "2a878f0f027b954d411626839d43c32a13101a7b",
+  "source_sha256": {
+    "backend/rust/src/workspace/provider_settings.rs": "4d438fc91f5c2d9bdfc3945820b284696c262ee02cb886985ed7d0229697d1d7",
+    "backend/rust/src/workspace/provider_startup.rs": "34adf8d48781fe192f07694472e95e12bcebe32c78de7436b697a4a4b98f63bf",
+    "verification/codex-startup.test.mjs": "80ae3bbbd562b5d2f3a82e24e1ca09d2b74201f6f08e3302fa21bc5319ef0bf7",
+    "verification/mobile-standalone-baseline.test.mjs": "820f049aeb21d7bad5e06075ac864af89394563f55c7327fa188b2128231f574",
+    "tasks/todo.md": "0f8ac9370007f2a40333bdcd35eb845edd910f06b5c5f731c120e0e9baaad193",
+    "verification/upstream-features.json": "b92cf31e5c1aa16c30d2a9301ff2553e89b9bb80db5b0b2bf49b5784426015ec"
+  },
+  "environment": {
+    "architecture": "arm64",
+    "os": "macOS 27.2.1",
+    "rust": "1.99.1",
+    "node": "26.13.0",
+    "pnpm": "11.25.0",
+    "codex": "0.166.0"
+  },
+  "decision": [
+    "An absent or empty saved fleet enables anonymous discovery with the native Codex default. A nonempty saved fleet remains authoritative.",
+    "A saved nonempty CODEX_HOME names an explicit account location and stays outside anonymous discovery, even if its path spells the default. An empty value uses the default.",
+    "The pinned Codex driver rejects explicit null authMode. The production startup selection excludes that malformed sign-in setting.",
+    "Full client and admin config events will require the actual scoped production projection. Anonymous results remain in the Rust-only startup cache.",
+    "Files that fail bounded config parsing stay outside anonymous discovery. Broader stored-config recovery parity remains open."
+  ],
+  "checks": {
+    "recorded_branch_tips": 22,
+    "initial_release_rust": {
+      "passed": 376,
+      "ignored": 7,
+      "log": "release.log"
+    },
+    "pinned_fleet_defaults": {
+      "log": "pinned-defaults.log",
+      "passed_cases": [
+        "absent",
+        "empty",
+        "custom fleet",
+        "retired-only fleet"
+      ]
+    },
+    "pinned_codex_settings": {
+      "log": "pinned-codex-settings.log",
+      "checks": [
+        "explicit null authMode refused",
+        "empty CODEX_HOME uses default"
+      ]
+    },
+    "reviewed_focus": {
+      "passed": true,
+      "log": "reviewed-focus.log",
+      "default": "gpt-6.1-sol",
+      "option_count": 16,
+      "catalog_sha256": "27926c492155b116aea1f7c907b7e8fe02aed4dbb89bf129697cb32cab353282"
+    },
+    "hidden_projection_regression": {
+      "passed": true,
+      "log": "hidden-final.log",
+      "checks": [
+        "pinned owner/admin and denied client",
+        "numeric ordering",
+        "duplicate ID",
+        "prototype-shaped key omitted"
+      ]
+    },
+    "default_fleet_mutation": {
+      "caught": true,
+      "log": "mutation.log",
+      "control": "reviewed-focus.log",
+      "change": "Omit default discovery for an absent or empty saved fleet."
+    },
+    "pinned_settings_oracle": {
+      "admin_field_count": 61,
+      "client_field_count": 60,
+      "different_sections": [
+        "everyBotRules",
+        "profile",
+        "savedKeys"
+      ],
+      "output": "pinned-config-projection.json"
+    },
+    "reviewed_clippy": {
+      "passed": true,
+      "log": "reviewed-clippy.log",
+      "modes": [
+        "default",
+        "all-features",
+        "no-default-features"
+      ]
+    },
+    "interim_http": [
+      {
+        "passed": 117,
+        "failed": 4,
+        "log": "http.log",
+        "note": "Earlier source and fixture-build transition. Retained for diagnosis."
+      },
+      {
+        "passed": 116,
+        "failed": 5,
+        "log": "http-final.log",
+        "note": "The startup test was updated during the run. The earlier default binary does not accept an explicit empty CODEX_HOME and timed out in the failed-refresh phase. The reviewed artifact passes that case."
+      }
+    ],
+    "verification_setup_failures": [
+      {
+        "log": "http-wrong-node.log",
+        "reason": "Removing discovery PATH entries also removed the selected Node version."
+      },
+      {
+        "log": "http-pnpm-wrapper.log",
+        "reason": "Symlinking the pnpm launcher changed the relative lookup for Node."
+      },
+      {
+        "log": "pinned-config-projection-first.log",
+        "reason": "The first capture read the URL from server.url instead of server.info.url."
+      }
+    ],
+    "physical_devices": {
+      "android": "adb devices -l returned no devices",
+      "iphone": "xcrun devicectl list devices reported the paired phone unavailable"
+    },
+    "reviewed_release_rust": {
+      "passed": 376,
+      "failed": 0,
+      "ignored": 7,
+      "log": "reviewed-release.log"
+    },
+    "canonical_default_smoke": {
+      "passed": true,
+      "log": "canonical-default.log"
+    },
+    "reviewed_http": {
+      "total": 121,
+      "passed": 117,
+      "failed": 4,
+      "known_failed_comparisons": [
+        "move/link descriptors",
+        "snapshot cursor",
+        "startup config replay"
+      ],
+      "parent_failure_count": 1,
+      "log": "reviewed-http.log"
+    }
+  },
+  "independent_review": {
+    "tool": "Muse CLI",
+    "session": "01a27708-d272-7d01-9c24-30a61a3ce338",
+    "changes": [
+      "Accept an empty CODEX_HOME, while keeping explicitly selected account paths outside anonymous discovery.",
+      "Extend the ordering and malformed ID assertions against the production hidden-provider route."
+    ],
+    "separate_oracle_check": "The driver's own decodeConfig rejects explicit null authMode even though default-fleet normalization sometimes checks sign-in values for truthiness."
+  },
+  "commands": {
+    "frozen_default": "CARGO_PROFILE_RELEASE_STRIP=none cargo build --manifest-path backend/rust/Cargo.toml --locked --release --target-dir <isolated-target>; copy release/omb-backend into a separate artifact directory",
+    "fixture": "CARGO_PROFILE_RELEASE_STRIP=none cargo build --manifest-path backend/rust/Cargo.toml --locked --release --features contract-fixture --target-dir backend/rust/target/contract-fixture",
+    "rust_release": "node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --target-dir <isolated-target>",
+    "focused": "OMB_RUST_BIN=<frozen-default> node --test verification/codex-startup.test.mjs",
+    "hidden": "OMB_RUST_BIN=<frozen-default> node verification/with-upstream.mjs node --test --test-name-pattern='hidden providers' verification/mobile-standalone-baseline.test.mjs",
+    "real_cli": "Copy previous network-denied.py with the single line writing workspace config.json removed. Run node verification/with-upstream.mjs python3 <copy> <frozen-default>.",
+    "config_oracle": "OMB_TEST_PORTS=22500-23500 node verification/with-upstream.mjs node verification/baselines/2026-12-14-pinned/branch-integration-evidence/2026-12-15-default-provider-fleet/capture-config.mjs",
+    "full_http": "Use a temporary PATH without ambient Codex. Symlink the selected Node binary into the first PATH directory and invoke pnpm through its original absolute launcher. Set OMB_RUST_BIN and OMB_RUST_CONTRACT_BIN to the frozen binaries. OMB_TEST_PORTS=38900-43900 node verification/with-upstream.mjs bash -e -c 'tests=(verification/*.test.mjs); for f in backend/rust/tests/differential/*.test.mjs; do [[ \"$f\" = */task-writes.test.mjs ]] || tests+=(\"$f\"); done; node --test --test-concurrency=4 \"${tests[@]}\" verification/fixtures/task-writes-concurrent.mjs'."
+  },
+  "worktrees": [
+    "/Volumes/CORSAIR/projects/openmuse",
+    "/private/tmp/omb-combined-clean-a2ou1j4k",
+    "/private/tmp/omb-cookie-verification.UWSDF2",
+    "/private/tmp/omb-pushed-check.ObwWKO",
+    "/private/tmp/omb-release-check.hheVy3",
+    "/Volumes/CORSAIR/projects/openmuse/.muse/worktrees/subagent-v2-01a26d6b-2946-7543-96aa-2cd9fb399048-01a26df7-1db5-7132-9cf6-8490ce62d866",
+    "/Volumes/CORSAIR/projects/openmuse/.muse/worktrees/subagent-v2-01a26d6b-2946-7543-96aa-2cd9fb399048-01a26df7-270c-7d71-9adf-809cec4f88f4",
+    "/Volumes/CORSAIR/projects/openmuse/.muse/worktrees/subagent-v2-01a26d6b-2946-7543-96aa-2cd9fb399048-01a26df7-2ef3-7bf0-b6bb-2a1e7bcac50f",
+    "/Volumes/CORSAIR/projects/openmuse/.muse/worktrees/subagent-v2-01a26d6b-2946-7543-96aa-2cd9fb399048-01a26df7-3533-79c3-8fab-120480b1a486"
+  ],
+  "assurance_overhead": {
+    "reviewed_focus_with_oracle_preparation_seconds": 35.84,
+    "qualified_product_time_or_memory_measurement": false,
+    "reviewed_http_wall_seconds": 117.64
+  },
+  "release_ready": false,
+  "open": [
+    "full provider registry and account routing",
+    "production scoped config replay",
+    "standalone mobile descriptor and snapshot cursor",
+    "released physical devices",
+    "hosted-independence, native packaging and switchback qualification",
+    "backend and independent bot memory gates and no-regression benchmarks"
+  ],
+  "release_artifacts": {
+    "/private/tmp/omb-default-fleet-reviewed.gwjzuU/omb-backend": "21a725cef5c1ebbd783dc156f085f826ea82fad0cacad8a83b4497d1fd41996f",
+    "/private/tmp/omb-default-fleet-reviewed.gwjzuU/omb-contract": "ca2e5811d6ed16975f4d4fa4fe609a3b34a5bf5c499a8054c3687230e2771304"
+  },
+  "raw_evidence_sha256": {
+    "artifacts-final.sha256": "6cd3ece4c9ba907c899042c9b76dc139350a85b61679b26a31da41a821982de9",
+    "artifacts.sha256": "e6d9d480e89f0c34aea67237a4e26298193455c2a6f69800ca799e71ed209cac",
+    "canonical-default.log": "77cff057b1ab965d91c383419628009dc83f21cd74fbdf589e61aa0e3186ed2c",
+    "capture-config.mjs": "d1bf588a8403a6c915ceaa501990819d1a03699312a3df9c1b317ec9361fd5b3",
+    "clippy.log": "f20d1c31189317eea690383c3af0d91e5c9c40ea16bdb5ff441940169ba6a0d5",
+    "default.sha256": "2da413c219e6456b1b3445f20d842665aed0728b3ddc812c1dd962e71918cd07",
+    "fixture-build.log": "465e3651a28496331e4dbafe0e2d0ccf7c5d9725e7bc68b3ca63370e9f14e75a",
+    "fixture-final.log": "2038c04423dda4a7ce71444c77b7a3dacc398dd0795d9455d07376542e6db35b",
+    "focused-final.log": "9ce6c6a25be78c6912a6535993d14cf4321baf9717cf8772e907511af2688ed8",
+    "hidden-final.log": "0513c30f1062506ac77ce2c86ca6ae448506e59898bd23ab7c0f62d83fb94a0f",
+    "hidden.log": "59c9d70a95ca2c5207e66bda7d8385472255a920e5aca9fbafc9e617aa446a87",
+    "http-final.log": "3aa5a7bad4793894665e9d15e489651bc01fcc9523d99ee3c96d9187fd92f15b",
+    "http-pnpm-wrapper.log": "7429734645d74c2c87d47e958d4742c3f7a4f8edc192957bc42022e1753c87c7",
+    "http-wrong-node.log": "c8696e227b70e0632de5542f60f898f2bcbfdf0eee122a3051a5c63c02734402",
+    "http.log": "6a7f50548fbf7b1c73381b9f553e9543371cdb5da08d048816b866d6a6cefbd9",
+    "mutation.log": "48944f41bbb3d1f880737dce013fb5b7a22e3b93e9d45303c73b2e9d5878e819",
+    "network-denied.log": "616ba57a1c347e297218031134836edd1872f43f711e5901fd57be2a538da465",
+    "pinned-codex-settings.log": "ba8b7bb4e861027aa069f2b87c96f836c000d78e00b80dc9708fdea13cddd32e",
+    "pinned-config-projection-first.log": "9910f090aef8a9f61c2ac2e5b7a94b45759c6a46c835eafc9e44bc42cc0d943d",
+    "pinned-config-projection.json": "cbf22b415220272c794746a28bba842873782303a91e77340daddc605c3c2643",
+    "pinned-config-projection.log": "7d76043acdd9e6eaca8241705e09be42492632f70e49d187822e8d944113f80c",
+    "pinned-defaults.log": "948ff82c1726a18920633dc2796ed8b09489df54748a8863f3d0d1e936ba9050",
+    "refined-build.log": "8a3b5708a9a7359be2e8d55df63408b7ae0e8ab37a0d12d946c38afcf5f19396",
+    "release.log": "be247d26f518635387b359f7fdb5993e552b8a5fd7c9a58230d72be5d5be5e33",
+    "reviewed-artifacts.sha256": "6560e461dca535129f75235a324d8da3125d7d177423aaaf37c82be9a1194d48",
+    "reviewed-clippy.log": "24b02c6d8c0e4f901286960d838a1298a8067cd83579c948ae5968f9f7880b71",
+    "reviewed-default.sha256": "a5514748196347dcf4841bbc62256326d4996429c28ba6ba8b42eb40aa8e7b6e",
+    "reviewed-fixture.log": "0d4a83ad6e2229620dedade46431a23689d0516837f1b7022fbdd935ff3f34ec",
+    "reviewed-focus.log": "94d7d27846ff7804be576a821bc2f2071cccbe4bb2746de177d30d5cf61af602",
+    "reviewed-http.log": "698acd5420d2d4621206f91f4e09550350ddc821c10dde3654dad542e8f5f2ad",
+    "reviewed-release.log": "dc74523cd14301830bdddbefaa4914949cc6f4a58c4f90d88e45693b1cb1770c",
+    "startup.log": "3da1e4c4053892e046f7bd8ed934804e9be60f24fc3814a8e059f7073557f860"
+  }
+}

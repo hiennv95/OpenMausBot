@@ -1,9 +1,6 @@
-use super::provider_settings;
+use super::provider_settings::has_native_codex;
 use omb_backend::engine::{codex_catalog, startup_catalog};
 use omb_backend::workspace_lease::WorkspaceLease;
-use serde::Deserialize;
-use serde_json::Value;
-use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
@@ -13,32 +10,6 @@ use tokio::process::Command;
 use tokio::sync::{Mutex, watch};
 
 const CODEX_READ_DEADLINE: Duration = Duration::from_secs(8);
-
-#[derive(Deserialize)]
-struct ProviderConfig {
-    #[serde(default)]
-    instances: HashMap<String, Value>,
-}
-
-fn has_native_codex(directory: &Path) -> bool {
-    let Ok(bytes) = provider_settings::read_config(directory) else {
-        return false;
-    };
-    let Ok(config) = serde_json::from_slice::<ProviderConfig>(&bytes) else {
-        return false;
-    };
-    config.instances.into_iter().any(|(id, row)| {
-        let settings = &row["config"];
-        row["driver"] == "codex"
-            && row["enabled"] != false
-            && row["hidden"] != true
-            && id != "chatgpt"
-            && settings["authMode"].is_null()
-            && settings["endpoint"].is_null()
-            && settings["managed"].is_null()
-            && (settings["cli"].is_null() || settings["cli"] == "codex")
-    })
-}
 
 fn executable(path: &OsStr, workspace: &Path) -> Option<PathBuf> {
     std::env::split_paths(path)

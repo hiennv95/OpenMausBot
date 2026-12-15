@@ -446,6 +446,15 @@ test("the default Rust backend projects hidden providers to owners and admins", 
   assert.deepEqual(await readFile(outside), original);
   await unlink(config);
   assert.deepEqual(await (await fetchRust()).json(), { instances: [] });
+  await writeFile(config, `{"instances":{
+    "duplicate":{"driver":"codex","hidden":false},
+    "next":{"driver":"piAgent","hidden":true},
+    "duplicate":{"driver":"claudeAgent","hidden":true},
+    "2":{"driver":"qwenAgent","hidden":true},
+    "__proto__":{"driver":"codex","hidden":true}
+  }}`);
+  assert.deepEqual((await (await fetchRust()).json()).instances.map(({ instanceId, driverKind }) =>
+    [instanceId, driverKind]), [["2", "qwenAgent"], ["duplicate", "claudeAgent"], ["next", "piAgent"]]);
   await writeFile(config, Buffer.alloc(4 * 1024 * 1024 + 1, 0x20));
   assert.equal((await fetchRust()).status, 503);
 });

@@ -77,10 +77,15 @@ struct StoredSettings<'a> {
 }
 
 fn load(directory: &Path) -> io::Result<Vec<HiddenInstance>> {
-    Ok(parse(&read_config(directory)?))
+    let bytes = read_config(directory)?;
+    Ok(stored_instances(&bytes)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|(id, raw)| project(id, raw.get()))
+        .collect())
 }
 
-pub(super) fn read_config(directory: &Path) -> io::Result<Vec<u8>> {
+fn read_config(directory: &Path) -> io::Result<Vec<u8>> {
     let file = match rustix::fs::open(
         directory.join("config.json"),
         OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
@@ -108,20 +113,57 @@ pub(super) fn read_config(directory: &Path) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-fn parse(bytes: &[u8]) -> Vec<HiddenInstance> {
-    let settings: StoredSettings<'_> = serde_json::from_slice(bytes).unwrap_or_default();
-    let Some(instances) = settings.instances else {
-        return Vec::new();
+type StoredInstances<'a> = Vec<(String, &'a serde_json::value::RawValue)>;
+
+fn stored_instances(bytes: &[u8]) -> Option<StoredInstances<'_>> {
+    if bytes.is_empty() {
+        return Some(Vec::new());
+    }
+    match serde_json::from_slice::<StoredSettings<'_>>(bytes)
+        .ok()?
+        .instances
+    {
+        Some(instances) => serde_json::Deserializer::from_str(instances.get())
+            .deserialize_map(InstanceOrder)
+            .ok(),
+        None => Some(Vec::new()),
+    }
+}
+
+pub(super) fn has_native_codex(directory: &Path) -> bool {
+    let Ok(bytes) = read_config(directory) else {
+        return false;
     };
-    serde_json::Deserializer::from_str(instances.get())
-        .deserialize_map(InstanceOrder)
-        .unwrap_or_default()
+    let Some(instances) = stored_instances(&bytes) else {
+        return false;
+    };
+    instances.is_empty()
+        || instances.into_iter().any(|(id, raw)| {
+            if id == "chatgpt" {
+                return false;
+            }
+            let Ok(row) = serde_json::from_str::<Value>(raw.get()) else {
+                return false;
+            };
+            let settings = &row["config"];
+            row["driver"] == "codex"
+                && row["enabled"] != false
+                && row["hidden"] != true
+                && row["environment"]["CODEX_HOME"]
+                    .as_str()
+                    .unwrap_or("")
+                    .is_empty()
+                && settings.get("authMode").is_none()
+                && settings["endpoint"].is_null()
+                && settings["managed"].is_null()
+                && (settings["cli"].is_null() || settings["cli"] == "codex")
+        })
 }
 
 struct InstanceOrder;
 
 impl<'de> Visitor<'de> for InstanceOrder {
-    type Value = Vec<HiddenInstance>;
+    type Value = StoredInstances<'de>;
 
     fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.write_str("a provider instance map")
@@ -135,25 +177,24 @@ impl<'de> Visitor<'de> for InstanceOrder {
             let next = instances.len();
             instances.entry(id).or_insert((next, value)).1 = value;
         }
-        let mut hidden: Vec<_> = instances
-            .into_iter()
-            .filter_map(|(id, (position, raw))| Some((position, project(&id, raw.get())?)))
-            .collect();
+        let mut instances: Vec<_> = instances.into_iter().collect();
         // JavaScript enumerates canonical array indices first, then other ids in insertion order.
-        hidden.sort_unstable_by_key(|(position, row)| {
-            let index = row
-                .instance_id
+        instances.sort_unstable_by_key(|(id, (position, _))| {
+            let index = id
                 .parse::<u32>()
                 .ok()
-                .filter(|index| index.to_string() == row.instance_id)
+                .filter(|index| index.to_string() == *id)
                 .unwrap_or(u32::MAX);
             (index, *position)
         });
-        Ok(hidden.into_iter().map(|(_, row)| row).collect())
+        Ok(instances
+            .into_iter()
+            .filter_map(|(id, (_, raw))| (id != "__proto__").then_some((id, raw)))
+            .collect())
     }
 }
 
-fn project(instance_id: &str, raw: &str) -> Option<HiddenInstance> {
+fn project(instance_id: String, raw: &str) -> Option<HiddenInstance> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct StoredInstance {
@@ -164,28 +205,29 @@ fn project(instance_id: &str, raw: &str) -> Option<HiddenInstance> {
         hidden: Value,
     }
     let row: StoredInstance = serde_json::from_str(raw).ok()?;
-    if row.hidden.as_bool() != Some(true) || instance_id == "__proto__" {
+    if row.hidden != true {
         return None;
     }
     let driver_kind = row.driver.as_str()?;
     if driver_kind.is_empty() || driver_kind == "boxAgent" {
         return None;
     }
-    let display_name =
-        row.display_name
-            .as_str()
-            .unwrap_or_else(|| match (instance_id, driver_kind) {
-                ("chatgpt", "codex") => "ChatGPT plan",
-                ("openai", "openai-compat") => "OpenAI",
-                ("openrouter", "openai-compat") => "OpenRouter",
-                ("claudeApi", "claudeAgent") => "Claude (API key)",
-                ("xaiApi", "grok") => "xAI",
-                _ => driver_name(driver_kind).unwrap_or(instance_id),
-            });
+    let display_name = row
+        .display_name
+        .as_str()
+        .unwrap_or_else(|| match (instance_id.as_str(), driver_kind) {
+            ("chatgpt", "codex") => "ChatGPT plan",
+            ("openai", "openai-compat") => "OpenAI",
+            ("openrouter", "openai-compat") => "OpenRouter",
+            ("claudeApi", "claudeAgent") => "Claude (API key)",
+            ("xaiApi", "grok") => "xAI",
+            _ => driver_name(driver_kind).unwrap_or(&instance_id),
+        })
+        .to_owned();
     Some(HiddenInstance {
-        instance_id: instance_id.to_owned(),
+        instance_id,
         driver_kind: driver_kind.to_owned(),
-        display_name: display_name.to_owned(),
+        display_name,
     })
 }
 

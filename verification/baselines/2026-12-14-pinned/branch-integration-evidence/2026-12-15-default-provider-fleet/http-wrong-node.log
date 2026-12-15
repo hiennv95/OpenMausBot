@@ -1,0 +1,469 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v22.17.1
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 199
+Progress: resolved 606, reused 606, downloaded 0, added 517
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.7s using pnpm v11.25.0
+TAP version 13
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/server/testing/cleanup.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: backend/rust/tests/differential/conversation-writes.test.mjs
+not ok 1 - backend/rust/tests/differential/conversation-writes.test.mjs
+  ---
+  duration_ms: 42.409375
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/conversation-writes.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/scripts/control-omb.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: backend/rust/tests/differential/desktop-readiness.test.mjs
+not ok 2 - backend/rust/tests/differential/desktop-readiness.test.mjs
+  ---
+  duration_ms: 46.214291
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/desktop-readiness.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/server/testing/cleanup.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: backend/rust/tests/differential/hosted-independence.test.mjs
+not ok 3 - backend/rust/tests/differential/hosted-independence.test.mjs
+  ---
+  duration_ms: 34.659333
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/hosted-independence.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# (node:77857) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/scripts/control-omb.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: backend/rust/tests/differential/inbox-reads.test.mjs
+not ok 4 - backend/rust/tests/differential/inbox-reads.test.mjs
+  ---
+  duration_ms: 33.124958
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/inbox-reads.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/server/testing/cleanup.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: backend/rust/tests/differential/projection-corpus.test.mjs
+not ok 5 - backend/rust/tests/differential/projection-corpus.test.mjs
+  ---
+  duration_ms: 32.276416
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/projection-corpus.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/server/testing/cleanup.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: backend/rust/tests/differential/public-health.test.mjs
+not ok 6 - backend/rust/tests/differential/public-health.test.mjs
+  ---
+  duration_ms: 31.393625
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/public-health.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/server/testing/cleanup.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: backend/rust/tests/differential/search-reads.test.mjs
+not ok 7 - backend/rust/tests/differential/search-reads.test.mjs
+  ---
+  duration_ms: 28.12325
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/search-reads.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/server/testing/cleanup.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: backend/rust/tests/differential/snapshot-resume.test.mjs
+not ok 8 - backend/rust/tests/differential/snapshot-resume.test.mjs
+  ---
+  duration_ms: 34.533833
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/snapshot-resume.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/server/testing/cleanup.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: backend/rust/tests/differential/stop-line.test.mjs
+not ok 9 - backend/rust/tests/differential/stop-line.test.mjs
+  ---
+  duration_ms: 30.640292
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/stop-line.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/server/testing/cleanup.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: verification/codex-startup.test.mjs
+not ok 10 - verification/codex-startup.test.mjs
+  ---
+  duration_ms: 30.072709
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/verification/codex-startup.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# (node:77864) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: task writes
+not ok 11 - task writes
+  ---
+  duration_ms: 0.507292
+  type: 'suite'
+  location: '/Volumes/CORSAIR/projects/openmuse/verification/fixtures/task-writes-concurrent.mjs:3:1'
+  failureType: 'testCodeFailure'
+  error: 'Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/server/testing/cleanup.ts'
+  code: 'ERR_UNKNOWN_FILE_EXTENSION'
+  name: 'TypeError'
+  stack: |-
+    Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+    defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+    defaultLoad (node:internal/modules/esm/load:120:22)
+    async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32)
+  ...
+# (node:77865) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/companion/test/e2e/rig.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: verification/mobile-direct-baseline.test.mjs
+not ok 12 - verification/mobile-direct-baseline.test.mjs
+  ---
+  duration_ms: 43.587375
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/verification/mobile-direct-baseline.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/companion/test/e2e/rig.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: verification/mobile-inbox-baseline.test.mjs
+not ok 13 - verification/mobile-inbox-baseline.test.mjs
+  ---
+  duration_ms: 29.077416
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/verification/mobile-inbox-baseline.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/companion/test/e2e/rig.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: verification/mobile-provider-baseline.test.mjs
+not ok 14 - verification/mobile-provider-baseline.test.mjs
+  ---
+  duration_ms: 28.668875
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/verification/mobile-provider-baseline.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/server/testing/cleanup.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: verification/mobile-standalone-baseline.test.mjs
+not ok 15 - verification/mobile-standalone-baseline.test.mjs
+  ---
+  duration_ms: 31.671709
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/verification/mobile-standalone-baseline.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/companion/test/e2e/rig.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: verification/mobile-topologies.test.mjs
+not ok 16 - verification/mobile-topologies.test.mjs
+  ---
+  duration_ms: 29.181916
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/verification/mobile-topologies.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/scripts/control-omb.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: verification/oss-baseline.test.mjs
+not ok 17 - verification/oss-baseline.test.mjs
+  ---
+  duration_ms: 27.728792
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/verification/oss-baseline.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: RSS sums visible components from one snapshot without double-counting nested roots
+ok 18 - RSS sums visible components from one snapshot without double-counting nested roots
+  ---
+  duration_ms: 0.634334
+  type: 'test'
+  ...
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/scripts/control-omb.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: verification/upstream.test.mjs
+not ok 19 - verification/upstream.test.mjs
+  ---
+  duration_ms: 25.205875
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/verification/upstream.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# (node:77873) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# node:internal/modules/esm/get_format:219
+#   throw new ERR_UNKNOWN_FILE_EXTENSION(ext, filepath);
+#         ^
+# TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /Volumes/CORSAIR/projects/openmuse/companion/test/e2e/wait.ts
+#     at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:219:9)
+#     at defaultGetFormat (node:internal/modules/esm/get_format:245:36)
+#     at defaultLoad (node:internal/modules/esm/load:120:22)
+#     at async ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:580:32) {
+#   code: 'ERR_UNKNOWN_FILE_EXTENSION'
+# }
+# Node.js v22.17.1
+# Subtest: verification/workspace-layout.test.mjs
+not ok 20 - verification/workspace-layout.test.mjs
+  ---
+  duration_ms: 24.491167
+  type: 'test'
+  location: '/Volumes/CORSAIR/projects/openmuse/verification/workspace-layout.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..20
+# tests 19
+# suites 1
+# pass 1
+# fail 18
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 198.138125
+real 11.14
+user 3.11
+sys 11.96
