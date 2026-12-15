@@ -1,34 +1,15 @@
 use super::EFFORT_LEVELS;
+use super::probe_process::ProbeProcess;
 use super::startup_catalog::ModelCatalog;
-use rustix::process::{Pid, Signal, kill_process_group};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::io;
 use std::process::Stdio;
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader, Take};
-use tokio::process::{Child, ChildStdin, ChildStdout, Command};
+use tokio::process::{ChildStdin, ChildStdout, Command};
 
 const MAX_RESPONSE_BYTES: u64 = 4 * 1024 * 1024;
-
-struct Probe {
-    child: Child,
-    group: Option<Pid>,
-}
-
-impl Probe {
-    fn stop_group(&mut self) {
-        if let Some(pid) = self.group.take() {
-            let _ = kill_process_group(pid, Signal::KILL);
-        }
-    }
-}
-
-impl Drop for Probe {
-    fn drop(&mut self) {
-        self.stop_group();
-    }
-}
 
 pub async fn read(command: &mut Command, deadline: Duration) -> io::Result<Option<ModelCatalog>> {
     read_until(command, deadline, std::future::pending()).await
@@ -39,15 +20,12 @@ pub async fn read_until(
     deadline: Duration,
     cancel: impl Future<Output = ()>,
 ) -> io::Result<Option<ModelCatalog>> {
-    let child = command
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .process_group(0)
-        .kill_on_drop(true)
-        .spawn()?;
-    let group = child.id().and_then(|id| Pid::from_raw(id as i32));
-    let mut probe = Probe { child, group };
+    let mut probe = ProbeProcess::spawn(
+        command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null()),
+    )?;
     let mut input = probe.child.stdin.take().expect("piped Codex stdin");
     let stdout = probe.child.stdout.take().expect("piped Codex stdout");
     let mut output = BufReader::new(stdout.take(MAX_RESPONSE_BYTES));
@@ -58,10 +36,9 @@ pub async fn read_until(
             result.unwrap_or_else(|error| Err(error.into()))
         }
     };
-    probe.stop_group();
+    probe.finish().await?;
     drop(input);
     drop(output);
-    tokio::time::timeout(Duration::from_secs(1), probe.child.wait()).await??;
     result
 }
 

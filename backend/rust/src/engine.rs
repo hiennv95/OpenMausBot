@@ -2,7 +2,11 @@ pub mod claude_invocation;
 #[cfg(unix)]
 pub mod codex_catalog;
 #[cfg(unix)]
+pub mod codex_login;
+#[cfg(unix)]
 pub mod engine_status;
+#[cfg(unix)]
+mod probe_process;
 pub mod prompt;
 #[cfg(unix)]
 pub mod provider_fleet;
