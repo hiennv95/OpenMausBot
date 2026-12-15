@@ -24,7 +24,7 @@ impl EditSource {
     fn repeats(&self, text: &str) -> bool {
         self.row["text"]
             .as_str()
-            .and_then(|original| super::super::fixture_turn::typed_text(original).ok())
+            .and_then(|original| crate::workspace::turn_text::typed_text(original).ok())
             == Some(text)
     }
 

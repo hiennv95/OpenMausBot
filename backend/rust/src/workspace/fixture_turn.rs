@@ -2,20 +2,21 @@ use omb_backend::companion::direct::origin::{
     CompanionQueue, CompanionSend, CompanionStop, DATA_MESSAGE_BODY_LIMIT, MESSAGE_BODY_ERROR,
 };
 mod edit;
-mod live;
+pub(super) mod live;
 mod room;
 pub(super) use super::writable::{is_task_id, unpinned_client_refusal};
 pub(super) use live::Slot as TurnSlot;
 
+use super::claude_turn::{
+    EngineEnd, EngineInput, EngineText, MAX_UNACKNOWLEDGED_STEERS, read_claude_reply,
+};
 use super::{
-    FixtureRouter, Workspace,
+    FixtureRouter,
     audit::Audit,
     companion_queue_id, companion_queues,
-    history::{
-        Completion, EditSource, FIXTURE_APPROVAL_COMMAND, History, QueueCancellation, SendReceipt,
-        TurnUsage,
-    },
-    turn_text::{DataContext, TurnText, chat_body},
+    history::{EditSource, FIXTURE_APPROVAL_COMMAND, History, QueueCancellation, SendReceipt},
+    turn_target::{ResolvedSend, TurnTarget, hold_message, pause_refusal, resolve_send},
+    turn_text::{DataContext, FollowUp, Send, TurnText, chat_body, send_text, typed_text},
 };
 use crate::desktop::FixturePeer;
 use axum::extract::{DefaultBodyLimit, Path, Request, State};
@@ -23,28 +24,22 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, post};
 use axum::{Json, Router};
+use omb_backend::engine::claude_stream::EngineControl;
 use omb_backend::registry::DesktopSendId;
 use omb_backend::workspace_lease::WorkspaceLease;
-use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::io;
 use std::path::{Path as FsPath, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::process::Command;
 use tokio::sync::{Mutex, OwnedMutexGuard, OwnedSemaphorePermit, Semaphore, oneshot};
-use tokio::time::{Instant, sleep_until};
+use tokio::time::Instant;
 use uuid::Uuid;
 
-const ENGINE_OUTPUT_MAX: usize = 64 * 1024;
-const REPLAY_ENVELOPE_ALLOWANCE: usize = 256;
 const ENGINE_TIMEOUT: Duration = Duration::from_secs(5);
-// Claude Code 2.1.282 can report zero queued turns before picking up a steer.
-const STEER_START_GRACE: Duration = Duration::from_secs(2);
-const MAX_UNACKNOWLEDGED_STEERS: usize = 32;
+const ENGINE_OUTPUT_MAX: usize = 64 * 1024;
 
 #[derive(Clone)]
 struct TurnRouter {
@@ -56,59 +51,6 @@ struct TurnRouter {
     engine: Arc<Engine>,
     live: Arc<live::Slot>,
     room_control: Arc<std::sync::Mutex<room::Control>>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Send {
-    text: Option<Value>,
-    #[serde(default, deserialize_with = "super::task_writes::present_value")]
-    thread_id: Option<Value>,
-    #[serde(default, deserialize_with = "super::task_writes::present_value")]
-    send_id: Option<Value>,
-    follow_up: Option<Value>,
-    data_context: Option<Value>,
-}
-
-#[derive(Clone, Copy)]
-enum FollowUp {
-    Queue,
-    Steer,
-    Restart,
-}
-
-impl FollowUp {
-    fn parse(value: Option<&Value>) -> Result<Option<Self>, ()> {
-        let Some(value) = value else {
-            return Ok(None);
-        };
-        match value.as_str() {
-            Some("queue") => Ok(Some(Self::Queue)),
-            Some("steer") => Ok(Some(Self::Steer)),
-            Some("restart") => Ok(Some(Self::Restart)),
-            _ => Err(()),
-        }
-    }
-}
-
-struct TurnTarget {
-    bot_id: String,
-    thread: String,
-}
-
-impl TurnTarget {
-    fn local(bot_id: &str, task: &Value) -> Option<Self> {
-        if task["botApi"] == true {
-            return None;
-        }
-        Some(Self {
-            bot_id: bot_id.to_owned(),
-            thread: task["threadId"]
-                .as_str()
-                .expect("projected thread")
-                .to_owned(),
-        })
-    }
 }
 
 fn api_thread_refusal() -> Response {
@@ -145,208 +87,71 @@ enum EngineMode {
     },
 }
 
-#[derive(Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-enum EngineFrame {
-    Assistant {
-        message: AssistantMessage,
-        parent_tool_use_id: Option<String>,
-    },
-    StreamEvent {
-        event: StreamEvent,
-        parent_tool_use_id: Option<String>,
-    },
-    Result {
-        is_error: bool,
-        usage: Option<ClaudeUsage>,
-        total_cost_usd: Option<f64>,
-        queued_turn_count: Option<u64>,
-    },
-    System {
-        subtype: String,
-    },
-    User {
-        uuid: Option<String>,
-        #[serde(default, rename = "isReplay")]
-        is_replay: bool,
-    },
-    ControlRequest {
-        request_id: String,
-        request: EngineControl,
-    },
-    #[serde(other)]
-    Other,
+pub(super) fn fixture_approval(request: &EngineControl) -> bool {
+    matches!(request, EngineControl::CanUseTool { tool_name: Some(tool), input: Some(input), .. }
+        if tool == "Bash" && input == &json!({ "command": FIXTURE_APPROVAL_COMMAND }))
 }
 
-#[derive(Deserialize)]
-#[serde(tag = "subtype", rename_all = "snake_case")]
-enum EngineControl {
-    CanUseTool {
-        tool_name: Option<String>,
-        input: Option<Value>,
-        tool_use_id: Option<String>,
-    },
-    #[serde(other)]
-    Unsupported,
-}
-
-impl EngineControl {
-    fn fixture_approval(&self) -> bool {
-        matches!(self, Self::CanUseTool { tool_name: Some(tool), input: Some(input), .. }
-            if tool == "Bash" && input == &json!({ "command": FIXTURE_APPROVAL_COMMAND }))
+pub(super) fn response_frame(
+    request: EngineControl,
+    id: &str,
+    decision: Option<live::Decision>,
+) -> io::Result<Vec<u8>> {
+    if id.is_empty() || id.len() > 256 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid engine control request ID",
+        ));
     }
-
-    fn response_frame(self, id: &str, decision: Option<live::Decision>) -> io::Result<Vec<u8>> {
-        if id.is_empty() || id.len() > 256 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "invalid engine control request ID",
-            ));
-        }
-        let response = match self {
-            Self::CanUseTool { tool_use_id, .. } => {
-                let mut reply = match decision {
-                    Some(live::Decision::Allow) => {
-                        json!({ "behavior": "allow", "updatedInput": { "command": FIXTURE_APPROVAL_COMMAND } })
-                    }
-                    Some(live::Decision::Deny) => {
-                        json!({ "behavior": "deny", "message": concat!(
-                            "Denied from OpenMausBot",
-                            " Tell the person in one line what you did not do, offer the simplest other way (for a file: drag it into the chat or paste its text), and say what you will deliver once you have it.",
-                        ) })
-                    }
-                    None => {
-                        json!({ "behavior": "deny", "message": "Tool approval is unavailable in the Rust fixture." })
-                    }
-                };
-                if let Some(tool_use_id) = tool_use_id.filter(|id| {
-                    !id.is_empty()
-                        && id.len() <= 128
-                        && id
-                            .bytes()
-                            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-                }) {
-                    reply["toolUseID"] = json!(tool_use_id);
+    let response = match request {
+        EngineControl::CanUseTool { tool_use_id, .. } => {
+            let mut reply = match decision {
+                Some(live::Decision::Allow) => {
+                    json!({ "behavior": "allow", "updatedInput": { "command": FIXTURE_APPROVAL_COMMAND } })
                 }
-                json!({ "subtype": "success", "request_id": id, "response": reply })
+                Some(live::Decision::Deny) => {
+                    json!({ "behavior": "deny", "message": concat!(
+                        "Denied from OpenMausBot",
+                        " Tell the person in one line what you did not do, offer the simplest other way (for a file: drag it into the chat or paste its text), and say what you will deliver once you have it.",
+                    ) })
+                }
+                None => {
+                    json!({ "behavior": "deny", "message": "Tool approval is unavailable in the Rust fixture." })
+                }
+            };
+            if let Some(tool_use_id) = tool_use_id.filter(|id| {
+                !id.is_empty()
+                    && id.len() <= 128
+                    && id
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+            }) {
+                reply["toolUseID"] = json!(tool_use_id);
             }
-            Self::Unsupported => {
-                json!({ "subtype": "error", "request_id": id, "error": "unsupported engine control request" })
-            }
-        };
-        let mut line =
-            serde_json::to_vec(&json!({ "type": "control_response", "response": response }))?;
-        line.push(b'\n');
-        Ok(line)
-    }
-}
-
-#[derive(Deserialize)]
-struct ClaudeUsage {
-    input_tokens: Option<u64>,
-    output_tokens: Option<u64>,
-    cache_read_input_tokens: Option<u64>,
-    cache_creation_input_tokens: Option<u64>,
-}
-
-impl From<ClaudeUsage> for TurnUsage {
-    fn from(raw: ClaudeUsage) -> Self {
-        Self {
-            input: raw
-                .input_tokens
-                .unwrap_or(0)
-                .saturating_add(raw.cache_read_input_tokens.unwrap_or(0))
-                .saturating_add(raw.cache_creation_input_tokens.unwrap_or(0)),
-            output: raw.output_tokens.unwrap_or(0),
-            cached_input: raw.cache_read_input_tokens,
+            json!({ "subtype": "success", "request_id": id, "response": reply })
         }
-    }
+        EngineControl::Unsupported => {
+            json!({ "subtype": "error", "request_id": id, "error": "unsupported engine control request" })
+        }
+    };
+    let mut line =
+        serde_json::to_vec(&json!({ "type": "control_response", "response": response }))?;
+    line.push(b'\n');
+    Ok(line)
 }
 
-#[derive(Deserialize)]
-struct AssistantMessage {
-    content: Vec<Content>,
-}
-
-#[derive(Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-enum Content {
-    Text {
-        text: String,
-    },
-    #[serde(other)]
-    Other,
-}
-
-#[derive(Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-enum StreamEvent {
-    ContentBlockDelta {
-        delta: Delta,
-    },
-    #[serde(other)]
-    Other,
-}
-
-#[derive(Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-enum Delta {
-    TextDelta {
-        text: String,
-    },
-    #[serde(other)]
-    Other,
-}
-
-enum EngineText {
-    Delta(String),
-    Committed(String),
-}
-
-enum EngineEnd {
-    Completed(Completion),
-    Stopped,
-}
-
-enum ReplyResult {
-    Pending,
-    Held {
-        result: Completion,
-        start_by: Option<Instant>,
-    },
-    Finished(Completion),
-}
-
-fn merge_native_result(previous: ReplyResult, mut latest: Completion) -> Completion {
-    if let ReplyResult::Held { result, .. } = previous {
-        latest.cost = latest.cost.or(result.cost);
-        latest.usage = match (result.usage, latest.usage) {
-            (Some(a), Some(b)) => Some(TurnUsage {
-                input: a.input.saturating_add(b.input),
-                output: a.output.saturating_add(b.output),
-                cached_input: match (a.cached_input, b.cached_input) {
-                    (Some(a), Some(b)) => Some(a.saturating_add(b)),
-                    (a, b) => a.or(b),
-                },
-            }),
-            (a, b) => b.or(a),
-        };
-    }
-    latest
-}
-
-enum EngineSteering {
+pub(super) enum EngineSteering {
     Bot(live::Steering),
     Room(room::Steering),
 }
 
-enum EngineSteer<'a> {
+pub(super) enum EngineSteer<'a> {
     Bot(&'a live::Steering, live::SteerRequest),
     Room(&'a room::Steering, room::SteerRequest),
 }
 
 impl EngineSteering {
-    async fn next(&mut self) -> Option<EngineSteer<'_>> {
+    pub(super) async fn next(&mut self) -> Option<EngineSteer<'_>> {
         match self {
             Self::Bot(queue) => queue
                 .next()
@@ -361,7 +166,7 @@ impl EngineSteering {
 }
 
 impl EngineSteer<'_> {
-    async fn apply(
+    pub(super) async fn apply(
         self,
         input: &mut tokio::process::ChildStdin,
         deadline: Instant,
@@ -394,12 +199,33 @@ impl Engine {
         &self,
         home: &FsPath,
         text: &str,
-        mut steering: Option<EngineSteering>,
+        steering: Option<EngineSteering>,
         recorder: Option<&Arc<live::Recorder>>,
         stop: impl Future<Output = ()>,
-        mut observe: impl FnMut(EngineText) -> F,
+        observe: impl FnMut(EngineText) -> F,
     ) -> io::Result<EngineEnd> {
-        let mut stop = std::pin::pin!(stop);
+        let session_id = Uuid::new_v4().to_string();
+        let input_id = Uuid::new_v4();
+        let input = user_frame(text, input_id)?;
+        read_claude_reply(
+            self.command(home).args(["--session-id", &session_id]),
+            &session_id,
+            EngineInput {
+                bytes: input,
+                message_id: Some(input_id),
+                timeout: ENGINE_TIMEOUT,
+                output_max: ENGINE_OUTPUT_MAX,
+                persist_session: |_: &str| std::future::ready(Ok(())),
+            },
+            steering,
+            recorder.filter(|_| matches!(self.mode, EngineMode::Approval)),
+            stop,
+            observe,
+        )
+        .await
+    }
+
+    fn command(&self, home: &FsPath) -> Command {
         let script =
             FsPath::new(env!("CARGO_MANIFEST_DIR")).join("../../server/testing/fake-claude-cli.ts");
         let mut command = Command::new(&self.node);
@@ -481,239 +307,7 @@ impl Engine {
                     .env("FAKE_CLAUDE_QUEUED_TURN_COUNT", "zero");
             }
         }
-        let mut child = command.spawn()?;
-        let expires = Instant::now() + ENGINE_TIMEOUT;
-        let mut deadline = std::pin::pin!(tokio::time::sleep_until(expires));
-        let result = async {
-            let mut stdin = child.stdin.take().expect("engine input pipe");
-            let initial_id = Uuid::new_v4();
-            let input = user_frame(text, initial_id)?;
-            let mut initial_replay = Some(input.len() + REPLAY_ENVELOPE_ALLOWANCE);
-            tokio::select! {
-                biased;
-                _ = &mut stop => return Ok(EngineEnd::Stopped),
-                _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
-                result = stdin.write_all(&input) => result?,
-            }
-            let mut stdin = Some(stdin);
-            drop(input);
-            let mut output = BufReader::new(child.stdout.take().expect("engine output pipe"));
-            let mut line = Vec::new();
-            let mut consumed = 0;
-            let mut saw_delta = false;
-            let mut reply_result = ReplyResult::Pending;
-            let mut unacknowledged = HashMap::new();
-            let mut saw_reply = false;
-            loop {
-                let start_by = match &reply_result {
-                    ReplyResult::Held { start_by, .. } => *start_by,
-                    _ => None,
-                };
-                let remaining = ENGINE_OUTPUT_MAX - consumed;
-                let line_cap = unacknowledged.values().copied().chain(initial_replay)
-                    .fold(remaining, usize::max);
-                tokio::select! {
-                    biased;
-                    _ = &mut stop => return Ok(EngineEnd::Stopped),
-                    _ = async { sleep_until(start_by.expect("steer start deadline")).await }, if start_by.is_some() => {
-                        if let ReplyResult::Held { result, .. } = reply_result
-                            && saw_reply
-                        {
-                            child.kill().await?;
-                            return Ok(EngineEnd::Completed(result));
-                        }
-                        return Err(io::ErrorKind::TimedOut.into());
-                    }
-                    _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
-                    result = async {
-                        let allowance = line_cap.saturating_sub(line.len()) + 1;
-                        (&mut output).take(allowance as u64).read_until(b'\n', &mut line).await
-                    } => { result?; },
-                    request = async { steering.as_mut().expect("steering enabled").next().await },
-                    if steering.is_some() && !matches!(reply_result, ReplyResult::Finished(_))
-                        && unacknowledged.len() < MAX_UNACKNOWLEDGED_STEERS => {
-                        let outcome = match request {
-                            Some(request) => request.apply(stdin.as_mut().expect("steering input"), expires).await,
-                            None => live::SteerWrite::CloseInput,
-                        };
-                        match outcome {
-                            live::SteerWrite::Sent { id, bytes } => {
-                                unacknowledged.insert(id, bytes + REPLAY_ENVELOPE_ALLOWANCE);
-                                if let ReplyResult::Held { start_by: Some(start_by), .. } = &mut reply_result {
-                                    *start_by = Instant::now() + STEER_START_GRACE;
-                                }
-                            }
-                            live::SteerWrite::CloseInput => {
-                                steering = None;
-                                stdin = None;
-                            }
-                            live::SteerWrite::NoFrame => {}
-                        }
-                        continue;
-                    }
-                };
-                if line.is_empty() {
-                    break;
-                }
-                let too_large = || io::Error::other("fixture engine output exceeded limit");
-                if line.len() > line_cap {
-                    return Err(too_large());
-                }
-                let frame = if matches!(reply_result, ReplyResult::Finished(_)) || line.iter().all(u8::is_ascii_whitespace) {
-                    EngineFrame::Other
-                } else {
-                    serde_json::from_slice::<EngineFrame>(&line)?
-                };
-                let replay_allowance = match &frame {
-                    EngineFrame::User { uuid: Some(id), is_replay: true } => {
-                        Uuid::parse_str(id).ok().and_then(|id| {
-                            if id == initial_id {
-                                initial_replay.take()
-                            } else {
-                                unacknowledged.remove(&id)
-                            }
-                        })
-                    }
-                    _ => None,
-                };
-                if replay_allowance.is_none_or(|allowance| line.len() > allowance) {
-                    if line.len() > remaining {
-                        return Err(too_large());
-                    }
-                    consumed += line.len();
-                }
-                match frame {
-                    EngineFrame::ControlRequest { request_id, request } => {
-                        let input = stdin.as_mut().ok_or(io::ErrorKind::BrokenPipe)?;
-                        if let Some(recorder) = recorder
-                            && matches!(self.mode, EngineMode::Approval)
-                            && request.fixture_approval()
-                        {
-                            let (card, vote) = recorder.open_approval().await?;
-                            let voted = tokio::select! {
-                                biased;
-                                _ = &mut stop => None,
-                                _ = &mut deadline => None,
-                                vote = vote => vote.ok(),
-                            };
-                            let Some(vote) = voted else {
-                                recorder.close_approval(card, None).await?;
-                                return Ok(EngineEnd::Stopped);
-                            };
-                            let written = async {
-                                let response = request.response_frame(&request_id, Some(vote.decision))?;
-                                tokio::select! {
-                                    biased;
-                                    _ = &mut stop => Ok(false),
-                                    _ = &mut deadline => Ok(false),
-                                    result = input.write_all(&response) => result.map(|()| true),
-                                }
-                            }.await;
-                            let delivered = matches!(written, Ok(true));
-                            let closed = recorder.close_approval(card, delivered.then_some(vote.decision)).await;
-                            let _ = vote.delivered.send(delivered && closed.is_ok());
-                            closed?;
-                            if !written? {
-                                return Ok(EngineEnd::Stopped);
-                            }
-                            line.clear();
-                            continue;
-                        }
-                        let response = request.response_frame(&request_id, None)?;
-                        tokio::select! {
-                            biased;
-                            _ = &mut stop => return Ok(EngineEnd::Stopped),
-                            _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
-                            result = input.write_all(&response) => result?,
-                        }
-                    }
-                    EngineFrame::Assistant {
-                        message,
-                        parent_tool_use_id: None,
-                    } => {
-                        for block in message.content {
-                            let Content::Text { text } = block else {
-                                continue;
-                            };
-                            if text.trim().is_empty() {
-                                continue;
-                            }
-                            if !saw_delta {
-                                observe(EngineText::Delta(text.clone())).await?;
-                            }
-                            saw_delta = false;
-                            // A committed SQLite write must publish before cancellation can settle the turn.
-                            observe(EngineText::Committed(text)).await?;
-                            saw_reply = true;
-                        }
-                    }
-                    EngineFrame::StreamEvent {
-                        event:
-                            StreamEvent::ContentBlockDelta {
-                                delta: Delta::TextDelta { text },
-                            },
-                        parent_tool_use_id: None,
-                    } if !text.is_empty() => {
-                        saw_delta = true;
-                        observe(EngineText::Delta(text)).await?;
-                    }
-                    EngineFrame::Result {
-                        is_error: false,
-                        usage,
-                        total_cost_usd,
-                        queued_turn_count,
-                    } => {
-                        let result = merge_native_result(reply_result, Completion {
-                            usage: usage.map(TurnUsage::from),
-                            cost: total_cost_usd,
-                        });
-                        reply_result = if !unacknowledged.is_empty() || queued_turn_count.unwrap_or(0) > 0 {
-                            ReplyResult::Held { result, start_by: Some(Instant::now() + STEER_START_GRACE) }
-                        } else {
-                            ReplyResult::Finished(result)
-                        };
-                    }
-                    EngineFrame::System { subtype } if subtype == "init" => {
-                        if let ReplyResult::Held { start_by, .. } = &mut reply_result {
-                            *start_by = None;
-                        }
-                    }
-                    EngineFrame::Result { is_error: true, .. } => {
-                        return Err(io::Error::other("fixture engine failed"));
-                    }
-                    _ => {}
-                }
-                line.clear();
-            }
-            let status = tokio::select! {
-                biased;
-                _ = &mut stop => return Ok(EngineEnd::Stopped),
-                _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
-                status = child.wait() => status?,
-            };
-            if status.success()
-                && saw_reply
-                && let ReplyResult::Finished(completion) | ReplyResult::Held { result: completion, .. } = reply_result
-            {
-                Ok(EngineEnd::Completed(completion))
-            } else {
-                Err(io::Error::other(
-                    "fixture engine did not complete a text reply",
-                ))
-            }
-        }
-        .await;
-        match result {
-            Ok(end @ EngineEnd::Completed(_)) => Ok(end),
-            Ok(EngineEnd::Stopped) => {
-                child.kill().await?;
-                Ok(EngineEnd::Stopped)
-            }
-            Err(error) => {
-                let _ = child.kill().await;
-                Err(error)
-            }
-        }
+        command
     }
 }
 
@@ -796,65 +390,10 @@ async fn send(
         Ok(target) => target,
         Err(response) => return *response,
     };
-    match hold_message(&app.app.workspace, &lease, &bot) {
-        Ok(Some(message)) => {
-            return (
-                StatusCode::CONFLICT,
-                Json(json!({ "error": message, "code": "bot_held" })),
-            )
-                .into_response();
-        }
-        Ok(None) => {}
-        Err(_) => {
-            return error(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "Bot pause state could not be read",
-            );
-        }
+    if let Some(response) = pause_refusal(&app.app.workspace, &lease, &bot) {
+        return response;
     }
     start_prepared(app, lease, slot, target).await
-}
-
-fn hold_message(
-    workspace: &Workspace,
-    lease: &WorkspaceLease,
-    id: &str,
-) -> io::Result<Option<String>> {
-    lease.ensure_current()?;
-    let root = lease.open_root()?;
-    let paused = super::provider_settings::paused_by_person(&root)
-        .ok_or_else(|| io::Error::other("could not read bot pause state"))?;
-    use super::provider_settings::HoldReason;
-    let lookup = paused.lookup();
-    let state = workspace.state.lock().expect("workspace lock");
-    let Some(bot) = state.snapshot["bots"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|bot| bot["id"] == id)
-    else {
-        return Ok(None);
-    };
-    let Some(reason) = lookup.reason(bot) else {
-        return Ok(None);
-    };
-    let name = bot["name"].as_str().unwrap_or(id);
-    let message = match reason {
-        HoldReason::All => format!(
-            "Every bot is paused, so {name} takes no new work. Resume every bot from any bot’s menu in the sidebar."
-        ),
-        HoldReason::Bot => format!(
-            "{name} is paused, so it takes no new work. Resume it from its menu in the sidebar."
-        ),
-        HoldReason::Department => {
-            let department =
-                omb_backend::js_data::trim(bot["section"].as_str().unwrap_or_default());
-            format!(
-                "{name} is paused with the {department} department, so it takes no new work. Resume the department from its menu in the sidebar."
-            )
-        }
-    };
-    Ok(Some(message))
 }
 
 async fn start_prepared(
@@ -883,54 +422,11 @@ async fn inspect_send(
     peer: &FixturePeer,
     look_up_receipt: bool,
 ) -> Result<PreparedSend, Box<Response>> {
-    let (thread, send_id, target) = {
-        let state = app.app.workspace.state.lock().expect("workspace lock");
-        let Some(bot) = state.snapshot["bots"]
-            .as_array()
-            .expect("validated bots")
-            .iter()
-            .find(|bot| bot["id"] == bot_id)
-        else {
-            return Err(error(StatusCode::NOT_FOUND, "no such bot").into());
-        };
-        let current = bot["threadId"].as_str().expect("validated selected thread");
-        let tasks = bot["tasks"].as_array().expect("validated task array");
-        let companion = matches!(peer, FixturePeer::Companion);
-        let thread = match body.thread_id.as_ref() {
-            Some(Value::String(thread)) if is_task_id(thread) => thread,
-            Some(_) => {
-                return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id").into());
-            }
-            None => {
-                if let Some(response) = unpinned_client_refusal(peer, tasks.len()) {
-                    return Err(response.into());
-                }
-                current
-            }
-        };
-        let send_id = match super::task_writes::parse_send_id(body.send_id.clone()) {
-            Ok(key) => key,
-            Err(()) => {
-                return Err(error(
-                    StatusCode::BAD_REQUEST,
-                    "sendId must be a client-generated id",
-                )
-                .into());
-            }
-        };
-        let Some(task) = tasks.iter().find(|task| task["threadId"] == thread) else {
-            return Err(if companion {
-                error(
-                    StatusCode::CONFLICT,
-                    "the bot switched tasks before it could receive the message",
-                )
-            } else {
-                error(StatusCode::NOT_FOUND, "no such task")
-            }
-            .into());
-        };
-        (thread.to_owned(), send_id, TurnTarget::local(bot_id, task))
-    };
+    let ResolvedSend {
+        thread,
+        send_id,
+        target,
+    } = resolve_send(&app.app.workspace, bot_id, body, peer)?;
 
     let context = DataContext::parse(body.data_context.as_ref())
         .map_err(|message| error(StatusCode::BAD_REQUEST, message))?;
@@ -947,6 +443,15 @@ async fn inspect_send(
         else {
             return Err(failed().into());
         };
+        if let SendReceipt::Accepted(row) = &receipt
+            && row["dataContext"] != json!(context)
+        {
+            return Err(error(
+                StatusCode::CONFLICT,
+                "sendId already belongs to another message",
+            )
+            .into());
+        }
         if let Some(response) = send_receipt(receipt, &thread, text, *peer, SendScope::Bot) {
             return Err(response.into());
         }
@@ -1176,7 +681,7 @@ async fn interrupt(
     (StatusCode::OK, Json(json!({ "ok": true }))).into_response()
 }
 
-async fn interrupt_body(request: Request, limit: usize) -> Result<Value, Box<Response>> {
+pub(super) async fn interrupt_body(request: Request, limit: usize) -> Result<Value, Box<Response>> {
     let bytes = axum::body::to_bytes(request.into_body(), limit)
         .await
         .map_err(|_| error(StatusCode::PAYLOAD_TOO_LARGE, "body too large"))?;
@@ -1190,7 +695,9 @@ async fn interrupt_body(request: Request, limit: usize) -> Result<Value, Box<Res
     }
 }
 
-fn interrupt_selection(body: &Value) -> Result<(Option<String>, Option<String>), &'static str> {
+pub(super) fn interrupt_selection(
+    body: &Value,
+) -> Result<(Option<String>, Option<String>), &'static str> {
     let body = match body {
         Value::Null => return Ok((None, None)),
         Value::Object(body) => body,
@@ -1378,15 +885,6 @@ fn change_queue(app: &TurnRouter, thread: &str, change: impl FnOnce(&mut Vec<Val
     );
 }
 
-fn send_text(text: &Option<Value>) -> Result<&str, &'static str> {
-    let raw = match text {
-        None | Some(Value::Null) => "",
-        Some(Value::String(text)) => text.as_str(),
-        Some(_) => return Err("text must be a string"),
-    };
-    typed_text(raw)
-}
-
 async fn steer_queued(
     State(app): State<TurnRouter>,
     Path((bot, queue)): Path<(String, String)>,
@@ -1465,17 +963,6 @@ async fn context_breakdown(
         Json(json!({ "threadId": resolved, "breakdown": Value::Null })),
     )
         .into_response()
-}
-
-pub(super) fn typed_text(raw: &str) -> Result<&str, &'static str> {
-    if raw.contains('\0') {
-        return Err("text must not contain a null byte");
-    }
-    let text = raw.trim_matches(|c: char| c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}'));
-    if text.is_empty() {
-        return Err("text required");
-    }
-    Ok(text)
 }
 
 fn error(status: StatusCode, text: &'static str) -> Response {
@@ -1644,6 +1131,55 @@ mod tests {
             .await
             .expect("engine turn completes");
         assert_eq!(reply, ["hello from the engine"]);
+    }
+
+    #[tokio::test]
+    async fn claude_runner_requires_matching_session_before_delivering_reply() {
+        for init_before_reply in [true, false] {
+            let home = tempfile::tempdir().unwrap();
+            let mut command = Command::new("/bin/sh");
+            command
+                .args([
+                    "-c",
+                    r#"IFS= read -r initialize && [ "$initialize" = '{"type":"control_request"}' ] || exit 1
+IFS= read -r user && [ "$user" = '{"type":"user"}' ] || exit 1
+if [ "$1" = "init-first" ]; then
+    printf '%s\n' '{"type":"system","subtype":"init","session_id":"different"}'
+fi
+printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"text","text":"reply"}]}}'
+printf '%s\n' '{"type":"result","is_error":false}'"#,
+                    "claude-test",
+                    if init_before_reply { "init-first" } else { "reply-first" },
+                ])
+                .env_clear()
+                .current_dir(home.path())
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null())
+                .kill_on_drop(true);
+            let mut delivered = false;
+            let result = read_claude_reply(
+                &mut command,
+                "expected",
+                EngineInput {
+                    bytes: b"{\"type\":\"control_request\"}\n{\"type\":\"user\"}\n".to_vec(),
+                    message_id: None,
+                    timeout: ENGINE_TIMEOUT,
+                    output_max: ENGINE_OUTPUT_MAX,
+                    persist_session: |_: &str| std::future::ready(Ok(())),
+                },
+                None,
+                None,
+                std::future::pending(),
+                |_| {
+                    delivered = true;
+                    std::future::ready(Ok(()))
+                },
+            )
+            .await;
+            assert!(matches!(result, Err(error) if error.kind() == io::ErrorKind::InvalidData));
+            assert!(!delivered);
+        }
     }
 
     #[test]

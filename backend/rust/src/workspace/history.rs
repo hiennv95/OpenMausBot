@@ -24,8 +24,9 @@ pub(super) use room_queue::{RoomDrain, RoomQueued, RoomRoute, RoomStart, RoomSte
 #[cfg(feature = "contract-fixture")]
 pub(super) use room_turn::RoomTurn;
 
-use super::{FixtureRouter, message_limit, turn_text::DataContext};
-#[cfg(feature = "contract-fixture")]
+use super::turn_text::DataContext;
+use super::{FixtureRouter, message_limit};
+#[cfg(any(test, feature = "contract-fixture"))]
 use super::{now_ms, timestamp, turn_text::TurnText};
 use axum::extract::{Path as RoutePath, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
@@ -41,6 +42,8 @@ pub(super) use branch::BranchSelection;
 #[cfg(feature = "contract-fixture")]
 pub(super) use edits::EditSource;
 pub(super) use notifications::NotificationEdit;
+#[cfg(any(test, feature = "contract-fixture"))]
+use omb_backend::engine::prompt::{Role, TranscriptLine, TurnHistory};
 use omb_backend::workspace_lease::WorkspaceLease;
 #[cfg(feature = "contract-fixture")]
 use queue::QueuedSend;
@@ -55,7 +58,7 @@ use std::convert::Infallible;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::sync::{Mutex as LeaseMutex, OwnedSemaphorePermit, Semaphore};
 
 const MAX_ROW_BYTES: usize = 256 * 1024;
@@ -98,7 +101,7 @@ impl MessageWriter {
     fn connect(file: &Path) -> io::Result<Connection> {
         let db = sql(Connection::open_with_flags(
             file,
-            OpenFlags::SQLITE_OPEN_READ_WRITE,
+            OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW,
         ))?;
         sql(db.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true))?;
         sql(db.busy_timeout(std::time::Duration::from_millis(250)))?;
@@ -111,6 +114,216 @@ impl MessageWriter {
         }
         sql(db.pragma_update(None, "synchronous", "FULL"))?;
         Ok(db)
+    }
+
+    #[cfg(any(test, feature = "contract-fixture"))]
+    fn initialize(file: &Path, held: &WorkspaceLease) -> io::Result<()> {
+        held.ensure_current()?;
+        for sidecar in ["messages.db-wal", "messages.db-shm", "messages.db-journal"] {
+            if exists(&file.with_file_name(sidecar))? {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "messages.db is absent with an existing SQLite sidecar",
+                ));
+            }
+        }
+        let stage = tempfile::Builder::new()
+            .prefix(".messages-db-")
+            .tempfile_in(held.directory())?;
+        let mut db = sql(Connection::open_with_flags(
+            stage.path(),
+            OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+        ))?;
+        sql(db.pragma_update(None, "synchronous", "FULL"))?;
+        let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
+        sql(tx.execute_batch(include_str!("history/message_schema.sql")))?;
+        sql(tx.commit())?;
+        sql(db.pragma_update(None, "journal_mode", "WAL"))?;
+        sql(db.close().map_err(|(_, cause)| cause))?;
+        stage.as_file().sync_all()?;
+        held.ensure_current()?;
+        stage.persist_noclobber(file).map_err(|cause| cause.error)?;
+        held.open_root()?.sync_all()?;
+        Ok(())
+    }
+
+    #[cfg(any(test, feature = "contract-fixture"))]
+    pub(super) fn start_bot_turn(
+        &self,
+        held: &WorkspaceLease,
+        bot: &str,
+        thread: &str,
+        text: &TurnText,
+        send_id: Option<&str>,
+    ) -> io::Result<TurnStart> {
+        held.ensure_current()?;
+        reject_legacy_transcript(held.directory(), thread)?;
+        if !exists(&self.file)? {
+            let guard = self.db.lock().expect("message writer lock");
+            if !exists(&self.file)? {
+                if guard.is_some() {
+                    return Err(io::Error::new(
+                        io::ErrorKind::NotFound,
+                        "open messages database disappeared",
+                    ));
+                }
+                Self::initialize(&self.file, held)?;
+            }
+        }
+        self.write(held, |tx| start_bot_turn(tx, bot, thread, text, send_id))
+    }
+
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn commit_bot_reply(
+        &self,
+        held: &WorkspaceLease,
+        target: &super::turn_target::TurnTarget,
+        turn: &str,
+        user_id: &str,
+        reply: &str,
+    ) -> io::Result<Value> {
+        held.ensure_current()?;
+        self.write(held, |tx| {
+            pending_turn(tx, &target.thread, turn, user_id, false)?;
+            append_live_answer(tx, &target.thread, turn, user_id, reply)
+        })
+    }
+
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn cancel_bot_turn(
+        &self,
+        held: &WorkspaceLease,
+        thread: &str,
+        turn: &str,
+        user_id: &str,
+    ) -> io::Result<Option<Value>> {
+        held.ensure_current()?;
+        self.write(held, |tx| {
+            let (mut user, _) = pending_turn(tx, thread, turn, user_id, true)?;
+            if user["requestCancelled"] == true {
+                return Ok(None);
+            }
+            user["requestCancelled"] = json!(true);
+            update_message(tx, thread, &user)?;
+            Ok(Some(user))
+        })
+    }
+
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn finish_bot_turn(
+        &self,
+        held: &WorkspaceLease,
+        target: &super::turn_target::TurnTarget,
+        turn: &str,
+        user_id: &str,
+        outcome: &LiveOutcome,
+    ) -> io::Result<Settlement> {
+        held.ensure_current()?;
+        self.write(held, |tx| {
+            let (user, _) = pending_turn(
+                tx,
+                &target.thread,
+                turn,
+                user_id,
+                matches!(outcome, LiveOutcome::Stopped),
+            )?;
+            settle_turn(tx, &target.thread, &target.bot_id, turn, user, outcome, &[])
+        })
+    }
+
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn fail_bot_turn_start(
+        &self,
+        held: &WorkspaceLease,
+        target: &super::turn_target::TurnTarget,
+        user_id: &str,
+        public_cause: &str,
+        setup: bool,
+    ) -> io::Result<Value> {
+        held.ensure_current()?;
+        self.write(held, |tx| {
+            require_pending_request(tx, &target.thread, user_id)?;
+            let id = uuid::Uuid::new_v4().to_string();
+            let mut row = json!({
+                "id": id, "at": now_ms()?, "parentId": user_id, "role": "bot",
+                "kind": "activity",
+                "tool": { "name": format!("error: {public_cause}"), "ok": false },
+            });
+            if setup {
+                row["requestMessageId"] = json!(user_id);
+                row["tool"]["setup"] = json!(true);
+            } else {
+                row["turnSucceeded"] = json!(false);
+            }
+            insert_live_summary(tx, &target.thread, &row)?;
+            set_leaf(tx, &target.thread, &id)?;
+            Ok(row)
+        })
+    }
+
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn fail_running_bot_turn(
+        &self,
+        held: &WorkspaceLease,
+        target: &super::turn_target::TurnTarget,
+        turn: &str,
+        user_id: &str,
+        public_cause: &'static str,
+        completion: Option<&Completion>,
+    ) -> io::Result<(Option<Value>, Value, Value)> {
+        held.ensure_current()?;
+        self.write(held, |tx| {
+            let thread = &target.thread;
+            let (user, partial) = pending_turn(tx, thread, turn, user_id, false)?;
+            let at = now_ms()?;
+            let terminal = partial
+                .map(|mut row| {
+                    row["turnTerminal"] = json!(true);
+                    row["turnCompletedAt"] = json!(at);
+                    row["turnSucceeded"] = json!(false);
+                    update_message(tx, thread, &row)?;
+                    Ok::<_, io::Error>(row)
+                })
+                .transpose()?;
+            let parent = terminal
+                .as_ref()
+                .and_then(|row| row["id"].as_str())
+                .unwrap_or(user_id);
+            let id = uuid::Uuid::new_v4().to_string();
+            let activity = json!({
+                "id": id, "at": at, "parentId": parent, "role": "bot", "kind": "activity",
+                "requestMessageId": user_id,
+                "tool": { "name": format!("error: {public_cause}"), "ok": false },
+            });
+            insert_live_summary(tx, thread, &activity)?;
+            let digest = append_plain_turn_digest(
+                tx,
+                (thread, &target.bot_id, turn),
+                &user,
+                terminal.as_ref(),
+                &id,
+                PlainTurnDigest {
+                    at,
+                    succeeded: false,
+                    error: Some(public_cause),
+                    completion,
+                },
+            )?;
+            Ok((terminal, activity, digest))
+        })
+    }
+
+    #[cfg(any(test, feature = "contract-fixture"))]
+    pub(super) fn ensure_pending_request(
+        &self,
+        held: &WorkspaceLease,
+        thread: &str,
+        user_id: &str,
+    ) -> io::Result<()> {
+        held.ensure_current()?;
+        self.write(held, |tx| {
+            require_pending_request(tx, thread, user_id).map(drop)
+        })
     }
 
     pub(super) fn write<T>(
@@ -154,6 +367,308 @@ pub(super) struct Page {
     pub active_leaf_id: Option<String>,
 }
 
+#[cfg(any(test, feature = "contract-fixture"))]
+impl Page {
+    pub(super) fn active_branch(self) -> Vec<Value> {
+        let mut messages: std::collections::HashMap<String, Value> = self
+            .messages
+            .into_iter()
+            .filter_map(|message| Some((message["id"].as_str()?.to_owned(), message)))
+            .collect();
+        let mut current = self.active_leaf_id;
+        let mut branch = Vec::new();
+        while let Some(message) = current.and_then(|id| messages.remove(&id)) {
+            current = message["parentId"].as_str().map(str::to_owned);
+            branch.push(message);
+        }
+        branch.reverse();
+        branch
+    }
+
+    pub(super) fn branch_since_fresh_start(self) -> Vec<Value> {
+        let mut branch = self.active_branch();
+        if let Some(divider) = branch.iter().rposition(|message| {
+            message["kind"] == "compaction" && message["compaction"]["fresh"] == true
+        }) {
+            branch.drain(..=divider);
+        }
+        branch
+    }
+
+    fn claude_prompt_history(
+        mut self,
+        request_id: Option<&str>,
+        bot_name: &str,
+        rewound: bool,
+        rebuild_bytes: usize,
+    ) -> io::Result<TurnHistory> {
+        if let Some(request_id) = request_id {
+            let request = self.messages.iter().find(|row| row["id"] == request_id);
+            let Some(request) = request.filter(|row| {
+                self.active_leaf_id.as_deref() == Some(request_id)
+                    && row["role"] == "user"
+                    && row["kind"] == "text"
+                    && row["requestPending"] == true
+                    && row["requestCancelled"] != true
+            }) else {
+                return Err(io::Error::other("lost live request ownership"));
+            };
+            self.active_leaf_id = request["parentId"].as_str().map(str::to_owned);
+        }
+        let mut history = TurnHistory {
+            rewound,
+            ..TurnHistory::default()
+        };
+        for message in self.branch_since_fresh_start() {
+            let kind = message["kind"].as_str();
+            if kind == Some("digest") {
+                if let Some(text) = digest_prompt_line(&message, bot_name) {
+                    history.transcript.push(TranscriptLine {
+                        role: Role::Assistant,
+                        text,
+                    });
+                }
+                continue;
+            }
+            if matches!(kind, Some("widget" | "app"))
+                || (kind == Some("compaction") && message["engineCompaction"] != true)
+                || [
+                    "roomRequest",
+                    "peerAsk",
+                    "peerPost",
+                    "webhookPost",
+                    "from",
+                    "automation",
+                    "replyToId",
+                ]
+                .iter()
+                .any(|key| !message[*key].is_null())
+                || message["attachments"]
+                    .as_array()
+                    .is_some_and(|items| !items.is_empty())
+            {
+                return Err(io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    "structured Claude replay",
+                ));
+            }
+            if kind == Some("text")
+                && let Some(text) = message["text"].as_str()
+            {
+                let role = if message["role"] == "user" {
+                    Role::User
+                } else {
+                    Role::Assistant
+                };
+                history.transcript.push(TranscriptLine {
+                    role,
+                    text: text.to_owned(),
+                });
+            }
+        }
+        history.bound_transcript(rebuild_bytes);
+        Ok(history)
+    }
+}
+
+#[cfg(any(test, feature = "contract-fixture"))]
+fn digest_prompt_line(message: &Value, bot_name: &str) -> Option<String> {
+    let digest = message["digest"].as_object()?;
+    let field = |key: &str| digest.get(key).unwrap_or(&Value::Null);
+    let entries = |key| field(key).as_array().into_iter().flatten();
+    let mut parts = vec!["[digest]".to_owned()];
+    if let Some(error) = field("error").as_str().filter(|value| !value.is_empty()) {
+        parts.push(format!("turn failed: {error}"));
+    }
+    let tools: Vec<_> = entries("tools")
+        .filter_map(|tool| {
+            let name = tool["name"].as_str()?;
+            let count = tool["count"].as_u64()?;
+            let mut text = format!("{name} ×{count}");
+            if let Some(failed) = tool["failed"].as_u64().filter(|count| *count > 0) {
+                text.push_str(&format!(" ({failed} failed)"));
+            }
+            Some(text)
+        })
+        .collect();
+    if tools.is_empty() {
+        parts.push(
+            if field("hookCoverage") == "none" {
+                "no tool activity observed in this turn"
+            } else {
+                "no tool calls"
+            }
+            .into(),
+        );
+    } else {
+        let mut text = format!("tools: {}", tools.join(", "));
+        if let Some(dropped) = field("toolsDropped").as_u64().filter(|count| *count > 0) {
+            text.push_str(&format!(" +{dropped} more"));
+        }
+        if field("hookCoverage") == "preview" {
+            text.push_str(" (from tool previews)");
+        }
+        parts.push(text);
+    }
+    if let Some(files) = field("files").as_object() {
+        let mut changes = Vec::new();
+        for key in ["changed", "added", "deleted"] {
+            let paths: Vec<_> = files
+                .get(key)
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect();
+            if !paths.is_empty() {
+                changes.push(format!("{key} {}", paths.join(", ")));
+            }
+        }
+        if let Some(count) = files
+            .get("truncated")
+            .and_then(Value::as_u64)
+            .filter(|count| *count > 0)
+        {
+            changes.push(format!("+{count} more paths"));
+        }
+        if changes.is_empty() {
+            parts.push("files: none changed".into());
+        } else {
+            parts.push(format!("files: {}", changes.join("; ")));
+        }
+    }
+    let memory: Vec<_> = entries("memory")
+        .filter_map(|change| {
+            Some(format!(
+                "{} {}",
+                change["kind"].as_str()?,
+                change["path"].as_str()?
+            ))
+        })
+        .collect();
+    if !memory.is_empty() {
+        parts.push(format!("memory: {}", memory.join(", ")));
+    }
+    if let Some(count) = field("memoryDropped").as_u64().filter(|count| *count > 0) {
+        parts.push(format!("+{count} more memory changes"));
+    }
+    if let Some(reply) = field("reply").as_str().filter(|value| !value.is_empty()) {
+        parts.push(format!("reply: {reply}"));
+    }
+    let mut body = parts.join(" · ");
+    const LIMIT: usize = 1_500;
+    const MARKER: &str = " […]";
+    if body.len() > LIMIT {
+        body.truncate(body.floor_char_boundary(LIMIT - MARKER.len()));
+        body.push_str(MARKER);
+    }
+    let body = body
+        .strip_prefix("[digest]")?
+        .split(omb_backend::js_data::is_whitespace)
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let name = message["from"]["name"].as_str().unwrap_or(bot_name);
+    Some(format!("[What {name} did in an earlier turn: {body}]"))
+}
+
+#[cfg(test)]
+#[test]
+fn replay_digest_renders_structured_activity_in_node_order() {
+    let message = json!({
+        "text": "cached text",
+        "from": {"name": "Ops"},
+        "digest": {
+            "error": "try\nagain", "hookCoverage": "preview",
+            "tools": [{"name": "Read", "count": 2, "failed": 1}], "toolsDropped": 3,
+            "files": {"changed": ["a"], "added": ["b"], "deleted": [], "truncated": 1},
+            "memory": [{"kind": "added", "path": "note"}], "memoryDropped": 2,
+            "reply": "Ready."
+        }
+    });
+    assert_eq!(
+        digest_prompt_line(&message, "MausBot").as_deref(),
+        Some(
+            "[What Ops did in an earlier turn: · turn failed: try again · tools: Read ×2 (1 failed) +3 more (from tool previews) · files: changed a; added b; +1 more paths · memory: added note · +2 more memory changes · reply: Ready.]"
+        )
+    );
+    if let Some(upstream) = std::env::var_os("OMB_VERIFY_UPSTREAM_SOURCE") {
+        let cases = [
+            message,
+            json!({"digest": {"tools": [], "memory": [], "hookCoverage": "none"}}),
+            json!({"digest": {"tools": [], "memory": [], "reply": "🎵".repeat(500)}}),
+        ];
+        let node = std::process::Command::new("node")
+            .current_dir(upstream)
+            .args([
+                "--experimental-strip-types",
+                "--input-type=module",
+                "--eval",
+                "import { digestPromptLine } from './server/digest.ts';
+                 console.log(JSON.stringify(JSON.parse(process.argv[1]).map(
+                     m => digestPromptLine(m.digest, m.from?.name ?? 'MausBot'))));",
+                &serde_json::to_string(&cases).unwrap(),
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            node.status.success(),
+            "{}",
+            String::from_utf8_lossy(&node.stderr)
+        );
+        let expected: Vec<String> = serde_json::from_slice(&node.stdout).unwrap();
+        let actual: Vec<_> = cases
+            .iter()
+            .map(|row| digest_prompt_line(row, "MausBot").unwrap())
+            .collect();
+        assert_eq!(actual, expected);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn active_branch_follows_the_selected_leaf_instead_of_row_order() {
+    let mut page = Page {
+        messages: vec![
+            json!({"id": "root"}),
+            json!({"id": "prior"}),
+            json!({"id": "abandoned", "parentId": "prior"}),
+            json!({"id": "selected", "parentId": "prior"}),
+            json!({"id": "later", "parentId": "abandoned"}),
+        ],
+        active_leaf_id: Some("selected".into()),
+        ..Page::default()
+    };
+    normalize_parents(&mut page.messages, None);
+    let branch = page.active_branch();
+    let ids: Vec<_> = branch.iter().filter_map(|row| row["id"].as_str()).collect();
+    assert_eq!(ids, ["root", "prior", "selected"]);
+}
+
+#[cfg(test)]
+#[test]
+fn replay_starts_after_the_latest_fresh_divider_on_the_selected_branch() {
+    let page = Page {
+        messages: vec![
+            json!({"id": "root"}),
+            json!({"id": "first", "parentId": "root", "kind": "compaction", "compaction": {"fresh": true}}),
+            json!({"id": "older", "parentId": "first"}),
+            json!({"id": "second", "parentId": "older", "kind": "compaction", "compaction": {"fresh": true}}),
+            json!({"id": "selected", "parentId": "second", "role": "user", "kind": "text", "text": "Current<!--omb-citation-v1:a-->" }),
+            json!({"id": "sibling", "parentId": "older", "kind": "compaction", "compaction": {"fresh": true}}),
+        ],
+        active_leaf_id: Some("selected".into()),
+        ..Page::default()
+    };
+    let history = page
+        .claude_prompt_history(None, "MausBot", true, 24_000)
+        .unwrap();
+    assert!(history.rewound);
+    assert_eq!(history.transcript.len(), 1);
+    assert_eq!(history.transcript[0].role, Role::User);
+    assert_eq!(history.transcript[0].text, "Current");
+}
+
 #[derive(Clone, Copy)]
 enum RowView {
     Page,
@@ -161,6 +676,32 @@ enum RowView {
 }
 
 impl History {
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn claude_prompt_history(
+        &self,
+        thread: &str,
+        request_id: &str,
+        bot_name: &str,
+        rewound: bool,
+        rebuild_bytes: usize,
+    ) -> io::Result<TurnHistory> {
+        self.full(thread)?
+            .claude_prompt_history(Some(request_id), bot_name, rewound, rebuild_bytes)
+    }
+
+    pub(super) fn stored_bot_receipt(
+        &self,
+        bot: &str,
+        thread: &str,
+        send_id: &str,
+    ) -> io::Result<StoredReceipt> {
+        let guard = self.database()?;
+        match guard.as_ref() {
+            Some(db) => read_stored_receipt(db, "bot", bot, thread, send_id),
+            None => Ok(StoredReceipt::New),
+        }
+    }
+
     pub(super) fn open(lease: &WorkspaceLease) -> io::Result<Self> {
         let directory = lease.directory().to_owned();
         let database = open_reader(&directory)?;
@@ -170,6 +711,14 @@ impl History {
         })
     }
 
+    fn database(&self) -> io::Result<MutexGuard<'_, Option<Connection>>> {
+        let mut connection = self.database.lock().expect("message database lock");
+        if connection.is_none() {
+            *connection = open_reader(&self.directory)?;
+        }
+        Ok(connection)
+    }
+
     #[cfg(feature = "contract-fixture")]
     pub(super) fn receipt(
         &self,
@@ -177,7 +726,7 @@ impl History {
         thread: &str,
         send_id: &str,
     ) -> io::Result<SendReceipt> {
-        let guard = self.database.lock().expect("message database lock");
+        let guard = self.database()?;
         let db = guard
             .as_ref()
             .ok_or_else(|| io::Error::other("messages database is absent"))?;
@@ -186,7 +735,7 @@ impl History {
 
     #[cfg(feature = "contract-fixture")]
     pub(super) fn references_attachment(&self, name: &str) -> io::Result<bool> {
-        let guard = self.database.lock().expect("message database lock");
+        let guard = self.database()?;
         let Some(db) = guard.as_ref() else {
             return Ok(false);
         };
@@ -198,7 +747,7 @@ impl History {
     }
 
     pub(super) fn contains_message(&self, thread: &str, id: &str) -> io::Result<bool> {
-        let guard = self.database.lock().expect("message database lock");
+        let guard = self.database()?;
         let Some(db) = guard.as_ref() else {
             return Ok(false);
         };
@@ -211,7 +760,7 @@ impl History {
 
     #[cfg(feature = "contract-fixture")]
     pub(super) fn open_approvals(&self) -> io::Result<Vec<(String, Value)>> {
-        let guard = self.database.lock().expect("message database lock");
+        let guard = self.database()?;
         let Some(db) = guard.as_ref() else {
             return Ok(Vec::new());
         };
@@ -237,7 +786,7 @@ impl History {
 
     #[cfg(feature = "contract-fixture")]
     pub(super) fn latest_message_id(&self, thread: &str) -> io::Result<Option<String>> {
-        let guard = self.database.lock().expect("message database lock");
+        let guard = self.database()?;
         let Some(db) = guard.as_ref() else {
             return Ok(None);
         };
@@ -258,7 +807,7 @@ impl History {
         at: u64,
         reply_to: Option<&str>,
     ) -> io::Result<bool> {
-        let guard = self.database.lock().expect("message database lock");
+        let guard = self.database()?;
         let Some(db) = guard.as_ref() else {
             return Ok(false);
         };
@@ -273,7 +822,7 @@ impl History {
     }
 
     fn message(&self, thread: &str, id: &str, limit: Option<usize>) -> io::Result<Option<Value>> {
-        let guard = self.database.lock().expect("message database lock");
+        let guard = self.database()?;
         let db = guard
             .as_ref()
             .ok_or_else(|| io::Error::other("messages database is absent"))?;
@@ -318,18 +867,25 @@ impl History {
         })
     }
 
-    #[cfg(feature = "contract-fixture")]
+    #[cfg(all(test, feature = "contract-fixture"))]
     pub(super) fn start_turn(
         lease: &WorkspaceLease,
         thread: &str,
         text: &TurnText,
         send_id: Option<&str>,
     ) -> io::Result<(Value, String)> {
-        write_messages(lease, |tx| {
-            let at = now_ms()?;
-            let user = insert_request(tx, thread, text, send_id, at, true, None)?;
-            Ok((user, timestamp(tx, at)?))
-        })
+        write_messages(lease, |tx| start_turn(tx, thread, text, send_id))
+    }
+
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn start_bot_turn(
+        lease: &WorkspaceLease,
+        bot: &str,
+        thread: &str,
+        text: &TurnText,
+        send_id: Option<&str>,
+    ) -> io::Result<TurnStart> {
+        write_messages(lease, |tx| start_bot_turn(tx, bot, thread, text, send_id))
     }
 
     #[cfg(feature = "contract-fixture")]
@@ -341,14 +897,7 @@ impl History {
         reply: &str,
     ) -> io::Result<Value> {
         write_messages(lease, |tx| {
-            let at = now_ms()?;
-            let parent =
-                active_leaf(tx, thread)?.ok_or_else(|| io::Error::other("missing live request"))?;
-            let row = new_answer(user_id, turn, &parent, at, reply);
-            let id = row["id"].as_str().expect("new reply ID");
-            insert_text(tx, thread, id, at, "bot", reply, &row)?;
-            set_leaf(tx, thread, id)?;
-            Ok(row)
+            append_live_answer(tx, thread, turn, user_id, reply)
         })
     }
 
@@ -391,105 +940,12 @@ impl History {
         thread: &str,
         bot: &str,
         turn: &str,
-        mut user: Value,
+        user: Value,
         outcome: &LiveOutcome,
         queue_ids: &[String],
     ) -> io::Result<Settlement> {
         write_messages(lease, |tx| {
-            let at = now_ms()?;
-            let answered = matches!(outcome, LiveOutcome::Answered(_));
-            let user_id = user["id"].as_str().expect("live request ID");
-            let leaf = active_leaf(tx, thread)?
-                .ok_or_else(|| io::Error::other("missing live turn leaf"))?;
-            let terminal = if leaf == user_id {
-                None
-            } else {
-                let raw: String = sql(tx.query_row(
-                    "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2",
-                    params![thread, leaf],
-                    |row| row.get(0),
-                ))?;
-                let mut row: Value = serde_json::from_str(&raw)?;
-                if row["turnId"] != turn || row["requestMessageId"] != user_id {
-                    return Err(io::Error::other("lost live reply ownership"));
-                }
-                if row["kind"] == "text" {
-                    row["turnTerminal"] = json!(true);
-                    row["turnCompletedAt"] = json!(at);
-                    row["turnSucceeded"] = json!(answered);
-                    update_message(tx, thread, &row)?;
-                    Some(row)
-                } else {
-                    None
-                }
-            };
-            let stopped = match outcome {
-                LiveOutcome::Answered(_) => {
-                    user["requestPending"] = json!(false);
-                    None
-                }
-                LiveOutcome::Stopped => {
-                    user["requestCancelled"] = json!(true);
-                    let stopped = json!({
-                        "id": uuid::Uuid::new_v4().to_string(), "at": at, "parentId": leaf, "role": "bot",
-                        "kind": "activity", "tool": { "name": "stopped: You stopped this.", "ok": true },
-                        "turnId": turn,
-                    });
-                    insert_live_summary(tx, thread, &stopped)?;
-                    Some(stopped)
-                }
-            };
-            let parent = stopped
-                .as_ref()
-                .and_then(|row| row["id"].as_str())
-                .unwrap_or(&leaf);
-            let reply = reply_excerpt(
-                terminal
-                    .as_ref()
-                    .and_then(|row| row["text"].as_str())
-                    .unwrap_or(""),
-            );
-            let mut text = "[digest] · no tool activity observed in this turn".to_owned();
-            if !reply.is_empty() {
-                text.push_str(" · reply: ");
-                text.push_str(&reply);
-            }
-            let digest_id = uuid::Uuid::new_v4().to_string();
-            let mut digest = json!({
-                "id": digest_id, "at": at, "parentId": parent, "role": "bot",
-                "kind": "digest", "text": text, "turnId": turn, "turnSucceeded": answered,
-                "digest": {
-                    "turnId": turn, "botId": bot, "threadId": thread, "at": at,
-                    "durationMs": at.saturating_sub(user["at"].as_u64().expect("request timestamp")),
-                    "tools": [], "toolCalls": 0, "memory": [], "reply": reply, "hookCoverage": "none",
-                },
-            });
-            if terminal.is_some() {
-                digest["requestMessageId"] = user["id"].clone();
-            }
-            if let LiveOutcome::Answered(completion) = outcome
-                && let Some(usage) = &completion.usage
-            {
-                let mut usage = serde_json::to_value(usage)?;
-                usage["costUsd"] = json!(completion.cost);
-                digest["digest"]["usage"] = usage;
-            }
-            insert_live_summary(tx, thread, &digest)?;
-            set_leaf(tx, thread, &digest_id)?;
-            update_message(tx, thread, &user)?;
-            for id in queue_ids {
-                sql(tx.execute(
-                    "DELETE FROM chat_followups WHERE id = ?1 AND status = 'dispatching'",
-                    [id],
-                ))?;
-            }
-            Ok(Settlement {
-                user,
-                terminal,
-                stopped,
-                digest,
-                created_at: timestamp(tx, at)?,
-            })
+            settle_turn(tx, thread, bot, turn, user, outcome, queue_ids)
         })
     }
 
@@ -509,7 +965,8 @@ impl History {
     }
 
     pub(super) fn full_with_budget(&self, thread: &str, budget: &mut usize) -> io::Result<Page> {
-        let mut connection = self.database.lock().expect("message database lock");
+        reject_legacy_transcript(&self.directory, thread)?;
+        let mut connection = self.database()?;
         let Some(db) = connection.as_mut() else {
             return Ok(Page::default());
         };
@@ -538,13 +995,8 @@ impl History {
         anchor: Anchor<'_>,
         budget: &mut usize,
     ) -> io::Result<Option<Page>> {
-        if exists(&self.directory.join(format!("messages-{thread}.json")))? {
-            return Err(io::Error::new(
-                io::ErrorKind::Unsupported,
-                "legacy transcript file",
-            ));
-        }
-        let mut connection = self.database.lock().expect("message database lock");
+        reject_legacy_transcript(&self.directory, thread)?;
+        let mut connection = self.database()?;
         let Some(db) = connection.as_mut() else {
             return Ok(matches!(anchor, Anchor::Latest).then(|| Page {
                 messages: Vec::new(),
@@ -632,6 +1084,59 @@ impl History {
     }
 }
 
+#[cfg(any(test, feature = "contract-fixture"))]
+fn require_pending_request(tx: &Connection, thread: &str, user_id: &str) -> io::Result<Value> {
+    if active_leaf(tx, thread)?.as_deref() != Some(user_id) {
+        return Err(io::Error::other("lost live request ownership"));
+    }
+    pending_user(tx, thread, user_id, false)
+}
+
+#[cfg(feature = "contract-fixture")]
+fn pending_turn(
+    tx: &Connection,
+    thread: &str,
+    turn: &str,
+    user_id: &str,
+    allow_cancelled: bool,
+) -> io::Result<(Value, Option<Value>)> {
+    let user = pending_user(tx, thread, user_id, allow_cancelled)?;
+    let leaf =
+        active_leaf(tx, thread)?.ok_or_else(|| io::Error::other("missing live turn leaf"))?;
+    if leaf == user_id {
+        return Ok((user, None));
+    }
+    let raw: String = sql(tx.query_row(
+        "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2",
+        params![thread, leaf],
+        |row| row.get(0),
+    ))?;
+    let reply: Value = serde_json::from_str(&raw)?;
+    if reply["turnId"] != turn || reply["requestMessageId"] != user_id || reply["kind"] != "text" {
+        return Err(io::Error::other("lost live reply ownership"));
+    }
+    Ok((user, Some(reply)))
+}
+
+#[cfg(any(test, feature = "contract-fixture"))]
+fn pending_user(
+    tx: &Connection,
+    thread: &str,
+    user_id: &str,
+    allow_cancelled: bool,
+) -> io::Result<Value> {
+    let raw: String = sql(tx.query_row(
+        "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2 AND role = 'user'",
+        params![thread, user_id],
+        |row| row.get(0),
+    ))?;
+    let user: Value = serde_json::from_str(&raw)?;
+    if user["requestPending"] != true || (!allow_cancelled && user["requestCancelled"] == true) {
+        return Err(io::Error::other("live request is no longer pending"));
+    }
+    Ok(user)
+}
+
 fn active_leaf(tx: &Connection, thread: &str) -> io::Result<Option<String>> {
     let last = sql(tx
         .query_row(
@@ -652,8 +1157,8 @@ fn active_leaf(tx: &Connection, thread: &str) -> io::Result<Option<String>> {
     .or(last))
 }
 
-#[cfg(feature = "contract-fixture")]
-#[derive(Serialize)]
+#[cfg(any(test, feature = "contract-fixture"))]
+#[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct TurnUsage {
     pub input: u64,
@@ -662,7 +1167,8 @@ pub(super) struct TurnUsage {
     pub cached_input: Option<u64>,
 }
 
-#[cfg(feature = "contract-fixture")]
+#[cfg(any(test, feature = "contract-fixture"))]
+#[derive(Debug)]
 pub(super) struct Completion {
     pub usage: Option<TurnUsage>,
     pub cost: Option<f64>,
@@ -700,6 +1206,44 @@ fn read_receipt(
         ReceiptOwner::Bot(id) => ("bot", id),
         ReceiptOwner::Room(id) => ("channel", id),
     };
+    Ok(match read_stored_receipt(db, kind, id, thread, send_id)? {
+        StoredReceipt::Cancelled => SendReceipt::Cancelled,
+        StoredReceipt::Accepted(row) => SendReceipt::Accepted(row),
+        StoredReceipt::Followup(id, status, payload)
+            if status == "pending" && matches!(owner, ReceiptOwner::Bot(_)) =>
+        {
+            match QueuedSend::from_payload(id, &payload)? {
+                Some(queued) => SendReceipt::Queued(queued),
+                None => SendReceipt::Unavailable,
+            }
+        }
+        StoredReceipt::Followup(id, status, payload) if status == "pending" => {
+            RoomQueued::decode(&id, &payload)
+                .map_or(SendReceipt::Unavailable, SendReceipt::RoomQueued)
+        }
+        StoredReceipt::Followup(..) => SendReceipt::Unavailable,
+        StoredReceipt::New => SendReceipt::New,
+    })
+}
+
+pub(super) enum StoredReceipt {
+    Cancelled,
+    Accepted(Value),
+    Followup(
+        #[cfg(feature = "contract-fixture")] String,
+        #[cfg(feature = "contract-fixture")] String,
+        #[cfg(feature = "contract-fixture")] String,
+    ),
+    New,
+}
+
+pub(super) fn read_stored_receipt(
+    db: &Connection,
+    kind: &str,
+    id: &str,
+    thread: &str,
+    send_id: &str,
+) -> io::Result<StoredReceipt> {
     let queued: Option<(String, String, String)> = sql(db
         .query_row(
             "SELECT id, status, payload FROM chat_followups
@@ -713,7 +1257,7 @@ fn read_receipt(
         .as_ref()
         .is_some_and(|(_, status, _)| status == "cancelled")
     {
-        return Ok(SendReceipt::Cancelled);
+        return Ok(StoredReceipt::Cancelled);
     }
     let record: Option<String> = sql(db
         .query_row(
@@ -724,21 +1268,14 @@ fn read_receipt(
         )
         .optional())?;
     if let Some(record) = record {
-        return Ok(SendReceipt::Accepted(serde_json::from_str(&record)?));
+        return Ok(StoredReceipt::Accepted(serde_json::from_str(&record)?));
     }
     Ok(match queued {
-        Some((id, status, payload))
-            if status == "pending" && matches!(owner, ReceiptOwner::Bot(_)) =>
-        {
-            match QueuedSend::from_payload(id, &payload)? {
-                Some(queued) => SendReceipt::Queued(queued),
-                None => SendReceipt::Unavailable,
-            }
-        }
-        Some((id, status, payload)) if status == "pending" => RoomQueued::decode(&id, &payload)
-            .map_or(SendReceipt::Unavailable, SendReceipt::RoomQueued),
-        Some(_) => SendReceipt::Unavailable,
-        None => SendReceipt::New,
+        #[cfg(feature = "contract-fixture")]
+        Some((id, status, payload)) => StoredReceipt::Followup(id, status, payload),
+        #[cfg(not(feature = "contract-fixture"))]
+        Some(_) => StoredReceipt::Followup(),
+        None => StoredReceipt::New,
     })
 }
 
@@ -759,7 +1296,218 @@ fn write_messages<T>(
     Ok(result)
 }
 
+#[cfg(any(test, feature = "contract-fixture"))]
+pub(super) enum TurnStart {
+    Started(Value, String),
+    Existing(StoredReceipt),
+    ConflictingPayload,
+}
+
+#[cfg(any(test, feature = "contract-fixture"))]
+fn start_bot_turn(
+    tx: &Connection,
+    bot: &str,
+    thread: &str,
+    text: &TurnText,
+    send_id: Option<&str>,
+) -> io::Result<TurnStart> {
+    if let Some(send_id) = send_id {
+        let receipt = read_stored_receipt(tx, "bot", bot, thread, send_id)?;
+        if let StoredReceipt::Accepted(row) = &receipt
+            && !text.matches_receipt(row)
+        {
+            return Ok(TurnStart::ConflictingPayload);
+        }
+        if !matches!(receipt, StoredReceipt::New) {
+            return Ok(TurnStart::Existing(receipt));
+        }
+    }
+    let (user, created_at) = start_turn(tx, thread, text, send_id)?;
+    Ok(TurnStart::Started(user, created_at))
+}
+
+#[cfg(any(test, feature = "contract-fixture"))]
+pub(super) fn start_turn(
+    tx: &Connection,
+    thread: &str,
+    text: &TurnText,
+    send_id: Option<&str>,
+) -> io::Result<(Value, String)> {
+    let at = now_ms()?;
+    let user = insert_request(tx, thread, text, send_id, at, true, None)?;
+    Ok((user, timestamp(tx, at)?))
+}
+
 #[cfg(feature = "contract-fixture")]
+pub(super) fn append_live_answer(
+    tx: &Connection,
+    thread: &str,
+    turn: &str,
+    user_id: &str,
+    reply: &str,
+) -> io::Result<Value> {
+    let at = now_ms()?;
+    let parent =
+        active_leaf(tx, thread)?.ok_or_else(|| io::Error::other("missing live request"))?;
+    let row = new_answer(user_id, turn, &parent, at, reply);
+    let id = row["id"].as_str().expect("new reply ID");
+    insert_text(tx, thread, id, at, "bot", reply, &row)?;
+    set_leaf(tx, thread, id)?;
+    Ok(row)
+}
+
+#[cfg(feature = "contract-fixture")]
+pub(super) fn settle_turn(
+    tx: &Connection,
+    thread: &str,
+    bot: &str,
+    turn: &str,
+    mut user: Value,
+    outcome: &LiveOutcome,
+    queue_ids: &[String],
+) -> io::Result<Settlement> {
+    let at = now_ms()?;
+    let answered = matches!(outcome, LiveOutcome::Answered(_));
+    let user_id = user["id"].as_str().expect("live request ID");
+    let leaf =
+        active_leaf(tx, thread)?.ok_or_else(|| io::Error::other("missing live turn leaf"))?;
+    let terminal = if leaf == user_id {
+        None
+    } else {
+        let raw: String = sql(tx.query_row(
+            "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2",
+            params![thread, leaf],
+            |row| row.get(0),
+        ))?;
+        let mut row: Value = serde_json::from_str(&raw)?;
+        if row["turnId"] != turn || row["requestMessageId"] != user_id {
+            return Err(io::Error::other("lost live reply ownership"));
+        }
+        if row["kind"] == "text" {
+            row["turnTerminal"] = json!(true);
+            row["turnCompletedAt"] = json!(at);
+            row["turnSucceeded"] = json!(answered);
+            update_message(tx, thread, &row)?;
+            Some(row)
+        } else {
+            None
+        }
+    };
+    let stopped = match outcome {
+        LiveOutcome::Answered(_) => {
+            user["requestPending"] = json!(false);
+            None
+        }
+        LiveOutcome::Stopped => {
+            user["requestCancelled"] = json!(true);
+            let stopped = json!({
+                "id": uuid::Uuid::new_v4().to_string(), "at": at, "parentId": leaf, "role": "bot",
+                "kind": "activity", "tool": { "name": "stopped: You stopped this.", "ok": true },
+                "turnId": turn,
+            });
+            insert_live_summary(tx, thread, &stopped)?;
+            Some(stopped)
+        }
+    };
+    let parent = stopped
+        .as_ref()
+        .and_then(|row| row["id"].as_str())
+        .unwrap_or(&leaf);
+    let digest = append_plain_turn_digest(
+        tx,
+        (thread, bot, turn),
+        &user,
+        terminal.as_ref(),
+        parent,
+        PlainTurnDigest {
+            at,
+            succeeded: answered,
+            error: None,
+            completion: match outcome {
+                LiveOutcome::Answered(completion) => Some(completion),
+                LiveOutcome::Stopped => None,
+            },
+        },
+    )?;
+    update_message(tx, thread, &user)?;
+    for id in queue_ids {
+        sql(tx.execute(
+            "DELETE FROM chat_followups WHERE id = ?1 AND status = 'dispatching'",
+            [id],
+        ))?;
+    }
+    Ok(Settlement {
+        user,
+        terminal,
+        stopped,
+        digest,
+        created_at: timestamp(tx, at)?,
+    })
+}
+
+#[cfg(feature = "contract-fixture")]
+struct PlainTurnDigest<'a> {
+    at: u64,
+    succeeded: bool,
+    error: Option<&'a str>,
+    completion: Option<&'a Completion>,
+}
+
+#[cfg(feature = "contract-fixture")]
+fn append_plain_turn_digest(
+    tx: &Connection,
+    (thread, bot, turn): (&str, &str, &str),
+    user: &Value,
+    terminal: Option<&Value>,
+    parent: &str,
+    data: PlainTurnDigest<'_>,
+) -> io::Result<Value> {
+    let PlainTurnDigest {
+        at,
+        succeeded,
+        error,
+        completion,
+    } = data;
+    let reply = reply_excerpt(terminal.and_then(|row| row["text"].as_str()).unwrap_or(""));
+    let mut text = "[digest]".to_owned();
+    if let Some(error) = error {
+        text.push_str(" · turn failed: ");
+        text.push_str(error);
+    }
+    text.push_str(" · no tool activity observed in this turn");
+    if !reply.is_empty() {
+        text.push_str(" · reply: ");
+        text.push_str(&reply);
+    }
+    let digest_id = uuid::Uuid::new_v4().to_string();
+    let mut digest = json!({
+        "id": digest_id, "at": at, "parentId": parent, "role": "bot",
+        "kind": "digest", "text": text, "turnId": turn, "turnSucceeded": succeeded,
+        "digest": {
+            "turnId": turn, "botId": bot, "threadId": thread, "at": at,
+            "durationMs": at.saturating_sub(user["at"].as_u64().expect("request timestamp")),
+            "tools": [], "toolCalls": 0, "memory": [], "reply": reply, "hookCoverage": "none",
+        },
+    });
+    if terminal.is_some() {
+        digest["requestMessageId"] = user["id"].clone();
+    }
+    if let Some(error) = error {
+        digest["digest"]["error"] = json!(error);
+    }
+    if let Some(completion) = completion
+        && let Some(usage) = &completion.usage
+    {
+        let mut usage = serde_json::to_value(usage)?;
+        usage["costUsd"] = json!(completion.cost);
+        digest["digest"]["usage"] = usage;
+    }
+    insert_live_summary(tx, thread, &digest)?;
+    set_leaf(tx, thread, &digest_id)?;
+    Ok(digest)
+}
+
+#[cfg(any(test, feature = "contract-fixture"))]
 fn set_leaf(tx: &Connection, thread: &str, id: &str) -> io::Result<()> {
     sql(tx.execute(
         "INSERT INTO thread_state (thread_id, active_leaf_id) VALUES (?1, ?2)
@@ -769,7 +1517,7 @@ fn set_leaf(tx: &Connection, thread: &str, id: &str) -> io::Result<()> {
     Ok(())
 }
 
-#[cfg(feature = "contract-fixture")]
+#[cfg(any(test, feature = "contract-fixture"))]
 fn insert_request(
     tx: &Connection,
     thread: &str,
@@ -903,7 +1651,7 @@ fn insert_live_summary(tx: &Connection, thread: &str, row: &Value) -> io::Result
     Ok(())
 }
 
-#[cfg(feature = "contract-fixture")]
+#[cfg(any(test, feature = "contract-fixture"))]
 fn insert_text(
     tx: &Connection,
     thread: &str,
@@ -929,7 +1677,7 @@ fn insert_text(
     Ok(())
 }
 
-#[cfg(feature = "contract-fixture")]
+#[cfg(any(test, feature = "contract-fixture"))]
 fn search_text(text: &str) -> Option<String> {
     use std::sync::LazyLock;
     static CJK: LazyLock<regex::Regex> = LazyLock::new(|| {
@@ -1056,14 +1804,30 @@ fn normalize_parents<'a>(messages: &'a mut [Value], mut previous: Option<&'a str
     }
 }
 
+fn reject_legacy_transcript(directory: &Path, thread: &str) -> io::Result<()> {
+    if exists(&directory.join(format!("messages-{thread}.json")))? {
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "legacy transcript file",
+        ));
+    }
+    Ok(())
+}
+
 fn open_reader(directory: &Path) -> io::Result<Option<Connection>> {
     let file = directory.join("messages.db");
     if !exists(&file)? {
         return Ok(None);
     }
+    if exists(&directory.join("messages.db-journal"))? {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "messages.db has a rollback journal",
+        ));
+    }
     let db = sql(Connection::open_with_flags(
         file,
-        OpenFlags::SQLITE_OPEN_READ_WRITE,
+        OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW,
     ))?;
     sql(db.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true))?;
     sql(db.pragma_update(None, "query_only", true))?;
@@ -1598,6 +2362,68 @@ fn sql<T, E: std::error::Error + Send + Sync + 'static>(value: Result<T, E>) -> 
 #[cfg(all(test, feature = "contract-fixture"))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn first_turn_initializes_private_history_and_existing_reader_reopens() -> io::Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir()?;
+        let lease = WorkspaceLease::acquire(dir.path())?;
+        let history = History::open(&lease)?;
+        let file = lease.directory().join("messages.db");
+        let writer = MessageWriter {
+            file: file.clone(),
+            db: Mutex::new(None),
+        };
+        let text = "first request".into();
+        let send = || writer.start_bot_turn(&lease, "bot", "thread", &text, Some("first-send-id"));
+        let orphan = dir.path().join("messages.db-wal");
+        fs::write(&orphan, b"orphaned WAL")?;
+        assert_eq!(send().err().unwrap().kind(), io::ErrorKind::InvalidData);
+        assert_eq!(fs::read(&orphan)?, b"orphaned WAL");
+        assert!(!exists(&file)?);
+        fs::remove_file(orphan)?;
+
+        let legacy = lease.directory().join("messages-thread.json");
+        fs::write(&legacy, b"[]")?;
+        assert_eq!(send().err().unwrap().kind(), io::ErrorKind::Unsupported);
+        assert_eq!(
+            history.full("thread").err().unwrap().kind(),
+            io::ErrorKind::Unsupported
+        );
+        assert!(!exists(&file)?);
+        fs::remove_file(legacy)?;
+
+        let TurnStart::Started(user, _) = send()? else {
+            panic!("expected a first request");
+        };
+        assert_eq!(fs::metadata(&file)?.permissions().mode() & 0o777, 0o600);
+        let page = history.full("thread")?;
+        assert_eq!(page.active_leaf_id.as_deref(), user["id"].as_str());
+        assert_eq!(page.messages.as_slice(), std::slice::from_ref(&user));
+        assert!(
+            matches!(history.stored_bot_receipt("bot", "thread", "first-send-id")?,
+            StoredReceipt::Accepted(row) if row == user)
+        );
+        let legacy = lease.directory().join("messages-existing.json");
+        fs::write(&legacy, br#"[{"text":"preexisting"}]"#)?;
+        let other_send = writer.start_bot_turn(&lease, "bot", "existing", &text, None);
+        assert_eq!(other_send.err().unwrap().kind(), io::ErrorKind::Unsupported);
+        assert_eq!(fs::read(&legacy)?, br#"[{"text":"preexisting"}]"#);
+        fs::remove_file(legacy)?;
+        assert!(history.full("existing")?.messages.is_empty());
+        assert!(fs::read_dir(lease.directory())?.all(|entry| {
+            !entry
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".messages-db-")
+        }));
+        fs::rename(&file, file.with_extension("moved"))?;
+        assert_eq!(send().err().unwrap().kind(), io::ErrorKind::NotFound);
+        assert!(!exists(&file)?);
+        Ok(())
+    }
     use serde_json::Map;
 
     #[test]
@@ -2143,6 +2969,280 @@ mod tests {
             panic!("expected the seed receipt");
         };
         assert_eq!(receipt["id"], json!("m3"));
+
+        let file = lease.directory().join("messages.db");
+        let setup = sql(Connection::open(&file))?;
+        sql(setup.pragma_update(None, "journal_mode", "WAL"))?;
+        drop(setup);
+        let writer = MessageWriter {
+            db: Mutex::new(Some(MessageWriter::connect(&file)?)),
+            file,
+        };
+        let text = "line m3".into();
+        let retry = writer.start_bot_turn(&lease, "bot", "t", &text, Some("seed-send-id-0001"))?;
+        assert!(matches!(
+            retry,
+            super::TurnStart::Existing(super::StoredReceipt::Accepted(row)) if row["id"] == "m3"
+        ));
+        assert_eq!(
+            history
+                .page("t", 50, Anchor::Latest)?
+                .expect("seed page")
+                .messages
+                .len(),
+            3
+        );
+
+        let text = "new request".into();
+        let second_writer = MessageWriter {
+            db: Mutex::new(Some(MessageWriter::connect(&writer.file)?)),
+            file: writer.file.clone(),
+        };
+        let ready = std::sync::Barrier::new(2);
+        let send = |writer: &MessageWriter| {
+            ready.wait();
+            writer.start_bot_turn(
+                &lease,
+                "bot",
+                "concurrent",
+                &text,
+                Some("concurrent-send-id"),
+            )
+        };
+        let (left, right) = std::thread::scope(|scope| {
+            let left = scope.spawn(|| send(&writer));
+            let right = scope.spawn(|| send(&second_writer));
+            (left.join().unwrap(), right.join().unwrap())
+        });
+        let (started, replay) = match (left?, right?) {
+            (TurnStart::Started(row, at), TurnStart::Existing(StoredReceipt::Accepted(replay)))
+            | (TurnStart::Existing(StoredReceipt::Accepted(replay)), TurnStart::Started(row, at)) =>
+            {
+                assert!(!at.is_empty());
+                (row, replay)
+            }
+            _ => panic!("expected one new request and one accepted retry"),
+        };
+        assert_eq!(started, replay);
+        let mut conflicting: TurnText = "different request".into();
+        let retry = |text: &TurnText| {
+            writer.start_bot_turn(
+                &lease,
+                "bot",
+                "concurrent",
+                text,
+                Some("concurrent-send-id"),
+            )
+        };
+        assert!(matches!(
+            retry(&conflicting)?,
+            TurnStart::ConflictingPayload
+        ));
+        conflicting.text = text.text.clone();
+        conflicting.context =
+            DataContext::parse(Some(&json!({"cardId": "c_1"}))).expect("valid Data context");
+        assert!(matches!(
+            retry(&conflicting)?,
+            TurnStart::ConflictingPayload
+        ));
+        assert_eq!(
+            history
+                .page("concurrent", 50, Anchor::Latest)?
+                .expect("new page")
+                .messages
+                .len(),
+            1
+        );
+
+        let target = super::super::turn_target::TurnTarget {
+            bot_id: "bot".into(),
+            thread: "concurrent".into(),
+        };
+        let outcome = super::LiveOutcome::Answered(super::Completion {
+            usage: None,
+            cost: None,
+        });
+        let committed = writer.commit_bot_reply(
+            &lease,
+            &target,
+            "turn",
+            started["id"].as_str().unwrap(),
+            "reply",
+        )?;
+        let finish = || {
+            writer.finish_bot_turn(
+                &lease,
+                &target,
+                "turn",
+                started["id"].as_str().expect("request ID"),
+                &outcome,
+            )
+        };
+        let fault = sql(Connection::open(&writer.file))?;
+        sql(fault.execute_batch(
+            "CREATE TRIGGER reject_finish_digest BEFORE INSERT ON messages
+             WHEN NEW.kind = 'digest'
+             BEGIN SELECT RAISE(ABORT, 'fixture rejected digest'); END;",
+        ))?;
+        assert!(
+            matches!(finish(), Err(error) if error.to_string().contains("fixture rejected digest"))
+        );
+        let pending = history
+            .page("concurrent", 50, Anchor::Latest)?
+            .expect("pending page");
+        assert_eq!(pending.messages, [started.clone(), committed.clone()]);
+        assert_eq!(pending.active_leaf_id.as_deref(), committed["id"].as_str());
+        sql(fault.execute_batch("DROP TRIGGER reject_finish_digest"))?;
+
+        let settlement = finish()?;
+        assert_eq!(settlement.user["requestPending"], false);
+        let terminal = settlement.terminal.expect("terminal reply");
+        assert_eq!(terminal["id"], committed["id"]);
+        assert_eq!(terminal["text"], "reply");
+        assert_eq!(terminal["turnTerminal"], true);
+        assert!(finish().is_err());
+        let settled = history
+            .page("concurrent", 50, Anchor::Latest)?
+            .expect("settled page");
+        assert_eq!(settled.messages.len(), 3);
+        assert_eq!(
+            settled.active_leaf_id.as_deref(),
+            settlement.digest["id"].as_str()
+        );
+        let next = match writer.start_bot_turn(&lease, "bot", "concurrent", &"next".into(), None)? {
+            TurnStart::Started(next, _) => next,
+            _ => panic!("expected a new request"),
+        };
+        let replay = history.claude_prompt_history(
+            "concurrent",
+            next["id"].as_str().expect("next request ID"),
+            "MausBot",
+            false,
+            24_000,
+        )?;
+        assert_eq!(
+            replay
+                .transcript
+                .iter()
+                .filter(|line| line.role == Role::User)
+                .count(),
+            1
+        );
+        assert!(replay.transcript.iter().all(|line| line.text != "next"));
+        assert!(
+            history
+                .claude_prompt_history(
+                    "concurrent",
+                    started["id"].as_str().expect("first request ID"),
+                    "MausBot",
+                    false,
+                    24_000,
+                )
+                .is_err()
+        );
+        let mut cancelled = started.clone();
+        cancelled["requestCancelled"] = json!(true);
+        let request_id = cancelled["id"].as_str().expect("request ID");
+        writer.write(&lease, |tx| {
+            super::update_message(tx, &target.thread, &cancelled)?;
+            super::set_leaf(tx, &target.thread, request_id)
+        })?;
+        assert!(
+            matches!(finish(), Err(error) if error.to_string() == "live request is no longer pending")
+        );
+
+        let failed_target = super::super::turn_target::TurnTarget {
+            bot_id: "bot".into(),
+            thread: "failed-start".into(),
+        };
+        let TurnStart::Started(request, _) =
+            writer.start_bot_turn(&lease, "bot", &failed_target.thread, &text, None)?
+        else {
+            panic!("expected new request");
+        };
+        let request_id = request["id"].as_str().expect("request ID");
+        let fail = || {
+            writer.fail_bot_turn_start(
+                &lease,
+                &failed_target,
+                request_id,
+                "Could not start.",
+                false,
+            )
+        };
+        let activity = fail()?;
+        assert!(fail().is_err());
+        assert_eq!(activity["turnSucceeded"], false);
+        assert_eq!(
+            activity["tool"],
+            json!({"name": "error: Could not start.", "ok": false})
+        );
+        let failed = history
+            .page(&failed_target.thread, 50, Anchor::Latest)?
+            .unwrap();
+        assert_eq!(failed.messages, [request, activity.clone()]);
+        assert_eq!(failed.active_leaf_id.as_deref(), activity["id"].as_str());
+        assert_eq!(failed.messages[0]["requestPending"], true);
+
+        let TurnStart::Started(request, _) =
+            writer.start_bot_turn(&lease, "bot", &failed_target.thread, &text, None)?
+        else {
+            panic!("expected new request");
+        };
+        let request_id = request["id"].as_str().expect("request ID");
+        let committed = writer.commit_bot_reply(
+            &lease,
+            &failed_target,
+            "failed-turn",
+            request_id,
+            "partial reply",
+        )?;
+        let fail = || {
+            writer.fail_running_bot_turn(
+                &lease,
+                &failed_target,
+                "failed-turn",
+                request_id,
+                "Engine exited.",
+                None,
+            )
+        };
+        sql(fault.execute_batch(
+            "CREATE TRIGGER reject_failure_activity BEFORE INSERT ON messages
+             WHEN NEW.kind = 'activity'
+             BEGIN SELECT RAISE(ABORT, 'fixture rejected activity'); END;",
+        ))?;
+        assert!(
+            matches!(fail(), Err(error) if error.to_string().contains("fixture rejected activity"))
+        );
+        assert_eq!(
+            history
+                .page(&failed_target.thread, 50, Anchor::Latest)?
+                .unwrap()
+                .active_leaf_id
+                .as_deref(),
+            committed["id"].as_str()
+        );
+        sql(fault.execute_batch("DROP TRIGGER reject_failure_activity"))?;
+        let (terminal, activity, digest) = fail()?;
+        let terminal = terminal.expect("partial reply");
+        assert_eq!(terminal["id"], committed["id"]);
+        assert_eq!(terminal["text"], "partial reply");
+        assert_eq!(terminal["turnSucceeded"], false);
+        assert_eq!(terminal["turnTerminal"], true);
+        assert_eq!(activity["parentId"], terminal["id"]);
+        assert_eq!(digest["parentId"], activity["id"]);
+        assert_eq!(digest["digest"]["error"], "Engine exited.");
+        assert_eq!(digest["digest"]["reply"], "partial reply");
+        assert_eq!(digest["turnSucceeded"], false);
+        assert!(fail().is_err());
+        let failed = history
+            .page(&failed_target.thread, 50, Anchor::Latest)?
+            .unwrap();
+        assert_eq!(failed.messages.len(), 6);
+        assert_eq!(failed.messages[2], request);
+        assert_eq!(failed.messages[2]["requestPending"], true);
+        assert_eq!(failed.messages[3..], [terminal, activity, digest]);
 
         let (user, replies) = History::append_turn(
             &lease,

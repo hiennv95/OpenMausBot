@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { cp, mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -18,6 +18,7 @@ import { verificationServerArgs, verificationServerEnvironment } from "../../../
 import { waitFor } from "../../../../companion/test/e2e/wait.ts";
 
 const binary = process.env.OMB_RUST_BIN ?? fileURLToPath(new URL("../../target/release/omb-backend", import.meta.url));
+const contractBinary = process.env.OMB_RUST_CONTRACT_BIN ?? fileURLToPath(new URL("../../target/contract-fixture/release/omb-backend", import.meta.url));
 const ownerHeader = "x-openmausbot-desktop-owner";
 const LEASE_FILE = "openmausbot-server.lease";
 const INBOX_FILE = "place-inbox.json";
@@ -25,11 +26,16 @@ const SNAPSHOT = "/api/bots?messages=50";
 const DAY = 24 * 60 * 60_000;
 const run = promisify(execFile);
 
-async function seed(root) {
+async function seedWorkspace(root, mode) {
   const { stdout } = await run(process.execPath, [
-    upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), root, "seed-conversation-writes", randomUUID(),
+    upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), root, mode, randomUUID(),
   ], { env: { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", PATH: process.env.PATH }, timeout: 20_000 });
-  const seeded = JSON.parse(stdout.trim().split("\n").at(-1));
+  await writeFile(join(root, "environment-id"), randomUUID());
+  return JSON.parse(stdout.trim().split("\n").at(-1));
+}
+
+async function seed(root) {
+  const seeded = await seedWorkspace(root, "seed-conversation-writes");
   const { held, unread } = seeded.conversation;
   const now = Date.now();
   const line = (fields) => ({ at: now - 60_000, kind: "message", from: "Fixture Starter", botId: seeded.bot, ...fields });
@@ -47,7 +53,6 @@ async function seed(root) {
     ],
     version: 1,
   }), { mode: 0o600 });
-  await writeFile(join(root, "environment-id"), randomUUID());
   return seeded;
 }
 
@@ -70,8 +75,8 @@ async function fixture(t, prefix) {
   return { root, children, streams };
 }
 
-async function startRust(children, dir, owner) {
-  const child = spawn(binary, [], { stdio: ["pipe", "pipe", "inherit"], env: { OMB_DATA_DIR: dir, OMB_DESKTOP_PARENT: "1" } });
+async function startRust(children, dir, owner, env = {}, executable = binary) {
+  const child = spawn(executable, [], { stdio: ["pipe", "pipe", "inherit"], env: { OMB_DATA_DIR: dir, OMB_DESKTOP_PARENT: "1", ...env } });
   children.push(child);
   const stdout = createInterface({ input: child.stdout });
   child.once("close", () => stdout.close());
@@ -365,3 +370,566 @@ test("a Rust write survives SIGKILL and both backends reopen the same workspace"
   const node = { ...await startNode(children, root, owner), owner };
   assert.deepEqual(await views(node, seeded), rustViews);
 });
+
+async function verifyClaudeDispatch(t, mode, scenario = "success") {
+  const discoveryRace = ["read-ack", "config-change"].includes(scenario);
+  const { root, children, streams } = await fixture(t, "omb-plain-claude-");
+  const rustDir = join(root, "rust-workspace");
+  await mkdir(rustDir);
+  const { bot, active: thread } = await seedWorkspace(rustDir, mode);
+
+  const owner = randomBytes(32).toString("base64url");
+  const text = "Read the short release note.";
+  const reply = "The fixture read the release note.";
+  const shellQuote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  const configFor = async (side) => {
+    const cli = join(root, side + "-claude");
+    const log = join(root, side + "-launches.jsonl");
+    const gate = join(root, side + "-finish");
+    const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(shellQuote).join(" ");
+    await writeFile(cli, [
+      "#!/bin/sh",
+      "export FAKE_CLAUDE_TOOL_CALLS='[]'",
+      "export FAKE_CLAUDE_STREAM_CADENCE=7:60",
+      "export FAKE_CLAUDE_REPLIES=" + shellQuote(JSON.stringify([reply, reply])),
+      "export FAKE_CLAUDE_LAUNCHES=" + shellQuote(log),
+      ...(discoveryRace ? [
+        'if [ "$1" = "--help" ]; then',
+        "  touch " + shellQuote(gate + "-ready"),
+        "  while [ ! -f " + shellQuote(gate) + " ]; do sleep 0.02; done",
+        "fi",
+      ] : []),
+      ...(scenario === "failure-no-reply" ? ["export FAKE_CLAUDE_MODE=error-result"] : []),
+      ...(["stop", "stop-fault", "shutdown", "failure-digest-fault"].includes(scenario) ? [
+        "export FAKE_CLAUDE_MODE=slow",
+        "export FAKE_CLAUDE_SLOW_FINISH_GATE=" + shellQuote(gate),
+      ] : []),
+      'exec ' + executable + ' "$@"',
+      "",
+    ].join("\n"), { mode: 0o700 });
+    const configuredCli = scenario === "discovery-failure" ? cli + "-missing" : cli;
+    return { log, gate, instances: { claude: { driver: "claudeAgent", config: { cli: configuredCli, tools: [] } } } };
+  };
+  const [nodeConfig, rustConfig] = await Promise.all([configFor("node"), configFor("rust")]);
+  await writeFile(join(rustDir, "config.json"), JSON.stringify({ instances: rustConfig.instances }));
+  const nodeDir = join(root, "node-workspace");
+  let upstream;
+  if (!discoveryRace && !["stop-fault", "failure-digest-fault"].includes(scenario)) {
+    await copyWorkspace(rustDir, nodeDir);
+    await writeFile(join(nodeDir, "config.json"), JSON.stringify({ instances: nodeConfig.instances }));
+    await mkdir(join(nodeDir, "tmp"), { recursive: true });
+    upstream = await startNode(children, nodeDir, owner);
+  }
+
+  const followup = "Summarize the release note in one sentence.";
+  const path = `/api/bots/${bot}/messages`;
+  const historyPath = `/api/threads/${thread}/messages`;
+  const expected = [text, followup].flatMap((message) => [
+    { role: "user", kind: "text", text: message },
+    { role: "bot", kind: "text", text: reply },
+  ]);
+  const exchange = (history) => history.filter((row) => [text, followup, reply].includes(row.text))
+    .map(({ role, kind, text: message }) => ({ role, kind, text: message }));
+
+  async function sendAndRead(server, log) {
+    const stream = await openSse(server.url + "/api/events?frames=thread", {
+      [ownerHeader]: owner, "sec-fetch-site": "same-origin",
+    });
+    streams.push(stream);
+    await stream.until((frame) => frame.kind === "hello");
+    const turnsSeen = new Set();
+    for (const [index, message] of [text, followup].entries()) {
+      const payload = { threadId: thread, text: message, sendId: randomUUID() };
+      const accepted = await call(server, "POST", path, payload);
+      assert.equal(accepted.status, 202, JSON.stringify(accepted.body));
+      assert.equal(accepted.body.threadId, thread);
+      assert.equal(accepted.body.message.sendId, payload.sendId);
+      const { event: started } = await stream.until((frame) => frame.kind === "runtime"
+        && frame.event.type === "turn.started" && frame.event.threadId === thread
+        && !turnsSeen.has(frame.event.turnId));
+      turnsSeen.add(started.turnId);
+      const { event: completed } = await stream.until((frame) => frame.kind === "runtime"
+        && frame.event.type === "turn.completed" && frame.event.turnId === started.turnId);
+      assert.equal(completed.ok, true);
+      const events = stream.frames.filter((frame) => frame.kind === "runtime" && frame.event.turnId === started.turnId)
+        .map(({ event }) => event);
+      assert.ok(events.every((event) => event.threadId === thread));
+      const deltas = events.slice(events.indexOf(started) + 1, events.indexOf(completed))
+        .filter((event) => event.type === "content.delta" && event.streamKind === "assistant_text");
+      assert.ok(deltas.length > 1, JSON.stringify(events));
+      assert.equal(deltas.map(({ delta }) => delta).join(""), reply);
+      let history;
+      await waitFor(async () => {
+        const page = await call(server, "GET", historyPath);
+        assert.equal(page.status, 200, JSON.stringify(page.body));
+        history = page.body.messages;
+        return history.filter((row) => row.role === "bot" && row.text === reply).length === index + 1
+          && history.some((row) => row.sendId === payload.sendId && !row.requestPending);
+      }, 10_000).catch(async (error) => {
+        const launches = await readFile(log, "utf8").catch(() => "unavailable");
+        throw new Error(`Claude turn did not settle. History ${JSON.stringify(history)}. Launches ${launches}`, { cause: error });
+      });
+      const retried = await call(server, "POST", path, payload);
+      assert.equal(retried.status, 202, JSON.stringify(retried.body));
+      assert.equal(retried.body.message.id, accepted.body.message.id);
+      const conflicting = await call(server, "POST", path, { ...payload, text: "Conflicting retry." });
+      assert.equal(conflicting.status, 409, JSON.stringify(conflicting.body));
+    }
+    stream.close();
+    const launches = (await readFile(log, "utf8")).trim().split("\n").map(JSON.parse);
+    const turns = launches.filter(({ argv }) => argv.includes("stream-json") && !argv.includes("--no-session-persistence"));
+    const fresh = turns.filter(({ argv }) => argv.includes("--session-id"));
+    assert.equal(fresh.length, 1, JSON.stringify(turns));
+    const page = await call(server, "GET", historyPath);
+    assert.equal(page.status, 200, JSON.stringify(page.body));
+    assert.deepEqual(exchange(page.body.messages), expected);
+    return turns.map(({ argv }) => argv);
+  }
+
+  if (mode === "seed") {
+    await assert.rejects(stat(join(rustDir, "messages.db")), { code: "ENOENT" });
+  }
+  const rust = await startRust(children, rustDir, owner, {
+    OMB_CONTRACT_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH,
+  }, contractBinary);
+  if (discoveryRace) {
+    await inspectDiscoveryRace({ ...rust, owner });
+    return;
+  }
+  if (scenario === "stop-fault") {
+    await stopWithFailedSettlement({ ...rust, owner });
+    return;
+  }
+  if (scenario === "failure-digest-fault") {
+    await inspectRunningFailure({ ...rust, owner }, rustConfig.gate);
+    return;
+  }
+  if (scenario !== "success") {
+    const observed = await Promise.allSettled([
+      observe({ ...upstream, owner }, nodeConfig.gate, nodeDir, () => startNode(children, nodeDir, owner), "fixture turn failed"),
+      observe({ ...rust, owner }, rustConfig.gate, rustDir, () => startRust(children, rustDir, owner, {
+        OMB_CONTRACT_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH,
+      }, contractBinary), "Claude turn failed."),
+    ]);
+    assert.deepEqual(observed.map(({ status }) => status), ["fulfilled", "fulfilled"],
+      observed.map((result) => result.reason?.stack ?? JSON.stringify(result.value)).join("\n"));
+    if (scenario === "discovery-failure") {
+      assert.deepEqual(observed[0].value.events.map(({ type }) => type), [
+        "turn.started", "runtime.error", "turn.completed",
+      ]);
+    }
+    assert.deepEqual(observed[1].value, observed[0].value);
+    return;
+  }
+  const [, [fresh, resumed]] = await Promise.all([
+    sendAndRead({ ...upstream, owner }, nodeConfig.log),
+    sendAndRead({ ...rust, owner }, rustConfig.log),
+  ]);
+  const sessionId = fresh[fresh.indexOf("--session-id") + 1];
+  assert.ok(sessionId);
+  assert.ok(resumed?.includes("--resume"));
+  assert.equal(resumed[resumed.indexOf("--resume") + 1], sessionId);
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+  await mkdir(join(rustDir, "tmp"), { recursive: true });
+  const reopened = await startNode(children, rustDir, owner);
+  const page = await call({ ...reopened, owner }, "GET", historyPath);
+  assert.equal(page.status, 200, JSON.stringify(page.body));
+  assert.deepEqual(exchange(page.body.messages), expected);
+
+  function observe(server, gate, dir, restart, failureText) {
+    if (scenario === "failure-no-reply") return inspectRunningFailure(server, undefined, failureText);
+    if (scenario === "shutdown") return shutdownAndRestart(server, dir, restart);
+    if (scenario === "stop") return stopAndFail(server, gate, failureText);
+    return discoveryFailure(server);
+  }
+
+  async function inspectDiscoveryRace(server) {
+    const stream = await eventsFor(server);
+    const accepted = await call(server, "POST", path, { threadId: thread, text, sendId: randomUUID() });
+    assert.equal(accepted.status, 202, JSON.stringify(accepted.body));
+    const requestId = accepted.body.message.id;
+    await waitFor(async () => stat(rustConfig.gate + "-ready").then(() => true, () => false), 5_000);
+    if (scenario === "read-ack") {
+      const read = await call(server, "POST", `/api/bots/${bot}/read`, { threadId: thread, reason: "seen" });
+      assert.equal(read.status, 200, JSON.stringify(read.body));
+      const registry = new DatabaseSync(join(rustDir, "registry.db"), { readOnly: true });
+      try {
+        const { record } = registry.prepare("SELECT record FROM threads WHERE owner_kind = 'bot' AND owner_id = ? AND thread_id = ?").get(bot, thread);
+        assert.equal(JSON.parse(record).lastReadMessageId, requestId);
+      } finally {
+        registry.close();
+      }
+    } else {
+      const config = { instances: rustConfig.instances, defaultApprovalMode: "auto" };
+      await writeFile(join(rustDir, "config.json"), JSON.stringify(config));
+    }
+    await writeFile(rustConfig.gate, "continue");
+    const terminal = await stream.until((frame) => scenario === "read-ack"
+      ? frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed"
+      : frame.kind === "message" && frame.threadId === thread && frame.message.parentId === requestId
+        && frame.message.kind === "activity" && frame.message.tool?.ok === false);
+    const page = await call(server, "GET", historyPath);
+    assert.equal(page.status, 200, JSON.stringify(page.body));
+    const request = page.body.messages.find((row) => row.id === requestId);
+    const answer = page.body.messages.find((row) => row.requestMessageId === requestId && row.text === reply);
+    const launches = (await readFile(rustConfig.log, "utf8").catch((error) => {
+      if (error.code === "ENOENT") return "";
+      throw error;
+    })).trim().split("\n").filter(Boolean).map(JSON.parse);
+    const turns = launches.filter(({ argv }) => argv.includes("--session-id") || argv.includes("--resume"));
+    if (scenario === "read-ack") {
+      assert.equal(terminal.event.ok, true);
+      assert.ok(!request.requestPending);
+      assert.equal(answer?.turnSucceeded, true);
+      assert.equal(turns.length, 1);
+      assert.ok(stream.frames.some((frame) => frame.kind === "runtime" && frame.event.threadId === thread
+        && frame.event.type === "content.delta"));
+    } else {
+      assert.equal(request.requestPending, true);
+      assert.equal(answer, undefined);
+      assert.equal(turns.length, 0);
+      assert.equal(terminal.message.parentId, requestId);
+    }
+    const snapshot = await call(server, "GET", SNAPSHOT);
+    assert.equal(snapshot.status, 200, JSON.stringify(snapshot.body));
+    const task = snapshot.body.bots.find((row) => row.id === bot).tasks.find((row) => row.threadId === thread);
+    assert.equal(task.busy, false);
+    t.diagnostic(JSON.stringify({ scenario, requestId, turns: turns.length, busy: task.busy }));
+  }
+
+  async function inspectRunningFailure(server, gate, failureText) {
+    const stream = await eventsFor(server);
+    const accepted = await call(server, "POST", path, { threadId: thread, text, sendId: randomUUID() });
+    assert.equal(accepted.status, 202, JSON.stringify(accepted.body));
+    const requestId = accepted.body.message.id;
+    const { event: started } = await stream.until((frame) => frame.kind === "runtime"
+      && frame.event.type === "turn.started" && frame.event.threadId === thread);
+    const rows = async () => {
+      const response = await call(server, "GET", historyPath);
+      assert.equal(response.status, 200, JSON.stringify(response.body));
+      return response.body.messages.slice(response.body.messages.findIndex((row) => row.id === requestId));
+    };
+    let committed;
+    if (gate) {
+      await waitFor(async () => {
+        committed = (await rows()).find((row) => row.turnId === started.turnId && row.text === reply);
+        return committed !== undefined;
+      }, 3_000);
+      const database = new DatabaseSync(join(rustDir, "messages.db"));
+      try {
+        database.exec(`CREATE TRIGGER reject_failure_digest BEFORE INSERT ON messages
+          WHEN NEW.kind = 'digest'
+          BEGIN SELECT RAISE(ABORT, 'fixture rejected failure digest'); END;`);
+      } finally {
+        database.close();
+      }
+      await writeFile(gate, "fail");
+    }
+    const { event: completed } = await stream.until((frame) => frame.kind === "runtime"
+      && frame.event.type === "turn.completed" && frame.event.turnId === started.turnId).catch(async (error) => {
+      throw new Error(`Running failure did not complete. History ${JSON.stringify(await rows())}`, { cause: error });
+    });
+    const history = await rows();
+    t.diagnostic(JSON.stringify({ completed, rows: history }));
+    assert.equal(completed.ok, false);
+    const [request] = history;
+    assert.equal(request.id, requestId);
+    assert.equal(request.requestPending, true);
+    assert.equal(request.requestCancelled, undefined);
+    if (gate) {
+      assert.deepEqual(history[1], committed);
+      assert.ok(history.some((row) => row.turnId === started.turnId && row.parentId === committed.id
+        && row.requestMessageId === requestId && row.kind === "text"));
+      assert.ok(history.every((row) => row.kind !== "digest"));
+      return;
+    }
+    assert.deepEqual(history.map(({ kind }) => kind), ["text", "activity", "digest"]);
+    const [, activity, digestRow] = history;
+    assert.equal(activity.parentId, requestId);
+    assert.equal(activity.requestMessageId, requestId);
+    assert.equal(activity.tool.ok, false);
+    assert.equal(digestRow.parentId, activity.id);
+    assert.equal(digestRow.requestMessageId, undefined);
+    assert.equal(digestRow.turnId, started.turnId);
+    assert.equal(digestRow.turnSucceeded, false);
+    assert.deepEqual({
+      reply: digestRow.digest.reply,
+      tools: digestRow.digest.tools,
+      memory: digestRow.digest.memory,
+      toolCalls: digestRow.digest.toolCalls,
+      hookCoverage: digestRow.digest.hookCoverage,
+      usage: digestRow.digest.usage,
+    }, { reply: "", tools: [], memory: [], toolCalls: 0, hookCoverage: "none", usage: undefined });
+    assert.equal(activity.tool.name, `error: ${digestRow.digest.error}`);
+    if (failureText === "Claude turn failed.") {
+      assert.equal(digestRow.digest.error, failureText);
+    } else {
+      assert.match(digestRow.digest.error, /^No conversation found with session ID: [0-9a-f-]{36}$/);
+    }
+    assert.equal(completed.stopReason, "error_during_execution");
+    assert.equal(completed.cost, 0);
+    return { stopReason: completed.stopReason, cost: completed.cost };
+  }
+
+  async function eventsFor(server) {
+    const stream = await openSse(server.url + "/api/events?frames=thread", {
+      [ownerHeader]: owner, "sec-fetch-site": "same-origin",
+    });
+    streams.push(stream);
+    await stream.until((frame) => frame.kind === "hello");
+    return stream;
+  }
+
+  async function discoveryFailure(server) {
+    const stream = await eventsFor(server);
+    const send = async (message) => {
+      const accepted = await call(server, "POST", path, { threadId: thread, text: message, sendId: randomUUID() });
+      assert.equal(accepted.status, 202, JSON.stringify(accepted.body));
+      return accepted.body.message.id;
+    };
+    const firstId = await send(text);
+    const { message: failure } = await stream.until((frame) => frame.kind === "message"
+      && frame.threadId === thread && frame.message.kind === "activity" && frame.message.tool?.ok === false);
+    const nextId = await send(followup);
+    const fence = await stream.until((frame) => frame.kind === "message"
+      && frame.threadId === thread && frame.message.id === nextId);
+    const events = stream.frames.slice(0, stream.frames.indexOf(fence)).filter((frame) => frame.kind === "runtime"
+      && frame.event.threadId === thread).map(({ event }) => event);
+    t.diagnostic(JSON.stringify({ discoveryFailureRuntime: events, failure }));
+    return {
+      events: events.map(({ type, engineStart, setup, ok, stopReason, cost }) => ({
+        type, engineStart, setup, ok, stopReason, cost,
+      })),
+      singleTurn: new Set(events.map(({ turnId }) => turnId)).size === 1,
+      activity: {
+        parentMatches: failure.parentId === firstId,
+        requestMatches: failure.requestMessageId === firstId,
+        setup: failure.tool.setup,
+        turnSucceeded: failure.turnSucceeded,
+      },
+    };
+  }
+
+  async function shutdownAndRestart(server, dir, restart) {
+    const stream = await eventsFor(server);
+    const accepted = await call(server, "POST", path, { threadId: thread, text, sendId: randomUUID() });
+    assert.equal(accepted.status, 202, JSON.stringify(accepted.body));
+    const userId = accepted.body.message.id;
+    const { event: started } = await stream.until((frame) => frame.kind === "runtime"
+      && frame.event.type === "turn.started" && frame.event.threadId === thread);
+    await stream.until((frame) => frame.kind === "runtime" && frame.event.turnId === started.turnId
+      && frame.event.type === "item.completed" && frame.event.itemType === "assistant_text"
+      && frame.event.text === reply);
+    const before = await call(server, "GET", historyPath);
+    assert.equal(before.status, 200, JSON.stringify(before.body));
+    const answer = before.body.messages.find((row) => row.requestMessageId === userId && row.text === reply);
+    assert.ok(answer, JSON.stringify(before.body));
+    const noticeCode = "chat.notice.restartInterrupted";
+    assert.ok(!before.body.messages.some((row) => row.tool?.nameCode === noticeCode));
+    await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+    stream.close();
+    assert.equal(server.child.exitCode, 0, String(server.child.signalCode));
+    const database = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
+    let rows;
+    try {
+      rows = database.prepare("SELECT json FROM messages WHERE thread_id = ? ORDER BY rowid")
+        .all(thread).map(({ json }) => JSON.parse(json));
+    } finally {
+      database.close();
+    }
+    const user = rows.find((row) => row.id === userId);
+    const notices = rows.filter((row) => row.tool?.nameCode === noticeCode);
+    t.diagnostic(JSON.stringify({ shutdownRows: rows.slice(rows.findIndex((row) => row.id === userId)) }));
+    assert.equal(user?.requestPending, true);
+    assert.equal(user.requestCancelled, undefined);
+    assert.equal(rows.find((row) => row.id === answer.id)?.text, reply);
+    const resumed = await restart();
+    const page = await call({ ...resumed, owner }, "GET", historyPath);
+    assert.equal(page.status, 200, JSON.stringify(page.body));
+    const reopened = page.body.messages.slice(page.body.messages.findIndex((row) => row.id === userId));
+    t.diagnostic(JSON.stringify({ reopenedRows: reopened }));
+    assert.equal(page.body.messages.find((row) => row.id === answer.id)?.text, reply);
+    return {
+      noticesAtExit: notices.map(({ tool }) => tool),
+      reopenedNotices: reopened.filter((row) => row.kind === "activity").map(({ tool }) => tool),
+    };
+  }
+
+  async function stopAndFail(server, gate, failureText) {
+    const stream = await eventsFor(server);
+    const interruptPath = `/api/bots/${bot}/interrupt`;
+    const start = async (message, priorTurnId) => {
+      const payload = { threadId: thread, text: message, sendId: randomUUID() };
+      const accepted = await call(server, "POST", path, payload);
+      assert.equal(accepted.status, 202, JSON.stringify(accepted.body));
+      const { event } = await stream.until((frame) => frame.kind === "runtime"
+        && frame.event.type === "turn.started" && frame.event.threadId === thread
+        && frame.event.turnId !== priorTurnId);
+      return { event, messageId: accepted.body.message.id };
+    };
+    const settle = async ({ event: started, messageId }) => {
+      const { event: completed } = await stream.until((frame) => frame.kind === "runtime"
+        && frame.event.type === "turn.completed" && frame.event.turnId === started.turnId);
+      const events = stream.frames.filter((frame) => frame.kind === "runtime"
+        && frame.event.turnId === started.turnId).map(({ event }) => event);
+      assert.ok(events.indexOf(started) < events.indexOf(completed), JSON.stringify(events));
+      let history;
+      await waitFor(async () => {
+        const page = await call(server, "GET", historyPath);
+        assert.equal(page.status, 200, JSON.stringify(page.body));
+        history = page.body.messages;
+        const user = history.find((row) => row.id === messageId);
+        if (completed.stopReason === "interrupted") return user?.requestCancelled === true;
+        return user?.requestPending === true
+          && history.some((row) => row.turnId === started.turnId && row.turnTerminal && row.turnSucceeded === false)
+          && history.some((row) => row.kind === "activity" && row.tool?.ok === false
+            && row.requestMessageId === messageId)
+          && history.some((row) => row.kind === "digest" && row.turnId === started.turnId);
+      }, 2_000).catch((error) => {
+        throw new Error(`Unsettled message ${messageId}. Terminal ${JSON.stringify(completed)}. History ${JSON.stringify(history)}`, { cause: error });
+      });
+      return { ok: completed.ok, stopReason: completed.stopReason };
+    };
+    const first = await start(text);
+    const exact = await call(server, "POST", interruptPath, { threadId: thread, turnId: first.event.turnId });
+    assert.equal(exact.status, 200, JSON.stringify(exact.body));
+    assert.deepEqual(exact.body, { ok: true });
+    const patch = await stream.until((frame) => frame.kind === "message.patch" && frame.threadId === thread
+      && frame.message.id === first.messageId && frame.message.requestCancelled === true);
+    const completion = await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.completed"
+      && frame.event.turnId === first.event.turnId);
+    assert.ok(stream.frames.indexOf(patch) < stream.frames.indexOf(completion));
+    const afterStop = await call(server, "GET", historyPath);
+    assert.equal(afterStop.status, 200, JSON.stringify(afterStop.body));
+    const cancelled = afterStop.body.messages.find((row) => row.id === first.messageId);
+    assert.equal(cancelled?.requestCancelled, true);
+    assert.equal(cancelled.requestPending, true);
+    const stopped = await settle(first);
+    assert.deepEqual(stopped, { ok: false, stopReason: "interrupted" });
+    const second = await start(followup, first.event.turnId);
+    const stale = await call(server, "POST", interruptPath, { threadId: thread, turnId: first.event.turnId });
+    assert.equal(stale.status, 200, JSON.stringify(stale.body));
+    assert.deepEqual(stale.body, { ok: true, outcome: "already-stopped" });
+    const committed = (rows) => rows.filter((row) => row.turnId === second.event.turnId
+      && row.role === "bot" && row.kind === "text");
+    let before;
+    await waitFor(async () => {
+      const page = await call(server, "GET", historyPath);
+      assert.equal(page.status, 200, JSON.stringify(page.body));
+      [before] = committed(page.body.messages);
+      return before !== undefined;
+    }, 3_000);
+    assert.equal(before.text, reply);
+    assert.equal(before.requestMessageId, second.messageId);
+    assert.ok(!before.turnTerminal);
+    assert.ok(!stream.frames.some((frame) => frame.kind === "runtime" && frame.event.type === "turn.completed"
+      && frame.event.turnId === second.event.turnId));
+    await writeFile(gate, "fail");
+    const failed = await settle(second);
+    assert.deepEqual(failed, { ok: false, stopReason: "error" });
+    const page = await call(server, "GET", historyPath);
+    assert.equal(page.status, 200, JSON.stringify(page.body));
+    assert.equal(page.body.messages.find((row) => row.id === first.messageId)?.requestCancelled, true);
+    assert.equal(page.body.messages.find((row) => row.id === second.messageId)?.requestCancelled, undefined);
+    const settled = committed(page.body.messages);
+    assert.equal(settled.length, 2, JSON.stringify(settled));
+    assert.deepEqual(settled[0], before);
+    assert.equal(settled[1].parentId, before.id);
+    assert.equal(settled[1].requestMessageId, second.messageId);
+    assert.ok(settled[1].text.startsWith("reply to: "));
+    assert.ok(settled[1].text.endsWith(followup));
+    t.diagnostic(JSON.stringify({ exact: exact.body, stale: stale.body, stopped, failed }));
+    const rows = page.body.messages.slice(page.body.messages.findIndex((row) => row.id === second.messageId));
+    t.diagnostic(JSON.stringify({ failedTurnRows: rows }));
+    assert.deepEqual(rows.map(({ kind }) => kind), ["text", "text", "text", "activity", "digest"]);
+    const [request, firstReply, terminal, activity, digestRow] = rows;
+    assert.equal(firstReply.parentId, request.id);
+    assert.equal(terminal.turnTerminal, true);
+    assert.equal(terminal.turnSucceeded, false);
+    assert.ok(Number.isFinite(terminal.turnCompletedAt));
+    assert.equal(activity.parentId, terminal.id);
+    assert.equal(activity.requestMessageId, request.id);
+    assert.equal(activity.turnId, undefined);
+    assert.deepEqual(activity.tool, { name: `error: ${failureText}`, ok: false });
+    assert.equal(digestRow.parentId, activity.id);
+    assert.equal(digestRow.requestMessageId, request.id);
+    assert.equal(digestRow.turnId, second.event.turnId);
+    assert.equal(digestRow.turnSucceeded, false);
+    const { digest } = digestRow;
+    assert.equal(digest.turnId, second.event.turnId);
+    assert.equal(digest.botId, bot);
+    assert.equal(digest.threadId, thread);
+    assert.equal(digest.error, failureText);
+    const flat = terminal.text.replace(/\s+/g, " ").trim();
+    const sentenceEnd = flat.search(/[.!?](\s|$)/);
+    assert.equal(digest.reply, (sentenceEnd === -1 ? flat : flat.slice(0, sentenceEnd + 1)).slice(0, 200));
+    assert.deepEqual(digest.tools, []);
+    assert.equal(digest.toolCalls, 0);
+    assert.deepEqual(digest.memory, []);
+    assert.equal(digest.hookCoverage, "none");
+    assert.deepEqual(digest.usage, { input: 12, output: 5, cachedInput: 2, costUsd: null });
+    return { stopped, failed };
+  }
+
+  async function stopWithFailedSettlement(server) {
+    const stream = await eventsFor(server);
+    const accepted = await call(server, "POST", path, { threadId: thread, text, sendId: randomUUID() });
+    assert.equal(accepted.status, 202, JSON.stringify(accepted.body));
+    const userId = accepted.body.message.id;
+    const { event: started } = await stream.until((frame) => frame.kind === "runtime"
+      && frame.event.type === "turn.started" && frame.event.threadId === thread);
+    const database = new DatabaseSync(join(rustDir, "messages.db"));
+    try {
+      database.exec(`CREATE TRIGGER reject_stop_digest BEFORE INSERT ON messages
+        WHEN NEW.kind = 'digest'
+        BEGIN SELECT RAISE(ABORT, 'fixture rejected stop digest'); END;`);
+      const result = await call(server, "POST", `/api/bots/${bot}/interrupt`, {
+        threadId: thread, turnId: started.turnId,
+      });
+      t.diagnostic(JSON.stringify({ failedStopSettlement: result }));
+      assert.equal(result.status, 503, JSON.stringify(result.body));
+      const stored = JSON.parse(database.prepare("SELECT json FROM messages WHERE thread_id = ? AND id = ?")
+        .get(thread, userId).json);
+      assert.equal(stored.requestCancelled, true);
+      assert.equal(stored.requestPending, true);
+    } finally {
+      database.close();
+    }
+  }
+}
+
+for (const mode of ["seed-conversation-writes", "seed"]) {
+  test(`desktop HTTP dispatches and resumes plain Claude through the contract-gated route (${mode})`, {
+    skip: process.platform === "win32", timeout: 45_000,
+  }, (t) => verifyClaudeDispatch(t, mode));
+}
+
+test("desktop HTTP exact and stale Stop preserve Claude turn ownership and failure settlement", {
+  skip: process.platform === "win32", timeout: 45_000,
+}, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "stop"));
+
+test("desktop HTTP CLI discovery failure matches pinned runtime events", {
+  skip: process.platform === "win32", timeout: 45_000,
+}, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "discovery-failure"));
+
+for (const scenario of ["read-ack", "config-change"]) {
+  test(`Claude discovery race preserves launch validation (${scenario})`, {
+    skip: process.platform === "win32", timeout: 30_000,
+  }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", scenario));
+}
+
+test("graceful shutdown preserves committed Claude output and matches restart notices", {
+  skip: process.platform === "win32", timeout: 45_000,
+}, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "shutdown"));
+
+test("Claude Stop persists cancellation even when terminal settlement fails", {
+  skip: process.platform === "win32", timeout: 45_000,
+}, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "stop-fault"));
+
+test("running Claude failure before any committed reply", {
+  skip: process.platform === "win32", timeout: 45_000,
+}, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "failure-no-reply"));
+
+test("running Claude failure after committed reply when SQLite rejects its digest", {
+  skip: process.platform === "win32", timeout: 45_000,
+}, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "failure-digest-fault"));

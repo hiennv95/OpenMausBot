@@ -1,0 +1,1115 @@
+#[cfg(feature = "contract-fixture")]
+use super::fixture_turn::{EngineSteering, fixture_approval, live, response_frame};
+use super::history::{Completion, TurnUsage};
+use omb_backend::engine::claude_stream::{ClaudeUsage, Content, Delta, EngineFrame, StreamEvent};
+use std::{collections::HashMap, io, time::Duration};
+use tokio::{
+    io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
+    process::Command,
+    time::{Instant, sleep_until},
+};
+use uuid::Uuid;
+
+const REPLAY_ENVELOPE_ALLOWANCE: usize = 256;
+// Claude Code 2.1.282 can report zero queued turns before picking up a steer.
+const STEER_START_GRACE: Duration = Duration::from_secs(2);
+#[cfg(feature = "contract-fixture")]
+pub(super) const MAX_UNACKNOWLEDGED_STEERS: usize = 32;
+
+impl From<ClaudeUsage> for TurnUsage {
+    fn from(raw: ClaudeUsage) -> Self {
+        Self {
+            input: raw
+                .input_tokens
+                .unwrap_or(0)
+                .saturating_add(raw.cache_read_input_tokens.unwrap_or(0))
+                .saturating_add(raw.cache_creation_input_tokens.unwrap_or(0)),
+            output: raw.output_tokens.unwrap_or(0),
+            cached_input: raw.cache_read_input_tokens,
+        }
+    }
+}
+
+pub(super) enum EngineText {
+    Delta(String),
+    Committed(String),
+}
+
+pub(super) enum EngineEnd {
+    Completed(Completion),
+    Stopped,
+}
+
+#[derive(Debug)]
+pub(super) struct ClaudeSignedOut;
+
+impl std::fmt::Display for ClaudeSignedOut {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Claude sign-in is required")
+    }
+}
+
+impl std::error::Error for ClaudeSignedOut {}
+
+#[derive(Debug)]
+pub(super) struct ClaudeResultFailure {
+    pub completion: Completion,
+    pub stop_reason: Option<String>,
+}
+
+impl std::fmt::Display for ClaudeResultFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Claude engine failed")
+    }
+}
+
+impl std::error::Error for ClaudeResultFailure {}
+
+enum ReplyResult {
+    Pending,
+    Held {
+        result: Completion,
+        start_by: Option<Instant>,
+    },
+    Finished(Completion),
+}
+
+fn merge_native_result(previous: ReplyResult, mut latest: Completion) -> Completion {
+    if let ReplyResult::Held { result, .. } = previous {
+        latest.cost = latest.cost.or(result.cost);
+        latest.usage = match (result.usage, latest.usage) {
+            (Some(a), Some(b)) => Some(TurnUsage {
+                input: a.input.saturating_add(b.input),
+                output: a.output.saturating_add(b.output),
+                cached_input: match (a.cached_input, b.cached_input) {
+                    (Some(a), Some(b)) => Some(a.saturating_add(b)),
+                    (a, b) => a.or(b),
+                },
+            }),
+            (a, b) => b.or(a),
+        };
+    }
+    latest
+}
+
+pub(super) struct EngineInput<P> {
+    pub bytes: Vec<u8>,
+    pub message_id: Option<Uuid>,
+    pub timeout: Duration,
+    pub output_max: usize,
+    pub persist_session: P,
+}
+
+pub(super) enum PreparedTurnCheck {
+    BeforeSpawn,
+    BeforeCursorWrite,
+}
+
+pub(super) struct PreparedTurnLimits {
+    timeout: Duration,
+    output_max: usize,
+    watchdog: Option<ClaudeWatchdog>,
+}
+
+struct ClaudeWatchdog {
+    inactivity: Duration,
+    exit: Duration,
+}
+
+#[cfg(feature = "contract-fixture")]
+impl PreparedTurnLimits {
+    pub(super) const PRODUCTION: Self = Self {
+        timeout: Duration::from_secs(30),
+        output_max: 64 * 1024,
+        watchdog: Some(ClaudeWatchdog {
+            inactivity: Duration::from_secs(20 * 60),
+            exit: Duration::from_secs(2 * 60),
+        }),
+    };
+}
+
+pub(super) async fn run_prepared<F: Future<Output = io::Result<()>>>(
+    launch: omb_backend::engine::claude_invocation::PreparedLaunch<'_>,
+    lease: &tokio::sync::Mutex<omb_backend::workspace_lease::WorkspaceLease>,
+    validate: impl Fn(
+        &omb_backend::workspace_lease::WorkspaceLease,
+        PreparedTurnCheck,
+    ) -> io::Result<()>,
+    limits: PreparedTurnLimits,
+    stop: impl Future<Output = ()>,
+    on_spawn: impl FnOnce(),
+    observe: impl FnMut(EngineText) -> F,
+) -> io::Result<EngineEnd> {
+    let expires = Instant::now() + limits.timeout;
+    let mut stop = std::pin::pin!(stop);
+    let guard = tokio::select! {
+        biased;
+        _ = &mut stop => return Ok(EngineEnd::Stopped),
+        _ = sleep_until(expires) => return Err(io::ErrorKind::TimedOut.into()),
+        guard = lease.lock() => guard,
+    };
+    validate(&guard, PreparedTurnCheck::BeforeSpawn)?;
+    let process = omb_backend::engine::probe_process::ProbeProcess::spawn(&mut launch.command()?)?;
+    on_spawn();
+    drop(guard);
+    let invocation = &launch.invocation;
+    let prepared = &launch;
+    let startup = EngineInput {
+        bytes: invocation.startup_bytes(),
+        message_id: None,
+        timeout: expires.saturating_duration_since(Instant::now()),
+        output_max: limits.output_max,
+        persist_session: |_: &str| async move {
+            let guard = lease.lock().await;
+            validate(&guard, PreparedTurnCheck::BeforeCursorWrite)?;
+            prepared.persist_confirmed_session(&guard, &prepared.invocation.expected_session_id)
+        },
+    };
+    read_spawned_claude_reply(
+        process,
+        &invocation.expected_session_id,
+        (startup, limits.watchdog),
+        #[cfg(feature = "contract-fixture")]
+        None,
+        #[cfg(feature = "contract-fixture")]
+        None,
+        stop,
+        observe,
+    )
+    .await
+}
+
+pub(super) async fn read_claude_reply<F, P>(
+    command: &mut Command,
+    expected_session: &str,
+    startup: EngineInput<impl FnOnce(&str) -> P>,
+    #[cfg(feature = "contract-fixture")] steering: Option<EngineSteering>,
+    #[cfg(feature = "contract-fixture")] recorder: Option<&std::sync::Arc<live::Recorder>>,
+    stop: impl Future<Output = ()>,
+    observe: impl FnMut(EngineText) -> F,
+) -> io::Result<EngineEnd>
+where
+    F: Future<Output = io::Result<()>>,
+    P: Future<Output = io::Result<()>>,
+{
+    let process = omb_backend::engine::probe_process::ProbeProcess::spawn(command)?;
+    read_spawned_claude_reply(
+        process,
+        expected_session,
+        (startup, None),
+        #[cfg(feature = "contract-fixture")]
+        steering,
+        #[cfg(feature = "contract-fixture")]
+        recorder,
+        stop,
+        observe,
+    )
+    .await
+}
+
+async fn read_spawned_claude_reply<F, P>(
+    mut process: omb_backend::engine::probe_process::ProbeProcess,
+    expected_session: &str,
+    input: (EngineInput<impl FnOnce(&str) -> P>, Option<ClaudeWatchdog>),
+    #[cfg(feature = "contract-fixture")] mut steering: Option<EngineSteering>,
+    #[cfg(feature = "contract-fixture")] recorder: Option<&std::sync::Arc<live::Recorder>>,
+    stop: impl Future<Output = ()>,
+    mut observe: impl FnMut(EngineText) -> F,
+) -> io::Result<EngineEnd>
+where
+    F: Future<Output = io::Result<()>>,
+    P: Future<Output = io::Result<()>>,
+{
+    let (startup, watchdog) = input;
+    let mut stop = std::pin::pin!(stop);
+    let child = &mut process.child;
+    let expires = Instant::now() + startup.timeout;
+    let mut deadline = std::pin::pin!(tokio::time::sleep_until(expires));
+    let result = async {
+            let mut stdin = child.stdin.take().expect("engine input pipe");
+            let input = startup.bytes;
+            let initial_id = startup.message_id;
+            let mut persist_session = Some(startup.persist_session);
+            let mut initial_replay = initial_id.map(|_| input.len() + REPLAY_ENVELOPE_ALLOWANCE);
+            tokio::select! {
+                biased;
+                _ = &mut stop => return Ok(EngineEnd::Stopped),
+                _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
+                result = stdin.write_all(&input) => result?,
+            }
+            let mut stdin = Some(stdin);
+            drop(input);
+            let mut output = BufReader::new(child.stdout.take().expect("engine output pipe"));
+            let mut line = Vec::new();
+            let mut consumed = 0;
+            let mut saw_delta = false;
+            let mut reply_result = ReplyResult::Pending;
+            let mut unacknowledged = HashMap::<Uuid, usize>::new();
+            let mut saw_reply = false;
+            let mut initialized = false;
+            let mut model_active = false;
+            let mut auth_refusal = false;
+            let mut last_assistant_usage = None;
+            loop {
+                let start_by = match &reply_result {
+                    ReplyResult::Held { start_by, .. } => *start_by,
+                    _ => None,
+                };
+                let remaining = startup.output_max - consumed;
+                let line_cap = unacknowledged.values().copied().chain(initial_replay)
+                    .fold(remaining, usize::max);
+                tokio::select! {
+                    biased;
+                    _ = &mut stop => return Ok(EngineEnd::Stopped),
+                    _ = async { sleep_until(start_by.expect("steer start deadline")).await }, if start_by.is_some() => {
+                        if let ReplyResult::Held { result, .. } = reply_result
+                            && saw_reply
+                        {
+                            return Ok(EngineEnd::Completed(result));
+                        }
+                        return Err(io::ErrorKind::TimedOut.into());
+                    }
+                    _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
+                    result = async {
+                        let allowance = line_cap.saturating_sub(line.len()) + 1;
+                        (&mut output).take(allowance as u64).read_until(b'\n', &mut line).await
+                    } => { result?; },
+                    request = async {
+                        #[cfg(feature = "contract-fixture")]
+                        if let Some(steering) = steering.as_mut()
+                            && !matches!(reply_result, ReplyResult::Finished(_))
+                            && unacknowledged.len() < MAX_UNACKNOWLEDGED_STEERS
+                        {
+                            return steering.next().await;
+                        }
+                        std::future::pending().await
+                    } => {
+                        #[cfg(not(feature = "contract-fixture"))]
+                        let () = request;
+                        #[cfg(feature = "contract-fixture")]
+                        {
+                        let outcome = match request {
+                            Some(request) => request.apply(stdin.as_mut().expect("steering input"), expires).await,
+                            None => live::SteerWrite::CloseInput,
+                        };
+                        match outcome {
+                            live::SteerWrite::Sent { id, bytes } => {
+                                unacknowledged.insert(id, bytes + REPLAY_ENVELOPE_ALLOWANCE);
+                                if let ReplyResult::Held { start_by: Some(start_by), .. } = &mut reply_result {
+                                    *start_by = Instant::now() + STEER_START_GRACE;
+                                }
+                            }
+                            live::SteerWrite::CloseInput => {
+                                steering = None;
+                                drop(stdin.take());
+                            }
+                            live::SteerWrite::NoFrame => {}
+                        }
+                        }
+                        continue;
+                    }
+                };
+                if line.is_empty() {
+                    if initialized && let Some(watchdog) = &watchdog {
+                        let exit = Instant::now() + watchdog.exit;
+                        let deadline_at = deadline.deadline().min(exit);
+                        deadline.as_mut().reset(deadline_at);
+                    }
+                    break;
+                }
+                let too_large = || io::Error::other("Claude engine output exceeded limit");
+                if line.len() > line_cap {
+                    return Err(too_large());
+                }
+                let frame = if matches!(reply_result, ReplyResult::Finished(_)) || line.iter().all(u8::is_ascii_whitespace) {
+                    EngineFrame::Other
+                } else {
+                    serde_json::from_slice::<EngineFrame>(&line)?
+                };
+                let replay_allowance = match &frame {
+                    EngineFrame::User { uuid: Some(id), is_replay: true } => {
+                        Uuid::parse_str(id).ok().and_then(|id| {
+                            if Some(id) == initial_id {
+                                initial_replay.take()
+                            } else {
+                                unacknowledged.remove(&id)
+                            }
+                        })
+                    }
+                    _ => None,
+                };
+                if replay_allowance.is_none_or(|allowance| line.len() > allowance) {
+                    if line.len() > remaining {
+                        return Err(too_large());
+                    }
+                    consumed += line.len();
+                }
+                if let EngineFrame::Assistant {
+                    message,
+                    parent_tool_use_id: None,
+                    is_api_error_message: Some(marker),
+                    error: Some(error),
+                } = &frame
+                    && marker.as_bool() == Some(true)
+                    && error.as_str() == Some("authentication_failed")
+                    && message.model.as_ref().and_then(serde_json::Value::as_str) == Some("<synthetic>")
+                    && !message.content.is_empty()
+                    && message.content.iter().all(|block| matches!(block, Content::Text { .. }))
+                {
+                    auth_refusal = !model_active;
+                    line.clear();
+                    continue;
+                }
+                match &frame {
+                    EngineFrame::System { subtype, .. } if subtype == "init" || subtype == "status" => {}
+                    EngineFrame::User { is_replay: true, .. } | EngineFrame::RateLimitEvent => {}
+                    EngineFrame::Result { is_error: true, total_cost_usd, .. }
+                        if auth_refusal && total_cost_usd.is_none_or(|cost| cost == 0.0) =>
+                    {
+                        return Err(io::Error::new(io::ErrorKind::PermissionDenied, ClaudeSignedOut));
+                    }
+                    _ => {
+                        model_active = true;
+                        auth_refusal = false;
+                    }
+                }
+                if !initialized && matches!(frame,
+                    EngineFrame::Assistant { .. } | EngineFrame::StreamEvent { .. }
+                    | EngineFrame::Result { is_error: false, .. }
+                ) {
+                    return Err(io::Error::new(io::ErrorKind::InvalidData, "Claude replied before confirming the launch session"));
+                }
+                match frame {
+                    EngineFrame::ControlRequest { request_id, request } => {
+                        #[cfg(not(feature = "contract-fixture"))]
+                        {
+                            let _ = (request_id, request);
+                            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "Claude tool approval handler is unavailable"));
+                        }
+                        #[cfg(feature = "contract-fixture")]
+                        {
+                        let input = stdin.as_mut().ok_or(io::ErrorKind::BrokenPipe)?;
+                        if let Some(recorder) = recorder
+                            && fixture_approval(&request)
+                        {
+                            let (card, vote) = recorder.open_approval().await?;
+                            let voted = tokio::select! {
+                                biased;
+                                _ = &mut stop => None,
+                                _ = &mut deadline => None,
+                                vote = vote => vote.ok(),
+                            };
+                            let Some(vote) = voted else {
+                                recorder.close_approval(card, None).await?;
+                                return Ok(EngineEnd::Stopped);
+                            };
+                            let written = async {
+                                let response = response_frame(request, &request_id, Some(vote.decision))?;
+                                tokio::select! {
+                                    biased;
+                                    _ = &mut stop => Ok(false),
+                                    _ = &mut deadline => Ok(false),
+                                    result = input.write_all(&response) => result.map(|()| true),
+                                }
+                            }.await;
+                            let delivered = matches!(written, Ok(true));
+                            let closed = recorder.close_approval(card, delivered.then_some(vote.decision)).await;
+                            let _ = vote.delivered.send(delivered && closed.is_ok());
+                            closed?;
+                            if !written? {
+                                return Ok(EngineEnd::Stopped);
+                            }
+                            line.clear();
+                            continue;
+                        }
+                        let response = response_frame(request, &request_id, None)?;
+                        tokio::select! {
+                            biased;
+                            _ = &mut stop => return Ok(EngineEnd::Stopped),
+                            _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
+                            result = input.write_all(&response) => result?,
+                        }
+                        }
+                    }
+                    EngineFrame::Assistant {
+                        message,
+                        parent_tool_use_id: None,
+                        ..
+                    } => {
+                        if let Some(usage) = message.usage {
+                            last_assistant_usage = Some(TurnUsage {
+                                input: usage.input_tokens.unwrap_or(0)
+                                    .saturating_add(usage.cache_read_input_tokens.unwrap_or(0)),
+                                output: usage.output_tokens.unwrap_or(0),
+                                cached_input: usage.cache_read_input_tokens,
+                            });
+                        }
+                        for block in message.content {
+                            let Content::Text { text } = block else {
+                                continue;
+                            };
+                            if text.trim().is_empty() {
+                                continue;
+                            }
+                            if let Some(watchdog) = &watchdog {
+                                deadline.as_mut().reset(Instant::now() + watchdog.inactivity);
+                            }
+                            if !saw_delta {
+                                tokio::select! {
+                                    biased;
+                                    _ = &mut stop => return Ok(EngineEnd::Stopped),
+                                    _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
+                                    result = observe(EngineText::Delta(text.clone())) => result?,
+                                }
+                            }
+                            saw_delta = false;
+                            // A committed SQLite write must publish before cancellation can settle the turn.
+                            observe(EngineText::Committed(text)).await?;
+                            saw_reply = true;
+                        }
+                    }
+                    EngineFrame::StreamEvent {
+                        event:
+                            StreamEvent::ContentBlockDelta {
+                                delta: Delta::TextDelta { text },
+                            },
+                        parent_tool_use_id: None,
+                    } if !text.is_empty() => {
+                        saw_delta = true;
+                        if let Some(watchdog) = &watchdog {
+                            deadline.as_mut().reset(Instant::now() + watchdog.inactivity);
+                        }
+                        tokio::select! {
+                            biased;
+                            _ = &mut stop => return Ok(EngineEnd::Stopped),
+                            _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
+                            result = observe(EngineText::Delta(text)) => result?,
+                        }
+                    }
+                    EngineFrame::Result {
+                        is_error: false,
+                        usage,
+                        total_cost_usd,
+                        queued_turn_count,
+                        ..
+                    } => {
+                        let result = merge_native_result(reply_result, Completion {
+                            usage: usage.map(TurnUsage::from),
+                            cost: total_cost_usd,
+                        });
+                        reply_result = if !unacknowledged.is_empty() || queued_turn_count.unwrap_or(0) > 0 {
+                            if let Some(watchdog) = &watchdog {
+                                deadline.as_mut().reset(Instant::now() + watchdog.inactivity);
+                            }
+                            ReplyResult::Held { result, start_by: Some(Instant::now() + STEER_START_GRACE) }
+                        } else {
+                            if let Some(watchdog) = &watchdog {
+                                deadline.as_mut().reset(Instant::now() + watchdog.exit);
+                            }
+                            drop(stdin.take());
+                            ReplyResult::Finished(result)
+                        };
+                    }
+                    EngineFrame::System { subtype, session_id } if subtype == "init" => {
+                        if session_id.as_deref() != Some(expected_session) {
+                            return Err(io::Error::new(io::ErrorKind::InvalidData, "Claude init session does not match the launch"));
+                        }
+                        if let Some(persist_session) = persist_session.take() {
+                            tokio::select! {
+                                biased;
+                                _ = &mut stop => return Ok(EngineEnd::Stopped),
+                                _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
+                                result = persist_session(expected_session) => result?,
+                            }
+                            initialized = true;
+                            if let Some(watchdog) = &watchdog {
+                                deadline.as_mut().reset(Instant::now() + watchdog.inactivity);
+                            }
+                        }
+                        if let ReplyResult::Held { start_by, .. } = &mut reply_result {
+                            *start_by = None;
+                        }
+                    }
+                    EngineFrame::Result {
+                        is_error: true, usage, total_cost_usd, terminal_reason, subtype, stop_reason, ..
+                    } => {
+                        return Err(io::Error::other(ClaudeResultFailure {
+                            completion: Completion {
+                                usage: usage.map(TurnUsage::from).or(last_assistant_usage),
+                                cost: total_cost_usd,
+                            },
+                            stop_reason: terminal_reason
+                                .or_else(|| subtype.filter(|subtype| subtype != "success"))
+                                .or(stop_reason),
+                        }));
+                    }
+                    _ => {}
+                }
+                line.clear();
+            }
+            let status = tokio::select! {
+                biased;
+                _ = &mut stop => return Ok(EngineEnd::Stopped),
+                _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
+                status = child.wait() => status?,
+            };
+            if status.success()
+                && saw_reply
+                && let ReplyResult::Finished(completion) | ReplyResult::Held { result: completion, .. } = reply_result
+            {
+                Ok(EngineEnd::Completed(completion))
+            } else {
+                Err(io::Error::other(
+                    "Claude engine did not complete a text reply",
+                ))
+            }
+        }
+        .await;
+    process.finish().await?;
+    result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn claude_runner_classifies_signed_out_only_before_model_activity() {
+        let init = r#"{"type":"system","subtype":"init","session_id":"expected"}"#;
+        let status = r#"{"type":"system","subtype":"status","status":"requesting"}"#;
+        let refusal = r#"{"type":"assistant","is_api_error_message":true,"error":"authentication_failed","message":{"model":"<synthetic>","content":[{"type":"text","text":"private provider detail"}]}}"#;
+        let error = r#"{"type":"result","is_error":true,"total_cost_usd":0}"#;
+        let prose = r#"{"type":"assistant","message":{"model":"claude","content":[{"type":"text","text":"Please sign in"}]}}"#;
+        for (frames, signed_out, expected_text, stop_reason) in [
+            (vec![init, status, refusal, error], true, None, None),
+            (
+                vec![init, prose, refusal, error],
+                false,
+                Some("Please sign in"),
+                None,
+            ),
+            (
+                vec![init, prose, error],
+                false,
+                Some("Please sign in"),
+                None,
+            ),
+            (
+                vec![
+                    init,
+                    r#"{"type":"result","is_error":true,"terminal_reason":"api_error","subtype":"error_during_execution","stop_reason":"stop_sequence"}"#,
+                ],
+                false,
+                None,
+                Some("api_error"),
+            ),
+            (
+                vec![
+                    init,
+                    r#"{"type":"result","is_error":true,"subtype":"success","stop_reason":"stop_sequence"}"#,
+                ],
+                false,
+                None,
+                Some("stop_sequence"),
+            ),
+            (
+                vec![
+                    init,
+                    refusal,
+                    r#"{"type":"result","is_error":true,"total_cost_usd":0.25}"#,
+                ],
+                false,
+                None,
+                None,
+            ),
+        ] {
+            let mut command = Command::new("/bin/sh");
+            command
+                .args([
+                    "-c",
+                    "IFS= read -r input; printf '%s\n' \"$@\"",
+                    "claude-test",
+                ])
+                .args(frames)
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped());
+            let mut committed = Vec::new();
+            let result = read_claude_reply(
+                &mut command,
+                "expected",
+                EngineInput {
+                    bytes: b"start\n".to_vec(),
+                    message_id: None,
+                    timeout: Duration::from_secs(5),
+                    output_max: 64 * 1024,
+                    persist_session: |_: &str| std::future::ready(Ok(())),
+                },
+                #[cfg(feature = "contract-fixture")]
+                None,
+                #[cfg(feature = "contract-fixture")]
+                None,
+                std::future::pending(),
+                |event| {
+                    if let EngineText::Committed(text) = event {
+                        committed.push(text);
+                    }
+                    std::future::ready(Ok(()))
+                },
+            )
+            .await;
+            let Err(error) = result else {
+                panic!("expected engine failure")
+            };
+            assert_eq!(
+                error
+                    .get_ref()
+                    .is_some_and(|error| error.is::<ClaudeSignedOut>()),
+                signed_out
+            );
+            if !signed_out {
+                let failure = error
+                    .get_ref()
+                    .and_then(|error| error.downcast_ref::<ClaudeResultFailure>())
+                    .unwrap();
+                assert!(failure.completion.usage.is_none());
+                assert_eq!(failure.stop_reason.as_deref(), stop_reason);
+            }
+            assert_eq!(committed, expected_text.into_iter().collect::<Vec<_>>());
+            assert!(!error.to_string().contains("private provider detail"));
+        }
+    }
+
+    #[tokio::test]
+    async fn claude_runner_renews_only_on_reply_activity_and_bounds_exit() {
+        let init = r#"{"type":"system","subtype":"init","session_id":"expected"}"#;
+        let delta = r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"reply"}}}"#;
+        let reply =
+            r#"{"type":"assistant","message":{"content":[{"type":"text","text":"reply"}]}}"#;
+        let result = r#"{"type":"result","is_error":false}"#;
+        let replay = r#"{"type":"user","isReplay":true}"#;
+        for (script, completes) in [
+            (
+                r#"sleep .3; printf '%s\n' "$2"; sleep .3; printf '%s\n' "$3" "$4"; sleep .7"#,
+                true,
+            ),
+            (
+                r#"for n in 1 2 3 4 5 6 7; do sleep .1; printf '%s\n\n' "$5" '{"type":"ignored"}'; done; printf '%s\n' "$3" "$4""#,
+                false,
+            ),
+            (r#"printf '%s\n' "$3" "$4"; sleep 2"#, false),
+        ] {
+            let mut command = Command::new("/bin/sh");
+            command
+                .arg("-c")
+                .arg(format!(
+                    r#"IFS= read -r input; printf '%s\n' "$1"; {script}"#
+                ))
+                .args(["claude-test", init, delta, reply, result, replay])
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped());
+            let process =
+                omb_backend::engine::probe_process::ProbeProcess::spawn(&mut command).unwrap();
+            let startup = EngineInput {
+                bytes: b"start\n".to_vec(),
+                message_id: None,
+                timeout: Duration::from_secs(1),
+                output_max: 64 * 1024,
+                persist_session: |_: &str| std::future::ready(Ok(())),
+            };
+            let watchdog = ClaudeWatchdog {
+                inactivity: Duration::from_millis(500),
+                exit: Duration::from_secs(1),
+            };
+            let end = read_spawned_claude_reply(
+                process,
+                "expected",
+                (startup, Some(watchdog)),
+                #[cfg(feature = "contract-fixture")]
+                None,
+                #[cfg(feature = "contract-fixture")]
+                None,
+                std::future::pending(),
+                |_| std::future::ready(Ok(())),
+            )
+            .await;
+            if completes {
+                assert!(matches!(end, Ok(EngineEnd::Completed(_))));
+            } else {
+                assert_eq!(end.err().unwrap().kind(), io::ErrorKind::TimedOut);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn claude_runner_closes_input_after_the_final_result() {
+        check_session_confirmation(false).await;
+    }
+
+    #[tokio::test]
+    async fn claude_runner_withholds_reply_on_session_persistence_failure() {
+        check_session_confirmation(true).await;
+    }
+
+    #[tokio::test]
+    async fn claude_runner_stops_while_waiting_for_the_workspace_lock() {
+        let workspace = tokio::sync::Mutex::new(());
+        let held = workspace.lock().await;
+        let workspace = &workspace;
+        let (waiting, stop) = tokio::sync::oneshot::channel();
+        let mut command = Command::new("/bin/sh");
+        command
+            .args([
+                "-c",
+                "IFS= read -r input; printf '%s\n' \"$1\"; read -r extra",
+                "claude-test",
+                r#"{"type":"system","subtype":"init","session_id":"expected"}"#,
+            ])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped());
+        let result = read_claude_reply(
+            &mut command,
+            "expected",
+            EngineInput {
+                bytes: b"start\n".to_vec(),
+                message_id: None,
+                timeout: Duration::from_secs(5),
+                output_max: 64 * 1024,
+                persist_session: |_: &str| async move {
+                    waiting.send(()).unwrap();
+                    let _guard = workspace.lock().await;
+                    panic!("session committed while the workspace lock was held");
+                },
+            },
+            #[cfg(feature = "contract-fixture")]
+            None,
+            #[cfg(feature = "contract-fixture")]
+            None,
+            async { stop.await.unwrap() },
+            |_| async { panic!("reply emitted before the session was persisted") },
+        )
+        .await;
+        assert!(matches!(result, Ok(EngineEnd::Stopped)));
+        drop(held);
+    }
+
+    #[tokio::test]
+    async fn claude_runner_stops_while_a_delta_observer_is_pending() {
+        let (entered, stop) = tokio::sync::oneshot::channel();
+        let mut entered = Some(entered);
+        let mut command = Command::new("/bin/sh");
+        command
+            .args([
+                "-c",
+                "IFS= read -r input; printf '%s\n' \"$@\"; read -r extra",
+                "claude-test",
+                r#"{"type":"system","subtype":"init","session_id":"expected"}"#,
+                r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"partial"}}}"#,
+            ])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped());
+        let reply = read_claude_reply(
+            &mut command,
+            "expected",
+            EngineInput {
+                bytes: b"start\n".to_vec(),
+                message_id: None,
+                timeout: Duration::from_secs(5),
+                output_max: 64 * 1024,
+                persist_session: |_: &str| std::future::ready(Ok(())),
+            },
+            #[cfg(feature = "contract-fixture")]
+            None,
+            #[cfg(feature = "contract-fixture")]
+            None,
+            async { stop.await.unwrap() },
+            |event| {
+                assert!(matches!(event, EngineText::Delta(text) if text == "partial"));
+                let entered = entered.take().unwrap();
+                async move {
+                    entered.send(()).unwrap();
+                    std::future::pending::<io::Result<()>>().await
+                }
+            },
+        );
+        let result = tokio::time::timeout(Duration::from_secs(2), reply)
+            .await
+            .expect("Stop must interrupt the pending delta observer");
+        assert!(matches!(result, Ok(EngineEnd::Stopped)));
+    }
+
+    #[tokio::test]
+    async fn claude_runner_persists_session_before_reply_and_node_reopens_it() {
+        use omb_backend::engine::claude_invocation::{
+            ApprovalMode, BotRecord, ClaudeInstance, Host, SystemPrompt, ThreadRecord, TurnContext,
+            TurnRequest,
+        };
+        use omb_backend::workspace_lease::WorkspaceLease;
+        use serde_json::{Value, json};
+
+        let workspace = tempfile::tempdir().unwrap();
+        let node = |operation: &str| -> Value {
+            let source = std::env::var_os("OMB_VERIFY_UPSTREAM_SOURCE")
+                .expect("run through verification/with-upstream.mjs");
+            let output = std::process::Command::new("node")
+                .env_clear()
+                .env("PATH", std::env::var_os("PATH").unwrap())
+                .env("HOME", workspace.path())
+                .env("OMB_DATA_DIR", workspace.path())
+                .env("OMB_THREAD_ROWS", "off")
+                .arg(
+                    std::path::PathBuf::from(source)
+                        .join("backend/rust/tests/fixtures/task-rollback.mjs"),
+                )
+                .arg(workspace.path())
+                .arg(operation)
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            serde_json::from_slice(&output.stdout).unwrap()
+        };
+        let seed = node("seed-history");
+        let bot = seed["bot"].as_str().unwrap();
+        let thread = seed["active"].as_str().unwrap();
+        let lease = tokio::sync::Mutex::new(WorkspaceLease::acquire(workspace.path()).unwrap());
+        let directory = workspace.path().to_str().unwrap().to_owned();
+        let request = TurnRequest::from_records(
+            &ClaudeInstance {
+                instance_id: "claude-local".into(),
+                cli: "/bin/sh".into(),
+                tools: None,
+                disallowed_tools: Vec::new(),
+            },
+            &Host {
+                data_dir: directory.clone(),
+                home: directory.clone(),
+                env: Default::default(),
+                augmented_path: String::new(),
+                backend_executable: String::new(),
+                engine_tag: None,
+                default_approval: ApprovalMode::Ask,
+            },
+            &BotRecord {
+                id: bot.into(),
+                ..Default::default()
+            },
+            &ThreadRecord {
+                thread_id: thread.into(),
+                ..Default::default()
+            },
+            TurnContext {
+                cwd: directory,
+                system: SystemPrompt::Absent,
+                text: "hello".into(),
+                allow_resume: false,
+                has_prior_user_message: false,
+                integrations: Default::default(),
+                user_skills_dir: None,
+                tool_search_setting: None,
+                settings_deny: Vec::new(),
+                disabled_native_skills: Vec::new(),
+            },
+            "expected",
+        )
+        .unwrap();
+        assert_eq!(
+            request
+                .persist_confirmed_session(&*lease.lock().await, "different")
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::InvalidData,
+        );
+        use super::super::{
+            history::{History, MessageWriter, TurnStart},
+            projection,
+        };
+        let guard = lease.lock().await;
+        let history = History::open(&guard).unwrap();
+        let (_, _, _, layout) = projection::load_read_only(&guard, &history).unwrap();
+        let projection::Layout::Settled(rows) = layout else {
+            panic!("expected a settled workspace");
+        };
+        let writer = MessageWriter::open(&rows, &guard).unwrap();
+        let text = "hello".into();
+        let send_id = Some("confirmed-session-send");
+        let TurnStart::Started(user, created_at) = writer
+            .start_bot_turn(&guard, bot, thread, &text, send_id)
+            .unwrap()
+        else {
+            panic!("expected a new request");
+        };
+        assert!(!created_at.is_empty());
+        assert!(matches!(
+            writer.start_bot_turn(&guard, bot, thread, &text, send_id).unwrap(),
+            TurnStart::Existing(super::super::history::StoredReceipt::Accepted(row))
+                if row == user
+        ));
+        drop(guard);
+        let user_id = user["id"].as_str().unwrap();
+        let stale = run_session_confirmation(
+            Some((&request, &lease)),
+            |_| Ok(()),
+            |held| writer.ensure_pending_request(held, thread, "superseded-request"),
+        )
+        .await;
+        assert!(matches!(stale, Err(err) if err.to_string() == "lost live request ownership"));
+        let guard = lease.lock().await;
+        let (_, task) = omb_backend::registry::read_bot_turn_records(&guard, bot, thread).unwrap();
+        assert!(task.resume_cursors.is_empty());
+        drop(guard);
+        let checks = std::cell::Cell::new(0);
+        run_session_confirmation(
+            Some((&request, &lease)),
+            |_| Ok(()),
+            |held| {
+                checks.set(checks.get() + 1);
+                writer.ensure_pending_request(held, thread, user_id)
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(checks.get(), 2);
+        drop(lease);
+
+        let reopened = node("inspect-bot-roster");
+        let bot = &reopened["bots"][0];
+        assert_eq!(bot["resumeCursors"], json!({ "claude-local": "expected" }));
+        let task = bot["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|task| task["threadId"] == thread)
+            .unwrap();
+        assert_eq!(task["resumeCursors"], bot["resumeCursors"]);
+        assert_eq!(task["lastInstanceId"], "claude-local");
+    }
+
+    async fn check_session_confirmation(fail_persistence: bool) {
+        let result = run_session_confirmation(
+            None,
+            |_| {
+                if fail_persistence {
+                    return Err(io::ErrorKind::PermissionDenied.into());
+                }
+                Ok(())
+            },
+            |_| Ok(()),
+        )
+        .await;
+        if fail_persistence {
+            assert!(
+                matches!(result, Err(error) if error.kind() == io::ErrorKind::PermissionDenied)
+            );
+        } else {
+            result.unwrap();
+        }
+    }
+
+    async fn run_session_confirmation(
+        request: Option<(
+            &omb_backend::engine::claude_invocation::TurnRequest,
+            &tokio::sync::Mutex<omb_backend::workspace_lease::WorkspaceLease>,
+        )>,
+        persist: impl FnOnce(&str) -> io::Result<()>,
+        ensure_pending: impl Fn(&omb_backend::workspace_lease::WorkspaceLease) -> io::Result<()>,
+    ) -> io::Result<()> {
+        use omb_backend::engine::claude_invocation::{ClaudeInvocation, LaunchFile};
+
+        let launch = tempfile::tempdir().unwrap();
+        let settings = launch.path().join("settings.json");
+        let invocation = ClaudeInvocation {
+            expected_session_id: "expected".into(),
+            program: "/bin/sh".into(),
+            args: vec![
+                "-c".into(),
+                r#"test -s "$1" || exit 1
+IFS= read -r initialize && [ "$initialize" = '{"type":"control_request"}' ] || exit 1
+IFS= read -r user && [ "$user" = '{"type":"user"}' ] || exit 1
+printf '%s\n' '{"type":"system","subtype":"init","session_id":"expected"}'
+printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"text","text":"reply"}]}}'
+printf '%s\n' '{"type":"result","is_error":false,"usage":{"input_tokens":2,"output_tokens":3},"total_cost_usd":0.25}'
+if IFS= read -r extra; then exit 1; fi"#
+                    .into(),
+                "claude-test".into(),
+                settings.to_str().unwrap().into(),
+            ],
+            cwd: launch.path().to_str().unwrap().into(),
+            env: Default::default(),
+            files: vec![LaunchFile {
+                path: settings.to_str().unwrap().into(),
+                mode: 0o600,
+                contents: "{}".into(),
+            }],
+            hook_token_file: None,
+            stdin: vec![
+                r#"{"type":"control_request"}"#.into(),
+                r#"{"type":"user"}"#.into(),
+            ],
+        };
+        let capabilities = omb_backend::harness_mcp::Capabilities::default();
+        let mut committed = Vec::new();
+        let confirmed = std::cell::Cell::new(false);
+        let observe = |event| {
+            match event {
+                EngineText::Committed(text) => committed.push(text),
+                EngineText::Delta(_) => {}
+            }
+            std::future::ready(Ok(()))
+        };
+        let timeout = Duration::from_secs(5);
+        let output_max = 64 * 1024;
+        let result = if let Some((request, lease)) = request {
+            let prepared = invocation.prepare_launch(launch, &capabilities, request)?;
+            run_prepared(
+                prepared,
+                lease,
+                |held, _| ensure_pending(held),
+                PreparedTurnLimits {
+                    timeout,
+                    output_max,
+                    watchdog: None,
+                },
+                std::future::pending(),
+                || {},
+                observe,
+            )
+            .await
+        } else {
+            invocation.write_launch_files(&launch)?;
+            read_claude_reply(
+                &mut invocation.command(),
+                &invocation.expected_session_id,
+                EngineInput {
+                    bytes: invocation.startup_bytes(),
+                    message_id: None,
+                    timeout,
+                    output_max,
+                    persist_session: |session: &str| {
+                        assert_eq!(session, "expected");
+                        assert!(!confirmed.replace(true));
+                        std::future::ready(persist(session))
+                    },
+                },
+                #[cfg(feature = "contract-fixture")]
+                None,
+                #[cfg(feature = "contract-fixture")]
+                None,
+                std::future::pending(),
+                observe,
+            )
+            .await
+        };
+        let result = result.inspect_err(|_| assert!(committed.is_empty()))?;
+        let EngineEnd::Completed(completion) = result else {
+            panic!("Claude turn stopped");
+        };
+        let usage = completion.usage.unwrap();
+        assert_eq!((usage.input, usage.output), (2, 3));
+        assert_eq!(completion.cost, Some(0.25));
+        assert_eq!(committed, ["reply"]);
+        Ok(())
+    }
+}

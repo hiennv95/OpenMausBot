@@ -50,7 +50,7 @@ pub(super) async fn send(
         Some(_) => return error(StatusCode::BAD_REQUEST, "threadId must be a task id"),
         None => None,
     };
-    let Ok(send_id) = super::super::task_writes::parse_send_id(body.remove("sendId")) else {
+    let Ok(send_id) = super::super::turn_text::parse_send_id(body.remove("sendId")) else {
         return error(
             StatusCode::BAD_REQUEST,
             "sendId must be a client-generated id",

@@ -4026,7 +4026,7 @@ test("choosing a conversation version persists its leaf and protects a busy thre
   const reopened = await nodeFixture(t, root, owner);
   assert.equal((await request(reopened.info.url, transcript)).body.activeLeafId, "alternate-screen");
   const continued = await post(reopened.info.url, "/messages", { threadId: seed.firstTask, text: "Continue after rollback", sendId: randomUUID() });
-  assert.equal(continued.status, 202);
+  assert.equal(continued.status, 202, `${JSON.stringify(continued.body)} (${reopened.info.logPath})`);
   assert.equal(continued.body.message.parentId, "alternate-screen");
 
   rust = await rustFixture(t, root, owner, {
@@ -6028,6 +6028,9 @@ test("a committed live reply survives abrupt backend exit and receipt retry", { 
   assert.deepEqual(await write(restarted.url, "messages", body), {
     status: 202, body: { ...sent.body, message: storedUser },
   });
+  assert.deepEqual(await write(restarted.url, "messages", {
+    ...body, dataContext: { cardId: "c_1" },
+  }), { status: 409, body: { error: "sendId already belongs to another message" } });
   assert.deepEqual(await write(restarted.url, "interrupt", { threadId: seed.active, turnId: saved.message.turnId }),
     { status: 200, body: { ok: true, outcome: "already-stopped" } });
   assert.equal(await readFile(launches, "utf8"), launched);

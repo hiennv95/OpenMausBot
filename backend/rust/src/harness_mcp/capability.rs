@@ -183,6 +183,26 @@ impl Capabilities {
         )
     }
 
+    #[cfg(unix)]
+    pub fn write_turn_hook_token(
+        &self,
+        bot_id: &str,
+        thread_id: &str,
+        generation: &str,
+        directory: &tempfile::TempDir,
+    ) -> std::io::Result<std::path::PathBuf> {
+        use std::io::{self, Write};
+
+        let token = self
+            .mint(bot_id, thread_id, generation, Kind::Hooks)
+            .map_err(|_| io::Error::other("could not issue Claude hook capability"))?;
+        let path = directory.path().join("hook-token");
+        let mut staged = tempfile::NamedTempFile::new_in(directory.path())?;
+        staged.write_all(token.as_bytes())?;
+        staged.persist(&path)?;
+        Ok(path)
+    }
+
     fn mint_until(
         &self,
         bot_id: &str,

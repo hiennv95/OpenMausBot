@@ -1,8 +1,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use omb_backend::engine::claude_invocation::ThreadRecord;
 use omb_backend::engine::prompt::{
     HostPlatform, PromptWorkspace, Role, TranscriptLine, TurnClock, TurnHistory, TurnInput, build,
+    build_for_claude,
 };
 use regex::Regex;
 use serde_json::Value;
@@ -49,7 +51,12 @@ fn normalized(text: &str, data: &Path) -> String {
         .into_owned()
 }
 
-fn rebuilt(scenario: &str, text: &str, fresh: bool) -> (Value, [String; 3]) {
+fn rebuilt(
+    scenario: &str,
+    text: &str,
+    fresh: bool,
+    thread: Option<&ThreadRecord>,
+) -> (Value, [String; 3]) {
     let inputs = golden(scenario)["inputs"].clone();
     let data = tempfile::tempdir().expect("temp dir");
     for (path, contents) in inputs["promptFiles"].as_object().expect("promptFiles") {
@@ -89,7 +96,11 @@ fn rebuilt(scenario: &str, text: &str, fresh: bool) -> (Value, [String; 3]) {
         },
         busy_teammates: Vec::new(),
     };
-    let prompt = build(&ws, &input).unwrap_or_else(|error| panic!("{scenario}: {error}"));
+    let prompt = match thread {
+        Some(thread) => build_for_claude(&ws, &input, thread, "claude", true),
+        None => build(&ws, &input),
+    }
+    .unwrap_or_else(|error| panic!("{scenario}: {error}"));
     let got =
         [prompt.stable, prompt.volatile, prompt.text].map(|part| normalized(&part, data.path()));
     (inputs, got)
@@ -98,7 +109,7 @@ fn rebuilt(scenario: &str, text: &str, fresh: bool) -> (Value, [String; 3]) {
 #[test]
 fn prompts_match_pinned_node_goldens() {
     for (scenario, text, fresh) in SCENARIOS {
-        let (inputs, [stable, volatile, turn]) = rebuilt(scenario, text, fresh);
+        let (inputs, [stable, volatile, turn]) = rebuilt(scenario, text, fresh, None);
         assert_eq!(
             stable,
             inputs["systemStable"].as_str().expect("stable"),
@@ -115,4 +126,16 @@ fn prompts_match_pinned_node_goldens() {
             "{scenario}: turn text"
         );
     }
+}
+
+#[test]
+fn provider_switch_replays_transcript_even_with_a_claude_cursor() {
+    let thread: ThreadRecord = serde_json::from_value(serde_json::json!({
+        "threadId": "thread-under-test",
+        "lastInstanceId": "other",
+        "resumeCursors": { "claude": "old-session" }
+    }))
+    .unwrap();
+    let (inputs, [_, _, turn]) = rebuilt("new-thread", SCENARIOS[0].1, false, Some(&thread));
+    assert_eq!(turn, inputs["text"].as_str().unwrap());
 }

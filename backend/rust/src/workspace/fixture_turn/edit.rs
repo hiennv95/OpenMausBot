@@ -5,7 +5,7 @@ use super::{
 use crate::{
     desktop::FixturePeer,
     workspace::{
-        task_writes::parse_send_id,
+        turn_text::parse_send_id,
         turn_text::{DataContext, TurnText, chat_body},
     },
 };

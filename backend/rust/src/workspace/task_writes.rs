@@ -1,3 +1,4 @@
+use super::turn_text::{parse_send_id, present_value};
 use super::writable::{
     self, ConversationWrites, Followers, WritableWorkspace, apply_thread_read,
     publish_read_notifications, settings,
@@ -60,12 +61,6 @@ struct CreateTask {
     approval_mode: ApprovalMode,
     #[serde(default, deserialize_with = "present_value")]
     send_id: Option<Value>,
-}
-
-pub(super) fn present_value<'de, D: serde::Deserializer<'de>>(
-    deserializer: D,
-) -> Result<Option<Value>, D::Error> {
-    Value::deserialize(deserializer).map(Some)
 }
 
 #[derive(Deserialize)]
@@ -208,14 +203,6 @@ fn persist(
         Json(json!({ "bot": projected, "task": wire })),
     )
         .into_response()
-}
-
-pub(super) fn parse_send_id(raw: Option<Value>) -> Result<Option<DesktopSendId>, ()> {
-    match raw {
-        None => Ok(None),
-        Some(Value::String(raw)) => DesktopSendId::parse(raw).map(Some).ok_or(()),
-        Some(_) => Err(()),
-    }
 }
 
 fn invalid_send_id() -> Response {

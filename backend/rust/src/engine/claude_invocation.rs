@@ -7,12 +7,20 @@ use sha2::{Digest, Sha256};
 mod environment;
 mod js;
 mod ordered;
+#[cfg(unix)]
+mod probe;
+#[cfg(unix)]
+mod provider;
 mod records;
 mod sdk;
+#[cfg(unix)]
+mod settings;
 mod tools;
 
 pub use ordered::Entries;
-pub use records::{ApprovalMode, BotRecord, ModelSelection, ThreadRecord};
+#[cfg(unix)]
+pub use provider::{ClaudeCliUnavailable, resolve_claude_instance};
+pub use records::{ApprovalMode, BotRecord, ModelSelection, ThreadRecord, TurnFolder};
 pub use tools::DenyEntry;
 
 pub const CLAUDE_AGENT_SDK_VERSION: &str = "0.3.321";
@@ -71,8 +79,7 @@ pub struct Host {
     pub home: String,
     pub env: Entries<String>,
     pub augmented_path: String,
-    pub node: String,
-    pub hook_helper: String,
+    pub backend_executable: String,
     pub engine_tag: Option<String>,
     pub default_approval: ApprovalMode,
 }
@@ -109,6 +116,8 @@ pub struct TurnContext {
     pub cwd: String,
     pub system: SystemPrompt,
     pub text: String,
+    pub allow_resume: bool,
+    pub has_prior_user_message: bool,
     pub integrations: Integrations,
     pub user_skills_dir: Option<String>,
     /// `ENABLE_TOOL_SEARCH` from the first settings file `claudeToolSearchSetting` finds it in.
@@ -116,6 +125,44 @@ pub struct TurnContext {
     /// Every entry of the deny lists in the settings files `settingsDenyFiles` names for the turn's folder.
     pub settings_deny: Vec<DenyEntry>,
     pub disabled_native_skills: Vec<String>,
+}
+
+impl TurnContext {
+    pub fn with_workspace_prompt(
+        mut self,
+        workspace: &super::prompt::PromptWorkspace,
+        input: &super::prompt::TurnInput<'_>,
+        thread: &ThreadRecord,
+        instance: &ClaudeInstance,
+    ) -> Result<Self, super::prompt::PromptError> {
+        if input.thread_id != thread.thread_id {
+            return Err(super::prompt::PromptError::Unsupported(
+                "a mismatched turn thread",
+            ));
+        }
+        self.cwd = input
+            .cwd
+            .to_str()
+            .ok_or(super::prompt::PromptError::Unsupported(
+                "a non-UTF-8 turn folder",
+            ))?
+            .to_owned();
+        let prompt = super::prompt::build_for_claude(
+            workspace,
+            input,
+            thread,
+            &instance.instance_id,
+            self.allow_resume,
+        )?;
+        self.system = SystemPrompt::Split {
+            stable: prompt.stable,
+            volatile: prompt.volatile,
+        };
+        self.text = prompt.text;
+        self.allow_resume = prompt.allow_resume;
+        self.has_prior_user_message = input.history.has_prior_user_message();
+        Ok(self)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -161,10 +208,12 @@ impl Effort {
 pub struct TurnRequest {
     bot_id: String,
     thread_id: String,
+    instance_id: String,
     session: Session,
     model: Option<String>,
     effort: Option<Effort>,
     approval: ApprovalMode,
+    rewound: bool,
     context: TurnContext,
 }
 
@@ -220,7 +269,14 @@ impl TurnRequest {
                     .ok_or_else(|| invalid("effort", "is not a Claude effort level"))?,
             ),
         };
-        let session = match records::resume_cursor(thread, &instance.instance_id) {
+        let (fresh, external_context) =
+            thread.replay_reasons(&instance.instance_id, context.has_prior_user_message);
+        let cursor = if context.allow_resume && !thread.rewound && !fresh && !external_context {
+            records::resume_cursor(thread, &instance.instance_id)
+        } else {
+            None
+        };
+        let session = match cursor {
             Some(cursor) => Session::Resume(identifier("resume cursor", cursor)?),
             None => Session::New(identifier("new session id", new_session_id)?),
         };
@@ -230,16 +286,43 @@ impl TurnRequest {
         Ok(Self {
             bot_id,
             thread_id,
+            instance_id: identifier("instance id", &instance.instance_id)?,
             session,
             model,
             effort,
             approval: records::turn_approval(bot, thread, host.default_approval),
+            rewound: thread.rewound,
             context,
         })
     }
 
     pub fn session(&self) -> &Session {
         &self.session
+    }
+
+    #[cfg(unix)]
+    pub fn persist_confirmed_session(
+        &self,
+        lease: &crate::workspace_lease::WorkspaceLease,
+        session: &str,
+    ) -> std::io::Result<()> {
+        let expected = match &self.session {
+            Session::New(id) | Session::Resume(id) => id,
+        };
+        if session != expected {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "Claude session does not match the turn request",
+            ));
+        }
+        crate::registry::confirm_bot_turn_cursor(
+            lease,
+            &self.bot_id,
+            &self.thread_id,
+            &self.instance_id,
+            session,
+            self.rewound,
+        )
     }
 
     pub fn approval(&self) -> ApprovalMode {
@@ -268,6 +351,7 @@ pub struct LaunchFile {
 /// The process to start for a turn, the files it reads at start, and the lines to write to its stdin in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClaudeInvocation {
+    pub expected_session_id: String,
     pub program: String,
     pub args: Vec<String>,
     pub cwd: String,
@@ -276,6 +360,46 @@ pub struct ClaudeInvocation {
     /// Where the caller writes the hook bearer token (`0600`, its folder `0700`) before the launch.
     pub hook_token_file: Option<String>,
     pub stdin: Vec<String>,
+}
+
+#[cfg(unix)]
+pub struct PreparedLaunch<'a> {
+    pub invocation: ClaudeInvocation,
+    capabilities: &'a crate::harness_mcp::Capabilities,
+    request: &'a TurnRequest,
+    generation: String,
+    directory: tempfile::TempDir,
+    executable: Option<probe::ExecutableIdentity>,
+}
+
+#[cfg(unix)]
+impl PreparedLaunch<'_> {
+    pub fn command(&self) -> std::io::Result<tokio::process::Command> {
+        if let Some(expected) = self.executable
+            && probe::identity(std::path::Path::new(&self.invocation.program))? != expected
+        {
+            return Err(std::io::Error::other(
+                "Claude executable changed before launch",
+            ));
+        }
+        Ok(self.invocation.command())
+    }
+
+    pub fn persist_confirmed_session(
+        &self,
+        lease: &crate::workspace_lease::WorkspaceLease,
+        session: &str,
+    ) -> std::io::Result<()> {
+        self.request.persist_confirmed_session(lease, session)
+    }
+}
+
+#[cfg(unix)]
+impl Drop for PreparedLaunch<'_> {
+    fn drop(&mut self) {
+        self.capabilities
+            .end_turn(&self.request.thread_id, &self.generation);
+    }
 }
 
 const FLOOR_STRICT_MCP_CONFIG: [u32; 3] = [1, 0, 60];
@@ -384,6 +508,8 @@ struct HookCommand {
     #[serde(rename = "type")]
     kind: &'static str,
     command: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    args: Option<[&'static str; 1]>,
     timeout: u32,
     #[serde(rename = "async", skip_serializing_if = "Option::is_none")]
     run_async: Option<bool>,
@@ -408,10 +534,16 @@ struct Hooks {
 }
 
 impl Hooks {
-    fn for_helper(node: &str, helper: &str) -> Self {
+    fn for_backend(executable: &str, windows: bool) -> Self {
+        let (command, args) = if windows {
+            (executable.to_owned(), Some(["claude-hook"]))
+        } else {
+            (format!("{} claude-hook", shell_quote(executable)), None)
+        };
         let hook = HookCommand {
             kind: "command",
-            command: format!("{} {}", shell_quote(node), shell_quote(helper)),
+            command,
+            args,
             timeout: 5,
             run_async: None,
         };
@@ -484,12 +616,175 @@ fn spawnable(field: &'static str, value: &str) -> Result<(), InvocationError> {
 }
 
 impl ClaudeInvocation {
+    #[cfg(unix)]
+    pub fn write_launch_files(&self, directory: &tempfile::TempDir) -> std::io::Result<()> {
+        use std::fs::OpenOptions;
+        use std::io::{self, Write};
+        use std::os::unix::fs::OpenOptionsExt;
+        use std::path::Path;
+
+        for file in &self.files {
+            let path = Path::new(&file.path);
+            if path.parent() != Some(directory.path()) {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "Claude launch file must be inside its private directory",
+                ));
+            }
+            OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(file.mode)
+                .open(path)?
+                .write_all(file.contents.as_bytes())?;
+        }
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    pub async fn discover_and_prepare<'a>(
+        request: &'a TurnRequest,
+        instance: &ClaudeInstance,
+        host: &Host,
+        launch: &LaunchIds,
+        directory: tempfile::TempDir,
+        capabilities: &'a crate::harness_mcp::Capabilities,
+    ) -> std::io::Result<PreparedLaunch<'a>> {
+        use std::{io, path::Path};
+
+        let env = |name| host.env.get(name).map(String::as_str).unwrap_or_default();
+        let cloud = matches!(env("OMB_CLOUD_ROLE"), "home" | "team");
+        let server_image = env("OMB_SERVER_IMAGE") == "1" || env("OMB_IMAGE") == "server";
+        let podman = env("container") == "podman" || !env("OMB_PODMAN_SERVICE").is_empty();
+        let box_requested = match env("OMB_BOT_BOX").trim().to_ascii_lowercase().as_str() {
+            "0" | "off" | "false" | "no" => false,
+            "1" | "on" | "bwrap" | "true" | "yes" | "required" => true,
+            _ => cloud || (server_image && !podman),
+        };
+        if box_requested {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "Claude launch requires Bot Box support",
+            ));
+        }
+
+        let program = cli_program(&instance.cli).map_err(io::Error::other)?;
+        let path = Path::new(&program);
+        let env = environment::claude_environment(&host.env, &host.augmented_path)
+            .map_err(io::Error::other)?;
+        let executable = probe::identity(path)?;
+        let flags = CliProbe::read(path, &env).await?;
+        if probe::identity(path)? != executable {
+            return Err(io::Error::other(
+                "Claude executable changed during discovery",
+            ));
+        }
+        if flags.version == CliVersion::Unread {
+            return Err(io::Error::other("Claude executable version probe failed"));
+        }
+        let cwd = request.context.cwd.clone();
+        let home = ["HOME", "USERPROFILE"]
+            .into_iter()
+            .find_map(|key| env.get(key).filter(|value| !value.is_empty()))
+            .unwrap_or(&host.home)
+            .clone();
+        let settings_may_deny = tokio::task::spawn_blocking(move || {
+            settings::may_deny_ask_user(std::path::Path::new(&cwd), std::path::Path::new(&home))
+        })
+        .await?;
+        let mut prepared =
+            Self::build_with_settings(request, instance, host, &flags, launch, settings_may_deny)
+                .map_err(io::Error::other)?
+                .prepare_launch(directory, capabilities, request)?;
+        prepared.executable = Some(executable);
+        Ok(prepared)
+    }
+
+    #[cfg(unix)]
+    pub fn prepare_launch<'a>(
+        self,
+        directory: tempfile::TempDir,
+        capabilities: &'a crate::harness_mcp::Capabilities,
+        request: &'a TurnRequest,
+    ) -> std::io::Result<PreparedLaunch<'a>> {
+        let expected_session = match &request.session {
+            Session::New(id) | Session::Resume(id) => id,
+        };
+        if &self.expected_session_id != expected_session {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "Claude launch session does not match the turn request",
+            ));
+        }
+        self.write_launch_files(&directory)?;
+        let mut launch = PreparedLaunch {
+            invocation: self,
+            capabilities,
+            request,
+            generation: capabilities.begin_turn(&request.thread_id),
+            directory,
+            executable: None,
+        };
+        if launch.invocation.hook_token_file.is_some() {
+            let path = launch.directory.path().join("hook-token");
+            let path = path.to_str().ok_or(std::io::ErrorKind::InvalidInput)?;
+            capabilities.write_turn_hook_token(
+                &request.bot_id,
+                &request.thread_id,
+                &launch.generation,
+                &launch.directory,
+            )?;
+            launch
+                .invocation
+                .env
+                .insert("OMB_HOOK_TOKEN_FILE".into(), path.into());
+            launch.invocation.hook_token_file = Some(path.into());
+        }
+        Ok(launch)
+    }
+
+    #[cfg(unix)]
+    pub fn command(&self) -> tokio::process::Command {
+        use std::process::Stdio;
+
+        let mut command = tokio::process::Command::new(&self.program);
+        command
+            .args(&self.args)
+            .current_dir(&self.cwd)
+            .env_clear()
+            .envs(&self.env)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        command
+    }
+
+    pub fn startup_bytes(&self) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        for frame in &self.stdin {
+            bytes.extend_from_slice(frame.as_bytes());
+            bytes.push(b'\n');
+        }
+        bytes
+    }
+
     pub fn build(
         request: &TurnRequest,
         instance: &ClaudeInstance,
         host: &Host,
         probe: &CliProbe,
         launch: &LaunchIds,
+    ) -> Result<Self, InvocationError> {
+        Self::build_with_settings(request, instance, host, probe, launch, false)
+    }
+
+    fn build_with_settings(
+        request: &TurnRequest,
+        instance: &ClaudeInstance,
+        host: &Host,
+        probe: &CliProbe,
+        launch: &LaunchIds,
+        settings_may_deny: bool,
     ) -> Result<Self, InvocationError> {
         if cfg!(windows) {
             return Err(InvocationError::Unsupported(
@@ -536,14 +831,16 @@ impl ClaudeInvocation {
         let refreshes_recorded_prompt =
             probe.version != CliVersion::Unread && supports(FLOOR_SYSTEM_PROMPT_SNAPSHOT);
 
-        let ask_user = !tools::may_deny_ask_user(
-            &instance
-                .disallowed_tools
-                .iter()
-                .cloned()
-                .map(DenyEntry::Rule)
-                .collect::<Vec<_>>(),
-        ) && !tools::may_deny_ask_user(&context.settings_deny);
+        let ask_user = !settings_may_deny
+            && !tools::may_deny_ask_user(
+                &instance
+                    .disallowed_tools
+                    .iter()
+                    .cloned()
+                    .map(DenyEntry::Rule)
+                    .collect::<Vec<_>>(),
+            )
+            && !tools::may_deny_ask_user(&context.settings_deny);
         let unusable: &[&str] = if !isolated || instance.tools.is_some() {
             &[]
         } else if ask_user {
@@ -660,7 +957,7 @@ impl ClaudeInvocation {
             hooks: integrations
                 .hook_url
                 .as_ref()
-                .map(|_| Hooks::for_helper(&host.node, &host.hook_helper)),
+                .map(|_| Hooks::for_backend(&host.backend_executable, cfg!(windows))),
         };
         let settings_path = join(&launch.private_dir, &["settings.json"]);
         let mut files = vec![LaunchFile {
@@ -747,6 +1044,9 @@ impl ClaudeInvocation {
             spawnable("environment", value)?;
         }
         Ok(Self {
+            expected_session_id: match &request.session {
+                Session::New(id) | Session::Resume(id) => id.clone(),
+            },
             program,
             args,
             cwd: context.cwd.clone(),
@@ -758,5 +1058,25 @@ impl ClaudeInvocation {
             hook_token_file,
             stdin,
         })
+    }
+}
+
+#[cfg(test)]
+mod hook_tests {
+    use super::Hooks;
+
+    #[test]
+    fn windows_hook_passes_the_subcommand_without_shell_quoting() {
+        let path = r"C:\Program Files\OpenMausBot\omb-backend.exe";
+        let hooks = serde_json::to_value(Hooks::for_backend(path, true)).unwrap();
+        assert_eq!(
+            hooks["SessionStart"][0]["hooks"][0],
+            serde_json::json!({
+                "type": "command",
+                "command": path,
+                "args": ["claude-hook"],
+                "timeout": 5
+            })
+        );
     }
 }

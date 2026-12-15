@@ -1,6 +1,7 @@
 mod pairing;
 
 use super::{DirectSession, Event, Peer, Registry, State, StreamId};
+pub use crate::companion::{DATA_MESSAGE_BODY_LIMIT, MESSAGE_BODY_ERROR, MESSAGE_BODY_LIMIT};
 use crate::devices::DeviceRoute;
 use axum::{
     Json, Router,
@@ -37,10 +38,7 @@ use tower::ServiceExt;
 const PIPE_BYTES: usize = 8192;
 const SESSION_PENDING_BYTES: usize = 512 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
-pub const MESSAGE_BODY_LIMIT: usize = 8192;
 const PRESENCE_BODY_LIMIT: usize = 4096;
-pub const DATA_MESSAGE_BODY_LIMIT: usize = MESSAGE_BODY_LIMIT + 6 * 100 * 1024 + 512;
-pub const MESSAGE_BODY_ERROR: &str = "fixture requires a plain text message";
 
 #[derive(Clone)]
 pub struct CompanionRead(());

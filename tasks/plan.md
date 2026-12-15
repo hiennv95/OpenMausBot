@@ -6,7 +6,11 @@ Continue from the existing Rust work. Isolated contracts currently cover portion
 
 The current milestone covers the Rust backend and Rust Companion. Use the existing Electron and React desktop for backend integration and packaged workflow verification. Schedule the desktop host replacement and any related React changes for the follow-up desktop milestone.
 
-The execution deadline is 23:59 UTC+7 on 2026-12-14. Prioritize the released-app experiment, rollback, production authorization gaps and the pinned compatibility audit in parallel. When a dependency blocks one stream, continue the others and record which acceptance gates remain open. The deadline leaves every release criterion in force.
+The execution deadline is 23:59 UTC+7 on 2026-12-14. Prioritize the released-app experiment, rollback, production authorization gaps and the pinned compatibility audit in parallel. When a dependency blocks one stream, continue the others and record which acceptance gates remain open. The deadline leaves every release criterion in force. The deadline has passed. Continue the backend critical path with provider selection and Stop/approval review in parallel with send persistence. Verify the combined route on disposable persisted data before enabling production dispatch.
+
+The unchanged published Android app completed a physical send/reply/settlement run on both debug and optimized contract-fixture binaries after correcting launch revalidation for read acknowledgements. The optimized pinned Claude HTTP checks passed 9/9, and a controlled mutation made the read-ack regression fail. Companion runtime delivery now passes its actual-SSE regression and focused 5/5 suite, with 274 full fixture unit tests passing and one ignored. The physical rerun still fails partial-before-settlement streaming. Physical streaming, Stop during streaming and real-provider verification remain open.
+
+The plain Claude contract passed pinned HTTP checks for first-send SQLite initialization, resumed streaming, exact and stale Stop, and failure settlement, including digest-write fault injection. Complete the runtime event contract and qualify approval, credentials, confinement, reply redaction, and queue recovery before enabling production dispatch. Use the offline CLI for differential iterations. Keep real-provider runs in release qualification.
 
 ## Implementation sequence
 

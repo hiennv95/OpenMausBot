@@ -53,6 +53,91 @@ pub struct TurnHistory {
     pub externally_updated: bool,
 }
 
+impl TurnHistory {
+    pub fn bound_transcript(&mut self, rebuild_bytes: usize) {
+        const MAX_MESSAGES: usize = 40;
+        const OMITTED_TEXT: &str =
+            "\n[Text shortened for context; the original remains in this conversation.]";
+        for line in &mut self.transcript {
+            if let std::borrow::Cow::Owned(text) = CITATION_MARKER.replace_all(&line.text, "") {
+                line.text = text;
+            }
+        }
+        self.transcript.retain(|line| !line.text.is_empty());
+        let mut available = rebuild_bytes.saturating_sub(128);
+        let mut kept = 0;
+        for line in self.transcript.iter_mut().rev().take(MAX_MESSAGES) {
+            if available <= 16 {
+                break;
+            }
+            let limit = available - 16;
+            if line.text.len() > limit {
+                if kept != 0 {
+                    break;
+                }
+                let notice = &OMITTED_TEXT[..limit.min(OMITTED_TEXT.len())];
+                let remaining = limit - notice.len();
+                let head = line.text.floor_char_boundary(remaining / 2);
+                let tail = line
+                    .text
+                    .ceil_char_boundary(line.text.len() - (remaining - head));
+                line.text = format!("{}{notice}{}", &line.text[..head], &line.text[tail..]);
+            }
+            available -= line.text.len() + 16;
+            kept += 1;
+        }
+        let dropped = self.transcript.len() - kept;
+        if dropped > 0 {
+            self.transcript.splice(
+                ..dropped,
+                [TranscriptLine {
+                    role: Role::Assistant,
+                    text: format!(
+                        "[{dropped} earlier messages omitted from this context; full history remains in the app.]"
+                    ),
+                }],
+            );
+        }
+    }
+
+    pub(crate) fn has_prior_user_message(&self) -> bool {
+        self.transcript
+            .iter()
+            .any(|line| matches!(line.role, Role::User))
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn replay_bound_keeps_the_latest_line_and_shortens_at_utf8_boundaries() {
+    let mut history = TurnHistory {
+        transcript: vec![
+            TranscriptLine {
+                role: Role::Assistant,
+                text: "older answer".into(),
+            },
+            TranscriptLine {
+                role: Role::User,
+                text: format!("start {} end", "🎵".repeat(300)),
+            },
+        ],
+        ..TurnHistory::default()
+    };
+    history.bound_transcript(1024);
+    assert_eq!(history.transcript.len(), 2);
+    assert!(
+        history.transcript[0]
+            .text
+            .starts_with("[1 earlier messages omitted")
+    );
+    let latest = &history.transcript[1];
+    assert_eq!(latest.role, Role::User);
+    assert!(latest.text.starts_with("start 🎵"));
+    assert!(latest.text.ends_with("🎵 end"));
+    assert!(latest.text.contains("[Text shortened for context;"));
+    assert!(latest.text.len() <= 1024 - 128 - 16);
+}
+
 #[derive(Clone, Debug)]
 pub struct TurnInput<'a> {
     pub bot_id: &'a str,
@@ -75,6 +160,7 @@ pub struct TurnPrompt {
     pub volatile: String,
     /// The user message.
     pub text: String,
+    pub allow_resume: bool,
 }
 
 #[derive(Debug)]
@@ -339,16 +425,20 @@ fn skills_index(ws: &PromptWorkspace, bot: &PromptBot) -> Result<String, PromptE
     Ok(skills_block(&learned, &imported, omitted))
 }
 
-fn turn_text(input: &TurnInput<'_>) -> String {
+fn turn_text(
+    input: &TurnInput<'_>,
+    allow_resume: bool,
+    rewound: bool,
+    externally_updated: bool,
+) -> String {
     let text = CITATION_MARKER.replace_all(input.text, "");
     let history = &input.history;
-    let resume = !history.rewound && !history.fresh && !history.externally_updated;
-    let body = if resume || history.transcript.is_empty() {
+    let body = if allow_resume || history.transcript.is_empty() {
         text.into_owned()
     } else {
-        let preamble = if history.rewound {
+        let preamble = if rewound {
             REWOUND_PREAMBLE
-        } else if history.externally_updated {
+        } else if externally_updated {
             EXTERNAL_UPDATE_PREAMBLE
         } else {
             FRESH_PREAMBLE
@@ -383,6 +473,28 @@ fn turn_text(input: &TurnInput<'_>) -> String {
 /// Builds the prompt from the persisted workspace and the turn's runtime facts, or names the first thing that would
 /// make pinned Node's prompt differ from what this builder reproduces.
 pub fn build(ws: &PromptWorkspace, input: &TurnInput<'_>) -> Result<TurnPrompt, PromptError> {
+    build_with_replay(ws, input, false, false, false)
+}
+
+pub fn build_for_claude(
+    ws: &PromptWorkspace,
+    input: &TurnInput<'_>,
+    thread: &super::claude_invocation::ThreadRecord,
+    instance: &str,
+    allow_resume: bool,
+) -> Result<TurnPrompt, PromptError> {
+    let has_prior_user = input.history.has_prior_user_message();
+    let (fresh, external) = thread.replay_reasons(instance, has_prior_user);
+    build_with_replay(ws, input, fresh || !allow_resume, external, thread.rewound)
+}
+
+fn build_with_replay(
+    ws: &PromptWorkspace,
+    input: &TurnInput<'_>,
+    fresh: bool,
+    external: bool,
+    rewound: bool,
+) -> Result<TurnPrompt, PromptError> {
     let bot = ws.bot(input.bot_id).ok_or(PromptError::UnknownBot)?;
     if let Some(why) = bot.unsupported.first().or(ws.config.unsupported.first()) {
         return Err(PromptError::Unsupported(why));
@@ -523,9 +635,14 @@ pub fn build(ws: &PromptWorkspace, input: &TurnInput<'_>) -> Result<TurnPrompt, 
             .map(|(_, text)| text.as_str())
             .collect::<String>()
     };
+    let history = &input.history;
+    let externally_updated = external || history.externally_updated;
+    let rewound = rewound || history.rewound;
+    let allow_resume = !rewound && !history.fresh && !fresh && !externally_updated;
     Ok(TurnPrompt {
         stable: half(false),
         volatile: half(true),
-        text: turn_text(input),
+        text: turn_text(input, allow_resume, rewound, externally_updated),
+        allow_resume,
     })
 }

@@ -3,14 +3,17 @@
 #[cfg(unix)]
 mod write;
 #[cfg(unix)]
+pub(crate) use write::confirm_bot_turn_cursor;
+#[cfg(unix)]
 pub use write::{
     ApprovalSuggestion, BotDraft, BotReadChange, BotThreadMetadata, CreatedBot, DesktopSendId,
     FilePackage, MessagePin, ModelChoice, RequiredApp, RoomDraft, RoomResponder, RoomTaskSave,
     TaskSave, TeamBatch, ThreadArchive, ThreadLinkChange, ThreadSnooze, ThreadTimestamp,
     add_personal_bots, add_team, apply_bot_thread_selection, change_bot_thread_read,
     create_room_task, create_unselected_ask_task, department_names, invalidate_bot_thread_resume,
-    recover_pending_bot_append, select_bot_thread, select_room_task, set_bot_main_thread,
-    suggest_bot_thread_link, validate_task_workspace,
+    pin_bot_turn_folder, read_bot_turn_records, recover_pending_bot_append, save_bot_resume_cursor,
+    select_bot_thread, select_room_task, set_bot_main_thread, suggest_bot_thread_link,
+    validate_task_workspace,
 };
 
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior};

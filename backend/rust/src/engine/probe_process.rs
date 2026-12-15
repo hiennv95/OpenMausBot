@@ -2,7 +2,7 @@ use rustix::process::{Pid, Signal, kill_process_group};
 use std::{io, time::Duration};
 use tokio::process::{Child, Command};
 
-pub(super) struct ProbeProcess {
+pub struct ProbeProcess {
     pub child: Child,
     group: Option<Pid>,
 }

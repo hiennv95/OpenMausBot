@@ -273,6 +273,213 @@ fn select_thread(
     staged.finish(directory, &mut db, checkpoint)
 }
 
+pub fn read_bot_turn_records(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+) -> io::Result<(
+    crate::engine::claude_invocation::BotRecord,
+    crate::engine::claude_invocation::ThreadRecord,
+)> {
+    lease.ensure_current()?;
+    let directory = lease.directory();
+    let mut db = open_settled_registry_with(directory, crate::registry::open_owned_registry_read)?;
+    let tx = sql(db.transaction_with_behavior(TransactionBehavior::Deferred))?;
+    let generation = checked_generation(directory, &tx)?;
+    let bots = checked_roster(directory, &tx, FILE, "bot", generation.1)?;
+    let bot_record = bots
+        .into_iter()
+        .find(|record| record["id"] == bot)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such bot"))?;
+    let task: String = sql(tx
+        .query_row(
+            "SELECT record FROM threads WHERE owner_kind = 'bot' AND owner_id = ?1
+         AND thread_id = ?2 AND deleted_at IS NULL",
+            (bot, thread),
+            |row| row.get(0),
+        )
+        .optional())?
+    .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such task"))?;
+    let task: crate::engine::claude_invocation::ThreadRecord = serde_json::from_str(&task)?;
+    if task.thread_id != thread {
+        return Err(invalid(
+            "task record identity does not match the registry row",
+        ));
+    }
+    Ok((serde_json::from_value(bot_record)?, task))
+}
+
+pub fn save_bot_resume_cursor(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    instance: &str,
+    session: &str,
+) -> io::Result<()> {
+    save_resume_cursor(lease, bot, thread, instance, session, None, |_| {})
+}
+
+pub(crate) fn confirm_bot_turn_cursor(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    instance: &str,
+    session: &str,
+    rewound: bool,
+) -> io::Result<()> {
+    save_resume_cursor(lease, bot, thread, instance, session, Some(rewound), |_| {})
+}
+
+fn save_resume_cursor(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    instance: &str,
+    session: &str,
+    expected_rewind: Option<bool>,
+    checkpoint: impl Fn(Phase),
+) -> io::Result<()> {
+    if instance.is_empty() || session.is_empty() {
+        return Err(invalid("missing engine session identity"));
+    }
+    update_bot_turn_record(lease, bot, thread, checkpoint, |task, replacement| {
+        let mirrored = replacement["threadId"] == thread;
+        if expected_rewind.is_some_and(|expected| expected != (task["rewound"] == true)) {
+            return Err(io::Error::other(
+                "Claude rewind state changed before session confirmation",
+            ));
+        }
+        let consumed_rewind = expected_rewind == Some(true);
+        let external_context = task["lastInstanceId"]
+            .as_str()
+            .is_some_and(|id| id.starts_with("__openmaus_external_context__:"));
+        if !consumed_rewind
+            && (external_context || task["lastInstanceId"] == instance)
+            && task["resumeCursors"][instance] == session
+            && (!mirrored || replacement["resumeCursors"][instance] == session)
+        {
+            return Ok(false);
+        }
+        if !external_context {
+            task["lastInstanceId"] = json!(instance);
+        }
+        let records = std::iter::once(task).chain(mirrored.then_some(replacement));
+        for record in records {
+            let fields = record
+                .as_object_mut()
+                .ok_or_else(|| invalid("invalid cursor owner"))?;
+            if consumed_rewind {
+                fields.insert("rewound".into(), json!(false));
+                fields.insert("resumeCursors".into(), json!({}));
+            }
+            let cursors = fields.entry("resumeCursors").or_insert_with(|| json!({}));
+            let cursors = cursors
+                .as_object_mut()
+                .ok_or_else(|| invalid("invalid resume cursors"))?;
+            cursors.insert(instance.to_owned(), json!(session));
+        }
+        Ok(true)
+    })
+}
+
+pub fn pin_bot_turn_folder(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    private_folder: &str,
+    keeps_private_folder: bool,
+) -> io::Result<(Option<String>, bool)> {
+    let mut selected = (None, false);
+    update_bot_turn_record(
+        lease,
+        bot,
+        thread,
+        |_| {},
+        |task, replacement| {
+            let bot_record = serde_json::from_value(replacement.clone())?;
+            let thread_record: crate::engine::claude_invocation::ThreadRecord =
+                serde_json::from_value(task.clone())?;
+            if thread_record.thread_id != thread {
+                return Err(invalid(
+                    "task record identity does not match the registry row",
+                ));
+            }
+            let folder =
+                thread_record.turn_folder(&bot_record, private_folder, keeps_private_folder)?;
+            selected = (folder.cwd.map(str::to_owned), folder.reset_cursors);
+            if !folder.pin {
+                return Ok(false);
+            }
+            task["cwd"] = json!(folder.cwd);
+            if folder.reset_cursors {
+                task["resumeCursors"] = json!({});
+                if replacement["threadId"] == thread {
+                    replacement["resumeCursors"] = json!({});
+                }
+            }
+            Ok(true)
+        },
+    )?;
+    Ok(selected)
+}
+
+fn update_bot_turn_record(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    checkpoint: impl Fn(Phase),
+    update: impl FnOnce(&mut Value, &mut Value) -> io::Result<bool>,
+) -> io::Result<()> {
+    lease.ensure_current()?;
+    let directory = lease.directory();
+    let mut db = open_settled_registry(directory)?;
+    sql(db.pragma_update(None, "synchronous", "FULL"))?;
+    sql(db.pragma_update(None, "fullfsync", true))?;
+    let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
+    let generation = checked_generation(directory, &tx)?;
+    let bots = checked_roster(directory, &tx, FILE, "bot", generation.1)?;
+    let index = bots
+        .iter()
+        .position(|record| record["id"] == bot)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such bot"))?;
+    let (seq, record): (i64, String) = sql(tx.query_row(
+        "SELECT seq, record FROM threads WHERE owner_kind = 'bot' AND owner_id = ?1
+         AND thread_id = ?2 AND deleted_at IS NULL",
+        (bot, thread),
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    ))?;
+    let mut task: Value = serde_json::from_str(&record)?;
+    let mut replacement = bots[index].clone();
+
+    if !update(&mut task, &mut replacement)? {
+        return Ok(());
+    }
+    sql(tx.execute(
+        "UPDATE threads SET record = ?3 WHERE owner_kind = 'bot' AND owner_id = ?1
+         AND thread_id = ?2 AND deleted_at IS NULL",
+        (bot, thread, task.to_string()),
+    ))?;
+    let staged = stage_roster_change(
+        directory,
+        &tx,
+        generation,
+        (Roster::Bots, index),
+        replacement,
+        vec![UndoRow {
+            id: thread.to_owned(),
+            prev: Some(PreviousThread {
+                kind: ThreadOwnerKind::Bot,
+                owner: bot.to_owned(),
+                seq,
+                record,
+            }),
+        }],
+    )?;
+    lease.ensure_current()?;
+    sql(tx.commit())?;
+    staged.finish(directory, &mut db, checkpoint)
+}
+
 pub fn apply_bot_thread_selection(
     fields: &mut serde_json::Map<String, Value>,
     task: &Value,
@@ -1338,6 +1545,165 @@ mod tests {
     }
 
     #[test]
+    fn confirmed_rewind_replaces_cursors_in_the_task_and_selected_bot() {
+        let dir = tempfile::tempdir().unwrap();
+        let seed = node(dir.path(), "seed", "");
+        let bot = seed["bot"].as_str().unwrap();
+        let thread = seed["active"].as_str().unwrap();
+        let lease = WorkspaceLease::acquire(dir.path()).unwrap();
+        save_bot_resume_cursor(&lease, bot, thread, "other", "old").unwrap();
+        update_bot_turn_record(
+            &lease,
+            bot,
+            thread,
+            |_| {},
+            |task, replacement| {
+                task["rewound"] = json!(true);
+                replacement["rewound"] = json!(true);
+                Ok(true)
+            },
+        )
+        .unwrap();
+        assert!(confirm_bot_turn_cursor(&lease, bot, thread, "claude", "stale", false).is_err());
+        let (_, task) = read_bot_turn_records(&lease, bot, thread).unwrap();
+        assert!(task.rewound);
+        assert_eq!(task.resume_cursors["other"], "old");
+        confirm_bot_turn_cursor(&lease, bot, thread, "claude", "fresh", true).unwrap();
+        drop(lease);
+        let reopened = node(dir.path(), "inspect-bot-roster", "");
+        let bot = &reopened["bots"][0];
+        let task = bot["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["threadId"] == thread)
+            .unwrap();
+        assert_eq!(task["rewound"], false);
+        assert_eq!(bot["rewound"], false);
+        assert_eq!(task["resumeCursors"], json!({"claude": "fresh"}));
+        assert_eq!(bot["resumeCursors"], task["resumeCursors"]);
+    }
+
+    #[test]
+    fn node_reads_rust_resume_cursors_with_selected_thread_mirror() {
+        let dir = tempfile::tempdir().unwrap();
+        let seed = node(dir.path(), "seed", "");
+        let bot = seed["bot"].as_str().unwrap();
+        let active = seed["active"].as_str().unwrap();
+        let inactive = seed["firstTask"].as_str().unwrap();
+        let lease = WorkspaceLease::acquire(dir.path()).unwrap();
+        save_bot_resume_cursor(&lease, bot, active, "other", "other-session").unwrap();
+        save_bot_resume_cursor(&lease, bot, active, "claude", "active-session").unwrap();
+        save_bot_resume_cursor(&lease, bot, inactive, "claude", "inactive-session").unwrap();
+        assert_eq!(
+            pin_bot_turn_folder(&lease, bot, active, "/unused-private-folder", false).unwrap(),
+            (None, false)
+        );
+        let (_, selected) = read_bot_turn_records(&lease, bot, active).unwrap();
+        let (_, background) = read_bot_turn_records(&lease, bot, inactive).unwrap();
+        assert_eq!(selected.cwd, Some(Value::Null));
+        assert_eq!(selected.resume_cursors["claude"], "active-session");
+        assert_eq!(background.resume_cursors["claude"], "inactive-session");
+        assert_eq!(
+            read_bot_turn_records(&lease, bot, "missing-thread")
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::NotFound
+        );
+        let before = roster(dir.path()).unwrap();
+        save_bot_resume_cursor(&lease, bot, inactive, "claude", "inactive-session").unwrap();
+        assert_eq!(roster(dir.path()).unwrap(), before);
+        drop(lease);
+
+        let reopened = node(dir.path(), "inspect-bot-roster", "");
+        let record = &reopened["bots"][0];
+        assert_eq!(
+            record["resumeCursors"],
+            json!({
+                "other": "other-session", "claude": "active-session",
+            })
+        );
+        let tasks = record["tasks"].as_array().unwrap();
+        let task = |thread: &str| {
+            tasks
+                .iter()
+                .find(|task| task["threadId"] == thread)
+                .unwrap()
+        };
+        assert_eq!(task(active).get("cwd"), Some(&Value::Null));
+        assert_eq!(task(active)["resumeCursors"], record["resumeCursors"]);
+        assert_eq!(
+            task(inactive)["resumeCursors"]["claude"],
+            "inactive-session"
+        );
+    }
+
+    #[test]
+    fn node_reads_folder_move_with_only_the_moved_thread_cursors_cleared() {
+        for missing_folder in [false, true] {
+            check_node_folder_move(missing_folder);
+        }
+    }
+
+    fn check_node_folder_move(missing_folder: bool) {
+        let dir = tempfile::tempdir().unwrap();
+        let seed = node(dir.path(), "seed", "");
+        let bot = seed["bot"].as_str().unwrap();
+        let active = seed["active"].as_str().unwrap();
+        let inactive = seed["firstTask"].as_str().unwrap();
+        let lease = WorkspaceLease::acquire(dir.path()).unwrap();
+        let private = if missing_folder {
+            dir.path().join("deleted-project")
+        } else {
+            dir.path().join("task-workspaces").join(bot).join(active)
+        };
+        if !missing_folder {
+            std::fs::create_dir_all(&private).unwrap();
+        }
+        let private = private.to_str().unwrap();
+        let destination = dir.path().to_str().unwrap();
+        assert_eq!(
+            pin_bot_turn_folder(&lease, bot, active, private, true).unwrap(),
+            (Some(private.to_owned()), false)
+        );
+        save_bot_resume_cursor(&lease, bot, active, "claude", "active-session").unwrap();
+        save_bot_resume_cursor(&lease, bot, inactive, "claude", "inactive-session").unwrap();
+        update_bot_turn_record(
+            &lease,
+            bot,
+            active,
+            |_| {},
+            |_, record| {
+                record["cwd"] = json!(destination);
+                Ok(true)
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            pin_bot_turn_folder(&lease, bot, active, private, false).unwrap(),
+            (Some(destination.to_owned()), true)
+        );
+        drop(lease);
+
+        let reopened = node(dir.path(), "inspect-bot-roster", "");
+        let record = &reopened["bots"][0];
+        let tasks = record["tasks"].as_array().unwrap();
+        let task = |thread: &str| {
+            tasks
+                .iter()
+                .find(|task| task["threadId"] == thread)
+                .unwrap()
+        };
+        assert_eq!(task(active)["cwd"], destination);
+        assert_eq!(task(active)["resumeCursors"], json!({}));
+        assert_eq!(record["resumeCursors"], json!({}));
+        assert_eq!(
+            task(inactive)["resumeCursors"],
+            json!({ "claude": "inactive-session" })
+        );
+    }
+
+    #[test]
     fn node_reads_the_batch_and_continues_writing_the_new_bot() {
         let dir = tempfile::tempdir().unwrap();
         let seed = node(dir.path(), "seed", "");
@@ -1440,6 +1806,43 @@ mod tests {
                 .map(|bot| bot["tasks"].as_array().unwrap().len())
                 .sum();
             assert_eq!(rows, represented);
+        }
+    }
+
+    #[test]
+    fn either_backend_recovers_interrupted_resume_cursor_write() {
+        for reader in ["node", "rust"] {
+            for (at, accepted) in [("rows", false), ("roster", true)] {
+                let dir = tempfile::tempdir().unwrap();
+                let seed = node(dir.path(), "seed", "");
+                crash(dir.path(), at, "resume-cursor");
+                let db = Connection::open(dir.path().join("registry.db")).unwrap();
+                assert!(meta(&db, "undo").unwrap().is_some());
+                let bot = if reader == "node" {
+                    node(dir.path(), "inspect-bot-roster", "")["bots"][0].clone()
+                } else {
+                    let mut lease = WorkspaceLease::acquire(dir.path()).unwrap();
+                    recover_pending_bot_append(&mut lease).unwrap();
+                    validate_task_workspace(&lease).unwrap();
+                    crate::registry::read_leased_part(&lease, crate::registry::Part::Bots).unwrap()
+                        [0]
+                    .clone()
+                };
+                let raw: Value = serde_json::from_str(&roster(dir.path()).unwrap()).unwrap();
+                let task = bot["tasks"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|task| task["threadId"] == seed["active"])
+                    .unwrap();
+                for owner in [&raw[0], task] {
+                    assert_eq!(
+                        owner["resumeCursors"]["crash-instance"].as_str(),
+                        accepted.then_some("crash-session"),
+                    );
+                }
+                assert_eq!(meta(&db, "undo").unwrap(), None);
+            }
         }
     }
 
@@ -1771,6 +2174,22 @@ mod tests {
                 std::process::exit(0);
             }
         };
+        if std::env::var("OMB_BOT_APPEND_MODE").as_deref() == Ok("resume-cursor") {
+            let bots =
+                crate::registry::read_leased_part(&lease, crate::registry::Part::Bots).unwrap();
+            let bot = &bots[0];
+            save_resume_cursor(
+                &lease,
+                bot["id"].as_str().unwrap(),
+                bot["threadId"].as_str().unwrap(),
+                "crash-instance",
+                "crash-session",
+                None,
+                checkpoint,
+            )
+            .unwrap();
+            panic!("the process did not exit at the requested fault point");
+        }
         if std::env::var("OMB_BOT_APPEND_MODE").as_deref() == Ok("select") {
             let bots =
                 crate::registry::read_leased_part(&lease, crate::registry::Part::Bots).unwrap();

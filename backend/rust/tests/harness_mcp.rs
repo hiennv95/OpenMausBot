@@ -516,3 +516,85 @@ fn the_release_binary_serves_the_ask_turn_agents_list() {
         in_process[0]
     );
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn native_claude_hook_requires_the_turns_hook_capability() {
+    use std::process::Stdio;
+    use std::time::Duration;
+
+    use tokio::io::AsyncWriteExt;
+
+    let fixture = Rust::new();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let app = router(fixture.harness.clone());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let directory = tempfile::tempdir().unwrap();
+    let token_path = directory.path().join("hook-token");
+    let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_omb-backend"));
+    command
+        .arg("claude-hook")
+        .env_clear()
+        .env("OMB_HOOK_URL", format!("http://{address}"))
+        .env("OMB_HOOK_TOKEN_FILE", &token_path)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+
+    let mut outputs = Vec::new();
+    for capability in ["data", "hooks", "hooks"] {
+        let bearer = fixture.tokens[capability].as_deref().unwrap();
+        if capability == "data" {
+            std::fs::write(&token_path, bearer.strip_prefix("Bearer ").unwrap()).unwrap();
+        } else if outputs.len() == 1 {
+            assert_eq!(
+                fixture
+                    .harness
+                    .capabilities
+                    .write_turn_hook_token(BOT, THREAD, &fixture.generation, &directory,)
+                    .unwrap(),
+                token_path,
+            );
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                std::fs::metadata(&token_path).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+        }
+        let mut child = command.spawn().unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(
+                timeout_failure("npm run build")["payload"]
+                    .to_string()
+                    .as_bytes(),
+            )
+            .await
+            .unwrap();
+        let output = tokio::time::timeout(Duration::from_secs(6), child.wait_with_output())
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(output.status.success());
+        assert!(output.stderr.is_empty());
+        outputs.push(output.stdout);
+        if capability == "hooks" {
+            fixture
+                .harness
+                .capabilities
+                .end_turn(THREAD, &fixture.generation);
+        }
+    }
+    assert!(outputs[0].is_empty());
+    let reply: Value = serde_json::from_slice(&outputs[1]).unwrap();
+    assert_eq!(
+        reply["hookSpecificOutput"]["hookEventName"],
+        "PostToolUseFailure"
+    );
+    assert!(outputs[2].is_empty());
+    server.abort();
+}

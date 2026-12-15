@@ -122,8 +122,7 @@ fn scenario(inputs: &Value) -> Scenario {
             home: host_env.get("HOME").expect("HOME").clone(),
             augmented_path: host_env.get("PATH").expect("PATH").clone(),
             env: host_env,
-            node: text(&inputs["hook"]["node"]),
-            hook_helper: text(&inputs["hook"]["helper"]),
+            backend_executable: "<rust backend>".into(),
             engine_tag: Some(text(&inputs["engineTag"])),
             default_approval: ApprovalMode::Full,
         },
@@ -140,6 +139,8 @@ fn scenario(inputs: &Value) -> Scenario {
                 volatile: text(&inputs["systemVolatile"]),
             },
             text: text(&inputs["text"]),
+            allow_resume: true,
+            has_prior_user_message: true,
             integrations: Integrations {
                 agents: mounts.remove("agents"),
                 phone: mounts.remove("phone"),
@@ -190,9 +191,16 @@ fn expected(invocation: &Value) -> ClaudeInvocation {
         .iter()
         .map(|(key, value)| (key.clone(), text(value)))
         .collect();
+    let args = strings(&invocation["args"]);
+    let expected_session_id = args
+        .windows(2)
+        .find(|pair| matches!(pair[0].as_str(), "--session-id" | "--resume"))
+        .expect("pinned launch has a session ID")[1]
+        .clone();
     ClaudeInvocation {
+        expected_session_id,
         program: text(&invocation["program"]),
-        args: strings(&invocation["args"]),
+        args,
         cwd: text(&invocation["cwd"]),
         hook_token_file: env.get("OMB_HOOK_TOKEN_FILE").cloned(),
         env,
@@ -203,7 +211,14 @@ fn expected(invocation: &Value) -> ClaudeInvocation {
             .map(|file| LaunchFile {
                 path: text(&file["path"]),
                 mode: u32::try_from(file["mode"].as_u64().expect("mode")).expect("mode fits"),
-                contents: text(&file["contents"]),
+                contents: if text(&file["path"]).ends_with("/settings.json") {
+                    text(&file["contents"]).replace(
+                        "'/golden/node-bin/node' '/golden/source-real/server/hooks/omb-hook.ts'",
+                        "'<rust backend>' claude-hook",
+                    )
+                } else {
+                    text(&file["contents"])
+                },
             })
             .collect(),
         stdin: strings(&invocation["stdin"]),
@@ -211,6 +226,10 @@ fn expected(invocation: &Value) -> ClaudeInvocation {
 }
 
 fn assert_same(scenario: &str, built: &ClaudeInvocation, want: &ClaudeInvocation) {
+    assert_eq!(
+        built.expected_session_id, want.expected_session_id,
+        "{scenario}: expected session"
+    );
     assert_eq!(built.program, want.program, "{scenario}: program");
     assert_eq!(built.args, want.args, "{scenario}: argv");
     assert_eq!(built.cwd, want.cwd, "{scenario}: cwd");
@@ -251,6 +270,88 @@ fn reproduces_the_pinned_node_invocations() {
     }
 }
 
+#[cfg(unix)]
+#[tokio::test]
+async fn invocation_delivers_the_pinned_startup_stream_to_a_child() {
+    use omb_backend::engine::probe_process::ProbeProcess;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    use std::os::unix::fs::PermissionsExt;
+
+    let golden = golden("new-thread");
+    let home = tempfile::tempdir().unwrap();
+    let mut input = scenario(&golden["inputs"]);
+    input.launch.private_dir = home.path().to_str().unwrap().into();
+    let invocation = build(&input).unwrap();
+    let request = TurnRequest::from_records(
+        &input.instance,
+        &input.host,
+        &input.bot,
+        &input.thread,
+        input.context.clone(),
+        &input.new_session_id,
+    )
+    .unwrap();
+    let capabilities = omb_backend::harness_mcp::Capabilities::default();
+    let thread = text(&golden["inputs"]["threadId"]);
+    let launch_dir = home.path().to_owned();
+    let mut launch = invocation
+        .prepare_launch(home, &capabilities, &request)
+        .unwrap();
+    let invocation = &mut launch.invocation;
+    let token_path = invocation.hook_token_file.as_deref().unwrap();
+    assert_eq!(invocation.env["OMB_HOOK_TOKEN_FILE"], token_path);
+    let token = std::fs::read_to_string(token_path).unwrap();
+    let bearer = format!("Bearer {token}");
+    assert_eq!(
+        capabilities
+            .authorize(Some(bearer.as_bytes()))
+            .unwrap()
+            .thread_id,
+        thread
+    );
+    let want = expected(&golden["invocation"]);
+    assert_eq!(invocation.files.len(), want.files.len());
+    for (file, expected_file) in invocation.files.iter().zip(&want.files) {
+        assert_eq!(
+            std::fs::read_to_string(&file.path).unwrap(),
+            expected_file.contents
+        );
+        assert_eq!(
+            std::fs::metadata(&file.path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+    }
+    assert_eq!(
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&invocation.files[0].path)
+            .unwrap_err()
+            .kind(),
+        std::io::ErrorKind::AlreadyExists,
+    );
+    invocation.cwd = launch_dir.to_str().unwrap().into();
+    invocation.program = "/bin/sh".into();
+    invocation.args = vec![
+        "-c".into(),
+        r#"test -s "$OMB_HOOK_TOKEN_FILE" && exec /bin/cat"#.into(),
+    ];
+    let mut process = ProbeProcess::spawn(&mut invocation.command()).unwrap();
+    let mut stdin = process.child.stdin.take().unwrap();
+    stdin.write_all(&invocation.startup_bytes()).await.unwrap();
+    drop(stdin);
+    let mut received = String::new();
+    let mut stdout = process.child.stdout.take().unwrap();
+    stdout.read_to_string(&mut received).await.unwrap();
+    assert!(process.child.wait().await.unwrap().success());
+    process.finish().await.unwrap();
+    assert_eq!(received, format!("{}\n", want.stdin.join("\n")));
+    drop(launch);
+    assert!(capabilities.authorize(Some(bearer.as_bytes())).is_none());
+    assert!(!launch_dir.exists());
+}
+
 #[test]
 fn a_resumed_thread_resumes_the_first_turns_session() {
     let first = golden("new-thread");
@@ -275,6 +376,150 @@ fn a_resumed_thread_resumes_the_first_turns_session() {
         request.session(),
         &Session::Resume(text(&second["inputs"]["session"]["resume"]))
     );
+}
+
+#[test]
+fn replay_uses_a_fresh_session_even_with_a_saved_cursor() {
+    let mut scenario = scenario(&golden("resumed-thread")["inputs"]);
+    scenario.context.allow_resume = false;
+    let request = TurnRequest::from_records(
+        &scenario.instance,
+        &scenario.host,
+        &scenario.bot,
+        &scenario.thread,
+        scenario.context,
+        "replacement-session",
+    )
+    .expect("request");
+    assert_eq!(
+        request.session(),
+        &Session::New("replacement-session".into())
+    );
+}
+
+#[test]
+fn prior_provider_and_legacy_cursors_control_session_reuse() {
+    let scenario = scenario(&golden("resumed-thread")["inputs"]);
+    for (previous, multiple, prior_user, resumes) in [
+        (Some("claude"), true, true, true),
+        (Some("other"), true, true, false),
+        (Some("other"), true, false, true),
+        (
+            Some("__openmaus_external_context__:pending"),
+            false,
+            false,
+            false,
+        ),
+        (None, false, true, true),
+        (None, true, true, false),
+    ] {
+        let mut thread = scenario.thread.clone();
+        thread.last_instance_id = previous.map(str::to_owned);
+        if multiple {
+            thread
+                .resume_cursors
+                .insert("other".into(), json!("other-session"));
+        }
+        let mut context = scenario.context.clone();
+        context.has_prior_user_message = prior_user;
+        let request = TurnRequest::from_records(
+            &scenario.instance,
+            &scenario.host,
+            &scenario.bot,
+            &thread,
+            context,
+            "replacement-session",
+        )
+        .unwrap();
+        assert_eq!(matches!(request.session(), Session::Resume(_)), resumes);
+    }
+}
+
+#[test]
+fn workspace_replay_reaches_claude_startup_input() {
+    use omb_backend::engine::prompt::{
+        HostPlatform, PromptWorkspace, Role, TranscriptLine, TurnHistory, TurnInput,
+    };
+
+    let golden = golden("resumed-thread");
+    let inputs = &golden["inputs"];
+    let mut scenario = scenario(inputs);
+    let data = tempfile::tempdir().unwrap();
+    for (path, contents) in inputs["promptFiles"].as_object().unwrap() {
+        let expand = |value: &str| {
+            value
+                .replace("<bot id>", &scenario.bot.id)
+                .replace("<thread id>", &scenario.thread.thread_id)
+        };
+        let target = data.path().join(expand(path));
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::write(target, expand(contents.as_str().unwrap())).unwrap();
+    }
+    let workspace = PromptWorkspace::load(data.path()).unwrap();
+    let cwd = data
+        .path()
+        .join("task-workspaces")
+        .join(&scenario.bot.id)
+        .join(&scenario.thread.thread_id);
+    let input = TurnInput {
+        bot_id: &scenario.bot.id,
+        thread_id: &scenario.thread.thread_id,
+        cwd: &cwd,
+        platform: HostPlatform::MacOs,
+        clock: None,
+        text: "new request",
+        history: TurnHistory {
+            transcript: vec![TranscriptLine {
+                role: Role::User,
+                text: "earlier request".into(),
+            }],
+            ..Default::default()
+        },
+        busy_teammates: Vec::new(),
+    };
+    for (previous, allow_resume, rewound, expected_resume) in [
+        ("other", true, false, false),
+        ("claude", false, false, false),
+        ("claude", true, false, true),
+        ("claude", true, true, false),
+    ] {
+        scenario.thread.last_instance_id = Some(previous.into());
+        scenario.thread.rewound = rewound;
+        let mut context = scenario.context.clone();
+        context.allow_resume = allow_resume;
+        let context = context
+            .with_workspace_prompt(&workspace, &input, &scenario.thread, &scenario.instance)
+            .unwrap();
+        let request = TurnRequest::from_records(
+            &scenario.instance,
+            &scenario.host,
+            &scenario.bot,
+            &scenario.thread,
+            context,
+            "new-session",
+        )
+        .unwrap();
+        assert_eq!(
+            matches!(request.session(), Session::Resume(_)),
+            expected_resume
+        );
+        let launch = ClaudeInvocation::build(
+            &request,
+            &scenario.instance,
+            &scenario.host,
+            &scenario.probe,
+            &scenario.launch,
+        )
+        .unwrap();
+        assert_eq!(launch.cwd, cwd.to_str().unwrap());
+        let startup = String::from_utf8(launch.startup_bytes()).unwrap();
+        assert!(startup.contains("new request"));
+        assert_eq!(
+            startup.contains("The user rewound this conversation"),
+            rewound
+        );
+        assert_eq!(startup.contains("User: earlier request"), !expected_resume);
+    }
 }
 
 #[test]
@@ -493,4 +738,186 @@ fn arbitrary_records_never_panic_the_builder() {
         built > 1_000 && refused > 1_000,
         "the generator reaches both outcomes: {built} built, {refused} refused"
     );
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn claude_probe_reads_flags_and_rejects_a_replaced_executable() -> std::io::Result<()> {
+    use std::{fs, os::unix::fs::PermissionsExt};
+
+    let directory = tempfile::tempdir()?;
+    let cli = directory.path().join("claude");
+    let replacement = directory.path().join("replacement");
+    let install = |path: &std::path::Path, script| {
+        fs::write(path, script)?;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o700))
+    };
+    install(
+        &cli,
+        r#"#!/bin/sh
+case "$1" in
+  --version) printf '%s\n' '2.1.321 (Claude Code)' ;;
+  --help) printf '%s\n' "$TEST_HELP" ;;
+esac
+"#,
+    )?;
+    for (help, supported) in [
+        ("Options:\n  --autocompact <tokens>", true),
+        ("Options:\n  --autocompactWindow <tokens>", false),
+    ] {
+        let env = [("TEST_HELP", help.to_owned())].into_iter().collect();
+        let probe = CliProbe::read(&cli, &env).await?;
+        assert_eq!(probe.version, CliVersion::Known([2, 1, 321]));
+        assert_eq!(probe.help_lists_autocompact, Some(supported));
+    }
+
+    install(
+        &replacement,
+        "#!/bin/sh\nprintf '2.1.197 (Claude Code)\\n'\n",
+    )?;
+    install(
+        &cli,
+        r#"#!/bin/sh
+/bin/mv -f "$TEST_REPLACEMENT" "$0"
+printf '2.1.321 (Claude Code)\n'
+"#,
+    )?;
+    let env = [(
+        "TEST_REPLACEMENT",
+        replacement.to_string_lossy().into_owned(),
+    )]
+    .into_iter()
+    .collect();
+    let error = CliProbe::read(&cli, &env).await.unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "Claude executable changed during discovery"
+    );
+    Ok(())
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn prepared_claude_launch_checks_the_discovered_executable() -> std::io::Result<()> {
+    use std::{fs, os::unix::fs::PermissionsExt};
+
+    let bin = tempfile::tempdir()?;
+    let private = tempfile::tempdir()?;
+    let cli = bin.path().join("claude");
+    fs::write(
+        &cli,
+        "#!/bin/sh\ntest -z \"${OMB_CLOUD_AI_TOKEN:-}\" || exit 1\nprintf '2.1.321 (Claude Code)\\n'\n",
+    )?;
+    fs::set_permissions(&cli, fs::Permissions::from_mode(0o700))?;
+    let mut input = scenario(&golden("new-thread")["inputs"]);
+    input.instance.cli = cli.to_str().unwrap().into();
+    input.launch.private_dir = private.path().to_str().unwrap().into();
+    input.host.env.set("OMB_CLOUD_AI_TOKEN", "test-only".into());
+    input
+        .host
+        .env
+        .set("HOME", bin.path().to_str().unwrap().into());
+    let settings = bin.path().join(".claude");
+    fs::create_dir(&settings)?;
+    fs::write(
+        settings.join("settings.json"),
+        r#"{"permissions":{"deny":["mcp__ogb"]}}"#,
+    )?;
+    let request = TurnRequest::from_records(
+        &input.instance,
+        &input.host,
+        &input.bot,
+        &input.thread,
+        input.context,
+        &input.new_session_id,
+    )
+    .unwrap();
+    let capabilities = omb_backend::harness_mcp::Capabilities::default();
+    for settings in [
+        ("OMB_BOT_BOX", " REQUIRED "),
+        ("OMB_BOT_BOX", "on"),
+        ("OMB_CLOUD_ROLE", "home"),
+        ("OMB_CLOUD_ROLE", "team"),
+        ("OMB_SERVER_IMAGE", "1"),
+        ("OMB_IMAGE", "server"),
+    ] {
+        let mut host = input.host.clone();
+        host.env.set(settings.0, settings.1.into());
+        let mut instance = input.instance.clone();
+        instance.cli = bin.path().join("missing-claude").to_str().unwrap().into();
+        let result = ClaudeInvocation::discover_and_prepare(
+            &request,
+            &instance,
+            &host,
+            &input.launch,
+            tempfile::tempdir()?,
+            &capabilities,
+        )
+        .await;
+        assert_eq!(
+            result.err().unwrap().kind(),
+            std::io::ErrorKind::PermissionDenied,
+        );
+    }
+    let launch = ClaudeInvocation::discover_and_prepare(
+        &request,
+        &input.instance,
+        &input.host,
+        &input.launch,
+        private,
+        &capabilities,
+    )
+    .await?;
+    assert!(launch.command().is_ok());
+    assert!(launch.invocation.args.windows(2).any(|pair| {
+        pair == [
+            "--disallowedTools",
+            "Workflow,ScheduleWakeup,ReportFindings,ListAgents",
+        ]
+    }));
+    let replacement = bin.path().join("replacement");
+    fs::write(&replacement, "#!/bin/sh\nexit 1\n")?;
+    fs::set_permissions(&replacement, fs::Permissions::from_mode(0o700))?;
+    fs::rename(replacement, cli)?;
+    assert_eq!(
+        launch.command().unwrap_err().to_string(),
+        "Claude executable changed before launch",
+    );
+    Ok(())
+}
+
+#[test]
+fn task_folder_pins_preserve_legacy_cursor_context() {
+    let root = tempfile::tempdir().unwrap();
+    let project = root.path().to_str().unwrap();
+    let private = "/data/task-workspaces/bot/thread";
+    let missing = root.path().join("missing");
+    let bot: BotRecord = serde_json::from_value(json!({"id":"bot","cwd":project})).unwrap();
+    for (patch, keeps_private, cwd, pin, reset_cursors) in [
+        (json!({}), false, Some(project), true, false),
+        (json!({}), true, Some(private), true, false),
+        (
+            json!({"resumeCursors":{"claude":"session"}}),
+            false,
+            None,
+            true,
+            false,
+        ),
+        (json!({"cwd":null}), false, None, false, false),
+        (json!({"cwd":private}), false, Some(project), true, true),
+        (json!({"cwd":private}), true, Some(private), false, false),
+        (json!({"cwd":project}), false, Some(project), false, false),
+        (json!({"cwd":missing}), false, Some(project), true, true),
+    ] {
+        let mut record = patch.as_object().unwrap().clone();
+        record.insert("threadId".into(), json!("thread"));
+        let task: ThreadRecord = serde_json::from_value(Value::Object(record)).unwrap();
+        let folder = task.turn_folder(&bot, private, keeps_private).unwrap();
+        let home = "/home/fixture";
+        assert_eq!(folder.launch_cwd(home), cwd.unwrap_or(home));
+        assert_eq!(
+            (folder.cwd, folder.pin, folder.reset_cursors),
+            (cwd, pin, reset_cursors)
+        );
+    }
 }

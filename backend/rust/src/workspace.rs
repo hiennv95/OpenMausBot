@@ -5,6 +5,10 @@ mod audit;
 #[cfg(unix)]
 mod bot_api;
 #[cfg(all(unix, feature = "contract-fixture"))]
+mod claude_dispatch;
+#[cfg(all(unix, any(test, feature = "contract-fixture")))]
+mod claude_turn;
+#[cfg(all(unix, feature = "contract-fixture"))]
 mod compat;
 mod config_audience;
 #[cfg(all(unix, feature = "contract-fixture"))]
@@ -29,6 +33,8 @@ mod snapshot_cache;
 use read_grant::ReadGrant;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod task_writes;
+#[cfg(unix)]
+mod turn_target;
 mod turn_text;
 #[cfg(unix)]
 mod writable;
@@ -224,6 +230,17 @@ struct OrderedState {
 }
 
 impl Workspace {
+    #[cfg(unix)]
+    pub(super) fn has_bot(&self, id: &str) -> bool {
+        self.state
+            .lock()
+            .expect("workspace lock")
+            .snapshot
+            .get("bots")
+            .and_then(Value::as_array)
+            .is_some_and(|bots| bots.iter().any(|bot| bot["id"].as_str() == Some(id)))
+    }
+
     #[cfg(unix)]
     fn publish_provider_refresh(&self, root: &std::fs::File) {
         let Some(config) = provider_settings::read_owner_status(root, Some(self))
@@ -834,7 +851,7 @@ impl Subscriber {
                         continue;
                     }
                     let companion_frame = match frame.kind.as_str() {
-                        "bot" | "group" | "message" | "message.patch" => true,
+                        "bot" | "group" | "message" | "message.patch" | "runtime" => true,
                         "bot.queued" | "thread" => frame.client_json.is_some(),
                         _ => false,
                     };
@@ -1159,16 +1176,21 @@ pub(super) async fn owned_reads(
             lease.clone(),
             pending.clone(),
         ));
-        let writable = writable::WritableWorkspace::new(rows, messages, lease, pending);
-        routes = routes.merge(writable::router(writable::ConversationWrites::new(
+        let writable = Arc::new(writable::WritableWorkspace::new(
+            rows, messages, lease, pending,
+        ));
+        let conversations = writable::ConversationWrites::new(
             app,
             history,
-            Arc::new(writable),
+            writable,
             writable::Followers {
                 inbox: Some(inbox),
                 search: Some(owners),
             },
-        )));
+        );
+        routes = routes
+            .merge(turn_target::receipt_router(conversations.clone()))
+            .merge(writable::router(conversations));
     }
     Ok((routes, Some(workspace)))
 }
@@ -1577,6 +1599,61 @@ mod tests {
             .unwrap();
         assert_eq!(payload(&changed)["bots"][0]["name"], "After");
         assert_eq!(payload(&cached)["bots"][0]["name"], "Before");
+    }
+
+    #[tokio::test]
+    #[cfg(unix)]
+    async fn companion_delivers_scrubbed_runtime_delta() {
+        use axum::{body::to_bytes, response::IntoResponse};
+
+        let workspace = Arc::new(Workspace::from_fixture(Fixture {
+            epoch: "fixture".into(),
+            snapshot: Map::new(),
+        }));
+        let subscriber = Subscriber {
+            workspace: workspace.clone(),
+            updates: workspace.updates.subscribe(),
+            sequence: 0,
+            hello: None,
+            whole_listener: Some(workspace.whole_listeners.clone()),
+            next_heartbeat: Instant::now() + DEFAULT_HEARTBEAT,
+            reader: ReadGrant::Companion,
+            person: None,
+            seen: read_grant::Seen::default(),
+            _slot: workspace.slots.clone().try_acquire_owned().unwrap(),
+        };
+        {
+            let mut state = workspace.state.lock().unwrap();
+            workspace.publish_frame(
+                &mut state,
+                "runtime",
+                json!({ "event": {
+                    "type": "content.delta", "threadId": "thread", "turnId": "turn",
+                    "streamKind": "assistant_text", "delta": "partial reply",
+                    "resumeCursors": "private", "nested": {
+                        "sshAlias": "private", "vpsAlias": "private", "vpsAliases": ["private"],
+                    },
+                }}),
+            );
+        }
+        let (event, subscriber) = tokio::time::timeout(Duration::from_secs(1), subscriber.next())
+            .await
+            .expect("runtime delta must reach the companion before settlement")
+            .expect("the replay must remain open");
+        assert_eq!(subscriber.sequence, 1);
+        let response = Sse::new(futures_util::stream::once(async { event })).into_response();
+        let bytes = to_bytes(response.into_body(), 65536).await.unwrap();
+        let text = std::str::from_utf8(&bytes).unwrap();
+        let data = text
+            .lines()
+            .find_map(|line| line.strip_prefix("data: "))
+            .unwrap();
+        let value: Value = serde_json::from_str(data).unwrap();
+        assert_eq!(value["kind"], "runtime");
+        assert_eq!(value["event"]["delta"], "partial reply");
+        assert_eq!(value["event"]["threadId"], "thread");
+        assert_eq!(value["event"]["turnId"], "turn");
+        assert!(!text.contains("private"));
     }
 
     #[tokio::test]

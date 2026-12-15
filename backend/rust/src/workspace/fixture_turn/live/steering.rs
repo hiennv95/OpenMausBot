@@ -15,7 +15,7 @@ use tokio::io::{AsyncWrite, AsyncWriteExt};
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::{Instant, timeout_at};
 
-pub(in crate::workspace::fixture_turn) struct SteerRequest {
+pub(in crate::workspace) struct SteerRequest {
     source: SteerSource,
     peer: FixturePeer,
     response: oneshot::Sender<Response>,
@@ -29,13 +29,13 @@ enum SteerSource {
     },
 }
 
-pub(in crate::workspace::fixture_turn) enum SteerWrite {
+pub(in crate::workspace) enum SteerWrite {
     NoFrame,
     Sent { id: uuid::Uuid, bytes: usize },
     CloseInput,
 }
 
-pub(in crate::workspace::fixture_turn) struct Steering {
+pub(in crate::workspace) struct Steering {
     recorder: Arc<Recorder>,
     requests: mpsc::Receiver<SteerRequest>,
 }

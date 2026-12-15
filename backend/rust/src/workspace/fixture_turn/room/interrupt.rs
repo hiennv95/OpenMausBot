@@ -174,8 +174,7 @@ pub(in crate::workspace::fixture_turn) async fn interrupt(
         Some(Value::String(thread)) if is_task_id(thread) => Some(thread.as_str()),
         _ => return error(StatusCode::BAD_REQUEST, "threadId must be a task id"),
     };
-    let Ok(id) = super::super::super::task_writes::parse_send_id(body.get("stopId").cloned())
-    else {
+    let Ok(id) = super::super::super::turn_text::parse_send_id(body.get("stopId").cloned()) else {
         return error(
             StatusCode::BAD_REQUEST,
             "stopId must be a client-generated id",

@@ -1,5 +1,6 @@
 mod banner_check;
 mod botmrr;
+mod claude_hook;
 mod community_catalog;
 #[cfg(all(unix, feature = "companion-direct"))]
 mod companion_host;
@@ -25,6 +26,11 @@ const SHUTDOWN_DEADLINE: Duration = Duration::from_secs(8);
 async fn main() -> io::Result<()> {
     #[cfg(unix)]
     let delegation = take_lease_delegation();
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("claude-hook")) {
+        claude_hook::run().await;
+        // The hook must also exit when the engine leaves a stdio pipe open.
+        std::process::exit(0);
+    }
     if let Some(server) = mcp_server_argument() {
         return serve_mcp(server);
     }
@@ -99,9 +105,6 @@ async fn main() -> io::Result<()> {
             .map(std::path::Path::new),
         workspace_installs,
     )?;
-    let router = router.merge(omb_backend::harness_mcp::router(std::sync::Arc::new(
-        omb_backend::harness_mcp::Harness::new(|_| false),
-    )));
     #[cfg(feature = "contract-fixture")]
     let router = if let Some(routes) = fixture_routes {
         router.merge(routes)
@@ -124,6 +127,21 @@ async fn main() -> io::Result<()> {
         }
         _ => (router, None),
     };
+    #[cfg(unix)]
+    let harness = {
+        let workspace = workspace_events.as_ref().map(std::sync::Arc::downgrade);
+        omb_backend::harness_mcp::Harness::new(move |id| {
+            workspace
+                .as_ref()
+                .and_then(std::sync::Weak::upgrade)
+                .is_some_and(|workspace| workspace.has_bot(id))
+        })
+    };
+    #[cfg(not(unix))]
+    let harness = omb_backend::harness_mcp::Harness::new(|_| false);
+    let router = router.merge(omb_backend::harness_mcp::router(std::sync::Arc::new(
+        harness,
+    )));
     #[cfg(all(unix, feature = "companion-direct"))]
     let (router, lan) = companion_host::attach(router, desktop, address, stopping.clone()).await?;
     #[cfg(unix)]

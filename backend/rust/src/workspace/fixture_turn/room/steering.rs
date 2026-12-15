@@ -2,12 +2,12 @@ use super::*;
 use crate::workspace::history::RoomSteerClaim;
 use tokio::{process::ChildStdin, sync::mpsc};
 
-pub(in crate::workspace::fixture_turn) struct SteerRequest {
+pub(in crate::workspace) struct SteerRequest {
     queue: String,
     response: oneshot::Sender<Response>,
 }
 
-pub(in crate::workspace::fixture_turn) struct Steering {
+pub(in crate::workspace) struct Steering {
     running: Arc<Running>,
     requests: mpsc::Receiver<SteerRequest>,
 }

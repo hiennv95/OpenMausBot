@@ -29,8 +29,8 @@ pub(super) const MAX_PENDING_WRITES: usize = 16;
 /// A leased workspace this process may change: settled format-3 rows and its own
 /// read-write `messages.db` connection. Writers serialize on the lease.
 pub(super) struct WritableWorkspace {
-    lease: Arc<Mutex<WorkspaceLease>>,
-    messages: MessageWriter,
+    pub(super) lease: Arc<Mutex<WorkspaceLease>>,
+    pub(super) messages: MessageWriter,
     pending: Arc<Semaphore>,
     stored: Option<std::sync::Mutex<StoredBots>>,
 }
@@ -168,7 +168,7 @@ impl ConversationWrites {
         }
     }
 
-    fn slot(&self) -> Option<OwnedSemaphorePermit> {
+    pub(super) fn slot(&self) -> Option<OwnedSemaphorePermit> {
         self.writable.pending.clone().try_acquire_owned().ok()
     }
 

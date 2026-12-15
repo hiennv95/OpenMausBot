@@ -21,6 +21,7 @@ fn nullish(field: &Field) -> bool {
 #[serde(rename_all = "camelCase")]
 pub struct BotRecord {
     pub id: String,
+    pub cwd: Option<String>,
     #[serde(default, deserialize_with = "present")]
     pub approval_mode: Field,
     #[serde(default, deserialize_with = "present")]
@@ -37,6 +38,10 @@ pub struct BotRecord {
 pub struct ThreadRecord {
     pub thread_id: String,
     #[serde(default, deserialize_with = "present")]
+    pub cwd: Field,
+    #[serde(default)]
+    pub rewound: bool,
+    #[serde(default, deserialize_with = "present")]
     pub approval_mode: Field,
     #[serde(default, deserialize_with = "present")]
     pub auto_approve: Field,
@@ -44,6 +49,83 @@ pub struct ThreadRecord {
     pub model_selection: Field,
     #[serde(default)]
     pub resume_cursors: BTreeMap<String, Value>,
+    pub last_instance_id: Option<String>,
+}
+
+/// Folder selection for a Claude CLI turn. A null folder pin preserves the
+/// launch behavior of a legacy task that already has a provider cursor.
+#[derive(Debug, PartialEq, Eq)]
+pub struct TurnFolder<'a> {
+    pub cwd: Option<&'a str>,
+    pub pin: bool,
+    pub reset_cursors: bool,
+}
+
+impl<'a> TurnFolder<'a> {
+    pub fn launch_cwd(&self, home: &'a str) -> &'a str {
+        self.cwd.unwrap_or(home)
+    }
+}
+
+impl ThreadRecord {
+    pub fn turn_folder<'a>(
+        &'a self,
+        bot: &'a BotRecord,
+        private_folder: &'a str,
+        keeps_private_folder: bool,
+    ) -> std::io::Result<TurnFolder<'a>> {
+        let cwd = match &self.cwd {
+            None | Some(Value::Null) => None,
+            Some(Value::String(cwd)) => Some(cwd.as_str()),
+            Some(_) => return Err(std::io::ErrorKind::InvalidData.into()),
+        };
+        let bot_cwd = bot.cwd.as_deref().filter(|cwd| !cwd.is_empty());
+        if !keeps_private_folder && let (Some(current), Some(next)) = (cwd, bot_cwd) {
+            let mut parts = current.rsplit(['/', '\\']).filter(|part| !part.is_empty());
+            let own = parts.next() == Some(self.thread_id.as_str())
+                && parts.next() == Some(bot.id.as_str())
+                && parts.next() == Some("task-workspaces");
+            if own
+                || (!current.is_empty()
+                    && !std::path::Path::new(current).exists()
+                    && std::path::Path::new(next).exists())
+            {
+                return Ok(TurnFolder {
+                    cwd: Some(next),
+                    pin: true,
+                    reset_cursors: true,
+                });
+            }
+        }
+        let pin = self.cwd.is_none();
+        let cwd = if !pin {
+            cwd
+        } else if keeps_private_folder {
+            Some(private_folder)
+        } else if self.resume_cursors.is_empty() {
+            bot_cwd.or(Some(private_folder))
+        } else {
+            None
+        };
+        Ok(TurnFolder {
+            cwd,
+            pin,
+            reset_cursors: false,
+        })
+    }
+
+    pub(crate) fn replay_reasons(&self, instance: &str, has_prior_user: bool) -> (bool, bool) {
+        let previous = self.last_instance_id.as_deref();
+        let external = previous.is_some_and(|id| id.starts_with("__openmaus_external_context__:"));
+        let matching_provider = match previous {
+            Some(id) => id == instance,
+            None => self.resume_cursors.len() == 1,
+        };
+        let fresh = has_prior_user
+            && !external
+            && (!matching_provider || !self.resume_cursors.contains_key(instance));
+        (fresh, external)
+    }
 }
 
 /// `ApprovalMode` from `packages/phone-protocol/src/approval-mode.ts`.

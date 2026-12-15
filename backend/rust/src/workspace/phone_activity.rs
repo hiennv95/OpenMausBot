@@ -49,7 +49,7 @@ async fn activity(
         .get::<CompanionDevice>()
         .map(|device| device.id().to_owned());
     #[cfg(not(feature = "companion-direct"))]
-    let device_id = None;
+    let device_id: Option<String> = None;
     let mut response = as_phone(state, headers, companion, device_id.as_deref(), request).await;
     response
         .headers_mut()

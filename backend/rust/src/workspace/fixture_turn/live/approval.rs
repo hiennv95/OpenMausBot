@@ -15,7 +15,7 @@ use tokio::sync::oneshot;
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
-pub(in crate::workspace::fixture_turn) enum Decision {
+pub(in crate::workspace) enum Decision {
     Allow,
     Deny,
 }
@@ -25,7 +25,7 @@ pub(super) struct Pending {
     vote: oneshot::Sender<Vote>,
 }
 
-pub(in crate::workspace::fixture_turn) struct Vote {
+pub(in crate::workspace) struct Vote {
     pub decision: Decision,
     pub delivered: oneshot::Sender<bool>,
 }
@@ -210,7 +210,7 @@ impl Recorder {
         }
     }
 
-    pub(in crate::workspace::fixture_turn) async fn open_approval(
+    pub(in crate::workspace) async fn open_approval(
         self: &Arc<Self>,
     ) -> io::Result<(Value, oneshot::Receiver<Vote>)> {
         let recorder = self.clone();
@@ -244,7 +244,7 @@ impl Recorder {
         Ok((row, votes))
     }
 
-    pub(in crate::workspace::fixture_turn) async fn close_approval(
+    pub(in crate::workspace) async fn close_approval(
         self: &Arc<Self>,
         mut row: Value,
         decision: Option<Decision>,

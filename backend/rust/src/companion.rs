@@ -2,6 +2,10 @@
 pub mod direct;
 pub mod yamux;
 
+pub const MESSAGE_BODY_LIMIT: usize = 8192;
+pub const DATA_MESSAGE_BODY_LIMIT: usize = MESSAGE_BODY_LIMIT + 6 * 100 * 1024 + 512;
+pub const MESSAGE_BODY_ERROR: &str = "fixture requires a plain text message";
+
 use crate::devices::{DeviceStore, PublicDevice};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use hmac::{Hmac, Mac};

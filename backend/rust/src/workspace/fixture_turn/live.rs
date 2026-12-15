@@ -11,7 +11,7 @@ use super::{
     cancel_followup, change_queue, failed, hold_message, send_receipt,
 };
 use crate::desktop::FixturePeer;
-use crate::workspace::history::StartedTurn;
+use crate::workspace::history::{StartedTurn, StoredReceipt, TurnStart};
 use crate::workspace::{OrderedState, history::LiveOutcome, projection::append_snapshot};
 pub(super) use approval::{Decision, respond, respond_in_thread};
 use axum::Json;
@@ -21,9 +21,8 @@ use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Value, json};
 use std::io;
 use std::sync::{Arc, Mutex, Weak};
-pub(super) use steering::{
-    Delivery, SteerRequest, SteerWrite, Steering, steer, steer_direct, write_frame,
-};
+pub(in crate::workspace) use steering::SteerWrite;
+pub(super) use steering::{Delivery, SteerRequest, Steering, steer, steer_direct, write_frame};
 use tokio::sync::{Notify, OwnedMutexGuard, mpsc, oneshot, watch};
 
 #[derive(Default)]
@@ -315,7 +314,7 @@ pub(super) async fn run(
     let (store, destination) = (lease.clone(), target.clone());
     let Ok(Ok(start)) = tokio::task::spawn_blocking(move || {
         let send_id = request.send_id.as_ref().map(|id| id.as_str());
-        let (user, created_at) = match request.edit {
+        let start = match request.edit {
             Some(source) => History::start_edit(
                 &store,
                 &destination.bot_id,
@@ -323,18 +322,54 @@ pub(super) async fn run(
                 source,
                 &request.text,
                 send_id,
+            )
+            .map(|(user, at)| TurnStart::Started(user, at)),
+            None => History::start_bot_turn(
+                &store,
+                &destination.bot_id,
+                &destination.thread,
+                &request.text,
+                send_id,
             ),
-            None => History::start_turn(&store, &destination.thread, &request.text, send_id),
         }?;
-        Ok::<_, io::Error>(StartedTurn {
+        let (user, created_at) = match start {
+            TurnStart::Started(user, at) => (user, at),
+            existing => return Ok(Err(existing)),
+        };
+        Ok::<_, io::Error>(Ok(StartedTurn {
             rows: vec![user],
             prompt: request.text.prompt().into_owned(),
             created_at,
-        })
+        }))
     })
     .await
     else {
         return failed();
+    };
+    let start = match start {
+        Ok(start) => start,
+        Err(TurnStart::Existing(StoredReceipt::Accepted(row))) => {
+            let mut response = json!({"ok": true, "threadId": target.thread, "message": row});
+            if row["steered"] == true {
+                response["steered"] = json!(true);
+            }
+            return (StatusCode::ACCEPTED, Json(response)).into_response();
+        }
+        Err(TurnStart::Existing(StoredReceipt::Cancelled)) => {
+            return super::error(
+                StatusCode::CONFLICT,
+                "this queued sendId was cancelled; send a new message to try again",
+            );
+        }
+        Err(TurnStart::ConflictingPayload) => {
+            return super::error(
+                StatusCode::CONFLICT,
+                "sendId already belongs to another message",
+            );
+        }
+        Err(_) => {
+            return super::error(StatusCode::CONFLICT, "queue receipt requires Node");
+        }
     };
     if run_one(
         app.clone(),
@@ -581,7 +616,7 @@ async fn run_one(
     finished
 }
 
-pub(super) struct Recorder {
+pub(in crate::workspace) struct Recorder {
     app: TurnRouter,
     lease: Arc<OwnedMutexGuard<WorkspaceLease>>,
     target: Arc<TurnTarget>,
