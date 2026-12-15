@@ -1,0 +1,31 @@
+✖ leased Rust startup refreshes the official cache and preserves the Node cache (2108.012375ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2238.867334
+
+✖ failing tests:
+
+test at verification/codex-startup.test.mjs:59:1
+✖ leased Rust startup refreshes the official cache and preserves the Node cache (2108.012375ms)
+  AssertionError [ERR_ASSERTION]: a refresh cannot publish after its executable is replaced
+  + actual - expected
+
+  + '{"default":"offline-model","options":[{"id":"offline-model","label":"Offline model"}],"checkedAt":1797315730222.016,"build":"0.1.0:unknown:16777231:133987360:1797315728:255934582:1797315728:255934582:1707"}'
+  - '{"default":"offline-model","options":[{"id":"offline-model","label":"Offline model"}],"checkedAt":1,"build":"0.1.0:unknown:16777231:133987360:1797315728:255934582:1797315728:255934582:1707"}'
+
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/codex-startup.test.mjs:220:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '{"default":"offline-model","options":[{"id":"offline-model","label":"Offline model"}],"checkedAt":1797315730222.016,"build":"0.1.0:unknown:16777231:133987360:1797315728:255934582:1797315728:255934582:1707"}',
+    expected: '{"default":"offline-model","options":[{"id":"offline-model","label":"Offline model"}],"checkedAt":1,"build":"0.1.0:unknown:16777231:133987360:1797315728:255934582:1797315728:255934582:1707"}',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+Exit status 1

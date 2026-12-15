@@ -1,0 +1,13 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `release` profile [optimized] target(s) in 28.72s
+     Running tests/startup_catalog.rs (backend/rust/target/release/deps/startup_catalog-b2672939d9cbb7e5)
+
+running 3 tests
+test cancelled_official_publication_unlinks_stage_and_preserves_previous_catalog ... ok
+test unsafe_paths_and_failed_replacement_preserve_other_data ... ok
+test cache_switchback_and_freshness_match_pinned_node ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s

@@ -1,0 +1,79 @@
+{
+  "revision": "83d910d97c73ed5a01ea0bcddeddc57f135b3991",
+  "rust_source_revision": "43f9510858e1a65d3feda7a7effc4ef7ca6c22e6",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "integrated_branch_tips_verified": 22,
+  "workspaces": {
+    "source_worktree": "/Volumes/CORSAIR/projects/openmuse",
+    "mutation_copy": "/private/tmp/omb-codex-cli-change-20261215/mutant"
+  },
+  "source_sha256": {
+    "backend/rust/src/engine/startup_catalog.rs": "35b246264549b2422dba39cf31e8c8d3b6639ec7c7bc598edebb192e818620ee",
+    "backend/rust/src/workspace/provider_startup.rs": "a1255884a4ae48eae88edd0faa1d96a6613f13875bdb26c8c806c21d263c71ac",
+    "backend/rust/tests/startup_catalog.rs": "47d0681e71df43d5316f8973e48b1d6501de3f2318752d8ba77dc1fe005db269",
+    "tasks/todo.md": "cd4d1910e017c16034d609c98217c1340a527520d4a0383c8ce14f4bc7297608",
+    "verification/codex-startup.test.mjs": "0737345165bb878a2e40701333b27756bd703dad5caad227587427fbb69d7a3b",
+    "verification/upstream-features.json": "9d0499f5ffc9d6905d31006a3384e9a3a20e2a8c89118a6fbf6ca821233997ca"
+  },
+  "evidence_sha256": {
+    "before.log": "3d0d046b66a4f2b0095337151fdf2bb9dd58a025711cca4b3168f90fac1ae701",
+    "before-sha.log": "0ca6a4dfa69bc67a8b90eb99eaa61c035de1005cf9d8f495118249a8963f4df3",
+    "focused.log": "f1b63df4bb1d06faf76a47c7368002b1f51f5275a20ce046971e1887405c5d69",
+    "release.log": "1f81ff07255a42fd2cba39b6b369532dfa54b5f597646cc423b6ad2b6d94b928",
+    "quality.log": "17f5b9df594ed609af085062c4109e4903d77f97ff577dd3273f441384b4add1",
+    "mutation-build.log": "7cc88aaacf12d4bfb032c60cf6a5d2671d341d447032680da75ec3ccdf6fab0f",
+    "mutation.log": "6be3d85e69c4a18692c905c272207b806f4b084f2c16899033a51e3003c30287",
+    "default-build.log": "424e22e7522f3161e0aa73ecbaed100e2c4b42c3640a6bdcc2f6f17e37e08a23",
+    "http-and-codex.log": "1e5d141d73bf289847b380cc03c19cdb13c85a61ad1a06630c73647166ae53d8",
+    "review.md": "e316364dce440efdd4143de355c591238f309ab4ed7a0595644b747fbf9e8792"
+  },
+  "checks": {
+    "reproduced_old_cache_overwrite": {
+      "assertion_failed": true,
+      "log": "before.log"
+    },
+    "startup_model_cache": {
+      "passed": 3,
+      "log": "focused.log"
+    },
+    "all_features_release": {
+      "passed": 385,
+      "failed": 0,
+      "ignored": 7,
+      "wall_seconds": 83.43
+    },
+    "inventory": {
+      "passed": 9
+    },
+    "default_release_http": {
+      "passed": 2,
+      "binary_sha256": "b661ac95a8ca13f58a877ab04b5c73877381e52978977e5ea968dd270ed51148",
+      "cli_change_faults": [
+        "atomic replacement",
+        "symlink retargeting"
+      ]
+    },
+    "installed_codex_network_denial": {
+      "default": "gpt-6.1-sol",
+      "option_count": 16,
+      "catalog_sha256": "27926c492155b116aea1f7c907b7e8fe02aed4dbb89bf129697cb32cab353282"
+    },
+    "clippy_no_default_and_all_features": true,
+    "publication_guard_mutation": {
+      "caught": true,
+      "log": "mutation.log"
+    },
+    "muse_review": "review.md"
+  },
+  "commands": {
+    "reproduction": "OMB_RUST_BIN=<prior default release> node --test verification/codex-startup.test.mjs",
+    "focused_and_release": "OMB_TEST_PORTS=47910-48300 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs bash -e -c 'cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --test startup_catalog; /usr/bin/time -p cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --no-fail-fast; node --test verification/upstream.test.mjs'",
+    "default_build": "CARGO_TARGET_DIR=<isolated default target> cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "default_http": "OMB_TEST_PORTS=48310-48700 OMB_RUST_BIN=<default release> node verification/with-upstream.mjs node --test --test-name-pattern='leased Rust startup|projects hidden providers' verification/codex-startup.test.mjs verification/mobile-standalone-baseline.test.mjs",
+    "installed_codex": "node verification/with-upstream.mjs python3 verification/baselines/2026-12-14-pinned/branch-integration-evidence/2026-12-15-production-codex-startup/network-denied.py <default release>",
+    "quality": "cargo fmt --manifest-path backend/rust/Cargo.toml --check then locked all-target Clippy with --no-default-features and --all-features, both with -D warnings",
+    "mutation": "Copy final startup and cache routines into the isolated Rust archive. Evaluate the guard closure but ignore its refusal. Build the default release and run verification/codex-startup.test.mjs on that binary."
+  },
+  "newQualifiedProductBenchmarks": 0,
+  "releaseReady": false
+}
