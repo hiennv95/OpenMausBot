@@ -84,6 +84,7 @@ pub struct ProviderInstance {
     pub(super) enabled_setting: Option<bool>,
     pub(super) cli: Option<String>,
     pub(super) icon: Option<Value>,
+    pub(super) preferred_model: Option<String>,
     pub(super) endpoint_models: Vec<String>,
     native_codex_routing: bool,
     home: Option<String>,
@@ -147,6 +148,11 @@ impl ProviderInstance {
                 .filter(|cli| !cli.is_empty())
                 .map(str::to_owned),
             icon: preset_icon(&raw["icon"]),
+            preferred_model: config["model"]
+                .as_str()
+                .map(crate::js_data::trim)
+                .filter(|model| !model.is_empty())
+                .map(str::to_owned),
             endpoint_models: config["endpointModels"]
                 .as_array()
                 .into_iter()

@@ -1259,6 +1259,7 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   const instances = {
     claude: { driver: "claudeAgent", displayName: "Fixture Claude", enabled: false },
     "hidden-fixture": hiddenProvider,
+    groq: { driver: "groq", config: { model: "fixture-custom-model" } },
   };
   const configFixture = {
     threads: { maxConcurrentPerBot: 4, eventLogMaxBytes: 4294967296, eventLogRetentionDays: 3650 },
@@ -1448,7 +1449,10 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   const rustEngineFields = engineFields(rustInstances);
   assert.deepEqual(rustEngineFields[0], nodeEngineFields[0]);
   const modelCatalog = (rows, id) => rows.find(({ instanceId }) => instanceId === id).models;
-  assert.deepEqual(modelCatalog(rustEngineFields, "xaiApi"), modelCatalog(nodeEngineFields, "xaiApi"));
+  for (const id of ["xaiApi", "cerebras", "groq", "greenference", "mistral"]) {
+    assert.deepEqual(modelCatalog(rustEngineFields, id), modelCatalog(nodeEngineFields, id), id);
+  }
+  assert.equal(modelCatalog(rustEngineFields, "groq").default, "fixture-custom-model");
   const incomplete = nodeEngineFields
     .filter((row, index) => !isDeepStrictEqual(row, rustEngineFields[index]))
     .map(({ instanceId }) => instanceId);
