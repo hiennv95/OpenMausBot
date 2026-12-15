@@ -20,7 +20,7 @@ const syntheticOwner = randomBytes(32).toString("base64url");
 async function request(server, path, { method = "GET", headers = {}, body } = {}) {
   const response = await fetch(server + path, {
     method, headers: body ? { ...headers, "content-type": "application/json" } : headers,
-    body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10_000),
+    ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(10_000),
   });
   const [cookie, ...attributes] = response.headers.get("set-cookie")?.split("; ") ?? [];
   return {

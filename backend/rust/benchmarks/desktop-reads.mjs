@@ -10,7 +10,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
 import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } from "../../../verification/upstream-source.mjs";
-import { removeTempDir, waitForExit } from "../../../server/testing/cleanup.ts";
+import { removeTempDir } from "../../../server/testing/cleanup.ts";
 import { openSse } from "../../../server/testing/sse.ts";
 
 const run = promisify(execFile);

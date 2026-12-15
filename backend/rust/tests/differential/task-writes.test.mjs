@@ -2304,8 +2304,8 @@ test("room steer recovery preserves uncertain words and never resends them to th
   assert.equal(requestRow.sendId, queued.sendId);
   assert.equal(notice.parentId, requestRow.id);
   assert.equal(notice.tool.nameCode, "chat.notice.followupInterrupted");
-  assert.deepEqual(reopened.map(({ id, at, parentId, ...row }) => row),
-    expected.map(({ id, at, parentId, ...row }) => row));
+  assert.deepEqual(reopened.map(({ id: _id, at: _at, parentId: _parentId, ...row }) => row),
+    expected.map(({ id: _id, at: _at, parentId: _parentId, ...row }) => row));
   assert.deepEqual(await write("messages", queued), { status: 202, body: { ok: true, threadId: saved, message: requestRow } });
   assert.equal(database.prepare("SELECT COUNT(*) AS remaining FROM chat_followups WHERE id = ?").get(receipt.queueId).remaining, 0);
   const launches = await readFile(join(root, "fixture-engine-launches.jsonl"), "utf8");
@@ -2794,7 +2794,7 @@ test("paired phones rename, pin and archive an existing conversation through eit
     try {
       if (probe) {
         assert.equal((await send(editInput, otherToken)).status, 401);
-        const { threadId, ...unpinned } = editInput;
+        const { threadId: _threadId, ...unpinned } = editInput;
         assert.equal((await send(unpinned)).status, 409);
       }
       const response = await send(editInput);
@@ -3656,7 +3656,7 @@ test("desktop presence activation matches Node through either Companion and leav
   };
   const snapshot = (base) => request(base, snapshotPath);
   const strip = (body) => {
-    const { cursor, ...rest } = body;
+    const { cursor: _cursor, ...rest } = body;
     return rest;
   };
   const before = await snapshot(node.info.url);
@@ -4627,7 +4627,7 @@ test("desktop holds unread on the active branch and a live reply releases it", {
   const botPath = `/api/bots/${seed.bot}`;
   const change = (url, method, suffix, body) => fetch(url + botPath + suffix, {
     method, headers: { [tokenHeader]: owner, origin: url, "content-type": "application/json" },
-    body: JSON.stringify(body),
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
   const snooze = (url) => change(url, "PATCH", `/tasks/${seed.active}`, { snoozedUntil: 0 });
   const task = (bot) => bot.tasks.find(({ threadId }) => threadId === seed.active);
@@ -5184,7 +5184,7 @@ test("decision history reads Node journals, keeps the newest rows in storage ord
   for (const query of ["", "?from=&to=", "?from=2026-02-29", "?from=2028-02-29&to=2028-02-29",
     "?from=2026-01-01&to=2027-01-03",
     "?from=2026-08-03&to=2026-08-02", "?from=2026-8-2&to=2026-08-02"]) {
-    const compare = ({ cache, ...page }) => page;
+    const compare = ({ cache: _cache, ...page }) => page;
     assert.deepEqual(compare(await csv(rust.url, query)), compare(await csv(node.info.url, query)), query);
   }
   assert.equal((await csv(rust.url, day, { "sec-fetch-site": "same-origin" })).status, 401);
@@ -5537,7 +5537,7 @@ test("owner approval reaches the exact Claude turn once, and Stop closes its car
       [stopped.card.requestId, "card-shown"],
       [rejected.card.requestId, "card-shown"], [rejected.card.requestId, "user-denied"],
     ]);
-    const shape = ({ at, requestId, summary, ...row }) => {
+    const shape = ({ at, requestId: _requestId, summary, ...row }) => {
       assert.match(at, /^\d{4}-\d{2}-\d{2}T\d\d:\d\d:\d\d\.\d{3}Z$/);
       assert.ok(summary.endsWith(ask.input.command));
       return { ...row, summary };

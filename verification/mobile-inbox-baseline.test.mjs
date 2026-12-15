@@ -32,7 +32,7 @@ test("pinned Companion inbox exposes durable owner news and actionable asks", { 
         origin: server.info.url,
         ...(body === undefined ? {} : { "content-type": "application/json" }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
     const payload = await response.json();
     assert.equal(response.status, status, JSON.stringify(payload));

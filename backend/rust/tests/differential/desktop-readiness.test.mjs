@@ -614,7 +614,7 @@ test("the workspace banner requires desktop owner proof for writes", { timeout: 
   const png = await readFile(upstreamPath("server/testing/fixtures/banner-metadata.png"));
   const request = async (server, method, headers) => {
     const response = await fetch(server.url + path, {
-      method, headers, body: method === "PUT" ? png : undefined, signal: AbortSignal.timeout(3_000),
+      method, headers, ...(method === "PUT" ? { body: png } : {}), signal: AbortSignal.timeout(3_000),
     });
     return {
       status: response.status,
@@ -677,7 +677,7 @@ test("the production banner survives failed publication, process exit, and Node 
   const marker = join(dataDir, "workspace-banner.json");
   const attachments = join(dataDir, "attachments");
   const request = async (base, method, image) => fetch(base + banner, {
-    method, body: image, headers: { [ownerHeader]: token }, signal: AbortSignal.timeout(3_000),
+    method, ...(image !== undefined ? { body: image } : {}), headers: { [ownerHeader]: token }, signal: AbortSignal.timeout(3_000),
   });
   const put = async (base, extension) => {
     const image = await readFile(upstreamPath("server/testing/fixtures/banner-metadata." + extension));

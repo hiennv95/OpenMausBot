@@ -49,7 +49,7 @@ test("topology (b): Rust backend behind a Node Companion pairs, serves, and refu
   const launched = await launchTopology("b");
   t.after(() => launched.close());
   await expectHealth(launched);
-  const { controlToken } = await tokensFor(launched);
+  await tokensFor(launched);
   assert.ok(launched.control, "topology (b) exposes the Node Companion control URL");
 
   const forged = await fetch(`${launched.controlUrl}/pairing`, {

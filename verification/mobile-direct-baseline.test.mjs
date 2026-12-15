@@ -886,7 +886,7 @@ test("a paired phone can cancel or steer queued sends and stop or restart a pinn
       const asDesktop = (method, route, body) => fetch(`${url}/api/bots/${bot}/${route}`, {
         method, signal: t.signal,
         headers: { "content-type": "application/json", "x-openmausbot-desktop-owner": owner },
-        body: JSON.stringify({ threadId, ...body }),
+        ...(method !== "GET" && method !== "HEAD" ? { body: JSON.stringify({ threadId, ...body }) } : {}),
       });
       let desktopQueueId;
       if (protectingDesktopQueue) {

@@ -116,7 +116,7 @@ export async function pairReferencePhone(t, upstreamUrl, companionToken, {
       "x-openmausbot-control-token": controlToken,
       ...(body && { "content-type": "application/json" }),
     },
-    body: body && JSON.stringify(body),
+    ...(body ? { body: JSON.stringify(body) } : {}),
     signal: AbortSignal.timeout(1_000),
   });
 
