@@ -6,7 +6,7 @@
 import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { openSync, writeFileSync } from "node:fs";
+import { openSync } from "node:fs";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -178,7 +178,7 @@ async function spawnNodeCompanion({ backendPort, devicePort, controlPort, compan
       "x-openmausbot-control-token": controlToken,
       ...(body ? { "content-type": "application/json" } : {}),
     },
-    body: body ? JSON.stringify(body) : undefined,
+    ...(body ? { body: JSON.stringify(body) } : {}),
     signal: AbortSignal.timeout(5_000),
   });
   const deadline = Date.now() + 15_000;

@@ -1,0 +1,18 @@
+file:///Users/hiennv/projects/OpenMausBot/verification/with-upstream.mjs:34
+  if (failures.length > 0) throw new AggregateError(failures, "Could not extract pinned upstream archive");
+                                 ^
+
+AggregateError: Could not extract pinned upstream archive
+    at extractReference (file:///Users/hiennv/projects/OpenMausBot/verification/with-upstream.mjs:34:34)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///Users/hiennv/projects/OpenMausBot/verification/with-upstream.mjs:41:3 {
+  [errors]: [
+    Error: git failed (17)
+        at requireSuccess (file:///Users/hiennv/projects/OpenMausBot/verification/with-upstream.mjs:18:29)
+        at async Promise.allSettled (index 0)
+        at async extractReference (file:///Users/hiennv/projects/OpenMausBot/verification/with-upstream.mjs:28:19)
+        at async file:///Users/hiennv/projects/OpenMausBot/verification/with-upstream.mjs:41:3
+  ]
+}
+
+Node.js v26.13.0

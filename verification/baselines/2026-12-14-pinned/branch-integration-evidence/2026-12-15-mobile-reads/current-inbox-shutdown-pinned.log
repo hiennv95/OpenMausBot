@@ -1,0 +1,23 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 349
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v10.33.0
+place inbox: /var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/omb-inbox-reads-dfdVcC/node/place-inbox.json is unreadable; starting fresh
+place inbox: place-inbox.json is unreadable or not an inbox file (EOF while parsing an object at line 1 column 1); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid inbox file); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid inbox file); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (file too large); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid data); listing none of its lines
+✔ the default backend serves the standalone inbox as pinned Node does, read-only (7089.008042ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7481.007292

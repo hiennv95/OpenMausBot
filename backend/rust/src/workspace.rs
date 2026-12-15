@@ -16,6 +16,9 @@ mod history;
 #[cfg(unix)]
 mod inbox;
 #[cfg(unix)]
+mod limit_resets;
+mod phone_activity;
+#[cfg(unix)]
 mod projection;
 #[cfg(unix)]
 mod provider_settings;
@@ -203,7 +206,7 @@ struct ResumeQuery {
     ticket: Option<String>,
 }
 
-struct Workspace {
+pub(super) struct Workspace {
     epoch: String,
     state: Mutex<OrderedState>,
     updates: watch::Sender<u64>,
@@ -221,6 +224,27 @@ struct OrderedState {
 }
 
 impl Workspace {
+    #[cfg(unix)]
+    fn publish_provider_refresh(&self, root: &std::fs::File) {
+        let Some(config) = provider_settings::read_owner_status(root, Some(self))
+            .and_then(config_audience::StandaloneConfig::validate)
+        else {
+            return;
+        };
+        let mut state = self.state.lock().expect("workspace lock");
+        self.publish_standalone_config(&mut state, config);
+    }
+
+    #[cfg(unix)]
+    fn publish_standalone_config(
+        &self,
+        state: &mut OrderedState,
+        config: config_audience::StandaloneConfig,
+    ) {
+        let (owner, client) = config.into_audiences();
+        self.append_event(state, "config", owner, Some(client), None, None);
+    }
+
     #[cfg(feature = "contract-fixture")]
     fn open(path: &Path) -> io::Result<Self> {
         let fixture: Fixture = serde_json::from_slice(&read_fixture(std::fs::File::open(path)?)?)?;
@@ -309,13 +333,11 @@ impl Workspace {
         &self,
         state: &mut OrderedState,
         kind: &str,
-        mut payload: Value,
+        payload: Value,
         client: Option<Value>,
         frames: Option<BotFrameForm>,
         person: Option<String>,
     ) -> u64 {
-        let seq = state.sequence + 1;
-        state.audience.observe(&state.snapshot, kind, &payload, seq);
         let client = client.and_then(|value| {
             if kind == "config" {
                 config_audience::client_status(value)
@@ -323,6 +345,20 @@ impl Workspace {
                 Some(value)
             }
         });
+        self.append_event(state, kind, payload, client, frames, person)
+    }
+
+    fn append_event(
+        &self,
+        state: &mut OrderedState,
+        kind: &str,
+        mut payload: Value,
+        client: Option<Value>,
+        frames: Option<BotFrameForm>,
+        person: Option<String>,
+    ) -> u64 {
+        let seq = state.sequence + 1;
+        state.audience.observe(&state.snapshot, kind, &payload, seq);
         payload["seq"] = json!(seq);
         payload["kind"] = json!(kind);
         state.sequence = seq;
@@ -443,11 +479,7 @@ fn workspace_grant(
     }
     #[cfg(unix)]
     if let Some(authority) = desktop.session_authority()
-        && let Some(session) = if admin {
-            authority.read_admin_session(headers)?
-        } else {
-            authority.read_session(headers)?
-        }
+        && let Some(session) = authority.read_workspace_session(headers, admin)?
     {
         return Ok(ReadGrant::Session(session));
     }
@@ -500,6 +532,13 @@ async fn snapshot(
     else {
         return bad_limit("tail");
     };
+    #[cfg(unix)]
+    if query.messages.is_none()
+        && query.tail.is_none()
+        && let Some(source) = app.snapshot_history
+    {
+        return full_snapshot(app.workspace, source, reader).await;
+    }
     if messages <= SNAPSHOT_TAIL && tail >= messages {
         let (mut snapshot, sequence) = {
             let state = app.workspace.state.lock().expect("workspace lock");
@@ -578,6 +617,58 @@ async fn snapshot(
     #[cfg(not(unix))]
     let _ = query.open;
     cached_snapshot(&app.workspace, reader)
+}
+
+#[cfg(unix)]
+async fn full_snapshot(
+    workspace: Arc<Workspace>,
+    source: SnapshotHistory,
+    reader: ReadGrant,
+) -> Response {
+    tokio::task::spawn_blocking(move || {
+        let Ok(_lease) = source.lease.try_lock_owned() else {
+            return reader.response(StatusCode::SERVICE_UNAVAILABLE.into_response());
+        };
+        let (mut projection, sequence) = {
+            let state = workspace.state.lock().expect("workspace lock");
+            ((*state.snapshot).clone(), state.sequence)
+        };
+        let visibility = reader.visibility(&projection);
+        let mut budget = SNAPSHOT_HISTORY_BYTES;
+        for key in ["bots", "groups"] {
+            let Some(items) = projection.get_mut(key).and_then(Value::as_array_mut) else {
+                continue;
+            };
+            for item in items {
+                let visible = item["id"].as_str().is_some_and(|id| match key {
+                    "bots" => visibility.bot(id),
+                    _ => visibility.group(id),
+                });
+                let Some(thread) = item["threadId"]
+                    .as_str()
+                    .filter(|thread| visible && visibility.thread(thread))
+                else {
+                    continue;
+                };
+                let Ok(page) = source.history.full_with_budget(thread, &mut budget) else {
+                    return reader.response(StatusCode::SERVICE_UNAVAILABLE.into_response());
+                };
+                item["messages"] = json!(page.messages);
+                item["activeLeafId"] = json!(page.active_leaf_id);
+                item.as_object_mut()
+                    .expect("projected conversation")
+                    .remove("hasMore");
+            }
+        }
+        snapshot_response(
+            &reader,
+            reader.encode(&mut Snapshot::new(projection), sequence, || {
+                workspace.cursor(sequence)
+            }),
+        )
+    })
+    .await
+    .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
 }
 
 #[cfg(unix)]
@@ -993,10 +1084,11 @@ pub(super) async fn owned_reads(
     desktop: Arc<Desktop>,
     lease: Arc<tokio::sync::Mutex<omb_backend::workspace_lease::WorkspaceLease>>,
     stopping: watch::Receiver<()>,
-) -> io::Result<Router> {
+) -> io::Result<(Router, Option<Arc<Workspace>>)> {
     let held = lease.clone().lock_owned().await;
     let directory = held.directory();
-    let settings = provider_settings::router(desktop.clone(), lease.clone());
+    let settings = phone_activity::router(desktop.clone(), lease.clone())
+        .merge(limit_resets::router(desktop.clone(), lease.clone()));
     let mut present = false;
     for name in [
         "data-format.json",
@@ -1009,7 +1101,12 @@ pub(super) async fn owned_reads(
     if !present {
         drop(held);
         let audit = audit::open_owned(&lease, stopping).await?;
-        return Ok(settings.merge(audit::decision_router(desktop, audit)));
+        return Ok((
+            settings
+                .merge(provider_settings::router(desktop.clone(), lease, None))
+                .merge(audit::decision_router(desktop, audit)),
+            None,
+        ));
     }
     refuse_unsettled_databases(directory)?;
     let history = Arc::new(history::History::open(&held)?);
@@ -1032,8 +1129,14 @@ pub(super) async fn owned_reads(
     let pending = Arc::new(Semaphore::new(writable::MAX_PENDING_WRITES));
     let (app, routes) =
         owned_read_router(desktop, stopping, fixture, history.clone(), lease.clone());
+    let workspace = app.workspace.clone();
     let mut routes = routes
         .merge(settings)
+        .merge(provider_settings::router(
+            app.desktop.clone(),
+            lease.clone(),
+            Some(workspace.clone()),
+        ))
         .merge(audit::decision_router(app.desktop.clone(), audit.clone()))
         .merge(inbox::router(app.clone(), history.clone(), inbox.clone()))
         .merge(history::search::router(
@@ -1060,7 +1163,7 @@ pub(super) async fn owned_reads(
             },
         )));
     }
-    Ok(routes)
+    Ok((routes, Some(workspace)))
 }
 
 #[cfg(feature = "contract-fixture")]
@@ -1094,6 +1197,23 @@ fn start_replay_fixture(workspace: &Arc<Workspace>) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn provider_refresh_with_incomplete_status_leaves_replay_unchanged() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = std::fs::File::open(directory.path()).unwrap();
+        let workspace = Workspace::from_fixture(Fixture {
+            epoch: "refresh".into(),
+            snapshot: Map::new(),
+        });
+        workspace.publish_provider_refresh(&root);
+        std::fs::write(directory.path().join("config.json"), b"invalid").unwrap();
+        workspace.publish_provider_refresh(&root);
+        let state = workspace.state.lock().unwrap();
+        assert_eq!(state.sequence, 0);
+        assert_eq!(state.replay.iter().count(), 0);
+    }
 
     #[cfg(unix)]
     #[tokio::test]
@@ -1266,7 +1386,7 @@ mod tests {
             WorkspaceLease::acquire(directory.path()).unwrap(),
         ));
         let (_running, stopping) = watch::channel(());
-        let routes = owned_reads(
+        let (routes, _) = owned_reads(
             Arc::new(Desktop::for_fixture_test([b'a'; 43])),
             lease.clone(),
             stopping,
@@ -1515,6 +1635,18 @@ mod tests {
             String::from_utf8_lossy(&oracle.stderr)
         );
         let mut pinned: Value = serde_json::from_slice(&oracle.stdout).unwrap();
+        assert!(config_audience::StandaloneConfig::validate(pinned["admin"].clone()).is_some());
+        for field in pinned["admin"].as_object().unwrap().keys() {
+            let mut incomplete = pinned["admin"].clone();
+            incomplete.as_object_mut().unwrap().remove(field);
+            assert!(
+                config_audience::StandaloneConfig::validate(incomplete).is_none(),
+                "accepted standalone config without {field}"
+            );
+        }
+        let mut malformed = pinned["admin"].clone();
+        malformed["browserProfiles"] = json!({});
+        assert!(config_audience::StandaloneConfig::validate(malformed).is_none());
         let fields = omb_backend::settings_status::owner_settings_fields(
             pinned["identity"].as_str().unwrap(),
             |_| None,
@@ -1532,6 +1664,8 @@ mod tests {
             "newBots",
             "automaticRecovery",
             "teammateSkills",
+            "vps",
+            "browserProfiles",
         ] {
             owner_status[key] = fields[key].clone();
         }
@@ -1590,14 +1724,8 @@ mod tests {
                 None,
                 None,
             );
-            workspace.publish_event(
-                &mut state,
-                "config",
-                owner_status.clone(),
-                Some(owner_status),
-                None,
-                None,
-            );
+            let config = config_audience::StandaloneConfig::validate(owner_status).unwrap();
+            workspace.publish_standalone_config(&mut state, config);
             let mut owner_only = pinned["admin"].clone();
             owner_only["everyBotRules"] = json!("later-owner-only");
             workspace.publish_frame(&mut state, "config", owner_only);

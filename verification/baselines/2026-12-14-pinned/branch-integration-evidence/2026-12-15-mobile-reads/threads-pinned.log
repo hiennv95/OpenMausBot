@@ -1,0 +1,30 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 334
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.6s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+✔ the default Rust binary serves paired phones the reads Node Companion serves (4632.805584ms)
+ℹ paired catalog model or capability differences: grokBuild, grok, githubCopilot, commandCode, kiro, devin, openaiCompat, mistral, minimax, minimaxCode, qoderCli, cerebras, groq, greenference, modelgo, meta, deepseek, museCode, openai, xaiApi, openrouter, qwen, hermes, cline, pi, omp, mistralVibe
+ℹ config fields present only in Node: box, browserEngine, cloudStarter, composio, decider, everyBotRules, features, fleet, heldBots, helpers, imageGen, managedPolicy, pausedBots, pausedByPerson, safetyFloor, threadTitles, toolGroups, tts, videoGen, waitingForRoom, xResearch
+ℹ config fields with different values: openai, openaiCompat, privacy, profile, signIn, vps
+ℹ published-app routes that differ from Node: /api/live/call 200->404, /api/instances 200->200, /api/push/activity 200->200, /api/limit-resets 200->200
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5206.050625
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.73s
+     Running tests/settings_status.rs (backend/rust/target/debug/build/omb-backend/a649247ed5afce57/out/settings_status-a649247ed5afce57)
+
+running 1 test
+test workspace_settings_fields_match_the_pinned_owner_endpoint ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.41s
+

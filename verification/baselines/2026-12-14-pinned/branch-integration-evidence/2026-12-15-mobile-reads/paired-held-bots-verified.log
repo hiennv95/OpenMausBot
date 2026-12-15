@@ -1,0 +1,83 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 239
+Progress: resolved 606, reused 606, downloaded 0, added 563
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.08s
+     Running unittests src/main.rs (backend/rust/target/debug/build/omb-backend/8266efc7b9c93291/out/omb_backend-8266efc7b9c93291)
+
+running 54 tests
+test workspace::audit::retention::tests::a_successful_write_throttles_only_its_own_journal ... ok
+test workspace::history::search::tests::limits_follow_javascript_number_coercion ... ok
+test workspace::history::move_size::tests::excluded_entries_count_toward_the_scan_limit ... ok
+test workspace::folder::tests::selection_matrix_matches_the_picker_rules ... ok
+test workspace::history::search::tests::scoped_search_filters_hidden_threads_before_the_result_limit ... ok
+test workspace::history::search::tests::active_path_chains_rows_without_parents_and_skips_other_branches ... ok
+test workspace::history::search::tests::snippets_count_javascript_string_indices ... ok
+test workspace::inbox::js::tests::clip_counts_utf16_units_and_never_splits_a_pair ... ok
+test workspace::history::search::tests::the_first_owner_of_a_thread_names_the_hit ... ok
+test workspace::inbox::js::tests::values_follow_javascript_truthiness_and_arithmetic ... ok
+test workspace::history::search::tests::query_text_never_reaches_the_sql_as_syntax ... ok
+test workspace::inbox::person_wait::tests::a_direct_question_is_passed_once_the_person_writes_after_it ... ok
+test workspace::history::search::tests::patterns_longer_than_sqlite_allows_fail_like_node ... ok
+test workspace::inbox::person_wait::tests::waits_follow_each_card_kind_and_its_settlement ... ok
+test workspace::inbox::person_wait::tests::a_routine_question_rests_until_a_later_report_or_the_person_settles_it ... ok
+test workspace::inbox::tests::durable_lines_keep_guests_out_and_settle_by_tab ... ok
+test workspace::inbox::tests::cards_left_open_rest_on_the_person_within_the_window ... ok
+test workspace::folder::tests::read_guards_reject_non_files_symlinks_and_overflow ... ok
+test workspace::inbox::person_wait::tests::a_room_question_is_passed_only_by_a_reply_a_mention_or_that_bot_speaking_later ... ok
+test workspace::inbox::tests::open_questions_follow_the_conversation_and_its_owner ... ok
+test workspace::limit_resets::tests::zero_account_checks_cache_and_refresh_at_the_pinned_intervals ... ok
+test workspace::inbox::tests::titles_fall_back_from_room_to_task_to_bot_and_text_is_clipped ... ok
+test workspace::projection::startup::tests::a_pending_elevation_is_revoked_and_unknown_levels_fall_back ... ok
+test workspace::projection::startup::tests::main_thread_follows_the_saved_choice_then_the_latest_person_line ... ok
+test workspace::provider_settings::held_bots_resolves_selections_in_roster_order ... ok
+test workspace::read_grant::tests::duplicate_visible_holders_cannot_expose_a_hidden_first_owners_transcript ... ok
+test workspace::read_grant::tests::explicit_cross_department_rooms_keep_the_pinned_exception ... ok
+test workspace::read_grant::tests::nested_inbox_origins_spend_and_hidden_computer_help_are_filtered ... ok
+test workspace::read_grant::tests::permission_changes_invalidate_scoped_replay_without_invalidating_ordinary_edits ... ok
+test workspace::read_grant::tests::pinned_standalone_member_visibility_filters_every_owned_surface ... ok
+test workspace::read_grant::tests::restricted_bot_transitions_withdraw_old_copy_and_never_replay_hidden_words ... ok
+test workspace::snapshot_cache::tests::benchmark_cursor_only_snapshot_encoding ... ignored, snapshot encoding benchmark
+test workspace::snapshot_cache::tests::cursor_changes_preserve_each_audience_projection ... ok
+test workspace::inbox::tests::the_view_keeps_active_rows_first_and_stops_at_its_limit ... ok
+test workspace::snapshot_cache::tests::large_snapshots_are_served_without_retaining_the_encoded_body ... ok
+test workspace::tests::companion_advances_past_private_and_unclassified_frames ... ok
+test workspace::tests::heartbeat_intervals_match_node_timer_bounds ... ok
+test workspace::audit::retention::tests::idle_retention_uses_the_workspace_lease ... ok
+test workspace::audit::retention::tests::keeps_a_month_until_its_end_at_the_utc_cutoff ... ok
+test workspace::tests::an_empty_workspace_keeps_the_callers_lease_without_mounting_roster_reads ... ok
+test workspace::tests::owned_read_router_holds_the_lease_and_mounts_only_reads ... ok
+test workspace::tests::resume_prefers_last_event_id_and_rejects_uncovered_cursors ... ok
+test workspace::tests::provider_refresh_with_incomplete_status_leaves_replay_unchanged ... ok
+test workspace::tests::resume_rejects_a_cursor_pushed_out_of_replay ... ok
+test workspace::tests::scoped_sessions_read_narrowed_snapshots_and_idle_streams_end_on_revoke ... ok
+test workspace::tests::snapshot_bytes_stay_separate_and_follow_updates ... ok
+test workspace::tests::stalled_subscriber_releases_its_slot_when_replay_evicts_its_cursor ... ok
+test workspace::tests::person_frames_reach_only_the_named_person ... ok
+test workspace::inbox::tests::pinned_node_reads_the_same_durable_lines ... ok
+test workspace::tests::parked_streams_wake_only_for_frames_they_may_see ... ok
+test workspace::inbox::tests::malformed_excessive_and_non_regular_files_list_no_lines ... ok
+test workspace::history::search::tests::random_queries_scan_without_errors_and_agree_with_unicode_lowercase ... ok
+test workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events ... ok
+test workspace::projection::tests::reads_a_pinned_inline_workspace_with_the_same_phone_snapshot ... ok
+
+test result: ok. 53 passed; 0 failed; 1 ignored; 0 measured; 105 filtered out; finished in 5.27s
+
+✔ the default Rust binary serves paired phones the reads Node Companion serves (3333.838458ms)
+ℹ paired catalog model or capability differences: grokBuild, grok, githubCopilot, commandCode, kiro, devin, openaiCompat, mistral, minimax, minimaxCode, qoderCli, cerebras, groq, greenference, modelgo, meta, deepseek, museCode, openai, xaiApi, openrouter, qwen, hermes, cline, pi, omp, mistralVibe
+ℹ config fields present only in Node: box, browserEngine, composio, decider, everyBotRules, features, fleet, helpers, imageGen, managedPolicy, safetyFloor, threadTitles, toolGroups, tts, videoGen, waitingForRoom
+ℹ config fields with different values: openai, openaiCompat, opencodeGo, privacy, profile, signIn, vps
+ℹ published-app routes that differ from Node: /api/live/call 200->404, /api/instances 200->200, /api/push/activity 200->200, /api/limit-resets 200->200
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3746.264667

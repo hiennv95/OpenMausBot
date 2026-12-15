@@ -71,7 +71,7 @@ async function get(url, path, headers) {
 async function send(url, method, path, body, headers) {
   const response = await fetch(url + path, {
     method, signal: AbortSignal.timeout(5_000), headers: { ...headers, origin: url, "content-type": "application/json" },
-    body: JSON.stringify(body),
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
   const payload = await response.text();
   let parsed = payload;
@@ -247,7 +247,10 @@ function writeScript(snapshot, notifications) {
     if (pin) patch(bot.id, bot.threadId, { pinnedMessageId: null });
   }
   const [first] = notifications;
-  if (first) post(`/api/notifications/${first.id}/read`, {}), post(`/api/notifications/${first.id}/read`, {});
+  if (first) {
+    post(`/api/notifications/${first.id}/read`, {});
+    post(`/api/notifications/${first.id}/read`, {});
+  }
   post("/api/notifications/missing-note/read", {});
   post("/api/notifications/read-all", {});
   post("/api/notifications/clear?before=1700000000005", {});

@@ -1,0 +1,73 @@
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `release` profile [optimized] target(s) in 10.45s
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 331
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v10.33.0
+✔ the default Rust binary serves paired phones the reads Node Companion serves (3578.580875ms)
+ℹ paired catalog model or capability differences: grokBuild, grok, githubCopilot, commandCode, kiro, devin, openaiCompat, mistral, minimax, minimaxCode, qoderCli, cerebras, groq, greenference, modelgo, meta, deepseek, museCode, openai, xaiApi, openrouter, qwen, hermes, cline, pi, omp, mistralVibe
+ℹ config fields present only in Node: box, browserEngine, composio, decider, everyBotRules, features, fleet, helpers, imageGen, managedPolicy, safetyFloor, threadTitles, toolGroups, tts, videoGen, waitingForRoom
+ℹ config fields with different values: openai, openaiCompat, opencodeGo, privacy, profile, signIn, vps
+ℹ published-app routes that differ from Node: /api/live/call 200->404, /api/instances 200->200, /api/push/activity 200->200, /api/limit-resets 200->200
+✖ the default Rust backend projects hidden providers and config by session scope (3287.655708ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4099.256542
+
+✖ failing tests:
+
+test at verification/mobile-standalone-baseline.test.mjs:333:1
+✖ the default Rust backend projects hidden providers and config by session scope (3287.655708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  403 !== 200
+  
+      at projection (file:///Users/hiennv/projects/OpenMausBot/verification/mobile-standalone-baseline.test.mjs:423:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 0)
+      at async TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot/verification/mobile-standalone-baseline.test.mjs:448:27)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `release` profile [optimized] target(s) in 11.43s
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 344
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.6s using pnpm v10.33.0
+✔ the default Rust binary serves paired phones the reads Node Companion serves (4014.338208ms)
+ℹ paired catalog model or capability differences: grokBuild, grok, githubCopilot, commandCode, kiro, devin, openaiCompat, mistral, minimax, minimaxCode, qoderCli, cerebras, groq, greenference, modelgo, meta, deepseek, museCode, openai, xaiApi, openrouter, qwen, hermes, cline, pi, omp, mistralVibe
+ℹ config fields present only in Node: box, browserEngine, composio, decider, everyBotRules, features, fleet, helpers, imageGen, managedPolicy, safetyFloor, threadTitles, toolGroups, tts, videoGen, waitingForRoom
+ℹ config fields with different values: openai, openaiCompat, opencodeGo, privacy, profile, signIn, vps
+ℹ published-app routes that differ from Node: /api/live/call 200->404, /api/instances 200->200, /api/push/activity 200->200, /api/limit-resets 200->200
+✔ the default Rust backend projects hidden providers and config by session scope (3754.537584ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5039.303875
+    Checking omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.03s
+595ed42edbb3c72d5991a8c9e6798b0b9d439ab7de218c89a3c7e70cfcfe5940  backend/rust/target/release/omb-backend

@@ -1,7 +1,105 @@
 use serde_json::{Value, json};
 
+#[cfg(unix)]
+pub(super) struct StandaloneConfig {
+    owner: Value,
+    client: Value,
+}
+
+#[cfg(unix)]
+impl StandaloneConfig {
+    pub(super) fn validate(owner: Value) -> Option<Self> {
+        if !complete_standalone_status(&owner) {
+            return None;
+        }
+        let client = client_status(owner.clone())?;
+        Some(Self { owner, client })
+    }
+
+    pub(super) fn into_audiences(self) -> (Value, Value) {
+        (self.owner, self.client)
+    }
+}
+
+#[cfg(unix)]
+fn complete_standalone_status(status: &Value) -> bool {
+    // The renderer replaces these settings when a config event arrives.
+    [
+        "cloudStarter",
+        "waitingForRoom",
+        "pausedBots",
+        "pausedByPerson",
+        "heldBots",
+        "xai",
+        "mistral",
+        "minimax",
+        "cerebras",
+        "groq",
+        "greenference",
+        "modelgo",
+        "meta",
+        "deepseek",
+        "xResearch",
+        "treg",
+        "postiz",
+        "anthropic",
+        "openai",
+        "openrouter",
+        "fleet",
+        "toolGroups",
+        "edition",
+        "budgets",
+        "billing",
+        "decisions",
+        "safetyFloor",
+        "privacy",
+        "openaiCompat",
+        "composio",
+        "box",
+        "vps",
+        "opencodeGo",
+        "tts",
+        "decider",
+        "helpers",
+        "imageGen",
+        "videoGen",
+        "savedKeys",
+        "live",
+        "profile",
+        "managedPolicy",
+        "language",
+        "computerName",
+        "everyBotRules",
+        "rooms",
+        "mcp",
+        "automaticRecovery",
+        "threadTitles",
+        "cacheKeepWarm",
+        "teammateSkills",
+        "newBots",
+        "threads",
+        "localVm",
+        "features",
+        "onboarding",
+        "browserEngine",
+        "browserProfiles",
+        "signIn",
+        "membership",
+        "workspaceBanner",
+    ]
+    .iter()
+    .all(|field| status.get(field).is_some())
+}
+
 // The publisher must explicitly supply a server-assembled status. Persisted settings contain credentials.
-pub(super) fn client_status(mut client: Value) -> Option<Value> {
+pub(super) fn client_status(client: Value) -> Option<Value> {
+    for field in ["vps", "browserProfiles", "box"] {
+        client.get(field)?;
+    }
+    redact_client_status(client)
+}
+
+pub(super) fn redact_client_status(mut client: Value) -> Option<Value> {
     if client.get("team").is_some()
         || client["cloudHome"] == true
         || !client["savedKeys"].is_object()
@@ -14,10 +112,12 @@ pub(super) fn client_status(mut client: Value) -> Option<Value> {
     let edition = fields.get_mut("edition")?.as_object_mut()?;
     edition.retain(|key, _| matches!(key.as_str(), "edition" | "features"));
 
-    let vps = fields.get_mut("vps")?.as_object_mut()?;
-    vps.retain(|key, _| matches!(key.as_str(), "configured" | "memoryGb" | "cpus"));
-    vps.insert("sshAlias".into(), json!(""));
-    vps.insert("servers".into(), json!([]));
+    if let Some(vps) = fields.get_mut("vps") {
+        let vps = vps.as_object_mut()?;
+        vps.retain(|key, _| matches!(key.as_str(), "configured" | "memoryGb" | "cpus"));
+        vps.insert("sshAlias".into(), json!(""));
+        vps.insert("servers".into(), json!([]));
+    }
 
     let opencode = fields.get_mut("opencodeGo")?.as_object_mut()?;
     opencode.retain(|key, _| key == "configured");
@@ -37,10 +137,14 @@ pub(super) fn client_status(mut client: Value) -> Option<Value> {
     });
     profile.insert("email".into(), json!(""));
 
-    for profile in fields.get_mut("browserProfiles")?.as_array_mut()? {
-        profile.as_object_mut()?.remove("partitionId");
+    if let Some(profiles) = fields.get_mut("browserProfiles") {
+        for profile in profiles.as_array_mut()? {
+            profile.as_object_mut()?.remove("partitionId");
+        }
     }
-    fields.get_mut("box")?.as_object_mut()?.remove("signIn");
+    if let Some(account) = fields.get_mut("box") {
+        account.as_object_mut()?.remove("signIn");
+    }
     fields.get_mut("live")?.as_object_mut()?.retain(|key, _| {
         !matches!(
             key.as_str(),

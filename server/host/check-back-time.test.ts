@@ -41,6 +41,28 @@ describe("parseWhen", () => {
     expect(at(when, zone)).toBe(expected);
   });
 
+  it("preserves the instant across offset spellings and fractional precision", () => {
+    const offsets = [
+      { suffix: "Z", minutes: 0 },
+      { suffix: "+05:30", minutes: 330 },
+      { suffix: "+0530", minutes: 330 },
+      { suffix: "-03:45", minutes: -225 },
+      { suffix: "-0345", minutes: -225 },
+    ];
+    for (let second = 0; second < 60; second++) {
+      const clock = `2026-11-21T00:15:${String(second).padStart(2, "0")}`;
+      const milliseconds = (second * 137) % 1000;
+      const fraction = String(milliseconds).padStart(3, "0");
+      for (const { suffix, minutes } of offsets) {
+        const expected = Date.UTC(2026, 10, 21, 0, 15 - minutes, second, milliseconds);
+        for (const digits of [fraction, `${fraction}987`]) {
+          const when = `${clock}.${digits}${suffix}`;
+          expect(parseWhen(when, NOW, "America/New_York"), when).toEqual({ ok: true, at: expected });
+        }
+      }
+    }
+  });
+
   it("reads a time without an offset in the person's zone", () => {
     expect(at("2026-11-21T09:00", "Europe/Berlin")).toBe("2026-11-21T08:00:00.000Z");
     expect(at("2026-11-21 09:00", "Asia/Kolkata")).toBe("2026-11-21T03:30:00.000Z");

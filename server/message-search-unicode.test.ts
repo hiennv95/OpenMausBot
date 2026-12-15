@@ -26,6 +26,22 @@ describe("case-insensitive message search outside ASCII", () => {
     expect(await searchMessagesAsync("needle")).toEqual(hits);
   });
 
+  it("preserves Unicode scalars and highlight coordinates across snippet offsets", async () => {
+    for (let sample = 0; sample < 96; sample++) {
+      const left = String.fromCodePoint(0x10000 + sample * 8191);
+      const right = String.fromCodePoint(0x10ffff - sample * 7919);
+      const text = `prefix${left}${"x".repeat(58 + sample % 4)}Needle${"y".repeat(88 + Math.floor(sample / 4) % 4)}${right}suffix`;
+      const thread = `unicode-${sample}`;
+      insertMessage(thread, { id: thread, at: sample, role: "user", kind: "text", text });
+      const hits = searchMessages("needle", 1, thread);
+      expect(hits, thread).toHaveLength(1);
+      const [hit] = hits;
+      expect(hit!.snippet, thread).not.toMatch(/\p{Surrogate}/u);
+      expect(hit!.snippet.slice(hit!.matchStart, hit!.matchStart + hit!.matchLength), thread).toBe("Needle");
+      expect(await searchMessagesAsync("needle", 1, thread)).toEqual(hits);
+    }
+  });
+
   it.each([
     ["ÉCOLE", "école"], ["МОСКВА", "москва"], ["ΑΘΉΝΑ", "αθήνα"], ["ÜBER", "über"],
   ])("finds %s with %s in text and tool names", async (stored, query) => {

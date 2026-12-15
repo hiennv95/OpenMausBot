@@ -106,7 +106,7 @@ async function call(server, method, path, body, headers) {
   const response = await fetch(server.url + path, {
     method, signal: AbortSignal.timeout(5_000),
     headers: headers ?? { [ownerHeader]: server.owner, origin: server.url, "content-type": "application/json" },
-    body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
+    ...(body !== undefined ? { body: typeof body === "string" ? body : JSON.stringify(body) } : {}),
   });
   const text = await response.text();
   let parsed = text;

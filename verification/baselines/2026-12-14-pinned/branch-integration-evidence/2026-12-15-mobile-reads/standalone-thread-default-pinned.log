@@ -1,0 +1,17 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 345
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.59s
+     Running tests/settings_status.rs (backend/rust/target/debug/build/omb-backend/e22b98a3bdb1164a/out/settings_status-e22b98a3bdb1164a)
+
+running 1 test
+test workspace_settings_fields_match_the_pinned_owner_endpoint ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.25s
+

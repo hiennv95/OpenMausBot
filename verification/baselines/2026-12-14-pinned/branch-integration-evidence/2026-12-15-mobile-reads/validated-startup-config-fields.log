@@ -1,0 +1,56 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 334
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.6s using pnpm v10.33.0
+node:internal/child_process:315
+      const err = new ErrnoException(exitCode, syscall);
+                  ^
+
+Error: spawn cargo ENOENT
+    at ChildProcess._handle.onexit (node:internal/child_process:315:19)
+    at onErrorNT (node:internal/child_process:553:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'spawn cargo',
+  path: 'cargo',
+  spawnargs: [
+    'test',
+    '--locked',
+    '--offline',
+    '--manifest-path',
+    'backend/rust/Cargo.toml',
+    '--bin',
+    'omb-backend',
+    'resume_uses_the_client_config_and_advances_past_unretained_events'
+  ]
+}
+
+Node.js v26.13.0
+real 8.70
+user 2.55
+sys 11.58
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 233
+Progress: resolved 606, reused 606, downloaded 0, added 546
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.83s
+     Running unittests src/main.rs (backend/rust/target/debug/build/omb-backend/8266efc7b9c93291/out/omb_backend-8266efc7b9c93291)
+
+running 1 test
+test workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 157 filtered out; finished in 2.76s
+
+real 15.07
+user 7.34
+sys 12.69

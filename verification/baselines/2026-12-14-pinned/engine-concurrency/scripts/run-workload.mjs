@@ -3,7 +3,6 @@
 // `ps -axo pid=,ppid=,pgid=,rss=,comm=` every 25 ms, and writes results/<label>/run.json.
 import { spawn, fork, execFile } from 'node:child_process';
 import fs from 'node:fs';
-import path from 'node:path';
 import os from 'node:os';
 
 const ROOT = '/tmp/omb-agents/engine-concurrency';
@@ -91,7 +90,6 @@ const samples = [];
 let peak = { total: -1 };
 const rtPeak = new Map();
 let mockPeak = { kb: 0, t: null };
-let sampling = true;
 let lastSnapshot = null;
 
 function classify(rows) {
@@ -108,7 +106,7 @@ function classify(rows) {
     }
     return null;
   };
-  const perRt = new Array(N + 1).fill(0);
+  const perRt = Array.from({ length: N + 1 }, () => 0);
   const procs = [];
   for (const r of rows) {
     let rt = owner(r.pid);
@@ -153,7 +151,6 @@ const tick = setInterval(() => {
   pending.add(p);
   p.finally(() => pending.delete(p));
 }, SAMPLE_MS);
-const samplerDone = { then: (res) => { clearInterval(tick); Promise.all([...pending]).then(res); } };
 
 // ---- footprint + lsof at barrier + 3 s ----
 let vmAtBarrier = null;
@@ -207,8 +204,8 @@ await Promise.all(runtimes.map((r) => r.done));
 clearTimeout(timer);
 clearInterval(guard);
 await new Promise((r) => setTimeout(r, 4000)); // let footprint finish if late, catch lingering children
-sampling = false;
-await samplerDone;
+clearInterval(tick);
+await Promise.all(pending);
 const leftovers = [];
 {
   const { so } = await execP('/bin/ps', ['-axo', 'pid=,ppid=,pgid=,rss=,comm=']);

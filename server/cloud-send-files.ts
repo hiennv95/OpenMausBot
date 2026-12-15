@@ -3,6 +3,7 @@
 // skills, the engines' skill links). Both servers list theirs (GET /api/cloud-send/files, with My Cloud's free space);
 // My Cloud takes a file in parts (POST, owner's session only), resumable from the bytes it holds, and never writes over
 // a file it has: a file there that is not the one the move put there is a conflict, and the sender keeps both.
+import { writeFileChunk } from "./write-file-chunk.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream, type Stats } from "node:fs";
 import { link, lstat, mkdir, open, readdir, rename, stat, unlink } from "node:fs/promises";
@@ -196,12 +197,7 @@ async function takePart(deps: MoveFilesDeps, req: IncomingMessage, query: z.infe
   if (bytes.length || size === 0) {
     const handle = await open(partial, "a", 0o600);
     try {
-      let written = 0;
-      while (written < bytes.length) {
-        const { bytesWritten } = await handle.write(bytes, written, bytes.length - written);
-        if (bytesWritten <= 0) throw new Error("file write made no progress");
-        written += bytesWritten;
-      }
+      await writeFileChunk(handle, bytes);
     } finally { await handle.close(); }
   }
   const received = held + bytes.length;

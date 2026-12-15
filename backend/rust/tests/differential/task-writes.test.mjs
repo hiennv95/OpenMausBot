@@ -2304,8 +2304,8 @@ test("room steer recovery preserves uncertain words and never resends them to th
   assert.equal(requestRow.sendId, queued.sendId);
   assert.equal(notice.parentId, requestRow.id);
   assert.equal(notice.tool.nameCode, "chat.notice.followupInterrupted");
-  assert.deepEqual(reopened.map(({ id, at, parentId, ...row }) => row),
-    expected.map(({ id, at, parentId, ...row }) => row));
+  assert.deepEqual(reopened.map(({ id: _id, at: _at, parentId: _parentId, ...row }) => row),
+    expected.map(({ id: _id, at: _at, parentId: _parentId, ...row }) => row));
   assert.deepEqual(await write("messages", queued), { status: 202, body: { ok: true, threadId: saved, message: requestRow } });
   assert.equal(database.prepare("SELECT COUNT(*) AS remaining FROM chat_followups WHERE id = ?").get(receipt.queueId).remaining, 0);
   const launches = await readFile(join(root, "fixture-engine-launches.jsonl"), "utf8");
@@ -2794,7 +2794,7 @@ test("paired phones rename, pin and archive an existing conversation through eit
     try {
       if (probe) {
         assert.equal((await send(editInput, otherToken)).status, 401);
-        const { threadId, ...unpinned } = editInput;
+        const { threadId: _threadId, ...unpinned } = editInput;
         assert.equal((await send(unpinned)).status, 409);
       }
       const response = await send(editInput);
@@ -3656,7 +3656,7 @@ test("desktop presence activation matches Node through either Companion and leav
   };
   const snapshot = (base) => request(base, snapshotPath);
   const strip = (body) => {
-    const { cursor, ...rest } = body;
+    const { cursor: _cursor, ...rest } = body;
     return rest;
   };
   const before = await snapshot(node.info.url);
@@ -4473,6 +4473,49 @@ test("retry keeps an automation line and its wait identity only when the words m
   }
 });
 
+test("a persisted global pause refuses new direct chat before writing the transcript", {
+  skip: process.platform === "win32", timeout: 30_000,
+}, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "omb-paused-chat-"));
+  let rust;
+  t.after(async () => {
+    await waitForExit(rust?.child, { signal: "SIGTERM" });
+    await removeTempDir(root);
+  });
+  const seed = await store(root, "seed-http", randomUUID());
+  const owner = randomBytes(32).toString("base64url");
+  await writeFile(join(root, "environment-id"), randomUUID());
+  const paused = JSON.stringify({ v: 1, bots: [], departments: [], all: true });
+  await writeFile(join(root, "paused-bots.json"), paused);
+  const node = await nodeFixture(t, root, owner, { OMB_LANGUAGE: "en" }, (config, dir) => {
+    config.language = "en";
+    copyFileSync(join(root, "paused-bots.json"), join(dir, "paused-bots.json"));
+  });
+  const engineLog = join(root, "fixture-engine-launches.jsonl");
+  rust = await rustFixture(t, root, owner, {
+    OMB_CONTRACT_ENGINE_NODE: process.execPath,
+    FAKE_CLAUDE_REPLIES: '["fixture reply"]',
+  });
+  const path = `/api/bots/${seed.bot}/messages`;
+  const text = "Must not be appended while paused";
+  const send = (base) => request(base, path, {
+    method: "POST", headers: { origin: base, [tokenHeader]: owner, "content-type": "application/json" },
+    body: JSON.stringify({ threadId: seed.active, text, sendId: randomUUID() }),
+  });
+  const expected = await send(node.info.url);
+  assert.equal(expected.status, 409);
+  assert.equal(expected.body.code, "bot_held");
+  assert.deepEqual(await send(rust.url), expected);
+  const history = await request(rust.url, `/api/threads/${seed.active}/messages`);
+  assert.equal(history.status, 200);
+  assert.ok(history.body.messages.every((row) => row.text !== text));
+  assert.equal(await readFile(join(root, "paused-bots.json"), "utf8"), paused);
+  await assert.rejects(access(engineLog), { code: "ENOENT" });
+  await writeFile(join(root, "paused-bots.json"), JSON.stringify({ v: 1, bots: [], departments: [] }));
+  assert.equal((await send(rust.url)).status, 202);
+  assert.equal((await readFile(engineLog, "utf8")).trim().split("\n").length, 1);
+});
+
 test("Data drafts reach the engine as context and survive send, edit, retry and rollback", {
   skip: process.platform === "win32", timeout: 45_000,
 }, async (t) => {
@@ -4584,7 +4627,7 @@ test("desktop holds unread on the active branch and a live reply releases it", {
   const botPath = `/api/bots/${seed.bot}`;
   const change = (url, method, suffix, body) => fetch(url + botPath + suffix, {
     method, headers: { [tokenHeader]: owner, origin: url, "content-type": "application/json" },
-    body: JSON.stringify(body),
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
   const snooze = (url) => change(url, "PATCH", `/tasks/${seed.active}`, { snoozedUntil: 0 });
   const task = (bot) => bot.tasks.find(({ threadId }) => threadId === seed.active);
@@ -5141,7 +5184,7 @@ test("decision history reads Node journals, keeps the newest rows in storage ord
   for (const query of ["", "?from=&to=", "?from=2026-02-29", "?from=2028-02-29&to=2028-02-29",
     "?from=2026-01-01&to=2027-01-03",
     "?from=2026-08-03&to=2026-08-02", "?from=2026-8-2&to=2026-08-02"]) {
-    const compare = ({ cache, ...page }) => page;
+    const compare = ({ cache: _cache, ...page }) => page;
     assert.deepEqual(compare(await csv(rust.url, query)), compare(await csv(node.info.url, query)), query);
   }
   assert.equal((await csv(rust.url, day, { "sec-fetch-site": "same-origin" })).status, 401);
@@ -5494,7 +5537,7 @@ test("owner approval reaches the exact Claude turn once, and Stop closes its car
       [stopped.card.requestId, "card-shown"],
       [rejected.card.requestId, "card-shown"], [rejected.card.requestId, "user-denied"],
     ]);
-    const shape = ({ at, requestId, summary, ...row }) => {
+    const shape = ({ at, requestId: _requestId, summary, ...row }) => {
       assert.match(at, /^\d{4}-\d{2}-\d{2}T\d\d:\d\d:\d\d\.\d{3}Z$/);
       assert.ok(summary.endsWith(ask.input.command));
       return { ...row, summary };
@@ -6195,6 +6238,61 @@ test("explicit desktop follow-ups queue, cancel and drain together", { skip: pro
   const rollback = await nodeFixture(t, root, owner);
   const page = await request(rollback.info.url, `/api/threads/${seed.active}/messages`);
   assert.deepEqual(page.body.messages.filter((row) => row.queueId), userRows);
+});
+
+test("boot settles a queued message for a paused bot without launching the engine", {
+  skip: process.platform === "win32", timeout: 30_000,
+}, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "omb-paused-queue-"));
+  let rust;
+  t.after(async () => {
+    await waitForExit(rust?.child, { signal: "SIGTERM" });
+    await removeTempDir(root);
+  });
+  const seed = await store(root, "seed-http", randomUUID());
+  const owner = randomBytes(32).toString("base64url");
+  const pauseRecord = JSON.stringify({ v: 1, bots: [seed.bot], departments: [] });
+  await writeFile(join(root, "environment-id"), randomUUID());
+  await writeFile(join(root, "paused-bots.json"), pauseRecord);
+  const queueId = randomUUID();
+  const sendId = randomUUID();
+  const text = "Keep this queued message";
+  const db = new DatabaseSync(join(root, "messages.db"));
+  try {
+    db.prepare("INSERT INTO chat_followups VALUES (?, 'bot', ?, ?, ?, 'pending', ?)")
+      .run(queueId, seed.bot, seed.active, sendId, JSON.stringify({ text, prompt: text, queuedAt: Date.now(), sendId }));
+  } finally {
+    db.close();
+  }
+  const env = { FAKE_CLAUDE_MODE: "hang", FAKE_CLAUDE_RELEASE: join(root, "release-engine") };
+  const node = await nodeFixture(t, root, owner, env, (config, dir) => {
+    config.language = "en";
+    copyFileSync(join(root, "paused-bots.json"), join(dir, "paused-bots.json"));
+  });
+  rust = await rustFixture(t, root, owner, {
+    ...env, OMB_CONTRACT_ENGINE_NODE: process.execPath, OMB_CONTRACT_ENGINE_REPLY: "unused",
+  });
+  const read = async (base) => {
+    const path = `/api/threads/${seed.active}/messages`;
+    await waitFor(async () => (await request(base, path)).body.messages?.some(
+      (row) => row.tool?.name.startsWith("error: queued message could not start"),
+    ), 5_000);
+    const { body: { messages } } = await request(base, path);
+    const queued = messages.filter((row) => row.queueId === queueId);
+    const notice = messages.find((row) => row.parentId === queued[0]?.id);
+    assert.equal(queued.length, 1);
+    assert.equal(queued[0].text, text);
+    assert.equal(queued[0].sendId, sendId);
+    assert.equal(queued[0].requestPending, undefined);
+    assert.equal(notice.kind, "activity");
+    assert.equal(notice.tool.ok, false);
+    assert.deepEqual((await request(base, snapshotPath)).body.botQueuedMessages, {});
+    return notice.tool;
+  };
+  const expected = await read(node.info.url);
+  assert.deepEqual(await read(rust.url), expected);
+  await assert.rejects(access(join(root, "fixture-engine-launches.jsonl")), { code: "ENOENT" });
+  assert.equal(await readFile(join(root, "paused-bots.json"), "utf8"), pauseRecord);
 });
 
 test("boot recovers an uncertain queue claim and runs each still-pending send once", { skip: process.platform === "win32", timeout: 45_000 }, async (t) => {

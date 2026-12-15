@@ -96,7 +96,12 @@ jobs:
           cargo clippy --locked --all-features --all-targets -- -D warnings
       - run: pnpm install --frozen-lockfile
         working-directory: .
-      - run: cargo build --locked --release --features contract-fixture --target-dir target/contract-fixture
+      - name: Build the isolated contract fixture
+        run: |
+          cargo build --locked --release --features contract-fixture
+          fixture_dir="$(mktemp -d "$RUNNER_TEMP/omb-contract-fixture.XXXXXX")"
+          install -m 0555 target/release/omb-backend "$fixture_dir/omb-backend"
+          echo "OMB_RUST_CONTRACT_BIN=$fixture_dir/omb-backend" >> "$GITHUB_ENV"
       - name: Compare the candidate with pinned OpenMausBot OSS
         working-directory: .
         run: |

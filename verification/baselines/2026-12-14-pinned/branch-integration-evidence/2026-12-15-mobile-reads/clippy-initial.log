@@ -1,0 +1,21 @@
+    Checking omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 37.54s
+    Checking omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+error[E0433]: cannot find `direct` in `companion`
+ --> src/workspace/phone_activity.rs:8:29
+  |
+8 | use omb_backend::companion::direct::origin::CompanionDevice;
+  |                             ^^^^^^ could not find `direct` in `companion`
+  |
+note: found an item that was configured out
+ --> src/companion.rs:2:9
+  |
+1 | #[cfg(feature = "companion-direct")]
+  |       ---------------------------- the item is gated behind the `companion-direct` feature
+2 | pub mod direct;
+  |         ^^^^^^
+
+For more information about this error, try `rustc --explain E0433`.
+error: could not compile `omb-backend` (bin "omb-backend") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `omb-backend` (bin "omb-backend" test) due to 1 previous error

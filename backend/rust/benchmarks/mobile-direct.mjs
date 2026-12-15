@@ -232,16 +232,20 @@ async function benchmark(kind, template, checkSnapshot) {
       },
     };
   } finally {
-    const failures = [];
-    for (const close of cleanup.reverse()) {
-      try {
-        await close();
-      } catch (error) {
-        failures.push(error);
-      }
-    }
-    if (failures.length) throw new AggregateError(failures, "mobile benchmark fixture cleanup failed");
+    await closeFixtures(cleanup);
   }
+}
+
+async function closeFixtures(cleanup) {
+  const failures = [];
+  for (const close of cleanup.reverse()) {
+    try {
+      await close();
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  if (failures.length) throw new AggregateError(failures, "mobile benchmark fixture cleanup failed");
 }
 
 const loadAtStart = loadavg();

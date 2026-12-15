@@ -1,0 +1,35 @@
+Isolated source copy: /private/tmp/omb-config-check.plyRPG
+Removed threads from the required startup config fields.
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 340
+Progress: resolved 606, reused 606, downloaded 0, added 602
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-config-check.plyRPG/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.82s
+     Running unittests src/main.rs (backend/rust/target/debug/build/omb-backend/8266efc7b9c93291/out/omb_backend-8266efc7b9c93291)
+
+running 1 test
+test workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events ... FAILED
+
+failures:
+
+---- workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events stdout ----
+
+thread 'workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events' (869601) panicked at src/workspace.rs:1637:13:
+accepted standalone config without threads
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 157 filtered out; finished in 2.74s
+
+error: test failed, to rerun pass `--bin omb-backend`
+real 18.87
+user 16.09
+sys 12.80

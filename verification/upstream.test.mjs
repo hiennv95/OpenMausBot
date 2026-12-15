@@ -92,7 +92,7 @@ function schemaKeys(source, opener) {
   for (const [index, line] of lines.entries()) {
     const own = /^  ([A-Za-z_$][\w$]*)\??:/.exec(line);
     if (own) keys.push(own[1]);
-    if (!/^\}/.test(line)) continue;
+    if (!line.startsWith("}")) continue;
     if (line.includes(".extend({")) {
       const rest = [line.slice(line.indexOf(".extend({")), ...lines.slice(index + 1)].join("\n");
       const extension = rest.slice(0, rest.indexOf("})") + 2);

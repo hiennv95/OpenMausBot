@@ -1,0 +1,14 @@
+    Checking omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.31s
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.97s
+     Running unittests src/main.rs (backend/rust/target/debug/build/omb-backend/9852b0c3a2e567b1/out/omb_backend-9852b0c3a2e567b1)
+
+running 4 tests
+test workspace::history::queue::tests::only_a_definite_steer_refusal_returns_the_batch_to_the_queue ... ok
+test workspace::history::queue::tests::queued_chips_keep_row_validation_and_order_without_rendering_prompts ... ok
+test workspace::history::queue::tests::a_refused_direct_steer_enters_the_existing_queue_once ... ok
+test workspace::history::queue::tests::a_rejected_queue_batch_leaves_every_receipt_pending ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 255 filtered out; finished in 0.05s
+

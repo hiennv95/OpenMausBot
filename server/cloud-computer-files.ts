@@ -7,6 +7,7 @@
 // INLINE_READ_MAX_BYTES comes from it and INLINE_WRITE_MAX_BYTES goes to it.
 // Security: the link is a secret until it expires, so no result, error or log ever carries it. A copy reads or writes
 // only inside the bot's working folder, judged after every existing link is followed, and never under its secret folder.
+import { writeFileChunk } from "./write-file-chunk.ts";
 import { randomBytes } from "node:crypto";
 import { constants, lstatSync, mkdirSync, realpathSync, renameSync, rmSync, statfsSync } from "node:fs";
 import { open, type FileHandle } from "node:fs/promises";
@@ -165,12 +166,7 @@ export async function copyFromComputer(
         if (bytes > COPY_MAX_BYTES) return { error: tooBig(args.path, COPY_MAX_BYTES, true) };
         if (bytes + DISK_RESERVE_BYTES > free) return { error: noSpace(args.path, bytes, free, true) };
         try {
-          let offset = 0;
-          while (offset < chunk.value.byteLength) {
-            const { bytesWritten } = await handle.write(chunk.value, offset, chunk.value.byteLength - offset);
-            if (bytesWritten <= 0) throw new Error("file write made no progress");
-            offset += bytesWritten;
-          }
+          await writeFileChunk(handle, chunk.value);
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code === "ENOSPC") return { error: noSpace(args.path, bytes, free, true) };
           throw error;

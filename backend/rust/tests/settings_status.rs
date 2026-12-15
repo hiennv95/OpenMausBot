@@ -24,14 +24,48 @@ fn workspace_settings_fields_match_the_pinned_owner_endpoint() {
     );
     let fixture: Value = serde_json::from_slice(&output.stdout).unwrap();
     let cases = fixture["results"].as_array().unwrap();
-    assert_eq!(cases.len(), 15);
+    assert_eq!(cases.len(), 17);
     for case in cases {
         let result = owner_settings_fields(case["config"].as_str().unwrap(), |_| None).unwrap();
         let expected = case["expected"].as_object().unwrap();
-        assert_eq!(expected.len(), 20);
-        for (field, value) in expected {
-            assert_eq!(&result[field], value, "{}: {field}", case["name"]);
+        let config: Value = serde_json::from_str(case["config"].as_str().unwrap()).unwrap();
+        assert_eq!(
+            expected.len(),
+            24 + usize::from(config["threads"]["maxConcurrentPerBot"].is_number())
+        );
+        #[cfg(target_os = "macos")]
+        {
+            let desktop = owner_settings_fields(case["config"].as_str().unwrap(), |name| {
+                (name == "OMB_DESKTOP_PARENT").then(|| "1".to_owned())
+            })
+            .unwrap();
+            assert_eq!(
+                desktop["threads"], case["defaultThreads"],
+                "{}: desktop threads",
+                case["name"]
+            );
+            assert_eq!(
+                result["threads"], desktop["threads"],
+                "{}: standalone threads",
+                case["name"]
+            );
         }
+        for (field, value) in expected {
+            if field == "privacy" {
+                assert_privacy_status(&result[field], value);
+            } else {
+                assert_eq!(&result[field], value, "{}: {field}", case["name"]);
+            }
+        }
+    }
+    let privacy_cases = fixture["privacyCases"].as_array().unwrap();
+    assert_eq!(privacy_cases.len(), 5);
+    for case in privacy_cases {
+        let result = owner_settings_fields(case["config"].as_str().unwrap(), |name| {
+            case["env"][name].as_str().map(str::to_owned)
+        })
+        .unwrap();
+        assert_privacy_status(&result["privacy"], &case["expected"]);
     }
     let decision_cases = fixture["decisionCases"].as_array().unwrap();
     assert_eq!(decision_cases.len(), 12);
@@ -66,4 +100,35 @@ fn workspace_settings_fields_match_the_pinned_owner_endpoint() {
             case["name"]
         );
     }
+    #[cfg(target_os = "macos")]
+    assert_standalone_thread_defaults(&fixture);
+}
+
+#[cfg(target_os = "macos")]
+fn assert_standalone_thread_defaults(fixture: &Value) {
+    let threads = |setting: &str| {
+        owner_settings_fields("{}", |name| {
+            (name == "OMB_TURNS_MAX_RUNNING").then(|| setting.to_owned())
+        })
+        .unwrap()
+        .remove("threads")
+    };
+    let default = &fixture["results"][0]["defaultThreads"];
+    let cases = fixture["threadGateCases"].as_array().unwrap();
+    assert_eq!(cases.len(), 8);
+    for case in cases {
+        let setting = case["setting"].as_str().unwrap();
+        assert_eq!(
+            threads(setting).as_ref(),
+            case["ungated"].as_bool().unwrap().then_some(default),
+            "{setting:?}"
+        );
+    }
+}
+
+fn assert_privacy_status(actual: &Value, pinned: &Value) {
+    let mut expected = pinned.clone();
+    expected["usageData"] = Value::Bool(false);
+    expected["dailyCheckin"] = Value::Bool(false);
+    assert_eq!(actual, &expected);
 }

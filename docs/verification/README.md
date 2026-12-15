@@ -123,8 +123,10 @@ renderer in a headless Chrome by accessible name, so composer sends, transcript
 rows, tool chips and server feature flags are provable from the command line.
 Other renderer-only behavior—Settings, sidebar drag-and-drop, the VM modal, the
 built-in browser panel, and updater UI—is still not proven by the harness. Use
-the relevant Electron/package smoke test and state that limitation. Add a map
-entry only after the shared control surface can really drive it.
+the relevant Electron/package smoke test in an isolated fixture. State the
+harness limitation and record the action, expected state, observed state, and
+a screenshot with test data. Add a map entry only after the shared control
+surface can really drive it.
 
 The [switchable local environments recipe](local-environments.md) verifies
 creating, switching between and recovering named local environments by hand on

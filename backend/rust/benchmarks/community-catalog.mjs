@@ -83,6 +83,10 @@ try {
     concurrentPreviews: previews.length, previewInputBytes: previews.map(({ wire }) => Buffer.byteLength(JSON.stringify(wire))), peakRssBytes,
   }));
 } finally {
+  await closeCatalog();
+}
+
+async function closeCatalog() {
   try {
     if (timed?.pid && timed.exitCode === null && timed.signalCode === null) {
       try {

@@ -1,0 +1,24 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 366
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.8s using pnpm v10.33.0
+workspace lease release failed: workspace lease owner changed
+✔ the workspace banner requires desktop owner proof for writes (3456.387625ms)
+✔ the production banner survives failed publication, process exit, and Node switchback (3832.338459ms)
+✔ the default Rust binary serves paired phones the reads Node Companion serves (3865.489125ms)
+ℹ paired catalog model or capability differences: grokBuild, grok, githubCopilot, commandCode, kiro, devin, openaiCompat, mistral, minimax, minimaxCode, qoderCli, cerebras, groq, greenference, modelgo, meta, deepseek, museCode, openai, xaiApi, openrouter, qwen, hermes, cline, pi, omp, mistralVibe
+ℹ config fields present only in Node: box, browserEngine, cloudStarter, composio, decider, everyBotRules, features, fleet, heldBots, helpers, imageGen, managedPolicy, membership, pausedBots, pausedByPerson, privacy, safetyFloor, threadTitles, threads, toolGroups, tts, videoGen, waitingForRoom, xResearch
+ℹ config fields with different values: openai, openaiCompat, profile, signIn, vps
+ℹ published-app routes that differ from Node: /api/live/call 200->404, /api/instances 200->200, /api/push/activity 200->200, /api/limit-resets 200->200
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7919.645375

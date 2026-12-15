@@ -1,7 +1,7 @@
 import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -35,6 +35,29 @@ async function outboundRefused(host) {
     },
   );
 }
+
+test("the default backend refuses hosted workspace settings before opening local authority", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "omb-hosted-authority-"));
+  t.after(() => removeTempDir(root));
+  for (const [setting, value] of [
+    ["OMB_ADMIN_URL", "https://hosted.example.invalid"],
+    ["OMB_ADMIN_WORKSPACE", "fixture"],
+    ["OMB_ADMIN_MEMBERSHIP", "portal"],
+    ["OMB_ADMIN_MEMBERSHIP", "local"],
+    ["OMB_ADMIN_URL", ""],
+  ]) {
+    await assert.rejects(run(binary, [], {
+      env: { OMB_DATA_DIR: root, [setting]: value },
+      timeout: 3_000,
+    }), (error) => {
+      assert.equal(error.code, 1);
+      assert.equal(error.stdout, "");
+      assert.match(error.stderr, new RegExp(`${setting} requires a hosted workspace authority`));
+      return true;
+    });
+    assert.deepEqual(await readdir(root), []);
+  }
+});
 
 test("the default backend serves a workspace with every non-loopback connection refused", {
   skip: process.platform !== "darwin", timeout: 90_000,

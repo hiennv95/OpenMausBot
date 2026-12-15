@@ -8,7 +8,7 @@ mod steering;
 
 use super::{
     EngineEnd, EngineText, FollowUp, History, PreparedSend, SendReceipt, TurnRouter, TurnTarget,
-    cancel_followup, change_queue, failed, send_receipt,
+    cancel_followup, change_queue, failed, hold_message, send_receipt,
 };
 use crate::desktop::FixturePeer;
 use crate::workspace::history::StartedTurn;
@@ -360,10 +360,14 @@ async fn drain(
     target: &Arc<TurnTarget>,
 ) -> bool {
     while !app.app.stopping.has_changed().unwrap_or(true) {
+        let Ok(refusal) = hold_message(&app.app.workspace, lease, &target.bot_id) else {
+            return false;
+        };
+        let held = refusal.is_some();
         let preparation = app.live.prepare(lease, &target.thread);
         let (store, next) = (lease.clone(), target.clone());
         let start = match tokio::task::spawn_blocking(move || {
-            History::start_queued_turn(&store, &next.bot_id, &next.thread)
+            History::start_queued_turn(&store, &next.bot_id, &next.thread, refusal.as_deref())
         })
         .await
         {
@@ -371,6 +375,32 @@ async fn drain(
             Ok(Ok(None)) => return true,
             _ => return false,
         };
+        if held {
+            drop(preparation);
+            change_queue(app, &target.thread, |items| {
+                items.retain(|item| {
+                    !start
+                        .rows
+                        .iter()
+                        .any(|row| row.get("queueId").is_some_and(|id| id == &item["queueId"]))
+                });
+            });
+            let workspace = &app.app.workspace;
+            let mut state = workspace.state.lock().expect("workspace lock");
+            if let Some(bot) = super::selected_bot(&mut state, &target.bot_id, &target.thread) {
+                for row in &start.rows {
+                    append_snapshot(bot, row);
+                }
+            }
+            for row in start.rows {
+                workspace.publish_frame(
+                    &mut state,
+                    "message",
+                    json!({ "threadId": target.thread, "message": row }),
+                );
+            }
+            continue;
+        }
         if !run_one(
             app.clone(),
             lease.clone(),

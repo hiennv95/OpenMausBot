@@ -28,6 +28,18 @@ async fn main() -> io::Result<()> {
     if let Some(server) = mcp_server_argument() {
         return serve_mcp(server);
     }
+    for setting in [
+        "OMB_ADMIN_URL",
+        "OMB_ADMIN_WORKSPACE",
+        "OMB_ADMIN_MEMBERSHIP",
+    ] {
+        if std::env::var_os(setting).is_some() {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                format!("{setting} requires a hosted workspace authority"),
+            ));
+        }
+    }
     let signal = shutdown_signal()?;
     let (running, mut stopping) = tokio::sync::watch::channel(());
     let port = std::env::var("OMB_PORT")
@@ -97,10 +109,13 @@ async fn main() -> io::Result<()> {
         router
     };
     #[cfg(unix)]
-    let router = match (&desktop, &workspace_lease) {
-        (Some(owner), Some(lease)) => router
-            .merge(workspace::owned_reads(owner.clone(), lease.clone(), stopping.clone()).await?),
-        _ => router,
+    let (router, workspace_events) = match (&desktop, &workspace_lease) {
+        (Some(owner), Some(lease)) => {
+            let (routes, workspace_events) =
+                workspace::owned_reads(owner.clone(), lease.clone(), stopping.clone()).await?;
+            (router.merge(routes), workspace_events)
+        }
+        _ => (router, None),
     };
     #[cfg(all(unix, feature = "companion-direct"))]
     let (router, lan) = companion_host::attach(router, desktop, address, stopping.clone()).await?;
@@ -109,6 +124,7 @@ async fn main() -> io::Result<()> {
         tokio::spawn(workspace::provider_startup::refresh(
             lease.clone(),
             stopping.clone(),
+            workspace_events,
         ))
     });
     println!("openmausbot server on http://{address}");

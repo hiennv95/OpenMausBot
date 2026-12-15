@@ -70,7 +70,7 @@ When unsure, stay silent. A missed offer costs less than an unwanted interruptio
 
 ## The offer
 
-Use the user's current language and at most three short lines:
+Make the optional offer in the user's current language.
 
 1. Name the part of this diff that is hard to read, concretely.
 2. State the concrete value: for example one looping story walkthrough plus collapsible static before/after diagrams, hosted through GitHub `user-attachments`. On GitLab, offer static diagrams in an MR comment.

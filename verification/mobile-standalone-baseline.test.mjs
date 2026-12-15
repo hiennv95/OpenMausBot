@@ -330,7 +330,7 @@ test("the default Rust standalone typed-code session matches pinned Node over HT
   }
 });
 
-test("the default Rust backend projects hidden providers to owners and admins", {
+test("the default Rust backend projects hidden providers and config by session scope", {
   skip: process.platform === "win32", timeout: 60_000,
 }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "omb-hidden-providers-"));
@@ -368,6 +368,9 @@ test("the default Rust backend projects hidden providers to owners and admins", 
   node = await launchVerificationServer({ OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0" },
     undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (config) => {
       config.instances = { ...config.instances, ...configured };
+      config.profile = { name: "Fixture owner", email: "fixture-owner@example.invalid", aboutMe: "Private profile" };
+      config.everyBotRules = "Private bot rules";
+      config.openai = { key: "fixture-openai-key-CONF" };
       writeFileSync(join(directory, "config.json"), "\ufeff" + JSON.stringify(config), { mode: 0o600 });
     });
   await writeFile(join(directory, "environment-id"), randomUUID());
@@ -390,6 +393,7 @@ test("the default Rust backend projects hidden providers to owners and admins", 
     const path = "/api/instances/hidden";
     const forwarded = { "x-forwarded-for": "192.0.2.42", "x-forwarded-proto": "https" };
     assert.ok([401, 403].includes((await request(path, { headers: forwarded })).status));
+    assert.ok([401, 403].includes((await request("/api/config", { headers: forwarded })).status));
     const desktop = { origin: url, "x-openmausbot-desktop-owner": owner };
     const response = await request(path, { headers: desktop });
     assert.equal(response.status, 200);
@@ -401,10 +405,11 @@ test("the default Rust backend projects hidden providers to owners and admins", 
     for (const instance of ownerProjection.instances) {
       assert.deepEqual(Object.keys(instance).sort(), ["displayName", "driverKind", "instanceId"]);
     }
-    for (const scope of ["client", "admin"]) {
+    const configByScope = {};
+    for (const [scope, scopes] of [["client", ["client"]], ["adminOnly", ["admin"]], ["admin", ["admin", "client"]]]) {
       const invite = await request("/api/auth/pairing", {
         method: "POST", headers: { ...desktop, "content-type": "application/json" },
-        body: JSON.stringify({ scopes: [scope] }),
+        body: JSON.stringify({ scopes }),
       });
       assert.equal(invite.status, 200);
       const pair = await request("/api/auth/pair", {
@@ -414,8 +419,31 @@ test("the default Rust backend projects hidden providers to owners and admins", 
       assert.equal(pair.status, 200);
       const { token, session } = await pair.json();
       const client = { headers: { ...forwarded, authorization: `Bearer ${token}` } };
+      const activity = await request("/api/push/activity", client);
+      if (scope === "adminOnly") {
+        assert.equal(activity.status, 403);
+        assert.deepEqual((await activity.json()).errorParams, { scope: "client" });
+      } else {
+        assert.equal(activity.headers.get("cache-control"), "no-store");
+        assert.equal(activity.status, 200);
+        assert.deepEqual(await activity.json(), { push: "no-account", activity: null });
+      }
+      const configResponse = await request("/api/config", client);
+      if (scope === "adminOnly") {
+        assert.equal(configResponse.status, 403);
+        assert.deepEqual((await configResponse.json()).errorParams, { scope: "client" });
+      } else {
+        const configText = await configResponse.text();
+        assert.equal(configResponse.status, 200, `${scope}: ${configText}`);
+        assert.ok(!configText.includes("fixture-openai-key-CONF"));
+        const config = JSON.parse(configText);
+        configByScope[scope] = {
+          profile: config.profile, openai: config.openai, everyBotRules: config.everyBotRules,
+          pausedByPerson: config.pausedByPerson, heldBots: config.heldBots,
+        };
+      }
       const clientResponse = await request(path, client);
-      if (scope === "admin") {
+      if (scopes.includes("admin")) {
         assert.equal(clientResponse.status, 200);
         assert.deepEqual(await clientResponse.json(), ownerProjection);
       } else {
@@ -426,12 +454,19 @@ test("the default Rust backend projects hidden providers to owners and admins", 
       }
       assert.equal((await request(`/api/auth/sessions/${session.id}`, { method: "DELETE", headers: desktop })).status, 200);
       assert.equal((await request(path, client)).status, 401);
+      assert.equal((await request("/api/config", client)).status, 401);
+      assert.equal((await request("/api/push/activity", client)).status, 401);
     }
-    return ownerProjection;
+    return { instances: ownerProjection.instances, configByScope };
   };
 
   const [expected, got] = await Promise.all([projection(node.info.url), projection(rustUrl)]);
   assert.deepEqual(got, expected);
+  assert.deepEqual(got.configByScope.client, {
+    profile: { name: "Fixture owner", email: "" }, openai: { configured: true },
+    everyBotRules: undefined, pausedByPerson: { bots: [], departments: [] }, heldBots: [],
+  });
+  assert.equal(got.configByScope.admin.openai.last4, "CONF");
   assert.deepEqual(got.instances.slice(0, 2).map(({ instanceId }) => instanceId), ["2", "10"]);
 
   const config = join(directory, "config.json");

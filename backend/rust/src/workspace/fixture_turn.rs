@@ -8,7 +8,7 @@ pub(super) use super::writable::{is_task_id, unpinned_client_refusal};
 pub(super) use live::Slot as TurnSlot;
 
 use super::{
-    FixtureRouter,
+    FixtureRouter, Workspace,
     audit::Audit,
     companion_queue_id, companion_queues,
     history::{
@@ -796,7 +796,65 @@ async fn send(
         Ok(target) => target,
         Err(response) => return *response,
     };
+    match hold_message(&app.app.workspace, &lease, &bot) {
+        Ok(Some(message)) => {
+            return (
+                StatusCode::CONFLICT,
+                Json(json!({ "error": message, "code": "bot_held" })),
+            )
+                .into_response();
+        }
+        Ok(None) => {}
+        Err(_) => {
+            return error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Bot pause state could not be read",
+            );
+        }
+    }
     start_prepared(app, lease, slot, target).await
+}
+
+fn hold_message(
+    workspace: &Workspace,
+    lease: &WorkspaceLease,
+    id: &str,
+) -> io::Result<Option<String>> {
+    lease.ensure_current()?;
+    let root = lease.open_root()?;
+    let paused = super::provider_settings::paused_by_person(&root)
+        .ok_or_else(|| io::Error::other("could not read bot pause state"))?;
+    use super::provider_settings::HoldReason;
+    let lookup = paused.lookup();
+    let state = workspace.state.lock().expect("workspace lock");
+    let Some(bot) = state.snapshot["bots"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|bot| bot["id"] == id)
+    else {
+        return Ok(None);
+    };
+    let Some(reason) = lookup.reason(bot) else {
+        return Ok(None);
+    };
+    let name = bot["name"].as_str().unwrap_or(id);
+    let message = match reason {
+        HoldReason::All => format!(
+            "Every bot is paused, so {name} takes no new work. Resume every bot from any bot’s menu in the sidebar."
+        ),
+        HoldReason::Bot => format!(
+            "{name} is paused, so it takes no new work. Resume it from its menu in the sidebar."
+        ),
+        HoldReason::Department => {
+            let department =
+                omb_backend::js_data::trim(bot["section"].as_str().unwrap_or_default());
+            format!(
+                "{name} is paused with the {department} department, so it takes no new work. Resume the department from its menu in the sidebar."
+            )
+        }
+    };
+    Ok(Some(message))
 }
 
 async fn start_prepared(

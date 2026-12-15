@@ -4,15 +4,15 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { DatabaseSync } from "node:sqlite";
 import { copyFileSync } from "node:fs";
-import { access, mkdir, mkdtemp, readFile, rename, rmdir, unlink, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, rename, rmdir, symlink, unlink, writeFile } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
+import { tmpdir, totalmem } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
+import { isDeepStrictEqual, promisify } from "node:util";
 import { http, json, waitFor } from "../companion/test/e2e/rig.ts";
 import { copyVerificationWorkspace, importUpstream, launchVerificationServer, upstreamPath } from "./upstream-source.mjs";
 import { removeTempDir, waitForExit } from "../server/testing/cleanup.ts";
@@ -886,7 +886,7 @@ test("a paired phone can cancel or steer queued sends and stop or restart a pinn
       const asDesktop = (method, route, body) => fetch(`${url}/api/bots/${bot}/${route}`, {
         method, signal: t.signal,
         headers: { "content-type": "application/json", "x-openmausbot-desktop-owner": owner },
-        body: JSON.stringify({ threadId, ...body }),
+        ...(method !== "GET" && method !== "HEAD" ? { body: JSON.stringify({ threadId, ...body }) } : {}),
       });
       let desktopQueueId;
       if (protectingDesktopQueue) {
@@ -1218,8 +1218,29 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   });
   const { active: mainThread, firstTask: assetThread } = JSON.parse(seededHistory);
   await writeFile(join(directory, "environment-id"), randomUUID());
+  const goals = [
+    { id: "legacy-goal", at: 100, role: "bot", kind: "goal.run", text: "Legacy goal card" },
+    { id: "tied-goal-a", at: 300, role: "bot", kind: "goal.run", goalRun: { startedAt: 200 } },
+    { id: "tied-goal-z", at: 300, role: "bot", kind: "goal.run", goalRun: { startedAt: 200 } },
+  ];
   const db = new DatabaseSync(join(directory, "messages.db"));
   try {
+    const insert = db.prepare("INSERT INTO messages (thread_id, id, at, role, kind, text, json) VALUES (?, ?, ?, ?, ?, ?, ?)");
+    const previous = db.prepare("SELECT id, at FROM messages WHERE thread_id = ? ORDER BY rowid DESC LIMIT 1").get(mainThread);
+    const insertRow = (thread, row) => insert.run(thread, row.id, row.at, row.role, row.kind, row.text ?? null, JSON.stringify(row));
+    db.exec("BEGIN");
+    for (const row of goals) insertRow(assetThread, row);
+    insertRow(mainThread, { ...goals[0], id: "other-thread-goal" });
+    for (let index = 0; index < 2400; index++) {
+      insertRow(assetThread, { id: "goal-unrelated-" + index, at: previous.at + index + 1, role: "bot", kind: "text" });
+    }
+    db.exec("COMMIT");
+    let parentId = previous.id;
+    for (let index = 0; index < 205; index++) {
+      const row = { id: `full-history-${index}`, at: previous.at + index + 1, parentId, role: "bot", kind: "text", text: `History row ${index}` };
+      insert.run(mainThread, row.id, row.at, row.role, row.kind, row.text, JSON.stringify(row));
+      parentId = row.id;
+    }
     const last = db.prepare("SELECT id, at FROM messages WHERE thread_id = ? ORDER BY rowid DESC LIMIT 1").get(mainThread);
     const row = { id: "phone-private-row", at: last.at, parentId: last.id, role: "bot", kind: "text", text: "Private fields",
       vpsAlias: "held-alias", meta: { sshAlias: "held-ssh", resumeCursors: { claude: "held-cursor" } } };
@@ -1235,8 +1256,39 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
     { id: "phone-done", botId: "gone-bot", threadId: "gone-thread", kind: "message", from: "Gone", text: "Settled", at: at - 1, done: true, seen: true },
   ] }), { mode: 0o600 });
   const hiddenProvider = { driver: "claudeAgent", displayName: "Hidden fixture provider", hidden: true };
-  const instances = { "hidden-fixture": hiddenProvider };
-  await writeFile(join(directory, "config.json"), JSON.stringify({ instances }), { mode: 0o600 });
+  const instances = {
+    claude: { driver: "claudeAgent", displayName: "Fixture Claude", enabled: false },
+    "hidden-fixture": hiddenProvider,
+  };
+  const configFixture = {
+    threads: { maxConcurrentPerBot: 4, eventLogMaxBytes: 4294967296, eventLogRetentionDays: 3650 },
+    instances,
+    computerName: "Fixture Mac",
+    privacy: { usageData: true, dailyCheckin: true },
+    profile: { name: "Fixture Person", email: "private@example.invalid", aboutMe: "Private profile notes" },
+    signIn: { admins: ["private@example.invalid"] },
+    everyBotRules: "Private rules",
+    openai: { key: "fixture-key-7R4K" },
+    opencodeGo: { providerKeys: { FIXTURE_PROVIDER_TOKEN: "fixture-opencode-secret" } },
+    openaiCompat: { customHeaders: { enabled: true, headers: [
+      { name: "X-Fixture-Secret", value: "private-header-value", secret: true },
+    ] } },
+  };
+  const configDocument = JSON.stringify(configFixture);
+  await writeFile(join(directory, "config.json"), configDocument, { mode: 0o600 });
+  const hostedPlanFile = "cloud-plan-tier.json";
+  const hostedPlan = JSON.stringify({ v: 1, tier: "starter" });
+  await writeFile(join(directory, hostedPlanFile), hostedPlan, { mode: 0o600 });
+  const pausedFile = "paused-bots.json";
+  const pausedRecord = JSON.stringify({
+    v: 1, bots: ["first", "", 5, "second", "first", "🐭".repeat(101)],
+    departments: ["Ops", "Support", "Ops", "🐭".repeat(100)], all: true,
+  });
+  await writeFile(join(directory, pausedFile), pausedRecord, { mode: 0o600 });
+  const bannerFile = "workspace-banner.json";
+  const bannerPath = join(directory, bannerFile);
+  const bannerRecord = '{"name":"fixture-banner.png","width":12.0,"height":6e0}';
+  await writeFile(bannerPath, bannerRecord);
   const owner = randomBytes(32).toString("base64url");
   const companionToken = randomBytes(32).toString("base64url");
   const upstream = await launchVerificationServer({
@@ -1244,7 +1296,10 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   }, t.signal, undefined, undefined, undefined, undefined, [], undefined, undefined, (config, target) => {
     copyVerificationWorkspace(directory, target);
     copyFileSync(join(directory, "place-inbox.json"), join(target, "place-inbox.json"));
-    config.instances = { ...config.instances, ...instances };
+    copyFileSync(bannerPath, join(target, bannerFile));
+    copyFileSync(join(directory, hostedPlanFile), join(target, hostedPlanFile));
+    copyFileSync(join(directory, pausedFile), join(target, pausedFile));
+    Object.assign(config, configFixture);
   });
   t.after(() => upstream.close());
   const nodePhone = await pairReferencePhone(t, upstream.info.url, companionToken);
@@ -1316,7 +1371,7 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   const nodeSnapshot = await read(nodePhone, snapshotPath);
   assert.equal(nodeSnapshot.status, 200);
   const { body: { bots: [bot] } } = nodeSnapshot;
-  const anchor = bot.messages.find((row) => row.text === "Persisted reply").id;
+  const anchor = bot.messages.at(-2).id;
   const transcript = `/api/threads/${bot.threadId}/messages`;
   const routes = [
     snapshotPath, "/api/bots?messages=50",
@@ -1337,6 +1392,24 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
     compared.push([path, ours.status]);
   }
   assert.ok(compared.filter(([, status]) => status === 200).length >= 10, JSON.stringify(compared));
+  const goalPath = "/api/threads/" + assetThread + "/goals";
+  const goalReads = [
+    [goalPath + "?limit=1", 200, { messages: [goals[2]], nextBefore: goals[2].id }],
+    [goalPath + "?limit=1&before=" + goals[2].id, 200, { messages: [goals[1]], nextBefore: goals[1].id }],
+    [goalPath + "?limit=1&before=" + goals[1].id, 200, { messages: [goals[0]], nextBefore: null }],
+    [goalPath + "?before=", 404, { error: "no such goal" }],
+    [goalPath + "?before=other-thread-goal", 404, { error: "no such goal" }],
+    [goalPath + "?before=goal-unrelated-0", 404, { error: "no such goal" }],
+    [goalPath + "?limit=0", 400, { error: "limit must be a positive whole number" }],
+    ["/api/threads/missing-conversation/goals?limit=0", 404, { error: "no such conversation" }],
+  ];
+  for (const [path, status, body] of goalReads) {
+    const [reference, candidate] = await Promise.all([read(nodePhone, path), read(rustPhone, path)]);
+    assert.equal(reference.cache, "private, no-store");
+    assert.deepEqual(reference.body, body, path);
+    assert.equal(reference.status, status, path);
+    assert.deepEqual(candidate, reference, path);
+  }
   const hidden = await read(rustPhone, "/api/instances/hidden");
   assert.equal(hidden.status, 200);
   assert.deepEqual(hidden.body, {
@@ -1350,8 +1423,108 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   }
   const inbox = await read(rustPhone, "/api/inbox");
   assert.ok(inbox.body.rows.some((row) => row.id === "phone-news"));
+  const [nodeInstances, rustInstances] = await Promise.all([
+    read(nodePhone, "/api/instances"), read(rustPhone, "/api/instances"),
+  ]);
+  assert.equal(nodeInstances.status, 200);
+  assert.equal(rustInstances.status, nodeInstances.status);
+  assert.equal(rustInstances.type, nodeInstances.type);
+  assert.equal(rustInstances.cache, nodeInstances.cache);
+  assert.equal(nodeInstances.body.claudeSignIn, "in-app");
+  assert.equal(rustInstances.body.claudeSignIn, nodeInstances.body.claudeSignIn);
+  const pickerRows = ({ body }) => body.instances.map(
+    ({ instanceId, displayName, driverKind, access, enabled }) =>
+      ({ instanceId, displayName, driverKind, access, enabled }),
+  );
+  const engineFields = ({ body }) => body.instances.map(
+    ({ instanceId, displayName, driverKind, access, enabled, models, capabilities }) =>
+      ({ instanceId, displayName, driverKind, access, enabled, models, capabilities }),
+  );
+  assert.ok(nodeInstances.body.instances.some(({ instanceId }) => instanceId === "claude"));
+  assert.ok(nodeInstances.body.instances.every(({ instanceId }) => instanceId !== "hidden-fixture"));
+  assert.deepEqual(pickerRows(rustInstances), pickerRows(nodeInstances));
+  const nodeEngineFields = engineFields(nodeInstances);
+  const rustEngineFields = engineFields(rustInstances);
+  assert.deepEqual(rustEngineFields[0], nodeEngineFields[0]);
+  const incomplete = nodeEngineFields
+    .filter((row, index) => !isDeepStrictEqual(row, rustEngineFields[index]))
+    .map(({ instanceId }) => instanceId);
+  t.diagnostic(`paired catalog model or capability differences: ${incomplete.join(", ")}`);
+
+  const [nodeBareBots, rustBareBots] = await Promise.all([
+    read(nodePhone, "/api/bots"),
+    read(rustPhone, "/api/bots"),
+  ]);
+  assert.equal(nodeBareBots.status, 200);
+  assert.equal(Object.hasOwn(nodeBareBots.body.bots[0], "hasMore"), false);
+  assert.equal(typeof bot.hasMore, "boolean");
+  assert.ok(nodeBareBots.body.bots[0].messages.length > 200);
+  assert.deepEqual(rustBareBots, nodeBareBots, "/api/bots without pagination");
+
+  const configPath = "/api/config";
+  const [nodeConfig, rustConfig] = await Promise.all([read(nodePhone, configPath), read(rustPhone, configPath)]);
+  assert.equal(nodeConfig.status, 200);
+  assert.equal(rustConfig.status, 200);
+  assert.equal(rustConfig.type, nodeConfig.type);
+  assert.equal(rustConfig.cache, nodeConfig.cache);
+  for (const field of ["computerName", "onboarding", "billing", "localVm", "threads", "cloudStarter", "pausedBots", "pausedByPerson", "heldBots"]) {
+    assert.deepEqual(rustConfig.body[field], nodeConfig.body[field], field);
+  }
+  assert.equal(nodeConfig.body.cloudStarter, false);
+  assert.deepEqual(nodeConfig.body.pausedBots, []);
+  assert.deepEqual(nodeConfig.body.pausedByPerson, {
+    bots: ["first", "second"], departments: ["Ops", "Support", "🐭".repeat(100)], all: true,
+  });
+  assert.ok(nodeConfig.body.heldBots.includes(nodeBareBots.body.bots[0].id));
+  assert.equal(await readFile(join(directory, pausedFile), "utf8"), pausedRecord);
+  assert.equal(await readFile(join(directory, hostedPlanFile), "utf8"), hostedPlan);
+  assert.deepEqual(nodeConfig.body.threads, configFixture.threads);
+  assert.deepEqual(rustConfig.body.profile, { name: nodeConfig.body.profile.name, email: "" });
+  assert.deepEqual(rustConfig.body.signIn, { admins: [], members: [] });
+  assert.deepEqual(nodeConfig.body.membership, { authority: "local", pairingCodes: true });
+  assert.deepEqual(nodeConfig.body.xResearch, { included: false });
+  assert.deepEqual(rustConfig.body.xResearch, nodeConfig.body.xResearch);
+  assert.deepEqual(rustConfig.body.membership, nodeConfig.body.membership);
+  assert.deepEqual(rustConfig.body.privacy, {
+    ...nodeConfig.body.privacy, usageData: false, dailyCheckin: false,
+  });
+  assert.equal(rustConfig.body.openai.configured, nodeConfig.body.openai.configured);
+  assert.deepEqual(rustConfig.body.openai, { configured: true });
+  assert.deepEqual(nodeConfig.body.opencodeGo, { configured: false, providerKeys: ["FIXTURE_PROVIDER_TOKEN"] });
+  assert.deepEqual(rustConfig.body.opencodeGo, { configured: nodeConfig.body.opencodeGo.configured, providerKeys: [] });
+  assert.deepEqual(rustConfig.body.openaiCompat.customHeaders, { configured: true });
+  assert.doesNotMatch(JSON.stringify(rustConfig.body), /7R4K|last4|private@example.invalid|Private profile notes|Private rules|private-header-value|FIXTURE_PROVIDER_TOKEN|fixture-opencode-secret/);
+  assert.equal(await readFile(join(directory, "config.json"), "utf8"), configDocument);
+  assert.deepEqual(nodeConfig.body.workspaceBanner, {
+    version: "UleECk1p354ci2nI", width: 12, height: 6,
+  });
+  assert.deepEqual(rustConfig.body.workspaceBanner, nodeConfig.body.workspaceBanner);
+  assert.equal(await readFile(bannerPath, "utf8"), bannerRecord);
+  const linkedRecord = join(directory, "linked-banner-record");
+  await rename(bannerPath, linkedRecord);
+  await symlink(linkedRecord, bannerPath);
+  const linkedConfig = await read(rustPhone, configPath);
+  assert.equal(linkedConfig.status, 200);
+  assert.equal(linkedConfig.body.workspaceBanner, null);
+  assert.equal(await readFile(linkedRecord, "utf8"), bannerRecord);
+  if (process.platform === "darwin") {
+    const { defaultBotThreads } = await importUpstream("server/bot-thread-limits.ts");
+    const malformed = JSON.stringify({
+      ...configFixture, threads: { ...configFixture.threads, maxConcurrentPerBot: "4" },
+    });
+    await writeFile(join(directory, "config.json"), malformed);
+    const fallback = await read(rustPhone, configPath);
+    assert.equal(fallback.status, 200);
+    assert.deepEqual(fallback.body.threads, {
+      maxConcurrentPerBot: defaultBotThreads({ memoryGate: false, totalBytes: totalmem() }),
+    });
+    assert.equal(await readFile(join(directory, "config.json"), "utf8"), malformed);
+  }
+  t.diagnostic(`config fields present only in Node: ${Object.keys(nodeConfig.body).filter((field) => !(field in rustConfig.body)).sort().join(", ")}`);
+  t.diagnostic(`config fields with different values: ${Object.keys(rustConfig.body).filter((field) => !isDeepStrictEqual(rustConfig.body[field], nodeConfig.body[field])).sort().join(", ")}`);
+
   const unserved = [];
-  for (const path of ["/api/bots", "/api/live/call", "/api/instances", "/api/push/activity", "/api/config", "/api/limit-resets"]) {
+  for (const path of ["/api/live/call", "/api/instances", "/api/push/activity", "/api/limit-resets"]) {
     const [node, ours] = await Promise.all([read(nodePhone, path), read(rustPhone, path)]);
     if (JSON.stringify(ours) !== JSON.stringify(node)) unserved.push(`${path} ${node.status}->${ours.status}`);
   }
@@ -1364,7 +1537,7 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   }
   const unpaired = await rustPhone.connect(rustPhone.token);
   try {
-    for (const path of [snapshotPath, "/api/inbox", "/api/instances/hidden", "/api/search?q=persisted"]) {
+    for (const path of [snapshotPath, "/api/inbox", "/api/instances", "/api/instances/hidden", "/api/search?q=persisted", configPath]) {
       assert.equal((await http(unpaired, "GET", path)).status, 401, path);
       assert.equal((await http(unpaired, "GET", path, { token: rustPhone.token, headers: { Origin: "https://example.invalid" } })).status, 403, path);
     }
@@ -1448,4 +1621,228 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   reopened.stdin.end(JSON.stringify({ ...direct, token: rustPhone.token, revokedToken: rustPhone.token }));
   const [exit] = await once(reopened, "exit", { signal: AbortSignal.timeout(5_000) });
   assert.equal(exit, 0);
+});
+
+test("the default Rust Companion reads only its phone's stored push activity", {
+  skip: process.platform === "win32", timeout: 45_000,
+}, async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "omb-push-activity-"));
+  let rust;
+  t.after(async () => {
+    await waitForExit(rust?.child, { signal: "SIGTERM" });
+    await removeTempDir(directory);
+  });
+  const owner = randomBytes(32).toString("base64url");
+  const companionToken = randomBytes(32).toString("base64url");
+  const upstream = await launchVerificationServer({
+    OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken,
+  }, t.signal);
+  t.after(() => upstream.close());
+  const nodePhone = await pairReferencePhone(t, upstream.info.url, companionToken);
+  const companionDir = join(directory, "companion");
+  const { stdout } = await promisify(execFile)(process.execPath, [companionSeed, "seed-local"], {
+    env: { HOME: directory, OMB_COMPANION_DIR: companionDir }, timeout: 10_000,
+  });
+  const direct = JSON.parse(stdout);
+  const path = "/api/push/activity";
+  const registration = {
+    scheme: "openmausbot", headlines: { needsYou: "{name} needs you", working: "{name} is working" },
+    startToken: "a".repeat(64), activities: [{ botId: "reference-bot", token: "b".repeat(64) }],
+  };
+  const original = await nodePhone.connect(nodePhone.token);
+  let expected;
+  try {
+    const registered = await http(original, "PUT", path, {
+      token: nodePhone.token, headers: { "content-type": "application/json" }, body: JSON.stringify(registration),
+    });
+    assert.equal(registered.status, 200, registered.body.toString());
+    expected = await http(original, "GET", path, { token: nodePhone.token });
+    assert.equal(expected.status, 200);
+  } finally {
+    original.shutdown();
+  }
+  const expectedBody = {
+    push: "no-account", activity: {
+      scheme: registration.scheme, headlines: registration.headlines, ongoing: false,
+      kinds: ["needsYou", "working"], activities: ["reference-bot"], canStart: true,
+    },
+  };
+  assert.deepEqual(json(expected), expectedBody);
+  const nodeStore = JSON.parse(await readFile(join(upstream.info.dataDir, "push-activity.json"), "utf8"));
+  assert.equal(nodeStore.phones[0].key, "companion:" + nodePhone.device.id);
+  nodeStore.phones[0].key = "companion:" + direct.device;
+  const store = join(directory, "push-activity.json");
+  const storeBytes = JSON.stringify(nodeStore);
+  await writeFile(store, storeBytes, { mode: 0o600 });
+  await writeFile(join(directory, "environment-id"), randomUUID());
+  const rustEnv = { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: directory, OMB_COMPANION_DIR: companionDir };
+  rust = await startDefaultRust(t, rustEnv, owner);
+  const connect = (token) => {
+    const key = Buffer.from(direct.key, "base64url");
+    return dial({
+      url: rust.url.replace(/^http:/, "ws:") + "/v1/e2e", remoteStatic: key, transportByte: TRANSPORT_DIRECT,
+      psk: psk(credentialHash(token), keyId(key)), app: "OpenMausBot",
+    });
+  };
+  const paired = await connect(direct.token);
+  try {
+    const response = await http(paired, "GET", path, { token: direct.token });
+    assert.equal(response.status, expected.status);
+    assert.equal(response.headers["cache-control"], expected.headers["cache-control"]);
+    assert.deepEqual(json(response), expectedBody);
+    assert.equal((await http(paired, "GET", path)).status, 401);
+  } finally {
+    paired.shutdown();
+  }
+  const sibling = await connect(direct.otherToken);
+  try {
+    const response = await http(sibling, "GET", path + "?device=" + direct.device, { token: direct.otherToken });
+    assert.equal(response.status, 200);
+    assert.deepEqual(json(response), { push: "no-account", activity: null });
+  } finally {
+    sibling.shutdown();
+  }
+  const forged = await fetch(rust.url + path, { headers: {
+    "x-openmausbot-desktop-owner": owner, "x-openmausbot-companion-device": direct.device,
+  }, signal: t.signal });
+  assert.equal(forged.status, 403);
+  assert.equal(forged.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await forged.json(), { error: "Only a paired phone can register for alerts, and only for itself." });
+  assert.equal(await readFile(store, "utf8"), storeBytes);
+
+  const post = (path, body, headers = {}) => fetch(rust.url + path, {
+    method: "POST", signal: t.signal, headers: { "content-type": "application/json", origin: rust.url, ...headers },
+    body: JSON.stringify(body),
+  });
+  const pair = async (cookie) => {
+    const invitation = await post("/api/auth/pairing", { scopes: ["client"] }, { "x-openmausbot-desktop-owner": owner });
+    assert.equal(invitation.status, 200);
+    const { code } = await invitation.json();
+    const result = await post("/api/auth/pair", { code, cookie, label: "Push activity", attemptId: randomUUID() });
+    assert.equal(result.status, 200);
+    return { body: await result.json(), cookie: result.headers.get("set-cookie")?.split(";", 1)[0] };
+  };
+  const native = await pair(false);
+  const browser = await pair(true);
+  nodeStore.phones.push({ key: "session:" + native.body.session.id, updatedAt: 123, registration });
+  const withNative = JSON.stringify(nodeStore);
+  await writeFile(store, withNative, { mode: 0o600 });
+  await writeFile(join(directory, "config.json"), JSON.stringify({ features: { phonePush: false } }), { mode: 0o600 });
+  const nativeHeaders = { authorization: `Bearer ${native.body.token}` };
+  const disabled = await fetch(rust.url + path, { headers: nativeHeaders, signal: t.signal });
+  assert.equal(disabled.status, 200);
+  assert.deepEqual(await disabled.json(), { ...expectedBody, push: "off" });
+  assert.equal(disabled.headers.get("cache-control"), "no-store");
+  const inCookie = await fetch(rust.url + path, { headers: { cookie: browser.cookie }, signal: t.signal });
+  assert.equal(inCookie.status, 200);
+  assert.deepEqual(await inCookie.json(), { push: "off", activity: null });
+  const revoked = await fetch(rust.url + "/api/auth/sessions/" + native.body.session.id, {
+    method: "DELETE", headers: { "x-openmausbot-desktop-owner": owner, origin: rust.url }, signal: t.signal,
+  });
+  assert.equal(revoked.status, 200);
+  await revoked.arrayBuffer();
+  const expired = await fetch(rust.url + path, { headers: nativeHeaders, signal: t.signal });
+  assert.equal(expired.status, 401);
+  await expired.arrayBuffer();
+  assert.equal(await readFile(store, "utf8"), withNative);
+
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+  const sessionFile = join(directory, "sessions.json");
+  const sessions = JSON.parse(await readFile(sessionFile, "utf8"));
+  const browserRow = sessions.sessions.find((row) => row.id === browser.body.session.id);
+  assert.ok(browserRow);
+  browserRow.cookieOnly = true;
+  await writeFile(sessionFile, JSON.stringify(sessions), { mode: 0o600 });
+  rust = await startDefaultRust(t, rustEnv, owner);
+  const browserOnly = await fetch(rust.url + path, { headers: { cookie: browser.cookie }, signal: t.signal });
+  assert.equal(browserOnly.status, 403);
+  assert.deepEqual(await browserOnly.json(), { error: "Only a paired phone can register for alerts, and only for itself." });
+});
+
+test("the default Rust binary restores saved limit holds for paired phones", {
+  skip: process.platform === "win32", timeout: 45_000,
+}, async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "omb-default-limit-holds-"));
+  const owner = randomBytes(32).toString("base64url");
+  const companionToken = randomBytes(32).toString("base64url");
+  const companionDir = join(directory, "companion");
+  const holdsPath = join(directory, "limit-holds.json");
+  const now = Date.now();
+  const until = now + 10 * 60_000;
+  const holds = `{"custom-codex":{"until":${until},"heldAt":${now},"privateNote":"hidden"},"custom-go":{"until":${until}},"expired":{"until":${now - 1}},"bad":{"until":"future"},"removed":{"until":${until},"guessed":true},"10":{"until":${until}},"2":{"until":${until}}}`;
+  const instances = {
+    "custom-codex": { driver: "codex", displayName: " Custom Codex " },
+    "custom-go": { driver: "opencodeGo" },
+  };
+  let rust;
+  let upstream;
+  let rustSession;
+  let nodeSession;
+  t.after(async () => {
+    nodeSession?.shutdown();
+    rustSession?.shutdown();
+    await Promise.all([upstream?.close(), waitForExit(rust?.child, { signal: "SIGTERM" })]);
+    await removeTempDir(directory);
+  });
+  await writeFile(join(directory, "environment-id"), randomUUID());
+  await writeFile(join(directory, "config.json"), JSON.stringify({ instances }));
+  await writeFile(holdsPath, holds, { mode: 0o600 });
+  upstream = await launchVerificationServer({
+    OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken,
+  }, t.signal, undefined, undefined, undefined, undefined, [], undefined, undefined, (config, target) => {
+    copyFileSync(holdsPath, join(target, "limit-holds.json"));
+    config.instances = instances;
+  });
+  const nodePhone = await pairReferencePhone(t, upstream.info.url, companionToken);
+  nodeSession = await nodePhone.connect(nodePhone.token);
+  const { stdout: seeded } = await promisify(execFile)(process.execPath, [companionSeed, "seed-local"], {
+    env: { HOME: directory, OMB_COMPANION_DIR: companionDir }, timeout: 10_000,
+  });
+  const direct = JSON.parse(seeded);
+  rust = await startDefaultRust(t, {
+    OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: directory, OMB_COMPANION_DIR: companionDir,
+    OMB_COMPANION_NAME: "Default Rust",
+  }, owner);
+  const invitation = await fetch(rust.url + "/api/companion/pairing", {
+    method: "POST", headers: { "x-openmausbot-desktop-owner": owner }, signal: t.signal,
+  });
+  assert.equal(invitation.status, 201);
+  const { endpoints } = await invitation.json();
+  const remoteStatic = parseDescriptor({ v: 1, k: direct.key }).transportKey;
+  rustSession = await dial({
+    url: new URL("/v1/e2e", endpoints[0].url.replace(/^http:/, "ws:")).href,
+    remoteStatic, transportByte: TRANSPORT_DIRECT,
+    psk: psk(credentialHash(direct.token), keyId(remoteStatic)), app: "OpenMausBot",
+  });
+
+  const path = "/api/limit-resets";
+  const [expected, actual] = await Promise.all([
+    http(nodeSession, "GET", path, { token: nodePhone.token }),
+    http(rustSession, "GET", path, { token: direct.token }),
+  ]);
+  assert.equal(expected.status, 200, expected.body.toString());
+  assert.equal(actual.status, 200, actual.body.toString());
+  assert.equal(actual.headers["cache-control"], expected.headers["cache-control"]);
+  const expectedReport = json(expected);
+  const report = json(actual);
+  assert.ok(expectedReport.checkedAt > 0, "Node attempts provider refresh on first request");
+  assert.equal(report.checkedAt, 0, "a restored report has no fresh provider reading");
+  assert.deepEqual(report.engines, expectedReport.engines);
+  assert.deepEqual(report.engines.map((row) => row.engine), ["2", "10", "custom-codex", "custom-go", "removed"]);
+  assert.equal(report.engines[2].name, "Custom Codex");
+  assert.equal(report.engines[2].resetsAt, until);
+  assert.equal(report.engines[3].name, "OpenCode");
+  assert.equal(report.engines[4].resetsAt, null);
+  assert.doesNotMatch(actual.body.toString(), /privateNote|hidden|heldAt/);
+  assert.equal((await http(rustSession, "GET", path)).status, 401);
+  assert.equal((await http(rustSession, "GET", path, { token: direct.token, headers: {
+    Origin: "https://example.invalid",
+  } })).status, 403);
+  const [expectedWrite, actualWrite] = await Promise.all([
+    http(nodeSession, "POST", path, { token: nodePhone.token }),
+    http(rustSession, "POST", path, { token: direct.token }),
+  ]);
+  assert.equal(actualWrite.status, expectedWrite.status);
+  assert.ok([403, 404].includes(actualWrite.status));
+  assert.equal(await readFile(holdsPath, "utf8"), holds);
 });
