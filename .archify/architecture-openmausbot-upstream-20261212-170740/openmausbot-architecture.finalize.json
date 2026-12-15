@@ -1,0 +1,407 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "skipped",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-12T10:09:06.028Z",
+  "specification": {
+    "path": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/candidate.json",
+    "sha256": "dbc3a8c1f41b294bba321acb79e3abebebb1ba74a3230e444f027f42078bff02",
+    "bytes": 4698
+  },
+  "artifact": {
+    "path": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.html",
+    "sha256": "79b26fd655537d5653a02e15ccfe19c2af5e40154e07899e2734ac984950654b",
+    "bytes": 946740
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "/Volumes/CORSAIR/Cellar/node/26.13.0/bin/node",
+        "/Volumes/CORSAIR/projects/openmuse/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/candidate.json",
+        "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/Volumes/CORSAIR/projects/openmuse",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "dbc3a8c1f41b294bba321acb79e3abebebb1ba74a3230e444f027f42078bff02",
+          "bytes": 4698
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 1755,
+      "command": [
+        "/Volumes/CORSAIR/Cellar/node/26.13.0/bin/node",
+        "/Volumes/CORSAIR/projects/openmuse/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/candidate.json",
+        "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/Volumes/CORSAIR/projects/openmuse",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "e4a31976-9266-45ea-8da9-ff9060393525",
+        "ok": true,
+        "command": "deliver",
+        "type": "architecture",
+        "input": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/candidate.json",
+        "output": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.html",
+        "specification": {
+          "sha256": "dbc3a8c1f41b294bba321acb79e3abebebb1ba74a3230e444f027f42078bff02",
+          "bytes": 4698
+        },
+        "artifact": {
+          "sha256": "79b26fd655537d5653a02e15ccfe19c2af5e40154e07899e2734ac984950654b",
+          "bytes": 946740
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "evidence": {
+          "verified": true,
+          "repository": "https://github.com/hiennv95/OpenMausBot",
+          "revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+          "references": 13
+        },
+        "diagnostics": [
+          {
+            "code": "i18n/locale-fallback",
+            "severity": "warning",
+            "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+            "subject": {
+              "diagramType": "architecture",
+              "path": "/meta/locale"
+            },
+            "evidence": {
+              "locale": "vi",
+              "bundledLocales": [
+                "en",
+                "zh-CN",
+                "zh-TW",
+                "es",
+                "ko",
+                "ar",
+                "ru",
+                "th"
+              ]
+            },
+            "supportedFixes": [
+              "Supply meta.translations for this locale.",
+              "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th."
+            ]
+          }
+        ],
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "stderr": "archify: meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English."
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 237,
+      "command": [
+        "/Volumes/CORSAIR/Cellar/node/26.13.0/bin/node",
+        "/Volumes/CORSAIR/projects/openmuse/.agents/skills/archify/bin/archify.mjs",
+        "check",
+        "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.html",
+        "artifact": {
+          "sha256": "79b26fd655537d5653a02e15ccfe19c2af5e40154e07899e2734ac984950654b",
+          "bytes": 946740
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "metrics": {
+            "properCrossings": 0,
+            "resolvedCrossovers": 0,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 12,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 8,
+            "maxBends": 1,
+            "routesOverSuggestedBends": 0,
+            "maxStretch": 1,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 62,
+            "minInteriorSegmentPx": null,
+            "shortSegmentCount": 0,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [],
+            "detours": []
+          },
+          "leadingSpace": {
+            "measured": false,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "recognized-declared-wide",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "actualReaderWidth": 960,
+            "desiredReaderWidth": 960,
+            "viewportCap": 1376,
+            "limit": "source-size",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": true,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "edge",
+              "id": "electron-to-renderer",
+              "from": "electron",
+              "to": "renderer"
+            },
+            "minimumSourceTextPx": 8,
+            "minimumProjectedTextPx": 8,
+            "semanticTextCount": 17
+          },
+          "issues": []
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "e4a31976-9266-45ea-8da9-ff9060393525"
+      }
+    },
+    "browser-check": {
+      "status": "skipped",
+      "exitCode": 2,
+      "durationMs": 13,
+      "command": [
+        "/Volumes/CORSAIR/Cellar/node/26.13.0/bin/node",
+        "/Volumes/CORSAIR/projects/openmuse/.agents/skills/archify/bin/archify.mjs",
+        "browser-check",
+        "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "skipped",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "e4a31976-9266-45ea-8da9-ff9060393525",
+        "artifact": {
+          "path": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.html",
+          "sha256": "79b26fd655537d5653a02e15ccfe19c2af5e40154e07899e2734ac984950654b",
+          "bytes": 946740
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "unavailable",
+          "executable": null
+        },
+        "diagnostics": [
+          {
+            "code": "viewer/chrome-unavailable",
+            "severity": "warning",
+            "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+            "subject": {
+              "artifact": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.html"
+            },
+            "evidence": {
+              "executable": null
+            },
+            "supportedFixes": [
+              "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+            ]
+          }
+        ],
+        "containment": {
+          "status": "skipped",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": []
+        },
+        "themeStates": {
+          "status": "skipped",
+          "viewports": []
+        },
+        "readability": {
+          "status": "skipped",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": []
+        },
+        "viewerChrome": {
+          "status": "skipped",
+          "viewports": []
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "openmausbot-architecture.browser-check.json",
+          "files": []
+        },
+        "error": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path."
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "viewer/chrome-unavailable",
+      "severity": "warning",
+      "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+      "subject": {
+        "artifact": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.html"
+      },
+      "evidence": {
+        "executable": null
+      },
+      "supportedFixes": [
+        "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.finalize.json",
+    "summaryReceipt": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.finalize-summary.json",
+    "browserCheckReceipt": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "browser-check",
+  "finishedAt": "2026-12-12T10:09:08.148Z",
+  "durationMs": 2119,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-12T08:19:14.997Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

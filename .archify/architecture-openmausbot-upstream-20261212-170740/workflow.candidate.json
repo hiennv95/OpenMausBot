@@ -1,0 +1,261 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Workflow chat trực tiếp với bot",
+    "output": ".archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-workflow.html",
+    "locale": "vi",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/hiennv95/OpenMausBot.git",
+      "revision": "0674580efe916bd6853dcaa52ec452f4b052f10b"
+    },
+    "parentHref": "openmausbot-architecture.html",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "lanes": [
+    {
+      "id": "chat",
+      "label": "Luồng gửi tin và nhận phản hồi"
+    },
+    {
+      "id": "branch",
+      "label": "Kết quả tiếp nhận"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "submit",
+      "lane": "chat",
+      "col": 0,
+      "type": "frontend",
+      "label": "Gửi tin nhắn",
+      "sublabel": "POST với threadId và sendId",
+      "sources": [
+        {
+          "path": "src/state/store.tsx",
+          "line": 2316,
+          "end_line": 2338
+        }
+      ]
+    },
+    {
+      "id": "route",
+      "lane": "chat",
+      "col": 1,
+      "type": "backend",
+      "label": "Kiểm tra yêu cầu",
+      "sublabel": "Nội dung, bot và thread",
+      "sources": [
+        {
+          "path": "server/routes/bot-messages.ts",
+          "line": 227,
+          "end_line": 244
+        },
+        {
+          "path": "server/routes/bot-messages.ts",
+          "line": 271,
+          "end_line": 285
+        },
+        {
+          "path": "server/routes/bot-messages.ts",
+          "line": 435,
+          "end_line": 451
+        }
+      ]
+    },
+    {
+      "id": "admit",
+      "lane": "chat",
+      "col": 2,
+      "type": "backend",
+      "label": "Tiếp nhận tin nhắn",
+      "sublabel": "Đối chiếu sendId và xét lượt chạy",
+      "sources": [
+        {
+          "path": "server/index.ts",
+          "line": 7080,
+          "end_line": 7110
+        },
+        {
+          "path": "server/index.ts",
+          "line": 7132,
+          "end_line": 7153
+        },
+        {
+          "path": "server/index.ts",
+          "line": 7198,
+          "end_line": 7207
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "lane": "chat",
+      "col": 3,
+      "type": "backend",
+      "label": "Bắt đầu lượt chạy",
+      "sublabel": "Ghi tin nhắn và gọi driver",
+      "sources": [
+        {
+          "path": "server/index.ts",
+          "line": 7034,
+          "end_line": 7050
+        },
+        {
+          "path": "server/index.ts",
+          "line": 7518,
+          "end_line": 7536
+        },
+        {
+          "path": "server/quick-model-fallback.ts",
+          "line": 93,
+          "end_line": 102
+        }
+      ]
+    },
+    {
+      "id": "events",
+      "lane": "chat",
+      "col": 4,
+      "type": "messagebus",
+      "label": "Phát sự kiện",
+      "sublabel": "Driver → bus → SSE",
+      "sources": [
+        {
+          "path": "server/harness/bus.ts",
+          "line": 127,
+          "end_line": 147
+        },
+        {
+          "path": "server/index.ts",
+          "line": 4661,
+          "end_line": 4683
+        },
+        {
+          "path": "server/index.ts",
+          "line": 14384,
+          "end_line": 14408
+        }
+      ]
+    },
+    {
+      "id": "render",
+      "lane": "chat",
+      "col": 5,
+      "type": "frontend",
+      "label": "Cập nhật chat",
+      "sublabel": "Áp dụng frame vào store",
+      "sources": [
+        {
+          "path": "src/lib/live-events.ts",
+          "line": 174,
+          "end_line": 194
+        },
+        {
+          "path": "src/state/store.tsx",
+          "line": 3081,
+          "end_line": 3130
+        }
+      ]
+    },
+    {
+      "id": "receipt",
+      "lane": "branch",
+      "col": 2,
+      "type": "backend",
+      "label": "Trả kết quả tiếp nhận",
+      "sublabel": "Tin đã có, đã chuyển hoặc đã xếp hàng",
+      "sources": [
+        {
+          "path": "server/index.ts",
+          "line": 7090,
+          "end_line": 7110
+        },
+        {
+          "path": "server/index.ts",
+          "line": 7161,
+          "end_line": 7184
+        },
+        {
+          "path": "server/index.ts",
+          "line": 7198,
+          "end_line": 7206
+        }
+      ]
+    }
+  ],
+  "mainPath": [
+    "submit",
+    "route",
+    "admit",
+    "start",
+    "events",
+    "render"
+  ],
+  "edges": [
+    {
+      "id": "submit-to-route",
+      "from": "submit",
+      "to": "route",
+      "label": "HTTP",
+      "variant": "emphasis"
+    },
+    {
+      "id": "route-to-admit",
+      "from": "route",
+      "to": "admit",
+      "label": "Hợp lệ",
+      "variant": "emphasis"
+    },
+    {
+      "id": "admit-to-start",
+      "from": "admit",
+      "to": "start",
+      "label": "Đủ điều kiện",
+      "variant": "emphasis"
+    },
+    {
+      "id": "start-to-events",
+      "from": "start",
+      "to": "events",
+      "label": "RuntimeEvent",
+      "variant": "emphasis"
+    },
+    {
+      "id": "events-to-render",
+      "from": "events",
+      "to": "render",
+      "label": "SSE",
+      "variant": "emphasis"
+    },
+    {
+      "id": "admit-to-receipt",
+      "from": "admit",
+      "to": "receipt",
+      "label": "Xử lý ngay hoặc chờ",
+      "variant": "default",
+      "role": "branch"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "slate",
+      "title": "Biên nhận HTTP và luồng sự kiện",
+      "items": [
+        "Route trả 202 kèm tin nhắn hoặc queueId nếu tiếp nhận thành công. UI dùng biên nhận để đối soát tin đã gửi.",
+        "SSE là kênh cập nhật riêng cho tiến độ và nội dung trả lời."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Khi đã có lượt chạy",
+      "items": [
+        "Harness có thể chuyển tin vào lượt hiện tại nếu engine hỗ trợ steer. Nếu phải chờ, harness xếp hàng. Chế độ restart yêu cầu dừng lượt hiện tại sau khi xếp hàng.",
+        "Một sendId trùng nội dung nhận lại kết quả đã có. Cùng sendId với nội dung khác bị từ chối."
+      ]
+    }
+  ]
+}

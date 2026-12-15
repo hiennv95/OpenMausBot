@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "class",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/class.candidate.json",
+    "sha256": "7c40efd031471edfd6262a582570d2766d25c047d725d6e43092d05834008420",
+    "bytes": 5433
+  },
+  "artifact": {
+    "path": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-class.html",
+    "sha256": "7dd2c9dada76bbaf89b12948e9951da6760d847fe57c8b9cccbeacd98d937ca1",
+    "bytes": 943747
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/locale-fallback",
+      "severity": "warning",
+      "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+      "subject": {
+        "diagramType": "class",
+        "path": "/meta/locale"
+      },
+      "evidence": {
+        "locale": "vi",
+        "bundledLocales": [
+          "en",
+          "zh-CN",
+          "zh-TW",
+          "es",
+          "ko",
+          "ar",
+          "ru",
+          "th"
+        ]
+      },
+      "supportedFixes": [
+        "Supply meta.translations for this locale.",
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru, th."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-class.finalize.json",
+    "summaryReceipt": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-class.finalize-summary.json",
+    "browserCheckReceipt": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-class.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+    "count": 11
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-12T08:19:14.997Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1713,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

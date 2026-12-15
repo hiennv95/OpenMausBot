@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "beac335e-8f7f-4720-84af-62a0cb4d3fc7",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/candidate.json",
+  "output": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.html",
+  "specification": {
+    "sha256": "dbc3a8c1f41b294bba321acb79e3abebebb1ba74a3230e444f027f42078bff02",
+    "bytes": 4698
+  },
+  "artifact": {
+    "sha256": "79b26fd655537d5653a02e15ccfe19c2af5e40154e07899e2734ac984950654b",
+    "bytes": 946740
+  }
+}

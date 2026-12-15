@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "diagram_type": "class",
+  "meta": {
+    "title": "Class và interface của provider harness",
+    "output": ".archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-class.html",
+    "locale": "vi",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/hiennv95/OpenMausBot.git",
+      "revision": "0674580efe916bd6853dcaa52ec452f4b052f10b"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 106,
+    "gapY": 91
+  },
+  "types": [
+    {
+      "id": "registry",
+      "label": "ProviderRegistry",
+      "kind": "class",
+      "row": 0,
+      "col": 0,
+      "sources": [
+        {
+          "path": "server/harness/registry.ts",
+          "line": 146,
+          "end_line": 164
+        },
+        {
+          "path": "server/harness/registry.ts",
+          "line": 242,
+          "end_line": 267
+        },
+        {
+          "path": "server/harness/registry.ts",
+          "line": 435,
+          "end_line": 475
+        }
+      ],
+      "methods": [
+        {
+          "name": "get",
+          "parameters": "instanceId: InstanceId",
+          "returns": "ProviderInstance | null"
+        },
+        {
+          "name": "instances",
+          "parameters": "",
+          "returns": "ProviderInstance[]"
+        }
+      ],
+      "attributes": []
+    },
+    {
+      "id": "driver",
+      "label": "ProviderDriver",
+      "kind": "interface",
+      "row": 0,
+      "col": 1,
+      "sources": [
+        {
+          "path": "server/contracts.ts",
+          "line": 710,
+          "end_line": 731
+        },
+        {
+          "path": "server/drivers/codex.ts",
+          "line": 197,
+          "end_line": 213
+        },
+        {
+          "path": "server/drivers/claude.ts",
+          "line": 406,
+          "end_line": 420
+        }
+      ],
+      "methods": [
+        {
+          "name": "decodeConfig",
+          "parameters": "raw: unknown",
+          "returns": "Config"
+        },
+        {
+          "name": "create",
+          "parameters": "input: DriverCreateInput<Config>",
+          "returns": "Promise<ProviderInstance>"
+        }
+      ],
+      "attributes": []
+    },
+    {
+      "id": "instance",
+      "label": "ProviderInstance",
+      "kind": "interface",
+      "row": 1,
+      "col": 0,
+      "sources": [
+        {
+          "path": "server/contracts.ts",
+          "line": 658,
+          "end_line": 663
+        },
+        {
+          "path": "server/contracts.ts",
+          "line": 688,
+          "end_line": 696
+        }
+      ],
+      "methods": [
+        {
+          "name": "snapshot",
+          "parameters": "",
+          "returns": "Promise<ProviderSnapshot>"
+        }
+      ],
+      "attributes": [
+        {
+          "name": "instanceId",
+          "type": "InstanceId"
+        },
+        {
+          "name": "adapter",
+          "type": "ProviderAdapter"
+        }
+      ]
+    },
+    {
+      "id": "adapter",
+      "label": "ProviderAdapter",
+      "kind": "interface",
+      "row": 1,
+      "col": 1,
+      "sources": [
+        {
+          "path": "server/contracts.ts",
+          "line": 325,
+          "end_line": 348
+        }
+      ],
+      "methods": [
+        {
+          "name": "sendTurn",
+          "parameters": "input: SendTurnInput",
+          "returns": "Promise<TurnStartResult>"
+        },
+        {
+          "name": "onEvent",
+          "parameters": "listener: RuntimeEventListener",
+          "returns": "() => void"
+        }
+      ],
+      "attributes": []
+    },
+    {
+      "id": "bus",
+      "label": "EventBus",
+      "kind": "class",
+      "row": 1,
+      "col": 2,
+      "sources": [
+        {
+          "path": "server/harness/bus.ts",
+          "line": 127,
+          "end_line": 147
+        },
+        {
+          "path": "server/harness/bus.ts",
+          "line": 354,
+          "end_line": 358
+        }
+      ],
+      "methods": [
+        {
+          "name": "attach",
+          "parameters": "instances: ProviderInstance[]"
+        },
+        {
+          "name": "subscribe",
+          "parameters": "listener: RuntimeEventListener",
+          "returns": "() => void"
+        }
+      ],
+      "attributes": []
+    }
+  ],
+  "relationships": [
+    {
+      "id": "registry-to-driver",
+      "from": "registry",
+      "to": "driver",
+      "kind": "dependency",
+      "label": "chọn driver"
+    },
+    {
+      "id": "registry-to-instance",
+      "from": "registry",
+      "to": "instance",
+      "kind": "association",
+      "label": "quản lý"
+    },
+    {
+      "id": "driver-to-instance",
+      "from": "driver",
+      "to": "instance",
+      "kind": "dependency",
+      "label": "tạo"
+    },
+    {
+      "id": "instance-to-adapter",
+      "from": "instance",
+      "to": "adapter",
+      "kind": "association",
+      "label": "giữ adapter"
+    },
+    {
+      "id": "bus-to-adapter",
+      "from": "bus",
+      "to": "adapter",
+      "kind": "dependency",
+      "label": "đăng ký sự kiện"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "Hợp đồng và đối tượng runtime",
+      "items": [
+        "ClaudeDriver và CodexDriver là object TypeScript theo hợp đồng ProviderDriver. Mỗi ProviderInstance có adapter riêng.",
+        "EventBus.attach đọc adapter từ instance rồi đăng ký onEvent. Các thành viên hiển thị là phần liên quan tới việc chạy lượt và nhận sự kiện."
+      ]
+    }
+  ]
+}

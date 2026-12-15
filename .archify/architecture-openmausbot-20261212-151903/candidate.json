@@ -1,0 +1,306 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "OpenMausBot | OSS runtime",
+    "locale": "en",
+    "output": ".archify/architecture-openmausbot-20261212-151903/openmausbot.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/hiennv95/OpenMausBot.git",
+      "revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+      "provider": "github",
+      "link_mode": "web"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "desktop",
+      "type": "frontend",
+      "label": "Electron desktop",
+      "sublabel": "Renderer and desktop shell",
+      "sources": [
+        {
+          "path": "electron/main.mjs",
+          "line": 1111,
+          "end_line": 1115,
+          "label": "Launches local server"
+        },
+        {
+          "path": "electron/main.mjs",
+          "line": 2146,
+          "end_line": 2157,
+          "label": "Selects renderer origin"
+        }
+      ],
+      "explanation": "Electron launches the packaged Node backend as a utility process. The local renderer loads the backend over loopback. A configured remote workspace instead supplies the renderer origin."
+    },
+    {
+      "id": "phone",
+      "type": "external",
+      "label": "Mobile app",
+      "sublabel": "Paired client",
+      "sources": [
+        {
+          "path": "docs/phone-relay-server.md",
+          "line": 63,
+          "end_line": 69,
+          "label": "Direct HTTPS contract"
+        },
+        {
+          "path": "docs/phone-relay-server.md",
+          "line": 80,
+          "end_line": 93,
+          "label": "External app and test client"
+        }
+      ],
+      "explanation": "The native phone app is maintained outside this repository. The fork documents its pairing contract and contains a reference client for testing relay compatibility."
+    },
+    {
+      "id": "relay",
+      "type": "cloud",
+      "label": "MausBot Relay",
+      "sublabel": "Sealed transport",
+      "sources": [
+        {
+          "path": "docs/phone-relay-server.md",
+          "line": 3,
+          "end_line": 8,
+          "label": "End-to-end relay path"
+        },
+        {
+          "path": "relay/rust/src/main.rs",
+          "line": 6,
+          "end_line": 18,
+          "label": "Rust relay entry point"
+        }
+      ],
+      "explanation": "When a phone uses the encrypted relay, each peer dials the relay and the service forwards sealed bytes."
+    },
+    {
+      "id": "companion",
+      "type": "security",
+      "label": "Desktop companion",
+      "sublabel": "Paired relay ingress",
+      "sources": [
+        {
+          "path": "docs/phone-relay-server.md",
+          "line": 54,
+          "end_line": 61,
+          "label": "Desktop sidecar routing"
+        }
+      ],
+      "explanation": "For relayed desktop connections, the companion checks the device token and route allowlist, answers pairing and discovery locally, and forwards ordinary harness API requests over loopback."
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Node.js backend",
+      "sublabel": "HTTP routes and request auth",
+      "sources": [
+        {
+          "path": "server/index.ts",
+          "line": 12550,
+          "end_line": 12574,
+          "label": "Request authentication and public routes"
+        },
+        {
+          "path": "server/index.ts",
+          "line": 12600,
+          "end_line": 12606,
+          "label": "Dispatch after authorization"
+        },
+        {
+          "path": "server/phone-relay.ts",
+          "line": 288,
+          "end_line": 297,
+          "label": "Self-hosted encrypted relay ingress"
+        }
+      ],
+      "explanation": "The TypeScript server resolves request authentication and dispatches feature routes. A relay-enabled self-hosted server terminates its own encrypted phone sessions."
+    },
+    {
+      "id": "events",
+      "type": "backend",
+      "label": "Event delivery",
+      "sublabel": "SSE, cursors and replay",
+      "sources": [
+        {
+          "path": "server/index.ts",
+          "line": 14387,
+          "end_line": 14408,
+          "label": "SSE reconnect and replay decision"
+        },
+        {
+          "path": "server/host/sse-replay.ts",
+          "line": 28,
+          "end_line": 55,
+          "label": "Bounded replay buffer"
+        }
+      ],
+      "explanation": "The active Node server replays retained frames for eligible reconnecting clients. A too-old cursor leads to a fresh snapshot on the client side. Screen and power frames keep their sequence slots without retaining their payloads."
+    },
+    {
+      "id": "harness",
+      "type": "backend",
+      "label": "Agent harness",
+      "sublabel": "Provider registry and drivers",
+      "sources": [
+        {
+          "path": "server/index.ts",
+          "line": 803,
+          "end_line": 811,
+          "label": "Registers built-in drivers"
+        },
+        {
+          "path": "server/harness/registry.ts",
+          "line": 256,
+          "end_line": 270,
+          "label": "Creates and watches driver instances"
+        },
+        {
+          "path": "server/drivers/codex.ts",
+          "line": 547,
+          "end_line": 559,
+          "label": "Codex child process launch"
+        }
+      ],
+      "explanation": "The registry creates configured provider drivers and watches their turns. Codex is one concrete example of a driver launching an external CLI."
+    },
+    {
+      "id": "sqlite",
+      "type": "database",
+      "label": "Workspace SQLite",
+      "sublabel": "Durable runtime state",
+      "sources": [
+        {
+          "path": "server/runtime-coordinator.ts",
+          "line": 181,
+          "end_line": 193,
+          "label": "Runtime database location"
+        },
+        {
+          "path": "server/runtime/store.ts",
+          "line": 227,
+          "end_line": 243,
+          "label": "Opens SQLite runtime store"
+        },
+        {
+          "path": "server/host/thread-log-sweep.ts",
+          "line": 3,
+          "end_line": 9,
+          "label": "Transcript database"
+        }
+      ],
+      "explanation": "Runtime state uses runtime.db. Conversation content is stored in messages.db."
+    },
+    {
+      "id": "engine",
+      "type": "external",
+      "label": "Engine CLI",
+      "sublabel": "Codex app-server example",
+      "sources": [
+        {
+          "path": "server/drivers/codex.ts",
+          "line": 547,
+          "end_line": 559,
+          "label": "Connects to spawned app-server"
+        }
+      ],
+      "explanation": "Codex app-server runs as a child process selected through the Codex driver."
+    }
+  ],
+  "connections": [
+    {
+      "id": "desktop-api",
+      "from": "desktop",
+      "to": "api",
+      "label": "Loopback HTTP",
+      "variant": "emphasis"
+    },
+    {
+      "id": "phone-direct",
+      "from": "phone",
+      "to": "api",
+      "label": "Direct HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "phone-relay",
+      "from": "phone",
+      "to": "relay",
+      "label": "Encrypted link",
+      "variant": "dashed"
+    },
+    {
+      "id": "relay-companion",
+      "from": "relay",
+      "to": "companion",
+      "label": "Desktop host",
+      "variant": "dashed"
+    },
+    {
+      "id": "companion-api",
+      "from": "companion",
+      "to": "api",
+      "label": "Allowed API",
+      "variant": "security"
+    },
+    {
+      "id": "relay-server",
+      "from": "relay",
+      "to": "api",
+      "label": "Self-hosted relay",
+      "variant": "dashed"
+    },
+    {
+      "id": "api-events",
+      "from": "api",
+      "to": "events",
+      "label": "Event stream",
+      "variant": "default"
+    },
+    {
+      "id": "api-harness",
+      "from": "api",
+      "to": "harness",
+      "label": "Agent turns",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-db",
+      "from": "api",
+      "to": "sqlite",
+      "label": "Durable state",
+      "variant": "default"
+    },
+    {
+      "id": "harness-engine",
+      "from": "harness",
+      "to": "engine",
+      "label": "Spawn and RPC",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Scope",
+      "items": [
+        "Runtime overview of the fork’s OSS main branch.",
+        "Native phone client shown at its documented protocol boundary."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Two relay destinations",
+      "items": [
+        "Desktop hosts route encrypted phone traffic through the companion sidecar.",
+        "Relay-enabled self-hosted servers terminate sessions in the backend."
+      ]
+    }
+  ]
+}

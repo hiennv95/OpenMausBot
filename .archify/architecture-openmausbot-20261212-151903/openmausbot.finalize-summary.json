@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-20261212-151903/candidate.json",
+    "sha256": "b2842828a02bf1856dea4067b2f79d01789174aea9bc5478d4472143caa9b46c",
+    "bytes": 8608
+  },
+  "artifact": {
+    "path": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-20261212-151903/openmausbot.html",
+    "sha256": "461cfc561bdd75687a402c8ff326bb302eba9e9b61d8698e5ed0af8b0619b990",
+    "bytes": 959460
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-20261212-151903/openmausbot.finalize.json",
+    "summaryReceipt": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-20261212-151903/openmausbot.finalize-summary.json",
+    "browserCheckReceipt": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-20261212-151903/openmausbot.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+    "count": 19
+  },
+  "codeAnalysisOffer": {
+    "action": "offer-code-analysis",
+    "reason": "Archify’s built-in Architecture Diagnosis adds component findings, a radial star map, and a rotatable 3D view of repository dependencies.",
+    "instruction": "Use the referenced pitch once per repository and wait for consent before starting.",
+    "dependencies": "installed",
+    "diagramButton": true,
+    "quality": "showcase",
+    "start": {
+      "argv": [
+        "/Volumes/CORSAIR/Cellar/node/26.13.0/bin/node",
+        "/Volumes/CORSAIR/projects/openmuse/.agents/skills/archify/bin/archify.mjs",
+        "start",
+        "/Volumes/CORSAIR/projects/openmuse",
+        "--ir",
+        "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-20261212-151903/candidate.json",
+        "--quality",
+        "showcase"
+      ]
+    },
+    "reference": "references/delivery-contract.md#architecture-diagnosis-offer"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-12T08:19:14.997Z",
+    "source": "network",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3345,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

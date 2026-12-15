@@ -1,0 +1,31 @@
+{
+  "include": [
+    "electron/main.mjs",
+    "companion/src/index.ts",
+    "src/lib/live-events.ts",
+    "packages/phone-protocol/src/wire.ts",
+    "server/{index,request-auth,sessions,phone-relay,sse-fanout,store,runtime-coordinator,procs}.ts",
+    "server/{routes,host,harness,runtime,drivers}/**/*.ts"
+  ],
+  "exclude": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/target/**/*.java",
+    "**/coverage/**",
+    "**/*.d.ts",
+    "**/venv/**",
+    "**/venv-*/**",
+    "**/.venv/**",
+    "**/site-packages/**",
+    "**/__pycache__/**",
+    "**/.pytest_cache/**",
+    "**/.git/**",
+    "**/_archive/**",
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/test/**",
+    "**/tests/**",
+    "**/fixtures/**"
+  ]
+}

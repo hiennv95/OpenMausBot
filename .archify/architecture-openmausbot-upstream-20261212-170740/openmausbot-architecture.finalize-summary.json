@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "skipped",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/candidate.json",
+    "sha256": "dbc3a8c1f41b294bba321acb79e3abebebb1ba74a3230e444f027f42078bff02",
+    "bytes": 4698
+  },
+  "artifact": {
+    "path": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.html",
+    "sha256": "79b26fd655537d5653a02e15ccfe19c2af5e40154e07899e2734ac984950654b",
+    "bytes": 946740
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "skipped"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/chrome-unavailable",
+      "severity": "warning",
+      "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+      "subject": {
+        "artifact": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.html"
+      },
+      "evidence": {
+        "executable": null
+      },
+      "supportedFixes": [
+        "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.finalize.json",
+    "summaryReceipt": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.finalize-summary.json",
+    "browserCheckReceipt": "/Volumes/CORSAIR/projects/openmuse/.archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-12T08:19:14.997Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2119,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  }
+}

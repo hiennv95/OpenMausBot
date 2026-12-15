@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Kiến trúc desktop OpenMausBot",
+    "output": ".archify/architecture-openmausbot-upstream-20261212-170740/openmausbot-architecture.html",
+    "locale": "vi",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/hiennv95/OpenMausBot.git",
+      "revision": "0674580efe916bd6853dcaa52ec452f4b052f10b"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "electron",
+      "type": "backend",
+      "label": "Electron main",
+      "sublabel": "Cửa sổ và vòng đời app",
+      "sources": [
+        {
+          "path": "electron/main.mjs",
+          "line": 1108,
+          "end_line": 1116
+        },
+        {
+          "path": "electron/main.mjs",
+          "line": 1924,
+          "end_line": 1939
+        }
+      ]
+    },
+    {
+      "id": "renderer",
+      "type": "frontend",
+      "label": "React renderer",
+      "sublabel": "Chat và state phía UI",
+      "sources": [
+        {
+          "path": "src/main.tsx",
+          "line": 103,
+          "end_line": 106
+        },
+        {
+          "path": "src/state/store.tsx",
+          "line": 2316,
+          "end_line": 2338
+        },
+        {
+          "path": "src/lib/live-events.ts",
+          "line": 174,
+          "end_line": 194
+        }
+      ]
+    },
+    {
+      "id": "harness",
+      "type": "backend",
+      "label": "Node harness",
+      "sublabel": "HTTP, lượt chạy và SSE",
+      "sources": [
+        {
+          "path": "server/routes/bot-messages.ts",
+          "line": 227,
+          "end_line": 244
+        },
+        {
+          "path": "server/index.ts",
+          "line": 14384,
+          "end_line": 14408
+        },
+        {
+          "path": "server/index.ts",
+          "line": 8289,
+          "end_line": 8296
+        }
+      ],
+      "href": "openmausbot-workflow.html"
+    },
+    {
+      "id": "engines",
+      "type": "backend",
+      "label": "Provider drivers",
+      "sublabel": "Claude, Codex và các engine khác",
+      "sources": [
+        {
+          "path": "server/harness/registry.ts",
+          "line": 242,
+          "end_line": 267
+        },
+        {
+          "path": "server/quick-model-fallback.ts",
+          "line": 93,
+          "end_line": 102
+        },
+        {
+          "path": "server/harness/bus.ts",
+          "line": 127,
+          "end_line": 147
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "type": "database",
+      "label": "Dữ liệu workspace",
+      "sublabel": "Store và SQLite transcript",
+      "sources": [
+        {
+          "path": "server/store.ts",
+          "line": 1114,
+          "end_line": 1127
+        },
+        {
+          "path": "server/message-db.ts",
+          "line": 48,
+          "end_line": 66
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "electron-to-renderer",
+      "from": "electron",
+      "to": "renderer",
+      "label": "Tạo cửa sổ",
+      "variant": "default"
+    },
+    {
+      "id": "electron-to-harness",
+      "from": "electron",
+      "to": "harness",
+      "label": "Khởi động tiến trình",
+      "variant": "default"
+    },
+    {
+      "id": "renderer-to-harness",
+      "from": "renderer",
+      "to": "harness",
+      "label": "Lệnh HTTP",
+      "variant": "emphasis"
+    },
+    {
+      "id": "harness-to-renderer",
+      "from": "harness",
+      "to": "renderer",
+      "label": "Cập nhật SSE",
+      "variant": "dashed"
+    },
+    {
+      "id": "harness-to-engines",
+      "from": "harness",
+      "to": "engines",
+      "label": "Gọi sendTurn",
+      "variant": "emphasis"
+    },
+    {
+      "id": "engines-to-harness",
+      "from": "engines",
+      "to": "harness",
+      "label": "RuntimeEvent",
+      "variant": "dashed"
+    },
+    {
+      "id": "harness-to-data",
+      "from": "harness",
+      "to": "data",
+      "label": "Đọc và ghi",
+      "variant": "default"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Ranh giới desktop",
+      "items": [
+        "Electron quản lý tiến trình và preload. React gửi lệnh qua HTTP loopback rồi nhận cập nhật qua SSE.",
+        "Mở node Node harness để xem luồng gửi tin nhắn."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Các triển khai khác",
+      "items": [
+        "Điện thoại ghép đôi qua companion, một tiến trình riêng chuyển tiếp request đã được cấp quyền. Sơ đồ tập trung vào phiên desktop local.",
+        "Driver là adapter theo engine. Sơ đồ class đi vào hợp đồng TypeScript của tầng này."
+      ]
+    }
+  ]
+}
