@@ -197,7 +197,9 @@ test("leased Rust startup refreshes the official cache and preserves the Node ca
   const gate = join(cli, "continue");
   let expectedCalls = 5;
   for (const [upgrade, model] of [["replace", "upgraded-model"], ["retarget", "retargeted-model"]]) {
-    await writeFile(catalog, stale);
+    const previous = await readFile(catalog, "utf8");
+    const expired = JSON.stringify({ ...JSON.parse(previous), checkedAt: 1 });
+    await writeFile(catalog, expired);
     if (upgrade === "retarget") {
       await rename(executable, join(cli, "codex.a"));
       await symlink("codex.a", executable);
@@ -213,10 +215,11 @@ test("leased Rust startup refreshes the official cache and preserves the Node ca
     await rename(replacement, executable);
     await writeFile(gate, "");
     await waitFor(async () => diagnostics.includes("Codex executable changed")
-      || (await readFile(catalog, "utf8")) !== stale, 4_000);
+      || (await readFile(catalog, "utf8")) !== expired, 4_000);
     await stop();
-    assert.equal(await readFile(catalog, "utf8"), stale, "a refresh cannot publish after its executable is replaced");
+    assert.equal(await readFile(catalog, "utf8"), expired, "a refresh cannot publish after its executable is replaced");
     await unlink(gate);
+    await writeFile(catalog, previous);
     await writeFile(mode, "normal");
     await start();
     await waitFor(async () => JSON.parse(await readFile(catalog, "utf8")).default === model, 4_000);
