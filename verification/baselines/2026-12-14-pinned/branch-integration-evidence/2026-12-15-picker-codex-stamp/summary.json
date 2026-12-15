@@ -1,0 +1,73 @@
+{
+  "revision": "558d56868f84ba38998df53f638ac58aa9107db1",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "integrated_branch_tips_verified": 22,
+  "workspaces": {
+    "source_worktree": "/Volumes/CORSAIR/projects/openmuse",
+    "mutation_copy": "/private/tmp/omb-picker-stamp-20261215/mutant"
+  },
+  "source_sha256": {
+    "backend/rust/src/engine/provider_view.rs": "116c6766041a270ab59edacd3097029bf34a27873b751f1ad085a91f6e5ece45",
+    "backend/rust/src/workspace/provider_settings.rs": "d0a92262ba990d952a2489f4828e5d486700257fc2fe21160adbd04106e8d120",
+    "backend/rust/src/workspace/provider_startup.rs": "fdece6fd3dfd53faebfb17c489a310aae6fea7aee56ca5e6c08f2407d2e60359",
+    "tasks/todo.md": "53b38103d70aee0c5c1e4a448f4d94a7de568c019bc3f4240ec6b733bd9008a2",
+    "verification/codex-startup.test.mjs": "05825effc5e0814f271c524bac49875843c911ec559ece05235fe6dd5df79b2d",
+    "verification/upstream-features.json": "5d13ba64e0045b783392339f412ae32f55c939c409fec4e1d119ab989e3bcb41"
+  },
+  "evidence_sha256": {
+    "before.log": "e76e54207460853b1f0c66bbebca239bae990783f3f0fa32da3d6626c6b961cb",
+    "before-sha.log": "4d1f366bcd34b258c9b0c8e7dea7872d143274d9fce78946c6fd93dd6000f0cf",
+    "default-build.log": "3b248a5831c9504993c61dbc7327c48651aa71663a272ed35faedb9b10104bef",
+    "http.log": "d0ba2a32d1dce23688c4574bf76dd94f42dca8bf5f1d47984e73a2cf94cc9534",
+    "mutation-build.log": "e3af39dcf5364d495b7b776e7df12de18e3a6fa7369e188d742e0b36e5017103",
+    "mutation.log": "994530d5534f617b6d8b357d0bd345c9bc1c3dc9a06da48077947b982612acf3",
+    "quality.log": "990ad65d25692d3f78eaecf12a73a6710a56ba204d6a34bf46ade6f8503af1a1",
+    "release.log": "c12dc08b4db813b947a009176327c64603bc0e8d68111a74d17600a9591b320c",
+    "review.md": "35d3231b1758919ebda6d58074f802e0ea0a2fce775bc05a8898c3b19ad74be6"
+  },
+  "checks": {
+    "reproduction": {
+      "prior_release_reproduced": true,
+      "log": "before.log"
+    },
+    "all_features_release": {
+      "passed": 396,
+      "failed": 0,
+      "ignored": 8,
+      "wall_seconds": 122.05
+    },
+    "inventory": {
+      "passed": 9
+    },
+    "default_release_http": {
+      "passed": 2,
+      "binary_sha256": "85fd05516da22af158094e7105b48a47d06991140fd32945054e1bd3edbf5402",
+      "cli_change_faults": [
+        "atomic replacement",
+        "symlink retargeting"
+      ]
+    },
+    "installed_codex_network_denial": {
+      "default": "gpt-6.1-sol",
+      "option_count": 16,
+      "catalog_sha256": "27926c492155b116aea1f7c907b7e8fe02aed4dbb89bf129697cb32cab353282"
+    },
+    "clippy_no_default_and_all_features": true,
+    "read_stamp_mutation": {
+      "caught": true,
+      "log": "mutation.log"
+    },
+    "muse_review": "review.md"
+  },
+  "commands": {
+    "reproduction": "OMB_RUST_BIN=<prior default release> node --test verification/codex-startup.test.mjs",
+    "release": "OMB_TEST_PORTS=51860-52230 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs bash -e -c '/usr/bin/time -p cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --no-fail-fast; node --test verification/upstream.test.mjs'",
+    "default_build": "CARGO_TARGET_DIR=<isolated default target> cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "default_http": "OMB_TEST_PORTS=51500-51850 OMB_RUST_BIN=<default release> node verification/with-upstream.mjs node --test --test-name-pattern='leased Rust startup|production Rust exposes the pinned provider picker contract' verification/codex-startup.test.mjs verification/provider-instances.test.mjs",
+    "installed_codex": "node verification/with-upstream.mjs python3 verification/baselines/2026-12-14-pinned/branch-integration-evidence/2026-12-15-production-codex-startup/network-denied.py <default release>",
+    "quality": "cargo fmt --manifest-path backend/rust/Cargo.toml --check then locked all-target Clippy with --no-default-features and --all-features, both with -D warnings",
+    "mutation": "Build an isolated archive of the Rust workspace and model manifest with the final edit, but accept the candidate cache without comparing its stamp. Run the production Codex startup HTTP fixture."
+  },
+  "newQualifiedProductBenchmarks": 0,
+  "releaseReady": false
+}

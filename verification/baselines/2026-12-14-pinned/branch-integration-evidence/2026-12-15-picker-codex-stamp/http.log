@@ -1,0 +1,32 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 3d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 198
+Progress: resolved 606, reused 606, downloaded 0, added 459
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.1s using pnpm v11.25.0
+✔ leased Rust startup refreshes the official cache and preserves the Node cache (4542.950791ms)
+✔ production Rust exposes the pinned provider picker contract (3940.691125ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4739.592625
+Sandbox blocked outbound TCP to a listening socket with errno 1
+Default Rust binary SHA-256 85fd05516da22af158094e7105b48a47d06991140fd32945054e1bd3edbf5402
+WARNING: proceeding, even though we could not create PATH aliases: Refusing to create helper binaries under temporary dir "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-codex-deny-m4i_lm2z/home" (codex_home: AbsolutePathBuf("/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-codex-deny-m4i_lm2z/home"))
+codex-cli 0.166.0
+openmausbot server on http://127.0.0.1:56498
+{"default": "gpt-6.1-sol", "option_count": 16, "catalog_sha256": "27926c492155b116aea1f7c907b7e8fe02aed4dbb89bf129697cb32cab353282"}
+{"default": "gpt-6.1-sol", "options": [{"effortLevels": ["low", "medium", "high", "xhigh", "max", "ultra"], "id": "gpt-6.1-sol", "label": "GPT-6.1-Sol"}, {"effortLevels": ["low", "medium", "high", "xhigh", "max", "ultra"], "id": "gpt-6.1-sol+priority", "label": "GPT-6.1-Sol \u00b7 Fast"}, {"effortLevels": ["low", "medium", "high", "xhigh", "max", "ultra"], "id": "gpt-6-astra", "label": "GPT-6-Astra"}, {"effortLevels": ["low", "medium", "high", "xhigh", "max", "ultra"], "id": "gpt-6-astra+priority", "label": "GPT-6-Astra \u00b7 Fast"}, {"effortLevels": ["low", "medium", "high", "xhigh", "max", "ultra"], "id": "gpt-6-sol", "label": "GPT-6-Sol"}, {"effortLevels": ["low", "medium", "high", "xhigh", "max"], "id": "gpt-6-luna", "label": "GPT-6-Luna"}, {"effortLevels": ["low", "medium", "high", "xhigh", "max", "ultra"], "id": "gpt-5.6-sol", "label": "GPT-5.6-Sol"}, {"effortLevels": ["low", "medium", "high", "xhigh", "max", "ultra"], "id": "gpt-5.6-sol+priority", "label": "GPT-5.6-Sol \u00b7 Fast"}, {"effortLevels": ["low", "medium", "high", "xhigh", "max", "ultra"], "id": "gpt-6.1-terra", "label": "GPT-6.1 Terra"}, {"effortLevels": ["low", "medium", "high", "xhigh", "max", "ultra"], "id": "gpt-6.1-terra+priority", "label": "GPT-6.1 Terra \u00b7 Fast"}, {"effortLevels": ["low", "medium", "high", "xhigh", "max", "ultra"], "id": "gpt-5.6-terra", "label": "GPT-5.6-Terra"}, {"effortLevels": ["low", "medium", "high", "xhigh", "max", "ultra"], "id": "gpt-5.6-terra+priority", "label": "GPT-5.6-Terra \u00b7 Fast"}, {"effortLevels": ["low", "medium", "high", "xhigh", "max"], "id": "gpt-5.6-luna", "label": "GPT-5.6-Luna"}, {"effortLevels": ["low", "medium", "high", "xhigh", "max"], "id": "gpt-5.6-luna+priority", "label": "GPT-5.6-Luna \u00b7 Fast"}, {"effortLevels": ["low", "medium", "high", "xhigh"], "id": "gpt-5.5", "label": "GPT-5.5"}, {"effortLevels": ["low", "medium", "high", "xhigh"], "id": "gpt-5.5+priority", "label": "GPT-5.5 \u00b7 Fast"}]}
+real 2.09
+user 1.26
+sys 0.40

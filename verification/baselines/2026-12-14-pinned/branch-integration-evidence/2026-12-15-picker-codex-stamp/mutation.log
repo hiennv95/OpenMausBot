@@ -1,0 +1,41 @@
+✖ leased Rust startup refreshes the official cache and preserves the Node cache (3025.596334ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3198.264208
+
+✖ failing tests:
+
+test at verification/codex-startup.test.mjs:59:1
+✖ leased Rust startup refreshes the official cache and preserves the Node cache (3025.596334ms)
+  AssertionError [ERR_ASSERTION]: the picker must not serve an official catalog for a different executable
+  + actual - expected
+
+    {
+  +   default: 'offline-model',
+  +   options: [
+  +     {
+  +       id: 'offline-model',
+  +       label: 'Offline model'
+  +     }
+  +   ]
+  -   default: '',
+  -   options: []
+    }
+
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/codex-startup.test.mjs:226:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { default: 'offline-model', options: [ [Object] ] },
+    expected: { default: '', options: [] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+Exit status 1
