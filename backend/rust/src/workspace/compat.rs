@@ -1,5 +1,6 @@
 use super::history::History;
 use super::inbox::{self, DurableInbox, Line, LineKind, SharedInbox};
+use super::phone_activity::{SELF_ONLY, activity_summary, activity_valid};
 use super::{FixturePeer, FixtureRouter, fixture_reader};
 use axum::body::to_bytes;
 use axum::extract::{Request, State};
@@ -67,7 +68,7 @@ impl Compat {
 
 pub(super) fn router(compat: Compat) -> Router {
     let settings =
-        super::provider_settings::router(compat.app.desktop.clone(), compat.lease.clone());
+        super::provider_settings::hidden_router(compat.app.desktop.clone(), compat.lease.clone());
     let reads = inbox::router(
         compat.app.clone(),
         compat.history.clone(),
@@ -193,14 +194,6 @@ fn clip_text(text: &str, max: usize) -> String {
 fn is_id(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 512
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-}
-
-fn push_id(value: &str) -> bool {
-    !value.is_empty()
-        && value.len() <= 120
         && value
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
@@ -1019,244 +1012,10 @@ async fn instances(
     Json(json!({ "instances": [], "claudeSignIn": "in-app" })).into_response()
 }
 
-const SELF_ONLY: &str = "Only a paired phone can register for alerts, and only for itself.";
-
-fn activity_summary(registration: &Value) -> Value {
-    let headlines = registration.get("headlines").cloned().unwrap_or(json!({}));
-    let needs_you = headlines
-        .get("needsYou")
-        .and_then(Value::as_str)
-        .unwrap_or("");
-    let working = headlines
-        .get("working")
-        .and_then(Value::as_str)
-        .unwrap_or("");
-    let ongoing = registration
-        .get("ongoing")
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
-    let kinds = registration
-        .get("kinds")
-        .cloned()
-        .unwrap_or(json!(["needsYou", "working"]));
-    let activities = registration
-        .get("activities")
-        .and_then(Value::as_array)
-        .map(|items| {
-            items
-                .iter()
-                .filter_map(|item| item.get("botId").cloned())
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-    let can_start = registration
-        .get("startToken")
-        .and_then(Value::as_str)
-        .is_some();
-    json!({
-        "scheme": registration.get("scheme").cloned().unwrap_or(Value::Null),
-        "headlines": { "needsYou": needs_you, "working": working },
-        "ongoing": ongoing,
-        "kinds": kinds,
-        "activities": activities,
-        "canStart": can_start,
-    })
-}
-
 fn push_answer(compat: &Compat, key: &str) -> Value {
     let stored = compat.push.lock().expect("push store lock");
     let activity = stored.get(key).map(activity_summary);
     json!({ "push": "no-account", "activity": activity })
-}
-
-fn no_control(value: &str) -> bool {
-    !value
-        .chars()
-        .any(|char| char.is_control() || char == '\u{2028}' || char == '\u{2029}')
-}
-
-fn headline_valid(value: &Value) -> bool {
-    let Some(text) = value.as_str() else {
-        return false;
-    };
-    let chars = text.chars().count();
-    (1..=120).contains(&chars) && text.contains("{name}") && no_control(text)
-}
-
-fn apns_token(value: &Value) -> bool {
-    let Some(token) = value.as_str() else {
-        return false;
-    };
-    let token = token.trim().to_lowercase();
-    (64..=200).contains(&token.len()) && token.bytes().all(|byte| byte.is_ascii_hexdigit())
-}
-
-fn status_valid(value: &Value) -> bool {
-    let Some(text) = value.as_str() else {
-        return false;
-    };
-    if text.trim() != text {
-        return false;
-    }
-    let chars = text.chars().count();
-    (1..=80).contains(&chars) && no_control(text)
-}
-
-fn visual_valid(value: &Value) -> bool {
-    let Some(visual) = value.as_object() else {
-        return false;
-    };
-    if visual.len() != 3 {
-        return false;
-    }
-    let hex = |value: Option<&Value>| {
-        value.and_then(Value::as_str).is_some_and(|color| {
-            color.len() == 7
-                && color.as_bytes()[0] == b'#'
-                && color[1..].bytes().all(|byte| byte.is_ascii_hexdigit())
-        })
-    };
-    if !hex(visual.get("color")) {
-        return false;
-    }
-    let Some(gradient) = visual.get("gradient").and_then(Value::as_array) else {
-        return false;
-    };
-    if gradient.is_empty() || gradient.len() > 4 || !gradient.iter().all(|color| hex(Some(color))) {
-        return false;
-    }
-    visual
-        .get("body")
-        .and_then(Value::as_str)
-        .is_some_and(|body| {
-            let mut chars = body.chars();
-            matches!(chars.next(), Some('a'..='z'))
-                && body.len() <= 40
-                && body
-                    .bytes()
-                    .all(|byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'-'))
-        })
-}
-
-fn activity_valid(body: &Value) -> bool {
-    let Some(object) = body.as_object() else {
-        return false;
-    };
-    if !object.keys().all(|key| {
-        matches!(
-            key.as_str(),
-            "scheme"
-                | "headlines"
-                | "startToken"
-                | "activities"
-                | "visuals"
-                | "fallbackVisual"
-                | "ongoing"
-                | "kinds"
-                | "statuses"
-        )
-    }) {
-        return false;
-    }
-    if !object
-        .get("scheme")
-        .and_then(Value::as_str)
-        .is_some_and(|scheme| {
-            matches!(
-                scheme,
-                "openmausbot" | "openmausbot-dev" | "openmausbot-next"
-            )
-        })
-    {
-        return false;
-    }
-    let Some(headlines) = object.get("headlines").and_then(Value::as_object) else {
-        return false;
-    };
-    if headlines.len() != 2
-        || !headline_valid(headlines.get("needsYou").unwrap_or(&Value::Null))
-        || !headline_valid(headlines.get("working").unwrap_or(&Value::Null))
-    {
-        return false;
-    }
-    if let Some(token) = object.get("startToken")
-        && !apns_token(token)
-    {
-        return false;
-    }
-    if let Some(activities) = object.get("activities") {
-        let Some(items) = activities.as_array() else {
-            return false;
-        };
-        if items.len() > 10
-            || !items.iter().all(|item| {
-                item.as_object().is_some_and(|item| {
-                    item.len() == 2
-                        && item
-                            .get("botId")
-                            .and_then(Value::as_str)
-                            .is_some_and(push_id)
-                        && apns_token(item.get("token").unwrap_or(&Value::Null))
-                })
-            })
-        {
-            return false;
-        }
-    }
-    if let Some(visuals) = object.get("visuals") {
-        let Some(visuals) = visuals.as_object() else {
-            return false;
-        };
-        if visuals.len() > 60
-            || !visuals
-                .iter()
-                .all(|(id, visual)| push_id(id) && visual_valid(visual))
-        {
-            return false;
-        }
-    }
-    if let Some(fallback) = object.get("fallbackVisual")
-        && !visual_valid(fallback)
-    {
-        return false;
-    }
-    if let Some(ongoing) = object.get("ongoing")
-        && !ongoing.is_boolean()
-    {
-        return false;
-    }
-    if let Some(kinds) = object.get("kinds") {
-        let Some(kinds) = kinds.as_array() else {
-            return false;
-        };
-        if kinds.len() > 2
-            || !kinds.iter().all(|kind| {
-                kind.as_str()
-                    .is_some_and(|kind| matches!(kind, "needsYou" | "working"))
-            })
-        {
-            return false;
-        }
-    }
-    if let Some(statuses) = object.get("statuses") {
-        let Some(statuses) = statuses.as_object() else {
-            return false;
-        };
-        if statuses.len() != 2 || !status_valid(statuses.get("working").unwrap_or(&Value::Null)) {
-            return false;
-        }
-        let Some(needs) = statuses.get("needsYou").and_then(Value::as_object) else {
-            return false;
-        };
-        if needs.len() != 4
-            || ["approval", "question", "signIn", "other"]
-                .iter()
-                .any(|key| !status_valid(needs.get(*key).unwrap_or(&Value::Null)))
-        {
-            return false;
-        }
-    }
-    true
 }
 
 fn push_response(body: Value) -> Response {

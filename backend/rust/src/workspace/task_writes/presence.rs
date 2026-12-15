@@ -1,5 +1,6 @@
 use super::super::FixtureRouter;
 use super::error;
+use crate::workspace::folder;
 use axum::body::to_bytes;
 use axum::extract::{Request, State};
 use axum::http::{Method, StatusCode};
@@ -7,14 +8,17 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::any;
 use axum::{Json, Router};
 use omb_backend::companion::direct::origin::CompanionPresence;
+use serde::Deserialize;
+use serde::de::{MapAccess, Visitor};
 use serde_json::{Map, Value, json};
+use std::collections::HashMap;
+use std::fs::File;
 use std::io;
-use std::io::Write;
-use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+const STATE_LIMIT: usize = 16 * 1024 * 1024;
 const BODY_LIMIT: usize = 4096;
 const BRIEF_FILE: &str = "brief.json";
 const PEOPLE_FILE: &str = "person-languages.json";
@@ -38,10 +42,11 @@ pub(super) fn router(app: FixtureRouter, dir: &Path) -> Router {
 }
 
 struct Shared {
-    dir: PathBuf,
+    dir: io::Result<File>,
     brief: Map<String, Value>,
     order: Vec<String>,
     people: Vec<Person>,
+    people_dirty: bool,
     persisted_at: Option<u64>,
 }
 
@@ -142,11 +147,8 @@ fn is_version_one(value: Option<&Value>) -> bool {
     value.and_then(Value::as_u64) == Some(1)
 }
 
-fn load_brief(dir: &Path) -> Map<String, Value> {
-    let Ok(bytes) = std::fs::read(dir.join(BRIEF_FILE)) else {
-        return default_brief();
-    };
-    let Ok(Value::Object(saved)) = serde_json::from_slice::<Value>(&bytes) else {
+fn parse_brief(bytes: &[u8]) -> Map<String, Value> {
+    let Ok(Value::Object(saved)) = serde_json::from_slice::<Value>(bytes) else {
         return default_brief();
     };
     if !brief_shape_ok(&saved) {
@@ -173,40 +175,73 @@ fn brief_shape_ok(saved: &Map<String, Value>) -> bool {
             .is_none_or(|at| as_ms(Some(at)).is_some())
 }
 
-fn load_people(dir: &Path) -> Vec<Person> {
-    let Ok(bytes) = std::fs::read(dir.join(PEOPLE_FILE)) else {
-        return Vec::new();
-    };
-    let Ok(Value::Object(saved)) = serde_json::from_slice::<Value>(&bytes) else {
-        return Vec::new();
-    };
-    if !is_version_one(saved.get("version")) {
-        return Vec::new();
-    }
-    let Some(Value::Object(people)) = saved.get("people") else {
-        return Vec::new();
-    };
-    let mut loaded = Vec::with_capacity(people.len());
-    for (name, entry) in people {
-        let Some(language) = entry.get("language").and_then(Value::as_str) else {
-            return Vec::new();
-        };
-        if language.bytes().any(|byte| byte.is_ascii_uppercase()) || !language_tag(language) {
-            return Vec::new();
+#[derive(Deserialize)]
+struct SavedLanguages {
+    version: u64,
+    #[serde(deserialize_with = "people_in_file_order")]
+    people: Vec<Person>,
+}
+
+fn people_in_file_order<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Vec<Person>, D::Error> {
+    struct PeopleVisitor;
+
+    impl<'de> Visitor<'de> for PeopleVisitor {
+        type Value = Vec<Person>;
+
+        fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            formatter.write_str("a person language map")
         }
-        let Some(at) = as_ms(entry.get("at")) else {
-            return Vec::new();
-        };
-        if name.is_empty() || name.len() > 200 {
-            return Vec::new();
+
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+            let mut entries = HashMap::new();
+            while let Some((name, value)) = map.next_entry::<String, Value>()? {
+                let position = entries.len();
+                entries.entry(name).or_insert((position, Value::Null)).1 = value;
+            }
+            let mut entries: Vec<_> = entries.into_iter().collect();
+            // JavaScript enumerates array-index keys before other keys in insertion order.
+            entries.sort_unstable_by_key(|(name, (position, _))| {
+                let index = name
+                    .parse::<u32>()
+                    .ok()
+                    .filter(|index| index.to_string() == *name)
+                    .unwrap_or(u32::MAX);
+                (index, *position)
+            });
+            entries
+                .into_iter()
+                .filter(|(name, _)| name != "__proto__")
+                .map(|(name, (_, entry))| {
+                    let language = entry.get("language").and_then(Value::as_str).filter(|tag| {
+                        language_tag(tag) && !tag.bytes().any(|byte| byte.is_ascii_uppercase())
+                    });
+                    match (language, as_ms(entry.get("at"))) {
+                        (Some(language), Some(at))
+                            if (1..=200).contains(&name.encode_utf16().count()) =>
+                        {
+                            Ok(Person {
+                                name,
+                                language: language.to_owned(),
+                                at,
+                            })
+                        }
+                        _ => Err(serde::de::Error::custom("invalid person language")),
+                    }
+                })
+                .collect()
         }
-        loaded.push(Person {
-            name: name.clone(),
-            language: language.to_owned(),
-            at,
-        });
     }
-    loaded
+
+    deserializer.deserialize_map(PeopleVisitor)
+}
+
+fn read_state(dir: &File, name: &str) -> io::Result<Vec<u8>> {
+    match folder::read(dir, name, STATE_LIMIT) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
+        result => result,
+    }
 }
 
 fn doc_body(pairs: &[(String, String)]) -> String {
@@ -223,21 +258,25 @@ fn doc_body(pairs: &[(String, String)]) -> String {
     out
 }
 
-fn write_bytes(dir: &Path, name: &str, bytes: &[u8]) -> io::Result<()> {
-    let mut staged = tempfile::NamedTempFile::new_in(dir)?;
-    staged
-        .as_file()
-        .set_permissions(std::fs::Permissions::from_mode(0o600))?;
-    staged.as_file_mut().write_all(bytes)?;
-    staged.as_file_mut().write_all(b"\n")?;
-    staged.as_file().sync_all()?;
-    staged.persist(dir.join(name))?;
-    Ok(())
-}
-
 impl Shared {
     fn load(dir: &Path) -> Self {
-        let brief = load_brief(dir);
+        let dir = rustix::fs::open(dir, folder::DIR, rustix::fs::Mode::empty())
+            .map(File::from)
+            .map_err(io::Error::from)
+            .and_then(|dir| {
+                let brief = read_state(&dir, BRIEF_FILE)?;
+                let people = read_state(&dir, PEOPLE_FILE)?;
+                Ok((dir, brief, people))
+            });
+        let (dir, brief, people) = match dir {
+            Ok((dir, brief, people)) => (Ok(dir), brief, people),
+            Err(error) => (Err(error), Vec::new(), Vec::new()),
+        };
+        let brief = parse_brief(&brief);
+        let people = serde_json::from_slice::<SavedLanguages>(&people)
+            .ok()
+            .filter(|saved| saved.version == 1)
+            .map_or_else(Vec::new, |saved| saved.people);
         const FIRST: &[&str] = &[
             "version",
             "important",
@@ -258,12 +297,24 @@ impl Shared {
             }
         }
         Self {
-            dir: dir.to_owned(),
+            dir,
             brief,
             order,
-            people: load_people(dir),
+            people,
+            people_dirty: false,
             persisted_at: None,
         }
+    }
+
+    fn save(&self, name: &str, mut bytes: Vec<u8>) -> io::Result<()> {
+        let dir = self
+            .dir
+            .as_ref()
+            .map_err(|error| io::Error::from(error.kind()))?;
+        bytes.push(b'\n');
+        folder::write_private_atomic(dir, name, ".rust-presence-", &bytes)?;
+        rustix::fs::fsync(dir)?;
+        Ok(())
     }
 
     fn language(&self) -> Option<&str> {
@@ -315,31 +366,34 @@ impl Shared {
 
     fn heard(&mut self, language: &str) {
         let at = now_ms();
-        if let Some(index) = self
+        let existing = self
             .people
             .iter()
-            .position(|person| person.name == PEOPLE_KEY)
-        {
-            if self.people[index].language == language {
-                self.people[index].at = at;
-                return;
-            }
-            let mut person = self.people.remove(index);
-            person.language = language.to_owned();
-            person.at = at;
-            self.people.push(person);
+            .position(|person| person.name == PEOPLE_KEY);
+        if let Some(index) = existing.filter(|&index| self.people[index].language == language) {
+            self.people[index].at = at;
         } else {
+            if let Some(index) = existing {
+                self.people.remove(index);
+            }
             self.people.push(Person {
                 name: PEOPLE_KEY.to_owned(),
                 language: language.to_owned(),
                 at,
             });
+            if self.people.len() > MAX_PEOPLE {
+                self.people.remove(0);
+            }
+            self.people_dirty = true;
         }
-        while self.people.len() > MAX_PEOPLE {
-            self.people.remove(0);
-        }
-        if let Err(cause) = write_bytes(&self.dir, PEOPLE_FILE, &self.people_bytes()) {
-            eprintln!("fixture person languages save failed: {cause}");
+    }
+
+    fn save_people(&mut self) {
+        if self.people_dirty {
+            match self.save(PEOPLE_FILE, self.people_bytes()) {
+                Ok(()) => self.people_dirty = false,
+                Err(cause) => eprintln!("fixture person languages save failed: {cause}"),
+            }
         }
     }
 
@@ -350,7 +404,9 @@ impl Shared {
         {
             self.set_brief("timeZone", json!(zone));
         }
-        let relabel = language.as_deref() != self.language();
+        let relabel = language
+            .as_deref()
+            .is_some_and(|tag| Some(tag) != self.language());
         if let Some(language) = language {
             self.set_brief("language", json!(language));
         }
@@ -372,10 +428,13 @@ impl Shared {
             || self.persisted_at.is_none()
             || at.saturating_sub(self.persisted_at.unwrap_or(0)) >= PERSIST_EVERY_MS
         {
-            self.persisted_at = Some(at);
-            if let Err(cause) = write_bytes(&self.dir, BRIEF_FILE, &self.brief_bytes()) {
-                eprintln!("fixture brief save failed: {cause}");
-            }
+            self.persisted_at = match self.save(BRIEF_FILE, self.brief_bytes()) {
+                Ok(()) => Some(at),
+                Err(cause) => {
+                    eprintln!("fixture brief save failed: {cause}");
+                    None
+                }
+            };
         }
         returned
     }
@@ -437,9 +496,16 @@ fn ping(shared: &Mutex<Shared>, body: &Value) -> Response {
         .filter(|tag| language_tag(tag))
         .map(|tag| tag.to_lowercase());
     let mut shared = shared.lock().expect("presence lock");
+    if shared.dir.is_err() {
+        return error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "presence state unavailable",
+        );
+    }
     if let Some(language) = &language {
         shared.heard(language);
     }
+    shared.save_people();
     let returned = shared.arrive(time_zone, language);
     Json(json!({ "ok": true, "returned": returned })).into_response()
 }
@@ -513,7 +579,7 @@ mod tests {
             ),
         )
         .unwrap();
-        let brief = load_brief(dir.path());
+        let brief = parse_brief(&std::fs::read(dir.path().join(BRIEF_FILE)).unwrap());
         assert_eq!(as_ms(brief.get("lastActiveAt")), Some(away));
         for bad in [
             "{\"version\":2}",
@@ -523,11 +589,122 @@ mod tests {
         ] {
             std::fs::write(dir.path().join(BRIEF_FILE), bad).unwrap();
             assert_eq!(
-                load_brief(dir.path()),
+                parse_brief(&std::fs::read(dir.path().join(BRIEF_FILE)).unwrap()),
                 default_brief(),
                 "{bad:?} must reset like the pinned parser"
             );
         }
+    }
+
+    #[test]
+    fn presence_preserves_state_files_when_startup_cannot_read_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let brief = dir.path().join(BRIEF_FILE);
+        let source = dir.path().join("saved-brief");
+        std::fs::write(&source, b"saved state").unwrap();
+        std::os::unix::fs::symlink(&source, &brief).unwrap();
+
+        let state = Mutex::new(Shared::load(dir.path()));
+        assert_eq!(
+            ping(&state, &json!({"language": "vi"})).status(),
+            StatusCode::SERVICE_UNAVAILABLE
+        );
+        assert!(std::fs::symlink_metadata(&brief).unwrap().is_symlink());
+        assert_eq!(std::fs::read(&source).unwrap(), b"saved state");
+        assert!(!dir.path().join(PEOPLE_FILE).exists());
+    }
+
+    #[test]
+    fn presence_writes_stay_with_the_open_workspace() {
+        let root = tempfile::tempdir().unwrap();
+        let workspace = root.path().join("workspace");
+        let original = root.path().join("original");
+        std::fs::create_dir(&workspace).unwrap();
+        let state = Mutex::new(Shared::load(&workspace));
+        std::fs::rename(&workspace, &original).unwrap();
+        std::fs::create_dir(&workspace).unwrap();
+
+        assert_eq!(
+            ping(&state, &json!({"language": "vi"})).status(),
+            StatusCode::OK
+        );
+        assert_eq!(Shared::load(&original).language(), Some("vi"));
+        assert_eq!(std::fs::read_dir(&workspace).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn presence_retries_failed_writes_on_the_next_ping() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = Mutex::new(Shared::load(dir.path()));
+        assert_eq!(
+            ping(&state, &json!({"language": "en"})).status(),
+            StatusCode::OK
+        );
+        for name in [BRIEF_FILE, PEOPLE_FILE] {
+            let file = dir.path().join(name);
+            std::fs::remove_file(&file).unwrap();
+            std::fs::create_dir(&file).unwrap();
+        }
+        assert_eq!(
+            ping(&state, &json!({"language": "vi"})).status(),
+            StatusCode::OK
+        );
+        for name in [BRIEF_FILE, PEOPLE_FILE] {
+            std::fs::remove_dir(dir.path().join(name)).unwrap();
+        }
+        assert_eq!(ping(&state, &json!({})).status(), StatusCode::OK);
+        let reopened = Shared::load(dir.path());
+        assert_eq!(reopened.language(), Some("vi"));
+        assert_eq!(
+            reopened
+                .people
+                .first()
+                .map(|person| person.language.as_str()),
+            Some("vi")
+        );
+    }
+
+    #[test]
+    fn ping_without_language_keeps_the_brief_write_throttle() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut state = Shared::load(dir.path());
+        state.arrive(None, Some("vi".to_owned()));
+        let file = dir.path().join(BRIEF_FILE);
+        std::fs::remove_file(&file).unwrap();
+        state.arrive(None, None);
+        assert_eq!(state.language(), Some("vi"));
+        assert!(!file.exists());
+    }
+
+    #[test]
+    fn language_eviction_after_restart_follows_saved_insertion_order() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(PEOPLE_FILE);
+        let people: Vec<_> = (0..MAX_PEOPLE)
+            .rev()
+            .map(|index| {
+                (
+                    format!("person-{index:03}"),
+                    r#"{"language":"en","at":1}"#.to_owned(),
+                )
+            })
+            .collect();
+        std::fs::write(
+            &file,
+            format!(r#"{{"version":1,"people":{}}}"#, doc_body(&people)),
+        )
+        .unwrap();
+
+        let state = Mutex::new(Shared::load(dir.path()));
+        assert_eq!(
+            ping(&state, &json!({"language": "vi"})).status(),
+            StatusCode::OK
+        );
+
+        let reopened = Shared::load(dir.path());
+        assert_eq!(reopened.people.len(), MAX_PEOPLE);
+        assert_eq!(reopened.people.first().unwrap().name, "person-498");
+        assert_eq!(reopened.people.last().unwrap().name, PEOPLE_KEY);
     }
 
     #[test]

@@ -1,0 +1,47 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 145
+Progress: resolved 606, reused 606, downloaded 0, added 356
+Progress: resolved 606, reused 606, downloaded 0, added 504
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 4.2s using pnpm v10.33.0
+✖ the desktop owner can estimate the same bot files and transcript rows in Rust and pinned Node (2723.744291ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3145.904542
+
+✖ failing tests:
+
+test at ../../../../private/tmp/omb-move-size.uBju78/backend/rust/tests/differential/move-size.test.mjs:46:1
+✖ the desktop owner can estimate the same bot files and transcript rows in Rust and pinned Node (2723.744291ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     bytes: 0,
+  -     bytes: 10,
+        cap: 200000,
+        conversations: 2,
+        files: 2,
+        overCap: false,
+        rows: 127,
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-move-size.uBju78/backend/rust/tests/differential/move-size.test.mjs:98:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, bytes: 0, files: 2, conversations: 2, rows: 127, cap: 200000, overCap: false } },
+    expected: { status: 200, body: { v: 1, bytes: 10, files: 2, conversations: 2, rows: 127, cap: 200000, overCap: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

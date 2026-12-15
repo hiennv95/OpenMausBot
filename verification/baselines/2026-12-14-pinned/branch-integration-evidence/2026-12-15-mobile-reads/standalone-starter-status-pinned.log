@@ -1,0 +1,21 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 304
+Progress: resolved 606, reused 606, downloaded 0, added 573
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.8s using pnpm v10.33.0
+✔ the default Rust binary serves paired phones the reads Node Companion serves (3829.371375ms)
+ℹ paired catalog model or capability differences: grokBuild, grok, githubCopilot, commandCode, kiro, devin, openaiCompat, mistral, minimax, minimaxCode, qoderCli, cerebras, groq, greenference, modelgo, meta, deepseek, museCode, openai, xaiApi, openrouter, qwen, hermes, cline, pi, omp, mistralVibe
+ℹ config fields present only in Node: box, browserEngine, composio, decider, everyBotRules, features, fleet, heldBots, helpers, imageGen, managedPolicy, pausedByPerson, safetyFloor, threadTitles, toolGroups, tts, videoGen, waitingForRoom
+ℹ config fields with different values: openai, openaiCompat, opencodeGo, privacy, profile, signIn, vps
+ℹ published-app routes that differ from Node: /api/live/call 200->404, /api/instances 200->200, /api/push/activity 200->200, /api/limit-resets 200->200
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4579.851625

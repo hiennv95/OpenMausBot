@@ -1,0 +1,374 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 300
+Progress: resolved 606, reused 606, downloaded 0, added 593
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.8s using pnpm v10.33.0
+✔ desktop conversation writes match pinned Node and survive switchback (10245.522083ms)
+✔ a Rust write survives SIGKILL and both backends reopen the same workspace (7323.018208ms)
+workspace lease release failed: workspace lease owner changed
+✔ Rust previews Node-exported BotMRR v2 uploads through the desktop route (5612.710292ms)
+community catalog unavailable: teams[0]: unsafe catalog path
+community catalog unavailable: invalid or repeated slug at teams[1]
+community catalog unavailable: community file exceeds 2000000 bytes
+✔ the Rust backend serves a validated community catalog from disk (290.952917ms)
+workspace lease release failed: workspace lease owner changed
+✔ the offline team preview matches Node's legacy manifests and stays inside the catalog root (78.601833ms)
+✔ Electron's existing probe verifies the Rust child and its mounted assets (5506.552916ms)
+✔ the workspace banner requires desktop owner proof for writes (7206.91025ms)
+✔ the production banner survives failed publication, process exit, and Node switchback (14994.791542ms)
+✔ the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it (25087.800916ms)
+✔ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (7232.758625ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (1591.197458ms)
+✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (16143.555ms)
+✔ standalone sessions keep one workspace writer even before a roster exists (153.497708ms)
+✔ the default backend refuses hosted workspace settings before opening local authority (189.175792ms)
+✔ the default backend serves a workspace with every non-loopback connection refused (1457.080375ms)
+place inbox: /var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/omb-inbox-reads-6CbUTp/node/place-inbox.json is unreadable; starting fresh
+place inbox: place-inbox.json is unreadable or not an inbox file (EOF while parsing an object at line 1 column 1); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid inbox file); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid inbox file); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (file too large); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid data); listing none of its lines
+Session persistence failed during shutdown; account sign-in will be required again.
+[data-directory] lease release failed: OpenMausBot will not release a data-directory lease owned by another process.
+✔ the default backend serves the standalone inbox as pinned Node does, read-only (21798.740667ms)
+✔ the default backend projects the profiles corpus workspace as pinned Node does (20427.277458ms)
+✔ the default backend projects the profiles:inline corpus workspace as pinned Node does (10479.412333ms)
+✔ the default backend projects the apps corpus workspace as pinned Node does (26787.858417ms)
+✔ the default backend projects the chiefs corpus workspace as pinned Node does (22884.995833ms)
+✔ the default backend projects the threads corpus workspace as pinned Node does (24566.436875ms)
+✖ the default backend projects the threads:inline corpus workspace as pinned Node does (25277.46575ms)
+✔ the default backend projects the rooms corpus workspace as pinned Node does (33833.570208ms)
+✔ the default backend projects the legacy corpus workspace as pinned Node does (8932.699333ms)
+✔ Rust preserves upstream's public health response (5372.924667ms)
+✔ the default backend answers conversation search exactly as pinned Node does (6366.909875ms)
+✔ snapshot and SSE preserve the upstream reconnect scenario in isolated workspaces (26071.217292ms)
+workspace lease release failed: workspace lease owner changed
+✔ Rust stop-line and time-zone match the Node implementation over HTTP (5523.422125ms)
+✔ leased Rust startup refreshes the official cache and preserves the Node cache (4931.033625ms)
+template installation failed: fixture import rejected
+template installation failed: fixture room rejected
+fixture room selection failed: fixture selection rejected
+fixture room task write failed: fixture task rejected
+template installation failed: fixture department second row
+▶ task writes
+  ✔ a personal BotMRR package runs in Rust, downloads for Node reimport, and survives Node switchback (18583.285125ms)
+  ✔ a BotMRR team with skills and paused routines installs on Rust and reads back on Node (18386.985667ms)
+  ✔ a BotMRR team installs its rooms atomically and Node can resume them (16246.710041ms)
+  ✔ switching room threads reads the chosen branch and survives a Node rollback (13592.333291ms)
+  ✔ a mentions-only room records unaddressed text without starting a turn (19886.032916ms)
+  ✔ room mentions select the longest Unicode bot name and keep the receipt (19596.367208ms)
+  ✔ a room streams its configured lead's answer on the requested thread and keeps its receipt (19541.431541ms)
+  ✔ a room Stop retry cannot interrupt a replacement turn (12561.306625ms)
+  ✔ room follow-ups keep durable receipts, cancel, and drain consecutive lines once (17758.291375ms)
+  ✔ room queue dispatch rolls back together and a restart drains the pending batch (10041.325333ms)
+  ✔ a room steers its queue head through the live engine exactly once (17545.843167ms)
+  ✔ pinned Node exposes the order, context and cancellation of a room round (10285.72625ms)
+  ✔ room steer resolves the addressed bot across the queued lines (9523.260333ms)
+fixture task write failed: fixture rejected insert
+  ✔ room Stop settles the committed reply behind steered lines (15336.88675ms)
+  ✔ room steer recovery preserves uncertain words and never resends them to the engine (7182.556334ms)
+  ✔ paired phones can answer a one-time tool card through either Companion (17369.769833ms)
+conversation edit failed: fixture rejected clearing pin
+conversation edit failed: fixture rejected metadata
+HTTP shutdown deadline reached
+  ✔ owned SQLite snapshot, task POST, SSE and restart match Node (30640.63375ms)
+  ✔ paired phones rename, pin and archive an existing conversation through either Companion (16376.992291ms)
+  ✔ message pins belong to their conversation and follow its selection through Node rollback (12452.57ms)
+  ✔ desktop renames and pins a saved conversation without moving it (15680.716916ms)
+conversation edit failed: fixture rejected archive journal
+  ✔ Rust opens an archived Node conversation without making it main or unread (15415.168083ms)
+  ✔ desktop archives and restores the main conversation across Rust restart and Node switchback (17567.0165ms)
+fixture main conversation save failed: fixture rejected main choice journal
+  ✖ conversation links follow successful replies until the person sets or clears one (33899.931292ms)
+  ✖ conversation snoozes expire in cached snapshots and wake on unread activity (31539.014958ms)
+  ✖ desktop chooses and clears main without switching the active conversation (31250.070917ms)
+  ✖ desktop switches a saved conversation and Node reopens the Rust selection (22749.985917ms)
+fixture branch selection failed: fixture rejected rewind
+  ✔ desktop presence activation matches Node through either Companion and leaves state untouched (27053.9215ms)
+  ✔ desktop notification actions match Node and leave imported private notifications untouched (24333.313291ms)
+  ✔ bot read uses the active branch, preserves a held mark on seen, and survives Node switchback (24259.430583ms)
+  ✔ choosing a conversation version persists its leaf and protects a busy thread (28379.355958ms)
+Could not append Bot API settings activity
+  ✔ editing a request reruns a sibling once and Node can retry the Rust receipt (15706.522833ms)
+  ✔ desktop Bot API key changes remain private and Node can use or revoke the same keys (8816.83925ms)
+  ✔ Bot API transcripts remain readable without admitting execution or consuming their queues (9449.928625ms)
+  ✔ retry keeps an automation line and its wait identity only when the words match (17037.138875ms)
+  ✔ Data drafts reach the engine as context and survive send, edit, retry and rollback (16640.435959ms)
+  ✔ desktop holds unread on the active branch and a live reply releases it (13514.5585ms)
+  ✔ desktop startup opens a Node workspace with a selected conversation separate from main (7587.498ms)
+  ✔ desktop startup opens the last bot at full depth and keeps the default snapshot cached (9155.175667ms)
+  ✔ Rust pages real Node chat history with older branches and a fake engine reply (6872.472541ms)
+  ✔ Rust refuses Claude permission requests before interactive approval is available (7371.809042ms)
+  ✔ decision history reads Node journals, keeps the newest rows in storage order, and denies remote readers (6574.237584ms)
+  ✔ journal retention expires whole UTC months and old legacy files on fixture startup (4853.504ms)
+Could not append Claude approval decision
+Could not append Claude approval decision
+  ✔ owner approval reaches the exact Claude turn once, and Stop closes its card (13348.97525ms)
+  ✔ Rust persists a multipart desktop reply and Node can replay its receipt (10445.581083ms)
+  ✔ a pinned Stop settles only the named live turn (10992.805375ms)
+  ✔ Stop preserves committed text and its digest (13140.582542ms)
+  ✔ a committed live reply survives abrupt backend exit and receipt retry (3552.033584ms)
+  ✔ Rust restores and cancels a durable Node follow-up (12555.277708ms)
+  ✔ explicit desktop follow-ups queue, cancel and drain together (12736.112541ms)
+  ✔ boot recovers an uncertain queue claim and runs each still-pending send once (9057.99125ms)
+  ✔ steering a queued message delivers its whole queue to the current native turn (17641.559084ms)
+  ✔ steering a queued message waits for a separate native continuation (18962.678583ms)
+  ✔ desktop Steer now sends one live message and leaves the queue intact (21888.336792ms)
+  ✔ desktop Restart turn queues once, interrupts the old turn and leaves its successor running (20624.687375ms)
+  ✔ desktop and paired phones record presence arrivals without opening the brief (16958.131167ms)
+✖ task writes (224731.373583ms)
+✔ the Rust Companion rejects unsafe LAN configuration before serving (267.061958ms)
+port 51245 is already in use — another copy of the companion may already be running; OMB_CONTROL_PORT chooses a different one
+port 51245 is already in use — another copy of the companion may already be running; OMB_COMPANION_PORT chooses a different one
+✔ the reference phone pairs, sends, resumes and is revoked through Node Companion (10724.643542ms)
+✔ the reference phone pairs, sends, retries and replays chat through Node and Rust Companion (13987.960208ms)
+✔ a paired phone can mark a bot read while the engine is still working (11443.964375ms)
+✔ a paired phone can cancel or steer queued sends and stop or restart a pinned Ask turn (22984.981875ms)
+✔ the default Rust binary refuses Companion settings it cannot honour without creating trust (163.957292ms)
+✔ the default Rust binary serves paired phones the reads Node Companion serves (11039.809375ms)
+ℹ paired catalog model or capability differences: grokBuild, grok, githubCopilot, commandCode, kiro, devin, openaiCompat, mistral, minimax, minimaxCode, qoderCli, cerebras, groq, greenference, modelgo, meta, deepseek, museCode, openai, xaiApi, openrouter, qwen, hermes, cline, pi, omp, mistralVibe
+ℹ config fields present only in Node: box, browserEngine, cloudStarter, composio, decider, everyBotRules, features, fleet, heldBots, helpers, imageGen, managedPolicy, pausedBots, pausedByPerson, safetyFloor, threadTitles, toolGroups, tts, videoGen, waitingForRoom, xResearch
+ℹ config fields with different values: openai, openaiCompat, privacy, profile, signIn, vps
+ℹ published-app routes that differ from Node: /api/live/call 200->404, /api/instances 200->200, /api/push/activity 200->200, /api/limit-resets 200->200
+✔ the default Rust Companion reads only its phone's stored push activity (6559.490333ms)
+✔ the default Rust binary restores saved limit holds for paired phones (10638.273959ms)
+✔ pinned Companion inbox exposes durable owner news and actionable asks (11415.207709ms)
+✔ pinned paired phone can read engine instances and active usage holds with distinct client scopes (8598.612292ms)
+✔ the pinned standalone server pairs, scopes, and revokes a native phone session (8174.981958ms)
+pairing refused from 127.0.0.1: exchange refused
+▶ the default Rust standalone typed-code session matches pinned Node over HTTP
+  ✖ paired (2.494ms)
+  ✔ identity (0.509417ms)
+  ✔ administrative (0.175542ms)
+  ✔ reused (0.141167ms)
+  ✔ revoked (0.100833ms)
+  ✔ ended (0.073417ms)
+  ✔ invalid (0.068042ms)
+  ✖ workspace (1.595584ms)
+  ✖ startup (0.522084ms)
+  ✔ rePair (0.119625ms)
+  ✔ logout (0.070625ms)
+  ✔ endedWorkspace (0.080541ms)
+✖ the default Rust standalone typed-code session matches pinned Node over HTTP (10384.885083ms)
+✔ the default Rust backend projects hidden providers to owners and admins (10002.552959ms)
+✔ topology (b): Rust backend behind a Node Companion pairs, serves, and refuses (2467.736ms)
+✔ topology (c): Rust backend with Rust Companion pairs, serves, and refuses (2418.022625ms)
+✔ the pinned Node server boots as OSS without enterprise source (8490.480834ms)
+✔ RSS sums visible components from one snapshot without double-counting nested roots (1.82525ms)
+✔ production Rust exposes the pinned provider picker contract (8486.809625ms)
+✔ the upstream reference is a full commit present in Git (67.078166ms)
+✔ feature records cite sources and tests from the pinned upstream tree (187.074459ms)
+✔ every pinned server route, Companion and phone protocol module is represented in the inventory (197.888125ms)
+✔ the inventory covers the pinned desktop bridge, CLI declarations and MCP stdio tools (200.963458ms)
+✔ the inventory names every pinned config.json field and feature switch (73.639792ms)
+✔ the inventory names every data-directory entry the pinned code joins by literal name (293.787584ms)
+✔ the inventory names every OMB_ environment variable in pinned product code (1189.296667ms)
+✔ pinned MCP stdio advertises all inventoried tools (294.553792ms)
+✔ every registered upstream provider has a source and an explicit disposition (58.04425ms)
+✔ pinned Node reads the same format-2 conversation before SQLite and with conflicting shadow rows (25227.686625ms)
+ℹ tests 125
+ℹ suites 1
+ℹ pass 116
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 238354.107583
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/projection-corpus.test.mjs:309:3
+✖ the default backend projects the threads:inline corpus workspace as pinned Node does (25277.46575ms)
+  Error: timed out waiting
+      at waitFor (file:///Users/hiennv/projects/OpenMausBot/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startNode (file:///Users/hiennv/projects/OpenMausBot/backend/rust/tests/differential/projection-corpus.test.mjs:110:3)
+      at async compareCorpusWorkspace (file:///Users/hiennv/projects/OpenMausBot/backend/rust/tests/differential/projection-corpus.test.mjs:185:16)
+      at async TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot/backend/rust/tests/differential/projection-corpus.test.mjs:313:38)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/task-writes.test.mjs:3192:1
+✖ conversation links follow successful replies until the person sets or clears one (33899.931292ms)
+  Error: verification server did not become ready; see /var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/openmausbot-verification-evidence/server-1797325680209-48746.log
+  
+      at launchVerificationServer (file:///Users/hiennv/projects/OpenMausBot/scripts/control-omb.ts:469:41)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async nodeFixture (file:///Users/hiennv/projects/OpenMausBot/backend/rust/tests/differential/task-writes.test.mjs:83:18)
+      at async TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot/backend/rust/tests/differential/task-writes.test.mjs:3306:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/task-writes.test.mjs:3311:1
+✖ conversation snoozes expire in cached snapshots and wake on unread activity (31539.014958ms)
+  Error: verification server did not become ready; see /var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/openmausbot-verification-evidence/server-1797325680069-48746.log
+  
+      at launchVerificationServer (file:///Users/hiennv/projects/OpenMausBot/scripts/control-omb.ts:469:41)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async nodeFixture (file:///Users/hiennv/projects/OpenMausBot/backend/rust/tests/differential/task-writes.test.mjs:83:18)
+      at async TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot/backend/rust/tests/differential/task-writes.test.mjs:3397:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/task-writes.test.mjs:3402:1
+✖ desktop chooses and clears main without switching the active conversation (31250.070917ms)
+  Error: verification server did not become ready; see /var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/openmausbot-verification-evidence/server-1797325681600-48746.log
+  
+      at launchVerificationServer (file:///Users/hiennv/projects/OpenMausBot/scripts/control-omb.ts:469:41)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async nodeFixture (file:///Users/hiennv/projects/OpenMausBot/backend/rust/tests/differential/task-writes.test.mjs:83:18)
+      at async TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot/backend/rust/tests/differential/task-writes.test.mjs:3480:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/task-writes.test.mjs:3485:1
+✖ desktop switches a saved conversation and Node reopens the Rust selection (22749.985917ms)
+  Error: verification server did not become ready; see /var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/openmausbot-verification-evidence/server-1797325678973-48746.log
+  [doctor] secret-modes: Others can read config.json (0644), groups.json (0644). Fixed: Made config.json, groups.json owner-only.
+  bot box: off (not-cloud)
+  
+      at launchVerificationServer (file:///Users/hiennv/projects/OpenMausBot/scripts/control-omb.ts:469:41)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async nodeFixture (file:///Users/hiennv/projects/OpenMausBot/backend/rust/tests/differential/task-writes.test.mjs:83:18)
+      at async TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot/backend/rust/tests/differential/task-writes.test.mjs:3510:17)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/mobile-standalone-baseline.test.mjs:329:13
+✖ paired (2.494ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      environment: {
+        capabilities: {
+  -       botLink: 3,
+  -       botMove: 1,
+          emailSignIn: false,
+          jobs: true,
+  -       move: 1,
+          moveBack: 1,
+          remoteSessions: true,
+          selfUpdate: 'desktop-managed'
+        },
+        environmentId: 'environment-id',
+  
+      at TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot/verification/mobile-standalone-baseline.test.mjs:329:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot/verification/mobile-standalone-baseline.test.mjs:329:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { environment: { capabilities: [Object], environmentId: 'environment-id', label: 'hiennvs-MacBook-Air-9.local', platform: 'darwin', version: '0.1.204' }, session: { createdAt: 0, deviceKind: 'phone', expiresAt: 0, id: 'session-id', label: 'Fixture Android', lastSeenAt: 0, scopes: [Array] }, token: 'session-token' },
+    expected: { token: 'session-token', session: { id: 'session-id', label: 'Fixture Android', scopes: [Array], createdAt: 0, lastSeenAt: 0, expiresAt: 0, deviceKind: 'phone' }, environment: { environmentId: 'environment-id', label: 'hiennvs-MacBook-Air-9.local', platform: 'darwin', version: '0.1.204', capabilities: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/mobile-standalone-baseline.test.mjs:329:13
+✖ workspace (1.595584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        botQueuedMessages: {},
+        bots: [
+          {
+  ...
+        },
+  +     cursor: 'stream-epoch:0',
+  -     cursor: 'stream-epoch:9',
+        departmentMeta: {
+          coordination: {
+            enabled: false,
+            mode: 'all'
+          },
+  
+      at TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot/verification/mobile-standalone-baseline.test.mjs:329:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot/verification/mobile-standalone-baseline.test.mjs:329:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { botQueuedMessages: {}, bots: [Array], computerControl: [Object], departmentMeta: [Object], groups: [], sections: [], together: [Object], cursor: 'stream-epoch:0' }, cookie: null },
+    expected: { status: 200, body: { cursor: 'stream-epoch:9', bots: [Array], botQueuedMessages: {}, sections: [], departmentMeta: [Object], groups: [], computerControl: [Object], together: [Object] }, cookie: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/mobile-standalone-baseline.test.mjs:329:13
+✖ startup (0.522084ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 2
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 3
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 4
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 5
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 6
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 7
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 8
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 9
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot/verification/mobile-standalone-baseline.test.mjs:329:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot/verification/mobile-standalone-baseline.test.mjs:329:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 }, { kind: 'config', seq: 2 }, { kind: 'config', seq: 3 }, { kind: 'config', seq: 4 }, { kind: 'config', seq: 5 }, { kind: 'config', seq: 6 }, { kind: 'config', seq: 7 }, { kind: 'config', seq: 8 }, { kind: 'config', seq: 9 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

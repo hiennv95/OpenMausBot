@@ -3,8 +3,10 @@ use crate::engine::EFFORT_LEVELS;
 use crate::js_data::{is_whitespace, number, trim};
 use serde_json::{Map, Value, json};
 
+mod browser_profiles;
 mod compat_headers;
 mod live;
+mod vps;
 
 pub fn stored_avatar_url(url: &str) -> bool {
     let Some((name, extension)) = url
@@ -174,6 +176,128 @@ fn automatic_recovery(config: &Value) -> Value {
         .unwrap_or_else(invalid)
 }
 
+fn privacy_status(config: &Value, env: &impl Fn(&str) -> Option<String>) -> Value {
+    let setting = |name| env(name).map(|value| trim(&value).to_ascii_lowercase());
+    let is_off = |value: &str| matches!(value, "0" | "false" | "off" | "no");
+    let grid_forced = matches!(
+        setting("OMB_OFF_THE_GRID").as_deref(),
+        Some("1" | "true" | "on" | "yes")
+    );
+    let mut status = json!({
+        "offTheGrid": grid_forced || config["offTheGrid"] == true,
+        "usageDataChoice": config["usageData"] != false,
+        "dailyCheckinChoice": config["dailyCheckin"] != false,
+        "usageData": false,
+        "dailyCheckin": false,
+    });
+    if grid_forced {
+        status["offTheGridForcedBy"] = json!("OMB_OFF_THE_GRID");
+    }
+    if setting("OMB_TELEMETRY").as_deref().is_some_and(is_off) {
+        status["usageDataForcedBy"] = json!("OMB_TELEMETRY");
+    } else if setting("DO_NOT_TRACK")
+        .as_deref()
+        .is_some_and(|value| !value.is_empty() && !is_off(value))
+    {
+        status["usageDataForcedBy"] = json!("DO_NOT_TRACK");
+    }
+    if setting("OMB_DAILY_CHECKIN").as_deref().is_some_and(is_off) {
+        status["dailyCheckinForcedBy"] = json!("OMB_DAILY_CHECKIN");
+    }
+    status
+}
+
+fn default_thread_limit(env: &impl Fn(&str) -> Option<String>) -> Option<u32> {
+    #[cfg(target_os = "macos")]
+    {
+        if env("OMB_DESKTOP_PARENT").as_deref() != Some("1")
+            && let Some(setting) = env("OMB_TURNS_MAX_RUNNING")
+        {
+            let setting = trim(&setting);
+            if setting.eq_ignore_ascii_case("auto")
+                || (!setting.is_empty()
+                    && setting != "0"
+                    && setting.bytes().all(|byte| byte.is_ascii_digit()))
+            {
+                return None;
+            }
+        }
+        static MEMORY: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
+        let bytes = (*MEMORY.get_or_init(|| {
+            let result = std::process::Command::new("/usr/sbin/sysctl")
+                .args(["-n", "hw.memsize"])
+                .output()
+                .ok()?;
+            if !result.status.success() {
+                return None;
+            }
+            std::str::from_utf8(&result.stdout)
+                .ok()?
+                .trim()
+                .parse()
+                .ok()
+        }))?;
+        const GIB: u64 = 1024 * 1024 * 1024;
+        Some((bytes.saturating_add(GIB) / (2 * GIB)).clamp(3, 16) as u32)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = env;
+        None
+    }
+}
+
+fn opencode_provider_key_names(keys: &Value) -> Vec<&str> {
+    const RESERVED: &[&str] = &[
+        "BOX_TOKEN",
+        "CEREBRAS_API_KEY",
+        "COMPOSIO_API_KEY",
+        "CURSOR_API_KEY",
+        "CURSOR_AUTH_TOKEN",
+        "FACTORY_API_KEY",
+        "GREENFERENCE_API_KEY",
+        "META_API_KEY",
+        "MISTRAL_API_KEY",
+        "MODELGO_API_KEY",
+        "OPENAI_COMPAT_API_KEY",
+        "QODER_PERSONAL_ACCESS_TOKEN",
+        "XAI_API_KEY",
+    ];
+    let mut names: Vec<_> = keys
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(name, value)| {
+            let value = value.as_str()?.as_bytes();
+            if value.is_empty()
+                || value.len() > 4096
+                || !value.iter().all(|b| (33..=126).contains(b))
+            {
+                return None;
+            }
+            if name.starts_with("OMB_")
+                || name.starts_with("OPENCODE_")
+                || RESERVED.contains(&name.as_str())
+            {
+                return None;
+            }
+            let valid = ["_API_KEY", "_KEY", "_TOKEN"].iter().any(|suffix| {
+                name.strip_suffix(suffix).is_some_and(|prefix| {
+                    (1..=60).contains(&prefix.len())
+                        && prefix.as_bytes()[0].is_ascii_uppercase()
+                        && prefix
+                            .bytes()
+                            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+                })
+            });
+            valid.then_some(name.as_str())
+        })
+        .collect();
+    names.sort_unstable();
+    names.truncate(20);
+    names
+}
+
 /// Owner settings fields derived from the standalone workspace config and credential environment.
 pub fn owner_settings_fields(
     document: &str,
@@ -202,6 +326,9 @@ pub fn owner_settings_fields(
         .filter(|rules| rules.chars().take(24_001).count() <= 24_000)
         .unwrap_or_default();
     let mut fields = owner_credential_fields(&config, &env);
+    fields.get_mut("opencodeGo").expect("credential fields")["providerKeys"] = json!(
+        opencode_provider_key_names(&config["opencodeGo"]["providerKeys"])
+    );
     let compat = fields.get_mut("openaiCompat").expect("credential fields");
     compat["url"] = json!(env("OPENAI_COMPAT_URL").unwrap_or_else(|| {
         config["openaiCompat"]["url"]
@@ -220,9 +347,28 @@ pub fn owner_settings_fields(
     {
         fields.get_mut("postiz").expect("credential fields")["url"] = json!(url);
     }
+    let threads = &config["threads"];
+    let saved_limit = bounded_int(&threads["maxConcurrentPerBot"], 1, 16);
+    if let Some(limit) = saved_limit.or_else(|| default_thread_limit(&env)) {
+        let mut status = json!({ "maxConcurrentPerBot": limit });
+        if saved_limit.is_some() {
+            if let Some(bytes) = threads["eventLogMaxBytes"].as_f64().filter(|bytes| {
+                (262_144.0..=4_294_967_296.0).contains(bytes) && bytes.fract() == 0.0
+            }) {
+                status["eventLogMaxBytes"] = json!(bytes as u64);
+            }
+            if let Some(days) = bounded_int(&threads["eventLogRetentionDays"], 1, 3650) {
+                status["eventLogRetentionDays"] = json!(days);
+            }
+        }
+        fields.insert("threads".into(), status);
+    }
     fields.extend([
         ("budgets".into(), Value::Object(budget)),
+        ("vps".into(), vps::status(&config)),
+        ("browserProfiles".into(), json!(browser_profiles::status(&config["browserProfiles"]))),
         ("billing".into(), billing(&config["billing"])),
+        ("privacy".into(), privacy_status(&config["privacy"], &env)),
         ("decisions".into(), json!({
             "retentionDays": decision_retention_days(env("OMB_DECISION_RETENTION_DAYS").as_deref(), || config["decisions"]["retentionDays"].as_f64()),
         })),

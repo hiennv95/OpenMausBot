@@ -1,0 +1,3 @@
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `release` profile [optimized] target(s) in 12.64s
+69be09c5a2ec7615a36362df988649727655bc84fffd167141789fd078d97d8b  backend/rust/target/release/omb-backend

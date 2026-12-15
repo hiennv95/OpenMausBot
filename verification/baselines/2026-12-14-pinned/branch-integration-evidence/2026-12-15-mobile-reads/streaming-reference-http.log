@@ -1,0 +1,26 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 227
+Progress: resolved 606, reused 606, downloaded 0, added 559
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.8s using pnpm v10.33.0
+✔ Rust preserves upstream's public health response (2363.014417ms)
+✔ the upstream reference is a full commit present in Git (12.688667ms)
+✔ feature records cite sources and tests from the pinned upstream tree (17.584083ms)
+✔ every pinned server route, Companion and phone protocol module is represented in the inventory (37.15375ms)
+✔ the inventory covers the pinned desktop bridge, CLI declarations and MCP stdio tools (71.653542ms)
+✔ the inventory names every pinned config.json field and feature switch (28.292666ms)
+✔ the inventory names every data-directory entry the pinned code joins by literal name (113.056708ms)
+✔ the inventory names every OMB_ environment variable in pinned product code (378.161ms)
+✔ pinned MCP stdio advertises all inventoried tools (133.723208ms)
+✔ every registered upstream provider has a source and an explicit disposition (26.352333ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2793.530083

@@ -1,0 +1,8 @@
+   Compiling crc32fast v1.5.0
+   Compiling jiff-tzdb v1.0.0
+   Compiling jiff-core v1.1.1
+   Compiling jiff v1.1.1
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `release` profile [optimized] target(s) in 24.94s
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `release` profile [optimized] target(s) in 16.50s

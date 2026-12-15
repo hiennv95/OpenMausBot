@@ -6,6 +6,12 @@ const owner = randomBytes(32).toString("base64url");
 const key = "fixture-only-cartesia-key-7R4K";
 const customSecret = "fixture-only-forwarding-key";
 const identity = {
+  vps: { sshAlias: "fixture-private-ssh" },
+  vpsServers: [{ name: "Private workstation", sshAlias: "fixture-private-server" }],
+  browserProfiles: [{
+    id: "work", name: "Work", partitionId: "fixture-private-partition",
+    browser: "chrome", cdpUrl: "ws://127.0.0.1:9222/fixture-private-cdp",
+  }],
   billing: { currency: "EUR", prices: { default: { inputPerMillion: 0.5, outputPerMillion: 2 } } },
   decisions: { retentionDays: 95 },
   localVm: { mode: "per-bot", maxInstances: 4, preserveInstalledApps: true },
@@ -36,9 +42,6 @@ const server = await launchVerificationServer({
   Object.assign(config, identity);
   config.tts = { cartesiaKey: key };
   config.everyBotRules = "Fixture owner rules";
-  config.vps = { sshAlias: "fixture-private-ssh" };
-  config.vpsServers = [{ name: "Private workstation", sshAlias: "fixture-private-server" }];
-  config.browserProfiles = [{ id: "work", name: "Work", partitionId: "fixture-private-partition" }];
 });
 try {
   const request = (path, headers, body) => fetch(server.info.url + path, {
@@ -62,7 +65,7 @@ try {
   ]);
   assert.deepEqual(responses.map(({ status }) => status), [200, 200]);
   const texts = await Promise.all(responses.map((response) => response.text()));
-  assert.ok(texts.every((text) => !text.includes(key) && !text.includes(customSecret)));
+  assert.ok(texts.every((text) => !text.includes(key) && !text.includes(customSecret) && !text.includes("fixture-private-cdp")));
   const [admin, client] = texts.map((text) => JSON.parse(text));
   assert.equal(admin.profile.email, "fixture@example.invalid");
   assert.equal(admin.savedKeys.cartesiaTtsKey.last4, "7R4K");

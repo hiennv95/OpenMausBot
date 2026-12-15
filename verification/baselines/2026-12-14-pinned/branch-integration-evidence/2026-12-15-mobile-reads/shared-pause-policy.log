@@ -1,0 +1,39 @@
+    Checking omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.45s
+    Checking omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.39s
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `release` profile [optimized] target(s) in 10.85s
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `release` profile [optimized] target(s) in 17.83s
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 276
+Progress: resolved 606, reused 606, downloaded 0, added 573
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.7s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.30s
+     Running unittests src/main.rs (backend/rust/target/debug/build/omb-backend/8266efc7b9c93291/out/omb_backend-8266efc7b9c93291)
+
+running 1 test
+test workspace::provider_settings::held_bots_resolves_selections_in_roster_order ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 158 filtered out; finished in 0.01s
+
+✔ a persisted global pause refuses new direct chat before writing the transcript (3043.313167ms)
+✔ the default Rust binary serves paired phones the reads Node Companion serves (3680.461ms)
+ℹ paired catalog model or capability differences: grokBuild, grok, githubCopilot, commandCode, kiro, devin, openaiCompat, mistral, minimax, minimaxCode, qoderCli, cerebras, groq, greenference, modelgo, meta, deepseek, museCode, openai, xaiApi, openrouter, qwen, hermes, cline, pi, omp, mistralVibe
+ℹ config fields present only in Node: box, browserEngine, composio, decider, everyBotRules, features, fleet, helpers, imageGen, managedPolicy, safetyFloor, threadTitles, toolGroups, tts, videoGen, waitingForRoom
+ℹ config fields with different values: openai, openaiCompat, opencodeGo, privacy, profile, signIn, vps
+ℹ published-app routes that differ from Node: /api/live/call 200->404, /api/instances 200->200, /api/push/activity 200->200, /api/limit-resets 200->200
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4202.277334

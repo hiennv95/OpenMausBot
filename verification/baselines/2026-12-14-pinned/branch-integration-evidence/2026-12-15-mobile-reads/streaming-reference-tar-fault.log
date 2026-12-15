@@ -1,0 +1,31 @@
+file:///Users/hiennv/projects/OpenMausBot/verification/with-upstream.mjs:34
+  if (failures.length > 0) throw new AggregateError(failures, "Could not extract pinned upstream archive");
+                                 ^
+
+AggregateError: Could not extract pinned upstream archive
+    at extractReference (file:///Users/hiennv/projects/OpenMausBot/verification/with-upstream.mjs:34:34)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///Users/hiennv/projects/OpenMausBot/verification/with-upstream.mjs:41:3 {
+  [errors]: [
+    Error: git failed (SIGPIPE)
+        at requireSuccess (file:///Users/hiennv/projects/OpenMausBot/verification/with-upstream.mjs:18:29)
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async Promise.allSettled (index 0)
+        at async extractReference (file:///Users/hiennv/projects/OpenMausBot/verification/with-upstream.mjs:28:19)
+        at async file:///Users/hiennv/projects/OpenMausBot/verification/with-upstream.mjs:41:3,
+    Error: tar failed (23)
+        at requireSuccess (file:///Users/hiennv/projects/OpenMausBot/verification/with-upstream.mjs:18:29)
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async Promise.allSettled (index 1)
+        at async extractReference (file:///Users/hiennv/projects/OpenMausBot/verification/with-upstream.mjs:28:19)
+        at async file:///Users/hiennv/projects/OpenMausBot/verification/with-upstream.mjs:41:3,
+    Error [ERR_STREAM_PREMATURE_CLOSE]: Premature close
+        at Socket.<anonymous> (node:internal/streams/pipeline:422:29)
+        at Socket.emit (node:events:526:24)
+        at Pipe.<anonymous> (node:net:362:12) {
+      code: 'ERR_STREAM_PREMATURE_CLOSE'
+    }
+  ]
+}
+
+Node.js v26.13.0

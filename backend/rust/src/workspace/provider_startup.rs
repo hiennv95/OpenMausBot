@@ -58,7 +58,11 @@ fn unix_ms() -> Option<f64> {
         .map(|duration| duration.as_secs_f64() * 1000.0)
 }
 
-pub(crate) async fn refresh(lease: Arc<Mutex<WorkspaceLease>>, mut stopping: watch::Receiver<()>) {
+pub(crate) async fn refresh(
+    lease: Arc<Mutex<WorkspaceLease>>,
+    mut stopping: watch::Receiver<()>,
+    workspace_events: Option<Arc<super::Workspace>>,
+) {
     let Some(raw_path) = std::env::var_os("PATH") else {
         return;
     };
@@ -182,7 +186,11 @@ pub(crate) async fn refresh(lease: Arc<Mutex<WorkspaceLease>>, mut stopping: wat
                 &stamp,
                 same_executable,
             ) {
-                Ok(true) => (),
+                Ok(true) => {
+                    if let Some(workspace) = &workspace_events {
+                        workspace.publish_provider_refresh(&root);
+                    }
+                }
                 Ok(false) => eprintln!(
                     "Codex official model cache refresh discarded after Codex executable changed"
                 ),

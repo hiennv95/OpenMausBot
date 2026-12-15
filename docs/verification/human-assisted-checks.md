@@ -148,8 +148,11 @@ or pair by typing `host:port` and the six digits in the app.
 
 ## Part 1. Original published app, three topologies
 
-The app is unchanged for all three. Run the check list below once per
-topology; write the result into one table row per cell.
+Use the same published app build for all three topologies. For fresh pairing,
+select **I already use MausBot on my computer** on the welcome screen and
+capture the selected entry point. **Get MausBot Cloud** and **Sign in** are
+outside this mobile check. Run the paired-workflow checks below once per
+topology and record the results in the table.
 
 | Topology | Harness | Companion | Launch |
 |---|---|---|---|
@@ -188,8 +191,10 @@ pinned harness, `POST /api/auth/pairing` with `{"scopes":["client"]}` and an
 `origin` header returns `{credential, code}`; the phone redeems the 12-character
 `code`. Evidence: the response with the credential redacted, `sessions.json`
 in the harness data dir (`tokenHash`, `scopes:["client"]`, mode 0600), then
-`DELETE /api/auth/sessions/:id` and `GET /api/bots` returning 401. Rust has no
-equivalent route (**MISSING**), so this row is a gap for b and c.
+`DELETE /api/auth/sessions/:id` and `GET /api/bots` returning 401. Repeat with
+the default Rust candidate. The Rust HTTP differential covers code redemption
+and revocation. The published app on a physical device and a deployed trusted
+HTTPS origin remain required for this row.
 
 ### Repeat the LAN reference-client run
 
@@ -392,9 +397,10 @@ after revocation.
 | Admin-authorized integrations | start with `OMB_COMPOSIO_BROKER_URL=http://127.0.0.1:<stub>` and `OMB_COMPOSIO_BROKER_TOKEN` pointing at a loopback stub you run | stub request log | the broker is reached only at the admin-set URL. No Rust path for this is known (**MISSING**) |
 
 Write each disposition into the compatibility inventory, as `tasks/todo.md`
-"Hosted dependency conflicts" requires: for the original-app relay, push,
-hosted sign-in and integration broker and community publishing, one line stating
-whether a standalone equivalent exists and the evidence above.
+"Hosted dependency conflicts" requires. For relay and push used by the paired
+mobile flow, the integration broker and community publishing, record whether a
+standalone equivalent exists and cite the observed evidence. Record the approved
+exclusion of the two hosted mobile welcome flows under hosted sign-in and cloud.
 
 ## Evidence record
 

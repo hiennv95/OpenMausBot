@@ -68,7 +68,16 @@ impl ReadGrant {
     }
 
     pub(super) fn response(&self, response: Response) -> Response {
-        if self.live() { response } else { expired() }
+        if !self.live() {
+            return expired();
+        }
+        #[cfg(unix)]
+        if let Self::Session(session) = self {
+            let mut response = response;
+            session.apply_renewal(&mut response);
+            return response;
+        }
+        response
     }
 
     pub(super) fn visibility(&self, projection: &Map<String, Value>) -> Visibility {

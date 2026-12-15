@@ -1,0 +1,24 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 3
+Progress: resolved 606, reused 606, downloaded 0, added 25
+Progress: resolved 606, reused 606, downloaded 0, added 179
+Progress: resolved 606, reused 606, downloaded 0, added 308
+Progress: resolved 606, reused 606, downloaded 0, added 395
+Progress: resolved 606, reused 606, downloaded 0, added 493
+Progress: resolved 606, reused 606, downloaded 0, added 532
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 10.1s using pnpm v10.33.0
+✔ Rust previews Node-exported BotMRR v2 uploads through the desktop route (9195.909792ms)
+✔ the offline team preview matches Node's legacy manifests and stays inside the catalog root (102.327292ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11119.626375

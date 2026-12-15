@@ -45,3 +45,213 @@ fn present(value: &Value) -> bool {
         _ => true,
     }
 }
+
+#[cfg(unix)]
+use super::{
+    engine_status,
+    provider_fleet::{ProviderFleet, ProviderInstance, driver_name},
+    startup_catalog::{self, ModelCatalog},
+};
+#[cfg(unix)]
+use serde_json::json;
+#[cfg(unix)]
+use std::{collections::HashMap, fs::File};
+
+#[cfg(unix)]
+pub fn describe_instances(root: &File, fleet: &ProviderFleet) -> Vec<Map<String, Value>> {
+    let targets: HashMap<_, _> = fleet
+        .instances
+        .iter()
+        .filter(|entry| entry.enabled && !entry.hidden && driver_name(&entry.driver).is_some())
+        .map(|entry| {
+            (
+                entry.id.as_str(),
+                (
+                    entry.driver.as_str(),
+                    entry.cli.as_deref().or(cli_default(&entry.driver)),
+                ),
+            )
+        })
+        .collect();
+    let mut saved: HashMap<_, _> = engine_status::read(root, |id| targets.get(id).copied())
+        .into_iter()
+        .collect();
+    let official = fleet
+        .allows_anonymous_codex_catalog()
+        .then(|| startup_catalog::read_official_codex(root).ok().flatten())
+        .flatten();
+    static BUNDLED_MANIFEST: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    let bundled = BUNDLED_MANIFEST.get_or_init(|| {
+        serde_json::from_str(include_str!(
+            "../../../../server/model-manifest/model-manifest.json"
+        ))
+        .expect("bundled model manifest")
+    });
+    fleet
+        .instances
+        .iter()
+        .filter(|entry| !entry.hidden)
+        .map(|entry| {
+            let known = driver_name(&entry.driver).is_some();
+            let mut row = Map::from_iter([
+                ("instanceId".into(), json!(entry.id)),
+                ("driverKind".into(), json!(entry.driver)),
+                (
+                    "displayName".into(),
+                    json!(if known || entry.configured_name {
+                        &entry.display_name
+                    } else {
+                        &entry.driver
+                    }),
+                ),
+                (
+                    "access".into(),
+                    json!(
+                        entry
+                            .access
+                            .as_deref()
+                            .unwrap_or_else(|| driver_access(&entry.driver))
+                    ),
+                ),
+                (
+                    "snapshot".into(),
+                    saved
+                        .remove(&entry.id)
+                        .map_or_else(|| unavailable(entry, known), |status| json!(status)),
+                ),
+            ]);
+            let cache = known
+                .then(|| {
+                    startup_catalog::read_instance(root, &entry.id)
+                        .ok()
+                        .flatten()
+                })
+                .flatten();
+            let catalog = endpoint_catalog(entry)
+                .or_else(|| cache.map(|entry| json!(entry.catalog)))
+                .or_else(|| {
+                    entry
+                        .allows_anonymous_codex_catalog()
+                        .then(|| official.as_ref().map(|entry| json!(entry.catalog)))
+                        .flatten()
+                })
+                .or_else(|| bundled_catalog(entry, bundled));
+            row.insert(
+                "models".into(),
+                catalog.unwrap_or_else(|| json!({"default": "", "options": []})),
+            );
+            if let Some(enabled) = entry.enabled_setting {
+                row.insert("enabled".into(), json!(enabled));
+            }
+            if let Some(icon) = &entry.icon {
+                row.insert("icon".into(), icon.clone());
+            }
+            if let Some(cli) = &entry.cli {
+                row.insert("cli".into(), json!(cli));
+            }
+            if let Some(cli) = cli_default(&entry.driver) {
+                row.insert("cliDefault".into(), json!(cli));
+            }
+            row.insert("cliCandidates".into(), json!([]));
+            if let Some(capabilities) = capabilities(entry, known) {
+                row.insert("capabilities".into(), capabilities);
+            }
+            row
+        })
+        .collect()
+}
+
+#[cfg(unix)]
+fn unavailable(entry: &ProviderInstance, known: bool) -> Value {
+    let reason = if !known {
+        format!(
+            "unknown driver \"{}\" — kept as configured, unavailable here",
+            entry.driver
+        )
+    } else if !entry.enabled {
+        "Disabled in config".into()
+    } else {
+        "Engine status has not been checked".into()
+    };
+    json!({"state": "unavailable", "reason": reason})
+}
+
+#[cfg(unix)]
+fn cli_default(driver: &str) -> Option<&'static str> {
+    Some(match driver {
+        "claudeAgent" => "claude",
+        "codex" => "codex",
+        _ => return None,
+    })
+}
+
+#[cfg(unix)]
+fn driver_access(driver: &str) -> &'static str {
+    match driver {
+        "minimax" | "qwenAgent" | "hermesAgent" | "piAgent" | "ompAgent" | "customAcp" => "custom",
+        "openai-compat" | "grok" | "mistral" | "cerebras" | "groq" | "greenference" | "modelgo"
+        | "meta" => "api",
+        _ => "subscription",
+    }
+}
+
+#[cfg(unix)]
+fn endpoint_catalog(entry: &ProviderInstance) -> Option<Value> {
+    let default = entry.endpoint_models.first()?;
+    let options: Vec<_> = entry
+        .endpoint_models
+        .iter()
+        .map(|id| json!({"id": id, "label": id, "custom": true}))
+        .collect();
+    Some(json!({"default": default, "options": options}))
+}
+
+#[cfg(unix)]
+fn bundled_catalog(entry: &ProviderInstance, manifest: &Value) -> Option<Value> {
+    let section = &manifest["engines"][match entry.driver.as_str() {
+        "claudeAgent" => "claude",
+        "grokAgent" => "grok",
+        "grokBuild" => "grokBuild",
+        "kimiAgent" => "kimi",
+        "antigravityAgent" => "antigravity",
+        _ => return None,
+    }];
+    let options: Vec<_> = section["models"]
+        .as_array()?
+        .iter()
+        .filter(|model| model["status"] == "current")
+        .map(|model| {
+            let mut option = Map::from_iter([
+                ("id".into(), model["id"].clone()),
+                ("label".into(), model["name"].clone()),
+            ]);
+            for key in ["contextWindow", "variants"] {
+                if let Some(value) = model.get(key) {
+                    option.insert(key.to_owned(), value.clone());
+                }
+            }
+            option
+        })
+        .collect();
+    ModelCatalog::from_value(json!({"default": section["default"], "options": options}))
+        .map(|catalog| json!(catalog))
+}
+
+#[cfg(unix)]
+fn capabilities(entry: &ProviderInstance, known: bool) -> Option<Value> {
+    if !known {
+        return Some(json!({"computerMcp": false, "agentsMcp": false, "localComputerMcp": false}));
+    }
+    let (steer_images, background_text) = match entry.driver.as_str() {
+        "claudeAgent" => (true, true),
+        "codex" => (false, true),
+        _ => return None,
+    };
+    Some(json!({
+        "computerMcp": true, "agentsMcp": true, "composioMcp": true, "phoneMcp": true,
+        "deviceMcp": true, "dataMcp": true, "emailMcp": true, "browserMcp": true,
+        "images": true, "nativeImageInput": true, "effortLevels": ["low", "medium", "high", "xhigh", "max"],
+        "modelVariants": false, "queueing": true, "steerImages": steer_images, "localComputerMcp": true,
+        "approvalReview": steer_images, "backgroundText": background_text,
+    }))
+}

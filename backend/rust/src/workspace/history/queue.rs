@@ -371,6 +371,7 @@ impl History {
         lease: &WorkspaceLease,
         bot: &str,
         thread: &str,
+        refusal: Option<&str>,
     ) -> io::Result<Option<StartedTurn>> {
         write_messages(lease, |tx| {
             let Some(queue) = supported_pending(tx, bot, thread, true)? else {
@@ -402,11 +403,27 @@ impl History {
                     &item.text,
                     item.send_id.as_deref(),
                     at,
-                    index + 1 == end,
+                    refusal.is_none() && index + 1 == end,
                     Some(&item.id),
                 )?;
-                claim_pending(tx, &item.id)?;
+                if refusal.is_some() {
+                    sql(tx.execute("DELETE FROM chat_followups WHERE id = ?1", [&item.id]))?;
+                } else {
+                    claim_pending(tx, &item.id)?;
+                }
                 appended.push(row);
+            }
+            if let Some(reason) = refusal {
+                let cause = format!("queued message could not start — {reason}");
+                let id = uuid::Uuid::new_v4().to_string();
+                let notice = json!({
+                    "id": id, "at": at, "parentId": active_leaf(tx, thread)?,
+                    "role": "bot", "kind": "activity",
+                    "tool": { "ok": false, "name": format!("error: {cause}") },
+                });
+                insert_live_summary(tx, thread, &notice)?;
+                set_leaf(tx, thread, &id)?;
+                appended.push(notice);
             }
             Ok(Some(StartedTurn {
                 rows: appended,
@@ -605,7 +622,7 @@ mod tests {
             )?;
             assert!(matches!(receipt, SendReceipt::Queued(_)) && created);
         }
-        let rejected = History::start_queued_turn(&lease, "b", "t");
+        let rejected = History::start_queued_turn(&lease, "b", "t", None);
         assert!(
             matches!(rejected, Err(error) if error.to_string().contains("fixture rejected queued message"))
         );
@@ -622,10 +639,10 @@ mod tests {
         }
 
         sql(db.execute_batch("DROP TRIGGER reject_second"))?;
-        let turn = History::start_queued_turn(&lease, "b", "t")?.expect("pending batch");
+        let turn = History::start_queued_turn(&lease, "b", "t", None)?.expect("pending batch");
         assert_eq!(turn.prompt, "one\n\ntwo");
         assert_eq!(turn.rows.len(), 2);
-        assert!(History::start_queued_turn(&lease, "b", "t")?.is_none());
+        assert!(History::start_queued_turn(&lease, "b", "t", None)?.is_none());
         for (key, row) in ["one", "two"].into_iter().zip(turn.rows) {
             assert!(
                 matches!(history.receipt("b", "t", key)?, SendReceipt::Accepted(saved) if saved == row)
@@ -655,7 +672,7 @@ mod tests {
         else {
             panic!("missing steering claim");
         };
-        assert!(History::start_queued_turn(&lease, "b", "t")?.is_none());
+        assert!(History::start_queued_turn(&lease, "b", "t", None)?.is_none());
         assert!(History::finish_steering(&lease, "t", &batch, false)?.is_empty());
         assert!(
             matches!(history.receipt("b", "t", "key")?, SendReceipt::Queued(item) if item.id == queued.id)
@@ -669,7 +686,7 @@ mod tests {
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0]["steered"], true);
         assert_eq!(rows[0]["queueId"], queued.id);
-        assert!(History::start_queued_turn(&lease, "b", "t")?.is_none());
+        assert!(History::start_queued_turn(&lease, "b", "t", None)?.is_none());
         assert!(
             matches!(history.receipt("b", "t", "key")?, SendReceipt::Accepted(row) if row == rows[0])
         );
@@ -725,10 +742,10 @@ mod tests {
             History::claim_direct_steering(&lease, "b", "t", Some("now"), &"now".into(), FixturePeer::Companion)?,
             Err(SendReceipt::Queued(retry)) if retry.id == queued.id
         ));
-        let turn = History::start_queued_turn(&lease, "b", "t")?.expect("pending turn");
+        let turn = History::start_queued_turn(&lease, "b", "t", None)?.expect("pending turn");
         assert_eq!(turn.prompt, "earlier\n\nnow");
         assert_eq!(turn.rows[1]["queueId"], queued.id);
-        assert!(History::start_queued_turn(&lease, "b", "t")?.is_none());
+        assert!(History::start_queued_turn(&lease, "b", "t", None)?.is_none());
         Ok(())
     }
 }

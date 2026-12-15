@@ -1,0 +1,61 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 84
+Progress: resolved 606, reused 606, downloaded 0, added 252
+Progress: resolved 606, reused 606, downloaded 0, added 372
+Progress: resolved 606, reused 606, downloaded 0, added 444
+Progress: resolved 606, reused 606, downloaded 0, added 522
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 7.5s using pnpm v10.33.0
+✖ the default Rust Companion reads only its phone's stored push activity (8613.151625ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10059.090416
+
+✖ failing tests:
+
+test at verification/mobile-direct-baseline.test.mjs:1453:1
+✖ the default Rust Companion reads only its phone's stored push activity (8613.151625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   activity: {
+  +     activities: [
+  +       'reference-bot'
+  +     ],
+  +     canStart: true,
+  +     headlines: {
+  +       needsYou: '{name} needs you',
+  +       working: '{name} is working'
+  +     },
+  +     kinds: [
+  +       'needsYou',
+  +       'working'
+  +     ],
+  +     ongoing: false,
+  +     scheme: 'openmausbot'
+  +   },
+  -   activity: null,
+      push: 'no-account'
+    }
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-mobile-push/verification/mobile-direct-baseline.test.mjs:1528:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { activity: { activities: [Array], canStart: true, headlines: [Object], kinds: [Array], ongoing: false, scheme: 'openmausbot' }, push: 'no-account' },
+    expected: { push: 'no-account', activity: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

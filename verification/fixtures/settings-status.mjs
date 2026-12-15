@@ -5,12 +5,57 @@ import { importUpstream, launchVerificationServer } from "../upstream-source.mjs
 const fields = [
   "budgets", "computerName", "language", "everyBotRules", "rooms", "mcp", "cacheKeepWarm", "onboarding",
   "profile", "signIn", "anthropic", "postiz", "openaiCompat", "live", "billing", "decisions", "localVm", "newBots",
-  "automaticRecovery", "teammateSkills",
+  "automaticRecovery", "teammateSkills", "vps", "browserProfiles", "privacy", "opencodeGo",
 ];
 const cases = [
   ["defaults", {}],
   ["stored values", {
+    opencodeGo: { providerKeys: {
+      ...Object.fromEntries(Array.from({ length: 21 }, (_, n) => [`Z${20 - n}_TOKEN`, "fixture-value"])),
+      ANTHROPIC_API_KEY: "fixture-provider-secret",
+      A_KEY: "x".repeat(4096),
+      B_KEY: "x".repeat(4097),
+      C_KEY: "has space",
+      D_KEY: "has\tcontrol",
+      E_KEY: "",
+      F_KEY: 42,
+      G_KEY: "étranger",
+      [`H${"X".repeat(59)}_API_KEY`]: "fixture-value",
+      [`I${"X".repeat(60)}_TOKEN`]: "fixture-value",
+      COMPOSIO_API_KEY: "fixture-value",
+      CURSOR_AUTH_TOKEN: "fixture-value",
+      OMB_SECRET_TOKEN: "fixture-value",
+      OPENCODE_API_KEY: "fixture-value",
+      lower_API_KEY: "fixture-value",
+      "1START_API_KEY": "fixture-value",
+    } },
+    browserProfiles: [
+      { id: "Lab", name: " Legacy lab ", browser: "chrome", cdpUrl: " wss://127.0.0.1:9222/fixture-credential " },
+      { id: "lab", name: "Owns lab partition" },
+      { id: "Guest", name: "Mixed case guest" },
+      { id: "twin", name: "Has another profile’s partition", partitionId: "Partition" },
+      { id: "partition", name: "Uses a different partition", partitionId: "Other" },
+      { id: "tab-2", name: "Fixed partition", partitionId: "tab-2" },
+      { id: "TAB", name: "Reserved suffix skipped", partitionId: "tab-2", browser: "chrome", cdpUrl: "9222" },
+      { id: "tab", name: "Preferred name" },
+      { id: "unicode", name: "😺".repeat(40) },
+    ],
+    vps: { sshAlias: "primary-vps", cpus: 64, unused: "ignored" },
+    vpsServers: [
+      { name: " 🐭 Lab ", sshAlias: "lab", memoryGb: 128 },
+      { name: "duplicate", sshAlias: "lab", cpus: 1 },
+      { name: "wrong limit", sshAlias: "lab-2", cpus: 1.5 },
+      { name: "Limit 60", sshAlias: "lab-2", cpus: 1 },
+      { name: "contains\u200Dformat", sshAlias: "format" },
+      { name: "😺".repeat(60), sshAlias: "unicode-limit" },
+      { name: "😺".repeat(61), sshAlias: "too-long" },
+      { name: "invalid alias", sshAlias: "-option" },
+      { name: "strip extra", sshAlias: "lab-3", password: "fixture-key" },
+      ...Array.from({ length: 25 }, (_, index) => ({ name: "Host", sshAlias: `host-${index}` })),
+    ],
+    threads: { maxConcurrentPerBot: 4, eventLogMaxBytes: 4 * 1024 ** 3, eventLogRetentionDays: 3650 },
     computerName: "\uFEFFDesk\u00a0",
+    privacy: { offTheGrid: true, usageData: true, dailyCheckin: false },
     language: "vi",
     everyBotRules: "Keep original spacing. ",
     budgets: { monthlyUsd: 12.5, warnAtPercent: 92 },
@@ -49,6 +94,14 @@ const cases = [
     },
   }],
   ["recoverable invalid values", {
+    threads: { maxConcurrentPerBot: 16, eventLogMaxBytes: 4 * 1024 ** 3 + 1, eventLogRetentionDays: 0 },
+    browserProfiles: [
+      { id: "valid", name: "Valid", accent: "blue" },
+      { id: "invalid-optionals", name: "Valid name", browser: "bad", partitionId: "%invalid" },
+      { id: "invalid", name: "CDP must be Chrome", cdpUrl: "9222" },
+    ],
+    vps: { sshAlias: "valid-but-invalid-limits", cpus: 65 },
+    vpsServers: { unexpected: true },
     computerName: "😺".repeat(32),
     language: 7,
     everyBotRules: "a".repeat(24_001),
@@ -94,6 +147,13 @@ const cases = [
   }],
 ];
 
+cases.push(["minimum thread settings", {
+  threads: { maxConcurrentPerBot: 1, eventLogMaxBytes: 256 * 1024, eventLogRetentionDays: 1 },
+}]);
+cases.push(["invalid required thread setting", {
+  threads: { maxConcurrentPerBot: "4", eventLogMaxBytes: 256 * 1024, eventLogRetentionDays: 7 },
+}]);
+
 for (const [index, automaticRecovery] of [
   { enabled: true },
   { enabled: true, backup: { instanceId: "engine", model: "alternate", effort: null } },
@@ -124,11 +184,12 @@ async function readStatus([name, config]) {
     });
     assert.equal(response.status, 200);
     const status = await response.json();
-    const expected = Object.fromEntries(fields.map((key) => {
+    const validLimit = Number.isInteger(config.threads?.maxConcurrentPerBot);
+    const expected = Object.fromEntries([...fields, ...(validLimit ? ["threads"] : [])].map((key) => {
       assert.ok(Object.hasOwn(status, key), key);
       return [key, status[key]];
     }));
-    return { name, config: JSON.stringify(config), expected };
+    return { name, config: JSON.stringify(config), expected, defaultThreads: status.threads };
   } finally {
     await server.close();
   }
@@ -142,6 +203,14 @@ for (let index = 0; index < cases.length; index += 4) {
 }
 const { signInFromEnv } = await importUpstream("server/sign-in-env.ts");
 const { decisionRetentionDays } = await importUpstream("server/decision-log.ts");
+const { privacyStatus } = await importUpstream("shared/privacy.ts");
+const privacyCases = [
+  [{}, {}],
+  [{ usageData: false, dailyCheckin: true }, { OMB_OFF_THE_GRID: "\uFEFFYeS\u00a0" }],
+  [{ usageData: true, dailyCheckin: true }, { OMB_TELEMETRY: " OFF ", DO_NOT_TRACK: "1", OMB_DAILY_CHECKIN: "no" }],
+  [{ usageData: false, dailyCheckin: false }, { DO_NOT_TRACK: "on" }],
+  [{ usageData: true, dailyCheckin: true }, { DO_NOT_TRACK: " false ", OMB_TELEMETRY: "1", OMB_DAILY_CHECKIN: "true" }],
+].map(([privacy, env]) => ({ config: JSON.stringify({ privacy }), env, expected: privacyStatus(privacy, env) }));
 const decisionCases = ["", "1e3", "+4", "0o10", "0b1010", "\uFEFF0x20\u00a0", "3650", "3651", "2.5", "-0", "12 days", "\u00857"]
   .map((value) => {
     const env = { OMB_DECISION_RETENTION_DAYS: value };
@@ -186,4 +255,9 @@ const headerCases = [
   name, config: JSON.stringify({ openaiCompat: { customHeaders } }),
   expected: summarizeCustomHeaders(customHeaders) ?? null,
 }));
-process.stdout.write(JSON.stringify({ results, signInCases, headerCases, decisionCases }) + "\n");
+const { gateHost } = await importUpstream("server/process-room.ts");
+const threadGateCases = ["", "0", "invalid", " OFF ", "auto", " Auto ", "4", "00"].map((setting) => ({
+  setting,
+  ungated: gateHost({ OMB_TURNS_MAX_RUNNING: setting }, "darwin") === null,
+}));
+process.stdout.write(JSON.stringify({ results, signInCases, headerCases, decisionCases, privacyCases, threadGateCases }) + "\n");

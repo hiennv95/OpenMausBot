@@ -1,0 +1,39 @@
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.99s
+     Running unittests src/main.rs (backend/rust/target/debug/build/omb-backend/8266efc7b9c93291/out/omb_backend-8266efc7b9c93291)
+
+running 31 tests
+test standalone_sessions::tests::loopback_mutations_require_the_desktop_owner_proof ... ok
+test standalone_sessions::tests::installation_scoped_sessions_list_under_a_group_key ... ok
+test standalone_sessions::tests::expired_sessions_do_not_authenticate ... ok
+test standalone_sessions::tests::pairing_code_redeems_once_then_reports_wrong ... ok
+test standalone_sessions::tests::pairing_source_uses_the_verified_peer_and_ignores_forwarding_headers ... ok
+test standalone_sessions::tests::existing_session_fields_survive_and_keep_their_restrictions ... ok
+test standalone_sessions::tests::future_session_timestamps_do_not_panic_or_discard_state ... ok
+test standalone_sessions::tests::other_http_reads_can_renew_a_live_grant_without_changing_its_viewer ... ok
+test standalone_sessions::tests::repeated_wrong_codes_lock_a_named_source ... ok
+test standalone_sessions::tests::logout_preserves_other_sessions_and_open_codes_for_the_same_installation ... ok
+test standalone_sessions::tests::refusing_admin_reads_preserves_client_expiry_and_registry_bytes ... ok
+test standalone_sessions::tests::invalid_and_revoked_bearers_finish_in_both_session_entry_points ... ok
+test standalone_sessions::tests::pairing_again_rolls_back_until_the_session_store_is_published ... ok
+test standalone_sessions::tests::removing_an_installation_blocks_renewal_but_not_fresh_sign_in ... ok
+test standalone_sessions::tests::revoked_sessions_stop_authenticating_and_report_revoked ... ok
+test standalone_sessions::tests::session_read_live_is_nonrenewing_and_tracks_authority_and_expiry ... ok
+test standalone_sessions::tests::socket_peer_survives_the_plain_and_deadline_listeners ... ok
+test standalone_sessions::tests::stalled_pairing_body_has_a_deadline ... ok
+test standalone_sessions::tests::revocation_write_failure_preserves_state_and_can_be_retried ... ok
+test standalone_sessions::tests::session_read_preserves_credential_precedence_and_browser_boundaries ... ok
+test standalone_sessions::tests::session_identity_keeps_person_keys_and_owner_labels_stable ... ok
+test standalone_sessions::tests::sessions_persist_without_secrets_and_reopen ... ok
+test standalone_sessions::tests::stream_tickets_expire_and_redeeming_does_not_renew_the_session ... ok
+test standalone_sessions::tests::typed_code_redeems_regardless_of_dashes_and_case ... ok
+test standalone_sessions::tests::wrong_input_kinds_report_their_own_code ... ok
+test standalone_sessions::tests::unreadable_or_invalid_registry_is_preserved_and_refuses_open ... ok
+test standalone_sessions::tests::session_read_notifies_committed_revocation_but_not_failed_publication ... ok
+test standalone_sessions::tests::unnamed_sources_burn_open_codes_instead_of_locking ... ok
+test standalone_sessions::tests::account_and_scoped_sessions_are_preserved_without_local_authority ... ok
+test standalone_sessions::tests::removing_one_persons_installation_preserves_the_other_person_and_codes ... ok
+test standalone_sessions::tests::upstream_tombstones_keep_their_reasons_timestamps_and_person_scope ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 128 filtered out; finished in 0.35s
+

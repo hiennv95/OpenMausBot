@@ -220,10 +220,10 @@ async fn seats(State(state): State<Arc<AppState>>, method: Method, headers: Head
     Json(json!({ "seats": crate::seats::seat_count(&[], &[], &[]) })).into_response()
 }
 
-const BANNER_RECORD: &str = "workspace-banner.json";
+pub(super) const BANNER_RECORD: &str = "workspace-banner.json";
 
 #[derive(Serialize)]
-struct StoredBanner {
+pub(super) struct StoredBanner {
     name: String,
     width: u32,
     height: u32,
@@ -248,13 +248,16 @@ fn banner_name_valid(name: &str) -> bool {
 }
 
 fn banner_side(value: &Value) -> Option<u32> {
-    let side = value.as_u64()?;
-    (1..=1600).contains(&side).then_some(side as u32)
+    let side = value.as_f64()?;
+    ((1.0..=1600.0).contains(&side) && side.fract() == 0.0).then_some(side as u32)
 }
 
 fn read_banner_record(data_dir: &Path) -> Option<StoredBanner> {
-    let raw: Value =
-        serde_json::from_slice(&std::fs::read(data_dir.join(BANNER_RECORD)).ok()?).ok()?;
+    parse_banner_record(&std::fs::read(data_dir.join(BANNER_RECORD)).ok()?)
+}
+
+pub(super) fn parse_banner_record(bytes: &[u8]) -> Option<StoredBanner> {
+    let raw: Value = serde_json::from_slice(bytes).ok()?;
     let name = raw["name"]
         .as_str()
         .filter(|name| banner_name_valid(name))?;
@@ -265,7 +268,7 @@ fn read_banner_record(data_dir: &Path) -> Option<StoredBanner> {
     })
 }
 
-fn banner_summary(banner: &StoredBanner) -> Value {
+pub(super) fn banner_summary(banner: &StoredBanner) -> Value {
     json!({
         "version": banner_version(&banner.name),
         "width": banner.width,

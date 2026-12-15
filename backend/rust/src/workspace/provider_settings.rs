@@ -1,14 +1,19 @@
-use super::{CompanionRead, folder, workspace_grant};
+use super::{CompanionRead, ReadGrant, Workspace, config_audience, folder, workspace_grant};
 use crate::desktop::Desktop;
+use crate::protocol::{BANNER_RECORD, banner_summary, parse_banner_record};
 use axum::extract::{Extension, State};
-use axum::http::{HeaderMap, Method, StatusCode};
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header::CACHE_CONTROL};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
 use omb_backend::engine::provider_fleet::{ProviderFleet, provider_fleet};
+use omb_backend::engine::provider_view::{describe_instances, member_instances};
+use omb_backend::js_data::trim;
+use omb_backend::settings_status::owner_settings_fields;
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde::Serialize;
-use serde_json::json;
+use serde_json::{Value, json};
+use std::collections::HashSet;
 use std::fs::File;
 use std::io;
 use std::sync::Arc;
@@ -20,12 +25,299 @@ const MAX_CONFIG_BYTES: usize = 4 * 1024 * 1024;
 struct Settings {
     desktop: Arc<Desktop>,
     lease: Arc<Mutex<WorkspaceLease>>,
+    workspace: Option<Arc<Workspace>>,
 }
 
-pub(super) fn router(desktop: Arc<Desktop>, lease: Arc<Mutex<WorkspaceLease>>) -> Router {
-    Router::new()
-        .route("/api/instances/hidden", get(hidden))
-        .with_state(Settings { desktop, lease })
+pub(super) fn router(
+    desktop: Arc<Desktop>,
+    lease: Arc<Mutex<WorkspaceLease>>,
+    workspace: Option<Arc<Workspace>>,
+) -> Router {
+    routes()
+        .route("/api/config", get(mobile_config))
+        .route("/api/instances", get(instances))
+        .with_state(Settings {
+            desktop,
+            lease,
+            workspace,
+        })
+}
+
+#[cfg(feature = "contract-fixture")]
+pub(super) fn hidden_router(desktop: Arc<Desktop>, lease: Arc<Mutex<WorkspaceLease>>) -> Router {
+    routes().with_state(Settings {
+        desktop,
+        lease,
+        workspace: None,
+    })
+}
+
+fn routes() -> Router<Settings> {
+    Router::new().route("/api/instances/hidden", get(hidden))
+}
+
+async fn mobile_config(
+    State(settings): State<Settings>,
+    headers: HeaderMap,
+    companion: Option<Extension<CompanionRead>>,
+    method: Method,
+) -> Response {
+    if method != Method::GET {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({"error": format!("no route: {method} /api/config")})),
+        )
+            .into_response();
+    }
+    let grant = match workspace_grant(&settings.desktop, &headers, false, companion) {
+        Ok(ReadGrant::Owner) if settings.desktop.authorize_write(&headers).is_err() => {
+            return StatusCode::FORBIDDEN.into_response();
+        }
+        Ok(grant) => grant,
+        Err(refusal) => return *refusal,
+    };
+    if let ReadGrant::Session(session) = &grant
+        && let Err(refusal) = session.require_client()
+    {
+        return *refusal;
+    }
+    let config = {
+        let lease = settings.lease.lock().await;
+        lease
+            .ensure_current()
+            .and_then(|()| lease.open_root())
+            .ok()
+            .and_then(|root| read_owner_status(&root, settings.workspace.as_deref()))
+            .and_then(|status| {
+                if grant.member() || grant.companion() {
+                    config_audience::redact_client_status(status)
+                } else {
+                    Some(status)
+                }
+            })
+    };
+    let mut response = grant.response(match config {
+        Some(status) => Json(status).into_response(),
+        None => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({"error": "Settings could not be read"})),
+        )
+            .into_response(),
+    });
+    response
+        .headers_mut()
+        .insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+}
+
+fn banner_status(root: &File) -> Value {
+    const MAX_BANNER_RECORD_BYTES: usize = 4096;
+    folder::read(root, BANNER_RECORD, MAX_BANNER_RECORD_BYTES)
+        .ok()
+        .and_then(|bytes| parse_banner_record(&bytes))
+        .map_or(Value::Null, |banner| banner_summary(&banner))
+}
+
+pub(super) fn read_owner_status(root: &File, workspace: Option<&Workspace>) -> Option<Value> {
+    owner_status(&read_config(root).ok()?, root, workspace)
+}
+
+#[derive(Serialize)]
+pub(super) struct PauseState {
+    bots: Vec<String>,
+    departments: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    all: Option<bool>,
+}
+
+pub(super) enum HoldReason {
+    All,
+    Bot,
+    Department,
+}
+
+pub(super) struct PauseLookup<'a> {
+    all: bool,
+    bots: HashSet<&'a str>,
+    departments: HashSet<&'a str>,
+}
+
+impl PauseLookup<'_> {
+    pub(super) fn reason(&self, bot: &Value) -> Option<HoldReason> {
+        let id = bot["id"].as_str()?;
+        let department = trim(bot["section"].as_str().unwrap_or_default());
+        if self.all {
+            Some(HoldReason::All)
+        } else if self.bots.contains(id) {
+            Some(HoldReason::Bot)
+        } else if !department.is_empty() && self.departments.contains(department) {
+            Some(HoldReason::Department)
+        } else {
+            None
+        }
+    }
+}
+
+impl PauseState {
+    pub(super) fn lookup(&self) -> PauseLookup<'_> {
+        PauseLookup {
+            all: self.all == Some(true),
+            bots: self.bots.iter().map(String::as_str).collect(),
+            departments: self.departments.iter().map(String::as_str).collect(),
+        }
+    }
+}
+
+pub(super) fn paused_by_person(root: &File) -> Option<PauseState> {
+    let state = match folder::read(root, "paused-bots.json", MAX_CONFIG_BYTES) {
+        Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_default(),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Value::Null,
+        Err(_) => return None,
+    };
+    Some(parse_pause_state(&state))
+}
+
+fn parse_pause_state(state: &Value) -> PauseState {
+    let list = |field: &str| {
+        let mut seen = HashSet::new();
+        state[field]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .filter(|id| !id.is_empty() && id.encode_utf16().take(201).count() <= 200)
+            .filter(|id| seen.insert(*id))
+            .map(str::to_owned)
+            .collect()
+    };
+    PauseState {
+        bots: list("bots"),
+        departments: list("departments"),
+        all: (state["all"] == true).then_some(true),
+    }
+}
+
+fn held_bots(paused: &PauseState, workspace: Option<&Workspace>) -> Value {
+    let Some(workspace) = workspace else {
+        return json!([]);
+    };
+    let lookup = paused.lookup();
+    if !lookup.all && lookup.bots.is_empty() && lookup.departments.is_empty() {
+        return json!([]);
+    }
+    let state = workspace.state.lock().expect("workspace lock");
+    let held: Vec<_> = state.snapshot["bots"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|bot| lookup.reason(bot).is_some())
+        .filter_map(|bot| bot["id"].as_str())
+        .collect();
+    json!(held)
+}
+
+#[cfg(test)]
+#[test]
+fn held_bots_resolves_selections_in_roster_order() {
+    let workspace = Workspace::from_fixture(super::Fixture {
+        epoch: "pause".into(),
+        snapshot: serde_json::Map::from_iter([(
+            "bots".into(),
+            json!([
+                { "id": "department", "section": " Ops\u{a0}" },
+                { "id": "named", "section": "ops" },
+                { "id": "unassigned" },
+                { "id": "different-case", "section": "ops" },
+            ]),
+        )]),
+    });
+    let paused =
+        parse_pause_state(&json!({ "bots": ["named", "removed"], "departments": ["Ops"] }));
+    assert_eq!(
+        held_bots(&paused, Some(&workspace)),
+        json!(["department", "named"])
+    );
+}
+
+fn owner_status(bytes: &[u8], root: &File, workspace: Option<&Workspace>) -> Option<Value> {
+    let document = if bytes.is_empty() {
+        "{}"
+    } else {
+        std::str::from_utf8(bytes).ok()?
+    };
+    let mut fields = owner_settings_fields(document, |name| std::env::var(name).ok()).ok()?;
+    fields.insert("cloudStarter".into(), json!(false));
+    fields.insert("pausedBots".into(), json!([]));
+    let paused = paused_by_person(root)?;
+    fields.insert("heldBots".into(), held_bots(&paused, workspace));
+    fields.insert("pausedByPerson".into(), json!(paused));
+    fields.insert("edition".into(), json!({"edition": "oss", "features": []}));
+    fields.insert(
+        "membership".into(),
+        json!({"authority": "local", "pairingCodes": true}),
+    );
+    fields.insert("xResearch".into(), json!({"included": false}));
+    fields.insert("workspaceBanner".into(), banner_status(root));
+    Some(Value::Object(fields))
+}
+
+async fn instances(
+    State(settings): State<Settings>,
+    headers: HeaderMap,
+    companion: Option<Extension<CompanionRead>>,
+    method: Method,
+) -> Response {
+    let grant = match workspace_grant(&settings.desktop, &headers, false, companion) {
+        Ok(grant) => grant,
+        Err(refusal) => return *refusal,
+    };
+    if method != Method::GET {
+        return grant.response(
+            (
+                StatusCode::NOT_FOUND,
+                Json(json!({"error": format!("no route: {method} /api/instances")})),
+            )
+                .into_response(),
+        );
+    }
+    let claude_sign_in = if matches!(grant, ReadGrant::Owner)
+        && settings.desktop.authorize_write(&headers).is_ok()
+        && !matches!(
+            std::env::var("OMB_CLOUD_ROLE").as_deref(),
+            Ok("home" | "team")
+        )
+        && std::env::var("OMB_CLAUDE_SIGN_IN").as_deref() != Ok("in-app")
+    {
+        "terminal"
+    } else {
+        "in-app"
+    };
+    let catalog = {
+        let lease = settings.lease.lock().await;
+        lease
+            .ensure_current()
+            .and_then(|()| lease.open_root())
+            .and_then(|root| {
+                let fleet = provider_fleet(&read_config(&root)?)?;
+                Ok(describe_instances(&root, &fleet))
+            })
+    };
+    let response = match catalog {
+        Ok(instances) => {
+            let instances = if grant.member() {
+                member_instances(&instances)
+            } else {
+                instances
+            };
+            Json(json!({ "instances": instances, "claudeSignIn": claude_sign_in })).into_response()
+        }
+        Err(_) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({"error": "Provider settings could not be read"})),
+        )
+            .into_response(),
+    };
+    grant.response(response)
 }
 
 async fn hidden(
@@ -85,7 +377,7 @@ fn load(directory: &File) -> io::Result<Vec<HiddenInstance>> {
         .collect())
 }
 
-fn read_config(directory: &File) -> io::Result<Vec<u8>> {
+pub(super) fn read_config(directory: &File) -> io::Result<Vec<u8>> {
     let mut bytes = match folder::read(directory, "config.json", MAX_CONFIG_BYTES) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),

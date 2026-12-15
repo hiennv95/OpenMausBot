@@ -270,6 +270,8 @@ test("the default backend serves the standalone inbox as pinned Node does, read-
   const asksOnly = await get(malformedNode.url, "/api/inbox", desktop);
   assert.deepEqual(asksOnly.body.rows, view.rows.filter((row) => row.kind === "ask").map((row) => ({ ...row, unread: true })));
   const asksOnlyCount = await get(malformedNode.url, "/api/inbox/count", desktop);
+  await waitForExit(malformedNode.child, { signal: "SIGTERM" });
+  assert.equal(malformedNode.child.exitCode, 0);
   const inbox = join(root, INBOX_FILE);
   const variants = [
     ["truncated", () => writeFile(inbox, "{")],

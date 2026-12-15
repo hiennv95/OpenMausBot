@@ -1,0 +1,52 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 344
+Progress: resolved 606, reused 606, downloaded 0, added 602
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v10.33.0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/main.rs (backend/rust/target/debug/build/omb-backend/8266efc7b9c93291/out/omb_backend-8266efc7b9c93291)
+
+running 1 test
+test workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events ... FAILED
+
+failures:
+
+---- workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events stdout ----
+
+thread 'workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events' (870315) panicked at src/workspace.rs:1637:13:
+accepted standalone config without threads
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 157 filtered out; finished in 2.62s
+
+error: test failed, to rerun pass `--bin omb-backend`
+real 11.58
+user 5.63
+sys 11.89
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 357
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.94s
+     Running unittests src/main.rs (backend/rust/target/debug/build/omb-backend/8266efc7b9c93291/out/omb_backend-8266efc7b9c93291)
+
+running 1 test
+test workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 157 filtered out; finished in 2.77s
+
+real 17.97
+user 15.98
+sys 12.41

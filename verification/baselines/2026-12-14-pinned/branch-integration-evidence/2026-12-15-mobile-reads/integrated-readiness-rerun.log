@@ -1,0 +1,24 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 171
+Progress: resolved 606, reused 606, downloaded 0, added 385
+Progress: resolved 606, reused 606, downloaded 0, added 540
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 4.2s using pnpm v10.33.0
+✔ the default backend projects the threads:inline corpus workspace as pinned Node does (3364.629917ms)
+✔ conversation links follow successful replies until the person sets or clears one (6358.191583ms)
+✔ conversation snoozes expire in cached snapshots and wake on unread activity (7147.650125ms)
+fixture main conversation save failed: fixture rejected main choice journal
+✔ desktop chooses and clears main without switching the active conversation (6925.669042ms)
+fixture thread selection failed: fixture rejected selection
+✔ desktop switches a saved conversation and Node reopens the Rust selection (5962.003375ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31083.794791

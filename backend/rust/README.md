@@ -79,7 +79,7 @@ node verification/with-upstream.mjs bash -e -c '
 
 Build the default executable after the all-features tests. Cargo builds an all-features executable for its integration tests at the same default release path.
 
-For a quicker local HTTP pass after building both binaries, run the task-write cases with four concurrent isolated fixtures. The same test module registers all its cases, including those with generated names.
+For a quicker local HTTP pass after building both binaries, run at most three test files at a time. The task-write file runs four concurrent isolated cases and registers all cases, including those with generated names. The file limit reduces simultaneous Node startups while keeping the fixture readiness deadlines.
 
 ```sh
 node verification/with-upstream.mjs bash -e -c '
@@ -87,7 +87,7 @@ node verification/with-upstream.mjs bash -e -c '
   for file in backend/rust/tests/differential/*.test.mjs; do
     [[ "$file" = */task-writes.test.mjs ]] || tests+=("$file")
   done
-  node --test "${tests[@]}" verification/fixtures/task-writes-concurrent.mjs
+  node --test --test-concurrency=3 "${tests[@]}" verification/fixtures/task-writes-concurrent.mjs
 '
 ```
 

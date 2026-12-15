@@ -1,0 +1,64 @@
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `release` profile [optimized] target(s) in 17.61s
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 146
+Progress: resolved 606, reused 606, downloaded 0, added 382
+Progress: resolved 606, reused 606, downloaded 0, added 540
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 4.4s using pnpm v10.33.0
+✔ the default Rust Companion reads only its phone's stored push activity (6979.21575ms)
+✖ the default Rust backend projects hidden providers and config by session scope (7324.653416ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8655.678542
+
+✖ failing tests:
+
+test at verification/mobile-standalone-baseline.test.mjs:333:1
+✖ the default Rust backend projects hidden providers and config by session scope (7324.653416ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  null !== 'no-store'
+  
+      at projection (file:///Users/hiennv/projects/OpenMausBot/verification/mobile-standalone-baseline.test.mjs:423:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 0)
+      at async TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot/verification/mobile-standalone-baseline.test.mjs:463:27)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'no-store',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 289
+Progress: resolved 606, reused 606, downloaded 0, added 540
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.6s using pnpm v10.33.0
+✔ the default Rust Companion reads only its phone's stored push activity (3179.264291ms)
+✔ the default Rust backend projects hidden providers and config by session scope (3483.353417ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5372.36825
+    Checking omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.29s

@@ -1,6 +1,8 @@
 # OpenMausBot standalone Rust migration goal
 
-Build a lightweight, secure OSS distribution for people running OpenMausBot on their own computers or low-resource servers. Preserve the complete supported OSS experience, working behavior, public contracts, user data, security guarantees, and community ecosystem. The author's published mobile app must interoperate as shipped. Backend-first determines sequencing. The final scope includes the project-owned Companion, desktop host and native integrations, and independent agent execution. Reuse React and legitimate third-party components where they serve those goals.
+Build a lightweight, secure OSS distribution for people running OpenMausBot on their own computers or low-resource servers. Preserve the complete supported OSS experience, working behavior, public contracts, user data, security guarantees, and community ecosystem. The author's published mobile app must interoperate as shipped. The current milestone integrates the Rust backend and project-owned Companion with the existing Electron and React desktop. Independent agent execution follows backend parity. Desktop host replacement and related React changes are scheduled for the follow-up desktop milestone.
+
+Published mobile support covers **I already use MausBot on my computer** and the paired workflows it opens. **Get MausBot Cloud** and **Sign in** on the mobile welcome screen are outside the standalone migration scope.
 
 Operate independently of mandatory official hosted services while preserving supported capabilities. Treat a hosted dependency with no demonstrated replacement as an open product conflict. Document the affected behavior, alternatives, and evidence before asking for a decision. Preserve licensing and redistribution restrictions and exclude unauthorized Enterprise code from the distribution.
 

@@ -1,0 +1,60 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 362
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v10.33.0
+✔ a persisted global pause refuses new direct chat before writing the transcript (2500.4335ms)
+✔ Data drafts reach the engine as context and survive send, edit, retry and rollback (5396.074667ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8505.855875
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 363
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.4s using pnpm v10.33.0
+✖ a persisted global pause refuses new direct chat before writing the transcript (2299.666458ms)
+✔ Data drafts reach the engine as context and survive send, edit, retry and rollback (5372.164875ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8184.781625
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:4476:1
+✖ a persisted global pause refuses new direct chat before writing the transcript (2299.666458ms)
+  [Error: ENOENT: no such file or directory, open '/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/omb-paused-chat-lj4Wpn/engine-input.jsonl'] { errno: -2, code: 'ENOENT', syscall: 'open', path: '/var/folders/89/cqmz2kcn1q15xp8wg_mh9y680000gn/T/omb-paused-chat-lj4Wpn/engine-input.jsonl' }
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 345
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v10.33.0
+✔ a persisted global pause refuses new direct chat before writing the transcript (2229.130208ms)
+✔ Data drafts reach the engine as context and survive send, edit, retry and rollback (5400.744041ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8140.611416

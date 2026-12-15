@@ -1666,7 +1666,7 @@
       "Official accounts and control plane"
     ],
     "license": "OSS source; bundled third-party components have separate notices",
-    "compatibility": "Identify each hosted-only caller and test standalone startup and migration without official network requests.",
+    "compatibility": "Identify each hosted-only caller and test standalone startup and migration without official network requests. The user excluded the published mobile welcome screen's Get MausBot Cloud and Sign in entry points. Mobile acceptance covers I already use MausBot on my computer and the paired workflows it opens.",
     "acceptanceTests": [
       "server/request-auth.e2e.test.ts",
       "server/cloud-connections.e2e.test.ts",
@@ -2370,7 +2370,7 @@
       "server/routes/config-reload.test.ts",
       "server/routes/config-engine-effect.test.ts"
     ],
-    "status": "The published Android 3.0.2 trace received HTTP 404 on GET /api/config through the Rust fixture. The Rust owner settings library projects credential presence and display hints, including Live key destination binding and nested saved keys, against the pinned loadConfig and keyStatus helpers. Twenty settings fields match the pinned owner's real GET /api/config for defaults, saved values, and recoverable invalid values. The owner/client SSE differential covers billing, decision retention, Local VM, new-bot defaults, recovery model selection, and teammate-skill policy. The journal runtime and owner settings use the same decision-retention resolution. The complete production route, startup publishers, applying recovery and teammate-skill policies at runtime, real Live calls, and credential workflows remain open.",
+    "status": "The published Android 3.0.2 trace received HTTP 404 on GET /api/config through the Rust fixture. The Rust owner settings library projects credential presence and display hints, including Live key destination binding and nested saved keys, against the pinned loadConfig and keyStatus helpers. Twenty settings fields match the pinned owner's real GET /api/config for defaults, saved values, and recoverable invalid values. The owner/client SSE differential covers billing, decision retention, Local VM, new-bot defaults, recovery model selection, and teammate-skill policy. The journal runtime and owner settings use the same decision-retention resolution. The default Rust release matches pinned Node on persisted pausedByPerson and global-pause heldBots in GET /api/config over encrypted Companion. Focused Rust checks cover named bots, department selections and roster order. The default Rust release also serves GET /api/config to typed-code standalone sessions and matches pinned Node on selected settings for client and dual-scope administrator sessions, including redaction and revocation. The complete production route, pause enforcement and mutations, startup publishers, applying recovery and teammate-skill policies at runtime, real Live calls, and credential workflows remain open.",
     "disposition": "unverified",
     "contracts": {
       "serverCommands": [
@@ -2720,7 +2720,7 @@
       "server/routes/bot-cloud-computer.test.ts",
       "server/cloud-send-memory.test.ts"
     ],
-    "status": "Pinned route and test references classified. The combined-branch standalone HTTP differential confirms Rust does not implement the Node botLink v3, move v1 or botMove v1 workflows. Rust does not advertise those absent protocols; full parity remains open and the descriptor comparison is retained as a failing gate. Production placement, transfer, failure and recovery evidence is open.",
+    "status": "Default Rust release matches the pinned Node bot-move size estimate for desktop main in an isolated HTTP differential, including portable files and persisted transcript row counts. Paired owner authority and the full Bot Link, move and botMove workflows remain open. The standalone descriptor differential remains a failing gate. Production placement, transfer, failure and recovery evidence is open.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [

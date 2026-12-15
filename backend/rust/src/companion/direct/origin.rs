@@ -844,6 +844,7 @@ fn authorize_locked(
                     path,
                     "/api/bots" | "/api/events" | "/api/inbox" | "/api/inbox/count" | "/api/search"
                 ) || transcript_route(path)
+                    || resource_route(path, "/api/threads/", "/goals")
                     || resource_route(path, "/api/groups/", "/threads/summary") =>
             {
                 Route::Read

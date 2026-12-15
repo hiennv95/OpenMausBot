@@ -1,0 +1,5 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-ci-reuse.0mkKiI/backend/rust)
+    Finished `release` profile [optimized] target(s) in 15.55s
+real 15.58
+user 69.60
+sys 1.13

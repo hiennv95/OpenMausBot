@@ -1,0 +1,3 @@
+    Blocking waiting for file lock on build directory
+    Finished `release` profile [optimized] target(s) in 26.93s
+d7e0ef487dea4aa4bdbd3ed767bab8b89ddb550d530786bd47f988c57de066c2  backend/rust/target/release/omb-backend

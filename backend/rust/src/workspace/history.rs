@@ -2,7 +2,10 @@
 mod branch;
 #[cfg(feature = "contract-fixture")]
 mod edits;
+mod goals;
 mod inbox_reads;
+mod move_size;
+mod move_state;
 mod newest;
 mod notifications;
 #[cfg(feature = "contract-fixture")]
@@ -501,19 +504,23 @@ impl History {
     }
 
     pub(super) fn full(&self, thread: &str) -> io::Result<Page> {
+        let mut budget = MAX_PAGE_BYTES;
+        self.full_with_budget(thread, &mut budget)
+    }
+
+    pub(super) fn full_with_budget(&self, thread: &str, budget: &mut usize) -> io::Result<Page> {
         let mut connection = self.database.lock().expect("message database lock");
         let Some(db) = connection.as_mut() else {
             return Ok(Page::default());
         };
         let tx = sql(db.transaction_with_behavior(TransactionBehavior::Deferred))?;
         let active_leaf_id = active_leaf(&tx, thread)?;
-        let mut budget = MAX_PAGE_BYTES;
         let mut rows = read_rows(
             &tx,
             "ORDER BY rowid",
             [thread],
             MAX_PAGE_BYTES,
-            &mut budget,
+            budget,
             RowView::Full,
         )?;
         normalize_parents(&mut rows.messages, None);
@@ -1115,8 +1122,14 @@ pub(super) fn router(
 ) -> Router {
     Router::new()
         .route("/api/bots/{id}", get(bot))
+        .route(
+            "/api/bot-moves/{id}/size",
+            axum::routing::any(move_size::get),
+        )
+        .route("/api/bot-moves/{id}", axum::routing::any(move_state::get))
         .route("/api/notifications", get(notifications::feed))
         .route("/api/groups/{id}/threads/summary", get(room_summary::get))
+        .route("/api/threads/{id}/goals", get(goals::get))
         .route("/api/threads/{id}/messages", get(messages))
         .route("/api/threads/{id}/messages/{message_id}/image", get(image))
         .route("/api/threads/{id}/messages/{message_id}/tool", get(tool))

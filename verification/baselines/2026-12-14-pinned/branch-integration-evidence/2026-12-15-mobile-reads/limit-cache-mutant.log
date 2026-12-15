@@ -1,0 +1,24 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-limit-resets-06919fa/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.85s
+     Running unittests src/main.rs (backend/rust/target/debug/build/omb-backend/8266efc7b9c93291/out/omb_backend-8266efc7b9c93291)
+
+running 1 test
+test workspace::limit_resets::tests::zero_account_checks_cache_and_refresh_at_the_pinned_intervals ... FAILED
+
+failures:
+
+---- workspace::limit_resets::tests::zero_account_checks_cache_and_refresh_at_the_pinned_intervals stdout ----
+
+thread 'workspace::limit_resets::tests::zero_account_checks_cache_and_refresh_at_the_pinned_intervals' (617579) panicked at src/workspace/limit_resets.rs:210:9:
+assertion `left == right` failed
+  left: Number(1000)
+ right: 31000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace::limit_resets::tests::zero_account_checks_cache_and_refresh_at_the_pinned_intervals
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 155 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--bin omb-backend`

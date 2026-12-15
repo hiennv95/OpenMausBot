@@ -1,3 +1,4 @@
+import { writeFileChunk } from "./write-file-chunk.ts";
 import { randomUUID } from "node:crypto";
 import { open, rm } from "node:fs/promises";
 import { z } from "zod";
@@ -331,12 +332,7 @@ async function saveClip(name: string, response: Response, file: string): Promise
     for await (const chunk of response.body) {
       bytes += chunk.byteLength;
       if (bytes > VIDEO_MAX_BYTES) return `the clip is over ${VIDEO_MAX_BYTES / 1024 / 1024} MB, so it was not saved`;
-      let offset = 0;
-      while (offset < chunk.byteLength) {
-        const { bytesWritten } = await handle.write(chunk, offset, chunk.byteLength - offset);
-        if (bytesWritten <= 0) throw new Error("file write made no progress");
-        offset += bytesWritten;
-      }
+      await writeFileChunk(handle, chunk);
     }
   } catch {
     return `the clip stopped arriving while it was downloaded from ${name}`;

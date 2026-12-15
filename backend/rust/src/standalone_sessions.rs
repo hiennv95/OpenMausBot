@@ -1480,6 +1480,7 @@ impl ReadAuthority {
 
 #[derive(Clone)]
 pub(super) struct SessionRead {
+    renewal: Option<HeaderValue>,
     auth: Weak<StandaloneAuth>,
     id: String,
     authority: ReadAuthority,
@@ -1488,7 +1489,16 @@ pub(super) struct SessionRead {
 }
 
 impl SessionRead {
-    fn require_client(&self) -> Result<(), Box<Response>> {
+    pub(super) fn apply_renewal(&self, response: &mut Response) {
+        if let Some(cookie) = &self.renewal {
+            response
+                .headers_mut()
+                .entry(header::SET_COOKIE)
+                .or_insert(cookie.clone());
+        }
+    }
+
+    pub(super) fn require_client(&self) -> Result<(), Box<Response>> {
         if self.authority.scopes.contains(&Scope::Client) {
             Ok(())
         } else {
@@ -1503,6 +1513,10 @@ impl SessionRead {
     #[cfg(test)]
     fn id(&self) -> &str {
         &self.id
+    }
+
+    pub(super) fn phone_id(&self) -> Option<&str> {
+        (self.authority.cookie_only != Some(true)).then_some(&self.id)
     }
 
     pub(super) fn person(&self) -> Option<String> {
@@ -1604,20 +1618,22 @@ impl StandaloneAuth {
         self: &Arc<Self>,
         headers: &HeaderMap,
     ) -> Result<Option<SessionRead>, Box<Response>> {
-        self.read_session_for(headers, None)
+        self.read_session_for(headers, None, false)
     }
 
-    pub(super) fn read_admin_session(
+    pub(super) fn read_workspace_session(
         self: &Arc<Self>,
         headers: &HeaderMap,
+        admin: bool,
     ) -> Result<Option<SessionRead>, Box<Response>> {
-        self.read_session_for(headers, Some(Scope::Admin))
+        self.read_session_for(headers, admin.then_some(Scope::Admin), true)
     }
 
     fn read_session_for(
         self: &Arc<Self>,
         headers: &HeaderMap,
         scope: Option<Scope>,
+        refresh_cookie: bool,
     ) -> Result<Option<SessionRead>, Box<Response>> {
         let session_bearer = has_session_bearer(headers);
         let session_cookie = cookie_value(headers, self.desktop.cookie_name())
@@ -1631,7 +1647,7 @@ impl StandaloneAuth {
             return Err(session_end_body("session_unknown").into());
         }
         let caller = authenticate_caller_for(self, headers, &Method::GET, scope)?;
-        let Caller::Session { id, .. } = caller else {
+        let Caller::Session { id, via, .. } = caller else {
             return Err(session_end_body("session_unknown").into());
         };
         let proof = bearer_token(headers)
@@ -1659,7 +1675,21 @@ impl StandaloneAuth {
                 email: person_email(record.extra.get("email").and_then(Value::as_str)),
             }
         };
+        let renewal = if refresh_cookie && via == "cookie" {
+            let seconds = record.expires_at.saturating_sub((store.now)()) / 1000;
+            let secure =
+                request_origin(headers).is_some_and(|origin| origin.starts_with("https://"));
+            let serialized =
+                serialize_cookie(self.desktop.cookie_name(), proof, seconds.max(1), secure);
+            let mut value = HeaderValue::from_str(&serialized)
+                .map_err(|_| Box::new(session_end_body("session_unknown")))?;
+            value.set_sensitive(true);
+            Some(value)
+        } else {
+            None
+        };
         Ok(Some(SessionRead {
+            renewal,
             auth: Arc::downgrade(self),
             id,
             authority: ReadAuthority::of(record),
@@ -3184,7 +3214,10 @@ mod tests {
         );
         for headers in [bearer_headers(&token), cookie] {
             assert_eq!(
-                auth.read_admin_session(&headers).err().unwrap().status(),
+                auth.read_workspace_session(&headers, true)
+                    .err()
+                    .unwrap()
+                    .status(),
                 StatusCode::FORBIDDEN
             );
             assert_eq!(std::fs::read(&path).unwrap(), bytes);

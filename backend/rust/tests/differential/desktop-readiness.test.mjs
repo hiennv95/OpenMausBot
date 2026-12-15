@@ -77,9 +77,13 @@ function identity(server, pid = server.pid) {
 
 test("Rust previews Node-exported BotMRR v2 uploads through the desktop route", { timeout: 60_000 }, async (t) => {
   const root = await mkdtemp(join(tmpdir(), "omb-rust-botmrr-"));
-  t.after(() => removeTempDir(root));
+  let rust;
+  t.after(async () => {
+    await waitForExit(rust?.child, { signal: "SIGTERM" });
+    await removeTempDir(root);
+  });
   await writeFile(join(root, "environment-id"), randomUUID());
-  const rust = await startRust(t, { OMB_DATA_DIR: root, OMB_DESKTOP_PARENT: "1" });
+  rust = await startRust(t, { OMB_DATA_DIR: root, OMB_DESKTOP_PARENT: "1" });
   const upstream = await launchVerificationServer({});
   t.after(() => upstream.close());
   const route = "/api/share/import";
@@ -282,7 +286,11 @@ test("the offline team preview matches Node's legacy manifests and stays inside 
   skip: process.platform === "win32", timeout: 15_000,
 }, async (t) => {
   const root = await mkdtemp(join(tmpdir(), "omb-rust-team-preview-"));
-  t.after(() => removeTempDir(root));
+  let rust;
+  t.after(async () => {
+    await waitForExit(rust?.child, { signal: "SIGTERM" });
+    await removeTempDir(root);
+  });
   const library = join(root, "community");
   const outside = join(root, "outside");
   await mkdir(library);
@@ -329,7 +337,7 @@ test("the offline team preview matches Node's legacy manifests and stays inside 
   const oversized = join(library, "teams", "oversized");
   await mkdir(oversized);
   await writeFile(join(oversized, "team.mausteam.json"), JSON.stringify(exported).padEnd(1_000_001));
-  const rust = await startRust(t, { OMB_DATA_DIR: root, OMB_DESKTOP_PARENT: "1", OMB_COMMUNITY_CATALOG: snapshot });
+  rust = await startRust(t, { OMB_DATA_DIR: root, OMB_DESKTOP_PARENT: "1", OMB_COMMUNITY_CATALOG: snapshot });
   const preview = (slug, headers) => get(rust, `/api/team-library/teams/${slug}`, headers);
   const reference = (slug) => fetchLibraryTeam(slug, async (url) => {
     if (url === TEAM_LIBRARY_CATALOG_URL) return Response.json(source);
@@ -579,13 +587,17 @@ test("Electron's existing probe verifies the Rust child and its mounted assets",
 
 test("the workspace banner requires desktop owner proof for writes", { timeout: 30_000 }, async (t) => {
   const root = await mkdtemp(join(tmpdir(), "omb-rust-banner-"));
-  t.after(() => removeTempDir(root));
+  let rust;
+  t.after(async () => {
+    await waitForExit(rust?.child, { signal: "SIGTERM" });
+    await removeTempDir(root);
+  });
   const token = randomBytes(32).toString("base64url");
   const upstream = await launchVerificationServer({ OMB_TEST_DESKTOP_OWNER_TOKEN: token });
   t.after(() => upstream.close());
   await writeFile(join(root, "environment-id"), randomUUID());
   const node = upstream.info;
-  const rust = await startRust(t, { OMB_DATA_DIR: root, OMB_DESKTOP_PARENT: "1" });
+  rust = await startRust(t, { OMB_DATA_DIR: root, OMB_DESKTOP_PARENT: "1" });
   rust.child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token }) + "\n");
   const browser = (server, proof = token) => ({
     origin: server.url, "sec-fetch-site": "same-origin", [ownerHeader]: proof,
@@ -1029,6 +1041,16 @@ test("the default backend accepts only its allowlisted write routes", {
     if (path === "/api/internal/{*rest}") {
       assert.equal(response.status, 401, route);
       assert.deepEqual(JSON.parse(body), { error: "unauthorized" }, route);
+      continue;
+    }
+    if (path === "/api/bot-moves/{id}/size" || path === "/api/bot-moves/{id}") {
+      assert.equal(response.status, 403, route);
+      const desktop = await fetch(rust.url + path.replace("{id}", "route-probe"), {
+        method, headers: { origin: rust.url, [ownerHeader]: owner },
+        signal: AbortSignal.timeout(3_000),
+      });
+      assert.equal(desktop.status, 405, route);
+      await desktop.body?.cancel();
       continue;
     }
     const unresolvedPath = path.replaceAll(/\{[^}]+\}/g, "route-probe");

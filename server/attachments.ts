@@ -1,3 +1,4 @@
+import { writeFileChunk } from "./write-file-chunk.ts";
 import { createHash, randomUUID } from "node:crypto";
 import {
   createReadStream,
@@ -533,12 +534,7 @@ export async function saveFile(
           throw statusError(413, `file exceeds ${FILE_MAX_BYTES} bytes`);
         }
         reservation.ensure(bytes + chunk.byteLength);
-        let offset = 0;
-        while (offset < chunk.byteLength) {
-          const result = await file.write(chunk, offset, chunk.byteLength - offset, null);
-          if (result.bytesWritten === 0) throw new Error("file write made no progress");
-          offset += result.bytesWritten;
-        }
+        await writeFileChunk(file, chunk);
         bytes += chunk.byteLength;
       }
       if (bytes === 0) throw statusError(400, "empty file");
@@ -605,12 +601,7 @@ export async function saveNamedAttachment(name: string, chunks: AsyncIterable<Ui
       const chunk = Buffer.isBuffer(value) ? value : Buffer.from(value.buffer, value.byteOffset, value.byteLength);
       if (bytes + chunk.byteLength > FILE_MAX_BYTES) throw statusError(413, `attachments are limited to ${FILE_MAX_BYTES} bytes`);
       reservation.ensure(bytes + chunk.byteLength);
-      let offset = 0;
-      while (offset < chunk.byteLength) {
-        const result = await file.write(chunk, offset, chunk.byteLength - offset, null);
-        if (result.bytesWritten === 0) throw new Error("file write made no progress");
-        offset += result.bytesWritten;
-      }
+      await writeFileChunk(file, chunk);
       bytes += chunk.byteLength;
     }
     await file.close();
