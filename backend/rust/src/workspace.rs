@@ -2,6 +2,7 @@
 mod audit;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod compat;
+mod config_audience;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod fixture_turn;
 #[cfg(unix)]
@@ -309,6 +310,13 @@ impl Workspace {
     ) -> u64 {
         let seq = state.sequence + 1;
         state.audience.observe(&state.snapshot, kind, &payload, seq);
+        let client = client.and_then(|value| {
+            if kind == "config" {
+                config_audience::client_status(value)
+            } else {
+                Some(value)
+            }
+        });
         payload["seq"] = json!(seq);
         payload["kind"] = json!(kind);
         state.sequence = seq;
@@ -1481,6 +1489,21 @@ mod tests {
         use axum::{body::Body, http::Request};
         use tower::ServiceExt;
 
+        let oracle = tokio::process::Command::new("node")
+            .arg(
+                Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../verification/fixtures/config-audience.mjs"),
+            )
+            .output()
+            .await
+            .unwrap();
+        assert!(
+            oracle.status.success(),
+            "{}",
+            String::from_utf8_lossy(&oracle.stderr)
+        );
+        let mut pinned: Value = serde_json::from_slice(&oracle.stdout).unwrap();
+
         let directory = tempfile::tempdir().unwrap();
         let desktop = Arc::new(Desktop::for_fixture_test([b'a'; 43]));
         let (authority, token, _) = crate::standalone_sessions::StandaloneAuth::read_test_session(
@@ -1527,20 +1550,28 @@ mod tests {
         {
             let mut state = workspace.state.lock().unwrap();
             workspace.publish_frame(&mut state, "screen", json!({ "data": "old-screen" }));
-            workspace.publish_frame(&mut state, "config", json!({ "sshAlias": "owner-only" }));
             workspace.publish_event(
                 &mut state,
                 "config",
-                json!({ "configured": true, "sshAlias": "owner-address" }),
-                Some(json!({ "configured": true })),
+                json!({ "sshAlias": "owner-only" }),
+                Some(json!({ "sshAlias": "supplied-projection" })),
                 None,
                 None,
             );
-            workspace.publish_frame(
+            workspace.publish_event(
                 &mut state,
                 "config",
-                json!({ "sshAlias": "later-owner-only" }),
+                pinned["admin"].clone(),
+                Some(pinned["admin"].clone()),
+                None,
+                None,
             );
+            let mut owner_only = pinned["admin"].clone();
+            owner_only["everyBotRules"] = json!("later-owner-only");
+            workspace.publish_frame(&mut state, "config", owner_only);
+            let mut team = pinned["admin"].clone();
+            team["team"] = json!({ "name": "team-owner-only" });
+            workspace.publish_event(&mut state, "config", team.clone(), Some(team), None, None);
             workspace.publish_frame(&mut state, "runtime", json!({ "event": "after-config" }));
         }
         for credential in [Some(token.as_str()), None] {
@@ -1549,8 +1580,12 @@ mod tests {
                 .unwrap();
             assert_eq!(reply.status(), StatusCode::OK);
             let mut stream = reply.into_body().into_data_stream();
-            assert!(data(&mut stream).await.contains("fixture:5"));
+            assert!(data(&mut stream).await.contains("fixture:6"));
             live.push((credential, stream));
+        }
+        for scope in ["admin", "client"] {
+            pinned[scope]["seq"] = json!(3);
+            pinned[scope]["kind"] = json!("config");
         }
         for (credential, mut stream) in live {
             if credential.is_none() {
@@ -1558,12 +1593,22 @@ mod tests {
             }
             let frame = data(&mut stream).await;
             assert!(frame.contains("fixture:3"));
-            assert!(frame.contains("\"configured\":true"));
-            assert_eq!(frame.contains("owner-address"), credential.is_none());
+            let json = frame
+                .lines()
+                .find_map(|line| line.strip_prefix("data: "))
+                .unwrap();
+            let received: Value = serde_json::from_str(json).unwrap();
+            let scope = if credential.is_none() {
+                "admin"
+            } else {
+                "client"
+            };
+            assert_eq!(received, pinned[scope]);
             if credential.is_none() {
                 assert!(data(&mut stream).await.contains("later-owner-only"));
+                assert!(data(&mut stream).await.contains("team-owner-only"));
             }
-            assert!(data(&mut stream).await.contains("fixture:5"));
+            assert!(data(&mut stream).await.contains("fixture:6"));
         }
     }
 

@@ -574,7 +574,7 @@
       "server/thread-events.test.ts",
       "src/lib/live-events.test.ts"
     ],
-    "status": "Rust production routes serve selected workspace snapshots and scoped live and resumed SSE. A live and replay route test verifies sequence-only entries are skipped and client config requires its own payload. Pinned startup replay still differs because its engine catalog refreshes publish config while Rust does not yet start that production registry. Broader live, reconnect and original-app acceptance remain open.",
+    "status": "Rust production routes serve selected workspace snapshots and scoped live and resumed SSE. A live and replay route test compares both audiences with pinned Node GET /api/config. Rust projects explicitly supplied standalone settings status for client frames, drops owner-only settings for clients, and advances past unretained events. Pinned startup replay still differs because its engine catalog refreshes publish config while Rust still lacks the complete startup producers. Broader live, reconnect and original-app acceptance remain open.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [

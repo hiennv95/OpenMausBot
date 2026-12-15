@@ -36,6 +36,8 @@ The execution deadline is 23:59 UTC+7 on 2026-12-14. Prioritize the released-app
 - Open conflict requiring a decision: at 34 concurrent runtimes, today's engines peak at about 6.8 GB (Claude Code) and 3.3 GB (Codex) summed RSS. Meeting the 1,000,000,000-byte budget therefore needs lightweight independent runtimes, while preserving Agent Engine behavior until backend parity points to the existing engines. Neither requirement is relaxed. The checklist records the options.
 - Measure the published app's requested snapshot on large existing workspaces. The fixture's aggregate history budget can return HTTP 503. Test bounded encoding and delivery against pinned Node before replacing that fixture behavior in production.
 
+- Build the standalone owner settings status from explicit public fields and runtime state. Apply the scoped event projection before adding any startup config producers. Compare complete owner and client payloads from the pinned server as well as frame ordering and cursor advancement.
+
 ## Mandatory acceptance criteria
 
 | Gate | Required evidence |

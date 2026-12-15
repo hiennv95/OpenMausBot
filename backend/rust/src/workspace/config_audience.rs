@@ -1,0 +1,64 @@
+use serde_json::{Value, json};
+
+// The publisher must explicitly supply a server-assembled status. Persisted settings contain credentials.
+pub(super) fn client_status(mut client: Value) -> Option<Value> {
+    if client.get("team").is_some()
+        || client["cloudHome"] == true
+        || !client["savedKeys"].is_object()
+    {
+        return None;
+    }
+    strip_hints(&mut client);
+    let fields = client.as_object_mut()?;
+
+    let edition = fields.get_mut("edition")?.as_object_mut()?;
+    edition.retain(|key, _| matches!(key.as_str(), "edition" | "features"));
+
+    let vps = fields.get_mut("vps")?.as_object_mut()?;
+    vps.retain(|key, _| matches!(key.as_str(), "configured" | "memoryGb" | "cpus"));
+    vps.insert("sshAlias".into(), json!(""));
+    vps.insert("servers".into(), json!([]));
+
+    let opencode = fields.get_mut("opencodeGo")?.as_object_mut()?;
+    opencode.retain(|key, _| key == "configured");
+    opencode.insert("providerKeys".into(), json!([]));
+
+    let compat = fields.get_mut("openaiCompat")?.as_object_mut()?;
+    compat.retain(|key, _| matches!(key.as_str(), "configured" | "url" | "customHeaders"));
+    if let Some(headers) = compat.get_mut("customHeaders") {
+        let enabled = headers.get("enabled")?.as_bool()?;
+        let entries = headers.get("headers")?.as_array()?;
+        *headers = json!({ "configured": enabled && !entries.is_empty() });
+    }
+
+    let profile = fields.get_mut("profile")?.as_object_mut()?;
+    profile.retain(|key, value| {
+        key == "name" || (key == "avatarUrl" && value.as_str().is_some_and(|url| !url.is_empty()))
+    });
+    profile.insert("email".into(), json!(""));
+
+    for profile in fields.get_mut("browserProfiles")?.as_array_mut()? {
+        profile.as_object_mut()?.remove("partitionId");
+    }
+    fields.get_mut("box")?.as_object_mut()?.remove("signIn");
+    fields.get_mut("live")?.as_object_mut()?.retain(|key, _| {
+        !matches!(
+            key.as_str(),
+            "azureEndpoint" | "azureDeployment" | "customEndpoint" | "customModel"
+        )
+    });
+    fields.insert("signIn".into(), json!({ "admins": [], "members": [] }));
+    fields.remove("everyBotRules");
+    Some(client)
+}
+
+fn strip_hints(value: &mut Value) {
+    match value {
+        Value::Object(fields) => {
+            fields.remove("last4");
+            fields.values_mut().for_each(strip_hints);
+        }
+        Value::Array(items) => items.iter_mut().for_each(strip_hints),
+        _ => (),
+    }
+}

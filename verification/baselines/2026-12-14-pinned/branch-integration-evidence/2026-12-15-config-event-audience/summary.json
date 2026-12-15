@@ -1,0 +1,154 @@
+{
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "candidate_parent": "1cfb532ade0a79c06b432ec8cf1f04df83138593",
+  "toolchain": {
+    "hardware": "Apple Silicon arm64",
+    "os": "macOS 27.2.1",
+    "rust": "1.99.1",
+    "node": "26.13.0",
+    "pnpm": "11.25.0"
+  },
+  "source_sha256": {
+    "backend/rust/src/workspace.rs": "d36ecbf5764b9cacc46c5acfff0a2d308655b4c9839933921aa117fae6df9675",
+    "backend/rust/src/workspace/config_audience.rs": "6c45e9e7d34ec571e16160a2f69f267c0167bfc8ead6404fb3e1186b9a397059",
+    "verification/fixtures/config-audience.mjs": "80a9caaf75a37616bb5a6cd0989cc566a538a21fd8800f8f1de0c3c936975429",
+    "verification/upstream-features.json": "e698c951d8dc47bf4adf843ad09247b21db1a76be4981fd3010bd0ea1f2971ad",
+    "tasks/plan.md": "20e89c3dc058f15e32e1f56b6a636db6bbfcbfdc05cccaa88cab34ee5bc7c4f0",
+    "tasks/todo.md": "ee914e639dbf2fde5ef41ce0dc462281ce984ee20e71a7a824b951df3e408da5"
+  },
+  "decisions": [
+    "Derive a scoped standalone client event only when the publisher explicitly supplies server-assembled settings status in the client slot. The owner payload is never used as a fallback.",
+    "Keep the full owner payload for owners. Skip client delivery if the supplied status is incomplete, hosted or for a team whose view needs member-specific projection.",
+    "Keep the sequence and cursor for all events, including events a client cannot receive.",
+    "The full Rust owner status assembly, settings GET route and startup refresh producers remain open. The executable comparison uses pinned Node as the owner status source."
+  ],
+  "checks": {
+    "pinned_settings_capture": {
+      "admin_fields": 61,
+      "client_fields": 60,
+      "projected_fields": [
+        "browserProfiles",
+        "everyBotRules",
+        "live",
+        "openaiCompat",
+        "profile",
+        "savedKeys",
+        "vps"
+      ],
+      "files": [
+        "pinned-settings.json",
+        "pinned-oracle.log"
+      ]
+    },
+    "control": {
+      "passed": true,
+      "test": "workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events",
+      "log": "reviewed-release.log"
+    },
+    "vps_mutation": {
+      "caught": true,
+      "defect": "Remove the VPS client redactions while leaving the rest of the projection intact.",
+      "log": "reviewed-mutation.log",
+      "symptom": "Client frame retained fixture-private-ssh and fixture-private-server.",
+      "isolated_copy": "/private/tmp/omb-config-audience-mutant.wdF7je"
+    },
+    "initial_http": {
+      "result": "117 of 121 passed on the preliminary build.",
+      "log": "http.log"
+    },
+    "initial_filter_error": {
+      "reason": "A short name was passed to --exact and selected zero tests. Corrected the command to use the qualified test name.",
+      "log": "focused-rust.log"
+    },
+    "branch_ancestry": {
+      "checks_passed": 22
+    },
+    "physical_devices": {
+      "android": "ADB found no attached device",
+      "ios": "Paired iPhone13,2 reported unavailable"
+    },
+    "release_rust": {
+      "passed": 376,
+      "failed": 0,
+      "ignored": 7,
+      "log": "reviewed-release.log"
+    },
+    "static_and_fixture": {
+      "passed": true,
+      "logs": [
+        "reviewed-clippy.log",
+        "reviewed-fixture.log"
+      ]
+    },
+    "pinned_http": {
+      "total": 121,
+      "passed": 116,
+      "failed": 5,
+      "log": "reviewed-http.log",
+      "persistent_failures": [
+        "paired move and link descriptors",
+        "workspace snapshot cursor",
+        "startup config replay",
+        "parent test"
+      ],
+      "infrastructure_failure": "Both pinned Node ports were already occupied before the chiefs corpus comparison. The same corpus independently passed with the same frozen default binary.",
+      "rerun": "chiefs-rerun.log"
+    }
+  },
+  "muse_review": {
+    "session": "01a27713-5c3f-73e2-8e0a-e768a0d1ba0b",
+    "action": "Require explicit supplied status, keep unscoped owner events away from members, and decline team or hosted status in the standalone transformer.",
+    "remaining_dependency": "A future production owner status builder must keep credentials write-only before it supplies either event view. Member-specific team projection is outside this adapter."
+  },
+  "commands": {
+    "oracle": "OMB_TEST_PORTS=22400-23400 node verification/with-upstream.mjs node verification/fixtures/config-audience.mjs",
+    "focused": "OMB_TEST_PORTS=23900-24900 node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --bin omb-backend workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events -- --exact",
+    "release": "CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs bash -e -c 'cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features; cargo build --manifest-path backend/rust/Cargo.toml --locked --release'",
+    "fixture": "CARGO_PROFILE_RELEASE_STRIP=none cargo build --manifest-path backend/rust/Cargo.toml --locked --release --features contract-fixture --target-dir backend/rust/target/contract-fixture",
+    "static": "cargo fmt --manifest-path backend/rust/Cargo.toml --check and cargo clippy --manifest-path backend/rust/Cargo.toml --locked [default, --all-features, --no-default-features] --all-targets -- -D warnings",
+    "mutation": "Copy backend/rust without target to isolated backend/rust; link verification/fixtures/config-audience.mjs from the same directory layout. Keep the VPS object but remove the resource-only retain, SSH alias substitution and server list substitution. Run the qualified focused test and require assertion failure with the fixture's private VPS name.",
+    "http": "With Node v26.13.0 and pnpm v11.25.0 guarded in a PATH without ambient Codex, set OMB_RUST_BIN and OMB_RUST_CONTRACT_BIN to the frozen release files. OMB_TEST_PORTS=28600-32800 node verification/with-upstream.mjs bash -e -c 'tests=(verification/*.test.mjs); for f in backend/rust/tests/differential/*.test.mjs; do [[ \"$f\" = */task-writes.test.mjs ]] || tests+=(\"$f\"); done; node --test --test-concurrency=4 \"${tests[@]}\" verification/fixtures/task-writes-concurrent.mjs'.",
+    "chiefs_rerun": "OMB_RUST_BIN=<frozen-default> node verification/with-upstream.mjs node --test --test-name-pattern='chiefs corpus' backend/rust/tests/differential/projection-corpus.test.mjs"
+  },
+  "worktrees": [
+    "/Volumes/CORSAIR/projects/openmuse",
+    "/private/tmp/omb-combined-clean-a2ou1j4k",
+    "/private/tmp/omb-cookie-verification.UWSDF2",
+    "/private/tmp/omb-pushed-check.ObwWKO",
+    "/private/tmp/omb-release-check.hheVy3",
+    "/Volumes/CORSAIR/projects/openmuse/.muse/worktrees/subagent-v2-01a26d6b-2946-7543-96aa-2cd9fb399048-01a26df7-1db5-7132-9cf6-8490ce62d866",
+    "/Volumes/CORSAIR/projects/openmuse/.muse/worktrees/subagent-v2-01a26d6b-2946-7543-96aa-2cd9fb399048-01a26df7-270c-7d71-9adf-809cec4f88f4",
+    "/Volumes/CORSAIR/projects/openmuse/.muse/worktrees/subagent-v2-01a26d6b-2946-7543-96aa-2cd9fb399048-01a26df7-2ef3-7bf0-b6bb-2a1e7bcac50f",
+    "/Volumes/CORSAIR/projects/openmuse/.muse/worktrees/subagent-v2-01a26d6b-2946-7543-96aa-2cd9fb399048-01a26df7-3533-79c3-8fab-120480b1a486"
+  ],
+  "assurance_overhead": {
+    "mutation_test_seconds_after_compile": 6.16,
+    "qualified_product_measurements": false,
+    "reviewed_rust_build_test_and_archive_seconds": 119.69,
+    "reviewed_http_build_and_archive_wall_seconds": 105.43
+  },
+  "release_ready": false,
+  "release_artifacts_sha256": {
+    "/private/tmp/omb-config-final.CPOi2B/omb-backend": "0e05a6602b68094d6c8ff128199dd992656e84800a93b3e33c60f19135f23966",
+    "/private/tmp/omb-config-final.CPOi2B/omb-contract": "8ce63e9bc5959d0069aca5f35b7bfb10e67e4dfa872d827963d10fcb1ae22fc6"
+  },
+  "raw_evidence_sha256": {
+    "artifacts.sha256": "61ba857f52495f2d8d3880a6cf1049d23197eaaa6f93e5b20a0acc18a7b88310",
+    "chiefs-rerun.log": "fe4a802970b16c4335975c73f163871d7c64a1182f66f6024c197e9a3050d5fd",
+    "clippy.log": "ec575c56633130c672c1aa3ec939e6008df73aab03d023a0ffa65cacf06ee0aa",
+    "fixture-build.log": "7a52d8af005702adfb7af1cf069bfd01179c10c7a7e98bf0f41c34f118f64a57",
+    "focused-rust.log": "7dd73847363045977c91bbf87523770a373fda6024d32381972faf228591bafd",
+    "http.log": "22885786beef67009f4d88eb2af047d11afa94df836f5312a8444ba11791b0ae",
+    "mutation.log": "aca7c9b8813be137df347a8e740f5ba4771e1b37ced84722d3141313a4bc3e10",
+    "pinned-oracle.log": "f5649c31d28c6cd97ddf276197b999a63831b45b4d2c9423eb74842da8fedba4",
+    "pinned-settings.json": "ecee1ca330d49d2c2bdf89ee7c7846b1e89b2708304ca3dd8b5269e0307746b2",
+    "release.log": "86e70f330bb5cae25fe3d3a979009f9a87cbe8760762d5eed9ca12bddb695a67",
+    "replay.log": "71f6210fb4c3992ed7ea9b66c1c61e188301a15fe67048069fc8fea60fb666a1",
+    "reviewed-artifacts.sha256": "2ca3b3d94de94e522f138ab96a8b75021d0ac7a4594c111236e75a5805751730",
+    "reviewed-clippy.log": "58d4dda3b7f92b1007684b7e3983c594f57c2bfa9adf7fba664947e333173276",
+    "reviewed-fixture.log": "01f9e5804fec618143e260084e29de541a0e47ed07a747c47c2b52c6fd89f8bd",
+    "reviewed-http.log": "f826f9573af515b0a5f9a4797f88446426c1c86fa813612db821df8d8fe862fd",
+    "reviewed-mutation.log": "68ab1d69f9ae13f50abb04762bf00317fe5b57bdb25dca3c9dba64df3cfc2917",
+    "reviewed-release.log": "2fc5edd75e566e07bc4850f42442dfdb8483c4eb36f37dc89e316490248214b4"
+  }
+}
