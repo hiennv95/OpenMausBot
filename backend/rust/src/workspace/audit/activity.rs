@@ -9,7 +9,7 @@ use axum::{
     http::{HeaderMap, StatusCode, Uri},
     response::Response,
 };
-use omb_backend::template_privacy::redact_credentials;
+use omb_backend::template_privacy::{redact_credentials, secret_name};
 use serde::Deserialize;
 use serde_json::{Value, json, value::RawValue};
 use std::{fs::File, io};
@@ -352,22 +352,4 @@ fn redact(value: &mut Value, secret: bool) {
         }
         _ => (),
     }
-}
-
-fn secret_name(name: &str) -> bool {
-    let name = name.to_ascii_lowercase();
-    [
-        "token",
-        "secret",
-        "password",
-        "passwd",
-        "apikey",
-        "api_key",
-        "authorization",
-    ]
-    .iter()
-    .any(|part| name.contains(part))
-        || matches!(name.rsplit(['_', '.', '-']).next(), Some("key" | "keys"))
-        || matches!(name.as_str(), "omb_gate_upstream" | "omb_remote_mcp_server")
-        || name.starts_with("omb_remote_mcp_config_")
 }

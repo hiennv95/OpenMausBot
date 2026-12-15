@@ -1503,10 +1503,13 @@ mod tests {
             String::from_utf8_lossy(&oracle.stderr)
         );
         let mut pinned: Value = serde_json::from_slice(&oracle.stdout).unwrap();
-        let fields =
-            omb_backend::settings_status::owner_settings_fields(&pinned["identity"], |_| None);
+        let fields = omb_backend::settings_status::owner_settings_fields(
+            pinned["identity"].as_str().unwrap(),
+            |_| None,
+        )
+        .unwrap();
         let mut owner_status = pinned["admin"].clone();
-        for key in ["profile", "signIn"] {
+        for key in ["profile", "signIn", "openaiCompat"] {
             owner_status[key] = fields[key].clone();
         }
 

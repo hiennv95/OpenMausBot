@@ -1,6 +1,8 @@
 use super::settings_credentials::owner_credential_fields;
 use serde_json::{Map, Value, json};
 
+mod compat_headers;
+
 pub(crate) fn trim(value: &str) -> &str {
     value.trim_matches(settings_whitespace)
 }
@@ -101,9 +103,10 @@ fn onboarding(config: &Value) -> Value {
 
 /// Owner settings fields derived from the standalone workspace config and credential environment.
 pub fn owner_settings_fields(
-    config: &Value,
+    document: &str,
     env: impl Fn(&str) -> Option<String>,
-) -> Map<String, Value> {
+) -> serde_json::Result<Map<String, Value>> {
+    let config = serde_json::from_str::<Value>(document)?;
     let budgets = &config["budgets"];
     let mut budget = Map::new();
     if bounded_number(&budgets["monthlyUsd"], 0, 1_000_000).is_some() {
@@ -117,7 +120,17 @@ pub fn owner_settings_fields(
         .as_str()
         .filter(|rules| rules.chars().take(24_001).count() <= 24_000)
         .unwrap_or_default();
-    let mut fields = owner_credential_fields(config, &env);
+    let mut fields = owner_credential_fields(&config, &env);
+    let compat = fields.get_mut("openaiCompat").expect("credential fields");
+    compat["url"] = json!(env("OPENAI_COMPAT_URL").unwrap_or_else(|| {
+        config["openaiCompat"]["url"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned()
+    }));
+    if let Some(headers) = compat_headers::summary(document) {
+        compat["customHeaders"] = headers;
+    }
     fields.get_mut("anthropic").expect("credential fields")["everyClaudeBot"] =
         json!(config["anthropic"]["everyClaudeBot"] != false);
     if let Some(url) = config["postiz"]["url"]
@@ -152,5 +165,5 @@ pub fn owner_settings_fields(
             "members": sign_in_list(&config["signIn"]["members"], env("OMB_SIGNIN_MEMBER_EMAILS"), 5_000),
         })),
     ]);
-    fields
+    Ok(fields)
 }

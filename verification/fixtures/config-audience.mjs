@@ -11,6 +11,14 @@ const identity = {
     avatarUrl: "/api/attachments/owner-avatar.png",
   },
   signIn: { admins: ["fixture@example.invalid"], members: ["reader@example.invalid"] },
+  openaiCompat: {
+    url: "http://127.0.0.1:9/v1",
+    customHeaders: { enabled: true, headers: [
+      { name: "X-Fixture-Secret", value: customSecret, secret: true },
+      { name: "X-Fixture-Public", value: "fixture-header-value" },
+      { name: "X-Fixture-Route", value: "sk-proj-synthetic-api-key-123456789" },
+    ] },
+  },
 };
 const server = await launchVerificationServer({
   OMB_TEST_DESKTOP_OWNER_TOKEN: owner,
@@ -24,13 +32,6 @@ const server = await launchVerificationServer({
   config.browserProfiles = [{ id: "work", name: "Work", partitionId: "fixture-private-partition" }];
   config.live = {
     provider: "custom", customEndpoint: "http://127.0.0.1:9/v1", customModel: "fixture-private-voice",
-  };
-  config.openaiCompat = {
-    url: "http://127.0.0.1:9/v1",
-    customHeaders: { enabled: true, headers: [
-      { name: "X-Fixture-Secret", value: customSecret, secret: true },
-      { name: "X-Fixture-Public", value: "fixture-header-value" },
-    ] },
   };
 });
 try {
@@ -64,8 +65,9 @@ try {
   assert.ok(admin.browserProfiles.some((profile) => profile.partitionId === "fixture-private-partition"));
   assert.equal(admin.live.customModel, "fixture-private-voice");
   assert.equal(admin.openaiCompat.customHeaders.headers[1].value, "fixture-header-value");
+  assert.equal(admin.openaiCompat.customHeaders.headers[2].value, undefined);
   assert.deepEqual(client.openaiCompat.customHeaders, { configured: true });
-  process.stdout.write(JSON.stringify({ admin, client, identity }) + "\n");
+  process.stdout.write(JSON.stringify({ admin, client, identity: JSON.stringify(identity) }) + "\n");
 } finally {
   await server.close();
 }

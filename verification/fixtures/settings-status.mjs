@@ -4,7 +4,7 @@ import { importUpstream, launchVerificationServer } from "../upstream-source.mjs
 
 const fields = [
   "budgets", "computerName", "language", "everyBotRules", "rooms", "mcp", "cacheKeepWarm", "onboarding",
-  "profile", "signIn", "anthropic", "postiz",
+  "profile", "signIn", "anthropic", "postiz", "openaiCompat",
 ];
 const cases = [
   ["defaults", {}],
@@ -20,6 +20,13 @@ const cases = [
     signIn: { admins: ["Owner@example.invalid"], members: ["Reader@example.invalid"] },
     anthropic: { key: "fixture-anthropic-key-FIXT", everyClaudeBot: false },
     postiz: { key: "fixture-postiz-api-key-POST", url: "https://postiz.example.invalid" },
+    openaiCompat: {
+      url: "https://compatible.example.invalid/v1",
+      key: "fixture-compatible-key-COMP",
+      customHeaders: { enabled: false, headers: {
+        "X-Zebra": "  public value  ", "X-API-Token": "fixture-token-MASK", "X-Alpha": "région",
+      } },
+    },
     onboarding: {
       completedAt: " 2026-12-14T00:00:00Z ", version: 3, reelSeen: true,
       hintsSeen: [" first ", "\uFEFFsecond"], firstTurnAt: " 2026-12-15T00:00:00Z ",
@@ -37,6 +44,9 @@ const cases = [
     signIn: { admins: ["valid@example.invalid", 0], members: ["m".repeat(321), "valid-member@example.invalid"] },
     anthropic: { everyClaudeBot: "false" },
     postiz: { url: false },
+    openaiCompat: { key: "fixture-compatible-key-COMP", customHeaders: {
+      enabled: true, headers: [{ name: "host", value: "protected.example.invalid" }],
+    } },
     onboarding: { completedAt: 7, version: 1001, reelSeen: false, hintsSeen: ["valid", "", 7, " 😺 "], firstTurnAt: " " },
   }],
   ["profile character count, underscore avatar, and oversized sign-in list", {
@@ -45,6 +55,7 @@ const cases = [
   }],
   ["unrecognized avatar extension", {
     profile: { avatarUrl: "/api/attachments/owner-avatar.jpeg" },
+    openaiCompat: { customHeaders: { enabled: false } },
   }],
 ];
 
@@ -68,7 +79,7 @@ for (const [name, config] of cases) {
       assert.ok(Object.hasOwn(status, key), key);
       return [key, status[key]];
     }));
-    results.push({ name, config, expected });
+    results.push({ name, config: JSON.stringify(config), expected });
   } finally {
     await server.close();
   }
@@ -79,6 +90,38 @@ const signInCases = [
   { OMB_SIGNIN_MEMBER_EMAILS: "FIRST@example.invalid, FIRST@example.invalid \u0085SECOND@example.invalid" },
 ].map((env) => {
   const config = { signIn: { admins: ["saved-owner@example.invalid"], members: ["saved-member@example.invalid"] } };
-  return { config, env, expected: { ...config.signIn, ...signInFromEnv(env) } };
+  return { config: JSON.stringify(config), env, expected: { ...config.signIn, ...signInFromEnv(env) } };
 });
-process.stdout.write(JSON.stringify({ results, signInCases }) + "\n");
+const { summarizeCustomHeaders } = await importUpstream("server/drivers/openai-compat-headers.ts");
+const array = (...headers) => ({ enabled: true, headers });
+const headerCases = [
+  ["name, flag, credential shape, JWT, private key marker and optional public template", array(
+    { name: "X-API-Token", value: "fixture-auth-X19" },
+    { name: "X-Private", value: "{threadId}", secret: true },
+    { name: "X-Region", value: "sk-proj-synthetic-api-key-123456789" },
+    { name: "X-Location", value: "eyJabcdefgh.abcdefgh.abcdefgh" },
+    { name: "X-Hint", value: "-----BEGIN PRIVATE KEY-----" },
+    { name: "X-Overlap", value: `SG.${"A".repeat(22)}.ghp_${"A".repeat(39)}-` },
+    { name: "X-Public", value: " {providerInstanceId}/{botId}/{turnId} ", required: false },
+  )],
+  ["legacy key order", { enabled: false, headers: {
+    "X-Zed": "public", "4294967295": "normal string key", "4294967294": "last index",
+    "3": "third", "1": "first", "X-First": "other",
+  } }],
+  ["duplicate case-insensitive name", array({ name: "x-name", value: "a" }, { name: "X-Name", value: "b" })],
+  ["unknown variable", array({ name: "X-Route", value: "{unknown}" })],
+  ["control code", array({ name: "X-Route", value: "a\r\nb" })],
+  ["non-byte character", array({ name: "X-Route", value: "\u0100" })],
+  ["null headers", { enabled: true, headers: null }],
+  ["null flag", array({ name: "X-Route", value: "value", secret: null })],
+  ["protected name", array({ name: " AUTHORIZATION ", value: "would-not-be-used" })],
+  ["invalid name", array({ name: ":path", value: "would-not-be-used" })],
+  ["limits", array(...Array.from({ length: 33 }, (_, index) => ({ name: `X-${index}`, value: "public" })))],
+  ["invalid short secret", array({ name: "X-Key", value: "short" })],
+  ["too many value bytes", array({ name: "X-Public", value: "v".repeat(2049) })],
+  ["literal redaction marker without a secret rule", array({ name: "X-Public", value: "[REDACTED]" })],
+].map(([name, customHeaders]) => ({
+  name, config: JSON.stringify({ openaiCompat: { customHeaders } }),
+  expected: summarizeCustomHeaders(customHeaders) ?? null,
+}));
+process.stdout.write(JSON.stringify({ results, signInCases, headerCases }) + "\n");

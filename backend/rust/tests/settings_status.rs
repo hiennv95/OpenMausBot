@@ -26,9 +26,9 @@ fn workspace_settings_fields_match_the_pinned_owner_endpoint() {
     let cases = fixture["results"].as_array().unwrap();
     assert_eq!(cases.len(), 5);
     for case in cases {
-        let result = owner_settings_fields(&case["config"], |_| None);
+        let result = owner_settings_fields(case["config"].as_str().unwrap(), |_| None).unwrap();
         let expected = case["expected"].as_object().unwrap();
-        assert_eq!(expected.len(), 12);
+        assert_eq!(expected.len(), 13);
         for (field, value) in expected {
             assert_eq!(&result[field], value, "{}: {field}", case["name"]);
         }
@@ -36,9 +36,21 @@ fn workspace_settings_fields_match_the_pinned_owner_endpoint() {
     let sign_in_cases = fixture["signInCases"].as_array().unwrap();
     assert_eq!(sign_in_cases.len(), 2);
     for case in sign_in_cases {
-        let fields = owner_settings_fields(&case["config"], |name| {
+        let fields = owner_settings_fields(case["config"].as_str().unwrap(), |name| {
             case["env"][name].as_str().map(str::to_owned)
-        });
+        })
+        .unwrap();
         assert_eq!(fields["signIn"], case["expected"]);
+    }
+    let header_cases = fixture["headerCases"].as_array().unwrap();
+    assert_eq!(header_cases.len(), 14);
+    for case in header_cases {
+        let fields = owner_settings_fields(case["config"].as_str().unwrap(), |_| None).unwrap();
+        assert_eq!(
+            fields["openaiCompat"].get("customHeaders"),
+            case.get("expected").filter(|expected| !expected.is_null()),
+            "{}",
+            case["name"]
+        );
     }
 }

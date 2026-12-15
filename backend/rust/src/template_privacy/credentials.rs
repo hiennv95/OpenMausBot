@@ -5,7 +5,7 @@ fn mask(value: &str) -> String {
 }
 
 fn pem(input: String) -> String {
-    let begin = pattern!(r"-----BEGIN [A-Z ]*PRIVATE KEY-----");
+    let begin = pem_begin();
     let end = pattern!(r"-----END [A-Z ]*PRIVATE KEY-----");
     let mut output = String::new();
     let mut from = 0;
@@ -32,6 +32,10 @@ fn pem(input: String) -> String {
     output
 }
 
+fn pem_begin() -> &'static Regex {
+    pattern!(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
+}
+
 fn token(m: &Captures<'_>, part: usize, suffix: &str) -> String {
     format!("{}{}{suffix}", &m[1], mask(&m[part]))
 }
@@ -42,8 +46,7 @@ fn quoted(m: &Captures<'_>, suffix: &str) -> Option<String> {
         .then(|| format!("{}{}{}", &m[1], &m[2], mask(&m[3])))
 }
 
-fn jwt(input: String) -> String {
-    let mut output = String::new();
+fn jwt_spans(input: &str) -> impl Iterator<Item = (usize, usize)> + '_ {
     let bytes = input.as_bytes();
     let run_end = |at: usize| {
         at + bytes[at..]
@@ -51,39 +54,104 @@ fn jwt(input: String) -> String {
             .take_while(|&&ch| ascii_word(ch as char) || ch == b'-')
             .count()
     };
-    let (mut from, mut carried) = (0, 0);
-    while let Some(relative) = input[from..].find("eyJ") {
-        let start = from + relative;
-        if start > 0 && ascii_word(bytes[start - 1] as char) {
-            from = start + 1;
-            continue;
+    let mut from = 0;
+    std::iter::from_fn(move || {
+        while let Some(relative) = input[from..].find("eyJ") {
+            let start = from + relative;
+            if start > 0 && ascii_word(bytes[start - 1] as char) {
+                from = start + 1;
+                continue;
+            }
+            let first = run_end(start);
+            from = first;
+            if first - start < 11 || bytes.get(first) != Some(&b'.') {
+                continue;
+            }
+            let second = run_end(first + 1);
+            if second - first < 9 || bytes.get(second) != Some(&b'.') {
+                continue;
+            }
+            let mut end = run_end(second + 1);
+            while end > second + 1 && bytes[end - 1] == b'-' {
+                end -= 1;
+            }
+            if end - second < 9 {
+                continue;
+            }
+            from = end;
+            return Some((start, end));
         }
-        let first = run_end(start);
-        from = first;
-        if first - start < 11 || bytes.get(first) != Some(&b'.') {
-            continue;
-        }
-        let second = run_end(first + 1);
-        if second - first < 9 || bytes.get(second) != Some(&b'.') {
-            continue;
-        }
-        let mut end = run_end(second + 1);
-        while end > second + 1 && bytes[end - 1] == b'-' {
-            end -= 1;
-        }
-        if end - second < 9 {
-            continue;
-        }
+        None
+    })
+}
+
+fn jwt(input: String) -> String {
+    let mut output = String::new();
+    let mut carried = 0;
+    for (start, end) in jwt_spans(&input) {
         output.push_str(&input[carried..start]);
         output.push_str(&mask(&input[start..end]));
         carried = end;
-        from = end;
     }
     if carried == 0 {
         return input;
     }
     output.push_str(&input[carried..]);
     output
+}
+
+fn credential_prefix() -> &'static Regex {
+    pattern!(concat!(
+        r"(?-u:\b)(?:sk-(?:ant-|proj-|live-|test-)?[A-Za-z0-9_-]{16,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|xai-[A-Za-z0-9_-]{20,}",
+        r"|gsk_[A-Za-z0-9]{40,}|csk-[A-Za-z0-9]{32,}|LLM\|[0-9]{6,}\|[A-Za-z0-9_-]{16,}|hf_[A-Za-z0-9]{30,}|pypi-AgE[A-Za-z0-9_-]{82,}",
+        r"|(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gl(?:pat|dt|rtr?)-[A-Za-z0-9_-]{20,}(?:\.[A-Za-z0-9_-]+)*",
+        r"|xox[abposr]-[A-Za-z0-9-]{20,}|xapp-[0-9]-[A-Za-z0-9-]{20,}|(?:AKIA|ASIA)[0-9A-Z]{16}(?-u:\b)|AIza[0-9A-Za-z_-]{30,}",
+        r"|npm_[A-Za-z0-9]{20,}|whsec_[A-Za-z0-9_-]{20,}|bak_[A-Za-z0-9_-]{20,}|(?P<exact>om[dg]_[A-Za-z0-9_-]{43}|ntn_[A-Za-z0-9]{46}|pplx-[A-Za-z0-9]{48}|SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}))"
+    ))
+}
+
+fn prefix_matches(captures: &Captures<'_>, suffix: &str) -> bool {
+    captures.name("exact").is_none()
+        || !suffix
+            .chars()
+            .next()
+            .is_some_and(|ch| ascii_word(ch) || ch == '-')
+}
+
+#[cfg(unix)]
+fn has_credential_prefix(input: &str) -> bool {
+    let mut from = 0;
+    while let Some(captures) = credential_prefix().captures_at(input, from) {
+        let matched = captures.get(0).expect("whole match");
+        if prefix_matches(&captures, &input[matched.end()..]) {
+            return true;
+        }
+        from = matched.start() + 1;
+    }
+    false
+}
+
+#[cfg(unix)]
+pub(crate) fn holds_credential(input: &str) -> bool {
+    pem_begin().is_match(input) || has_credential_prefix(input) || jwt_spans(input).next().is_some()
+}
+
+pub fn secret_name(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    [
+        "token",
+        "secret",
+        "password",
+        "passwd",
+        "apikey",
+        "api_key",
+        "authorization",
+    ]
+    .iter()
+    .any(|part| name.contains(part))
+        || matches!(name.rsplit(['_', '.', '-']).next(), Some("key" | "keys"))
+        || matches!(name.as_str(), "omb_gate_upstream" | "omb_remote_mcp_server")
+        || name.starts_with("omb_remote_mcp_config_")
 }
 
 pub fn redact(input: &str, held_credentials: &[&str]) -> String {
@@ -99,24 +167,9 @@ pub fn redact(input: &str, held_credentials: &[&str]) -> String {
         return output;
     }
     output = pem(output);
-    output = replace(
-        output,
-        pattern!(concat!(
-            r"(?-u:\b)(?:sk-(?:ant-|proj-|live-|test-)?[A-Za-z0-9_-]{16,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|xai-[A-Za-z0-9_-]{20,}",
-            r"|gsk_[A-Za-z0-9]{40,}|csk-[A-Za-z0-9]{32,}|LLM\|[0-9]{6,}\|[A-Za-z0-9_-]{16,}|hf_[A-Za-z0-9]{30,}|pypi-AgE[A-Za-z0-9_-]{82,}",
-            r"|(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gl(?:pat|dt|rtr?)-[A-Za-z0-9_-]{20,}(?:\.[A-Za-z0-9_-]+)*",
-            r"|xox[abposr]-[A-Za-z0-9-]{20,}|xapp-[0-9]-[A-Za-z0-9-]{20,}|(?:AKIA|ASIA)[0-9A-Z]{16}(?-u:\b)|AIza[0-9A-Za-z_-]{30,}",
-            r"|npm_[A-Za-z0-9]{20,}|whsec_[A-Za-z0-9_-]{20,}|bak_[A-Za-z0-9_-]{20,}|(?P<exact>om[dg]_[A-Za-z0-9_-]{43}|ntn_[A-Za-z0-9]{46}|pplx-[A-Za-z0-9]{48}|SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}))"
-        )),
-        |m, _, suffix| {
-            (m.name("exact").is_none()
-                || !suffix
-                    .chars()
-                    .next()
-                    .is_some_and(|ch| ascii_word(ch) || ch == '-'))
-            .then(|| mask(&m[0]))
-        },
-    );
+    output = replace(output, credential_prefix(), |captures, _, suffix| {
+        prefix_matches(captures, suffix).then(|| mask(&captures[0]))
+    });
     output = jwt(output);
     output = replace(
         output,
