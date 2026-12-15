@@ -4,19 +4,12 @@ use crate::workspace::{
     snapshot_cache::limit_messages,
 };
 use axum::Json;
-use axum::extract::{Path, Query, State};
+use axum::extract::{Path, RawQuery, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use omb_backend::registry::select_bot_thread;
 use omb_backend::workspace_lease::WorkspaceLease;
-use serde::Deserialize;
 use serde_json::{Value, json};
-
-#[derive(Deserialize)]
-pub(super) struct SelectionQuery {
-    messages: Option<String>,
-    seen: Option<String>,
-}
 
 enum ReplyPage {
     Settings,
@@ -27,7 +20,7 @@ enum ReplyPage {
 pub(super) async fn switch(
     State(writes): State<ConversationWrites>,
     Path((id, thread)): Path<(String, String)>,
-    Query(query): Query<SelectionQuery>,
+    RawQuery(query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     if let Err(refusal) = writes.app.desktop.authorize_write(&headers) {
@@ -40,7 +33,7 @@ pub(super) async fn switch(
         let _permit = permit;
         writes
             .with_lease(Gate::Write, |lease| {
-                persist_switch(&writes, lease, &id, &thread, &query)
+                persist_switch(&writes, lease, &id, &thread, query.as_deref())
             })
             .unwrap_or_else(busy)
     })
@@ -53,8 +46,17 @@ fn persist_switch(
     lease: &WorkspaceLease,
     id: &str,
     thread: &str,
-    query: &SelectionQuery,
+    query: Option<&str>,
 ) -> Response {
+    let params = url::form_urlencoded::parse(query.unwrap_or_default().as_bytes());
+    let first = |key: &str| {
+        params
+            .clone()
+            .find(|(name, _)| name == key)
+            .map(|(_, value)| value)
+    };
+    let messages = first("messages");
+    let seen = first("seen");
     let workspace = &writes.app.workspace;
     let mut state = workspace.state.lock().expect("workspace lock");
     let (mut bot, changed, reply) = {
@@ -66,7 +68,7 @@ fn persist_switch(
         else {
             return error(StatusCode::NOT_FOUND, "no such bot");
         };
-        let reply = match query.messages.as_deref() {
+        let reply = match messages.as_deref() {
             None => ReplyPage::Full,
             Some("0") => ReplyPage::Settings,
             Some(raw) => match message_limit(raw) {
@@ -140,7 +142,7 @@ fn persist_switch(
         .expect("bot stable under lease");
     *stored = snapshot;
     workspace.publish(&mut state, event);
-    if query.seen.as_deref() != Some("0") {
+    if seen.as_deref() != Some("0") {
         writes.followers.seen(lease, thread);
         if let Err(cause) = publish_read_notifications(
             workspace,
