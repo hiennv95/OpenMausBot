@@ -1,6 +1,5 @@
-use super::{
-    Audit, Journal, folder, journal_sources, month_name, now_ms, positive_limit, timestamp,
-};
+use super::{Audit, Journal, folder, journal_sources, month_name, now_ms, timestamp};
+use omb_backend::settings_status::decision_retention_days;
 use omb_backend::workspace_lease::WorkspaceLease;
 use rustix::fs::{AtFlags, FileType, Mode, OFlags, openat, statat, unlinkat};
 use serde_json::Value;
@@ -139,20 +138,13 @@ fn prune_legacy(workspace: &File, cutoff: u64) {
 }
 
 pub(super) fn days(workspace: &File) -> usize {
-    std::env::var("OMB_DECISION_RETENTION_DAYS")
-        .ok()
-        .as_deref()
-        .and_then(positive_limit)
-        .filter(|value| *value <= 3650)
-        .or_else(|| {
-            let bytes = folder::read(workspace, "config.json", 1024 * 1024).ok()?;
-            let config: Value =
-                serde_json::from_slice(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes))
-                    .ok()?;
-            let days = config["decisions"]["retentionDays"].as_f64()?;
-            (days.fract() == 0.0 && (1.0..=3650.0).contains(&days)).then_some(days as usize)
-        })
-        .unwrap_or(180)
+    let operator = std::env::var("OMB_DECISION_RETENTION_DAYS").ok();
+    decision_retention_days(operator.as_deref(), || {
+        let bytes = folder::read(workspace, "config.json", 1024 * 1024).ok()?;
+        let config: Value =
+            serde_json::from_slice(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes)).ok()?;
+        config["decisions"]["retentionDays"].as_f64()
+    }) as usize
 }
 
 #[cfg(test)]

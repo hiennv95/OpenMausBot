@@ -5248,7 +5248,7 @@ test("journal retention expires whole UTC months and old legacy files on fixture
   await utimes(legacy, oldDate, oldDate);
   await writeFile(join(root, "decisions.ndjson"), "new legacy");
   const owner = randomBytes(32).toString("base64url");
-  const env = { OMB_DECISION_RETENTION_DAYS: "30" };
+  const env = { OMB_DECISION_RETENTION_DAYS: "\uFEFF0x1e\u00a0" };
   const reference = await nodeFixture(t, root, owner, {}, (config, directory) => {
     config.decisions = { retentionDays: 30 };
     for (const journal of ["decisions", "admin-activity"]) {

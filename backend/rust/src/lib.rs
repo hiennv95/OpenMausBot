@@ -5,6 +5,7 @@ pub mod devices;
 pub mod engine;
 pub mod events;
 pub mod harness_mcp;
+pub mod js_data;
 pub mod registry;
 #[cfg(unix)]
 pub mod settings_credentials;

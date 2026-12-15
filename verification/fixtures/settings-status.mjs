@@ -4,7 +4,7 @@ import { importUpstream, launchVerificationServer } from "../upstream-source.mjs
 
 const fields = [
   "budgets", "computerName", "language", "everyBotRules", "rooms", "mcp", "cacheKeepWarm", "onboarding",
-  "profile", "signIn", "anthropic", "postiz", "openaiCompat", "live",
+  "profile", "signIn", "anthropic", "postiz", "openaiCompat", "live", "billing", "decisions", "localVm", "newBots",
 ];
 const cases = [
   ["defaults", {}],
@@ -13,6 +13,13 @@ const cases = [
     language: "vi",
     everyBotRules: "Keep original spacing. ",
     budgets: { monthlyUsd: 12.5, warnAtPercent: 92 },
+    billing: { currency: "EUR", prices: {
+      default: { inputPerMillion: 0, outputPerMillion: 1_000_000 },
+      "driver/model": { inputPerMillion: 0.15, outputPerMillion: 0.875, cachedInputPerMillion: 0.014 },
+    } },
+    decisions: { retentionDays: 60 },
+    localVm: { mode: "pool", maxInstances: 8, idleTimeoutMinutes: 5, preserveInstalledApps: true, memoryGb: 4, cpus: 2 },
+    newBots: { effort: "ultra" },
     rooms: { turnTimeoutMinutes: 1_440 },
     mcp: { callTimeoutMinutes: 1 },
     cacheKeepWarm: { enabled: true, windowMinutes: 15 },
@@ -41,6 +48,17 @@ const cases = [
     language: 7,
     everyBotRules: "a".repeat(24_001),
     budgets: { monthlyUsd: 0, warnAtPercent: 2.5 },
+    billing: { currency: "eur", prices: {
+      "": { inputPerMillion: 1, outputPerMillion: 2 },
+      ["__proto__"]: { inputPerMillion: 1, outputPerMillion: 2 },
+      ["🐭".repeat(160)]: { inputPerMillion: 1.25, outputPerMillion: 0, cachedInputPerMillion: -1 },
+      ["x".repeat(161)]: { inputPerMillion: 3, outputPerMillion: 4 },
+      missingInput: { outputPerMillion: 0, unrelated: "ignored" },
+      invalidOutput: { inputPerMillion: 3, outputPerMillion: 1_000_001 },
+    } },
+    decisions: { retentionDays: 3_651 },
+    localVm: { mode: "external", maxInstances: 0, idleTimeoutMinutes: 1_441, preserveInstalledApps: "true" },
+    newBots: { effort: "MAX" },
     rooms: { turnTimeoutMinutes: 1_441 },
     mcp: { callTimeoutMinutes: 61, unrelated: true },
     cacheKeepWarm: { enabled: "yes", windowMinutes: 20 },
@@ -61,6 +79,8 @@ const cases = [
   ["unrecognized avatar extension", {
     profile: { avatarUrl: "/api/attachments/owner-avatar.jpeg" },
     openaiCompat: { customHeaders: { enabled: false } },
+    decisions: { retentionDays: 60 }, localVm: { mode: "per-bot", maxInstances: 1, idleTimeoutMinutes: 1_440 },
+    newBots: { effort: "none" },
   }],
 ];
 
@@ -90,6 +110,12 @@ for (const [name, config] of cases) {
   }
 }
 const { signInFromEnv } = await importUpstream("server/sign-in-env.ts");
+const { decisionRetentionDays } = await importUpstream("server/decision-log.ts");
+const decisionCases = ["", "1e3", "+4", "0o10", "0b1010", "\uFEFF0x20\u00a0", "3650", "3651", "2.5", "-0", "12 days", "\u00857"]
+  .map((value) => {
+    const env = { OMB_DECISION_RETENTION_DAYS: value };
+    return { env, expected: decisionRetentionDays(42, env) };
+  });
 const signInCases = [
   { OMB_SIGNIN_EMAILS: " OWNER@example.invalid,\uFEFF SECOND@example.invalid", OMB_SIGNIN_MEMBER_EMAILS: " , \u00a0" },
   { OMB_SIGNIN_MEMBER_EMAILS: "FIRST@example.invalid, FIRST@example.invalid \u0085SECOND@example.invalid" },
@@ -129,4 +155,4 @@ const headerCases = [
   name, config: JSON.stringify({ openaiCompat: { customHeaders } }),
   expected: summarizeCustomHeaders(customHeaders) ?? null,
 }));
-process.stdout.write(JSON.stringify({ results, signInCases, headerCases }) + "\n");
+process.stdout.write(JSON.stringify({ results, signInCases, headerCases, decisionCases }) + "\n");

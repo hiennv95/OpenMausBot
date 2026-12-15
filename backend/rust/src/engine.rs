@@ -4,3 +4,7 @@ pub mod codex_catalog;
 pub mod prompt;
 #[cfg(unix)]
 pub mod startup_catalog;
+
+#[cfg(unix)]
+pub(crate) const EFFORT_LEVELS: [&str; 7] =
+    ["none", "low", "medium", "high", "xhigh", "max", "ultra"];

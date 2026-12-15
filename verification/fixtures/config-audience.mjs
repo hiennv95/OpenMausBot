@@ -6,6 +6,10 @@ const owner = randomBytes(32).toString("base64url");
 const key = "fixture-only-cartesia-key-7R4K";
 const customSecret = "fixture-only-forwarding-key";
 const identity = {
+  billing: { currency: "EUR", prices: { default: { inputPerMillion: 0.5, outputPerMillion: 2 } } },
+  decisions: { retentionDays: 95 },
+  localVm: { mode: "per-bot", maxInstances: 4, preserveInstalledApps: true },
+  newBots: { effort: "high" },
   profile: {
     name: "Fixture Person", email: "fixture@example.invalid", aboutMe: "Owner profile notes",
     avatarUrl: "/api/attachments/owner-avatar.png",

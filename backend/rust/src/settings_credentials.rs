@@ -1,4 +1,4 @@
-use super::settings_status::trim;
+use crate::js_data::trim;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::borrow::Cow;

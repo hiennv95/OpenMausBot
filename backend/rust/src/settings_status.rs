@@ -1,16 +1,10 @@
 use super::settings_credentials::owner_credential_fields;
+use crate::engine::EFFORT_LEVELS;
+use crate::js_data::{is_whitespace, number, trim};
 use serde_json::{Map, Value, json};
 
 mod compat_headers;
 mod live;
-
-pub(crate) fn trim(value: &str) -> &str {
-    value.trim_matches(settings_whitespace)
-}
-
-fn settings_whitespace(c: char) -> bool {
-    c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}')
-}
 
 pub fn stored_avatar_url(url: &str) -> bool {
     let Some((name, extension)) = url
@@ -46,7 +40,7 @@ fn profile(config: &Value) -> Value {
 fn sign_in_list(stored: &Value, from_env: Option<String>, limit: usize) -> Vec<String> {
     if let Some(value) = from_env {
         let named: Vec<_> = value
-            .split(|c| c == ',' || settings_whitespace(c))
+            .split(|c| c == ',' || is_whitespace(c))
             .filter(|entry| !entry.is_empty())
             .map(str::to_lowercase)
             .collect();
@@ -80,6 +74,47 @@ fn bounded_number(value: &Value, min: u32, max: u32) -> Option<f64> {
     (f64::from(min)..=f64::from(max))
         .contains(&value)
         .then_some(value)
+}
+
+fn billing(config: &Value) -> Value {
+    let currency = config["currency"]
+        .as_str()
+        .filter(|code| code.len() == 3 && code.bytes().all(|byte| byte.is_ascii_uppercase()))
+        .unwrap_or("USD");
+    let prices: Map<String, Value> = config["prices"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(id, _)| {
+            !id.is_empty() && id.chars().take(161).count() <= 160 && *id != "__proto__"
+        })
+        .filter_map(|(id, price)| {
+            let input = &price["inputPerMillion"];
+            let output = &price["outputPerMillion"];
+            bounded_number(input, 0, 1_000_000)?;
+            bounded_number(output, 0, 1_000_000)?;
+            let mut row = json!({ "inputPerMillion": input, "outputPerMillion": output });
+            if bounded_number(&price["cachedInputPerMillion"], 0, 1_000_000).is_some() {
+                row["cachedInputPerMillion"] = price["cachedInputPerMillion"].clone();
+            }
+            Some((id.clone(), row))
+        })
+        .collect();
+    json!({ "currency": currency, "prices": prices })
+}
+
+/// Effective decision and admin activity retention, with the operator override applied first.
+pub fn decision_retention_days(
+    override_days: Option<&str>,
+    stored_days: impl FnOnce() -> Option<f64>,
+) -> u32 {
+    let valid = |days: &f64| (1.0..=3650.0).contains(days) && days.fract() == 0.0;
+    override_days
+        .map(number)
+        .filter(valid)
+        .or_else(|| stored_days().filter(valid))
+        .map(|days| days as u32)
+        .unwrap_or(180)
 }
 
 fn onboarding(config: &Value) -> Value {
@@ -117,6 +152,10 @@ pub fn owner_settings_fields(
         budget.insert("warnAtPercent".into(), json!(percent));
     }
     let keep_warm = &config["cacheKeepWarm"];
+    let vm = &config["localVm"];
+    let effort = config["newBots"]["effort"]
+        .as_str()
+        .filter(|effort| EFFORT_LEVELS.contains(effort));
     let rules = config["everyBotRules"]
         .as_str()
         .filter(|rules| rules.chars().take(24_001).count() <= 24_000)
@@ -142,6 +181,17 @@ pub fn owner_settings_fields(
     }
     fields.extend([
         ("budgets".into(), Value::Object(budget)),
+        ("billing".into(), billing(&config["billing"])),
+        ("decisions".into(), json!({
+            "retentionDays": decision_retention_days(env("OMB_DECISION_RETENTION_DAYS").as_deref(), || config["decisions"]["retentionDays"].as_f64()),
+        })),
+        ("localVm".into(), json!({
+            "mode": vm["mode"].as_str().filter(|mode| matches!(*mode, "shared" | "per-bot" | "pool")).unwrap_or("shared"),
+            "maxInstances": bounded_int(&vm["maxInstances"], 1, 8).unwrap_or(2),
+            "idleTimeoutMinutes": bounded_int(&vm["idleTimeoutMinutes"], 5, 1_440).unwrap_or(480),
+            "preserveInstalledApps": vm["preserveInstalledApps"] == true,
+        })),
+        ("newBots".into(), effort.map_or_else(|| json!({}), |effort| json!({ "effort": effort }))),
         ("computerName".into(), json!(bounded_text(&config["computerName"], 63).unwrap_or_default())),
         ("language".into(), json!(config["language"].as_str().unwrap_or_default())),
         ("everyBotRules".into(), json!(rules)),

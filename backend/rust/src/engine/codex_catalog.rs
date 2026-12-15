@@ -1,3 +1,4 @@
+use super::EFFORT_LEVELS;
 use super::startup_catalog::ModelCatalog;
 use rustix::process::{Pid, Signal, kill_process_group};
 use serde_json::{Value, json};
@@ -9,7 +10,6 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader, Take};
 use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 
 const MAX_RESPONSE_BYTES: u64 = 4 * 1024 * 1024;
-const EFFORT_LEVELS: [&str; 7] = ["none", "low", "medium", "high", "xhigh", "max", "ultra"];
 
 struct Probe {
     child: Child,

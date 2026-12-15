@@ -5,6 +5,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Extension, Json, Router};
+use omb_backend::js_data::{is_whitespace as js_space, number as js_number, trim as js_trim};
 use omb_backend::workspace_lease::WorkspaceLease;
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::ValueRef;
@@ -481,14 +482,6 @@ fn active_path(db: &Connection, thread: &str) -> Result<HashSet<String>, Failure
     Ok(path)
 }
 
-fn js_space(character: char) -> bool {
-    character == '\u{feff}' || (character.is_whitespace() && character != '\u{85}')
-}
-
-fn js_trim(text: &str) -> &str {
-    text.trim_matches(js_space)
-}
-
 fn collapse_spaces(text: &str) -> String {
     let mut collapsed = String::with_capacity(text.len());
     let mut in_space = false;
@@ -568,47 +561,6 @@ fn clamp_limit(raw: &str) -> f64 {
     let number = js_number(raw);
     let number = if number.is_nan() { 0.0 } else { number };
     number.clamp(1.0, MAX_LIMIT)
-}
-
-fn js_number(raw: &str) -> f64 {
-    let text = js_trim(raw);
-    if text.is_empty() {
-        return 0.0;
-    }
-    for (prefix, radix) in [
-        ("0x", 16),
-        ("0X", 16),
-        ("0o", 8),
-        ("0O", 8),
-        ("0b", 2),
-        ("0B", 2),
-    ] {
-        if let Some(digits) = text.strip_prefix(prefix) {
-            if digits.is_empty() {
-                return f64::NAN;
-            }
-            return digits
-                .chars()
-                .try_fold(0.0, |total: f64, digit| {
-                    digit
-                        .to_digit(radix)
-                        .map(|digit| total * f64::from(radix) + f64::from(digit))
-                })
-                .unwrap_or(f64::NAN);
-        }
-    }
-    match text {
-        "Infinity" | "+Infinity" => return f64::INFINITY,
-        "-Infinity" => return f64::NEG_INFINITY,
-        _ => {}
-    }
-    let decimal = text
-        .bytes()
-        .all(|byte| byte.is_ascii_digit() || matches!(byte, b'+' | b'-' | b'.' | b'e' | b'E'));
-    if !decimal {
-        return f64::NAN;
-    }
-    text.parse().unwrap_or(f64::NAN)
 }
 
 #[cfg(test)]

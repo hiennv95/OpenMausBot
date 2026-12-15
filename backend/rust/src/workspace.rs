@@ -1509,7 +1509,16 @@ mod tests {
         )
         .unwrap();
         let mut owner_status = pinned["admin"].clone();
-        for key in ["profile", "signIn", "openaiCompat", "live"] {
+        for key in [
+            "profile",
+            "signIn",
+            "openaiCompat",
+            "live",
+            "billing",
+            "decisions",
+            "localVm",
+            "newBots",
+        ] {
             owner_status[key] = fields[key].clone();
         }
 

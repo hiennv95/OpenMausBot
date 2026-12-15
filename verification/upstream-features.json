@@ -2370,7 +2370,7 @@
       "server/routes/config-reload.test.ts",
       "server/routes/config-engine-effect.test.ts"
     ],
-    "status": "The published Android 3.0.2 trace received HTTP 404 on GET /api/config through the Rust fixture. The Rust owner settings library projects credential presence and display hints, including Live key destination binding and nested saved keys, against the pinned loadConfig and keyStatus helpers. Fourteen settings fields match the pinned owner's real GET /api/config for defaults, saved values, and recoverable invalid values. Profile, sign-in, OpenAI-compatible header summaries, and Live readiness and preferences feed a pinned owner and client SSE differential for live delivery and replay. The complete production route, startup publishers, real Live calls, and credential workflows remain open.",
+    "status": "The published Android 3.0.2 trace received HTTP 404 on GET /api/config through the Rust fixture. The Rust owner settings library projects credential presence and display hints, including Live key destination binding and nested saved keys, against the pinned loadConfig and keyStatus helpers. Eighteen settings fields match the pinned owner's real GET /api/config for defaults, saved values, and recoverable invalid values. The owner/client SSE differential also covers billing, decision retention, Local VM and new-bot defaults. The journal runtime and owner settings use the same decision-retention resolution. The complete production route, startup publishers, real Live calls, and credential workflows remain open.",
     "disposition": "unverified",
     "contracts": {
       "serverCommands": [

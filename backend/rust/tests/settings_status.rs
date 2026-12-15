@@ -28,10 +28,23 @@ fn workspace_settings_fields_match_the_pinned_owner_endpoint() {
     for case in cases {
         let result = owner_settings_fields(case["config"].as_str().unwrap(), |_| None).unwrap();
         let expected = case["expected"].as_object().unwrap();
-        assert_eq!(expected.len(), 14);
+        assert_eq!(expected.len(), 18);
         for (field, value) in expected {
             assert_eq!(&result[field], value, "{}: {field}", case["name"]);
         }
+    }
+    let decision_cases = fixture["decisionCases"].as_array().unwrap();
+    assert_eq!(decision_cases.len(), 12);
+    for case in decision_cases {
+        let result = owner_settings_fields(r#"{"decisions":{"retentionDays":42}}"#, |name| {
+            case["env"][name].as_str().map(str::to_owned)
+        })
+        .unwrap();
+        assert_eq!(
+            result["decisions"]["retentionDays"], case["expected"],
+            "{}",
+            case["env"]
+        );
     }
     let sign_in_cases = fixture["signInCases"].as_array().unwrap();
     assert_eq!(sign_in_cases.len(), 2);
