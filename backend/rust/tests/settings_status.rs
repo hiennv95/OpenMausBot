@@ -24,11 +24,11 @@ fn workspace_settings_fields_match_the_pinned_owner_endpoint() {
     );
     let fixture: Value = serde_json::from_slice(&output.stdout).unwrap();
     let cases = fixture["results"].as_array().unwrap();
-    assert_eq!(cases.len(), 5);
+    assert_eq!(cases.len(), 15);
     for case in cases {
         let result = owner_settings_fields(case["config"].as_str().unwrap(), |_| None).unwrap();
         let expected = case["expected"].as_object().unwrap();
-        assert_eq!(expected.len(), 18);
+        assert_eq!(expected.len(), 20);
         for (field, value) in expected {
             assert_eq!(&result[field], value, "{}: {field}", case["name"]);
         }

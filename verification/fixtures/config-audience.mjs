@@ -10,6 +10,8 @@ const identity = {
   decisions: { retentionDays: 95 },
   localVm: { mode: "per-bot", maxInstances: 4, preserveInstalledApps: true },
   newBots: { effort: "high" },
+  automaticRecovery: { enabled: true, backup: { instanceId: "local", model: "backup/model" } },
+  teammateSkills: "ask",
   profile: {
     name: "Fixture Person", email: "fixture@example.invalid", aboutMe: "Owner profile notes",
     avatarUrl: "/api/attachments/owner-avatar.png",

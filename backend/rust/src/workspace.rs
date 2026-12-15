@@ -1530,6 +1530,8 @@ mod tests {
             "decisions",
             "localVm",
             "newBots",
+            "automaticRecovery",
+            "teammateSkills",
         ] {
             owner_status[key] = fields[key].clone();
         }

@@ -137,6 +137,43 @@ fn onboarding(config: &Value) -> Value {
     result
 }
 
+fn recovery_backup(config: &Value) -> Option<Value> {
+    let required = |key: &str, max: usize| {
+        let text = trim(config.get(key)?.as_str()?);
+        (!text.is_empty() && text.chars().take(max + 1).count() <= max).then_some(text)
+    };
+    let mut backup = json!({
+        "instanceId": required("instanceId", 200)?,
+        "model": required("model", 500)?,
+    });
+    let effort = config["effort"]
+        .as_str()
+        .filter(|effort| EFFORT_LEVELS.contains(effort));
+    let variant = config["variant"].as_str().filter(|id| {
+        !id.is_empty()
+            && trim(id) == *id
+            && id.encode_utf16().take(257).count() <= 256
+            && !id.chars().any(char::is_control)
+    });
+    match (effort, variant) {
+        (Some(_), Some(_)) => return None,
+        (Some(effort), None) => backup["effort"] = json!(effort),
+        (None, Some(variant)) => backup["variant"] = json!(variant),
+        (None, None) => {}
+    }
+    Some(backup)
+}
+
+fn automatic_recovery(config: &Value) -> Value {
+    let invalid = || json!({ "enabled": false });
+    let Some(enabled) = config["enabled"].as_bool() else {
+        return invalid();
+    };
+    recovery_backup(&config["backup"])
+        .map(|backup| json!({ "enabled": enabled, "backup": backup }))
+        .unwrap_or_else(invalid)
+}
+
 /// Owner settings fields derived from the standalone workspace config and credential environment.
 pub fn owner_settings_fields(
     document: &str,
@@ -156,6 +193,10 @@ pub fn owner_settings_fields(
     let effort = config["newBots"]["effort"]
         .as_str()
         .filter(|effort| EFFORT_LEVELS.contains(effort));
+    let teammate_skills = config["teammateSkills"]
+        .as_str()
+        .map(|mode| trim(mode).to_lowercase())
+        .filter(|mode| matches!(mode.as_str(), "apply" | "ask" | "off"));
     let rules = config["everyBotRules"]
         .as_str()
         .filter(|rules| rules.chars().take(24_001).count() <= 24_000)
@@ -192,6 +233,8 @@ pub fn owner_settings_fields(
             "preserveInstalledApps": vm["preserveInstalledApps"] == true,
         })),
         ("newBots".into(), effort.map_or_else(|| json!({}), |effort| json!({ "effort": effort }))),
+        ("automaticRecovery".into(), automatic_recovery(&config["automaticRecovery"])),
+        ("teammateSkills".into(), json!(teammate_skills.as_deref().unwrap_or("apply"))),
         ("computerName".into(), json!(bounded_text(&config["computerName"], 63).unwrap_or_default())),
         ("language".into(), json!(config["language"].as_str().unwrap_or_default())),
         ("everyBotRules".into(), json!(rules)),
