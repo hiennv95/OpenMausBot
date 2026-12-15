@@ -1,0 +1,31 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 35
+Progress: resolved 606, reused 606, downloaded 0, added 88
+Progress: resolved 606, reused 606, downloaded 0, added 164
+Progress: resolved 606, reused 606, downloaded 0, added 247
+Progress: resolved 606, reused 606, downloaded 0, added 517
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 6.8s using pnpm v11.25.0
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (1483.23775ms)
+Could not append Bot API settings activity
+✔ desktop Bot API key changes remain private and Node can use or revoke the same keys (6052.449708ms)
+✔ decision history reads Node journals, keeps the newest rows in storage order, and denies remote readers (9224.639958ms)
+journal retention skipped: configuration could not be read
+✔ journal retention expires whole UTC months and old legacy files on fixture startup (7676.411625ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23955.797042

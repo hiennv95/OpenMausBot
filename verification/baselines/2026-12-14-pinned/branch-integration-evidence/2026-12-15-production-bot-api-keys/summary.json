@@ -1,0 +1,155 @@
+{
+  "revision": "8199eaf0bc13eca112bcfef76d80c1ecb099a745",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "source_sha256": {
+    "backend/rust/src/main.rs": "af15e5221887eac50c09d4ae118cf313b5bbedf9c27234b0887fa882ab6d5efd",
+    "backend/rust/src/workspace.rs": "5a6de948f68aad933c712ce9259af25c4b0771e4225790c5cace1624595cd0d2",
+    "backend/rust/src/workspace/admin_activity.rs": "05e4896779be75b9eec2a8b278c609ba4c6ced56bd7ca25ca5afd355e8ac5101",
+    "backend/rust/src/workspace/audit.rs": "8421d06210b3be6892e4a20e8c4c111b9329a245f7213abbd4f2c7d162ca4c1f",
+    "backend/rust/src/workspace/audit/retention.rs": "c350a9bf6eddf8ab396cf37d9867c0d8951f56e86185650ffce7cefafc5e3bc5",
+    "backend/rust/src/workspace/bot_api.rs": "f3ac235f3f9f716b03ca3aba0187926c0306011dc1009303bef2f21c9b1a79c3",
+    "backend/rust/src/workspace/folder.rs": "2370144765d07d7cd829607cdfc5769aa8d1afcd4c6087bad0a0fac27d34b520",
+    "backend/rust/src/workspace/task_writes.rs": "c052d5cc2f095b78bda87323099ff9e216da762e9ebfe973f8227dc8996eb9de",
+    "backend/rust/src/workspace/task_writes/template_export/disk.rs": "1b9b6dc602b55d2db60df501c9b858a3d899f8c4119dc77e8e35b6509ca7d372",
+    "backend/rust/tests/differential/desktop-readiness.test.mjs": "03dd675118c9d392bbc1ee8e9158328430e18987458806d950c29c9072a5bbcb",
+    "backend/rust/tests/differential/task-writes.test.mjs": "8959d6c551aad1fa617167a21fa8587f974cd04c66db7ded74b0d2a7d6449c49",
+    "tasks/todo.md": "fc136a9127a425a8ec448962f8fde5b5a10d5318d4326261ad9dd432c378fcd8",
+    "verification/upstream-features.json": "bf07af7fa76c03fa7aeb35a039bc204e9927f96db76e077c84f02ef5e83464a6"
+  },
+  "evidence_sha256": {
+    "build.log": "b6f62cdb425d640027fc3fd7aaedbd505a0d41056e0fc768f2212351368f2843",
+    "clean-release.log": "f24b904c8d4f4515256622034ad5b7b3208afffdeb0d76316ee30bc474aaf5ed",
+    "clippy-final.log": "2273ce2f47388007239a572969133bb368bb92ab70715a3b2d98f62bcff06509",
+    "contract-build.log": "d874b1d899305b1b52db140fd6ead3ce2093bc7790a5746e86c3d443cc06b5f2",
+    "contract-final.log": "d625df7808e639e53969987bce860dbb1e1a231f4a6197e965c49c4a59366477",
+    "default-build.log": "02b1c2385d7994a23a63d69ece39fc15daaa463b936127f197581b62fd713d14",
+    "default-final.log": "a96305160a49b1d7b4d37f82ff195c4073d3a7d3068793d4f1c6543b2b3997bc",
+    "full-http.log": "3807445f554958897e180b559363f85f2a4ab07a8106a715fbef75ef6277c8e2",
+    "inline-final.log": "7f68628b6172a8915b278e3ff6a2dc8b1fd259f890aab32043b7a2cd8c9d9dcd",
+    "inventory.log": "2d25f7015e5322c039fa14fd7e1827b235492d81f2e959d2c1d9891086fe678f",
+    "mutation-build.log": "61283bd4e2813080a4677c44fb110bbedb60e81b8fc0133d1480b1dec02cfd35",
+    "mutation.log": "95a3f96fb7728e7b02ce6d491197d41dc09ce61d6a4ccb9630d6eb2648fe7839",
+    "production-final.log": "8153ef084eb484300af3753e478db5a867c06dfaf6ba0c63eeda473b9aad5d84",
+    "release-final.log": "de0fdeb4b7ecbeab9fe4aef6ed244086af5dc8e85997bd0c3f6e154f986eaa19",
+    "review.md": "ad54d24210e63eff6bfc6d58f570c318f563a8b893495e24157fdf3e638c6159",
+    "standalone.log": "306f82e25b7167ec5d28dd915e2d4bd680ff326ce0052ecd6b2a2c77018f5f8c",
+    "template.log": "b737ec74970d3cdd92826a61265c27dcf60c1bcb08f7ea8c94f415e07b23f694"
+  },
+  "checks": {
+    "default_release_http": {
+      "tests": 5,
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "log": "default-final.log",
+      "binary_sha256": "8f8c4c9ef2bcb97761168eb48d31d1d358a23a3cb8456d40014c6ec3c7d19c69"
+    },
+    "no_default_features_http": {
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "log": "production-final.log",
+      "binary_sha256": "9a52b340e7ce62767b8095a27efa1d7094df5680b40916811c2b27d18021758d"
+    },
+    "contract_fixture_http": {
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "log": "contract-final.log",
+      "binary_sha256": "524381864e7aec0913af6af81eb8a93133eb23a3a1def8c1396cc40ea9a3c9d1"
+    },
+    "contract_template_round_trip": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "log": "template.log"
+    },
+    "inline_rollback_teardown_recheck": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "log": "inline-final.log"
+    },
+    "inventory": {
+      "tests": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0,
+      "log": "inventory.log"
+    },
+    "all_features_release": {
+      "passed": 379,
+      "failed": 0,
+      "ignored": 7,
+      "wall_seconds": 139.78,
+      "strip": "none",
+      "log": "release-final.log"
+    },
+    "quality": {
+      "fmt": true,
+      "clippy_no_default_and_all_features": true,
+      "log": "clippy-final.log"
+    },
+    "check_without_hard_link_refusal": {
+      "detected": true,
+      "expected_status": 503,
+      "mutated_status": 200,
+      "log": "mutation.log"
+    },
+    "focused_no_default_standalone": {
+      "tests": 15,
+      "passed": 11,
+      "failed": 4,
+      "skipped": 0,
+      "log": "standalone.log",
+      "includes_failing_parent": true,
+      "known_underlying_differences": [
+        "move and link capabilities",
+        "startup snapshot cursor",
+        "startup config replay"
+      ]
+    },
+    "full_http": {
+      "tests": 121,
+      "passed": 117,
+      "failed": 4,
+      "skipped": 0,
+      "log": "full-http.log",
+      "includes_failing_parent": true,
+      "known_underlying_differences": [
+        "move and link capabilities",
+        "startup snapshot cursor",
+        "startup config replay"
+      ],
+      "wall_seconds": 125.48,
+      "known_parent_failure": "the default Rust standalone typed-code session matches pinned Node over HTTP"
+    },
+    "clean_checkout_release": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "log": "clean-release.log",
+      "binary_sha256": "8f8c4c9ef2bcb97761168eb48d31d1d358a23a3cb8456d40014c6ec3c7d19c69",
+      "worktree": "/private/tmp/omb-production-key.1rhJcCEn/clean"
+    }
+  },
+  "commands": {
+    "default_build": "CARGO_TARGET_DIR=<standard target> cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "no_default_build": "Repeat default_build with --no-default-features.",
+    "default_http": "OMB_RUST_BIN=<default> OMB_RUST_BOT_API_BIN=<default> OMB_RUST_JOURNAL_BIN=<default> OMB_TEST_PORTS=43710-44280 node verification/with-upstream.mjs node --test --test-name-pattern='desktop Bot API key changes|decision history reads Node journals|journal retention expires whole UTC|the default backend accepts only its allowlisted write routes|serves a Node format-2 workspace' backend/rust/tests/differential/task-writes.test.mjs backend/rust/tests/differential/desktop-readiness.test.mjs",
+    "all_features_release": "CARGO_PROFILE_RELEASE_STRIP=none OMB_TEST_PORTS=41810-42500 /usr/bin/time -p node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features",
+    "full_http": "Use both verified executables through OMB_RUST_BIN and OMB_RUST_CONTRACT_BIN and run the concurrent full HTTP command in backend/rust/README.md with OMB_TEST_PORTS=44300-46700.",
+    "hard_link_mutation": "Build a separate no-default-features release after removing the hard-link refusal in the scratch copy. Set OMB_RUST_BOT_API_BIN to that executable and run the desktop Bot API key differential against pinned Node with OMB_TEST_PORTS=41460-41800.",
+    "clean_checkout": "git worktree add --detach <clean> 8199eaf0; build the default release with an empty CARGO_TARGET_DIR. Set OMB_RUST_BIN to that artifact and run node verification/with-upstream.mjs node --test backend/rust/tests/differential/public-health.test.mjs.",
+    "inventory": "node verification/with-upstream.mjs node --test verification/upstream.test.mjs"
+  },
+  "review": "review.md",
+  "releaseReady": false,
+  "newQualifiedProductBenchmarks": 0,
+  "integrated_branch_tips_verified": 22
+}

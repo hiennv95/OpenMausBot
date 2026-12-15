@@ -1,0 +1,12 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling futures-task v0.3.34
+   Compiling slab v0.4.12
+   Compiling thiserror v2.0.21
+   Compiling futures-util v0.3.34
+   Compiling saphyr-parser v0.4.1
+   Compiling tower v0.5.3
+   Compiling axum v0.8.9
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `release` profile [optimized] target(s) in 40.48s
