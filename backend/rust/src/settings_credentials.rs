@@ -101,7 +101,7 @@ pub fn credential_configured(secret: Option<&str>) -> bool {
     secret.is_some_and(|value| !trim(value).is_empty())
 }
 
-fn setting<'a>(
+pub(crate) fn setting<'a>(
     config: &'a Value,
     field: &str,
     override_name: &str,
@@ -130,16 +130,44 @@ fn live_target(provider: &str, endpoint: Option<&str>) -> Option<String> {
     )
 }
 
-fn saved_live_keys(config: &Value, env: &impl Fn(&str) -> Option<String>) -> [Value; 2] {
+pub(crate) struct LiveCredentials<'a> {
+    pub(crate) provider: Cow<'a, str>,
+    pub(crate) codex: bool,
+    pub(crate) azure_endpoint: Option<Cow<'a, str>>,
+    pub(crate) custom_endpoint: Option<Cow<'a, str>>,
+    pub(crate) live: Option<Cow<'a, str>>,
+    pub(crate) fish: Option<Cow<'a, str>>,
+}
+
+pub(crate) fn live_text<'a>(
+    live: &'a Value,
+    field: &str,
+    override_name: &str,
+    max: usize,
+    env: &impl Fn(&str) -> Option<String>,
+) -> Option<Cow<'a, str>> {
+    env(override_name)
+        .map(|value| Cow::Owned(trim(&value).to_owned()))
+        .or_else(|| {
+            live[field]
+                .as_str()
+                .map(trim)
+                .filter(|value| value.chars().take(max + 1).count() <= max)
+                .map(Cow::Borrowed)
+        })
+}
+
+pub(crate) fn live_credentials<'a>(
+    config: &'a Value,
+    env: &impl Fn(&str) -> Option<String>,
+) -> LiveCredentials<'a> {
     let live = &config["live"];
     let saved_key = live["key"].as_str().map(trim).filter(|key| !key.is_empty());
     let env_key = env("OMB_OPENAI_LIVE_KEY");
-    let key = env_key
-        .as_deref()
-        .map(trim)
-        .or(saved_key)
-        .filter(|key| !key.is_empty());
-    let mut key_for = live["keyFor"].as_str().map(str::to_owned);
+    let mut key_for = live["keyFor"]
+        .as_str()
+        .filter(|key| key.chars().take(301).count() <= 300)
+        .map(str::to_owned);
     if let (Some(saved), Some(replacement)) = (saved_key, env_key.as_deref())
         && saved != trim(replacement)
     {
@@ -147,51 +175,68 @@ fn saved_live_keys(config: &Value, env: &impl Fn(&str) -> Option<String>) -> [Va
     }
 
     let env_provider = env("OMB_LIVE_PROVIDER").map(|name| trim(&name).to_ascii_lowercase());
-    let provider = env_provider
-        .as_deref()
-        .filter(|name| {
-            matches!(
-                *name,
-                "azure" | "custom" | "openai" | "fish" | "gemini" | "elevenlabs"
-            )
-        })
-        .or_else(|| live["provider"].as_str())
-        .unwrap_or_default();
-    let (endpoint_field, endpoint_var) = if provider == "azure" {
-        ("azureEndpoint", "OMB_AZURE_OPENAI_LIVE_ENDPOINT")
-    } else {
-        ("customEndpoint", "OMB_CUSTOM_LIVE_ENDPOINT")
+    let valid_provider = |name: &str| {
+        matches!(
+            name,
+            "azure" | "custom" | "openai" | "fish" | "gemini" | "elevenlabs"
+        )
     };
-    let env_endpoint = env(endpoint_var);
-    let endpoint = env_endpoint
-        .as_deref()
-        .or_else(|| live[endpoint_field].as_str());
-    let target = live_target(provider, endpoint);
+    let operator_provider = env_provider.as_deref().filter(|name| valid_provider(name));
+    let codex = env_provider.as_deref() == Some("codex")
+        || (operator_provider.is_none() && live["useCodex"] == true);
+    let provider = operator_provider
+        .map(|name| Cow::Owned(name.to_owned()))
+        .unwrap_or_else(|| {
+            Cow::Borrowed(
+                live["provider"]
+                    .as_str()
+                    .filter(|name| valid_provider(name))
+                    .unwrap_or("openai"),
+            )
+        });
+    let azure_endpoint = live_text(
+        live,
+        "azureEndpoint",
+        "OMB_AZURE_OPENAI_LIVE_ENDPOINT",
+        300,
+        env,
+    );
+    let custom_endpoint = live_text(live, "customEndpoint", "OMB_CUSTOM_LIVE_ENDPOINT", 300, env);
+    let (endpoint, endpoint_var) = match provider.as_ref() {
+        "azure" => (azure_endpoint.as_deref(), "OMB_AZURE_OPENAI_LIVE_ENDPOINT"),
+        "custom" => (custom_endpoint.as_deref(), "OMB_CUSTOM_LIVE_ENDPOINT"),
+        _ => (None, ""),
+    };
+    let target = live_target(&provider, endpoint);
     if key_for.is_none()
-        && env_provider.as_deref() == Some(provider)
-        && matches!(provider, "azure" | "custom")
+        && operator_provider == Some(provider.as_ref())
+        && !endpoint_var.is_empty()
         && env_key.as_deref().is_some_and(|key| !trim(key).is_empty())
-        && env_endpoint
+        && env(endpoint_var)
             .as_deref()
             .is_some_and(|endpoint| !trim(endpoint).is_empty())
     {
         key_for = Some(target.clone().unwrap_or_else(|| "nowhere".into()));
     }
-    let live_key =
-        key.filter(|_| target.as_deref() == Some(key_for.as_deref().unwrap_or("openai")));
-    let fish_key = setting(&config["tts"], "fishKey", "OMB_FISH_AUDIO_API_KEY", env);
-    let legacy_fish = key.filter(|_| key_for.as_deref() == Some("fish"));
-    [
-        serde_json::to_value(KeyStatus::new(live_key)).expect("serializable key status"),
-        serde_json::to_value(KeyStatus::new(
-            fish_key
-                .as_deref()
-                .map(trim)
-                .filter(|key| !key.is_empty())
-                .or(legacy_fish),
-        ))
-        .expect("serializable key status"),
-    ]
+    let key = match env_key {
+        Some(value) => credential_configured(Some(&value)).then(|| Cow::Owned(value)),
+        None => saved_key.map(Cow::Borrowed),
+    };
+    let live_key = key
+        .as_ref()
+        .filter(|_| target.as_deref() == Some(key_for.as_deref().unwrap_or("openai")))
+        .cloned();
+    let fish = setting(&config["tts"], "fishKey", "OMB_FISH_AUDIO_API_KEY", env)
+        .filter(|value| credential_configured(Some(value)))
+        .or_else(|| key.filter(|_| key_for.as_deref() == Some("fish")));
+    LiveCredentials {
+        provider,
+        codex,
+        azure_endpoint,
+        custom_endpoint,
+        live: live_key,
+        fish,
+    }
 }
 
 /// Credential fields for the owner settings status. The returned values contain only presence flags and display hints.
@@ -211,9 +256,17 @@ pub fn owner_credential_fields(
         .iter()
         .map(|&(wire, section, field, name)| (wire.into(), status(section, field, name)))
         .collect();
-    let [live, fish] = saved_live_keys(config, &env);
-    nested.insert("fishAudioKey".into(), fish);
-    nested.insert("openaiLiveKey".into(), live);
+    let live = live_credentials(config, &env);
+    nested.insert(
+        "fishAudioKey".into(),
+        serde_json::to_value(KeyStatus::new(live.fish.as_deref()))
+            .expect("serializable key status"),
+    );
+    nested.insert(
+        "openaiLiveKey".into(),
+        serde_json::to_value(KeyStatus::new(live.live.as_deref()))
+            .expect("serializable key status"),
+    );
     fields.insert("savedKeys".into(), Value::Object(nested));
     fields
 }

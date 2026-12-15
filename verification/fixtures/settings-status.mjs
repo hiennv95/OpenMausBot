@@ -4,7 +4,7 @@ import { importUpstream, launchVerificationServer } from "../upstream-source.mjs
 
 const fields = [
   "budgets", "computerName", "language", "everyBotRules", "rooms", "mcp", "cacheKeepWarm", "onboarding",
-  "profile", "signIn", "anthropic", "postiz", "openaiCompat",
+  "profile", "signIn", "anthropic", "postiz", "openaiCompat", "live",
 ];
 const cases = [
   ["defaults", {}],

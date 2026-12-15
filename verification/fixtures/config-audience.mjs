@@ -11,6 +11,9 @@ const identity = {
     avatarUrl: "/api/attachments/owner-avatar.png",
   },
   signIn: { admins: ["fixture@example.invalid"], members: ["reader@example.invalid"] },
+  live: {
+    provider: "custom", customEndpoint: "http://127.0.0.1:9/v1", customModel: "fixture-private-voice",
+  },
   openaiCompat: {
     url: "http://127.0.0.1:9/v1",
     customHeaders: { enabled: true, headers: [
@@ -30,9 +33,6 @@ const server = await launchVerificationServer({
   config.vps = { sshAlias: "fixture-private-ssh" };
   config.vpsServers = [{ name: "Private workstation", sshAlias: "fixture-private-server" }];
   config.browserProfiles = [{ id: "work", name: "Work", partitionId: "fixture-private-partition" }];
-  config.live = {
-    provider: "custom", customEndpoint: "http://127.0.0.1:9/v1", customModel: "fixture-private-voice",
-  };
 });
 try {
   const request = (path, headers, body) => fetch(server.info.url + path, {

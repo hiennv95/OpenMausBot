@@ -8,8 +8,8 @@ try {
   process.env.OMB_DATA_DIR = directory;
   const source = process.env.OMB_VERIFY_UPSTREAM_SOURCE;
   const from = (file) => import(pathToFileURL(join(source, file)));
-  const [{ loadConfig }, { keyStatus, nestedKeyStatus }] = await Promise.all([
-    from("server/config.ts"), from("server/key-hint.ts"),
+  const [{ loadConfig }, { keyStatus, nestedKeyStatus }, { liveSettingsFor }] = await Promise.all([
+    from("server/config.ts"), from("server/key-hint.ts"), from("server/live-settings.ts"),
   ]);
   const providers = Object.fromEntries([
     "xai", "mistral", "minimax", "cerebras", "groq", "greenference", "modelgo", "meta",
@@ -53,6 +53,32 @@ try {
     ["changed environment key loses the saved destination",
       { live: { key: "fixture-old-key-LIVE", provider: "azure", azureEndpoint: "https://example.invalid", keyFor: "azure:example.invalid" } },
       { OMB_OPENAI_LIVE_KEY: "fixture-from-env-LIVE" }],
+    ["OpenAI key is the default fallback",
+      { openai: { key: "fixture-openai-key" }, live: { voice: "cedar", standby: true, readTypedReplies: false, historyMessages: 200, historyTotalChars: 60_000 } }, {}],
+    ["Codex mode keeps the older saved Live key binding",
+      { live: { provider: "custom", key: "fixture-live-key-LIVE", keyFor: "custom:gateway.example.invalid", customEndpoint: "https://gateway.example.invalid" } },
+      { OMB_LIVE_PROVIDER: " Codex " }],
+    ["operator provider leaves Codex mode and normalizes endpoints and model",
+      { live: { useCodex: true } },
+      { OMB_LIVE_PROVIDER: "CUSTOM", OMB_CUSTOM_LIVE_ENDPOINT: " http://localhost:8844/v1 ", OMB_CUSTOM_LIVE_MODEL: " realm/model:v1 ", OMB_OPENAI_LIVE_KEY: "fixture-live-key" }],
+    ["bound custom key with an unsafe HTTP endpoint",
+      { live: { provider: "custom", customEndpoint: "http://gateway.example.invalid", key: "fixture-live-key", keyFor: "custom:gateway.example.invalid" } }, {}],
+    ["bound custom key with endpoint credentials and a query",
+      { live: { provider: "custom", customEndpoint: "https://user:test@gateway.example.invalid/v1?checked=1", key: "fixture-live-key", keyFor: "custom:gateway.example.invalid" } }, {}],
+    ["Azure accepts its supported suffix and deployment",
+      { live: { provider: "azure", azureEndpoint: " https://tenant.openai.azure.us/openai/v1 ", azureDeployment: " speech-production.2 ", key: "fixture-azure-key", keyFor: "azure:tenant.openai.azure.us" } }, {}],
+    ["Azure rejects a DNS suffix lookalike",
+      { live: { provider: "azure", azureEndpoint: "https://tenant.openai.azure.com.example.invalid", key: "fixture-azure-key", keyFor: "azure:tenant.openai.azure.com.example.invalid" } }, {}],
+    ["Fish legacy key and provider history ceiling",
+      { live: { provider: "fish", key: "legacy-fish-KEY1", keyFor: "fish", historyMessages: 200, historyMessageChars: 12_000, historyTotalChars: 60_000 } }, {}],
+    ["Gemini preserves selected preferences",
+      { live: { provider: "gemini", geminiModel: " models/gemini-live ", geminiVoice: " Puck ", freeTalk: true, historyTotalChars: 60_000 } },
+      { OMB_GEMINI_API_KEY: "fixture-gemini-key" }],
+    ["ElevenLabs reports a personal key while an agent is still unset",
+      { live: { provider: "elevenlabs", standbyIdleSeconds: 20 }, tts: { key: "fixture-elevenlabs-key" } }, {}],
+    ["included voice token cannot act as an ElevenLabs key",
+      { live: { provider: "elevenlabs" }, tts: { key: "fixture-voice-relay-token" } },
+      { OMB_CLOUD_VOICE_URL: "https://relay.example.invalid", OMB_CLOUD_VOICE_TOKEN: "fixture-voice-relay-token" }],
   ];
   const results = [];
   const keys = [...Object.keys(providers), "opencodeGo"];
@@ -66,7 +92,7 @@ try {
         key, keyStatus(loaded[key]?.[key === "opencodeGo" ? "apiKey" : "key"]),
       ]));
       expected.savedKeys = nestedKeyStatus(loaded);
-      results.push({ name, config, env, expected });
+      results.push({ name, config, env, expected, live: liveSettingsFor(loaded) });
     } finally {
       for (const key of Object.keys(env)) delete process.env[key];
     }

@@ -1,6 +1,7 @@
 #![cfg(unix)]
 
 use omb_backend::settings_credentials::{credential_configured, owner_credential_fields};
+use omb_backend::settings_status::owner_settings_fields;
 use serde_json::{Value, json};
 use std::path::Path;
 use std::process::Command;
@@ -25,12 +26,13 @@ fn credential_status_matches_pinned_node() {
         String::from_utf8_lossy(&output.stderr)
     );
     let cases: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(cases.len(), 12);
+    assert_eq!(cases.len(), 23);
     for case in cases {
-        let result = owner_credential_fields(&case["config"], |name| {
-            case["env"][name].as_str().map(str::to_owned)
-        });
+        let env = |name: &str| case["env"][name].as_str().map(str::to_owned);
+        let result = owner_credential_fields(&case["config"], env);
         assert_eq!(Value::Object(result), case["expected"], "{}", case["name"]);
+        let status = owner_settings_fields(&case["config"].to_string(), env).unwrap();
+        assert_eq!(status["live"], case["live"], "{}", case["name"]);
     }
 }
 

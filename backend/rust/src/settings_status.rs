@@ -2,6 +2,7 @@ use super::settings_credentials::owner_credential_fields;
 use serde_json::{Map, Value, json};
 
 mod compat_headers;
+mod live;
 
 pub(crate) fn trim(value: &str) -> &str {
     value.trim_matches(settings_whitespace)
@@ -159,6 +160,7 @@ pub fn owner_settings_fields(
             },
         })),
         ("onboarding".into(), onboarding(&config["onboarding"])),
+        ("live".into(), live::status(&config, &env)),
         ("profile".into(), profile(&config["profile"])),
         ("signIn".into(), json!({
             "admins": sign_in_list(&config["signIn"]["admins"], env("OMB_SIGNIN_EMAILS"), 500),
