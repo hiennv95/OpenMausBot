@@ -5,11 +5,10 @@ use axum::http::{HeaderMap, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
+use omb_backend::engine::provider_fleet::{ProviderFleet, provider_fleet};
 use omb_backend::workspace_lease::WorkspaceLease;
-use serde::de::{MapAccess, Visitor};
-use serde::{Deserialize, Deserializer, Serialize};
-use serde_json::{Value, json};
-use std::collections::HashMap;
+use serde::Serialize;
+use serde_json::json;
 use std::fs::File;
 use std::io;
 use std::sync::Arc;
@@ -71,18 +70,18 @@ struct HiddenInstance {
     display_name: String,
 }
 
-#[derive(Default, Deserialize)]
-struct StoredSettings<'a> {
-    #[serde(borrow)]
-    instances: Option<&'a serde_json::value::RawValue>,
-}
-
 fn load(directory: &File) -> io::Result<Vec<HiddenInstance>> {
     let bytes = read_config(directory)?;
-    Ok(stored_instances(&bytes)
+    Ok(provider_fleet(&bytes)
+        .map(|fleet| fleet.instances)
         .unwrap_or_default()
         .into_iter()
-        .filter_map(|(id, raw)| project(id, raw.get()))
+        .filter(|entry| entry.hidden)
+        .map(|entry| HiddenInstance {
+            instance_id: entry.id,
+            driver_kind: entry.driver,
+            display_name: entry.display_name,
+        })
         .collect())
 }
 
@@ -98,159 +97,10 @@ fn read_config(directory: &File) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-type StoredInstances<'a> = Vec<(String, &'a serde_json::value::RawValue)>;
-
-fn stored_instances(bytes: &[u8]) -> Option<StoredInstances<'_>> {
-    if bytes.is_empty() {
-        return Some(Vec::new());
-    }
-    match serde_json::from_slice::<StoredSettings<'_>>(bytes)
-        .ok()?
-        .instances
-    {
-        Some(instances) => serde_json::Deserializer::from_str(instances.get())
-            .deserialize_map(InstanceOrder)
-            .ok(),
-        None => Some(Vec::new()),
-    }
-}
-
 pub(super) fn has_native_codex(directory: &File) -> bool {
-    let Ok(bytes) = read_config(directory) else {
-        return false;
-    };
-    let Some(instances) = stored_instances(&bytes) else {
-        return false;
-    };
-    instances.is_empty()
-        || instances.into_iter().any(|(id, raw)| {
-            if id == "chatgpt" {
-                return false;
-            }
-            let Ok(row) = serde_json::from_str::<Value>(raw.get()) else {
-                return false;
-            };
-            let settings = &row["config"];
-            row["driver"] == "codex"
-                && row["enabled"] != false
-                && row["hidden"] != true
-                && row["environment"]["CODEX_HOME"]
-                    .as_str()
-                    .unwrap_or("")
-                    .is_empty()
-                && settings.get("authMode").is_none()
-                && settings["endpoint"].is_null()
-                && settings["managed"].is_null()
-                && (settings["cli"].is_null() || settings["cli"] == "codex")
-        })
-}
-
-struct InstanceOrder;
-
-impl<'de> Visitor<'de> for InstanceOrder {
-    type Value = StoredInstances<'de>;
-
-    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("a provider instance map")
-    }
-
-    fn visit_map<A: MapAccess<'de>>(self, mut entries: A) -> Result<Self::Value, A::Error> {
-        let mut instances = HashMap::new();
-        while let Some((id, value)) =
-            entries.next_entry::<String, &serde_json::value::RawValue>()?
-        {
-            let next = instances.len();
-            instances.entry(id).or_insert((next, value)).1 = value;
-        }
-        let mut instances: Vec<_> = instances.into_iter().collect();
-        // JavaScript enumerates canonical array indices first, then other ids in insertion order.
-        instances.sort_unstable_by_key(|(id, (position, _))| {
-            let index = id
-                .parse::<u32>()
-                .ok()
-                .filter(|index| index.to_string() == *id)
-                .unwrap_or(u32::MAX);
-            (index, *position)
-        });
-        Ok(instances
-            .into_iter()
-            .filter_map(|(id, (_, raw))| (id != "__proto__").then_some((id, raw)))
-            .collect())
-    }
-}
-
-fn project(instance_id: String, raw: &str) -> Option<HiddenInstance> {
-    #[derive(Deserialize)]
-    #[serde(rename_all = "camelCase")]
-    struct StoredInstance {
-        driver: Value,
-        #[serde(default)]
-        display_name: Value,
-        #[serde(default)]
-        hidden: Value,
-    }
-    let row: StoredInstance = serde_json::from_str(raw).ok()?;
-    if row.hidden != true {
-        return None;
-    }
-    let driver_kind = row.driver.as_str()?;
-    if driver_kind.is_empty() || driver_kind == "boxAgent" {
-        return None;
-    }
-    let display_name = row
-        .display_name
-        .as_str()
-        .unwrap_or_else(|| match (instance_id.as_str(), driver_kind) {
-            ("chatgpt", "codex") => "ChatGPT plan",
-            ("openai", "openai-compat") => "OpenAI",
-            ("openrouter", "openai-compat") => "OpenRouter",
-            ("claudeApi", "claudeAgent") => "Claude (API key)",
-            ("xaiApi", "grok") => "xAI",
-            _ => driver_name(driver_kind).unwrap_or(&instance_id),
-        })
-        .to_owned();
-    Some(HiddenInstance {
-        instance_id,
-        driver_kind: driver_kind.to_owned(),
-        display_name,
-    })
-}
-
-fn driver_name(driver: &str) -> Option<&'static str> {
-    Some(match driver {
-        "grok" => "Grok (API)",
-        "grokBuild" => "Grok Build",
-        "grokAgent" => "Grok (SuperGrok)",
-        "geminiAgent" => "Gemini",
-        "kimiAgent" => "Kimi",
-        "droidAgent" => "Droid",
-        "opencodeGo" => "OpenCode",
-        "qwenAgent" => "Qwen",
-        "hermesAgent" => "Hermes",
-        "clineAgent" => "Cline",
-        "copilotAgent" => "GitHub Copilot",
-        "commandCodeAgent" => "Command Code",
-        "minimaxCodeAgent" => "MiniMax Code",
-        "qoderAgent" => "Qoder",
-        "kiroAgent" => "Kiro",
-        "devinAgent" => "Devin",
-        "ompAgent" => "OMP",
-        "mistralVibeAgent" => "Mistral (Vibe)",
-        "customAcp" => "Custom (ACP)",
-        "piAgent" => "pi",
-        "openai-compat" => "Other (OpenAI-compatible)",
-        "claudeAgent" => "Claude",
-        "codex" => "Codex",
-        "antigravityAgent" => "Google Gemini (Antigravity)",
-        "minimax" => "MiniMax (API)",
-        "mistral" => "Mistral (API)",
-        "cerebras" => "Cerebras (API)",
-        "groq" => "Groq (API)",
-        "greenference" => "Greenference (API)",
-        "modelgo" => "ModelGo (API)",
-        "meta" => "Meta Muse (API)",
-        "museCode" => "Muse Code",
-        "deepseekAgent" => "DeepSeek Harness",
-        _ => return None,
-    })
+    read_config(directory)
+        .ok()
+        .and_then(|bytes| provider_fleet(&bytes).ok())
+        .as_ref()
+        .is_some_and(ProviderFleet::allows_anonymous_codex_catalog)
 }

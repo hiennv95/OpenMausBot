@@ -3,6 +3,8 @@ pub mod claude_invocation;
 pub mod codex_catalog;
 pub mod prompt;
 #[cfg(unix)]
+pub mod provider_fleet;
+#[cfg(unix)]
 pub mod startup_catalog;
 
 #[cfg(unix)]

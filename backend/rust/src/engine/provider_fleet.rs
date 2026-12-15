@@ -1,0 +1,292 @@
+use serde::de::{MapAccess, Visitor};
+use serde::{Deserialize, Deserializer};
+use serde_json::{Value, value::RawValue};
+use std::collections::HashMap;
+
+const DEFAULT_FLEET: &[(&str, &str)] = &[
+    ("grokBuild", "grokBuild"),
+    ("grok", "grokAgent"),
+    ("kimi", "kimiAgent"),
+    ("droid", "droidAgent"),
+    ("githubCopilot", "copilotAgent"),
+    ("commandCode", "commandCodeAgent"),
+    ("kiro", "kiroAgent"),
+    ("devin", "devinAgent"),
+    ("claude", "claudeAgent"),
+    ("codex", "codex"),
+    ("chatgpt", "codex"),
+    ("antigravity", "antigravityAgent"),
+    ("opencodeGo", "opencodeGo"),
+    ("openaiCompat", "openai-compat"),
+    ("mistral", "mistral"),
+    ("minimax", "minimax"),
+    ("minimaxCode", "minimaxCodeAgent"),
+    ("qoderCli", "qoderAgent"),
+    ("mistralVibe", "mistralVibeAgent"),
+    ("cerebras", "cerebras"),
+    ("groq", "groq"),
+    ("greenference", "greenference"),
+    ("modelgo", "modelgo"),
+    ("meta", "meta"),
+    ("deepseek", "deepseekAgent"),
+    ("museCode", "museCode"),
+    ("openai", "openai-compat"),
+    ("claudeApi", "claudeAgent"),
+    ("xaiApi", "grok"),
+    ("openrouter", "openai-compat"),
+    ("qwen", "qwenAgent"),
+    ("hermes", "hermesAgent"),
+    ("cline", "clineAgent"),
+    ("pi", "piAgent"),
+    ("omp", "ompAgent"),
+];
+
+const PRODUCT_ADDITIONS: &[&str] = &[
+    "grokBuild",
+    "grok",
+    "chatgpt",
+    "githubCopilot",
+    "commandCode",
+    "kiro",
+    "devin",
+    "openaiCompat",
+    "mistral",
+    "minimax",
+    "minimaxCode",
+    "qoderCli",
+    "cerebras",
+    "groq",
+    "greenference",
+    "modelgo",
+    "meta",
+    "deepseek",
+    "museCode",
+    "openai",
+    "claudeApi",
+    "xaiApi",
+    "openrouter",
+    "qwen",
+    "hermes",
+    "cline",
+    "pi",
+    "omp",
+    "mistralVibe",
+];
+
+pub struct ProviderInstance {
+    pub id: String,
+    pub driver: String,
+    pub display_name: String,
+    pub access: Option<String>,
+    pub enabled: bool,
+    pub hidden: bool,
+    anonymous_codex_routing: bool,
+}
+
+pub struct ProviderFleet {
+    pub instances: Vec<ProviderInstance>,
+    can_probe: bool,
+}
+
+impl ProviderFleet {
+    pub fn allows_anonymous_codex_catalog(&self) -> bool {
+        self.can_probe
+            && self
+                .instances
+                .iter()
+                .any(ProviderInstance::allows_anonymous_codex_catalog)
+    }
+}
+
+impl ProviderInstance {
+    fn new(id: String, driver: String, raw: Value) -> Self {
+        let (name, builtin_access) = match (id.as_str(), driver.as_str()) {
+            ("chatgpt", "codex") => (Some("ChatGPT plan"), None),
+            ("openai", "openai-compat") => (Some("OpenAI"), Some("api")),
+            ("openrouter", "openai-compat") => (Some("OpenRouter"), Some("api")),
+            ("claudeApi", "claudeAgent") => (Some("Claude (API key)"), Some("api")),
+            ("xaiApi", "grok") => (Some("xAI"), Some("api")),
+            _ => (driver_name(&driver), None),
+        };
+        let display_name = raw["displayName"]
+            .as_str()
+            .unwrap_or_else(|| name.unwrap_or(&id))
+            .to_owned();
+        let access = raw["access"]
+            .as_str()
+            .filter(|value| matches!(*value, "subscription" | "custom" | "api"))
+            .or(builtin_access)
+            .map(str::to_owned);
+        let config = &raw["config"];
+        Self {
+            anonymous_codex_routing: raw["environment"]["CODEX_HOME"]
+                .as_str()
+                .unwrap_or("")
+                .is_empty()
+                && config.get("authMode").is_none()
+                && config["endpoint"].is_null()
+                && config["managed"].is_null()
+                && (config["cli"].is_null() || config["cli"] == "codex"),
+            id,
+            driver,
+            display_name,
+            access,
+            enabled: raw["enabled"] != false,
+            hidden: raw["hidden"] == true,
+        }
+    }
+
+    fn allows_anonymous_codex_catalog(&self) -> bool {
+        self.driver == "codex"
+            && self.id != "chatgpt"
+            && self.enabled
+            && !self.hidden
+            && self.anonymous_codex_routing
+    }
+}
+
+#[derive(Default, Deserialize)]
+struct StoredSettings<'a> {
+    #[serde(borrow, default, deserialize_with = "present_instances")]
+    instances: Option<&'a RawValue>,
+}
+
+fn present_instances<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<&'de RawValue>, D::Error> {
+    <&RawValue>::deserialize(deserializer).map(Some)
+}
+
+type StoredInstances<'a> = Vec<(String, &'a RawValue)>;
+
+pub fn provider_fleet(document: &[u8]) -> serde_json::Result<ProviderFleet> {
+    let stored: StoredSettings<'_> = if document.is_empty() {
+        StoredSettings::default()
+    } else {
+        serde_json::from_slice(document)?
+    };
+    let parsed = stored.instances.map_or_else(
+        || Ok(Vec::new()),
+        |instances| {
+            serde_json::Deserializer::from_str(instances.get()).deserialize_map(InstanceOrder)
+        },
+    );
+    let defaults_configured = parsed.as_ref().is_ok_and(Vec::is_empty);
+    let mut fleet: Vec<_> = parsed
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|(id, raw)| {
+            let row: Value = serde_json::from_str(raw.get()).ok()?;
+            let driver = row.get("driver")?.as_str()?.to_owned();
+            (!driver.is_empty()).then(|| ProviderInstance::new(id, driver, row))
+        })
+        .collect();
+    if fleet.is_empty() {
+        return Ok(ProviderFleet {
+            instances: DEFAULT_FLEET
+                .iter()
+                .map(|&(id, driver)| {
+                    ProviderInstance::new(id.to_owned(), driver.to_owned(), Value::Null)
+                })
+                .collect(),
+            can_probe: defaults_configured,
+        });
+    }
+    let has_product_engine = fleet
+        .iter()
+        .any(|entry| matches!(entry.id.as_str(), "claude" | "grok" | "grokBuild" | "codex"));
+    fleet.retain(|entry| entry.driver != "boxAgent");
+    if has_product_engine {
+        for id in PRODUCT_ADDITIONS {
+            if fleet.iter().any(|entry| entry.id == *id) {
+                continue;
+            }
+            let (_, driver) = DEFAULT_FLEET
+                .iter()
+                .find(|(default_id, _)| default_id == id)
+                .expect("product fleet entry");
+            fleet.push(ProviderInstance::new(
+                (*id).to_owned(),
+                (*driver).to_owned(),
+                Value::Null,
+            ));
+        }
+    }
+    Ok(ProviderFleet {
+        instances: fleet,
+        can_probe: true,
+    })
+}
+
+struct InstanceOrder;
+
+impl<'de> Visitor<'de> for InstanceOrder {
+    type Value = StoredInstances<'de>;
+
+    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("a provider instance map")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut entries: A) -> Result<Self::Value, A::Error> {
+        let mut instances = HashMap::new();
+        while let Some((id, value)) =
+            entries.next_entry::<String, &serde_json::value::RawValue>()?
+        {
+            let next = instances.len();
+            instances.entry(id).or_insert((next, value)).1 = value;
+        }
+        let mut instances: Vec<_> = instances.into_iter().collect();
+        // JavaScript enumerates canonical array indices first, then other ids in insertion order.
+        instances.sort_unstable_by_key(|(id, (position, _))| {
+            let index = id
+                .parse::<u32>()
+                .ok()
+                .filter(|index| index.to_string() == *id)
+                .unwrap_or(u32::MAX);
+            (index, *position)
+        });
+        Ok(instances
+            .into_iter()
+            .filter_map(|(id, (_, raw))| (id != "__proto__").then_some((id, raw)))
+            .collect())
+    }
+}
+
+fn driver_name(driver: &str) -> Option<&'static str> {
+    Some(match driver {
+        "grok" => "Grok (API)",
+        "grokBuild" => "Grok Build",
+        "grokAgent" => "Grok (SuperGrok)",
+        "geminiAgent" => "Gemini",
+        "kimiAgent" => "Kimi",
+        "droidAgent" => "Droid",
+        "opencodeGo" => "OpenCode",
+        "qwenAgent" => "Qwen",
+        "hermesAgent" => "Hermes",
+        "clineAgent" => "Cline",
+        "copilotAgent" => "GitHub Copilot",
+        "commandCodeAgent" => "Command Code",
+        "minimaxCodeAgent" => "MiniMax Code",
+        "qoderAgent" => "Qoder",
+        "kiroAgent" => "Kiro",
+        "devinAgent" => "Devin",
+        "ompAgent" => "OMP",
+        "mistralVibeAgent" => "Mistral (Vibe)",
+        "customAcp" => "Custom (ACP)",
+        "piAgent" => "pi",
+        "openai-compat" => "Other (OpenAI-compatible)",
+        "claudeAgent" => "Claude",
+        "codex" => "Codex",
+        "antigravityAgent" => "Google Gemini (Antigravity)",
+        "minimax" => "MiniMax (API)",
+        "mistral" => "Mistral (API)",
+        "cerebras" => "Cerebras (API)",
+        "groq" => "Groq (API)",
+        "greenference" => "Greenference (API)",
+        "modelgo" => "ModelGo (API)",
+        "meta" => "Meta Muse (API)",
+        "museCode" => "Muse Code",
+        "deepseekAgent" => "DeepSeek Harness",
+        _ => return None,
+    })
+}
