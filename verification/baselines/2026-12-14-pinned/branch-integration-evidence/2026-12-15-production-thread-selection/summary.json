@@ -1,0 +1,97 @@
+{
+  "revision": "cbfcf306a7222636cf45b76388f13f871944f7ae",
+  "predecessor": "768b5b230d8226d7af068a6d94d53a8193805f04",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "branch": "codex/rust-backend-replay-baseline",
+  "integrated_exact_branch_tips": 22,
+  "environment": {
+    "os": "macOS 27.2.1 (26B131)",
+    "arch": "arm64",
+    "rustc": "1.99.1",
+    "node": "26.13.0"
+  },
+  "workspaces": {
+    "integrated": "/Volumes/CORSAIR/projects/openmuse",
+    "clean": "/private/tmp/omb-production-switch/clean",
+    "mutation": "/private/tmp/omb-production-switch/mutant"
+  },
+  "diff": {
+    "files": 13,
+    "insertions": 330,
+    "deletions": 196
+  },
+  "source_sha256": {
+    "backend/rust/src/registry.rs": "180147e2418bab20981cbade991b8b5f24f1625cdb3815a8555bf93c4b2c80a0",
+    "backend/rust/src/registry/write.rs": "20fd65405bacdd4c455f4293b81f1d26d0ab80fc669b1728a8dff675bf60a9a5",
+    "backend/rust/src/registry/write/bots.rs": "54f3fd329c35cdd6088847648833ea73be253128f2bba07c057b047a4b1be29c",
+    "backend/rust/src/workspace/projection.rs": "be1d697ae6d8401830f85ad928c2d2f1c0e8640e9341b188ed93cb286fdf26ff",
+    "backend/rust/src/workspace/projection/startup.rs": "b1e1a20429d8d372ccdfc8a551a00bec0593ea9c82b8ae5fa7d79fc464375062",
+    "backend/rust/src/workspace/task_writes.rs": "0a588ca31c82b2be38635554190fcf9b6689baed1214fb31b9ff464b87fee1d2",
+    "backend/rust/src/workspace/task_writes/selection.rs": "88a1e89b539d3cd657e123714f2967e70f5b67283444e16e11a879c33af1f5d6",
+    "backend/rust/src/workspace/writable.rs": "bf5b1ac82f6153eee29b169704a55158de045164d2097f5a18e342a420f2eabe",
+    "backend/rust/src/workspace/writable/selection.rs": "0628edfb5aa2fcc2f4644a07c952f6d6409555d4df646d792dae3bc849b35663",
+    "backend/rust/tests/differential/conversation-writes.test.mjs": "b28c0c033f74441a5a187361125df698cff2552ed545af77bd2b16d5bd79e4ed",
+    "backend/rust/tests/differential/desktop-readiness.test.mjs": "d97f5452957761d1c05ec8ab4ae1073c872f2daf2ce9d7882b056a65ff595b0d",
+    "tasks/todo.md": "f45549d8ab1a12cee4cf63f2dc669a0529e7a298dc6c27a03e3bdffebe7d4d86",
+    "verification/upstream-features.json": "355464bb6677c2808080200128a5e2301eaefe31782efa8acdd721864ef0c01f"
+  },
+  "evidence_sha256": {
+    "allowlist.log": "2a63f3a0deabd367e14749e61886261b46ac5d310be18df5f1a3fd34cfe29eda",
+    "before-authorized.log.gz": "5e0a90e47dd18a2b4f94e3d72b4888c1bd2a53cd58cd93fe9b126cd4c9ef49ef",
+    "branch-tips.log": "23d8376c0059637f509e72bcd84122d197c16ee270440e2bc3cfd299211d297b",
+    "build-final.log": "896f1eec0e482fcb4458acfd227a5a5fa0379700d78b8e1d3139a0ab8b4d8fa1",
+    "clean.log.gz": "62ea61c18dbbbd1deae3b9b1e94184049d964792f441e39ca4842506662a25a9",
+    "fixture-http.log": "feb5cadff6a4b40f0cfaf0cdbae131a81973c425391035aed48323fb5d2bf7dd",
+    "http-verified.log": "d996c41620132d3426d18a19b0d5012455f0bbb9c9a681e782d48c3e8860242f",
+    "mutant-build-final.log": "c73582545dbdd769b0f97054d3fd0c475e2fd327b3a92bcfa636651d6da83388",
+    "mutant-final.log.gz": "49d9c711bc9b0e4ab5b6856c07e9978c479b85d8d4f5841f3ae34fc219fda317",
+    "quality-final.log": "45a75f74dfb88733e909094bad6e3ffc3487d3be163cb4b5ff90896a017fd507",
+    "release-final.log": "826f78f5c93c8e81b3843d8c03b5476952a14196e055246752de909e55d4d840",
+    "review.md": "c9f462a20c6e7eb38ce08a1cea16c4009badec54b295aef66be6e33f17ca5406"
+  },
+  "default_release": {
+    "binary_sha256": "075dae68ee9fc5b3e683bf1ab32aaf0fa7c392baedb000157ec60d8dc8394702",
+    "conversation_http_passed": 3,
+    "format_2_and_allowlist_http_passed": 2,
+    "clean_checkout_http_passed": 1,
+    "clean_binary_sha256": "552605c73b333074d1080c8d7794f40aa961b847456c56b0222499f331cfbe7f"
+  },
+  "all_features_release": {
+    "passed": 396,
+    "failed": 0,
+    "ignored": 8,
+    "elapsed_seconds": 91.17,
+    "additional_fixture_http_passed": 1
+  },
+  "quality": {
+    "fmt": "passed",
+    "clippy_no_default_features": "passed",
+    "clippy_all_features": "passed",
+    "clean_locked_offline_release": "passed"
+  },
+  "faults": {
+    "previous_release": "Authorized desktop selection returned HTTP 405.",
+    "lost_lease": "Selection refused and registry generation remained unchanged.",
+    "mutation": "Dropping the cache update let the next metadata write restore the previous selection."
+  },
+  "commands": {
+    "default_build": "CARGO_TARGET_DIR=<default target> cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "release": "OMB_TEST_PORTS=54460-54860 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs /usr/bin/time -p cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --no-fail-fast",
+    "default_http": "OMB_RUST_BIN=<default release> node verification/with-upstream.mjs node --test backend/rust/tests/differential/conversation-writes.test.mjs",
+    "write_surface": "OMB_RUST_BIN=<default release> node verification/with-upstream.mjs node --test --test-name-pattern='format-2 workspace read-only|accepts only its allowlisted write routes' backend/rust/tests/differential/desktop-readiness.test.mjs",
+    "fixture_http": "OMB_TEST_PORTS=55160-55410 OMB_RUST_BIN=<all-features release> node verification/with-upstream.mjs node --test --test-name-pattern='desktop switches a saved conversation' backend/rust/tests/differential/task-writes.test.mjs",
+    "clean": "Build the clean detached worktree with cargo build --locked --offline --release; set OMB_RUST_BIN to its output and run the default differential with OMB_TEST_PORTS=55690-55940 and --test-name-pattern='desktop selection persists'.",
+    "mutation": "Build the isolated mutant with the in-memory apply_bot_thread_selection call removed; run the default differential filtered by 'desktop selection persists' with OMB_TEST_PORTS=55420-55680."
+  },
+  "decisions": [
+    "Use the existing bounded workspace writer and lease for settled format-3 workspaces.",
+    "Share selection field updates between the durable roster and the in-memory roster after validating both records."
+  ],
+  "open": [
+    "Production agent execution",
+    "Published mobile writes on physical hardware",
+    "Qualified product performance, memory and release gates"
+  ],
+  "new_qualified_product_benchmarks": 0,
+  "release_ready": false
+}
