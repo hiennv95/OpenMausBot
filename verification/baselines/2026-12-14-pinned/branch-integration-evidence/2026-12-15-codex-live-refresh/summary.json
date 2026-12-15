@@ -1,0 +1,96 @@
+{
+  "revision": "5bbdee395da7e598d154cdacf3132697973b963d",
+  "before_revision": "dab082574805cd5fe08c953da32a8d5127c9ac76",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "fork_branch": "codex/rust-backend-replay-baseline",
+  "integrated_branch_tips_verified": 22,
+  "environment": {
+    "os": "macOS 27.2.1 (26B131)",
+    "arch": "arm64",
+    "installed_codex": "0.166.0",
+    "node": "26.13.0"
+  },
+  "workspaces": {
+    "source": "/Volumes/CORSAIR/projects/openmuse",
+    "isolated_mutation": "/private/tmp/omb-codex-live-refresh/mutant",
+    "clean_checkout": "/private/tmp/omb-codex-live-refresh/clean"
+  },
+  "diff": {
+    "files": 6,
+    "insertions": 167,
+    "deletions": 28
+  },
+  "source_sha256": {
+    "backend/rust/src/main.rs": "eb5a415011f59b7dd9bb97436da14d22658cbf44cc7ad709faf78756d81e2bd4",
+    "backend/rust/src/workspace/provider_settings.rs": "800012fb9537d6664a620998f3edaf82f11414d83eaede40d079e9e5d512214f",
+    "backend/rust/src/workspace/provider_startup.rs": "20e3855345afa42108a332cf30812c21a67d13da7fb5354a136530cec85e84a4",
+    "tasks/todo.md": "00d5c2c7070e55320b843dde69a076b0c4b2483d5c103897588b3d31b844d1a7",
+    "verification/codex-login-startup.test.mjs": "e6ef6286ff9854b9d60c6138b33f65c6c33ed0c06f34705585bb7222af2c805d",
+    "verification/upstream-features.json": "2259255bbe1276e021e053bc07d6c3594a284ed31f91f863b12d6b8ce3c4a652"
+  },
+  "evidence_sha256": {
+    "before.log.gz": "f5c5beadac532d212b27b2afe9ff4d16c4b0362bf3db75d13f12d1d7ec4eae5c",
+    "branch-tips.log": "23d8376c0059637f509e72bcd84122d197c16ee270440e2bc3cfd299211d297b",
+    "build-final.log": "40b09a70b9d2cb8ee414365adb8d8173f114616924516c02fd7602a0a13ce11c",
+    "clean.log": "30af8ed1a2aa9d4e2f6b5b690f7fec25fbc3a9d5ce5fd83238380bfdfe8d0870",
+    "coalescing-repeat.log": "ef3772b9f360797a176508656968e99aa7ef44daa695d64aba0da2bb78e5103e",
+    "http-final.log": "afb5a90228fd8b66f59fa706090ccb6ced9d20b749c088e8bdc7557b29cf7c14",
+    "mutant.log.gz": "80552c3270a07ec96b3f9182947e7eef26a98a4390b1b75965470aac4a682300",
+    "pinned-http-final.log": "4fb23d7c30abc277f750efc0d786efc9101636b4300e9cd93c4cf359a5bc9ae2",
+    "quality.log": "de0596144fdd931fd617d395a6d90581c4bbdce153c6e2b04ca085e50e020094",
+    "release-final.log": "bec9a6805d2e2c97718d2d69e0b3e71fa6e6847bae5a1ab1dcd91b38590b2e14",
+    "review.md": "e4ba553cc02c16b88b93c9ce6e10e3a3387527f5b9fd9cc772a69da3a0a22149"
+  },
+  "default_release": {
+    "binary_sha256": "f4d14b57e343560bcbed15fdfa8abe931681597605dbabbda6abf3d3f08bb4aa",
+    "bytes": 11065456,
+    "http_passed": 3,
+    "network_scope": "Seatbelt refused a non-loopback TCP connection. Installed Codex checks used isolated accounts with only local fixture credentials."
+  },
+  "all_features_release": {
+    "passed": 396,
+    "failed": 0,
+    "ignored": 8,
+    "elapsed_seconds": 99.51
+  },
+  "pinned_provider_http_and_inventory": {
+    "passed": 10
+  },
+  "clean_checkout": {
+    "locked_offline_release": "passed",
+    "http_passed": 1,
+    "build_seconds": 15.11
+  },
+  "quality": {
+    "fmt": "passed",
+    "clippy_no_default_features": "passed",
+    "clippy_all_features": "passed"
+  },
+  "regression_guards": {
+    "previous_release": "Owner fresh request did not report sign-out after credential removal",
+    "overlapping_authorized_requests": "Four requests shared one CLI version check and one login check, verified across five repeat runs",
+    "mutation": "Allowing read-only requests to trigger scanning caused the paired client check to fail",
+    "raw_failure_logs": [
+      "before.log.gz",
+      "mutant.log.gz"
+    ]
+  },
+  "commands": {
+    "default_build": "CARGO_TARGET_DIR=<default target> cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "release": "OMB_TEST_PORTS=50350-50750 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs /usr/bin/time -p cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --no-fail-fast",
+    "network_denied_http": "Set OMB_RUST_BIN to the default release and OMB_TEST_CODEX_CLI to the installed CLI. Run node --test verification/codex-login-startup.test.mjs verification/codex-startup.test.mjs under macOS Seatbelt with outbound network denied except remote loopback IP and UNIX sockets.",
+    "pinned_http": "OMB_TEST_PORTS=50760-51060 OMB_RUST_BIN=<default release> node verification/with-upstream.mjs node --test verification/provider-instances.test.mjs verification/upstream.test.mjs",
+    "mutation": "In an isolated archive, set can_refresh=true in the instances handler, rebuild the default release and run the attributes native top-level test with the TAP reporter.",
+    "clean": "Build detached 5bbdee39 using cargo build --locked --offline --release, verify clean status, and run the attributes native top-level test against that executable."
+  },
+  "decisions": [
+    "Require desktop owner capability or paired admin authorization before scanning",
+    "Coalesce requests while one scan is pending, keep a single worker, and bound HTTP wait to nine seconds"
+  ],
+  "limitations": [
+    "The installed Codex test observes local credential status without authenticating a provider request.",
+    "System keyring changes, original mobile production acceptance, other provider account flows, and the full migration release gates remain unverified."
+  ],
+  "new_qualified_product_benchmarks": 0,
+  "release_ready": false
+}

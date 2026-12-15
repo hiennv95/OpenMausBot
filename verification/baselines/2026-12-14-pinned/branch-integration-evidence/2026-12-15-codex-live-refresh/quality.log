@@ -1,0 +1,8 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on shared package cache
+    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.18s
+    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.26s
