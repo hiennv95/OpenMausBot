@@ -1,9 +1,15 @@
-use rustix::fs::{Mode, OFlags, fsync, mkdirat, open, openat};
+#[cfg(any(test, feature = "contract-fixture"))]
+use rustix::fs::open;
+use rustix::fs::{Mode, OFlags, openat};
+#[cfg(feature = "contract-fixture")]
+use rustix::fs::{fsync, mkdirat};
+#[cfg(feature = "contract-fixture")]
 use rustix::io::Errno;
+#[cfg(any(test, feature = "contract-fixture"))]
+use std::path::{Component, Path, PathBuf};
 use std::{
     fs::File,
     io::{self, Read},
-    path::{Component, Path, PathBuf},
 };
 
 pub(in crate::workspace) const DIR: OFlags = OFlags::RDONLY
@@ -11,6 +17,7 @@ pub(in crate::workspace) const DIR: OFlags = OFlags::RDONLY
     .union(OFlags::NOFOLLOW)
     .union(OFlags::CLOEXEC);
 
+#[cfg(any(test, feature = "contract-fixture"))]
 pub(in crate::workspace) enum SelectionError {
     Relative,
     Missing,
@@ -18,6 +25,7 @@ pub(in crate::workspace) enum SelectionError {
     Unavailable,
 }
 
+#[cfg(any(test, feature = "contract-fixture"))]
 pub(in crate::workspace) fn selected_dir(
     selected: &Path,
 ) -> Result<(File, PathBuf), SelectionError> {
@@ -48,6 +56,7 @@ pub(in crate::workspace) fn selected_dir(
     Ok((dir, canonical))
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(in crate::workspace) fn ensure_private_dir(dir: &File, name: &str) -> io::Result<File> {
     match mkdirat(dir, name, Mode::RUSR | Mode::WUSR | Mode::XUSR) {
         Ok(()) => fsync(dir)?,

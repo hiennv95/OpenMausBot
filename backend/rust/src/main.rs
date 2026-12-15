@@ -99,7 +99,11 @@ async fn main() -> io::Result<()> {
     #[cfg(unix)]
     let router = match (&desktop, &workspace_lease) {
         (Some(owner), Some(lease)) => router
-            .merge(workspace::owned_reads(owner.clone(), lease.clone(), stopping.clone()).await?),
+            .merge(workspace::owned_reads(owner.clone(), lease.clone(), stopping.clone()).await?)
+            .merge(
+                workspace::audit::owned_router(owner.clone(), lease.clone(), stopping.clone())
+                    .await?,
+            ),
         _ => router,
     };
     #[cfg(all(unix, feature = "companion-direct"))]

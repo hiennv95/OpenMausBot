@@ -1,6 +1,6 @@
 use super::super::folder::{DIR, SelectionError, read, selected_dir};
 use crate::botmrr::export::{Draft, MAX_MARKDOWN};
-use crate::workspace::task_writes::folder::ensure_private_dir;
+use crate::workspace::folder::ensure_private_dir;
 use omb_backend::workspace_lease::WorkspaceLease;
 use rustix::fs::{
     AtFlags, FileType, Mode, OFlags, fsync, open, openat, renameat, statat, unlinkat,

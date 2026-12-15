@@ -1,4 +1,5 @@
-use super::{Audit, Journal, folder, journal_sources, month_name, now_ms, timestamp};
+use super::{Audit, Journal, folder, journal_sources, month_name};
+use crate::workspace::{now_ms, timestamp};
 use omb_backend::settings_status::decision_retention_days;
 use omb_backend::workspace_lease::WorkspaceLease;
 use rustix::fs::{AtFlags, FileType, Mode, OFlags, openat, statat, unlinkat};
@@ -6,20 +7,26 @@ use serde_json::Value;
 use std::{
     fs::File,
     os::unix::fs::MetadataExt,
-    sync::{Arc, Mutex},
-    time::{Duration, Instant, UNIX_EPOCH},
+    sync::Arc,
+    time::{Duration, UNIX_EPOCH},
 };
 use tokio::sync::{Mutex as LeaseMutex, watch};
 
 const DAY_MS: u64 = 86_400_000;
+#[cfg(feature = "contract-fixture")]
+use std::{sync::Mutex, time::Instant};
+
+#[cfg(feature = "contract-fixture")]
 const WRITE_INTERVAL: Duration = Duration::from_secs(3600);
 const IDLE_INTERVAL: Duration = Duration::from_secs(6 * 3600);
 
 #[derive(Default)]
+#[cfg(feature = "contract-fixture")]
 pub(super) struct Schedule {
     last_write_prune: Mutex<[Option<Instant>; 2]>,
 }
 
+#[cfg(feature = "contract-fixture")]
 impl Schedule {
     pub(super) fn after_write(&self, kind: Journal, now: Instant) -> bool {
         let mut last = self
@@ -61,8 +68,9 @@ impl Audit {
                     guard = lease.lock_owned() => guard,
                 };
                 let _ = tokio::task::spawn_blocking(move || {
-                    let _guard = guard;
-                    audit.prune_all();
+                    if guard.ensure_current().is_ok() {
+                        audit.prune_all();
+                    }
                 })
                 .await;
             }
@@ -70,8 +78,11 @@ impl Audit {
     }
 
     pub(super) fn prune_all(&self) {
+        let Ok(days) = days(&self.workspace) else {
+            eprintln!("journal retention skipped: configuration could not be read");
+            return;
+        };
         if let Ok(now) = now_ms() {
-            let days = days(&self.workspace);
             for kind in [Journal::Decisions, Journal::Settings] {
                 self.prune(kind, now, days);
             }
@@ -137,20 +148,29 @@ fn prune_legacy(workspace: &File, cutoff: u64) {
     }
 }
 
-pub(super) fn days(workspace: &File) -> usize {
+pub(super) fn days(workspace: &File) -> std::io::Result<usize> {
     let operator = std::env::var("OMB_DECISION_RETENTION_DAYS").ok();
-    decision_retention_days(operator.as_deref(), || {
-        let bytes = folder::read(workspace, "config.json", 1024 * 1024).ok()?;
-        let config: Value =
-            serde_json::from_slice(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes)).ok()?;
-        config["decisions"]["retentionDays"].as_f64()
-    }) as usize
+    let mut read = Ok(None);
+    let days = decision_retention_days(operator.as_deref(), || {
+        read = match folder::read(workspace, "config.json", 1024 * 1024) {
+            Ok(bytes) => serde_json::from_slice::<Value>(
+                bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes),
+            )
+            .map(|config| config["decisions"]["retentionDays"].as_f64())
+            .map_err(std::io::Error::from),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error),
+        };
+        read.as_ref().ok().copied().flatten()
+    });
+    read.map(|_| days as usize)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::fs;
+    use std::time::Instant;
 
     #[test]
     fn keeps_a_month_until_its_end_at_the_utc_cutoff() {
@@ -179,6 +199,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "contract-fixture")]
     fn a_successful_write_throttles_only_its_own_journal() {
         let schedule = Schedule::default();
         let start = Instant::now();

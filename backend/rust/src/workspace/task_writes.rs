@@ -28,7 +28,7 @@ mod admin_activity;
 mod attachments;
 mod bot_api;
 mod branch;
-pub(super) mod folder;
+use super::folder;
 #[cfg(feature = "contract-fixture")]
 mod presence;
 mod room_tasks;
@@ -391,7 +391,7 @@ pub(super) fn router(
     let uploads = attachments::router(app.desktop.clone(), dir, history.clone(), lease.clone());
     let routes = reads
         .merge(uploads)
-        .merge(audit::decision_router(app.clone(), audit.clone()))
+        .merge(audit::decision_router(app.desktop.clone(), audit.clone()))
         .merge(compat::router(compat::Compat::new(
             app.clone(),
             dir.to_path_buf(),

@@ -24,9 +24,10 @@ pub(super) async fn activity(
     companion: Option<Extension<super::super::CompanionRead>>,
     uri: Uri,
 ) -> Response {
-    if let Err(refusal) = reads.authorize(&headers, companion) {
-        return crate::protocol::refusal_response(refusal);
-    }
+    let grant = match reads.authorize(&headers, companion) {
+        Ok(grant) => grant,
+        Err(refusal) => return *refusal,
+    };
     let param = |key: &str| {
         url::form_urlencoded::parse(uri.query().unwrap_or_default().as_bytes())
             .find(|(name, _)| name == key)
@@ -46,7 +47,7 @@ pub(super) async fn activity(
     let Ok(permit) = reads.slots.try_acquire_owned() else {
         return error(StatusCode::SERVICE_UNAVAILABLE, "activity history is busy");
     };
-    tokio::task::spawn_blocking(move || {
+    let response = tokio::task::spawn_blocking(move || {
         let range = match Range::parse_with_lookback(from.as_deref(), to.as_deref(), Some(29)) {
             Ok(Some(range)) => range,
             Ok(None) => return error(StatusCode::BAD_REQUEST, DATE_ERROR),
@@ -69,7 +70,8 @@ pub(super) async fn activity(
         }
     })
     .await
-    .unwrap_or_else(|_| unavailable())
+    .unwrap_or_else(|_| unavailable());
+    grant.response(response)
 }
 
 fn unavailable() -> Response {
@@ -210,7 +212,7 @@ fn json_page(
     let (from, to) = range.bounds()?;
     let page = serde_json::to_vec(&json!({
         "entries": entries, "total": total, "from": from, "to": to,
-        "recording": false, "retentionDays": retention::days(workspace),
+        "recording": false, "retentionDays": retention::days(workspace)?,
     }))?;
     if page.len() > PAGE_BYTES {
         return Err(io::ErrorKind::FileTooLarge.into());

@@ -42,6 +42,7 @@ const [
 ]);
 
 const binary = process.env.OMB_RUST_CONTRACT_BIN ?? fileURLToPath(new URL("../../target/contract-fixture/release/omb-backend", import.meta.url));
+const productionJournal = process.env.OMB_RUST_JOURNAL_BIN;
 const rollback = upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs");
 const run = promisify(execFile);
 const snapshotPath = "/api/bots?messages=200&tail=20";
@@ -60,9 +61,9 @@ async function request(base, path, init) {
   return { status: response.status, body: await response.json() };
 }
 
-async function rustFixture(t, root, owner, env = {}, companionToken) {
-  const child = spawn(binary, [], {
-    env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: root, OMB_CONTRACT_TASK_WRITES: "1", ...env },
+async function rustFixture(t, root, owner, env = {}, companionToken, executable = binary) {
+  const child = spawn(executable, [], {
+    env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: root, ...(executable === binary ? { OMB_CONTRACT_TASK_WRITES: "1" } : {}), ...env },
     stdio: ["pipe", "pipe", "inherit"],
   });
   t.after(() => waitForExit(child, { signal: "SIGTERM" }));
@@ -5088,7 +5089,7 @@ test("decision history reads Node journals, keeps the newest rows in storage ord
     cpSync(activityFolder, join(dir, "admin-activity"), { recursive: true });
     for (const file of legacyFiles) copyFileSync(join(root, file), join(dir, file));
   });
-  rust = await rustFixture(t, root, owner, {}, companionToken);
+  rust = await rustFixture(t, root, owner, {}, companionToken, productionJournal);
   const path = "/api/decisions";
   for (const query of ["", "?limit=999", "?limit=0x10", "?limit=1e0", "?limit=1&limit=0",
     "?limit=0", "?limit=", "?limit=-1", "?limit=1.5", "?limit=NaN", "?limit=Infinity"]) {
@@ -5181,6 +5182,32 @@ test("decision history reads Node journals, keeps the newest rows in storage ord
     "x-openmausbot-companion": "1", "x-openmausbot-companion-device": "phone", "x-openmausbot-companion-auth": companionToken,
   })).status, 403);
 
+  for (const base of [node.info.url, rust.url]) {
+    const local = { origin: base, [tokenHeader]: owner, "content-type": "application/json" };
+    const peer = { "x-forwarded-for": "192.0.2.42", "x-forwarded-proto": "https", "content-type": "application/json" };
+    for (const scope of ["client", "admin"]) {
+      const offer = await request(base, "/api/auth/pairing", { method: "POST", headers: local, body: JSON.stringify({ scopes: [scope] }) });
+      assert.equal(offer.status, 200);
+      const pairedSession = await request(base, "/api/auth/pair", {
+        method: "POST", headers: peer, body: JSON.stringify({ code: offer.body.code, label: "Journal reader", cookie: false, attemptId: randomUUID() }),
+      });
+      assert.equal(pairedSession.status, 200);
+      const headers = { ...peer, authorization: `Bearer ${pairedSession.body.token}` };
+      for (const route of [path + "?limit=1", path + ".csv" + day, activityPath, "/api/admin-activity.csv" + day]) {
+        const res = await fetch(base + route, { headers, signal: AbortSignal.timeout(5_000) });
+        const text = await res.text();
+        if (scope === "client") {
+          assert.equal(res.status, 403, route);
+          assert.equal(JSON.parse(text).errorKey, "serverError.auth.lacksScope");
+        } else {
+          assert.equal(res.status, 200, route);
+        }
+      }
+      assert.equal((await request(base, `/api/auth/sessions/${pairedSession.body.session.id}`, { method: "DELETE", headers: local })).status, 200);
+      assert.equal((await request(base, path, { headers })).status, 401);
+    }
+  }
+
   const outside = join(root, "unrelated.ndjson");
   await writeFile(outside, lines([row("unrelated-private-record")]), { mode: 0o600 });
   await symlink(outside, join(folder, "2026-10.ndjson"));
@@ -5208,6 +5235,7 @@ test("decision history reads Node journals, keeps the newest rows in storage ord
   assert.equal((await request(rust.url, path)).status, 503);
   await writeFile(huge, lines([{ ...row("oversized"), summary: "x".repeat(2 * 1024 * 1024) }]));
   assert.equal((await request(rust.url, path + "?limit=1")).status, 503);
+
 });
 
 test("journal retention expires whole UTC months and old legacy files on fixture startup", {
@@ -5261,7 +5289,7 @@ test("journal retention expires whole UTC months and old legacy files on fixture
     const journals = await Promise.all(["decisions", "admin-activity"].map((kind) => readdir(join(reference.info.dataDir, kind))));
     return journals.every((names) => !names.includes(old) && names.includes(current) && names.includes("notes.txt"));
   });
-  rust = await rustFixture(t, root, owner, env);
+  rust = await rustFixture(t, root, owner, env, undefined, productionJournal);
   for (const journal of ["decisions", "admin-activity"]) {
     const dir = join(root, journal);
     await assert.rejects(access(join(dir, old)), { code: "ENOENT" });
@@ -5276,6 +5304,16 @@ test("journal retention expires whole UTC months and old legacy files on fixture
   assert.equal(await readFile(join(root, "decisions.ndjson"), "utf8"), "new legacy");
   assert.equal(await readFile(unrelated, "utf8"), "unrelated bytes");
   assert.equal((await request(rust.url, "/api/admin-activity")).body.retentionDays, 30);
+  if (productionJournal) {
+    await waitForExit(rust.child, { signal: "SIGTERM" });
+    const retained = join(root, "admin-activity", fileAt(18));
+    await writeFile(retained, "history with unknown retention policy");
+    await writeFile(join(root, "config.json"), "{invalid json");
+    rust = await rustFixture(t, root, owner, {}, undefined, productionJournal);
+    assert.equal((await request(rust.url, "/api/admin-activity")).status, 503);
+    assert.equal(await readFile(retained, "utf8"), "history with unknown retention policy");
+    return;
+  }
   const late = join(root, "admin-activity", old);
   await writeFile(late, "imported old event", { mode: 0o600 });
   const update = (path, method, body) => request(rust.url, `/api/bots/${seed.bot}/bot-api${path}`, {

@@ -2,7 +2,10 @@ mod activity;
 mod csv;
 mod retention;
 
-use super::{now_ms, task_writes::folder, timestamp};
+#[cfg(feature = "contract-fixture")]
+use super::timestamp;
+use super::{ReadGrant, folder, now_ms, workspace_grant};
+use crate::desktop::{Desktop, Refusal};
 use axum::{
     Extension, Json, Router,
     body::{Body, Bytes},
@@ -17,11 +20,11 @@ use serde_json::Value;
 use std::{
     convert::Infallible,
     fs::File,
-    io::{self, Read, Seek, SeekFrom, Write},
+    io::{self, Read, Seek, SeekFrom},
     os::unix::fs::MetadataExt,
     sync::Arc,
 };
-use tokio::sync::{OwnedSemaphorePermit, Semaphore};
+use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore, watch};
 
 const DECISIONS: &str = "decisions";
 const SCAN_BYTES: usize = 4 * 1024 * 1024;
@@ -58,26 +61,29 @@ impl Journal {
 
 pub(super) struct Audit {
     workspace: File,
+    #[cfg(feature = "contract-fixture")]
     retention: retention::Schedule,
 }
 
 impl Audit {
     pub(super) fn open(lease: &WorkspaceLease) -> io::Result<Self> {
-        let (workspace, _) = folder::selected_dir(lease.directory())
-            .map_err(|_| io::Error::other("audit workspace is unavailable"))?;
+        lease.ensure_current()?;
         let audit = Self {
-            workspace,
+            workspace: lease.open_root()?,
+            #[cfg(feature = "contract-fixture")]
             retention: retention::Schedule::default(),
         };
         audit.prune_all();
         Ok(audit)
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub(super) fn append<I: Iterator<Item = Value>>(
         &self,
         kind: Journal,
         rows: impl FnOnce(String) -> I,
     ) -> io::Result<()> {
+        use std::io::Write;
         let now = now_ms()?;
         let at = timestamp(
             &rusqlite::Connection::open_in_memory().map_err(io::Error::other)?,
@@ -110,7 +116,10 @@ impl Audit {
         }
         file.write_all(&lines)?;
         if self.retention.after_write(kind, std::time::Instant::now()) {
-            self.prune(kind, now, retention::days(&self.workspace));
+            match retention::days(&self.workspace) {
+                Ok(days) => self.prune(kind, now, days),
+                Err(_) => eprintln!("journal retention skipped: configuration could not be read"),
+            }
         }
         Ok(())
     }
@@ -118,19 +127,30 @@ impl Audit {
 
 #[derive(Clone)]
 struct DecisionReads {
-    app: super::FixtureRouter,
+    desktop: Arc<Desktop>,
     audit: Arc<Audit>,
     slots: Arc<Semaphore>,
 }
 
-pub(super) fn decision_router(app: super::FixtureRouter, audit: Arc<Audit>) -> Router {
+pub(crate) async fn owned_router(
+    desktop: Arc<Desktop>,
+    lease: Arc<Mutex<WorkspaceLease>>,
+    stopping: watch::Receiver<()>,
+) -> io::Result<Router> {
+    let held = lease.clone().lock_owned().await;
+    let audit = Arc::new(tokio::task::spawn_blocking(move || Audit::open(&held)).await??);
+    audit.start_retention(&lease, stopping);
+    Ok(decision_router(desktop, audit))
+}
+
+pub(super) fn decision_router(desktop: Arc<Desktop>, audit: Arc<Audit>) -> Router {
     Router::new()
         .route("/api/decisions", get(decisions))
         .route("/api/decisions.csv", get(decisions))
         .route("/api/admin-activity", get(activity::activity))
         .route("/api/admin-activity.csv", get(activity::activity))
         .with_state(DecisionReads {
-            app,
+            desktop,
             audit,
             slots: Arc::new(Semaphore::new(1)),
         })
@@ -142,9 +162,10 @@ async fn decisions(
     companion: Option<Extension<super::CompanionRead>>,
     uri: Uri,
 ) -> Response {
-    if let Err(refusal) = reads.authorize(&headers, companion) {
-        return crate::protocol::refusal_response(refusal);
-    }
+    let grant = match reads.authorize(&headers, companion) {
+        Ok(grant) => grant,
+        Err(refusal) => return *refusal,
+    };
     let query = uri.query().unwrap_or_default().as_bytes();
     let report = if uri.path() == "/api/decisions.csv" {
         let param = |parameter: &str| {
@@ -171,7 +192,7 @@ async fn decisions(
     let Ok(permit) = reads.slots.try_acquire_owned() else {
         return error(StatusCode::SERVICE_UNAVAILABLE, "decision history is busy");
     };
-    match tokio::task::spawn_blocking(move || {
+    let response = match tokio::task::spawn_blocking(move || {
         let mut scan = SCAN_BYTES;
         match report {
             Report::Json(limit) => {
@@ -211,7 +232,8 @@ async fn decisions(
             StatusCode::SERVICE_UNAVAILABLE,
             "decision history could not be read within its limits",
         ),
-    }
+    };
+    grant.response(response)
 }
 
 impl DecisionReads {
@@ -219,11 +241,14 @@ impl DecisionReads {
         &self,
         headers: &HeaderMap,
         companion: Option<Extension<super::CompanionRead>>,
-    ) -> Result<(), crate::desktop::Refusal> {
-        match super::fixture_reader(&self.app.desktop, headers, companion)? {
-            super::FixturePeer::Local => Ok(()),
-            super::FixturePeer::Companion => Err(crate::desktop::Refusal::InvalidCompanion),
+    ) -> Result<ReadGrant, Box<Response>> {
+        let grant = workspace_grant(&self.desktop, headers, true, companion)?;
+        if grant.companion() {
+            return Err(Box::new(crate::protocol::refusal_response(
+                Refusal::InvalidCompanion,
+            )));
         }
+        Ok(grant)
     }
 }
 

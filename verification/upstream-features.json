@@ -345,7 +345,7 @@
       "server/decision-log.test.ts",
       "server/decision-log-wiring.test.ts"
     ],
-    "status": "Rust fixture only; queued unaddressed notes in mentions-only rooms are committed after the active digest, including after restart. Node resumes the resulting transcript and receipts. Room steer matches Node when queued lines pick different members with the same name. The multi-member round is verified on Node and remains open in Rust. In the fixture, decision history and Settings Activity read Node journals as JSON or CSV and enforce time-based retention, and Node reads Rust decisions after switchback Golden pinned Claude invocation recorded in verification/baselines/2026-12-14-pinned/claude-invocation.json by verification/engine-invocation.mjs; the Rust contract fixture lacks 11 driver flags, the agents/data/phone MCP servers, hook settings and system prompt assembly, so Rust engine execution is fixture-only.",
+    "status": "Rust fixture only; queued unaddressed notes in mentions-only rooms are committed after the active digest, including after restart. Node resumes the resulting transcript and receipts. Room steer matches Node when queued lines pick different members with the same name. The multi-member round is verified on Node and remains open in Rust. The default Rust backend serves decision history and Settings Activity as JSON and CSV under owner and standalone admin authorization. It runs journal retention on startup and under the workspace lease while idle. Node reads contract-fixture Rust decisions after switchback. Journal recording parity remains open. Golden pinned Claude invocation recorded in verification/baselines/2026-12-14-pinned/claude-invocation.json by verification/engine-invocation.mjs; the Rust contract fixture lacks 11 driver flags, the agents/data/phone MCP servers, hook settings and system prompt assembly, so Rust engine execution is fixture-only.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -478,7 +478,7 @@
       "server/bot-api-as-owner.e2e.test.ts",
       "server/admin-activity.test.ts"
     ],
-    "status": "Rust fixture preserves existing API transcripts and queues. Desktop key management round-trips through Node's bot-api.json and Settings Activity reads Rust-written audit rows after rollback. Public ingress, Rust Activity reads and retention, owner authority grants, and confined execution remain open.",
+    "status": "Rust fixture preserves existing API transcripts and queues. Desktop key management round-trips through Node's bot-api.json and Settings Activity reads Rust-written audit rows after rollback. The default Rust backend reads Settings Activity and applies leased journal retention. Public ingress, production recording for this workflow, owner authority grants, and confined execution remain open.",
     "disposition": "unverified",
     "contracts": {
       "durableFiles": [

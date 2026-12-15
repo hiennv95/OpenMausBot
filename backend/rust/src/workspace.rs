@@ -1,10 +1,12 @@
-#[cfg(all(unix, feature = "contract-fixture"))]
-mod audit;
+#[cfg(unix)]
+pub(super) mod audit;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod compat;
 mod config_audience;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod fixture_turn;
+#[cfg(unix)]
+mod folder;
 #[cfg(unix)]
 mod history;
 #[cfg(unix)]
@@ -68,7 +70,7 @@ const SNAPSHOT_HISTORY_BYTES: usize = 2 * 1024 * 1024;
 const DEFAULT_PAGE: usize = 50;
 const MESSAGE_PAGE_MAX: usize = 200;
 
-#[cfg(all(unix, feature = "contract-fixture"))]
+#[cfg(unix)]
 fn now_ms() -> io::Result<u64> {
     let at = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -77,7 +79,7 @@ fn now_ms() -> io::Result<u64> {
     u64::try_from(at).map_err(io::Error::other)
 }
 
-#[cfg(all(unix, feature = "contract-fixture"))]
+#[cfg(unix)]
 fn timestamp(db: &rusqlite::Connection, at: u64) -> io::Result<String> {
     db.query_row(
         "SELECT strftime('%Y-%m-%dT%H:%M:%fZ', ?1 / 1000.0, 'unixepoch')",

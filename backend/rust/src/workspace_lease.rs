@@ -268,6 +268,7 @@ fn hash_prefix(text: &str) -> String {
 pub struct WorkspaceLease {
     directory: PathBuf,
     slot: OwnedFd,
+    delegated_root: Option<OwnedFd>,
     record: Vec<u8>,
 }
 
@@ -294,11 +295,13 @@ impl WorkspaceLease {
             Err(error) => return Err(error.into()),
         }
         let slot = open_directory(&root, DELEGATED)?;
-        Self::claim(directory, slot, &local, |directory, slot| {
+        let mut lease = Self::claim(directory, slot, &local, |directory, slot| {
             check_directory(CWD, directory, &root)?;
             check_directory(&root, DELEGATED, slot)?;
             validate_parent(&root, &local, pid, token)
-        })
+        })?;
+        lease.delegated_root = Some(root);
+        Ok(lease)
     }
 
     fn claim(
@@ -323,6 +326,7 @@ impl WorkspaceLease {
                     let lease = Self {
                         directory,
                         slot,
+                        delegated_root: None,
                         record,
                     };
                     check(&lease.directory, &lease.slot)?;
@@ -338,6 +342,27 @@ impl WorkspaceLease {
 
     pub fn directory(&self) -> &Path {
         &self.directory
+    }
+
+    /// Open the directory inode covered by this lease, including a delegated lease.
+    pub fn open_root(&self) -> io::Result<File> {
+        Ok(File::from(open_directory(
+            self.delegated_root.as_ref().unwrap_or(&self.slot),
+            ".",
+        )?))
+    }
+
+    /// Verify that the lease still owns its original slot before performing background writes.
+    pub fn ensure_current(&self) -> io::Result<()> {
+        let root = self.delegated_root.as_ref().unwrap_or(&self.slot);
+        check_directory(CWD, &self.directory, root)?;
+        if self.delegated_root.is_some() {
+            check_directory(root, DELEGATED, &self.slot)?;
+        }
+        if read_record_bytes(&self.slot, LEASE)?.as_ref() != Some(&self.record) {
+            return Err(io::Error::other("workspace lease owner changed"));
+        }
+        Ok(())
     }
 
     fn release_owned(&self) -> io::Result<()> {
@@ -750,10 +775,15 @@ mod tests {
         let moved = fixture.path().join("moved");
         fs::create_dir(&workspace).unwrap();
         let lease = WorkspaceLease::acquire(&workspace).unwrap();
+        lease.ensure_current().unwrap();
         let record = fs::read(workspace.join(LEASE)).unwrap();
         fs::rename(&workspace, &moved).unwrap();
         fs::create_dir(&workspace).unwrap();
         fs::write(workspace.join(LEASE), &record).unwrap();
+        fs::write(moved.join("original"), "leased").unwrap();
+        let root = lease.open_root().unwrap();
+        assert!(openat(&root, "original", OFlags::RDONLY, Mode::empty()).is_ok());
+        assert!(lease.ensure_current().is_err());
 
         drop(lease);
 

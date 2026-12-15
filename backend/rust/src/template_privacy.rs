@@ -13,7 +13,7 @@ macro_rules! pattern {
 mod credentials;
 #[cfg(unix)]
 pub(crate) use credentials::holds_credential;
-#[cfg(feature = "contract-fixture")]
+#[cfg(any(unix, feature = "contract-fixture"))]
 pub use credentials::redact as redact_credentials;
 pub use credentials::secret_name;
 
