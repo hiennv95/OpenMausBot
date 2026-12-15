@@ -210,7 +210,16 @@ pub fn write(
 ) -> io::Result<()> {
     let checked_at = if confirmed { observed_at } else { 0.0 };
     let root = File::from(openat(CWD, data, DIRECTORY, Mode::empty())?);
-    write_to(&root, "engine-models", instance, catalog, checked_at, build)
+    write_to(
+        &root,
+        "engine-models",
+        instance,
+        catalog,
+        checked_at,
+        build,
+        || true,
+    )
+    .map(|_| ())
 }
 
 pub fn write_official_codex(
@@ -218,7 +227,8 @@ pub fn write_official_codex(
     catalog: &ModelCatalog,
     observed_at: f64,
     build: &str,
-) -> io::Result<()> {
+    can_publish: impl FnOnce() -> bool,
+) -> io::Result<bool> {
     write_to(
         data,
         "codex-official",
@@ -226,6 +236,7 @@ pub fn write_official_codex(
         catalog,
         observed_at,
         build,
+        can_publish,
     )
 }
 
@@ -236,7 +247,8 @@ fn write_to(
     catalog: &ModelCatalog,
     checked_at: f64,
     build: &str,
-) -> io::Result<()> {
+    can_publish: impl FnOnce() -> bool,
+) -> io::Result<bool> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
     struct StoredCatalog<'a> {
@@ -267,9 +279,13 @@ fn write_to(
         Mode::RUSR | Mode::WUSR,
     )?;
     let result = File::from(file).write_all(&bytes).and_then(|()| {
-        renameat(&dir, staged.as_str(), &dir, name.as_str()).map_err(io::Error::from)
+        if !can_publish() {
+            return Ok(false);
+        }
+        renameat(&dir, staged.as_str(), &dir, name.as_str())?;
+        Ok(true)
     });
-    if result.is_err() {
+    if !matches!(result, Ok(true)) {
         let _ = unlinkat(&dir, staged.as_str(), AtFlags::empty());
     }
     result

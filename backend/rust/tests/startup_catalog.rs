@@ -3,12 +3,37 @@
 #[path = "../src/test_upstream.rs"]
 mod test_upstream;
 
-use omb_backend::engine::startup_catalog::{CacheEntry, read, write};
+use omb_backend::engine::startup_catalog::{
+    CacheEntry, ModelCatalog, read, write, write_official_codex,
+};
 use serde_json::{Value, json};
 use std::fs;
 use std::io::{ErrorKind, Write};
 use std::os::unix::fs::symlink;
 use std::process::{Command, Stdio};
+
+#[test]
+fn cancelled_official_publication_unlinks_stage_and_preserves_previous_catalog() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = fs::File::open(temp.path()).unwrap();
+    let dir = temp.path().join("providers/codex-official");
+    let cache = dir.join("models.json");
+    let catalog = ModelCatalog::from_value(json!({
+        "default": "test", "options": [{"id": "test", "label": "Test"}]
+    }))
+    .unwrap();
+    assert!(write_official_codex(&root, &catalog, 1.0, "old", || true).unwrap());
+    let old = fs::read(&cache).unwrap();
+    let published = write_official_codex(&root, &catalog, 2.0, "new", || {
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 2);
+        assert_eq!(fs::read(&cache).unwrap(), old);
+        false
+    })
+    .unwrap();
+    assert!(!published);
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+    assert_eq!(fs::read(&cache).unwrap(), old);
+}
 
 const ORACLE: &str = r#"
 import { writeFileSync, readFileSync } from 'node:fs';

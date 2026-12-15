@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdir, mkdtemp, readFile, rename, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, symlink, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { createInterface } from "node:readline";
@@ -192,10 +192,44 @@ test("leased Rust startup refreshes the official cache and preserves the Node ca
   await assert.rejects(readFile(planted + ".ran"), { code: "ENOENT" });
   assert.equal(await readFile(predecessor, "utf8"), oldCache);
 
+  const executable = join(cli, "codex");
+  const replacement = join(cli, "codex.next");
+  const gate = join(cli, "continue");
+  let expectedCalls = 5;
+  for (const [upgrade, model] of [["replace", "upgraded-model"], ["retarget", "retargeted-model"]]) {
+    await writeFile(catalog, stale);
+    if (upgrade === "retarget") {
+      await rename(executable, join(cli, "codex.a"));
+      await symlink("codex.a", executable);
+      await writeFile(join(cli, "codex.b"), fakeCodex.replaceAll("offline-model", model), { mode: 0o700 });
+      await symlink("codex.b", replacement);
+    } else {
+      await writeFile(replacement, fakeCodex.replaceAll("offline-model", model), { mode: 0o700 });
+    }
+    await writeFile(mode, "delay");
+    await start();
+    expectedCalls += 1;
+    await waitFor(async () => (await calls()).length === expectedCalls, 4_000);
+    await rename(replacement, executable);
+    await writeFile(gate, "");
+    await waitFor(async () => diagnostics.includes("Codex executable changed")
+      || (await readFile(catalog, "utf8")) !== stale, 4_000);
+    await stop();
+    assert.equal(await readFile(catalog, "utf8"), stale, "a refresh cannot publish after its executable is replaced");
+    await unlink(gate);
+    await writeFile(mode, "normal");
+    await start();
+    await waitFor(async () => JSON.parse(await readFile(catalog, "utf8")).default === model, 4_000);
+    await stop();
+    expectedCalls += 1;
+    assert.equal((await calls()).length, expectedCalls, "the new executable can refresh on the next startup");
+  }
+  assert.equal(await readFile(predecessor, "utf8"), oldCache);
+
   await writeFile(catalog, stale);
   await writeFile(mode, "delay");
   const active = await start();
-  await waitFor(async () => (await calls()).length === 6, 4_000);
+  await waitFor(async () => (await calls()).length === expectedCalls + 1, 4_000);
   const archived = join(fixture, "archived");
   await rename(directory, archived);
   await mkdir(directory);
