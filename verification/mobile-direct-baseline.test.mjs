@@ -1447,6 +1447,8 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   const nodeEngineFields = engineFields(nodeInstances);
   const rustEngineFields = engineFields(rustInstances);
   assert.deepEqual(rustEngineFields[0], nodeEngineFields[0]);
+  const modelCatalog = (rows, id) => rows.find(({ instanceId }) => instanceId === id).models;
+  assert.deepEqual(modelCatalog(rustEngineFields, "xaiApi"), modelCatalog(nodeEngineFields, "xaiApi"));
   const incomplete = nodeEngineFields
     .filter((row, index) => !isDeepStrictEqual(row, rustEngineFields[index]))
     .map(({ instanceId }) => instanceId);
