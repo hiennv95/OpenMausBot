@@ -85,7 +85,9 @@ pub struct ProviderInstance {
     pub(super) cli: Option<String>,
     pub(super) icon: Option<Value>,
     pub(super) endpoint_models: Vec<String>,
-    anonymous_codex_routing: bool,
+    native_codex_routing: bool,
+    home: Option<String>,
+    codex_home: Option<String>,
 }
 
 pub struct ProviderFleet {
@@ -94,6 +96,12 @@ pub struct ProviderFleet {
 }
 
 impl ProviderFleet {
+    pub fn native_codex_instances(&self) -> impl Iterator<Item = &ProviderInstance> {
+        self.instances
+            .iter()
+            .filter(|entry| self.can_probe && entry.is_native_codex())
+    }
+
     pub fn allows_anonymous_codex_catalog(&self) -> bool {
         self.can_probe
             && self
@@ -128,11 +136,9 @@ impl ProviderInstance {
             .map(str::to_owned);
         let config = &raw["config"];
         Self {
-            anonymous_codex_routing: raw["environment"]["CODEX_HOME"]
-                .as_str()
-                .unwrap_or("")
-                .is_empty()
-                && config.get("authMode").is_none()
+            home: raw["environment"]["HOME"].as_str().map(str::to_owned),
+            codex_home: raw["environment"]["CODEX_HOME"].as_str().map(str::to_owned),
+            native_codex_routing: config.get("authMode").is_none()
                 && config["endpoint"].is_null()
                 && config["managed"].is_null()
                 && (config["cli"].is_null() || config["cli"] == "codex"),
@@ -161,11 +167,19 @@ impl ProviderInstance {
     }
 
     pub(super) fn allows_anonymous_codex_catalog(&self) -> bool {
+        self.is_native_codex() && self.codex_home.as_deref().unwrap_or("").is_empty()
+    }
+
+    pub fn native_codex_home_overrides(&self) -> (Option<&str>, Option<&str>) {
+        (self.home.as_deref(), self.codex_home.as_deref())
+    }
+
+    fn is_native_codex(&self) -> bool {
         self.driver == "codex"
             && self.id != "chatgpt"
             && self.enabled
             && !self.hidden
-            && self.anonymous_codex_routing
+            && self.native_codex_routing
     }
 }
 

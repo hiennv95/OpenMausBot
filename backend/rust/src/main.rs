@@ -109,10 +109,17 @@ async fn main() -> io::Result<()> {
         router
     };
     #[cfg(unix)]
+    let logins = std::sync::Arc::new(workspace::provider_startup::CodexLogins::default());
+    #[cfg(unix)]
     let (router, workspace_events) = match (&desktop, &workspace_lease) {
         (Some(owner), Some(lease)) => {
-            let (routes, workspace_events) =
-                workspace::owned_reads(owner.clone(), lease.clone(), stopping.clone()).await?;
+            let (routes, workspace_events) = workspace::owned_reads(
+                owner.clone(),
+                lease.clone(),
+                stopping.clone(),
+                logins.clone(),
+            )
+            .await?;
             (router.merge(routes), workspace_events)
         }
         _ => (router, None),
@@ -120,12 +127,14 @@ async fn main() -> io::Result<()> {
     #[cfg(all(unix, feature = "companion-direct"))]
     let (router, lan) = companion_host::attach(router, desktop, address, stopping.clone()).await?;
     #[cfg(unix)]
-    let catalog_refresh = workspace_lease.as_ref().map(|lease| {
-        tokio::spawn(workspace::provider_startup::refresh(
-            lease.clone(),
-            stopping.clone(),
-            workspace_events,
-        ))
+    let provider_refresh = workspace_lease.as_ref().map(|lease| {
+        let lease = lease.clone();
+        let stopping = stopping.clone();
+        tokio::spawn(async move {
+            workspace::provider_startup::refresh_logins(lease.clone(), stopping.clone(), logins)
+                .await;
+            workspace::provider_startup::refresh(lease, stopping, workspace_events).await;
+        })
     });
     println!("openmausbot server on http://{address}");
     #[cfg(feature = "companion-direct")]
@@ -161,10 +170,10 @@ async fn main() -> io::Result<()> {
     };
     drop(running);
     #[cfg(unix)]
-    if let Some(refresh) = catalog_refresh
+    if let Some(refresh) = provider_refresh
         && let Err(error) = refresh.await
     {
-        eprintln!("Codex official model cache refresh task failed ({error})");
+        eprintln!("Startup provider refresh task failed ({error})");
     }
     result
 }

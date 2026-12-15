@@ -1,19 +1,254 @@
-use super::provider_settings::has_native_codex;
-use omb_backend::engine::{codex_catalog, startup_catalog};
+use super::provider_settings::{has_native_codex, read_config};
+use omb_backend::engine::provider_fleet::{ProviderFleet, ProviderInstance, provider_fleet};
+use omb_backend::engine::{codex_catalog, codex_login, startup_catalog};
 use omb_backend::workspace_lease::WorkspaceLease;
+use serde_json::{Map, Value, json};
+use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
-use std::fs::File;
+use std::fs::{File, Metadata};
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::process::Command;
 use tokio::sync::{Mutex, watch};
 
 const CODEX_READ_DEADLINE: Duration = Duration::from_secs(8);
 
+#[derive(Default)]
+pub(crate) struct CodexLogins(RwLock<HashMap<String, LoginResult>>);
+
+struct LoginResult {
+    account: AccountHome,
+    stamp: String,
+    snapshot: Value,
+}
+
 #[derive(PartialEq, Eq)]
-struct ExecutableIdentity {
+struct AccountHome {
+    home: PathBuf,
+    codex_home: PathBuf,
+    device: u64,
+    inode: u64,
+    auth_file: Option<FileIdentity>,
+    config_file: Option<FileIdentity>,
+}
+
+impl AccountHome {
+    fn select(entry: &ProviderInstance) -> Option<Self> {
+        let (home, codex_home) = entry.native_codex_home_overrides();
+        let home = home
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(PathBuf::from))?;
+        let codex_home = codex_home
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("CODEX_HOME").map(PathBuf::from))
+            .filter(|path| !path.as_os_str().is_empty())
+            .unwrap_or_else(|| home.join(".codex"));
+        if !home.is_absolute() || !codex_home.is_absolute() {
+            return None;
+        }
+        let home = home.canonicalize().ok()?;
+        if !home.is_dir() {
+            return None;
+        }
+        let codex_home = codex_home.canonicalize().ok()?;
+        let metadata = codex_home.metadata().ok()?;
+        let identity = |name| match codex_home.join(name).metadata() {
+            Ok(metadata) => Ok(Some(FileIdentity::from(&metadata))),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error),
+        };
+        metadata.is_dir().then_some(Self {
+            home,
+            device: metadata.dev(),
+            inode: metadata.ino(),
+            auth_file: identity("auth.json").ok()?,
+            config_file: identity("config.toml").ok()?,
+            codex_home,
+        })
+    }
+}
+
+impl CodexLogins {
+    pub(super) fn project(
+        &self,
+        fleet: &ProviderFleet,
+        workspace: &Path,
+        rows: &mut [Map<String, Value>],
+    ) {
+        let observed = self.0.read().expect("Codex login results");
+        if observed.is_empty() {
+            return;
+        }
+        let stamp = host_path(workspace)
+            .and_then(|path| executable(&path, workspace))
+            .map(|(_, identity)| identity.stamp());
+        let eligible: HashMap<_, _> = fleet
+            .native_codex_instances()
+            .map(|entry| (entry.id.as_str(), entry))
+            .collect();
+        for row in rows {
+            let target = row
+                .get("instanceId")
+                .and_then(Value::as_str)
+                .and_then(|id| Some((observed.get(id)?, eligible.get(id))));
+            if let Some((result, entry)) = target {
+                let stays_current = stamp.as_deref() == Some(result.stamp.as_str())
+                    && entry.and_then(|entry| AccountHome::select(entry)).as_ref()
+                        == Some(&result.account);
+                if stays_current {
+                    row.insert("snapshot".into(), result.snapshot.clone());
+                } else if let Some(snapshot) =
+                    row.get_mut("snapshot").and_then(Value::as_object_mut)
+                {
+                    snapshot.remove("authenticated");
+                    snapshot.remove("account");
+                }
+            }
+        }
+    }
+}
+
+pub(crate) async fn refresh_logins(
+    lease: Arc<Mutex<WorkspaceLease>>,
+    mut stopping: watch::Receiver<()>,
+    logins: Arc<CodexLogins>,
+) {
+    let (workspace, fleet) = {
+        let held = tokio::select! {
+            biased;
+            _ = stopping.changed() => return,
+            lease = lease.lock() => lease,
+        };
+        let Ok(fleet) = held
+            .ensure_current()
+            .and_then(|()| held.open_root())
+            .and_then(|root| read_config(&root))
+            .and_then(|bytes| provider_fleet(&bytes).map_err(Into::into))
+        else {
+            return;
+        };
+        (held.directory().to_owned(), fleet)
+    };
+    let accounts: Vec<_> = fleet
+        .native_codex_instances()
+        .filter_map(|entry| Some((entry.id.clone(), AccountHome::select(entry)?)))
+        .collect();
+    if accounts.is_empty() {
+        return;
+    }
+    let Some(path) = host_path(&workspace) else {
+        return;
+    };
+    let Some(probe) = executable(&path, &workspace) else {
+        return;
+    };
+    let (cli, identity) = &probe;
+    let stamp = identity.stamp();
+    let Ok(scratch) = tempfile::tempdir() else {
+        return;
+    };
+    let command = |home: &Path, codex_home: &Path| {
+        let mut command = Command::new(cli);
+        command
+            .env_clear()
+            .env("PATH", &path)
+            .env("HOME", home)
+            .env("CODEX_HOME", codex_home)
+            .env("TMPDIR", scratch.path())
+            .current_dir(scratch.path());
+        command
+    };
+    if stopping.has_changed().unwrap_or(true) {
+        return;
+    }
+    let Ok(Some(version)) = codex_login::version(
+        &mut command(scratch.path(), scratch.path()),
+        CODEX_READ_DEADLINE,
+        async {
+            let _ = stopping.changed().await;
+        },
+    )
+    .await
+    else {
+        return;
+    };
+    for (id, account) in accounts {
+        if stopping.has_changed().unwrap_or(true)
+            || executable(&path, &workspace).as_ref() != Some(&probe)
+        {
+            return;
+        }
+        let Ok(login) = codex_login::read(
+            command(&account.home, &account.codex_home).args(CODEX_PRIVATE_CONFIG),
+            CODEX_READ_DEADLINE,
+            async {
+                let _ = stopping.changed().await;
+            },
+        )
+        .await
+        else {
+            continue;
+        };
+        if login.status == codex_login::Status::Unknown {
+            continue;
+        }
+        let held = tokio::select! {
+            biased;
+            _ = stopping.changed() => return,
+            lease = lease.lock() => lease,
+        };
+        let Ok(root) = held.ensure_current().and_then(|()| held.open_root()) else {
+            return;
+        };
+        let Ok(current) =
+            read_config(&root).and_then(|bytes| provider_fleet(&bytes).map_err(Into::into))
+        else {
+            return;
+        };
+        let configured = current
+            .native_codex_instances()
+            .find(|entry| entry.id == id)
+            .and_then(AccountHome::select);
+        if configured.as_ref() != Some(&account)
+            || executable(&path, &workspace).as_ref() != Some(&probe)
+        {
+            continue;
+        }
+        let mut snapshot = json!({
+            "state": "available",
+            "version": version,
+            "authenticated": login.status == codex_login::Status::SignedIn,
+            "billing": "subscription",
+        });
+        if login.api_key {
+            snapshot["account"] = json!({"method": "api-key"});
+        }
+        logins.0.write().expect("Codex login results").insert(
+            id,
+            LoginResult {
+                account,
+                stamp: stamp.clone(),
+                snapshot,
+            },
+        );
+    }
+}
+
+const CODEX_PRIVATE_CONFIG: [&str; 8] = [
+    "-c",
+    "model_provider=\"openai\"",
+    "-c",
+    "analytics.enabled=false",
+    "-c",
+    "feedback.enabled=false",
+    "-c",
+    "check_for_update_on_startup=false",
+];
+
+#[derive(PartialEq, Eq)]
+struct FileIdentity {
     device: u64,
     inode: u64,
     mtime: i64,
@@ -23,10 +258,9 @@ struct ExecutableIdentity {
     size: u64,
 }
 
-impl ExecutableIdentity {
-    fn read(path: &Path) -> Option<Self> {
-        let metadata = path.symlink_metadata().ok()?;
-        (metadata.is_file() && metadata.mode() & 0o111 != 0).then(|| Self {
+impl From<&Metadata> for FileIdentity {
+    fn from(metadata: &Metadata) -> Self {
+        Self {
             device: metadata.dev(),
             inode: metadata.ino(),
             mtime: metadata.mtime(),
@@ -34,9 +268,11 @@ impl ExecutableIdentity {
             ctime: metadata.ctime(),
             ctime_ns: metadata.ctime_nsec(),
             size: metadata.len(),
-        })
+        }
     }
+}
 
+impl FileIdentity {
     fn stamp(&self) -> String {
         format!(
             "{}:{}:{}:{}:{}:{}:{}:{}:{}",
@@ -62,7 +298,7 @@ fn host_path(workspace: &Path) -> Option<OsString> {
     std::env::join_paths(host_directories).ok()
 }
 
-fn executable(path: &OsStr, workspace: &Path) -> Option<(PathBuf, ExecutableIdentity)> {
+fn executable(path: &OsStr, workspace: &Path) -> Option<(PathBuf, FileIdentity)> {
     std::env::split_paths(path)
         .filter(|directory| directory.is_absolute())
         .map(|directory| directory.join("codex"))
@@ -71,8 +307,9 @@ fn executable(path: &OsStr, workspace: &Path) -> Option<(PathBuf, ExecutableIden
             if target.starts_with(workspace) {
                 return None;
             }
-            let identity = ExecutableIdentity::read(&target)?;
-            Some((target, identity))
+            let metadata = target.symlink_metadata().ok()?;
+            (metadata.is_file() && metadata.mode() & 0o111 != 0)
+                .then(|| (target, FileIdentity::from(&metadata)))
         })
 }
 
@@ -151,17 +388,8 @@ pub(crate) async fn refresh(
             .env("CODEX_HOME", home.path())
             .env("TMPDIR", home.path())
             .current_dir(home.path())
-            .args([
-                "app-server",
-                "-c",
-                "model_provider=\"openai\"",
-                "-c",
-                "analytics.enabled=false",
-                "-c",
-                "feedback.enabled=false",
-                "-c",
-                "check_for_update_on_startup=false",
-            ]);
+            .arg("app-server")
+            .args(CODEX_PRIVATE_CONFIG);
 
         if stopping.has_changed().unwrap_or(true) {
             return;

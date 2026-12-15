@@ -53,9 +53,42 @@ pub async fn read(
     deadline: Duration,
     cancel: impl Future<Output = ()>,
 ) -> io::Result<Observation> {
+    let (success, busy, out, err) =
+        run(command.args(["login", "status"]), deadline, cancel).await?;
+    Ok(classify(success, busy, &out, &err))
+}
+
+pub async fn version(
+    command: &mut Command,
+    deadline: Duration,
+    cancel: impl Future<Output = ()>,
+) -> io::Result<Option<String>> {
+    let (success, _, out, _) = run(command.arg("--version"), deadline, cancel).await?;
+    Ok(success
+        .then(|| {
+            std::str::from_utf8(&out)
+                .ok()?
+                .trim()
+                .strip_prefix("codex-cli ")
+        })
+        .flatten()
+        .filter(|version| {
+            version.len() <= 96
+                && version.starts_with(|c: char| c.is_ascii_digit())
+                && version
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b".+-".contains(&c))
+        })
+        .map(|version| format!("codex-cli {version}")))
+}
+
+async fn run(
+    command: &mut Command,
+    deadline: Duration,
+    cancel: impl Future<Output = ()>,
+) -> io::Result<(bool, bool, Vec<u8>, Vec<u8>)> {
     let mut probe = match ProbeProcess::spawn(
         command
-            .args(["login", "status"])
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped()),
@@ -67,7 +100,7 @@ pub async fn read(
                     .iter()
                     .any(|shortage| shortage.raw_os_error() == code)
             });
-            return Ok(classify(false, busy, &[], &[]));
+            return Ok((false, busy, Vec::new(), Vec::new()));
         }
     };
     let stdout = probe.child.stdout.take().expect("piped login stdout");
@@ -96,12 +129,15 @@ pub async fn read(
         }
         Ok(Err(error)) if error.kind() == io::ErrorKind::FileTooLarge => {
             cleanup?;
-            return Ok(classify(false, false, &[], &[]));
+            return Ok((false, false, Vec::new(), Vec::new()));
         }
         Ok(Err(error)) => return Err(error),
-        Err(_) => (false, true),
+        Err(_) => {
+            cleanup?;
+            (false, true)
+        }
     };
-    Ok(classify(success, busy, &out, &err))
+    Ok((success, busy, out, err))
 }
 
 async fn capture(stream: impl AsyncRead + Unpin, bytes: &mut Vec<u8>) -> io::Result<()> {

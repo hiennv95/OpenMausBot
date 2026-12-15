@@ -1,3 +1,4 @@
+use super::provider_startup::CodexLogins;
 use super::{CompanionRead, ReadGrant, Workspace, config_audience, folder, workspace_grant};
 use crate::desktop::Desktop;
 use crate::protocol::{BANNER_RECORD, banner_summary, parse_banner_record};
@@ -26,12 +27,14 @@ struct Settings {
     desktop: Arc<Desktop>,
     lease: Arc<Mutex<WorkspaceLease>>,
     workspace: Option<Arc<Workspace>>,
+    logins: Arc<CodexLogins>,
 }
 
 pub(super) fn router(
     desktop: Arc<Desktop>,
     lease: Arc<Mutex<WorkspaceLease>>,
     workspace: Option<Arc<Workspace>>,
+    logins: Arc<CodexLogins>,
 ) -> Router {
     routes()
         .route("/api/config", get(mobile_config))
@@ -40,6 +43,7 @@ pub(super) fn router(
             desktop,
             lease,
             workspace,
+            logins,
         })
 }
 
@@ -49,6 +53,7 @@ pub(super) fn hidden_router(desktop: Arc<Desktop>, lease: Arc<Mutex<WorkspaceLea
         desktop,
         lease,
         workspace: None,
+        logins: Arc::default(),
     })
 }
 
@@ -303,7 +308,11 @@ async fn instances(
                     .allows_anonymous_codex_catalog()
                     .then(|| super::provider_startup::official_catalog(&root, lease.directory()))
                     .flatten();
-                Ok(describe_instances(&root, &fleet, official.as_ref()))
+                let mut rows = describe_instances(&root, &fleet, official.as_ref());
+                settings
+                    .logins
+                    .project(&fleet, lease.directory(), &mut rows);
+                Ok(rows)
             })
     };
     let response = match catalog {

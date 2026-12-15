@@ -1084,6 +1084,7 @@ pub(super) async fn owned_reads(
     desktop: Arc<Desktop>,
     lease: Arc<tokio::sync::Mutex<omb_backend::workspace_lease::WorkspaceLease>>,
     stopping: watch::Receiver<()>,
+    logins: Arc<provider_startup::CodexLogins>,
 ) -> io::Result<(Router, Option<Arc<Workspace>>)> {
     let held = lease.clone().lock_owned().await;
     let directory = held.directory();
@@ -1103,7 +1104,12 @@ pub(super) async fn owned_reads(
         let audit = audit::open_owned(&lease, stopping).await?;
         return Ok((
             settings
-                .merge(provider_settings::router(desktop.clone(), lease, None))
+                .merge(provider_settings::router(
+                    desktop.clone(),
+                    lease,
+                    None,
+                    logins,
+                ))
                 .merge(audit::decision_router(desktop, audit)),
             None,
         ));
@@ -1136,6 +1142,7 @@ pub(super) async fn owned_reads(
             app.desktop.clone(),
             lease.clone(),
             Some(workspace.clone()),
+            logins,
         ))
         .merge(audit::decision_router(app.desktop.clone(), audit.clone()))
         .merge(inbox::router(app.clone(), history.clone(), inbox.clone()))
@@ -1390,6 +1397,7 @@ mod tests {
             Arc::new(Desktop::for_fixture_test([b'a'; 43])),
             lease.clone(),
             stopping,
+            Arc::default(),
         )
         .await
         .unwrap();
