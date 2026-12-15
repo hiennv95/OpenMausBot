@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { launchVerificationServer } from "../upstream-source.mjs";
+import { importUpstream, launchVerificationServer } from "../upstream-source.mjs";
 
 const fields = [
   "budgets", "computerName", "language", "everyBotRules", "rooms", "mcp", "cacheKeepWarm", "onboarding",
+  "profile", "signIn", "anthropic", "postiz",
 ];
 const cases = [
   ["defaults", {}],
@@ -15,6 +16,10 @@ const cases = [
     rooms: { turnTimeoutMinutes: 1_440 },
     mcp: { callTimeoutMinutes: 1 },
     cacheKeepWarm: { enabled: true, windowMinutes: 15 },
+    profile: { name: "Fixture person", email: "owner@example.invalid", aboutMe: "Private profile", avatarUrl: "/api/attachments/owner-avatar.webp" },
+    signIn: { admins: ["Owner@example.invalid"], members: ["Reader@example.invalid"] },
+    anthropic: { key: "fixture-anthropic-key-FIXT", everyClaudeBot: false },
+    postiz: { key: "fixture-postiz-api-key-POST", url: "https://postiz.example.invalid" },
     onboarding: {
       completedAt: " 2026-12-14T00:00:00Z ", version: 3, reelSeen: true,
       hintsSeen: [" first ", "\uFEFFsecond"], firstTurnAt: " 2026-12-15T00:00:00Z ",
@@ -28,6 +33,10 @@ const cases = [
     rooms: { turnTimeoutMinutes: 1_441 },
     mcp: { callTimeoutMinutes: 61, unrelated: true },
     cacheKeepWarm: { enabled: "yes", windowMinutes: 20 },
+    profile: { name: 5, email: false, aboutMe: "kept", avatarUrl: "https://tracker.example.invalid/pixel.png" },
+    signIn: { admins: ["valid@example.invalid", 0], members: ["m".repeat(321), "valid-member@example.invalid"] },
+    anthropic: { everyClaudeBot: "false" },
+    postiz: { url: false },
     onboarding: { completedAt: 7, version: 1001, reelSeen: false, hintsSeen: ["valid", "", 7, " 😺 "], firstTurnAt: " " },
   }],
 ];
@@ -57,4 +66,12 @@ for (const [name, config] of cases) {
     await server.close();
   }
 }
-process.stdout.write(JSON.stringify(results) + "\n");
+const { signInFromEnv } = await importUpstream("server/sign-in-env.ts");
+const signInCases = [
+  { OMB_SIGNIN_EMAILS: " OWNER@example.invalid,\uFEFF SECOND@example.invalid", OMB_SIGNIN_MEMBER_EMAILS: " , \u00a0" },
+  { OMB_SIGNIN_MEMBER_EMAILS: "FIRST@example.invalid, FIRST@example.invalid \u0085SECOND@example.invalid" },
+].map((env) => {
+  const config = { signIn: { admins: ["saved-owner@example.invalid"], members: ["saved-member@example.invalid"] } };
+  return { config, env, expected: { ...config.signIn, ...signInFromEnv(env) } };
+});
+process.stdout.write(JSON.stringify({ results, signInCases }) + "\n");

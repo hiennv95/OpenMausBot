@@ -2,7 +2,64 @@ use super::settings_credentials::owner_credential_fields;
 use serde_json::{Map, Value, json};
 
 pub(crate) fn trim(value: &str) -> &str {
-    value.trim_matches(|c: char| c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}'))
+    value.trim_matches(settings_whitespace)
+}
+
+fn settings_whitespace(c: char) -> bool {
+    c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}')
+}
+
+pub fn stored_avatar_url(url: &str) -> bool {
+    let Some((name, extension)) = url
+        .strip_prefix("/api/attachments/")
+        .and_then(|file| file.rsplit_once('.'))
+    else {
+        return false;
+    };
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        && matches!(extension, "png" | "jpg" | "gif" | "webp")
+}
+
+fn profile(config: &Value) -> Value {
+    let mut result = json!({
+        "name": config["name"].as_str().unwrap_or_default(),
+        "email": config["email"].as_str().unwrap_or_default(),
+        "aboutMe": config["aboutMe"].as_str()
+            .filter(|text| text.chars().take(24_001).count() <= 24_000)
+            .unwrap_or_default(),
+    });
+    if let Some(avatar) = config["avatarUrl"]
+        .as_str()
+        .filter(|url| stored_avatar_url(url))
+    {
+        result["avatarUrl"] = json!(avatar);
+    }
+    result
+}
+
+fn sign_in_list(stored: &Value, from_env: Option<String>, limit: usize) -> Vec<String> {
+    if let Some(value) = from_env {
+        let named: Vec<_> = value
+            .split(|c| c == ',' || settings_whitespace(c))
+            .filter(|entry| !entry.is_empty())
+            .map(str::to_lowercase)
+            .collect();
+        if !named.is_empty() {
+            return named;
+        }
+    }
+    stored
+        .as_array()
+        .filter(|entries| entries.len() <= limit)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .filter(|entry| entry.chars().take(321).count() <= 320)
+        .map(str::to_owned)
+        .collect()
 }
 
 fn bounded_text(value: &Value, max: usize) -> Option<&str> {
@@ -60,7 +117,15 @@ pub fn owner_settings_fields(
         .as_str()
         .filter(|rules| rules.chars().take(24_001).count() <= 24_000)
         .unwrap_or_default();
-    let mut fields = owner_credential_fields(config, env);
+    let mut fields = owner_credential_fields(config, &env);
+    fields.get_mut("anthropic").expect("credential fields")["everyClaudeBot"] =
+        json!(config["anthropic"]["everyClaudeBot"] != false);
+    if let Some(url) = config["postiz"]["url"]
+        .as_str()
+        .filter(|url| !url.is_empty())
+    {
+        fields.get_mut("postiz").expect("credential fields")["url"] = json!(url);
+    }
     fields.extend([
         ("budgets".into(), Value::Object(budget)),
         ("computerName".into(), json!(bounded_text(&config["computerName"], 63).unwrap_or_default())),
@@ -81,6 +146,11 @@ pub fn owner_settings_fields(
             },
         })),
         ("onboarding".into(), onboarding(&config["onboarding"])),
+        ("profile".into(), profile(&config["profile"])),
+        ("signIn".into(), json!({
+            "admins": sign_in_list(&config["signIn"]["admins"], env("OMB_SIGNIN_EMAILS"), 500),
+            "members": sign_in_list(&config["signIn"]["members"], env("OMB_SIGNIN_MEMBER_EMAILS"), 5_000),
+        })),
     ]);
     fields
 }

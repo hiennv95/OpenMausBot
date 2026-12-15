@@ -5,11 +5,18 @@ import { launchVerificationServer } from "../upstream-source.mjs";
 const owner = randomBytes(32).toString("base64url");
 const key = "fixture-only-cartesia-key-7R4K";
 const customSecret = "fixture-only-forwarding-key";
+const identity = {
+  profile: {
+    name: "Fixture Person", email: "fixture@example.invalid", aboutMe: "Owner profile notes",
+    avatarUrl: "/api/attachments/owner-avatar.png",
+  },
+  signIn: { admins: ["fixture@example.invalid"], members: ["reader@example.invalid"] },
+};
 const server = await launchVerificationServer({
   OMB_TEST_DESKTOP_OWNER_TOKEN: owner,
   OMB_DEV_TRUST_LOCAL_BROWSER: "0",
 }, undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (config) => {
-  config.profile = { name: "Fixture Person", email: "fixture@example.invalid", aboutMe: "Owner profile notes" };
+  Object.assign(config, identity);
   config.tts = { cartesiaKey: key };
   config.everyBotRules = "Fixture owner rules";
   config.vps = { sshAlias: "fixture-private-ssh" };
@@ -58,7 +65,7 @@ try {
   assert.equal(admin.live.customModel, "fixture-private-voice");
   assert.equal(admin.openaiCompat.customHeaders.headers[1].value, "fixture-header-value");
   assert.deepEqual(client.openaiCompat.customHeaders, { configured: true });
-  process.stdout.write(JSON.stringify({ admin, client }) + "\n");
+  process.stdout.write(JSON.stringify({ admin, client, identity }) + "\n");
 } finally {
   await server.close();
 }

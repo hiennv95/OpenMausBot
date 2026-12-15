@@ -22,14 +22,23 @@ fn workspace_settings_fields_match_the_pinned_owner_endpoint() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let cases: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
+    let fixture: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let cases = fixture["results"].as_array().unwrap();
     assert_eq!(cases.len(), 3);
     for case in cases {
         let result = owner_settings_fields(&case["config"], |_| None);
         let expected = case["expected"].as_object().unwrap();
-        assert_eq!(expected.len(), 8);
+        assert_eq!(expected.len(), 12);
         for (field, value) in expected {
             assert_eq!(&result[field], value, "{}: {field}", case["name"]);
         }
+    }
+    let sign_in_cases = fixture["signInCases"].as_array().unwrap();
+    assert_eq!(sign_in_cases.len(), 2);
+    for case in sign_in_cases {
+        let fields = owner_settings_fields(&case["config"], |name| {
+            case["env"][name].as_str().map(str::to_owned)
+        });
+        assert_eq!(fields["signIn"], case["expected"]);
     }
 }

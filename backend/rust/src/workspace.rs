@@ -1503,6 +1503,12 @@ mod tests {
             String::from_utf8_lossy(&oracle.stderr)
         );
         let mut pinned: Value = serde_json::from_slice(&oracle.stdout).unwrap();
+        let fields =
+            omb_backend::settings_status::owner_settings_fields(&pinned["identity"], |_| None);
+        let mut owner_status = pinned["admin"].clone();
+        for key in ["profile", "signIn"] {
+            owner_status[key] = fields[key].clone();
+        }
 
         let directory = tempfile::tempdir().unwrap();
         let desktop = Arc::new(Desktop::for_fixture_test([b'a'; 43]));
@@ -1561,8 +1567,8 @@ mod tests {
             workspace.publish_event(
                 &mut state,
                 "config",
-                pinned["admin"].clone(),
-                Some(pinned["admin"].clone()),
+                owner_status.clone(),
+                Some(owner_status),
                 None,
                 None,
             );

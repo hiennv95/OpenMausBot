@@ -540,21 +540,10 @@ fn revoke_grant(bot: &mut Record, grant: &Value) -> io::Result<()> {
 }
 
 fn avatar(bot: &mut Record) {
-    let stored_url = |url: &str| {
-        url.strip_prefix("/api/attachments/").is_some_and(|file| {
-            file.rsplit_once('.').is_some_and(|(name, extension)| {
-                !name.is_empty()
-                    && name
-                        .bytes()
-                        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
-                    && ["png", "jpg", "gif", "webp"].contains(&extension)
-            })
-        })
-    };
-    if bot
-        .get("avatarUrl")
-        .is_some_and(|url| !url.as_str().is_some_and(stored_url))
-    {
+    if bot.get("avatarUrl").is_some_and(|url| {
+        !url.as_str()
+            .is_some_and(omb_backend::settings_status::stored_avatar_url)
+    }) {
         bot.remove("avatarUrl");
     }
     if bot.get("avatarCrop").is_some_and(|crop| {
