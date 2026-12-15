@@ -818,7 +818,7 @@ async function refusedStart(dir, env = {}) {
   return output;
 }
 
-async function resumeWithNode(t, dir, owner) {
+async function resumeWithNode(dir, owner, started) {
   const port = await freePortBlock([0, 1]);
   const env = verificationServerEnvironment({
     OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", OMB_VERIFY_LOOPBACK_ONLY: "1",
@@ -827,7 +827,7 @@ async function resumeWithNode(t, dir, owner) {
   const node = spawn(process.execPath, verificationServerArgs(env, source), {
     cwd: source, env, stdio: ["ignore", "ignore", "inherit"],
   });
-  t.after(() => waitForExit(node, { signal: "SIGTERM" }));
+  started(node);
   const url = `http://127.0.0.1:${port}`;
   await waitFor(async () => {
     assert.equal(node.exitCode, null, "pinned Node exited before reading the workspace Rust served");
@@ -879,7 +879,11 @@ test("the default backend serves a Node format-2 workspace read-only under its l
   skip: process.platform === "win32", timeout: 90_000,
 }, async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "omb-owned-reads-"));
-  t.after(() => removeTempDir(dir));
+  let resumedNode;
+  t.after(async () => {
+    await waitForExit(resumedNode, { signal: "SIGTERM" });
+    await removeTempDir(dir);
+  });
   await run(process.execPath, [fileURLToPath(new URL("../../../../verification/fixtures/workspace-projection.mjs", import.meta.url)), dir], {
     timeout: 60_000,
   });
@@ -908,7 +912,7 @@ test("the default backend serves a Node format-2 workspace read-only under its l
   assert.equal(await leaseHolder(dir), null);
   assertUnchanged(before, await workspaceDigests(dir));
 
-  const node = await resumeWithNode(t, dir, owner);
+  const node = await resumeWithNode(dir, owner, (child) => { resumedNode = child; });
   const resumed = await get(node, "/api/bots?messages=50", desktop);
   assert.equal(resumed.status, 200);
   const { cursor: _resumedCursor, ...reopened } = resumed.body;
