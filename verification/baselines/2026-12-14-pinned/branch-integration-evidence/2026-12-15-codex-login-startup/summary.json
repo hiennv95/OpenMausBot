@@ -1,0 +1,94 @@
+{
+  "revision": "d41f4d8f3fea7d131d212f655ca1d21002d237d6",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "fork_branch": "codex/rust-backend-replay-baseline",
+  "integrated_branch_tips_verified": 22,
+  "environment": {
+    "os": "macOS 27.2.1 (26B131)",
+    "arch": "arm64",
+    "installed_codex": "0.166.0",
+    "node": "26.13.0"
+  },
+  "workspaces": {
+    "production": "/Volumes/CORSAIR/projects/openmuse",
+    "isolated_mutation": "/private/tmp/omb-codex-login-startup/mutant",
+    "clean_checkout": "/private/tmp/omb-codex-login-startup/clean"
+  },
+  "diff": {
+    "files": 9,
+    "insertions": 556,
+    "deletions": 49
+  },
+  "source_sha256": {
+    "backend/rust/src/engine/codex_login.rs": "b08376e5537d92a081fd650b2801a1f8e54c15f2c0ebf14aa71cc44cc24480e5",
+    "backend/rust/src/engine/provider_fleet.rs": "4e7cdbfdab00cf8fc709cd2fa1b3b1119b6de6a88b30d23f3db3a10a31dc67fd",
+    "backend/rust/src/main.rs": "1d19c863158b7cfa39e85f4cbafd6a4316b77fe66c7b53600e7aba44b4e0644f",
+    "backend/rust/src/workspace.rs": "b7957256430dba8c8b196527aeb0cf5e28ec604164cc16be35b29099a4811ebc",
+    "backend/rust/src/workspace/provider_settings.rs": "5c03bd93bf9d7f3c33945ceb45311409e46c1a950910afb45a52c14eb3e5cc4f",
+    "backend/rust/src/workspace/provider_startup.rs": "44b358d59a9381b5839af18076f6e4059f8d14dd54083358456a007a35068b36",
+    "tasks/todo.md": "7f4c1bfdf7be183b91d0c1910588bb4efecaf221c54fcff1290c97c82737c00f",
+    "verification/codex-login-startup.test.mjs": "9c2cfa2c40a695dbcc40e29f24c0fe531c6979556744f2631a22b2e78eb02dbb",
+    "verification/upstream-features.json": "2f60c11793d925c1053b76702b0cb94ca8f5259245e77f7dd9a10426c2e85f0f"
+  },
+  "default_release": {
+    "binary_sha256": "bdc1ee7e84c2d7f0e7f661718e8a3617c8a9d6285c03523af9e8a1627f232d3b",
+    "bytes": 10907232,
+    "http_passed": 3,
+    "installed_cli_connections": "Kernel denied non-loopback outbound test connection. Local HTTP and UNIX sockets remained available."
+  },
+  "all_features_release": {
+    "passed": 396,
+    "failed": 0,
+    "ignored": 8,
+    "elapsed_seconds": 82.02
+  },
+  "pinned_provider_http_and_inventory": {
+    "passed": 10
+  },
+  "regression_guards": {
+    "previous_release": "Failed startup login fixture",
+    "mutation": "Removing account scope validation caused both login isolation tests to fail",
+    "mutation_log": "mutant.log.gz"
+  },
+  "quality": {
+    "fmt": "passed",
+    "clippy_no_default_features": "passed",
+    "clippy_all_features": "passed"
+  },
+  "commands": {
+    "default_build": "CARGO_TARGET_DIR=<isolated target> cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "release": "OMB_TEST_PORTS=48810-49210 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs /usr/bin/time -p cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --no-fail-fast",
+    "http": "Set OMB_RUST_BIN to the default release and OMB_TEST_CODEX_CLI to the installed CLI. Under macOS Seatbelt, deny outbound IP connections except loopback and run node --test verification/codex-login-startup.test.mjs verification/codex-startup.test.mjs.",
+    "pinned_http": "OMB_TEST_PORTS=49220-49520 OMB_RUST_BIN=<default release> node verification/with-upstream.mjs node --test verification/provider-instances.test.mjs verification/upstream.test.mjs",
+    "mutation": "Remove account scope validation while keeping executable stamp and eligible instance guards in an isolated archive. Rebuild and run the two startup login tests under the same network denial profile."
+  },
+  "decisions": [
+    "Use the official CLI to interpret account state with a minimal environment, one startup CLI process at a time, and scoped in-memory results.",
+    "Invalidate observations immediately when account directory, auth file, config file, or executable identity changes. Never use displayed login state to authorize execution."
+  ],
+  "open": [
+    "Live account refresh and keyring-only changes",
+    "Physical mobile checks on this production binary, engine execution and full provider parity",
+    "Full release security, network independence, rollback and performance gates"
+  ],
+  "new_qualified_product_benchmarks": 0,
+  "release_ready": false,
+  "clean_checkout": {
+    "default_offline_release": "passed",
+    "http_passed": 1,
+    "binary_sha256": "2f61ee6f504f6ff69f9e498c4dd33fe513a2b48974664066e34744d51030568e",
+    "tracked_and_untracked_status": "clean before and after build"
+  },
+  "evidence_sha256": {
+    "before.log": "a2a07bf90ed1af4b52180b2ebf9e06a51d03c653aaa23f19a709b0d91aee9e12",
+    "branch-tips.log": "23d8376c0059637f509e72bcd84122d197c16ee270440e2bc3cfd299211d297b",
+    "build.log": "17d858c404f10dfd433b10680eb97b2985c35f2f1731a296bfd940d1edecdf76",
+    "clean-checkout.log": "dd0f4a3bde17c6595ee33cf309e3762525f212e72ae6897593343252518c15bd",
+    "http-final.log": "34402383b9a41bc6f74e8e99781cce066ca0d9dc691980674703022262205db0",
+    "mutant.log.gz": "9f1cdfacb7891d47936a2825c850f2f7362b1553f18747c5eeda15e139c8c2e6",
+    "pinned-http-final.log": "706a6f420a3886565c18d48b0e8a20ace18336f61e41c7f4494ed00887362278",
+    "quality-final.log": "8c07732a5a1f207d8dfbd9ea6dfa737126fc68b38f931f9ff6154eed9ba99ed2",
+    "release-final.log": "cf18d57950a87f122ed1fb1428fd3c0b433768818c36c7e7729b3dc9c0a808d2",
+    "review.md": "b444fa9dd7c95d022a705993a4250c1009fe2800013a652250d7318da6ce55f5"
+  }
+}

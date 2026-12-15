@@ -1,0 +1,11 @@
+✔ startup attributes native Codex sign-in to its account and projects a read-only mobile snapshot (1339.358542ms)
+✔ the installed Codex CLI reads two isolated accounts while external connections are denied (618.062833ms)
+✔ leased Rust startup refreshes the official cache and preserves the Node cache (4888.153334ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5067.508292
