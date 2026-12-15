@@ -6,6 +6,7 @@ pub mod engine_status;
 pub mod prompt;
 #[cfg(unix)]
 pub mod provider_fleet;
+pub mod provider_view;
 #[cfg(unix)]
 pub mod startup_catalog;
 
