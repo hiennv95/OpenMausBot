@@ -1,0 +1,78 @@
+{
+  "revision": "86e56835cd1a8f835261980757f54a3f67e98e90",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "integrated_branch_tips_verified": 22,
+  "source_sha256": {
+    "backend/rust/src/settings_status.rs": "53f6443194a3cb387c12333b18083eba2e79c88480c9a06fcbf0144024dbbe32",
+    "backend/rust/src/workspace.rs": "134ed0bcc95219be49375608b34b944a1808dc415acb72c3a3f0a51cb99b07d1",
+    "backend/rust/tests/settings_status.rs": "eecc8c7a3250811eb084b587d6670a842efd791978e88226568141d144910d95",
+    "tasks/todo.md": "0e7f836eaf5d145355a72f62e0ee560e327b34b4512bea77d03c9283c47bd56a",
+    "verification/fixtures/config-audience.mjs": "2ff93c6b72ceaaea59adc317177307156befaa13362d4193c16eb19eaf6af55c",
+    "verification/fixtures/settings-status.mjs": "14d663cd479337fbd117a53a8c4a1ada09737f97a0087a53f19e616f96641001",
+    "verification/upstream-features.json": "804f2f8daf9f18909687a3884788333e64ffac73429d396b6fe76bb6d887396b"
+  },
+  "evidence_sha256": {
+    "focused.log": "fb1638b963626a2d52aead2e5ece1260aecaa4a8cd7e56722cc77ba0a1645035",
+    "initial-release-timeout.log": "d5ea50f2fbc50b7c3b3413c12463ce215545919e348dd08ad25c6134ab1e9318",
+    "inventory.log": "10d8afefc64bf7cb4275acd0735b9b08d5bac78190fc6c0671030b688705808e",
+    "quality.log": "72b775e6dc51cdfe13bf543aca4173a5003a3fb85860ca5cc6162707d3c30474",
+    "release.log": "62162dff5723bcea626cd7b5b5e92ca1944dd5ce0efe8ddb62e339b0f18d696c",
+    "review.md": "3a0153d432292b1252c4c97f97842c0f33c3be5a5827975c1808900f2426f735",
+    "selector-mutation.log": "ae996476e8eb3762812358a7a6d84af401199e92c08d91181cb6a20e17e46ebd",
+    "unicode-regression.log": "1bfe8a1bcde1aac5046386538283b7bcd7c782f884dedc58746c820f89ff5ed4"
+  },
+  "checks": {
+    "pinned_owner_http": {
+      "passed": 1,
+      "cases": 15,
+      "fields_per_case": 20,
+      "max_parallel_fixtures": 4,
+      "log": "focused.log"
+    },
+    "owner_and_client_sse": {
+      "passed": 1,
+      "delivery": [
+        "live",
+        "replay"
+      ],
+      "log": "focused.log"
+    },
+    "selector_mutation": {
+      "caught": true,
+      "exit_status": 101,
+      "log": "selector-mutation.log"
+    },
+    "quality": {
+      "fmt": true,
+      "clippy_no_default_and_all_features": true,
+      "log": "quality.log"
+    },
+    "inventory": {
+      "passed": 9,
+      "log": "inventory.log"
+    },
+    "all_features_release": {
+      "passed": 379,
+      "failed": 0,
+      "ignored": 7,
+      "wall_seconds": 91.44,
+      "log": "release.log"
+    },
+    "earlier_diagnostics": {
+      "unicode_regression": "unicode-regression.log",
+      "companion_fixture_timeout_before_final_rerun": "initial-release-timeout.log"
+    },
+    "muse_review_with_disposition": "review.md"
+  },
+  "commands": {
+    "owner_http": "CARGO_PROFILE_RELEASE_STRIP=none OMB_TEST_PORTS=40200-40580 node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --test settings_status",
+    "owner_and_client_sse": "CARGO_PROFILE_RELEASE_STRIP=none OMB_TEST_PORTS=40200-40580 node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --bin omb-backend resume_uses_the_client_config_and_advances_past_unretained_events",
+    "all_features_release": "CARGO_PROFILE_RELEASE_STRIP=none OMB_TEST_PORTS=41000-41650 /usr/bin/time -p node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --no-fail-fast",
+    "mutation": "In an isolated copy, accept the effort when both validated selectors are present. Run the owner HTTP comparison for that build with OMB_TEST_PORTS=40600-40980.",
+    "inventory": "node verification/with-upstream.mjs node --test verification/upstream.test.mjs"
+  },
+  "production_route_and_runtime_policies_verified": false,
+  "startup_cursor_verified_equal": false,
+  "releaseReady": false,
+  "newQualifiedProductBenchmarks": 0
+}
