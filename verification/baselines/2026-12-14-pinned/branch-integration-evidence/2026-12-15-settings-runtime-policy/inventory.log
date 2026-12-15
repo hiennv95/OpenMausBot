@@ -1,0 +1,32 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 45
+Progress: resolved 606, reused 606, downloaded 0, added 109
+Progress: resolved 606, reused 606, downloaded 0, added 256
+Progress: resolved 606, reused 606, downloaded 0, added 419
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 7.1s using pnpm v11.25.0
+✔ the upstream reference is a full commit present in Git (16.224709ms)
+✔ feature records cite sources and tests from the pinned upstream tree (22.108125ms)
+✔ every pinned server route, Companion and phone protocol module is represented in the inventory (39.417792ms)
+✔ the inventory covers the pinned desktop bridge, CLI declarations and MCP stdio tools (70.932625ms)
+✔ the inventory names every pinned config.json field and feature switch (33.191792ms)
+✔ the inventory names every data-directory entry the pinned code joins by literal name (110.190167ms)
+✔ the inventory names every OMB_ environment variable in pinned product code (319.011042ms)
+✔ pinned MCP stdio advertises all inventoried tools (141.214375ms)
+✔ every registered upstream provider has a source and an explicit disposition (28.772625ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1427.85

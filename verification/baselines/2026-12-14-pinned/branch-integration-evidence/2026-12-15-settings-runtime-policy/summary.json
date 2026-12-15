@@ -1,0 +1,119 @@
+{
+  "revision": "26e417341d746c2f64f1cb7a5cfd3953cbcfaf0a",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "source_sha256": {
+    "backend/rust/src/engine.rs": "51b571f1814bd3536f72b75f6c89eada02ce4e3c0987e31227bc932c850c5d6e",
+    "backend/rust/src/engine/codex_catalog.rs": "03812735c4fda0fed6ae46adce5bc376a4b43d740e11fdddb821f305cfe3d9c0",
+    "backend/rust/src/js_data.rs": "8a6c04c9fa63c038a451f5389cc63da0d81c0586765b8ab5765b4b08281b9f1f",
+    "backend/rust/src/lib.rs": "c77397d1347dab7d2c3dd508229a11bb040d62b817230daf16da923bab22eddf",
+    "backend/rust/src/settings_credentials.rs": "9bd82d59d9ed0040b86210190cab2c9f6f3caa02bc329b260606696eccf2e2a2",
+    "backend/rust/src/settings_status.rs": "959bb919a861d97b1dcf89097092e17c0a2df70d800e1b608177f9a9eb3e7a8e",
+    "backend/rust/src/workspace.rs": "c825dd0f4d9f302f5c76e12c87b14b85d93df2581e33ead1ed276aa9c1ec09f8",
+    "backend/rust/src/workspace/audit/retention.rs": "b50ec4142ca5c73d3538e9ba06a4615ef49098b32dd30656d1e4b9bff1027079",
+    "backend/rust/src/workspace/history/search.rs": "5a2298673ab96bb83005700c2a45d40b5d1327c48180b0e2ef36893167f29db6",
+    "backend/rust/tests/differential/task-writes.test.mjs": "8eb2e545452f7536d80126b9d02905d320db4dee4c5d5c52982c776a087f05d1",
+    "backend/rust/tests/settings_status.rs": "1176b8f6ee998581c6f6ca6304f7cde87f2e04f922a91b54d1fd580ebec2b05f",
+    "verification/fixtures/config-audience.mjs": "5d0c71a708537575445d13aecf6a8fc162059bb91b3c0ee6e99b3956f2c1ec5a",
+    "verification/fixtures/settings-status.mjs": "2e1e621c75a36176b8d182e976fab4624c6c28032780ed6827e9d57c42a65a37",
+    "verification/upstream-features.json": "12c42a5d426b723e440d264851a0bb0b480487145a9a524f7d9b9da0d5a02f67"
+  },
+  "evidence_sha256": {
+    "final-release.log": "3e8887b5d35e2fee1ddf8b8d1a6f7577f1c166a81e3a0809d42bdaae917c6fa0",
+    "focused.log": "23e8a1233af04609bfbf036d9edf95d6454d2c5908b81b26599e8cd87ab89cd4",
+    "inventory.log": "6c95601a8d36bfab2593f90d983ae70e8bf2e770af67889d7bee8c7861b7fdc8",
+    "muse-review.txt": "45aa1ac7f16cf1efba24969543786d1246763c444ca8086948a6fa5f0a1c9d4f",
+    "production-retention-http.log": "cba6f1ccd47f0b4e8da6906b4f3d1db802a97304292e49dbb6525fd291228fac",
+    "quality.log": "dea045345a4865db374e3c0935269648f8dbddb1b66e6d01cf85179ba7dba8c7",
+    "retention-http.log": "5d783e9bbf64f47fb33d4ee94bc259b6f8e3ed093924cf9003f05bc07f557405",
+    "retention-mutation.log": "019c334a4a268094b4252f93900e7def3217b7fc586cd78b79ceae52ca2b6b6c",
+    "standalone-http.log": "5e9ebbf6753ecd7e266e8a14f1b44fe9a490254b09e2eb96162f6b664fb85bac"
+  },
+  "checks": {
+    "owner_settings": {
+      "HTTP_cases": 5,
+      "HTTP_fields": 18,
+      "decision_environment_cases": 12,
+      "log": "final-release.log"
+    },
+    "all_features_release": {
+      "passed": 379,
+      "failed": 0,
+      "ignored": 7,
+      "seconds": 158.37,
+      "strip": "none",
+      "log": "final-release.log"
+    },
+    "quality": {
+      "format": true,
+      "clippy_all_features_all_targets": true,
+      "source_diff_check": true,
+      "log": "quality.log"
+    },
+    "inventory": {
+      "passed": 9,
+      "log": "inventory.log"
+    },
+    "retention_mutation": {
+      "change": "Permit 3651 days instead of the approved 3650-day maximum.",
+      "detected": true,
+      "exit": 101,
+      "log": "retention-mutation.log"
+    },
+    "contract_retention_HTTP": {
+      "passed": 2,
+      "failed": 0,
+      "log": "retention-http.log",
+      "binary_sha256": "c96a5c3d80a94fbab9220072d93be2199b6de7590017e5b2ca7d050406bec328"
+    },
+    "standard_retention_HTTP": {
+      "passed": 0,
+      "failed": 2,
+      "log": "production-retention-http.log",
+      "binary_sha256": "c624e9c8f777f6cb9b8ba1ae1185cdf6428f0309744ad459511f8d8747beeb2d",
+      "cause": "The audit module and its mounting path are gated by the contract-fixture feature. The standard release also leaves the obsolete journal on disk."
+    },
+    "standard_standalone_HTTP": {
+      "passed": 11,
+      "failed": 4,
+      "log": "standalone-http.log",
+      "underlying_differences": [
+        "move/link capabilities",
+        "startup snapshot cursor",
+        "startup config replay"
+      ]
+    }
+  },
+  "commands": {
+    "release": "OMB_TEST_PORTS=35260-35900 CARGO_PROFILE_RELEASE_STRIP=none /usr/bin/time -p node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features",
+    "quality": "cargo fmt --manifest-path backend/rust/Cargo.toml --all -- --check && cargo clippy --manifest-path backend/rust/Cargo.toml --locked --all-targets --all-features -- -D warnings && git diff --check",
+    "inventory": "node verification/with-upstream.mjs node --test verification/upstream.test.mjs",
+    "contract_retention": "cargo build --manifest-path backend/rust/Cargo.toml --release --locked --features contract-fixture && OMB_RUST_CONTRACT_BIN=<contract binary> OMB_TEST_PORTS=35910-36390 node verification/with-upstream.mjs node --test --test-name-pattern='decision history reads Node journals|journal retention expires whole UTC' backend/rust/tests/differential/task-writes.test.mjs",
+    "standard_retention": "cargo build --manifest-path backend/rust/Cargo.toml --release --locked && OMB_RUST_CONTRACT_BIN=<standard binary> OMB_TEST_PORTS=36800-37190 node verification/with-upstream.mjs node --test --test-name-pattern='decision history reads Node journals|journal retention expires whole UTC' backend/rust/tests/differential/task-writes.test.mjs",
+    "standard_standalone": "OMB_RUST_BIN=<standard binary> OMB_TEST_PORTS=37200-37590 node verification/with-upstream.mjs node --test --test-name-pattern='matches Node.s snapshot of a settled format-3 workspace|only its allowlisted write routes|default Rust standalone typed-code' backend/rust/tests/differential/desktop-readiness.test.mjs verification/mobile-standalone-baseline.test.mjs",
+    "mutation": "Set a distinct CARGO_TARGET_DIR. Run node verification/with-upstream.mjs cargo test --manifest-path <isolated mutated backend>/Cargo.toml --locked --release --test settings_status."
+  },
+  "review": {
+    "tool": "Muse CLI",
+    "run": "01a2781f-12af-7a53-8ea3-702b34355589",
+    "log": "muse-review.txt",
+    "disposition": [
+      "The pinned HTTP differential compares a 160-scalar supplementary-Unicode price ID and an overlength ASCII ID. It passed with the scalar count used by Rust.",
+      "The pinned HTTP comparison includes the __proto__ price ID and confirms its omission.",
+      "Both consumers and the common effort constant are Unix-gated.",
+      "The extracted string and numeric parser is covered through existing history search tests and the new settings tests."
+    ]
+  },
+  "verification_notes": [
+    "An initial check expected the isolated HTTP launcher to forward the retention environment variable. It did not, by design. The control was corrected without broadening the environment allowlist. The final owner HTTP check exercises the saved setting. The direct pinned helper comparison covers environment precedence and the Rust contract HTTP fixture uses a hexadecimal override in the actual journal runtime.",
+    "The pinned Node oracle ran from an immutable OSS archive with frozen production dependencies. The standard and contract builds used the current worktree and separate Cargo targets with Homebrew llvm-objcopy as rust-objcopy.",
+    "The only mutation was in a temporary archive with an independent Cargo target. All verification used isolated workspace data.",
+    "The reported elapsed release time includes oracle preparation and concurrent compilation. No product latency or memory measurements were made."
+  ],
+  "release_ready": false,
+  "pending": [
+    "production journal routes with scoped access and retention under the workspace lease",
+    "complete production config read and startup publication",
+    "move/link capability workflows",
+    "integrated migration gates"
+  ]
+}
