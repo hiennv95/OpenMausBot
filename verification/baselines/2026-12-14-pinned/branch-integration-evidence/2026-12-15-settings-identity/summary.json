@@ -1,0 +1,81 @@
+{
+  "implementation_revision": "07934e50a69f280807ac56bdf0c6535cae766e5f",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "added_fields": [
+    "profile",
+    "signIn",
+    "anthropic.everyClaudeBot",
+    "postiz.url"
+  ],
+  "source_sha256": {
+    "backend/rust/src/settings_status.rs": "c4c1cd27006a49e0987c3ca82b0603e02935765c507fd677fbee428ee186cd76",
+    "backend/rust/src/workspace.rs": "ec45b7086c97becbc7e11dbfbd21a919961e3dd38fa579ac227bfdc365699794",
+    "backend/rust/src/workspace/projection/startup.rs": "7e141c7f18338e19eab069e2656469d89e636977740b040848bcd2f6a23bebe0",
+    "backend/rust/tests/settings_status.rs": "ddc86cdff142b6acadf89e165e900661a45b10e5904867dff813d4d768def7e6",
+    "verification/fixtures/config-audience.mjs": "0a2c6ba3c5a2aa6c1ba507423e3dfa62e5bdcdba23b66ec4822154083f683c41",
+    "verification/fixtures/settings-status.mjs": "5b800bd28c3a92fe22206cb28b8c71c1ba8d6ccf609c983fd27457e47c7fb7f5",
+    "verification/upstream-features.json": "936f79b0e58ff6c8ddc5a38f7af9a5fae3a26ed4fe2c405df382f36aa127f32d"
+  },
+  "raw_evidence_sha256": {
+    "avatar-mutation.log": "36ec33da062e3cfa845ab3a76092f4df49d62ea7c575fcf20c717e403c0179b4",
+    "clippy.log": "1a9a7c2c2e305c006c0125c6a3613d4d42f353ca5c24566729c1eaf82df27674",
+    "inventory.log": "54394e6e38f2ccf70f8745b25d933fc31a52da26a20cb52f3a8bb29a433c6726",
+    "production-http.log": "23c9a048e7dd6755198a31f2dfa41422ac143b00aff45ccc39485011c77092f3",
+    "review-boundaries.log": "1b101aa0a68ebd6a8f0073ee463c736a50cbc7bc7c06422b61525eb3da498882",
+    "standard-release.log": "9856d1df9f3feb9cafe260446108da23bb73d5ed8e5852d279c031c310fb85e2",
+    "targeted.log": "1963c7a7ee938ccb8cfa92820eaf7dc5a9d528ea3b049bdb74a00d0b9f3c400d"
+  },
+  "checks": {
+    "focused_release_rust_tests": 4,
+    "owner_http_cases": 5,
+    "fields_per_owner_http_case": 12,
+    "sign_in_env_cases": 2,
+    "inventory_tests": 9,
+    "clippy": "passed",
+    "format": "passed",
+    "avatar_guard_mutation": "caught with test exit 101 and an external avatar URL"
+  },
+  "standard_default_release": {
+    "sha256": "321e6b3cbed62ea24b9b1750da69ac0a595599553105c78e90a8d0dbe64b7b98",
+    "build_seconds": 15.62,
+    "strip_tool": "Homebrew LLVM 23.1.4 llvm-objcopy supplied as rust-objcopy on PATH",
+    "raw_log": "standard-release.log"
+  },
+  "production_http": {
+    "passed": 11,
+    "failed": 4,
+    "test_runner_seconds": 3.6,
+    "failed_comparisons": [
+      "move/link workflow descriptors",
+      "workspace snapshot cursor",
+      "startup event replay",
+      "enclosing standalone HTTP test"
+    ],
+    "raw_log": "production-http.log"
+  },
+  "independent_review": {
+    "tool": "Muse CLI",
+    "run": "01a27808-eac1-76f3-aa34-f4531374da14",
+    "disposition": [
+      "Confirmed sign-in environment precedence and owner-to-client filtering.",
+      "Pinned HTTP confirms the underscore name and .jpeg extension are rejected by the pinned botAvatarUrlSchema.",
+      "Pinned HTTP retains an aboutMe of 12,001 astral characters, which exceeds 24,000 UTF-16 code units but fits the schema limit in code points.",
+      "Pinned HTTP drops an oversized administrator list. The malformed-entry case also confirms recovery preserves valid elements."
+    ]
+  },
+  "commands": {
+    "targeted": "OMB_TEST_PORTS=27510-28000 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs bash -e -c 'cargo test --manifest-path backend/rust/Cargo.toml --locked --release --test settings_status --test settings_credentials; cargo test --manifest-path backend/rust/Cargo.toml --locked --release --bin omb-backend resume_uses_the_client_config_and_advances_past_unretained_events'",
+    "boundaries": "OMB_TEST_PORTS=27510-28000 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --test settings_status",
+    "build": "PATH=<rust-objcopy-directory>:$PATH /usr/bin/time -p cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "http": "OMB_TEST_PORTS=28410-28900 node verification/with-upstream.mjs node --test --test-name-pattern='matches Node.s snapshot of a settled format-3 workspace|only its allowlisted write routes|default Rust standalone typed-code' backend/rust/tests/differential/desktop-readiness.test.mjs verification/mobile-standalone-baseline.test.mjs",
+    "mutation": "In an isolated copy, replace the avatar predicate in profile with a nonempty check, then run the settings_status differential with OMB_TEST_PORTS=28010-28400.",
+    "inventory": "node verification/with-upstream.mjs node --test verification/upstream.test.mjs",
+    "clippy": "cargo clippy --manifest-path backend/rust/Cargo.toml --locked --all-features --all-targets -- -D warnings"
+  },
+  "release_ready": false,
+  "pending": [
+    "full settings status from the runtime and stored settings",
+    "production settings route and startup config publication",
+    "integrated release, device and resource qualification"
+  ]
+}

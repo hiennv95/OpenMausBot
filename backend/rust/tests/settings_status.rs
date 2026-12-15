@@ -24,7 +24,7 @@ fn workspace_settings_fields_match_the_pinned_owner_endpoint() {
     );
     let fixture: Value = serde_json::from_slice(&output.stdout).unwrap();
     let cases = fixture["results"].as_array().unwrap();
-    assert_eq!(cases.len(), 3);
+    assert_eq!(cases.len(), 5);
     for case in cases {
         let result = owner_settings_fields(&case["config"], |_| None);
         let expected = case["expected"].as_object().unwrap();

@@ -1,0 +1,21 @@
+   Compiling serde_core v1.0.230
+   Compiling tokio v1.54.2
+   Compiling serde v1.0.230
+   Compiling serde_derive v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling rustix v1.1.6
+   Compiling axum-core v0.5.6
+   Compiling tempfile v3.27.0
+   Compiling serde_path_to_error v0.1.20
+   Compiling hyper v1.9.0
+   Compiling tokio-tungstenite v0.29.0
+   Compiling tower v0.5.3
+   Compiling serde_urlencoded v0.7.1
+   Compiling hyper-util v0.1.20
+   Compiling axum v0.8.9
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `release` profile [optimized] target(s) in 15.61s
+real 15.62
+user 68.07
+sys 2.32
+321e6b3cbed62ea24b9b1750da69ac0a595599553105c78e90a8d0dbe64b7b98  backend/rust/target/release/omb-backend

@@ -39,6 +39,13 @@ const cases = [
     postiz: { url: false },
     onboarding: { completedAt: 7, version: 1001, reelSeen: false, hintsSeen: ["valid", "", 7, " 😺 "], firstTurnAt: " " },
   }],
+  ["profile character count, underscore avatar, and oversized sign-in list", {
+    profile: { aboutMe: "😺".repeat(12_001), avatarUrl: "/api/attachments/owner_avatar.png" },
+    signIn: { admins: Array.from({ length: 501 }, () => "owner@example.invalid") },
+  }],
+  ["unrecognized avatar extension", {
+    profile: { avatarUrl: "/api/attachments/owner-avatar.jpeg" },
+  }],
 ];
 
 const results = [];
