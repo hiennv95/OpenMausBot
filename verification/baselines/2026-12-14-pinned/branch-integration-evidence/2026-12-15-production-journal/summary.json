@@ -1,0 +1,109 @@
+{
+  "revision": "2d49fbdb988f3b31d1a7aa755929020d16e9d4e5",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "source_sha256": {
+    "backend/rust/src/main.rs": "d5d3e376a1959c4d825dd77c997dc6f8c82cab7e5538da3c13960ac0dd243ed7",
+    "backend/rust/src/template_privacy.rs": "7157e1951ddd2f9171c5a84a770abb5410ad4ec4341fd0305a1834100e2e5177",
+    "backend/rust/src/workspace.rs": "a1b7412175b4f58896fc7cfddc1c0b4d17c1bb8d245b6a049ecd7a4ee50785ad",
+    "backend/rust/src/workspace/audit.rs": "8bfdc7a3123e6a112de67cbbe89488a20e2045ae7981f540435076be53f6eb11",
+    "backend/rust/src/workspace/audit/activity.rs": "0f2b0887d4c831f05b3e164d55f582b3873e2f971bfade4384889ec1f74032e0",
+    "backend/rust/src/workspace/audit/retention.rs": "0308148fb8f3b5417d7e7d47fe100c196e9ccffbce982ec0b60a8773f142d991",
+    "backend/rust/src/workspace/folder.rs": "fd7ecbb6a1449703c3cb7c5873af26f1620bb0950c2c7aa29791e90d37c084f1",
+    "backend/rust/src/workspace/task_writes.rs": "3af023ae4e737b30b06d61cec3353071ed9c5654e3ff0653e670ea56535d0b89",
+    "backend/rust/src/workspace/task_writes/template_export/disk.rs": "3820427529b8e54b438e009e7eeacda99b719e5c2e7f11ea5b46d468466794d5",
+    "backend/rust/src/workspace_lease.rs": "a44728b2e947aaf66d75ecc0e18db9eae536d78f7907af6f59360c66b206e39c",
+    "backend/rust/tests/differential/task-writes.test.mjs": "1f51776e47295251202ee5320607627399c7d47091b6986f018504feb50188fa",
+    "verification/upstream-features.json": "36529c7946f514415207776d8c309e93ce2169a2133d6b8795218b7a0a4cfd42"
+  },
+  "evidence_sha256": {
+    "inventory.log": "b5fdcd1fcbc61cae7c337e7b62cae2bd160535d80e60bdac486cf20c30b9ea29",
+    "muse-review.txt": "8b2a37a822f788998959c0397aae9d6840b54276951dabc4ff1fca24bd1af1fe",
+    "reviewed-clippy.log": "e3c580a22dfa8551bf95548e592c5463e7c0ed4fc685a10a3ab10cb8d8608fa8",
+    "reviewed-contract.log": "ebd87415916e5d8312e945c95d2eedc6630d9139e478e88800f413ea8a644219",
+    "reviewed-production.log": "754e7367224c7f3f4adb5ef9d9184f9ff8039aa806853ae0417a900e544a2fd2",
+    "reviewed-release.log": "30ab63c283c47d6129312ccfc7980964dc874d4999cb8c0a4bd37d2e79950b9c",
+    "scope-mutation.log": "8fde4e97d6b4a7fe3b1077236193fd1b6b55bee3c58f46bce18edb84c10dd502",
+    "standalone.log": "2251bc48b203d07e07d56034326333794b45d7e9620519672dcdfa58bd99f244"
+  },
+  "checks": {
+    "standard_journal_HTTP": {
+      "passed": 2,
+      "failed": 0,
+      "endpoint_count": 4,
+      "log": "reviewed-production.log",
+      "binary_sha256": "17397bc15924cc9e5d3e56de270fc559b9e49127af2fe43b57cdf996761d83ac"
+    },
+    "contract_journal_HTTP": {
+      "passed": 2,
+      "failed": 0,
+      "log": "reviewed-contract.log",
+      "binary_sha256": "3a5a5d6b544ba3e2fc31890a28a140891d948768c1f4e61191b5fb9a630f9ff2"
+    },
+    "all_features_release": {
+      "passed": 379,
+      "failed": 0,
+      "ignored": 7,
+      "seconds": 155.84,
+      "strip": "none",
+      "log": "reviewed-release.log"
+    },
+    "quality": {
+      "format": true,
+      "clippy_no_default_and_all_features": true,
+      "log": "reviewed-clippy.log"
+    },
+    "inventory": {
+      "passed": 9,
+      "log": "inventory.log"
+    },
+    "admin_scope_mutation": {
+      "change": "Remove the admin scope requirement from the journal router in an isolated copy.",
+      "detected": true,
+      "client_expected_status": 403,
+      "mutated_status": 200,
+      "log": "scope-mutation.log"
+    },
+    "standard_standalone_HTTP": {
+      "passed": 11,
+      "failed": 4,
+      "log": "standalone.log",
+      "underlying_differences": [
+        "move/link capabilities",
+        "startup snapshot cursor",
+        "startup config replay"
+      ]
+    }
+  },
+  "commands": {
+    "release": "OMB_TEST_PORTS=39210-39800 CARGO_PROFILE_RELEASE_STRIP=none /usr/bin/time -p node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features",
+    "quality": "cargo clippy --manifest-path backend/rust/Cargo.toml --locked --all-targets --no-default-features -- -D warnings && cargo clippy --manifest-path backend/rust/Cargo.toml --locked --all-targets --all-features -- -D warnings && cargo fmt --manifest-path backend/rust/Cargo.toml --all -- --check",
+    "inventory": "node verification/with-upstream.mjs node --test verification/upstream.test.mjs",
+    "standard_journal": "cargo build --manifest-path backend/rust/Cargo.toml --release --locked && OMB_RUST_JOURNAL_BIN=<standard binary> OMB_TEST_PORTS=38910-39200 node verification/with-upstream.mjs node --test --test-name-pattern='decision history reads Node journals|journal retention expires whole UTC' backend/rust/tests/differential/task-writes.test.mjs",
+    "contract_journal": "cargo build --manifest-path backend/rust/Cargo.toml --release --locked --features contract-fixture && OMB_RUST_CONTRACT_BIN=<contract binary> OMB_TEST_PORTS=39810-40100 node verification/with-upstream.mjs node --test --test-name-pattern='decision history reads Node journals|journal retention expires whole UTC' backend/rust/tests/differential/task-writes.test.mjs",
+    "standard_standalone": "OMB_RUST_BIN=<standard binary> OMB_TEST_PORTS=40410-40800 node verification/with-upstream.mjs node --test --test-name-pattern='matches Node.s snapshot of a settled format-3 workspace|only its allowlisted write routes|default Rust standalone typed-code' backend/rust/tests/differential/desktop-readiness.test.mjs verification/mobile-standalone-baseline.test.mjs",
+    "admin_scope_mutation": "Build the temporary mutated default backend using a distinct CARGO_TARGET_DIR with CARGO_PROFILE_RELEASE_STRIP=none, and pass its binary to the pinned decision history differential through OMB_RUST_JOURNAL_BIN."
+  },
+  "review": {
+    "tool": "Muse CLI",
+    "run": "01a27827-f5ea-7a72-8abd-f68c84249d87",
+    "log": "muse-review.txt",
+    "disposition": [
+      "An unreadable or corrupt retention config now produces an explicit activity error and a retention diagnostic. The production startup test verifies the retained history survives. Valid explicit operator retention still takes precedence.",
+      "The pruner checks both its lease record and the retained workspace inode. The delegated root is set before the acquired lease is returned to callers. The observed lease lifetime is held by the default server and acquired again by each idle pruning cycle.",
+      "The default and contract HTTP corpora verify the admin gate against the independently built pinned archive. Both Clippy feature combinations passed."
+    ]
+  },
+  "verification_notes": [
+    "The default binary was started through the desktop-parent protocol on temporary workspace copies. The contract fixture also exercised audit recording through its Bot API settings writes.",
+    "Admin activity recording in the production runtime and full packaged desktop/mobile qualification still require their own evidence.",
+    "Before the final run, default-feature compilation exposed fixture-only redaction imports. The reviewed build uses the same credential-redaction implementation in both variants.",
+    "No desktop/mobile device, release-wide rollback, workload latency, or RSS benchmark was performed for this change."
+  ],
+  "release_ready": false,
+  "pending": [
+    "production journal recording",
+    "complete production config read and startup publication",
+    "move/link capability workflows",
+    "integrated migration gates"
+  ]
+}

@@ -1,0 +1,34 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `release` profile [optimized] target(s) in 34.64s
+real 34.66
+user 62.74
+sys 1.45
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 34
+Progress: resolved 606, reused 606, downloaded 0, added 104
+Progress: resolved 606, reused 606, downloaded 0, added 275
+Progress: resolved 606, reused 606, downloaded 0, added 423
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 6.9s using pnpm v11.25.0
+✔ decision history reads Node journals, keeps the newest rows in storage order, and denies remote readers (9055.249958ms)
+journal retention skipped: configuration could not be read
+✔ journal retention expires whole UTC months and old legacy files on fixture startup (9437.389875ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20105.433167
