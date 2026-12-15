@@ -402,6 +402,9 @@ pub fn owner_settings_fields(
         ("features".into(), json!({
             "showToolCalls": features["showToolCalls"] == true,
             "threadTabs": features["threadTabs"] == true,
+            "suggestedReplies": features["suggestedReplies"] != false,
+            "promotions": features["promotions"] != false,
+            "pointAndAsk": features["pointAndAsk"] == true,
         })),
         ("onboarding".into(), onboarding(&config["onboarding"])),
         ("live".into(), live::status(&config, &env)),
