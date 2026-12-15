@@ -24,9 +24,8 @@ use std::path::Path as FsPath;
 use std::sync::Arc;
 use tokio::sync::{Mutex, OwnedMutexGuard, Semaphore, watch};
 
-mod admin_activity;
 mod attachments;
-mod bot_api;
+use super::bot_api;
 mod branch;
 use super::folder;
 #[cfg(feature = "contract-fixture")]
@@ -41,7 +40,6 @@ mod thread_read;
 #[derive(Clone)]
 struct TaskWrites {
     app: FixtureRouter,
-    audit: Arc<audit::Audit>,
     lease: Arc<Mutex<WorkspaceLease>>,
     pending: Arc<Semaphore>,
     live: Arc<fixture_turn::TurnSlot>,
@@ -392,6 +390,12 @@ pub(super) fn router(
     let routes = reads
         .merge(uploads)
         .merge(audit::decision_router(app.desktop.clone(), audit.clone()))
+        .merge(bot_api::router(
+            app.clone(),
+            audit.clone(),
+            lease.clone(),
+            pending.clone(),
+        ))
         .merge(compat::router(compat::Compat::new(
             app.clone(),
             dir.to_path_buf(),
@@ -416,11 +420,6 @@ pub(super) fn router(
                 "/api/bots/{id}/active-branch",
                 post(branch::select).layer(DefaultBodyLimit::max(8192)),
             )
-            .route(
-                "/api/bots/{id}/bot-api",
-                get(bot_api::root).post(bot_api::root),
-            )
-            .route("/api/bots/{id}/bot-api/{action}", post(bot_api::action))
             .route(
                 "/api/groups/{id}/tasks",
                 post(room_tasks::create).layer(DefaultBodyLimit::max(8192)),
@@ -447,7 +446,6 @@ pub(super) fn router(
             )
             .with_state(TaskWrites {
                 app: app.clone(),
-                audit,
                 lease,
                 pending,
                 live,

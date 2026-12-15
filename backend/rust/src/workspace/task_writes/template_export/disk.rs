@@ -1,10 +1,8 @@
 use super::super::folder::{DIR, SelectionError, read, selected_dir};
 use crate::botmrr::export::{Draft, MAX_MARKDOWN};
-use crate::workspace::folder::ensure_private_dir;
+use crate::workspace::folder::{ensure_private_dir, write_private_atomic};
 use omb_backend::workspace_lease::WorkspaceLease;
-use rustix::fs::{
-    AtFlags, FileType, Mode, OFlags, fsync, open, openat, renameat, statat, unlinkat,
-};
+use rustix::fs::{AtFlags, FileType, Mode, fsync, open, openat, statat, unlinkat};
 use rustix::io::Errno;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -12,16 +10,14 @@ use sha2::{Digest, Sha256};
 use std::{
     collections::HashSet,
     fs::File,
-    io::{self, Write},
+    io,
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
-use uuid::Uuid;
 
 const INDEX: &str = "templates.json";
 const MANIFEST: &str = "bot.md";
 const INDEX_LIMIT: usize = 2 * 1024 * 1024;
-const PRIVATE: Mode = Mode::RUSR.union(Mode::WUSR);
 
 #[derive(Deserialize, Serialize)]
 struct Index {
@@ -60,24 +56,8 @@ fn invalid() -> io::Error {
 }
 
 fn write(dir: &File, name: &str, bytes: &[u8]) -> io::Result<()> {
-    let temp = format!(".rust-template-{}", Uuid::new_v4());
-    let mut file = File::from(openat(
-        dir,
-        temp.as_str(),
-        OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::CLOEXEC,
-        PRIVATE,
-    )?);
-    let saved = (|| {
-        file.write_all(bytes)?;
-        file.sync_all()?;
-        renameat(dir, temp.as_str(), dir, name)?;
-        fsync(dir)?;
-        Ok(())
-    })();
-    if saved.is_err() {
-        let _ = unlinkat(dir, temp.as_str(), AtFlags::empty());
-    }
-    saved
+    write_private_atomic(dir, name, ".rust-template-", bytes)?;
+    Ok(fsync(dir)?)
 }
 
 pub(super) enum SaveError {

@@ -1,15 +1,12 @@
 #[cfg(any(test, feature = "contract-fixture"))]
 use rustix::fs::open;
-use rustix::fs::{Mode, OFlags, openat};
-#[cfg(feature = "contract-fixture")]
-use rustix::fs::{fsync, mkdirat};
-#[cfg(feature = "contract-fixture")]
+use rustix::fs::{AtFlags, Mode, OFlags, fchmod, fsync, mkdirat, openat, renameat, unlinkat};
 use rustix::io::Errno;
 #[cfg(any(test, feature = "contract-fixture"))]
 use std::path::{Component, Path, PathBuf};
 use std::{
     fs::File,
-    io::{self, Read},
+    io::{self, Read, Write},
 };
 
 pub(in crate::workspace) const DIR: OFlags = OFlags::RDONLY
@@ -56,7 +53,6 @@ pub(in crate::workspace) fn selected_dir(
     Ok((dir, canonical))
 }
 
-#[cfg(feature = "contract-fixture")]
 pub(in crate::workspace) fn ensure_private_dir(dir: &File, name: &str) -> io::Result<File> {
     match mkdirat(dir, name, Mode::RUSR | Mode::WUSR | Mode::XUSR) {
         Ok(()) => fsync(dir)?,
@@ -77,6 +73,10 @@ pub(in crate::workspace) fn read(
         OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
         Mode::empty(),
     )?);
+    read_file(file, limit)
+}
+
+pub(super) fn read_file(file: File, limit: usize) -> io::Result<Vec<u8>> {
     let metadata = file.metadata()?;
     if !metadata.is_file() {
         return Err(io::ErrorKind::InvalidData.into());
@@ -90,6 +90,33 @@ pub(in crate::workspace) fn read(
         return Err(io::ErrorKind::FileTooLarge.into());
     }
     Ok(bytes)
+}
+
+pub(in crate::workspace) fn write_private_atomic(
+    dir: &File,
+    name: &str,
+    staging_prefix: &str,
+    bytes: &[u8],
+) -> io::Result<()> {
+    let temp = format!("{staging_prefix}{}", uuid::Uuid::new_v4());
+    let mode = Mode::RUSR | Mode::WUSR;
+    let mut file = File::from(openat(
+        dir,
+        temp.as_str(),
+        OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::CLOEXEC,
+        mode,
+    )?);
+    let saved = (|| {
+        fchmod(&file, mode)?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        renameat(dir, temp.as_str(), dir, name)?;
+        Ok(())
+    })();
+    if saved.is_err() {
+        let _ = unlinkat(dir, temp.as_str(), AtFlags::empty());
+    }
+    saved
 }
 
 #[cfg(test)]

@@ -13,20 +13,16 @@ use std::{
 use tokio::sync::{Mutex as LeaseMutex, watch};
 
 const DAY_MS: u64 = 86_400_000;
-#[cfg(feature = "contract-fixture")]
 use std::{sync::Mutex, time::Instant};
 
-#[cfg(feature = "contract-fixture")]
 const WRITE_INTERVAL: Duration = Duration::from_secs(3600);
 const IDLE_INTERVAL: Duration = Duration::from_secs(6 * 3600);
 
 #[derive(Default)]
-#[cfg(feature = "contract-fixture")]
 pub(super) struct Schedule {
     last_write_prune: Mutex<[Option<Instant>; 2]>,
 }
 
-#[cfg(feature = "contract-fixture")]
 impl Schedule {
     pub(super) fn after_write(&self, kind: Journal, now: Instant) -> bool {
         let mut last = self
@@ -199,7 +195,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "contract-fixture")]
     fn a_successful_write_throttles_only_its_own_journal() {
         let schedule = Schedule::default();
         let start = Instant::now();

@@ -43,6 +43,7 @@ const [
 
 const binary = process.env.OMB_RUST_CONTRACT_BIN ?? fileURLToPath(new URL("../../target/contract-fixture/release/omb-backend", import.meta.url));
 const productionJournal = process.env.OMB_RUST_JOURNAL_BIN;
+const productionBotApi = process.env.OMB_RUST_BOT_API_BIN;
 const rollback = upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs");
 const run = promisify(execFile);
 const snapshotPath = "/api/bots?messages=200&tail=20";
@@ -4163,7 +4164,7 @@ test("desktop Bot API key changes remain private and Node can use or revoke the 
   manager.enable("some-other-bot");
   const original = JSON.parse(await readFile(file, "utf8"));
 
-  rust = await rustFixture(t, root, owner);
+  rust = await rustFixture(t, root, owner, {}, undefined, productionBotApi);
   const endpoint = `/api/bots/${seed.bot}/bot-api`;
   const api = (suffix = "", body, token = owner, method = body === undefined ? "GET" : "POST") =>
     request(rust.url, endpoint + suffix, {
@@ -4172,6 +4173,7 @@ test("desktop Bot API key changes remain private and Node can use or revoke the 
     });
 
   assert.equal((await api("", undefined, "wrong")).status, 403);
+  assert.equal((await request(rust.url, endpoint)).status, 403);
   assert.equal((await api("/new-key", {}, "wrong")).status, 403);
   assert.equal((await api("", { enabled: "false" })).status, 400);
   assert.equal((await api("/acts-as-owner", { enabled: true })).status, 403);
@@ -4237,6 +4239,12 @@ test("desktop Bot API key changes remain private and Node can use or revoke the 
   assert.equal((await api("", { enabled: false })).status, 503);
   assert.equal(await readlink(file), parked);
   assert.equal((await readFile(parked, "utf8")), invalidFiles.at(-1));
+  await unlink(file);
+  await writeFile(parked, rollbackFile);
+  await link(parked, file);
+  assert.equal((await api("", { enabled: false })).status, 503);
+  assert.equal((await stat(file)).nlink, 2);
+  assert.deepEqual(await readFile(parked), rollbackFile);
 
   await waitForExit(rust.child, { signal: "SIGTERM" });
   await unlink(file);
@@ -4246,7 +4254,7 @@ test("desktop Bot API key changes remain private and Node can use or revoke the 
   assert.equal(rollback.disable(seed.bot), true);
   const nodeKey = rollback.enable(seed.bot).key;
   rollback.setActsAsOwner(seed.bot, true);
-  rust = await rustFixture(t, root, owner);
+  rust = await rustFixture(t, root, owner, {}, undefined, productionBotApi);
   assert.equal((await api("/acts-as-owner", { enabled: false })).status, 200);
   assert.equal(node().actsAsOwner(seed.bot), false);
   assert.equal(node().authorize(seed.bot, keys[0]), false);

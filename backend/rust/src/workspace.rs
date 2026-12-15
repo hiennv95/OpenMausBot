@@ -1,5 +1,9 @@
 #[cfg(unix)]
-pub(super) mod audit;
+mod admin_activity;
+#[cfg(unix)]
+mod audit;
+#[cfg(unix)]
+mod bot_api;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod compat;
 mod config_audience;
@@ -1003,7 +1007,9 @@ pub(super) async fn owned_reads(
         present |= history::exists(&directory.join(name))?;
     }
     if !present {
-        return Ok(settings);
+        drop(held);
+        let audit = audit::open_owned(&lease, stopping).await?;
+        return Ok(settings.merge(audit::decision_router(desktop, audit)));
     }
     refuse_unsettled_databases(directory)?;
     let history = Arc::new(history::History::open(&held)?);
@@ -1022,10 +1028,13 @@ pub(super) async fn owned_reads(
         projection::Layout::Inline => None,
     };
     drop(held);
+    let audit = audit::open_owned(&lease, stopping.clone()).await?;
+    let pending = Arc::new(Semaphore::new(writable::MAX_PENDING_WRITES));
     let (app, routes) =
         owned_read_router(desktop, stopping, fixture, history.clone(), lease.clone());
     let mut routes = routes
         .merge(settings)
+        .merge(audit::decision_router(app.desktop.clone(), audit.clone()))
         .merge(inbox::router(app.clone(), history.clone(), inbox.clone()))
         .merge(history::search::router(
             app.clone(),
@@ -1034,12 +1043,13 @@ pub(super) async fn owned_reads(
             owners.clone(),
         ));
     if let Some((rows, messages)) = writer {
-        let writable = writable::WritableWorkspace::new(
-            rows,
-            messages,
-            lease,
-            Arc::new(Semaphore::new(writable::MAX_PENDING_WRITES)),
-        );
+        routes = routes.merge(bot_api::router(
+            app.clone(),
+            audit,
+            lease.clone(),
+            pending.clone(),
+        ));
+        let writable = writable::WritableWorkspace::new(rows, messages, lease, pending);
         routes = routes.merge(writable::router(writable::ConversationWrites::new(
             app,
             history,

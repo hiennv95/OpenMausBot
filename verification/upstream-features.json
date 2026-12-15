@@ -478,7 +478,7 @@
       "server/bot-api-as-owner.e2e.test.ts",
       "server/admin-activity.test.ts"
     ],
-    "status": "Rust fixture preserves existing API transcripts and queues. Desktop key management round-trips through Node's bot-api.json and Settings Activity reads Rust-written audit rows after rollback. The default Rust backend reads Settings Activity and applies leased journal retention. Public ingress, production recording for this workflow, owner authority grants, and confined execution remain open.",
+    "status": "Rust fixture preserves existing API transcripts and queues. The default desktop-parent backend manages keys on settled workspaces, records their lifecycle in Settings Activity, and round-trips credentials and activity with Node. Public ingress, remote management, owner authority grants, and confined execution remain open.",
     "disposition": "unverified",
     "contracts": {
       "durableFiles": [

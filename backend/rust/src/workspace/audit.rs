@@ -2,7 +2,6 @@ mod activity;
 mod csv;
 mod retention;
 
-#[cfg(feature = "contract-fixture")]
 use super::timestamp;
 use super::{ReadGrant, folder, now_ms, workspace_grant};
 use crate::desktop::{Desktop, Refusal};
@@ -61,7 +60,6 @@ impl Journal {
 
 pub(super) struct Audit {
     workspace: File,
-    #[cfg(feature = "contract-fixture")]
     retention: retention::Schedule,
 }
 
@@ -70,14 +68,12 @@ impl Audit {
         lease.ensure_current()?;
         let audit = Self {
             workspace: lease.open_root()?,
-            #[cfg(feature = "contract-fixture")]
             retention: retention::Schedule::default(),
         };
         audit.prune_all();
         Ok(audit)
     }
 
-    #[cfg(feature = "contract-fixture")]
     pub(super) fn append<I: Iterator<Item = Value>>(
         &self,
         kind: Journal,
@@ -132,15 +128,14 @@ struct DecisionReads {
     slots: Arc<Semaphore>,
 }
 
-pub(crate) async fn owned_router(
-    desktop: Arc<Desktop>,
-    lease: Arc<Mutex<WorkspaceLease>>,
+pub(super) async fn open_owned(
+    lease: &Arc<Mutex<WorkspaceLease>>,
     stopping: watch::Receiver<()>,
-) -> io::Result<Router> {
+) -> io::Result<Arc<Audit>> {
     let held = lease.clone().lock_owned().await;
     let audit = Arc::new(tokio::task::spawn_blocking(move || Audit::open(&held)).await??);
-    audit.start_retention(&lease, stopping);
-    Ok(decision_router(desktop, audit))
+    audit.start_retention(lease, stopping);
+    Ok(audit)
 }
 
 pub(super) fn decision_router(desktop: Arc<Desktop>, audit: Arc<Audit>) -> Router {

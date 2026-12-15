@@ -1,22 +1,52 @@
 use super::{
-    TaskWrites,
+    FixtureRouter,
     admin_activity::{self, BotApiAction},
+    audit::Audit,
     folder,
 };
 use crate::protocol::refusal_response;
 use axum::{
-    Json,
+    Json, Router,
     body::to_bytes,
     extract::{Path, Request, State},
     http::{Method, StatusCode, header},
     response::{IntoResponse, Response},
+    routing::{get, post},
 };
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use omb_backend::workspace_lease::WorkspaceLease;
+use rustix::fs::{Mode, OFlags, fsync, openat};
+use rustix::io::Errno;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json, value::RawValue};
 use sha2::{Digest, Sha256};
-use std::{fs::Permissions, io, os::unix::fs::PermissionsExt, path::Path as FsPath};
-use tempfile::NamedTempFile;
+use std::{fs::File, io, os::unix::fs::MetadataExt, sync::Arc};
+use tokio::sync::{Mutex, Semaphore};
+
+#[derive(Clone)]
+struct Settings {
+    app: FixtureRouter,
+    audit: Arc<Audit>,
+    lease: Arc<Mutex<WorkspaceLease>>,
+    pending: Arc<Semaphore>,
+}
+
+pub(super) fn router(
+    app: FixtureRouter,
+    audit: Arc<Audit>,
+    lease: Arc<Mutex<WorkspaceLease>>,
+    pending: Arc<Semaphore>,
+) -> Router {
+    Router::new()
+        .route("/api/bots/{id}/bot-api", get(root).post(root))
+        .route("/api/bots/{id}/bot-api/{action}", post(action))
+        .with_state(Settings {
+            app,
+            audit,
+            lease,
+            pending,
+        })
+}
 
 const FILE: &str = "bot-api.json";
 const FILE_LIMIT: usize = 2 * 1024 * 1024;
@@ -140,20 +170,28 @@ struct Credentials {
 }
 
 impl Credentials {
-    fn load(directory: &FsPath) -> io::Result<(Self, Vec<Attempt>)> {
-        let (dir, _) = folder::selected_dir(directory)
-            .map_err(|_| io::Error::other("Bot API settings directory is unavailable"))?;
-        let file: Self = match folder::read(&dir, FILE, FILE_LIMIT) {
-            Ok(bytes) => {
+    fn load(directory: &File) -> io::Result<(Self, Vec<Attempt>)> {
+        let file: Self = match openat(
+            directory,
+            FILE,
+            OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
+            Mode::empty(),
+        ) {
+            Ok(fd) => {
+                let file = File::from(fd);
+                if file.metadata()?.nlink() != 1 {
+                    return Err(io::ErrorKind::InvalidData.into());
+                }
+                let bytes = folder::read_file(file, FILE_LIMIT)?;
                 serde_json::from_slice(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes))?
             }
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Self {
+            Err(Errno::NOENT) => Self {
                 version: 1,
                 bots: Vec::new(),
                 attempts: Vec::new(),
                 extra: Map::new(),
             },
-            Err(error) => return Err(error),
+            Err(error) => return Err(error.into()),
         };
         let attempts = file
             .attempts
@@ -173,17 +211,15 @@ impl Credentials {
         Ok((file, attempts))
     }
 
-    fn save(&self, directory: &FsPath) -> io::Result<()> {
-        let mut staged = NamedTempFile::new_in(directory)?;
-        staged
-            .as_file()
-            .set_permissions(Permissions::from_mode(0o600))?;
-        serde_json::to_writer(staged.as_file_mut(), self)?;
-        if staged.as_file().metadata()?.len() > FILE_LIMIT as u64 {
+    fn save(&self, directory: &File) -> io::Result<()> {
+        let bytes = serde_json::to_vec(self)?;
+        if bytes.len() > FILE_LIMIT {
             return Err(io::ErrorKind::FileTooLarge.into());
         }
-        staged.as_file().sync_all()?;
-        staged.persist(directory.join(FILE))?;
+        folder::write_private_atomic(directory, FILE, ".rust-bot-api-", &bytes)?;
+        if fsync(directory).is_err() {
+            eprintln!("Could not sync the Bot API settings directory after saving");
+        }
         Ok(())
     }
 
@@ -230,16 +266,16 @@ struct Switch {
     enabled: bool,
 }
 
-pub(super) async fn root(
-    State(writes): State<TaskWrites>,
+async fn root(
+    State(writes): State<Settings>,
     Path(bot): Path<String>,
     request: Request,
 ) -> Response {
     handle(writes, bot, None, request).await
 }
 
-pub(super) async fn action(
-    State(writes): State<TaskWrites>,
+async fn action(
+    State(writes): State<Settings>,
     Path((bot, action)): Path<(String, String)>,
     request: Request,
 ) -> Response {
@@ -247,16 +283,12 @@ pub(super) async fn action(
 }
 
 async fn handle(
-    writes: TaskWrites,
+    writes: Settings,
     bot: String,
     action: Option<String>,
     request: Request,
 ) -> Response {
-    if let Err(refusal) = writes
-        .app
-        .desktop
-        .authorize_fixture_write(request.headers())
-    {
+    if let Err(refusal) = writes.app.desktop.authorize_write(request.headers()) {
         return refusal_response(refusal);
     }
     let host = request.headers()[header::HOST]
@@ -293,6 +325,15 @@ async fn handle(
     let lease = writes.lease.lock_owned().await;
     tokio::task::spawn_blocking(move || {
         let _slot = slot;
+        if lease.ensure_current().is_err() {
+            return error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "workspace lease is unavailable",
+            );
+        }
+        let Ok(directory) = lease.open_root() else {
+            return error(StatusCode::SERVICE_UNAVAILABLE, UNREADABLE);
+        };
         let name = {
             let state = writes.app.workspace.state.lock().expect("workspace lock");
             let Some(target) = state.snapshot["bots"]
@@ -306,7 +347,7 @@ async fn handle(
             target["name"].as_str().map(str::to_owned)
         };
         apply(
-            lease.directory(),
+            &directory,
             &writes.audit,
             &bot,
             name.as_deref(),
@@ -319,7 +360,7 @@ async fn handle(
 }
 
 fn apply(
-    directory: &FsPath,
+    directory: &File,
     audit: &crate::workspace::audit::Audit,
     bot: &str,
     name: Option<&str>,
