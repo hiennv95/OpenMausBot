@@ -2370,7 +2370,7 @@
       "server/routes/config-reload.test.ts",
       "server/routes/config-engine-effect.test.ts"
     ],
-    "status": "The published Android 3.0.2 trace received HTTP 404 on GET /api/config through the Rust fixture. Production permission, redaction, and configuration behavior remain open. Audit gap: add contracts.configFields checked against appConfigSchema/featureConfigSchema/helperStoredShape; add server/config.ts.",
+    "status": "The published Android 3.0.2 trace received HTTP 404 on GET /api/config through the Rust fixture. The Rust owner settings library projects credential presence and display hints, including Live key destination binding and nested saved keys, against the pinned loadConfig and keyStatus helpers. The complete production route, permission and credential workflows remain open. Audit gap: add contracts.configFields checked against appConfigSchema/featureConfigSchema/helperStoredShape; add server/config.ts.",
     "disposition": "unverified",
     "contracts": {
       "serverCommands": [

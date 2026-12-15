@@ -6,6 +6,8 @@ pub mod engine;
 pub mod events;
 pub mod harness_mcp;
 pub mod registry;
+#[cfg(unix)]
+pub mod settings_credentials;
 pub mod template_privacy;
 #[cfg(unix)]
 pub mod thread_link;

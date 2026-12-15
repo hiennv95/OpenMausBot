@@ -8,6 +8,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::any;
 use axum::{Extension, Json, Router};
 use omb_backend::companion::direct::origin::{CompanionDevice, CompanionRead};
+use omb_backend::settings_credentials::KeyStatus;
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
@@ -751,9 +752,8 @@ fn key_configured(config: &Value, kind: &str) -> bool {
     let section = config.get(kind);
     let key = section
         .and_then(|section| section.get("key").or_else(|| section.get("apiKey")))
-        .and_then(Value::as_str)
-        .unwrap_or("");
-    !key.trim().is_empty()
+        .and_then(Value::as_str);
+    KeyStatus::new(key, false).configured
 }
 
 fn config_view(data_dir: &std::path::Path) -> Value {

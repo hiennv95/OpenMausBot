@@ -1,0 +1,40 @@
+{
+  "parent": "cfee05fdffbc85e82db697867ff83b69b42224cd",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "integrated_branch_tips": 22,
+  "source_sha256": {
+    "backend/rust/src/lib.rs": "30e764f4d8c633dd79df6d5c870a3588a6a70df3e6c8d75a6aad4d8f58a042d2",
+    "backend/rust/src/settings_credentials.rs": "606cfe9d2208b7a4da0c3ee039f6cc2e68a8bed14d338e4aa21eca03b1971a1e",
+    "backend/rust/src/workspace/compat.rs": "f6a88523186644bae146caae5b6afa43a27fbca2e65c520f6ccbfffc0ab69212",
+    "backend/rust/tests/settings_credentials.rs": "76de6cc6c8e3fa42daec41c6b3625ce392faf75c5fd9672ffee87f775b72d5c4",
+    "verification/fixtures/settings-credentials.mjs": "1014b049f150ce7624c7441acf2b79b91b67ce1d0a6bc5a7ec2ef4458bc36777",
+    "tasks/todo.md": "39ed8ee1493a4a2ca36610bb2834437c0f919e6acc74df9a5bb4296be43b8bd0",
+    "verification/upstream-features.json": "d6d359295eaf25b3f13c21bbd8e5c90ba70869054a3b8e709c48c6f6ca4470bd"
+  },
+  "raw_evidence_sha256": {
+    "clippy.log": "5077278b9ce180fe588ef7f18fa1bb2fce07f2f87425bd07e6d4fee540184eab",
+    "credentials.log": "4c5d0f7d18af59e4414f52ca66cd8ce42df3b8011367b087120641d5ebeff84a",
+    "strip-tool-unavailable.log": "edf129f03c03de073a5a1f8a1713a0e1505fdc5c12acb8ad887f1888541d4d90"
+  },
+  "checks": {
+    "release_tests": 2,
+    "pinned_cases": 9,
+    "fmt": "passed",
+    "all_features_clippy": "passed"
+  },
+  "commands": {
+    "release": "CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --test settings_credentials",
+    "clippy": "cargo clippy --manifest-path backend/rust/Cargo.toml --locked --all-features --all-targets -- -D warnings"
+  },
+  "decisions": [
+    "The compatibility route uses the shared presence calculation without exposing owner hints.",
+    "If the last four UTF-16 units bisect a surrogate pair, Rust omits the hint and keeps the configured flag.",
+    "The default release profile's strip tool was unavailable in this environment. The recorded rerun used CARGO_PROFILE_RELEASE_STRIP=none without changing the repository build profile."
+  ],
+  "release_ready": false,
+  "pending": [
+    "full settings assembly and route",
+    "startup events",
+    "integrated release rerun and remaining migration gates"
+  ]
+}
