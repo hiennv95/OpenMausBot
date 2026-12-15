@@ -77,6 +77,10 @@ struct StoredSettings<'a> {
 }
 
 fn load(directory: &Path) -> io::Result<Vec<HiddenInstance>> {
+    Ok(parse(&read_config(directory)?))
+}
+
+pub(super) fn read_config(directory: &Path) -> io::Result<Vec<u8>> {
     let file = match rustix::fs::open(
         directory.join("config.json"),
         OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
@@ -98,7 +102,10 @@ fn load(directory: &Path) -> io::Result<Vec<HiddenInstance>> {
     if bytes.len() as u64 > MAX_CONFIG_BYTES {
         return Err(io::ErrorKind::FileTooLarge.into());
     }
-    Ok(parse(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes)))
+    if bytes.starts_with(b"\xef\xbb\xbf") {
+        bytes.drain(..3);
+    }
+    Ok(bytes)
 }
 
 fn parse(bytes: &[u8]) -> Vec<HiddenInstance> {

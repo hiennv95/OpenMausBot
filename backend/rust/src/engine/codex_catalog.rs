@@ -31,6 +31,14 @@ impl Drop for Probe {
 }
 
 pub async fn read(command: &mut Command, deadline: Duration) -> io::Result<Option<ModelCatalog>> {
+    read_until(command, deadline, std::future::pending()).await
+}
+
+pub async fn read_until(
+    command: &mut Command,
+    deadline: Duration,
+    cancel: impl Future<Output = ()>,
+) -> io::Result<Option<ModelCatalog>> {
     let child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -43,12 +51,18 @@ pub async fn read(command: &mut Command, deadline: Duration) -> io::Result<Optio
     let mut input = probe.child.stdin.take().expect("piped Codex stdin");
     let stdout = probe.child.stdout.take().expect("piped Codex stdout");
     let mut output = BufReader::new(stdout.take(MAX_RESPONSE_BYTES));
-    let result = tokio::time::timeout(deadline, discover(&mut input, &mut output)).await;
+    let result = tokio::select! {
+        biased;
+        _ = cancel => Err(io::ErrorKind::Interrupted.into()),
+        result = tokio::time::timeout(deadline, discover(&mut input, &mut output)) => {
+            result.unwrap_or_else(|error| Err(error.into()))
+        }
+    };
     probe.stop_group();
     drop(input);
     drop(output);
     tokio::time::timeout(Duration::from_secs(1), probe.child.wait()).await??;
-    result?
+    result
 }
 
 async fn discover(

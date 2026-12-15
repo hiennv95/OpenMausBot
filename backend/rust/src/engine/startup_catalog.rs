@@ -133,9 +133,9 @@ fn filename(instance: &str) -> io::Result<String> {
     Ok(format!("{instance}.json"))
 }
 
-fn directory(data: &Path, create: bool) -> io::Result<File> {
+fn directory(data: &Path, source: &str, create: bool) -> io::Result<File> {
     let mut dir = File::from(openat(CWD, data, DIRECTORY, Mode::empty())?);
-    for name in ["providers", "engine-models"] {
+    for name in ["providers", source] {
         if create {
             match mkdirat(&dir, name, Mode::RUSR | Mode::WUSR | Mode::XUSR) {
                 Ok(()) | Err(Errno::EXIST) => (),
@@ -148,8 +148,16 @@ fn directory(data: &Path, create: bool) -> io::Result<File> {
 }
 
 pub fn read(data: &Path, instance: &str) -> io::Result<Option<CacheEntry>> {
+    read_from(data, "engine-models", instance)
+}
+
+pub fn read_official_codex(data: &Path) -> io::Result<Option<CacheEntry>> {
+    read_from(data, "codex-official", "models")
+}
+
+fn read_from(data: &Path, source: &str, instance: &str) -> io::Result<Option<CacheEntry>> {
     let name = filename(instance)?;
-    let file = match directory(data, false).and_then(|dir| {
+    let file = match directory(data, source, false).and_then(|dir| {
         openat(
             dir,
             name,
@@ -188,6 +196,34 @@ pub fn write(
     build: &str,
     confirmed: bool,
 ) -> io::Result<()> {
+    let checked_at = if confirmed { observed_at } else { 0.0 };
+    write_to(data, "engine-models", instance, catalog, checked_at, build)
+}
+
+pub fn write_official_codex(
+    data: &Path,
+    catalog: &ModelCatalog,
+    observed_at: f64,
+    build: &str,
+) -> io::Result<()> {
+    write_to(
+        data,
+        "codex-official",
+        "models",
+        catalog,
+        observed_at,
+        build,
+    )
+}
+
+fn write_to(
+    data: &Path,
+    source: &str,
+    instance: &str,
+    catalog: &ModelCatalog,
+    checked_at: f64,
+    build: &str,
+) -> io::Result<()> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
     struct StoredCatalog<'a> {
@@ -198,7 +234,6 @@ pub fn write(
     }
 
     let name = filename(instance)?;
-    let checked_at = if confirmed { observed_at } else { 0.0 };
     if !checked_at.is_finite() {
         return Err(io::ErrorKind::InvalidInput.into());
     }
@@ -210,7 +245,7 @@ pub fn write(
     if bytes.len() as u64 > MAX_CACHE_BYTES {
         return Err(io::ErrorKind::FileTooLarge.into());
     }
-    let dir = directory(data, true)?;
+    let dir = directory(data, source, true)?;
     let staged = format!(".{}.tmp", uuid::Uuid::new_v4());
     let file = openat(
         &dir,

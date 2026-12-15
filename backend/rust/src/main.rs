@@ -104,6 +104,13 @@ async fn main() -> io::Result<()> {
     };
     #[cfg(all(unix, feature = "companion-direct"))]
     let (router, lan) = companion_host::attach(router, desktop, address, stopping.clone()).await?;
+    #[cfg(unix)]
+    let catalog_refresh = workspace_lease.as_ref().map(|lease| {
+        tokio::spawn(workspace::provider_startup::refresh(
+            lease.clone(),
+            stopping.clone(),
+        ))
+    });
     println!("openmausbot server on http://{address}");
     #[cfg(feature = "companion-direct")]
     let listener = omb_backend::write_deadline::DeadlineListener(listener);
@@ -123,10 +130,10 @@ async fn main() -> io::Result<()> {
         }
     };
     tokio::pin!(server);
-    tokio::select! {
+    let result = tokio::select! {
         result = &mut server => result,
         _ = signal => {
-            drop(running);
+            running.send_replace(());
             match tokio::time::timeout(SHUTDOWN_DEADLINE, &mut server).await {
                 Ok(result) => result,
                 Err(_) => {
@@ -135,7 +142,15 @@ async fn main() -> io::Result<()> {
                 }
             }
         }
+    };
+    drop(running);
+    #[cfg(unix)]
+    if let Some(refresh) = catalog_refresh
+        && let Err(error) = refresh.await
+    {
+        eprintln!("Codex official model cache refresh task failed ({error})");
     }
+    result
 }
 
 /// `omb-backend mcp agents|phone`: the stdio MCP server an engine starts for a turn, configured by its environment.

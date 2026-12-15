@@ -1,0 +1,27 @@
+✖ leased Rust startup refreshes the official cache and preserves the Node cache (268.321667ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 469.786791
+
+✖ failing tests:
+
+test at verification/codex-startup.test.mjs:50:1
+✖ leased Rust startup refreshes the official cache and preserves the Node cache (268.321667ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection: Codex catalog child inherited an API key
+      at async file:///Volumes/CORSAIR/projects/openmuse/verification/codex-startup.test.mjs:110:5
+      at async waitFor (file:///Volumes/CORSAIR/projects/openmuse/companion/test/e2e/wait.ts:5:19)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/codex-startup.test.mjs:109:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { code: 'ENOENT' },
+    operator: 'rejects',
+    diff: 'simple'
+  }

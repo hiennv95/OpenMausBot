@@ -1,0 +1,161 @@
+{
+  "upstream": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "candidate_parent": "d07b35b724cc97266a18b89152087a27aa32cfa8",
+  "source_sha256": {
+    "backend/rust/src/engine/codex_catalog.rs": "ce39cb02678a662cb6b46bd3b1b6ed2156d80b1bf4224ee5f17fd907b33cecf4",
+    "backend/rust/src/engine/startup_catalog.rs": "edf537f31d78863977fe5f5bf4bbe7d2c9bb5d93162ca9f644b57b16de1a209b",
+    "backend/rust/src/main.rs": "af15e5221887eac50c09d4ae118cf313b5bbedf9c27234b0887fa882ab6d5efd",
+    "backend/rust/src/workspace.rs": "330263b6ec3e27c88c63c0665b3a1a82486fe0adb230ce41f6a6c10c64164560",
+    "backend/rust/src/workspace/provider_settings.rs": "e6d15539b907838a5b4cff502444f6c06bab451d716f97d084653192a2d75d39",
+    "backend/rust/src/workspace/provider_startup.rs": "607ff68224384a8a8b72a79d4212e00c1f1260044d6fb602001f29687760364f",
+    "verification/codex-startup.test.mjs": "e0ee6c75103aa801a7a601715cbc838fc181ed2d3da938b80f0a5ed931f7e369",
+    "verification/upstream-features.json": "9c2b21a1e54070628f194a5cfde47299bcaa4669c059e5b25690080c1ee057a6",
+    "tasks/todo.md": "c41c86a479db87c62b7db066e713e4134ff57dbbcf1ac700a2d4612d0d58c0b4"
+  },
+  "release_artifact_sha256": {
+    "backend/rust/target/release/omb-backend": "3c7375677617b1a2e1677dac4a88d87eaa98779fb57f2b277bc297ae1e5af07c",
+    "backend/rust/target/contract-fixture/release/omb-backend": "f33e15cf3b7a113049e59eb70334e082346a1f766304823578bec9ab619e37a1"
+  },
+  "environment": {
+    "hardware": "Apple Silicon arm64",
+    "macOS": "27.2.1 (26B131)",
+    "rustc": "1.99.1",
+    "cargo": "1.99.1",
+    "node": "26.13.0",
+    "pnpm": "11.25.0",
+    "codex": "0.166.0"
+  },
+  "scope": [
+    "Default release workspace startup probes the anonymous official Codex catalog for explicit enabled and visible native instances with the default command.",
+    "The Rust-only cache is distinct from Node per-instance caches so rollback retains account and local-provider model rows.",
+    "The child sees an isolated home, empty account directory and filtered host PATH. The host executable is trusted. The external network denial was applied by the verification harness.",
+    "The refreshed catalog is used for startup freshness. Registry projection, startup SSE and account-backed flows remain open."
+  ],
+  "checks": {
+    "release_rust": {
+      "passed": 376,
+      "failed": 0,
+      "ignored": 7,
+      "log": "release.log"
+    },
+    "format_clippy": {
+      "passed": true,
+      "modes": [
+        "default",
+        "all-features",
+        "no-default-features"
+      ],
+      "log": "clippy.log"
+    },
+    "dependency_policy": {
+      "passed": true,
+      "cargo_deny": "0.20.2",
+      "log": "dependency-policy.log",
+      "note": "Duplicate crate versions produce warnings under the existing policy."
+    },
+    "focused_release_startup": {
+      "passed": true,
+      "log": "startup.log"
+    },
+    "installed_cli_network_denial": {
+      "passed": true,
+      "log": "network-denied.log",
+      "default": "gpt-6.1-sol",
+      "option_count": 16,
+      "catalog_sha256": "27926c492155b116aea1f7c907b7e8fe02aed4dbb89bf129697cb32cab353282"
+    },
+    "credential_mutation": {
+      "caught": true,
+      "diff": "Remove the .env_clear() call from the startup probe.",
+      "work_copy": "/private/tmp/omb-codex-startup-mutant.KZh12m/rust",
+      "logs": [
+        "env-mutant.log",
+        "mutation-guard.log"
+      ]
+    },
+    "integrated_branches": {
+      "recorded_tips": 22,
+      "ancestor_checks_passed": 22
+    },
+    "pinned_http": {
+      "tests": 121,
+      "passed": 117,
+      "failed": 4,
+      "known_failed_comparisons": [
+        "mobile move/link descriptors",
+        "snapshot cursor",
+        "nine config frames versus zero"
+      ],
+      "parent_failure_count": 1,
+      "log": "http.log",
+      "note": "Existing fixture teardown warnings remain in the raw log. A targeted rerun used the final expanded startup fixture."
+    }
+  },
+  "independent_muse_review": {
+    "session": "01a276fe-951c-74a3-a70b-05ac026c94eb",
+    "findings_addressed": [
+      "Use the closed stop channel to wake refresh on ordinary server exit and allow cancellation during each workspace-lock wait.",
+      "Log refresh task failure while preserving the server's result."
+    ],
+    "reviewed_boundaries": [
+      "linked and workspace-local executables",
+      "credential inheritance",
+      "rollback cache separation",
+      "atomic bounded cache writes"
+    ],
+    "remaining_assumption": "A caller that can replace an executable in a trusted host PATH directory controls host code."
+  },
+  "commands": {
+    "release_and_default": "CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs bash -e -c 'cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features; cargo build --manifest-path backend/rust/Cargo.toml --locked --release'",
+    "fixture_build": "CARGO_PROFILE_RELEASE_STRIP=none cargo build --manifest-path backend/rust/Cargo.toml --locked --release --features contract-fixture --target-dir backend/rust/target/contract-fixture",
+    "format": "cargo fmt --manifest-path backend/rust/Cargo.toml --check",
+    "clippy": "cargo clippy --manifest-path backend/rust/Cargo.toml --locked [mode] --all-targets -- -D warnings",
+    "dependency_policy": "cargo-deny --manifest-path backend/rust/Cargo.toml --locked --offline check",
+    "focused": "node --test verification/codex-startup.test.mjs",
+    "real_cli": "node verification/with-upstream.mjs python3 verification/baselines/2026-12-14-pinned/branch-integration-evidence/2026-12-15-production-codex-startup/network-denied.py backend/rust/target/release/omb-backend",
+    "mutation": "Copy backend/rust excluding target into the recorded temporary directory, remove .env_clear() in the copy, build --locked --release, run the startup test with OMB_RUST_BIN pointing at the mutant and require the specific credential guard assertion.",
+    "full_http": "OMB_TEST_PORTS=27100-32400 node verification/with-upstream.mjs bash -e -c 'tests=(verification/*.test.mjs); for f in backend/rust/tests/differential/*.test.mjs; do [[ \"$f\" = */task-writes.test.mjs ]] || tests+=(\"$f\"); done; node --test --test-concurrency=4 \"${tests[@]}\" verification/fixtures/task-writes-concurrent.mjs'"
+  },
+  "worktrees": [
+    "/Volumes/CORSAIR/projects/openmuse",
+    "/private/tmp/omb-combined-clean-a2ou1j4k",
+    "/private/tmp/omb-cookie-verification.UWSDF2",
+    "/private/tmp/omb-pushed-check.ObwWKO",
+    "/private/tmp/omb-release-check.hheVy3",
+    "/Volumes/CORSAIR/projects/openmuse/.muse/worktrees/subagent-v2-01a26d6b-2946-7543-96aa-2cd9fb399048-01a26df7-1db5-7132-9cf6-8490ce62d866",
+    "/Volumes/CORSAIR/projects/openmuse/.muse/worktrees/subagent-v2-01a26d6b-2946-7543-96aa-2cd9fb399048-01a26df7-270c-7d71-9adf-809cec4f88f4",
+    "/Volumes/CORSAIR/projects/openmuse/.muse/worktrees/subagent-v2-01a26d6b-2946-7543-96aa-2cd9fb399048-01a26df7-2ef3-7bf0-b6bb-2a1e7bcac50f",
+    "/Volumes/CORSAIR/projects/openmuse/.muse/worktrees/subagent-v2-01a26d6b-2946-7543-96aa-2cd9fb399048-01a26df7-3533-79c3-8fab-120480b1a486"
+  ],
+  "assurance_overhead": {
+    "focused_fixture_wall_seconds": 1.95,
+    "network_denial_wall_seconds_with_oracle_prep": 11.49,
+    "product_measurement": "No qualified RSS, performance or load measurement in this slice.",
+    "full_http_wall_seconds_with_oracle_prep": 106.57
+  },
+  "release_ready": false,
+  "open_gates": [
+    "upstream inventory and OSS parity",
+    "runtime registry and scoped startup replay",
+    "standalone mobile descriptor and snapshot cursor",
+    "full native desktop and original physical mobile",
+    "release-wide hosted independence and provider account flows",
+    "full switchback and clean packaged release qualification",
+    "30 MB backend peak RSS",
+    "34 independent bots within 1 GB and performance regression gates"
+  ],
+  "raw_evidence_sha256": {
+    "artifacts.sha256": "6a87f7793917c591357c490d89e9d8d94037b42229df233a42287e41e6a94330",
+    "clippy.log": "5b1d3b9cf2712a4a7c40dab6868a17ab8cf2e3c137e978690966f1e02fbc14d0",
+    "default-build.log": "9a1ac82b2aaaa5635ad1a9584e735f083484ce712762a895be39d9d5a8d39c4d",
+    "dependency-policy.log": "dd574d7a7e3ddc5d4f4eb8150102c414e8949a9ca148f618ec2c72b3a59cc78e",
+    "env-mutant.log": "5ca5af3d38e03ad6cc7f8c9f3021b1561fb989764d818c5a14533aa1b54cb0ec",
+    "fixture-build.log": "7584e8952696a45a017c7cb8c620b44d2bb26d034e91468b7a75b44cbd1fc510",
+    "http.log": "06ae70aa8200db0dc57c16ff31138a342f22cdd7d80038ef309df0272e67c2d9",
+    "mutation-guard.log": "271ecdbd5943f58dfde4f0b2e5a604021a9786b00da0bc07a30c36656e168b50",
+    "network-denied.log": "e52c0c1b2f23a32eba5ea3cb64c5ed5d4b36f8e0b4a54ce19b72dfe365ac4793",
+    "network-denied.py": "9551810064edcb8e2b6d94c69e7620647fdad4f40fb6a61de48f066effa63829",
+    "release.log": "35388bca629a231c6e91efc63b7d576ff62abcb24de6a356855638b58be160de",
+    "startup.log": "6cc62f049b9867d1bf8b2cd2e39e0f03cceac051eafda40958d1bd7c0d77b351"
+  }
+}

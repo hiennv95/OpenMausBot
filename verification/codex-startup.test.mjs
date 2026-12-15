@@ -1,0 +1,165 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { randomBytes, randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { mkdir, mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
+import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
+import { waitFor } from "../companion/test/e2e/wait.ts";
+import { removeTempDir, waitForExit } from "../server/testing/cleanup.ts";
+
+const binary = process.env.OMB_RUST_BIN ?? fileURLToPath(new URL("../backend/rust/target/release/omb-backend", import.meta.url));
+const fakeCodex = `#!/usr/bin/env node
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const {createInterface} = require("node:readline");
+if (Object.hasOwn(process.env, "OPENAI_API_KEY")) {
+  fs.writeFileSync(path.join(__dirname, "inherited-api-key"), "");
+  process.exit(1);
+}
+assert.equal(process.env.OMB_DESKTOP_PARENT, undefined);
+assert.equal(process.env.HOME, process.env.CODEX_HOME);
+assert.equal(process.cwd(), fs.realpathSync(process.env.CODEX_HOME));
+assert.deepEqual(process.argv.slice(2), [
+  "app-server", "-c", 'model_provider="openai"', "-c", "analytics.enabled=false",
+  "-c", "feedback.enabled=false", "-c", "check_for_update_on_startup=false",
+]);
+const mode = fs.readFileSync(path.join(__dirname, "mode"), "utf8");
+fs.appendFileSync(path.join(__dirname, "calls"), JSON.stringify({mode, pid: process.pid}) + "\\n");
+if (mode === "fail") process.exit(1);
+if (mode === "hang") {
+  setInterval(() => {}, 1000);
+} else {
+  createInterface({input: process.stdin}).on("line", (line) => {
+    const request = JSON.parse(line);
+    if (request.method === "initialize") process.stdout.write(JSON.stringify({id: request.id, result: {}}) + "\\n");
+    if (request.method === "model/list") {
+      process.stdout.write(JSON.stringify({id: request.id, result: {
+        data: [{id: "offline-model", displayName: "Offline model", isDefault: true}],
+      }}) + "\\n");
+    }
+  });
+}
+`;
+
+test("leased Rust startup refreshes the official cache and preserves the Node cache", {
+  skip: process.platform === "win32", timeout: 30_000,
+}, async (t) => {
+  const fixture = await mkdtemp(join(tmpdir(), "omb-codex-startup-"));
+  const directory = join(fixture, "workspace");
+  const cli = join(fixture, "bin");
+  let child;
+  let lines;
+  const stop = async () => {
+    await waitForExit(child, { signal: "SIGTERM" });
+    if (child) assert.equal(child.exitCode, 0);
+    lines?.close();
+    child = null;
+  };
+  t.after(async () => {
+    try { await stop(); } finally { await removeTempDir(fixture); }
+  });
+  await mkdir(directory);
+  const workspaceBin = join(directory, "bin");
+  const planted = join(workspaceBin, "codex");
+  const linkedBin = join(fixture, "linked-bin");
+  await mkdir(workspaceBin);
+  await writeFile(planted, '#!/bin/sh\nprintf "ran" > "$0.ran"\n', { mode: 0o700 });
+  await mkdir(linkedBin);
+  await symlink(planted, join(linkedBin, "codex"));
+  const config = join(directory, "config.json");
+  await writeFile(config, JSON.stringify({ instances: { codex: { driver: "codex" } } }));
+  await writeFile(join(directory, "environment-id"), randomUUID());
+  await mkdir(cli);
+  await writeFile(join(cli, "codex"), fakeCodex, { mode: 0o700 });
+  const mode = join(cli, "mode");
+  await writeFile(mode, "normal");
+  const calls = async () => (await readFile(join(cli, "calls"), "utf8")).trim().split("\n").map((line) => JSON.parse(line));
+  const predecessor = join(directory, "providers", "engine-models", "codex.json");
+  await mkdir(join(directory, "providers", "engine-models"), { recursive: true });
+  const oldCache = JSON.stringify({ default: "local::saved", options: [{ id: "local::saved", label: "Saved Local", custom: true }] });
+  await writeFile(predecessor, oldCache);
+  const catalog = join(directory, "providers", "codex-official", "models.json");
+  const start = async () => {
+    child = spawn(binary, [], {
+      stdio: ["pipe", "pipe", "inherit"],
+      env: {
+        OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: directory, HOME: directory,
+        PATH: [workspaceBin, linkedBin, cli, process.env.PATH].join(delimiter), OPENAI_API_KEY: "must-not-cross",
+      },
+    });
+    child.stdin.end(JSON.stringify({
+      type: "openmausbot:desktop-mutation-token", token: randomBytes(32).toString("base64url"),
+    }) + "\n");
+    lines = createInterface({input: child.stdout});
+    const [line] = await Promise.race([
+      once(lines, "line", {signal: AbortSignal.timeout(5_000)}),
+      once(child, "exit").then(([code, signal]) => assert.fail(`Rust exited early: ${code ?? signal}`)),
+    ]);
+    assert.match(line, /^openmausbot server on http:\/\/127\.0\.0\.1:[1-9]\d*$/);
+    return line.split(" ").at(-1);
+  };
+
+  await start();
+  await waitFor(async () => {
+    await assert.rejects(readFile(join(cli, "inherited-api-key")), { code: "ENOENT" },
+      "Codex catalog child inherited an API key");
+    return readFile(catalog).then(() => true, () => false);
+  }, 4_000);
+  const initial = JSON.parse(await readFile(catalog, "utf8"));
+  assert.deepEqual(initial.options, [{ id: "offline-model", label: "Offline model" }]);
+  assert.equal(initial.default, "offline-model");
+  assert.ok(initial.checkedAt > 0);
+  assert.equal((await calls()).length, 1);
+  await assert.rejects(readFile(planted + ".ran"), { code: "ENOENT" });
+  assert.equal(await readFile(predecessor, "utf8"), oldCache);
+  await stop();
+
+  await start();
+  await sleep(350);
+  assert.equal((await calls()).length, 1, "fresh cache skips CLI startup");
+  await stop();
+
+  const stale = JSON.stringify({ ...initial, checkedAt: 1 });
+  await writeFile(catalog, stale);
+  await writeFile(mode, "fail");
+  await start();
+  await waitFor(async () => (await calls()).length >= 3, 4_000);
+  await stop();
+  assert.deepEqual((await calls()).map(({ mode }) => mode), ["normal", "fail", "fail"]);
+  assert.equal(await readFile(catalog, "utf8"), stale, "a failed refresh preserves the cached result");
+
+  await writeFile(mode, "hang");
+  const url = await start();
+  await waitFor(async () => (await calls()).length >= 4, 4_000);
+  const hanging = (await calls()).at(-1).pid;
+  const health = await fetch(url + "/api/health", { signal: AbortSignal.timeout(1_000) });
+  assert.equal(health.status, 200);
+  assert.deepEqual(await health.json(), { app: "openmausbot", pid: child.pid, static: false });
+  await stop();
+  assert.throws(() => process.kill(hanging, 0), { code: "ESRCH" });
+  assert.equal(await readFile(catalog, "utf8"), stale);
+
+  await writeFile(config, JSON.stringify({
+    instances: {
+      codex: { driver: "codex", enabled: false },
+      chatgpt: { driver: "codex" },
+      hidden: { driver: "codex", hidden: true },
+      custom: { driver: "codex", config: { cli: "/some/other/codex" } },
+      local: { driver: "codex", config: { endpoint: "http://127.0.0.1:9" } },
+      plan: { driver: "codex", config: { authMode: "chatgpt" } },
+      managed: { driver: "codex", config: { managed: true } },
+    },
+  }));
+  await start();
+  await sleep(350);
+  await stop();
+  assert.equal((await calls()).length, 4);
+  await assert.rejects(readFile(planted + ".ran"), { code: "ENOENT" });
+  assert.equal(await readFile(predecessor, "utf8"), oldCache);
+});

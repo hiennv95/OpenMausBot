@@ -12,6 +12,8 @@ mod inbox;
 mod projection;
 #[cfg(unix)]
 mod provider_settings;
+#[cfg(unix)]
+pub(super) mod provider_startup;
 mod read_grant;
 mod snapshot_cache;
 use read_grant::ReadGrant;

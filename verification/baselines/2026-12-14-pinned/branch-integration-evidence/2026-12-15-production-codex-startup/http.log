@@ -1,0 +1,321 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 81
+Progress: resolved 606, reused 606, downloaded 0, added 399
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.4s using pnpm v11.25.0
+✔ desktop conversation writes match pinned Node and survive switchback (5098.28975ms)
+✔ a Rust write survives SIGKILL and both backends reopen the same workspace (2264.306625ms)
+workspace lease release failed: workspace lease owner changed
+✔ Rust previews Node-exported BotMRR v2 uploads through the desktop route (2921.156167ms)
+community catalog unavailable: teams[0]: unsafe catalog path
+community catalog unavailable: invalid or repeated slug at teams[1]
+community catalog unavailable: community file exceeds 2000000 bytes
+✔ the Rust backend serves a validated community catalog from disk (172.0865ms)
+workspace lease release failed: workspace lease owner changed
+✔ the offline team preview matches Node's legacy manifests and stays inside the catalog root (56.979167ms)
+✔ Electron's existing probe verifies the Rust child and its mounted assets (2711.152458ms)
+workspace lease release failed: workspace lease owner changed
+✔ the workspace banner requires desktop owner proof for writes (2267.162333ms)
+✔ the production banner survives failed publication, process exit, and Node switchback (4075.410417ms)
+Session persistence failed during shutdown; account sign-in will be required again.
+[data-directory] lease release failed: OpenMausBot will not release a data-directory lease owned by another process.
+✔ the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it (6056.167042ms)
+✔ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (3247.670625ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (809.7695ms)
+✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (6019.246ms)
+✔ standalone sessions keep one workspace writer even before a roster exists (86.289167ms)
+✔ the default backend serves a workspace with every non-loopback connection refused (867.700542ms)
+place inbox: /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-inbox-reads-I4Stlx/node/place-inbox.json is unreadable; starting fresh
+place inbox: place-inbox.json is unreadable or not an inbox file (EOF while parsing an object at line 1 column 1); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid inbox file); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid inbox file); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (file too large); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid data); listing none of its lines
+Session persistence failed during shutdown; account sign-in will be required again.
+[data-directory] lease release failed: OpenMausBot will not release a data-directory lease owned by another process.
+✔ the default backend serves the standalone inbox as pinned Node does, read-only (8668.046375ms)
+✔ the default backend projects the profiles corpus workspace as pinned Node does (7725.436333ms)
+✔ the default backend projects the profiles:inline corpus workspace as pinned Node does (2822.631208ms)
+✔ the default backend projects the apps corpus workspace as pinned Node does (6979.315584ms)
+✔ the default backend projects the chiefs corpus workspace as pinned Node does (8825.498375ms)
+✔ the default backend projects the threads corpus workspace as pinned Node does (9811.066917ms)
+✔ the default backend projects the threads:inline corpus workspace as pinned Node does (4274.026333ms)
+✔ the default backend projects the rooms corpus workspace as pinned Node does (10002.041166ms)
+✔ the default backend projects the legacy corpus workspace as pinned Node does (3749.642917ms)
+✔ Rust preserves upstream's public health response (2391.009834ms)
+✔ the default backend answers conversation search exactly as pinned Node does (2770.384667ms)
+✔ snapshot and SSE preserve the upstream reconnect scenario in isolated workspaces (22503.492708ms)
+workspace lease release failed: workspace lease owner changed
+✔ Rust stop-line and time-zone match the Node implementation over HTTP (2387.16725ms)
+✔ leased Rust startup refreshes the official cache and preserves the Node cache (1378.599333ms)
+template installation failed: fixture import rejected
+template installation failed: fixture room rejected
+fixture room selection failed: fixture selection rejected
+fixture room task write failed: fixture task rejected
+template installation failed: fixture department second row
+▶ task writes
+  ✔ a personal BotMRR package runs in Rust, downloads for Node reimport, and survives Node switchback (7236.33225ms)
+  ✔ a BotMRR team with skills and paused routines installs on Rust and reads back on Node (6976.942708ms)
+  ✔ a BotMRR team installs its rooms atomically and Node can resume them (6384.617125ms)
+  ✔ switching room threads reads the chosen branch and survives a Node rollback (5174.465292ms)
+  ✔ a mentions-only room records unaddressed text without starting a turn (6624.239417ms)
+  ✔ room mentions select the longest Unicode bot name and keep the receipt (6480.293666ms)
+  ✔ a room streams its configured lead's answer on the requested thread and keeps its receipt (6613.075958ms)
+  ✔ a room Stop retry cannot interrupt a replacement turn (4843.419375ms)
+  ✔ room follow-ups keep durable receipts, cancel, and drain consecutive lines once (7262.365792ms)
+  ✔ room queue dispatch rolls back together and a restart drains the pending batch (4307.771625ms)
+  ✔ a room steers its queue head through the live engine exactly once (9370.340209ms)
+  ✔ pinned Node exposes the order, context and cancellation of a room round (4621.679625ms)
+  ✔ room steer resolves the addressed bot across the queued lines (4439.353167ms)
+  ✔ room Stop settles the committed reply behind steered lines (7010.395791ms)
+  ✔ room steer recovery preserves uncertain words and never resends them to the engine (3908.164583ms)
+fixture task write failed: fixture rejected insert
+conversation edit failed: fixture rejected clearing pin
+  ✔ paired phones can answer a one-time tool card through either Companion (8685.408667ms)
+conversation edit failed: fixture rejected metadata
+conversation edit failed: fixture rejected archive journal
+HTTP shutdown deadline reached
+  ✔ owned SQLite snapshot, task POST, SSE and restart match Node (16934.562458ms)
+  ✔ paired phones rename, pin and archive an existing conversation through either Companion (7897.976125ms)
+  ✔ message pins belong to their conversation and follow its selection through Node rollback (6919.283333ms)
+  ✔ desktop renames and pins a saved conversation without moving it (5559.094125ms)
+  ✔ Rust opens an archived Node conversation without making it main or unread (5432.84675ms)
+  ✔ desktop archives and restores the main conversation across Rust restart and Node switchback (5390.398833ms)
+fixture main conversation save failed: fixture rejected main choice journal
+  ✔ conversation links follow successful replies until the person sets or clears one (6838.868167ms)
+fixture thread selection failed: fixture rejected selection
+  ✔ conversation snoozes expire in cached snapshots and wake on unread activity (8349.662416ms)
+  ✔ desktop chooses and clears main without switching the active conversation (6462.446292ms)
+  ✔ desktop switches a saved conversation and Node reopens the Rust selection (6659.941709ms)
+  ✔ desktop presence activation matches Node through either Companion and leaves state untouched (6457.204666ms)
+  ✔ desktop notification actions match Node and leave imported private notifications untouched (4962.694917ms)
+fixture branch selection failed: fixture rejected rewind
+  ✔ bot read uses the active branch, preserves a held mark on seen, and survives Node switchback (4917.298167ms)
+Could not append Bot API settings activity
+  ✔ choosing a conversation version persists its leaf and protects a busy thread (6120.353583ms)
+  ✔ editing a request reruns a sibling once and Node can retry the Rust receipt (4873.803333ms)
+  ✔ desktop Bot API key changes remain private and Node can use or revoke the same keys (2470.487958ms)
+  ✔ Bot API transcripts remain readable without admitting execution or consuming their queues (2780.225666ms)
+  ✔ retry keeps an automation line and its wait identity only when the words match (6284.071417ms)
+  ✔ Data drafts reach the engine as context and survive send, edit, retry and rollback (6656.053417ms)
+  ✔ desktop holds unread on the active branch and a live reply releases it (5447.784625ms)
+  ✔ desktop startup opens a Node workspace with a selected conversation separate from main (3367.916ms)
+  ✔ desktop startup opens the last bot at full depth and keeps the default snapshot cached (4090.815542ms)
+  ✔ Rust pages real Node chat history with older branches and a fake engine reply (3364.187334ms)
+  ✔ Rust refuses Claude permission requests before interactive approval is available (3327.884167ms)
+  ✔ decision history reads Node journals, keeps the newest rows in storage order, and denies remote readers (2852.392041ms)
+  ✔ journal retention expires whole UTC months and old legacy files on fixture startup (2371.89525ms)
+Could not append Claude approval decision
+Could not append Claude approval decision
+  ✔ owner approval reaches the exact Claude turn once, and Stop closes its card (6085.766917ms)
+  ✔ Rust persists a multipart desktop reply and Node can replay its receipt (5022.678583ms)
+  ✔ a pinned Stop settles only the named live turn (5420.920417ms)
+  ✔ Stop preserves committed text and its digest (5679.443542ms)
+  ✔ a committed live reply survives abrupt backend exit and receipt retry (1269.693167ms)
+  ✔ Rust restores and cancels a durable Node follow-up (4507.746209ms)
+  ✔ explicit desktop follow-ups queue, cancel and drain together (5384.601ms)
+  ✔ boot recovers an uncertain queue claim and runs each still-pending send once (3936.150667ms)
+  ✔ steering a queued message delivers its whole queue to the current native turn (7103.885375ms)
+  ✔ steering a queued message waits for a separate native continuation (4615.680791ms)
+  ✔ desktop Steer now sends one live message and leaves the queue intact (6820.013625ms)
+  ✔ desktop Restart turn queues once, interrupts the old turn and leaves its successor running (4925.636458ms)
+  ✔ desktop and paired phones record presence arrivals without opening the brief (4239.16875ms)
+✔ task writes (80095.536ms)
+✔ the Rust Companion rejects unsafe LAN configuration before serving (135.387875ms)
+port 51111 is already in use — another copy of the companion may already be running; OMB_CONTROL_PORT chooses a different one
+port 51111 is already in use — another copy of the companion may already be running; OMB_COMPANION_PORT chooses a different one
+✔ the reference phone pairs, sends, resumes and is revoked through Node Companion (4048.584541ms)
+✔ the reference phone pairs, sends, retries and replays chat through Node and Rust Companion (6386.235583ms)
+✔ a paired phone can mark a bot read while the engine is still working (4990.309334ms)
+✔ a paired phone can cancel or steer queued sends and stop or restart a pinned Ask turn (12071.525542ms)
+✔ the default Rust binary refuses Companion settings it cannot honour without creating trust (113.98725ms)
+✔ the default Rust binary serves paired phones the reads Node Companion serves (4566.610125ms)
+ℹ published-app routes that differ from Node: /api/bots 200->200, /api/live/call 200->404, /api/instances 200->404, /api/push/activity 200->404, /api/config 200->404, /api/limit-resets 200->404
+✔ pinned Companion inbox exposes durable owner news and actionable asks (5256.582916ms)
+✔ pinned paired phone can read engine instances and active usage holds with distinct client scopes (3723.459459ms)
+✔ the pinned standalone server pairs, scopes, and revokes a native phone session (3569.649625ms)
+pairing refused from 127.0.0.1: exchange refused
+▶ the default Rust standalone typed-code session matches pinned Node over HTTP
+  ✖ paired (1.381417ms)
+  ✔ identity (0.140292ms)
+  ✔ administrative (0.069875ms)
+  ✔ reused (0.043667ms)
+  ✔ revoked (0.062291ms)
+  ✔ ended (0.047125ms)
+  ✔ invalid (0.045417ms)
+  ✖ workspace (0.503917ms)
+  ✖ startup (0.240666ms)
+  ✔ rePair (0.048292ms)
+  ✔ logout (0.039917ms)
+  ✔ endedWorkspace (0.037917ms)
+✖ the default Rust standalone typed-code session matches pinned Node over HTTP (3427.466917ms)
+✔ the default Rust backend projects hidden providers to owners and admins (3737.018583ms)
+✔ topology (b): Rust backend behind a Node Companion pairs, serves, and refuses (1323.021333ms)
+✔ topology (c): Rust backend with Rust Companion pairs, serves, and refuses (1095.953334ms)
+✔ the pinned Node server boots as OSS without enterprise source (3049.565417ms)
+✔ RSS sums visible components from one snapshot without double-counting nested roots (1.056292ms)
+✔ the upstream reference is a full commit present in Git (26.553125ms)
+✔ feature records cite sources and tests from the pinned upstream tree (38.352958ms)
+✔ every pinned server route, Companion and phone protocol module is represented in the inventory (106.439791ms)
+✔ the inventory covers the pinned desktop bridge, CLI declarations and MCP stdio tools (191.652291ms)
+✔ the inventory names every pinned config.json field and feature switch (42.105625ms)
+✔ the inventory names every data-directory entry the pinned code joins by literal name (114.045375ms)
+✔ the inventory names every OMB_ environment variable in pinned product code (408.154792ms)
+✔ pinned MCP stdio advertises all inventoried tools (153.16025ms)
+✔ every registered upstream provider has a source and an explicit disposition (46.802542ms)
+✔ pinned Node reads the same format-2 conversation before SQLite and with conflicting shadow rows (11764.528834ms)
+ℹ tests 121
+ℹ suites 1
+ℹ pass 117
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 97329.652375
+
+✖ failing tests:
+
+test at verification/mobile-standalone-baseline.test.mjs:329:13
+✖ paired (1.381417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      environment: {
+        capabilities: {
+  -       botLink: 3,
+  -       botMove: 1,
+          emailSignIn: false,
+          jobs: true,
+  -       move: 1,
+          moveBack: 1,
+          remoteSessions: true,
+          selfUpdate: 'desktop-managed'
+        },
+        environmentId: 'environment-id',
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/mobile-standalone-baseline.test.mjs:329:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/mobile-standalone-baseline.test.mjs:329:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { environment: { capabilities: [Object], environmentId: 'environment-id', label: 'Mac-9.local', platform: 'darwin', version: '0.1.204' }, session: { createdAt: 0, deviceKind: 'phone', expiresAt: 0, id: 'session-id', label: 'Fixture Android', lastSeenAt: 0, scopes: [Array] }, token: 'session-token' },
+    expected: { token: 'session-token', session: { id: 'session-id', label: 'Fixture Android', scopes: [Array], createdAt: 0, lastSeenAt: 0, expiresAt: 0, deviceKind: 'phone' }, environment: { environmentId: 'environment-id', label: 'Mac-9.local', platform: 'darwin', version: '0.1.204', capabilities: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/mobile-standalone-baseline.test.mjs:329:13
+✖ workspace (0.503917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        botQueuedMessages: {},
+        bots: [
+          {
+  ...
+        },
+  +     cursor: 'stream-epoch:0',
+  -     cursor: 'stream-epoch:9',
+        departmentMeta: {
+          coordination: {
+            enabled: false,
+            mode: 'all'
+          },
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/mobile-standalone-baseline.test.mjs:329:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/mobile-standalone-baseline.test.mjs:329:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { botQueuedMessages: {}, bots: [Array], computerControl: [Object], departmentMeta: [Object], groups: [], sections: [], together: [Object], cursor: 'stream-epoch:0' }, cookie: null },
+    expected: { status: 200, body: { cursor: 'stream-epoch:9', bots: [Array], botQueuedMessages: {}, sections: [], departmentMeta: [Object], groups: [], computerControl: [Object], together: [Object] }, cookie: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/mobile-standalone-baseline.test.mjs:329:13
+✖ startup (0.240666ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 2
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 3
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 4
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 5
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 6
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 7
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 8
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 9
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/mobile-standalone-baseline.test.mjs:329:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/verification/mobile-standalone-baseline.test.mjs:329:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 }, { kind: 'config', seq: 2 }, { kind: 'config', seq: 3 }, { kind: 'config', seq: 4 }, { kind: 'config', seq: 5 }, { kind: 'config', seq: 6 }, { kind: 'config', seq: 7 }, { kind: 'config', seq: 8 }, { kind: 'config', seq: 9 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+real 106.57
+user 543.51
+sys 83.76
