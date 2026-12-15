@@ -1,0 +1,79 @@
+{
+  "revision": "9c0516a34680da483eea5e0072e61c772bbf138e",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "integrated_branch_tips_verified": 22,
+  "source_sha256": {
+    "backend/rust/src/engine/startup_catalog.rs": "0616caff37d3e9ce1caaebdfff3aee11e766f1f53a3835cbf3a3531a616ac7a3",
+    "backend/rust/src/workspace/provider_settings.rs": "8f679d28a450b2b4cb942943d82c80bc00aa5fddaea00e0d7f9d6d7286dfcfd6",
+    "backend/rust/src/workspace/provider_startup.rs": "9bb6311ebd0d158a9a85adbd143b788e79b5ffe04db95bb23771ff8808cf454f",
+    "tasks/todo.md": "0c0a05f13d61ad8f3a1611cc9af8ae4f968ebfc4700eda6fdbffd27e93eacb2e",
+    "verification/codex-startup.test.mjs": "0addf98820f34894aaa84d0244cfe69744f99f700815d71b9a4529cc15ddf397",
+    "verification/upstream-features.json": "515944d358549fd9840e4feff5dd43cbd96b5b346a8a4b5f08cadb3736ce386d"
+  },
+  "evidence_sha256": {
+    "clean.log": "7e8d71fff2ad22c877eaee5cc852910934a5d4ea87325e2196d2cd73cc72da74",
+    "default-build.log": "56b6601d14b113fa68d205597b4a5bf302862b5bf3edcef8dd5b991e3440fd48",
+    "http.log": "42e8d68b08979d4c5f50c8057b2a85c2c860b23ebe4000464745d0382690eb3b",
+    "inventory.log": "23113d56884f2c8f3d50a8d2940e7c9c1a37b09d721ed4bf65d15b7e4ba5195d",
+    "network-denied.log": "98eeb6d4c985ef0a6e44298ff2f90601eeed75bc0da310004a139e54b6e67ece",
+    "quality.log": "200f8101278962d82155dc980b557759e5b7c3f33358775ab175fb9b3c5652b3",
+    "release.log": "41dbdd8ad1d1c7cbbe004fbd4cc2b03133e65b8dda638d3dd25a570fa3652ccd",
+    "review.md": "33ac7a3024996ce5e1829de6f208f07fac5008fc5b6acbeaf8d585849f147819"
+  },
+  "checks": {
+    "default_release_http": {
+      "passed": 2,
+      "failed": 0,
+      "binary_sha256": "35e926b9b2ca34f568268b13aaebf61c969d929bfddca84165cb930a44ab44fd",
+      "log": "http.log"
+    },
+    "workspace_replacement_fault_injection": {
+      "verified": true,
+      "read_status": 503,
+      "moved_cache_preserved": true,
+      "replacement_cache_absent": true,
+      "log": "http.log"
+    },
+    "installed_codex_network_denial": {
+      "default": "gpt-6.1-sol",
+      "option_count": 16,
+      "catalog_sha256": "27926c492155b116aea1f7c907b7e8fe02aed4dbb89bf129697cb32cab353282",
+      "binary_sha256": "35e926b9b2ca34f568268b13aaebf61c969d929bfddca84165cb930a44ab44fd",
+      "wall_seconds": 11.44,
+      "log": "network-denied.log"
+    },
+    "clean_checkout_default_release": {
+      "binary_sha256": "35e926b9b2ca34f568268b13aaebf61c969d929bfddca84165cb930a44ab44fd",
+      "identical_to_tested_binary": true,
+      "worktree": "/private/tmp/omb-provider-root-20261215/clean",
+      "log": "clean.log"
+    },
+    "quality": {
+      "fmt": true,
+      "clippy_no_default_and_all_features": true,
+      "log": "quality.log"
+    },
+    "inventory": {
+      "passed": 9,
+      "log": "inventory.log"
+    },
+    "all_features_release": {
+      "passed": 379,
+      "failed": 0,
+      "ignored": 7,
+      "wall_seconds": 107.28,
+      "log": "release.log"
+    },
+    "muse_review": "review.md"
+  },
+  "commands": {
+    "default_build": "CARGO_TARGET_DIR=<isolated target> cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "default_http": "OMB_RUST_BIN=<default> OMB_TEST_PORTS=40200-40600 node verification/with-upstream.mjs node --test --test-name-pattern='leased Rust startup|projects hidden providers' verification/codex-startup.test.mjs verification/mobile-standalone-baseline.test.mjs",
+    "installed_codex": "node verification/with-upstream.mjs python3 verification/baselines/2026-12-14-pinned/branch-integration-evidence/2026-12-15-production-codex-startup/network-denied.py <default binary>",
+    "all_features_release": "CARGO_PROFILE_RELEASE_STRIP=none OMB_TEST_PORTS=40610-41100 /usr/bin/time -p node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --no-fail-fast",
+    "clean_checkout": "git worktree add --detach <clean> 9c0516a3; build the default release in the clean checkout using a target separate from the tested binary. Compare archives with cmp.",
+    "inventory": "node verification/with-upstream.mjs node --test verification/upstream.test.mjs"
+  },
+  "releaseReady": false,
+  "newQualifiedProductBenchmarks": 0
+}

@@ -1,0 +1,7 @@
+# Workspace lease for provider settings and model cache
+
+The hidden-provider route keeps its existing authorization and bounds. It checks that the held lease still refers to the workspace before reading config relative to its directory descriptor. The startup worker checks the lease before selecting a provider, when reading cached freshness, and when publishing an asynchronous result. The last config read and cache write use the same root descriptor.
+
+The isolated default-release fixture pauses model discovery, moves aside the workspace, and puts a new workspace in its place. The authorized settings read reports unavailable. The test waits for the worker to discard its completed result, then verifies the moved cache bytes and the absence of a cache in the replacement. This injects a lifecycle failure through real filesystem operations and the real backend. The installed Codex CLI test separately covers successful discovery and catalog equality under outbound network denial.
+
+Muse CLI's independent read-only review found no concrete defects in the lease guard, directory resolution, successful cache paths, or fixture sequencing. The checked-in Node cache, provider configuration wire shape and designated upstream SHA remain the compatibility references. This evidence covers anonymous discovery and provider settings in the default backend. The complete registry, account-backed model execution, startup publishers and physical-device release checks are still open.

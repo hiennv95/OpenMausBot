@@ -1,0 +1,7 @@
+Preparing worktree (detached HEAD 9c0516a3)
+Updating files:  75% (9709/12835)Updating files:  76% (9755/12835)Updating files:  77% (9883/12835)Updating files:  78% (10012/12835)Updating files:  79% (10140/12835)Updating files:  80% (10268/12835)Updating files:  81% (10397/12835)Updating files:  82% (10525/12835)Updating files:  83% (10654/12835)Updating files:  84% (10782/12835)Updating files:  85% (10910/12835)Updating files:  86% (11039/12835)Updating files:  87% (11167/12835)Updating files:  88% (11295/12835)Updating files:  89% (11424/12835)Updating files:  90% (11552/12835)Updating files:  91% (11680/12835)Updating files:  92% (11809/12835)Updating files:  93% (11937/12835)Updating files:  94% (12065/12835)Updating files:  95% (12194/12835)Updating files:  96% (12322/12835)Updating files:  97% (12450/12835)Updating files:  98% (12579/12835)Updating files:  99% (12707/12835)Updating files: 100% (12835/12835)Updating files: 100% (12835/12835), done.
+HEAD is now at 9c0516a3 Keep startup provider reads and writes under the workspace lease
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-provider-root-20261215/clean/backend/rust)
+    Finished `release` profile [optimized] target(s) in 16.07s
+35e926b9b2ca34f568268b13aaebf61c969d929bfddca84165cb930a44ab44fd  /private/tmp/omb-production-key.1rhJcCEn/clean-target/release/omb-backend
+Clean and working-tree binaries are byte-identical.
