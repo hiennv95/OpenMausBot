@@ -163,7 +163,15 @@ pub fn read_official_codex(data: &File) -> io::Result<Option<CacheEntry>> {
 }
 
 fn read_from(data: &File, source: &str, name: &str) -> io::Result<Option<CacheEntry>> {
-    let file = match directory(data, source, false).and_then(|dir| {
+    Ok(read_json(directory(data, source, false), name)?.and_then(CacheEntry::from_value))
+}
+
+pub(super) fn read_provider_json(data: &File, name: &str) -> io::Result<Option<Value>> {
+    read_json(subdirectory(data, "providers", false), name)
+}
+
+fn read_json(directory: io::Result<File>, name: &str) -> io::Result<Option<Value>> {
+    let file = match directory.and_then(|dir| {
         openat(
             dir,
             name,
@@ -189,9 +197,7 @@ fn read_from(data: &File, source: &str, name: &str) -> io::Result<Option<CacheEn
     if bytes.len() as u64 > MAX_CACHE_BYTES {
         return Err(io::ErrorKind::FileTooLarge.into());
     }
-    Ok(serde_json::from_slice(&bytes)
-        .ok()
-        .and_then(CacheEntry::from_value))
+    Ok(serde_json::from_slice(&bytes).ok())
 }
 
 pub fn write(
