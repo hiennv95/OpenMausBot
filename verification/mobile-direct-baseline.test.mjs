@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
+import { isDeepStrictEqual, promisify } from "node:util";
 import { http, json, waitFor } from "../companion/test/e2e/rig.ts";
 import { copyVerificationWorkspace, importUpstream, launchVerificationServer, upstreamPath } from "./upstream-source.mjs";
 import { removeTempDir, waitForExit } from "../server/testing/cleanup.ts";
@@ -1236,7 +1236,19 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   ] }), { mode: 0o600 });
   const hiddenProvider = { driver: "claudeAgent", displayName: "Hidden fixture provider", hidden: true };
   const instances = { "hidden-fixture": hiddenProvider };
-  await writeFile(join(directory, "config.json"), JSON.stringify({ instances }), { mode: 0o600 });
+  const configFixture = {
+    instances,
+    computerName: "Fixture Mac",
+    profile: { name: "Fixture Person", email: "private@example.invalid", aboutMe: "Private profile notes" },
+    signIn: { admins: ["private@example.invalid"] },
+    everyBotRules: "Private rules",
+    openai: { key: "fixture-key-7R4K" },
+    openaiCompat: { customHeaders: { enabled: true, headers: [
+      { name: "X-Fixture-Secret", value: "private-header-value", secret: true },
+    ] } },
+  };
+  const configDocument = JSON.stringify(configFixture);
+  await writeFile(join(directory, "config.json"), configDocument, { mode: 0o600 });
   const owner = randomBytes(32).toString("base64url");
   const companionToken = randomBytes(32).toString("base64url");
   const upstream = await launchVerificationServer({
@@ -1244,7 +1256,7 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   }, t.signal, undefined, undefined, undefined, undefined, [], undefined, undefined, (config, target) => {
     copyVerificationWorkspace(directory, target);
     copyFileSync(join(directory, "place-inbox.json"), join(target, "place-inbox.json"));
-    config.instances = { ...config.instances, ...instances };
+    Object.assign(config, { ...configFixture, instances: { ...config.instances, ...instances } });
   });
   t.after(() => upstream.close());
   const nodePhone = await pairReferencePhone(t, upstream.info.url, companionToken);
@@ -1350,8 +1362,27 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   }
   const inbox = await read(rustPhone, "/api/inbox");
   assert.ok(inbox.body.rows.some((row) => row.id === "phone-news"));
+  const configPath = "/api/config";
+  const [nodeConfig, rustConfig] = await Promise.all([read(nodePhone, configPath), read(rustPhone, configPath)]);
+  assert.equal(nodeConfig.status, 200);
+  assert.equal(rustConfig.status, 200);
+  assert.equal(rustConfig.type, nodeConfig.type);
+  assert.equal(rustConfig.cache, nodeConfig.cache);
+  for (const field of ["computerName", "onboarding", "billing", "localVm"]) {
+    assert.deepEqual(rustConfig.body[field], nodeConfig.body[field], field);
+  }
+  assert.deepEqual(rustConfig.body.profile, { name: nodeConfig.body.profile.name, email: "" });
+  assert.deepEqual(rustConfig.body.signIn, { admins: [], members: [] });
+  assert.equal(rustConfig.body.openai.configured, nodeConfig.body.openai.configured);
+  assert.deepEqual(rustConfig.body.openai, { configured: true });
+  assert.deepEqual(rustConfig.body.openaiCompat.customHeaders, { configured: true });
+  assert.doesNotMatch(JSON.stringify(rustConfig.body), /7R4K|last4|private@example.invalid|Private profile notes|Private rules|private-header-value/);
+  assert.equal(await readFile(join(directory, "config.json"), "utf8"), configDocument);
+  t.diagnostic(`config fields present only in Node: ${Object.keys(nodeConfig.body).filter((field) => !(field in rustConfig.body)).sort().join(", ")}`);
+  t.diagnostic(`config fields with different values: ${Object.keys(rustConfig.body).filter((field) => !isDeepStrictEqual(rustConfig.body[field], nodeConfig.body[field])).sort().join(", ")}`);
+
   const unserved = [];
-  for (const path of ["/api/bots", "/api/live/call", "/api/instances", "/api/push/activity", "/api/config", "/api/limit-resets"]) {
+  for (const path of ["/api/bots", "/api/live/call", "/api/instances", "/api/push/activity", "/api/limit-resets"]) {
     const [node, ours] = await Promise.all([read(nodePhone, path), read(rustPhone, path)]);
     if (JSON.stringify(ours) !== JSON.stringify(node)) unserved.push(`${path} ${node.status}->${ours.status}`);
   }
@@ -1364,7 +1395,7 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   }
   const unpaired = await rustPhone.connect(rustPhone.token);
   try {
-    for (const path of [snapshotPath, "/api/inbox", "/api/instances/hidden", "/api/search?q=persisted"]) {
+    for (const path of [snapshotPath, "/api/inbox", "/api/instances/hidden", "/api/search?q=persisted", configPath]) {
       assert.equal((await http(unpaired, "GET", path)).status, 401, path);
       assert.equal((await http(unpaired, "GET", path, { token: rustPhone.token, headers: { Origin: "https://example.invalid" } })).status, 403, path);
     }

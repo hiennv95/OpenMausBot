@@ -67,7 +67,7 @@ impl Compat {
 
 pub(super) fn router(compat: Compat) -> Router {
     let settings =
-        super::provider_settings::router(compat.app.desktop.clone(), compat.lease.clone());
+        super::provider_settings::hidden_router(compat.app.desktop.clone(), compat.lease.clone());
     let reads = inbox::router(
         compat.app.clone(),
         compat.history.clone(),
