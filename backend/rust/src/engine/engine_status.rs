@@ -1,7 +1,7 @@
 use super::startup_catalog::read_provider_json;
 use serde::Serialize;
 use serde_json::{Map, Value};
-use std::{collections::BTreeMap, fs::File, io};
+use std::{collections::HashMap, fs::File};
 
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(transparent)]
@@ -11,30 +11,37 @@ pub struct SavedSnapshot(Map<String, Value>);
 pub fn read<'a>(
     root: &File,
     target: impl Fn(&str) -> Option<(&'a str, Option<&'a str>)>,
-) -> io::Result<BTreeMap<String, SavedSnapshot>> {
-    let Some(mut document) = read_provider_json(root, "engine-status.json")? else {
-        return Ok(BTreeMap::new());
+) -> Vec<(String, SavedSnapshot)> {
+    let Ok(Some(mut document)) = read_provider_json(root, "engine-status.json") else {
+        return Vec::new();
     };
     let Some(Value::Array(rows)) = document.get_mut("engines").map(Value::take) else {
-        return Ok(BTreeMap::new());
+        return Vec::new();
     };
-    Ok(rows
-        .iter()
-        .filter_map(|row| {
-            let id = row["instanceId"].as_str()?;
-            let (driver, cli) = target(id)?;
-            let saved_cli = &row["cli"];
-            if row["driverKind"] != driver
-                || !match cli {
-                    Some(cli) => saved_cli == cli,
-                    None => saved_cli.is_null(),
-                }
-            {
-                return None;
-            }
-            Some((id.to_owned(), snapshot(&row["snapshot"])?))
-        })
-        .collect())
+    let accepted = rows.iter().filter_map(|row| {
+        let id = row["instanceId"].as_str()?;
+        let (driver, cli) = target(id)?;
+        let saved_cli = &row["cli"];
+        let matches_cli = match cli {
+            Some(cli) => saved_cli == cli,
+            None => saved_cli.is_null(),
+        };
+        if row["driverKind"] != driver || !matches_cli {
+            return None;
+        }
+        Some((id, snapshot(&row["snapshot"])?))
+    });
+    let mut positions = HashMap::new();
+    let mut snapshots: Vec<(String, SavedSnapshot)> = Vec::new();
+    for (id, status) in accepted {
+        let position = *positions.entry(id).or_insert(snapshots.len());
+        if let Some(row) = snapshots.get_mut(position) {
+            row.1 = status;
+        } else {
+            snapshots.push((id.to_owned(), status));
+        }
+    }
+    snapshots
 }
 
 fn fields(value: &Value, keys: &[&str], valid: fn(&Value) -> bool) -> Map<String, Value> {

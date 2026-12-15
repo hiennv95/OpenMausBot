@@ -26,13 +26,13 @@ const cases = {
   historical: [
     null, 7,
     { instanceId: "no-cli", driverKind: "codex", snapshot: { state: "unavailable", account: [], update: { title: "partial" } } },
-    simple("no-cli", { state: "unavailable", account: {}, reasonCode: { code: "unknown" }, version: 4, authenticated: "yes", billing: false }),
-    simple("no-cli", { state: "invalid" }),
     { ...simple("bad-cli", available), cli: false },
     ...ENGINE_CLI_REASON_CODES.map((code, index) => simple(`reason-${index}`, {
       state: "unavailable",
       reasonCode: { code, params: { cli: "codex", engineName: "Codex", seconds: 1.5, kilobytes: 2, exitCode: "2", detail: "fixture", roots: "omitted" } },
     })),
+    simple("no-cli", { state: "unavailable", account: {}, reasonCode: { code: "unknown" }, version: 4, authenticated: "yes", billing: false }),
+    simple("no-cli", { state: "invalid" }),
   ],
   broken: null,
   missing: null,
@@ -51,10 +51,10 @@ writeFileSync(file("historical"), JSON.stringify({ v: 1, engines: cases.historic
 writeFileSync(file("broken"), "{incomplete");
 const expected = Object.fromEntries(Object.keys(cases).map((name) => [
   name,
-  Object.fromEntries(engineStatusFile(file(name)).read((id) => {
+  [...engineStatusFile(file(name)).read((id) => {
     if (!Object.hasOwn(targets, id)) return null;
     const [driverKind, cli] = targets[id];
     return { driverKind, cli };
-  })),
+  })],
 ]));
 process.stdout.write(JSON.stringify({ targets, expected }) + "\n");
