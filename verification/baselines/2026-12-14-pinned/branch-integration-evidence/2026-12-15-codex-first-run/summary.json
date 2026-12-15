@@ -1,0 +1,92 @@
+{
+  "revision": "b036226c5ec1e74b12cafce711ebc46c91e3a535",
+  "predecessor": "cadf2a0bb00b61c794f09a22e390c94eff3f3760",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "branch": "codex/rust-backend-replay-baseline",
+  "integrated_exact_branch_tips": 22,
+  "environment": {
+    "os": "macOS 27.2.1 (26B131)",
+    "arch": "arm64",
+    "installed_codex": "0.166.0",
+    "node": "26.13.0"
+  },
+  "workspaces": {
+    "integrated": "/Volumes/CORSAIR/projects/openmuse",
+    "clean": "/private/tmp/omb-codex-first-run/clean",
+    "mutation": "/private/tmp/omb-codex-first-run/mutant"
+  },
+  "diff": {
+    "files": 4,
+    "insertions": 99,
+    "deletions": 23
+  },
+  "source_sha256": {
+    "backend/rust/src/workspace/provider_startup.rs": "2484b6157ee994ca1c12101c412ae4ae2c66891207212827d9d27dd2df718487",
+    "tasks/todo.md": "978d31194b119b0d10532a5209c30eb7e4ea2da419a3411c0cf3931a883d5d59",
+    "verification/codex-login-startup.test.mjs": "5b26789ef6af5f11a177438c520ac187a311b294c54933c9b611ea7854d7798a",
+    "verification/upstream-features.json": "bdf021b9d50a9f087a241dd74ca2772456ff34ecb720a9b57f1335d51a9635b3"
+  },
+  "evidence_sha256": {
+    "before.log.gz": "5b6c2555b23b6bab7f74356c3563695de06d032c53ebfc6c4f781fcd46de2138",
+    "branch-tips.log": "23d8376c0059637f509e72bcd84122d197c16ee270440e2bc3cfd299211d297b",
+    "build.log": "e9f5f0c343bffcf92d4bfc57ba25aea3145f8907dfeea0962fcc99cbc6a60365",
+    "clean.log": "2c605f8f507ac20c3976cc5c86cfa2f943aeb783e8a163ff90b8caa7e9e15d5e",
+    "http.log": "cae640f24f6796c817488d7c4c247009d8d1d4f765487008081ff84369c6c80c",
+    "mutant.log.gz": "fe2798272cd58a9fed60c6dea12a158f0ed434b84efcfef78db6eefffdc34ee8",
+    "non-temp-home.log": "1ab0e73be05b8a0c42e2cc20a306e4ff99e5be28cddfb90de22656da712be410",
+    "oracle.log": "bfa8596f6fdf4792fcf03e0b6374baa8743425b5394be3c30508d3971bf48122",
+    "oracle.mjs": "b72dab7049c4cb321a83b5ca528b3e2514310be709e010db1eea8e665db5d70f",
+    "pinned-http.log": "7b6f285a81cdd65151c07c8e2483bb7d0e14ef3647ab024a09e6dcad386585fa",
+    "quality.log": "705d10688ed92ddd222d9fc3062cee028f01585821429e10a8b31f1206840a69",
+    "release.log": "55d5eb464d4f14d5808a453dcf76f4c9255731dfb1d8c6e479b7c43770d1cb7e",
+    "review.md": "e9dcd943c5aa2d21ab56919a0993c3538663c218ea8d5342c91acf84ca0c1037"
+  },
+  "default_release": {
+    "binary_sha256": "ebee165fd4601f5d778d5f78631a0fd73af7fdae61740e4840a3d3274ca3bc91",
+    "bytes": 11065232,
+    "http_passed": 3,
+    "non_temp_fixture_home_passed": 1,
+    "pinned_http_and_inventory_passed": 10
+  },
+  "all_features_release": {
+    "passed": 396,
+    "failed": 0,
+    "ignored": 8,
+    "elapsed_seconds": 92.82
+  },
+  "quality": {
+    "fmt": "passed",
+    "clippy_no_default_features": "passed",
+    "clippy_all_features": "passed",
+    "clean_locked_offline_release_and_http": "passed"
+  },
+  "pinned_real_cli_oracle": {
+    "status": "signed-out",
+    "api_key": false,
+    "outbound_connection_refused": true
+  },
+  "faults": {
+    "previous_release": "An absent default profile left the installed CLI unavailable.",
+    "mutation": "Dropping the auth-file absence check accepted a signed-out result after a credential file appeared."
+  },
+  "commands": {
+    "default_build": "CARGO_TARGET_DIR=<default target> cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "release": "OMB_TEST_PORTS=51100-51500 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs /usr/bin/time -p cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --no-fail-fast",
+    "default_http": "Set OMB_RUST_BIN to the default release and OMB_TEST_CODEX_CLI to the installed Codex CLI. Run node --test verification/codex-login-startup.test.mjs verification/codex-startup.test.mjs under Seatbelt with network-outbound denied except remote loopback IP and UNIX sockets.",
+    "non_temp_fixture_home": "Repeat the installed CLI test with the fixture runner TMPDIR set to a new isolated directory outside the system temp directory. The server and Codex retain their normal scratch handling.",
+    "pinned_cli": "Set OMB_TEST_CODEX_CLI and run node verification/with-upstream.mjs sandbox-exec with macOS network-outbound denied, executing node against the recorded oracle.mjs.",
+    "pinned_http": "OMB_TEST_PORTS=51510-51820 OMB_RUST_BIN=<default release> node verification/with-upstream.mjs node --test verification/provider-instances.test.mjs verification/upstream.test.mjs",
+    "mutation": "Rebuild an isolated archive after removing the auth-file absence guard from AccountHome::still_matches and run the attributes native test."
+  },
+  "decisions": [
+    "Probe the actual installed CLI with the selected HOME and let native Codex initialize its default account path.",
+    "Do not initialize a missing profile in the leased workspace. Permit publication across initialization only for confirmed signed-out status with the same HOME and an empty account scope."
+  ],
+  "open": [
+    "Full production agent execution and upgrade readiness route",
+    "System keyring and released app behavior on physical devices",
+    "All release and qualified product benchmark gates"
+  ],
+  "new_qualified_product_benchmarks": 0,
+  "release_ready": false
+}

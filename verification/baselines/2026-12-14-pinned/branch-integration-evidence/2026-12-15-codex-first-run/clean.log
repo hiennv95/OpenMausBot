@@ -1,0 +1,12 @@
+b036226c5ec1e74b12cafce711ebc46c91e3a535
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-codex-first-run/clean/backend/rust)
+    Finished `release` profile [optimized] target(s) in 13.05s
+✔ startup attributes native Codex sign-in to its account and projects a read-only mobile snapshot (1553.8205ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1679.145584
