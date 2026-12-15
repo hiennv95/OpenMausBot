@@ -58,7 +58,11 @@ use serde_json::json;
 use std::{collections::HashMap, fs::File};
 
 #[cfg(unix)]
-pub fn describe_instances(root: &File, fleet: &ProviderFleet) -> Vec<Map<String, Value>> {
+pub fn describe_instances(
+    root: &File,
+    fleet: &ProviderFleet,
+    official: Option<&ModelCatalog>,
+) -> Vec<Map<String, Value>> {
     let targets: HashMap<_, _> = fleet
         .instances
         .iter()
@@ -76,10 +80,6 @@ pub fn describe_instances(root: &File, fleet: &ProviderFleet) -> Vec<Map<String,
     let mut saved: HashMap<_, _> = engine_status::read(root, |id| targets.get(id).copied())
         .into_iter()
         .collect();
-    let official = fleet
-        .allows_anonymous_codex_catalog()
-        .then(|| startup_catalog::read_official_codex(root).ok().flatten())
-        .flatten();
     static BUNDLED_MANIFEST: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
     let bundled = BUNDLED_MANIFEST.get_or_init(|| {
         serde_json::from_str(include_str!(
@@ -132,7 +132,7 @@ pub fn describe_instances(root: &File, fleet: &ProviderFleet) -> Vec<Map<String,
                 .or_else(|| {
                     entry
                         .allows_anonymous_codex_catalog()
-                        .then(|| official.as_ref().map(|entry| json!(entry.catalog)))
+                        .then(|| official.map(|catalog| json!(catalog)))
                         .flatten()
                 })
                 .or_else(|| bundled_catalog(entry, bundled));

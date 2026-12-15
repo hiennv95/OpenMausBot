@@ -195,6 +195,16 @@ test("leased Rust startup refreshes the official cache and preserves the Node ca
   const executable = join(cli, "codex");
   const replacement = join(cli, "codex.next");
   const gate = join(cli, "continue");
+  await writeFile(config, JSON.stringify({ instances: {
+    codex: { driver: "codex" }, officialFixture: { driver: "codex" },
+  } }));
+  const picker = async (url) => {
+    const response = await fetch(url + "/api/instances", {
+      headers: { origin: url, "x-openmausbot-desktop-owner": owner }, signal: AbortSignal.timeout(3_000),
+    });
+    assert.equal(response.status, 200);
+    return (await response.json()).instances.find(({ instanceId }) => instanceId === "officialFixture").models;
+  };
   let expectedCalls = 5;
   for (const [upgrade, model] of [["replace", "upgraded-model"], ["retarget", "retargeted-model"]]) {
     const previous = await readFile(catalog, "utf8");
@@ -209,10 +219,12 @@ test("leased Rust startup refreshes the official cache and preserves the Node ca
       await writeFile(replacement, fakeCodex.replaceAll("offline-model", model), { mode: 0o700 });
     }
     await writeFile(mode, "delay");
-    await start();
+    const pending = await start();
     expectedCalls += 1;
     await waitFor(async () => (await calls()).length === expectedCalls, 4_000);
     await rename(replacement, executable);
+    assert.deepEqual(await picker(pending), { default: "", options: [] },
+      "the picker must not serve an official catalog for a different executable");
     await writeFile(gate, "");
     await waitFor(async () => diagnostics.includes("Codex executable changed")
       || (await readFile(catalog, "utf8")) !== expired, 4_000);
@@ -221,8 +233,9 @@ test("leased Rust startup refreshes the official cache and preserves the Node ca
     await unlink(gate);
     await writeFile(catalog, previous);
     await writeFile(mode, "normal");
-    await start();
+    const restarted = await start();
     await waitFor(async () => JSON.parse(await readFile(catalog, "utf8")).default === model, 4_000);
+    assert.equal((await picker(restarted)).default, model);
     await stop();
     expectedCalls += 1;
     assert.equal((await calls()).length, expectedCalls, "the new executable can refresh on the next startup");

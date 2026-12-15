@@ -299,7 +299,11 @@ async fn instances(
             .and_then(|()| lease.open_root())
             .and_then(|root| {
                 let fleet = provider_fleet(&read_config(&root)?)?;
-                Ok(describe_instances(&root, &fleet))
+                let official = fleet
+                    .allows_anonymous_codex_catalog()
+                    .then(|| super::provider_startup::official_catalog(&root, lease.directory()))
+                    .flatten();
+                Ok(describe_instances(&root, &fleet, official.as_ref()))
             })
     };
     let response = match catalog {

@@ -1,7 +1,8 @@
 use super::provider_settings::has_native_codex;
 use omb_backend::engine::{codex_catalog, startup_catalog};
 use omb_backend::workspace_lease::WorkspaceLease;
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
+use std::fs::File;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -35,6 +36,30 @@ impl ExecutableIdentity {
             size: metadata.len(),
         })
     }
+
+    fn stamp(&self) -> String {
+        format!(
+            "{}:{}:{}:{}:{}:{}:{}:{}:{}",
+            env!("CARGO_PKG_VERSION"),
+            crate::environment::version_for(std::env::var("OMB_APP_VERSION").ok().as_deref()),
+            self.device,
+            self.inode,
+            self.mtime,
+            self.mtime_ns,
+            self.ctime,
+            self.ctime_ns,
+            self.size,
+        )
+    }
+}
+
+fn host_path(workspace: &Path) -> Option<OsString> {
+    let raw_path = std::env::var_os("PATH")?;
+    let host_directories = std::env::split_paths(&raw_path)
+        .filter(|directory| directory.is_absolute())
+        .filter_map(|directory| directory.canonicalize().ok())
+        .filter(|directory| !directory.starts_with(workspace));
+    std::env::join_paths(host_directories).ok()
 }
 
 fn executable(path: &OsStr, workspace: &Path) -> Option<(PathBuf, ExecutableIdentity)> {
@@ -51,6 +76,15 @@ fn executable(path: &OsStr, workspace: &Path) -> Option<(PathBuf, ExecutableIden
         })
 }
 
+pub(super) fn official_catalog(
+    root: &File,
+    workspace: &Path,
+) -> Option<startup_catalog::ModelCatalog> {
+    let cached = startup_catalog::read_official_codex(root).ok()??;
+    let (_, identity) = executable(&host_path(workspace)?, workspace)?;
+    (cached.build.as_deref() == Some(identity.stamp().as_str())).then_some(cached.catalog)
+}
+
 fn unix_ms() -> Option<f64> {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -63,9 +97,6 @@ pub(crate) async fn refresh(
     mut stopping: watch::Receiver<()>,
     workspace_events: Option<Arc<super::Workspace>>,
 ) {
-    let Some(raw_path) = std::env::var_os("PATH") else {
-        return;
-    };
     let (path, workspace, probe) = {
         let held = tokio::select! {
             biased;
@@ -78,11 +109,7 @@ pub(crate) async fn refresh(
         if !has_native_codex(&root) {
             return;
         }
-        let host_directories = std::env::split_paths(&raw_path)
-            .filter(|directory| directory.is_absolute())
-            .filter_map(|directory| directory.canonicalize().ok())
-            .filter(|directory| !directory.starts_with(held.directory()));
-        let Ok(path) = std::env::join_paths(host_directories) else {
+        let Some(path) = host_path(held.directory()) else {
             return;
         };
         let workspace = held.directory().to_owned();
@@ -93,18 +120,7 @@ pub(crate) async fn refresh(
     };
     let (cli, identity) = &probe;
     let same_executable = || executable(&path, &workspace).as_ref() == Some(&probe);
-    let stamp = format!(
-        "{}:{}:{}:{}:{}:{}:{}:{}:{}",
-        env!("CARGO_PKG_VERSION"),
-        crate::environment::version_for(std::env::var("OMB_APP_VERSION").ok().as_deref()),
-        identity.device,
-        identity.inode,
-        identity.mtime,
-        identity.mtime_ns,
-        identity.ctime,
-        identity.ctime_ns,
-        identity.size,
-    );
+    let stamp = identity.stamp();
     let Some(observed_at) = unix_ms() else {
         return;
     };
