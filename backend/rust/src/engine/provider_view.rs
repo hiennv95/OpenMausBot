@@ -219,6 +219,43 @@ fn bundled_catalog(entry: &ProviderInstance, manifest: &Value) -> Option<Value> 
             ]
         }));
     }
+    let fallback: &[(&str, &str, Option<u64>)] = match entry.driver.as_str() {
+        "cerebras" => &[
+            ("gpt-oss-120b", "GPT OSS 120B", Some(65536)),
+            ("qwen-3.8-27b", "Qwen3.8 27B", Some(65536)),
+        ],
+        "groq" => &[
+            ("openai/gpt-oss-120b", "GPT OSS 120B", Some(131072)),
+            ("openai/gpt-oss-20b", "GPT OSS 20B", Some(131072)),
+        ],
+        "greenference" => &[
+            ("greenference/glm-5.3-flash", "GLM 5.3 Flash", Some(1048576)),
+            ("greenference/qwen3.6-27b", "Qwen3.6 27B", Some(262144)),
+            ("greenference/gemma-4-31b-it", "Gemma 4 31B", Some(262144)),
+            ("greenference/glm-4.7-flash", "GLM 4.7 Flash", Some(131072)),
+            ("greenference/qwen3-14b", "Qwen3 14B", Some(41000)),
+        ],
+        "mistral" => &[
+            ("mistral-large-latest", "Mistral Large (latest)", None),
+            ("mistral-small-latest", "Mistral Small (latest)", None),
+        ],
+        _ => &[],
+    };
+    if let Some((default, _, _)) = fallback.first() {
+        let preferred = entry.preferred_model.as_deref().unwrap_or(default);
+        let mut options = Vec::with_capacity(fallback.len() + 1);
+        if !fallback.iter().any(|(id, _, _)| *id == preferred) {
+            options.push(json!({"id": preferred, "label": preferred}));
+        }
+        options.extend(fallback.iter().map(|(id, label, context)| {
+            let mut model = json!({"id": id, "label": label});
+            if let Some(context) = context {
+                model["contextWindow"] = json!(context);
+            }
+            model
+        }));
+        return Some(json!({"default": preferred, "options": options}));
+    }
     let section = &manifest["engines"][match entry.driver.as_str() {
         "claudeAgent" => "claude",
         "grokAgent" => "grok",
