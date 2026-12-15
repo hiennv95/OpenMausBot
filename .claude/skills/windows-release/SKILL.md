@@ -95,6 +95,9 @@ If this emergency manual path is used, the same four files must also be attached
 to the matching draft in `milind-soni/openmausbot-releases`; never replace the
 bytes of an already-published asset.
 
+After manual upload, verify that all four asset names and SHA-256 digests
+on the matching release in each repository match the local files.
+
 Both names are required, for different consumers:
 
 - **`OpenMausBot-<version>-setup.exe`** is what `latest.yml` references by name and
