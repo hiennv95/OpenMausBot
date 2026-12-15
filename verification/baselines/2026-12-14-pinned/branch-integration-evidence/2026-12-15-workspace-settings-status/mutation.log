@@ -1,0 +1,37 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 182
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v11.25.0
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-settings-status.ZrdNhh9O/mutant/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.88s
+     Running tests/settings_status.rs (/private/tmp/omb-pushed-a19b5972.x7p11e/mutant/target/debug/deps/settings_status-290d247a5d880a0d)
+
+running 1 test
+test workspace_settings_fields_match_the_pinned_owner_endpoint ... FAILED
+
+failures:
+
+---- workspace_settings_fields_match_the_pinned_owner_endpoint stdout ----
+
+thread 'workspace_settings_fields_match_the_pinned_owner_endpoint' (17106874) panicked at tests/settings_status.rs:32:13:
+assertion `left == right` failed: "recoverable invalid values": computerName
+  left: String("")
+ right: String("😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺😺")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace_settings_fields_match_the_pinned_owner_endpoint
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.56s
+
+error: test failed, to rerun pass `--test settings_status`
+Cargo exit 101

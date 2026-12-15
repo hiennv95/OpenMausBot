@@ -1,0 +1,71 @@
+{
+  "revision": "442e464ba279986b198397038f7fc55e0163e5b5",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "fields": [
+    "budgets",
+    "computerName",
+    "language",
+    "everyBotRules",
+    "rooms",
+    "mcp",
+    "cacheKeepWarm",
+    "onboarding"
+  ],
+  "checks": {
+    "format": "passed",
+    "all_features_clippy": "passed",
+    "targeted_release_tests": 3,
+    "credential_cases": 12,
+    "owner_endpoint_cases": 3,
+    "inventory_tests": 9,
+    "codepoint_length_mutation": "caught with Cargo exit 101 and a computer-name mismatch",
+    "all_feature_release": {
+      "passed": 379,
+      "failed": 0,
+      "ignored": 7,
+      "elapsed_seconds": 94.11,
+      "strip": "none",
+      "log": "release.log"
+    }
+  },
+  "commands": {
+    "targeted": "OMB_TEST_PORTS=25700-26100 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --test settings_status --test settings_credentials",
+    "clippy": "cargo clippy --manifest-path backend/rust/Cargo.toml --locked --all-features --all-targets -- -D warnings",
+    "inventory": "OMB_TEST_PORTS=27200-27500 node verification/with-upstream.mjs node --test verification/upstream.test.mjs",
+    "mutation": "In an isolated copy of backend/rust replace text.chars() with text.encode_utf16() in bounded_text, then run OMB_TEST_PORTS=26200-26500 node verification/with-upstream.mjs cargo test --manifest-path <isolated>/backend/rust/Cargo.toml --locked --test settings_status.",
+    "full_release": "OMB_TEST_PORTS=26520-27100 CARGO_PROFILE_RELEASE_STRIP=none /usr/bin/time -p node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features"
+  },
+  "independent_review": {
+    "tool": "Muse CLI",
+    "completed_run": "01a27804-f8c2-7962-af8d-4214039cdd7b",
+    "result": "No findings for the eight fields.",
+    "prior_run": "01a27803-f2a4-7522-8981-43164b1c89e4",
+    "prior_result": "Reached the five-step limit before returning findings."
+  },
+  "decisions": [
+    "The archived Node owner route is the differential oracle. The test uses a temporary workspace for every config input.",
+    "Pinned Zod counts code points for these maximum lengths. Credential hints retain their separately verified UTF-16 slicing threshold."
+  ],
+  "release_ready": false,
+  "pending": [
+    "remaining settings fields and runtime inputs",
+    "production settings route and startup config events",
+    "integrated release qualification and migration gates"
+  ],
+  "source_sha256": {
+    "backend/rust/src/lib.rs": "f03675e64973444ca013f38a2c758715e0ad29ba3d217f452667911aa474d617",
+    "backend/rust/src/settings_credentials.rs": "338ad2a945a6dfd6116e932edd1a505a33760cd8a7e01167e862a76f7bc84bc0",
+    "backend/rust/src/settings_status.rs": "1c6804915c4a46d09b5a01d0b18bf3bfc3e668171ecf9cc110a5c37a7e1ded53",
+    "backend/rust/tests/settings_status.rs": "30c45b185e89ad855e1f7b8937476d95a4c1cf2cbc0bb29ec3d30e5dcdbf5c7e",
+    "verification/fixtures/settings-status.mjs": "f114f8c88e7f6c31a06db62219cc90cf2a225232ccc1926ed2ff11c4c7569c34",
+    "verification/upstream-features.json": "222c6b3df10d40f26c00732b87c2672d19382be61e45f37b7082a51b752b00c1"
+  },
+  "raw_evidence_sha256": {
+    "clippy.log": "883f40a10156e47d7ef58630e2331a8f115769b6cd44391f981e6ddd3329e0d0",
+    "initial-length-failure.log": "609b9b478eccd07a0435e031e86be006b2c21ef38b2b6d1a8778201be0cfb7b7",
+    "inventory.log": "dc4fe7e097df0b05ed718d0925d7856c441d6020b9230b04194bc6b16ac64331",
+    "mutation.log": "220473f89369444997901b8e3041775b57d91bf7eb0b0cdac6d528a45e59544e",
+    "targeted.log": "fbc4546fe3eac8b8d7c6b5d6895ccdf24960ffccfe1a7664ee6db227949408d1",
+    "release.log": "b6117b523a845b2887e576b308369d8e33636b56d324730a9c456150c991f234"
+  }
+}
