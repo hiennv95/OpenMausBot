@@ -24,7 +24,8 @@ for (const name of ["OPENAI_API_KEY", "FIXTURE_SECRET", "HTTP_PROXY", "OMB_DESKT
 }
 assert.equal(process.cwd(), fs.realpathSync(process.env.TMPDIR));
 if (args[0] === "app-server") process.exit(0);
-const account = path.basename(process.env.CODEX_HOME);
+const codexHome = process.env.CODEX_HOME ?? path.join(process.env.HOME, ".codex");
+const account = path.basename(codexHome);
 fs.appendFileSync(path.join(__dirname, "calls"), JSON.stringify([args.at(-1), account]) + "\\n");
 if (args[0] === "--version") {
   assert.equal(process.env.CODEX_HOME, process.env.HOME);
@@ -34,7 +35,16 @@ if (args[0] === "--version") {
     "-c", 'model_provider="openai"', "-c", "analytics.enabled=false", "-c", "feedback.enabled=false",
     "-c", "check_for_update_on_startup=false", "login", "status",
   ]);
-  const fixture = fs.readFileSync(path.join(process.env.CODEX_HOME, "login-fixture"), "utf8");
+  if (process.env.CODEX_HOME === undefined) {
+    assert.equal(path.basename(process.env.HOME), "first-run");
+    fs.mkdirSync(path.join(codexHome, "tmp"), { recursive: true });
+    if (fs.existsSync(path.join(process.env.HOME, "seed-during-probe"))) {
+      fs.writeFileSync(path.join(codexHome, "auth.json"), "{}");
+    }
+    console.error("Not logged in");
+    process.exit(1);
+  }
+  const fixture = fs.readFileSync(path.join(codexHome, "login-fixture"), "utf8");
   if (account === "account-b") assert.equal(path.basename(process.env.HOME), "second-home");
   if (fixture === "pause") {
     const sleep = new Int32Array(new SharedArrayBuffer(4));
@@ -189,6 +199,18 @@ test("startup attributes native Codex sign-in to its account and projects a read
   ]);
   for (const rows of concurrent) assert.deepEqual(snapshot(rows, "second"), available(version, false));
   assert.deepEqual((await readCalls()).slice(3).map(([mode]) => mode), ["--version", "status"]);
+
+  const firstRun = join(fixture, "first-run");
+  await mkdir(firstRun);
+  await writeFile(config, JSON.stringify({ instances: {
+    firstRun: { driver: "codex", environment: { HOME: firstRun } },
+  } }));
+  await writeFile(join(firstRun, "seed-during-probe"), "");
+  assert.equal(snapshot(await server.refresh(), "firstRun").state, "unavailable");
+  await rename(join(firstRun, ".codex"), join(firstRun, "prior-scope"));
+  await rename(join(firstRun, "seed-during-probe"), join(firstRun, "seed-disabled"));
+  assert.deepEqual(snapshot(await server.refresh(), "firstRun"), available(version, false));
+  assert.deepEqual(snapshot(await server.member(), "firstRun"), { state: "available", authenticated: false });
 });
 
 test("the installed Codex CLI reads two isolated accounts while external connections are denied", {
@@ -209,7 +231,7 @@ test("the installed Codex CLI reads two isolated accounts while external connect
     auth_mode: "apikey", OPENAI_API_KEY: key,
   }), { mode: 0o600 });
   await writeFile(join(workspace, "config.json"), JSON.stringify({
-    instances: { signedOut: native(signedOut), localKey: native(localKey) },
+    instances: { firstRun: { driver: "codex" }, signedOut: native(signedOut), localKey: native(localKey) },
   }));
   const server = await launch(t, fixture, workspace, cliDir);
   let actual;
@@ -219,9 +241,11 @@ test("the installed Codex CLI reads two isolated accounts while external connect
   }, 6_000);
   const { version } = snapshot(actual, "signedOut");
   assert.match(version, /^codex-cli \d+\.\d+\.\d+/);
+  assert.deepEqual(snapshot(actual, "firstRun"), available(version, false));
   assert.deepEqual(snapshot(actual, "signedOut"), available(version, false));
   assert.deepEqual(snapshot(actual, "localKey"), { ...available(version, true), account: { method: "api-key" } });
   const member = await server.member();
+  assert.deepEqual(snapshot(member, "firstRun"), { state: "available", authenticated: false });
   assert.deepEqual(snapshot(member, "signedOut"), { state: "available", authenticated: false });
   assert.deepEqual(snapshot(member, "localKey"), { state: "available", authenticated: true });
   assert.ok(!JSON.stringify([actual, member]).includes(key));

@@ -46,7 +46,13 @@ struct LoginResult {
 #[derive(PartialEq, Eq)]
 struct AccountHome {
     home: PathBuf,
-    codex_home: PathBuf,
+    home_identity: (u64, u64),
+    codex: Option<CodexHome>,
+}
+
+#[derive(PartialEq, Eq)]
+struct CodexHome {
+    path: PathBuf,
     device: u64,
     inode: u64,
     auth_file: Option<FileIdentity>,
@@ -59,32 +65,67 @@ impl AccountHome {
         let home = home
             .map(PathBuf::from)
             .or_else(|| std::env::var_os("HOME").map(PathBuf::from))?;
-        let codex_home = codex_home
+        let configured = codex_home
             .map(PathBuf::from)
             .or_else(|| std::env::var_os("CODEX_HOME").map(PathBuf::from))
-            .filter(|path| !path.as_os_str().is_empty())
-            .unwrap_or_else(|| home.join(".codex"));
-        if !home.is_absolute() || !codex_home.is_absolute() {
+            .filter(|path| !path.as_os_str().is_empty());
+        if !home.is_absolute() || configured.as_ref().is_some_and(|path| !path.is_absolute()) {
             return None;
         }
         let home = home.canonicalize().ok()?;
-        if !home.is_dir() {
+        let home_metadata = home.metadata().ok()?;
+        if !home_metadata.is_dir() {
             return None;
         }
-        let codex_home = codex_home.canonicalize().ok()?;
-        let metadata = codex_home.metadata().ok()?;
-        let identity = |name| match codex_home.join(name).metadata() {
+        let path = configured.clone().unwrap_or_else(|| home.join(".codex"));
+        let codex = match path.canonicalize() {
+            Ok(path) => Some(CodexHome::read(path)?),
+            Err(error)
+                if configured.is_none()
+                    && error.kind() == std::io::ErrorKind::NotFound
+                    && path
+                        .symlink_metadata()
+                        .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound) =>
+            {
+                None
+            }
+            Err(_) => return None,
+        };
+        Some(Self {
+            home,
+            home_identity: (home_metadata.dev(), home_metadata.ino()),
+            codex,
+        })
+    }
+
+    fn still_matches(&self, current: &Self, login: codex_login::Status) -> bool {
+        self == current
+            || (login == codex_login::Status::SignedOut
+                && self.codex.is_none()
+                && self.home == current.home
+                && self.home_identity == current.home_identity
+                && current.codex.as_ref().is_some_and(|home| {
+                    home.path == self.home.join(".codex")
+                        && home.auth_file.is_none()
+                        && home.config_file.is_none()
+                }))
+    }
+}
+
+impl CodexHome {
+    fn read(path: PathBuf) -> Option<Self> {
+        let metadata = path.metadata().ok()?;
+        let identity = |name| match path.join(name).metadata() {
             Ok(metadata) => Ok(Some(FileIdentity::from(&metadata))),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(error) => Err(error),
         };
         metadata.is_dir().then_some(Self {
-            home,
             device: metadata.dev(),
             inode: metadata.ino(),
             auth_file: identity("auth.json").ok()?,
             config_file: identity("config.toml").ok()?,
-            codex_home,
+            path,
         })
     }
 }
@@ -217,6 +258,7 @@ async fn refresh_logins(
     let accounts: Vec<_> = fleet
         .native_codex_instances()
         .filter_map(|entry| Some((entry.id.clone(), AccountHome::select(entry)?)))
+        .filter(|(_, account)| account.codex.is_some() || !account.home.starts_with(&workspace))
         .collect();
     if accounts.is_empty() {
         return;
@@ -232,22 +274,24 @@ async fn refresh_logins(
     let Ok(scratch) = tempfile::tempdir() else {
         return;
     };
-    let command = |home: &Path, codex_home: &Path| {
+    let command = |home: &Path, codex_home: Option<&Path>| {
         let mut command = Command::new(cli);
         command
             .env_clear()
             .env("PATH", &path)
             .env("HOME", home)
-            .env("CODEX_HOME", codex_home)
             .env("TMPDIR", scratch.path())
             .current_dir(scratch.path());
+        if let Some(codex_home) = codex_home {
+            command.env("CODEX_HOME", codex_home);
+        }
         command
     };
     if stopping.has_changed().unwrap_or(true) {
         return;
     }
     let Ok(Some(version)) = codex_login::version(
-        &mut command(scratch.path(), scratch.path()),
+        &mut command(scratch.path(), Some(scratch.path())),
         CODEX_READ_DEADLINE,
         async {
             let _ = stopping.changed().await;
@@ -264,7 +308,11 @@ async fn refresh_logins(
             return;
         }
         let Ok(login) = codex_login::read(
-            command(&account.home, &account.codex_home).args(CODEX_PRIVATE_CONFIG),
+            command(
+                &account.home,
+                account.codex.as_ref().map(|home| home.path.as_path()),
+            )
+            .args(CODEX_PRIVATE_CONFIG),
             CODEX_READ_DEADLINE,
             async {
                 let _ = stopping.changed().await;
@@ -287,11 +335,14 @@ async fn refresh_logins(
         else {
             return;
         };
-        let configured = current
+        let Some(current_account) = current
             .native_codex_instances()
             .find(|entry| entry.id == id)
-            .and_then(AccountHome::select);
-        if configured.as_ref() != Some(&account)
+            .and_then(AccountHome::select)
+        else {
+            continue;
+        };
+        if !account.still_matches(&current_account, login.status)
             || executable(&path, &workspace).as_ref() != Some(&probe)
         {
             continue;
@@ -316,7 +367,7 @@ async fn refresh_logins(
         observed.insert(
             id,
             LoginResult {
-                account,
+                account: current_account,
                 stamp: stamp.clone(),
                 snapshot,
             },
