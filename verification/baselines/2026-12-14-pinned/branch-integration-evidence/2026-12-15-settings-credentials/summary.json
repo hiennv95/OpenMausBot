@@ -8,16 +8,23 @@
     "backend/rust/src/workspace/compat.rs": "03e3ed226226ad049f28da7dd32a57d3e2f6f887b28276f4578742ac1251c092",
     "backend/rust/tests/settings_credentials.rs": "3979f596257c579e6077ae53155473195b09f413de6e30d33afaad7a979233fb",
     "verification/fixtures/settings-credentials.mjs": "c404476665cb6f30efb9ddf1c6b301687ae67ee74d816a04e7d6b693156c40e1",
-    "tasks/todo.md": "df2bd02f02bb82bba9bd3685f6005b5581dd3d321065a1f338b3d66c133a6abd",
+    "tasks/todo.md": "cd01d37565db0c0bc3dc3e684035b6bdb365bf68a4b085ef6d55052066bc9591",
     "verification/upstream-features.json": "d6d359295eaf25b3f13c21bbd8e5c90ba70869054a3b8e709c48c6f6ca4470bd"
   },
   "raw_evidence_sha256": {
     "a19b5972-release.log": "35e6020319601ea904fae572bdab835b1ab691665e24878e17ac1ddc092de299",
+    "clean-focused-http-rerun.log": "b5ba8e316455c8c42b02df09d08afcae4271a06585c2c304543a354582a87c06",
+    "clean-focused-http.log": "6b6afae99c356183b88825efe92ef4075187babd4ef226c59c65b17bec166614",
+    "clean-harness-install.log": "2b64ebbfc1ed1313fb1161cb2cc9a64b7720804cb84b867c125fcd9e3c1f85fb",
+    "clean-standard-release.log": "fd517bd56d4328e6c2279cb2aa191954f738f118f22b5452bcf077580b33d748",
     "clippy.log": "5077278b9ce180fe588ef7f18fa1bb2fce07f2f87425bd07e6d4fee540184eab",
     "credentials.log": "4c5d0f7d18af59e4414f52ca66cd8ce42df3b8011367b087120641d5ebeff84a",
+    "inventory.log": "490f0f774ef972c7e76ccede26ce2821cd816fde107ddea15ef4b29581aae5d6",
+    "reviewed-clippy-minimal.log": "3f75097a474c6edeb80f483fe2af5a57727cf49bf5aad98a058ec9cf65140d7d",
     "reviewed-clippy.log": "b9969a814c84b9e59b2972bd27b76dbe91cc96b8ab8b3698bf63608ee406da07",
     "reviewed-credentials.log": "3e1c59b4291a3ff36f30e15efb9700c98a7d0dc93ac0523d206739305a93cb6c",
     "reviewed-mutation.log": "d84e2011bb2bf9f9998af1559011016874948f5e55fd2abd34cd81219757c51c",
+    "reviewed-release.log": "e5843c47bb0adf39ac0f8b5a437f681ea90497b33c858823ff1a9237c3129b22",
     "strip-tool-unavailable.log": "edf129f03c03de073a5a1f8a1713a0e1505fdc5c12acb8ad887f1888541d4d90"
   },
   "checks": {
@@ -25,13 +32,23 @@
     "pinned_cases": 12,
     "fmt": "passed",
     "all_features_clippy": "passed",
-    "short_hint_mutation": "caught with test exit 101 and a leaked fixture suffix"
+    "short_hint_mutation": "caught with test exit 101 and a leaked fixture suffix",
+    "minimal_clippy": "passed",
+    "inventory": {
+      "passed": 9,
+      "failed": 0
+    }
   },
   "commands": {
     "release": "CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --test settings_credentials",
     "clippy": "cargo clippy --manifest-path backend/rust/Cargo.toml --locked --all-features --all-targets -- -D warnings",
     "full_release": "OMB_TEST_PORTS=23900-25100 CARGO_PROFILE_RELEASE_STRIP=none /usr/bin/time -p node verification/with-upstream.mjs bash -e -c 'cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features; cargo build --manifest-path backend/rust/Cargo.toml --locked --release'",
-    "short_hint_mutation": "In an isolated copy, replace the minimum-length comparison == 12 with >= 4. Run cargo test --manifest-path <isolated>/Cargo.toml --locked --test settings_credentials presence_and_owner_hint_boundaries -- --exact."
+    "short_hint_mutation": "In an isolated copy, replace the minimum-length comparison == 12 with >= 4. Run cargo test --manifest-path <isolated>/Cargo.toml --locked --test settings_credentials presence_and_owner_hint_boundaries -- --exact.",
+    "cleanStandard": "PATH=<rust-objcopy-directory>:$PATH /usr/bin/time -p cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "cleanHarnessInstall": "pnpm install --frozen-lockfile --offline --ignore-scripts",
+    "cleanFocusedHttp": "OMB_TEST_PORTS=25101-25900 node verification/with-upstream.mjs node --test --test-name-pattern='default Rust standalone typed-code|only its allowlisted write routes' verification/mobile-standalone-baseline.test.mjs backend/rust/tests/differential/desktop-readiness.test.mjs",
+    "inventory": "node verification/with-upstream.mjs node --test verification/upstream.test.mjs",
+    "minimalClippy": "cargo clippy --manifest-path backend/rust/Cargo.toml --locked --no-default-features --all-targets -- -D warnings"
   },
   "decisions": [
     "The compatibility route uses the shared presence calculation without exposing owner hints.",
@@ -42,7 +59,7 @@
   "pending": [
     "full settings assembly and route",
     "startup events",
-    "integrated release rerun and remaining migration gates"
+    "full integrated HTTP qualification, installation and remaining migration gates"
   ],
   "previous_full_release": {
     "revision": "a19b59727593ec09e22172eab31f1210cbe2194c",
@@ -63,5 +80,37 @@
       "An empty Fish environment override replaces the dedicated slot. Pinned configuration then falls back to the legacy Fish key if present.",
       "Omit hints whose suffix would contain an unpaired UTF-16 code unit. The Rust test covers that behavior."
     ]
+  },
+  "candidate_release": {
+    "revision": "b3d573b0ad1f8dce097b1bd62ef0134ef85376e0",
+    "rust_suite": {
+      "passed": 378,
+      "failed": 0,
+      "ignored": 7,
+      "elapsed_seconds": 100.41,
+      "strip": "none",
+      "raw_log": "reviewed-release.log"
+    },
+    "standard_clean_build": {
+      "status": "passed",
+      "strip_tool": "Homebrew LLVM 23.1.4 llvm-objcopy supplied as rust-objcopy on the command PATH",
+      "artifact_sha256": "0082bc0b69cab4e481e9f356b3afe692c16b198a726fd4642e3bcd243823d4dd",
+      "elapsed_seconds": 23.38,
+      "worktree": "/private/tmp/omb-pushed-a19b5972.x7p11e/clean-release",
+      "raw_log": "clean-standard-release.log"
+    },
+    "focused_http_on_standard_clean_binary": {
+      "passed": 10,
+      "failed": 4,
+      "failed_comparisons": [
+        "move/link workflow descriptors",
+        "workspace snapshot cursor",
+        "startup event replay",
+        "enclosing standalone HTTP test"
+      ],
+      "duration_seconds": 5.717,
+      "initial_harness_failure": "The isolated checkout lacked the JavaScript harness packages. The recorded offline frozen-lockfile install supplied them before the rerun.",
+      "raw_log": "clean-focused-http-rerun.log"
+    }
   }
 }
