@@ -207,7 +207,7 @@ test("desktop selection persists a different conversation in the default Rust ba
     const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner });
     streams.push(stream);
     await stream.until((frame) => frame.kind === "hello");
-    const atStart = await call(server, "POST", task(unread) + "?seen=0&messages=0", {});
+    const atStart = await call(server, "POST", task(unread) + "?seen=0&seen=1&messages=0&messages=-1", {});
     assert.equal(atStart.status, 200);
     assert.equal(atStart.body.bot.threadId, unread);
     assert.equal(atStart.body.bot.mainThreadId, active);
