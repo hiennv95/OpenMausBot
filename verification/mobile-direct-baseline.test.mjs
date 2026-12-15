@@ -1623,7 +1623,7 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   assert.equal(exit, 0);
 });
 
-test("the default Rust Companion reads only its phone's stored push activity", {
+test("the default Rust Companion manages only its phone's stored push activity", {
   skip: process.platform === "win32", timeout: 45_000,
 }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "omb-push-activity-"));
@@ -1710,6 +1710,43 @@ test("the default Rust Companion reads only its phone's stored push activity", {
   assert.deepEqual(await forged.json(), { error: "Only a paired phone can register for alerts, and only for itself." });
   assert.equal(await readFile(store, "utf8"), storeBytes);
 
+  const updated = { ...registration, startToken: "A".repeat(64), ongoing: true };
+  const put = (connection, token, body) => http(connection, "PUT", path, {
+    token, headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+  });
+  const nodeWriter = await nodePhone.connect(nodePhone.token);
+  const rustWriter = await connect(direct.token);
+  const siblingWriter = await connect(direct.otherToken);
+  try {
+    for (const body of [{ ...updated, device: direct.device }, updated]) {
+      const reference = await put(nodeWriter, nodePhone.token, body);
+      const result = await put(rustWriter, direct.token, body);
+      assert.equal(result.status, reference.status);
+      assert.deepEqual(json(result), json(reference));
+    }
+    assert.deepEqual(
+      JSON.parse(await readFile(store, "utf8")).phones[0].registration,
+      JSON.parse(await readFile(join(upstream.info.dataDir, "push-activity.json"), "utf8")).phones[0].registration,
+    );
+    assert.equal(JSON.parse(await readFile(store, "utf8")).phones[0].registration.startToken, "a".repeat(64));
+    assert.equal((await http(siblingWriter, "DELETE", path + "?device=" + direct.device, { token: direct.otherToken })).status, 200);
+    assert.equal(json(await http(rustWriter, "GET", path, { token: direct.token })).activity.ongoing, true);
+    const referenceDelete = await http(nodeWriter, "DELETE", path, { token: nodePhone.token });
+    const resultDelete = await http(rustWriter, "DELETE", path, { token: direct.token });
+    assert.equal(resultDelete.status, referenceDelete.status);
+    assert.deepEqual(json(resultDelete), json(referenceDelete));
+    assert.deepEqual(JSON.parse(await readFile(store, "utf8")).phones, []);
+    await writeFile(store, JSON.stringify({ version: 2, phones: [] }), { mode: 0o600 });
+    assert.equal((await put(rustWriter, direct.token, registration)).status, 500);
+    assert.equal(JSON.parse(await readFile(store, "utf8")).version, 2);
+    await writeFile(store, storeBytes, { mode: 0o600 });
+    assert.equal((await put(rustWriter, direct.token, registration)).status, 200);
+  } finally {
+    nodeWriter.shutdown();
+    rustWriter.shutdown();
+    siblingWriter.shutdown();
+  }
+
   const post = (path, body, headers = {}) => fetch(rust.url + path, {
     method: "POST", signal: t.signal, headers: { "content-type": "application/json", origin: rust.url, ...headers },
     body: JSON.stringify(body),
@@ -1724,6 +1761,7 @@ test("the default Rust Companion reads only its phone's stored push activity", {
   };
   const native = await pair(false);
   const browser = await pair(true);
+  nodeStore.phones = JSON.parse(await readFile(store, "utf8")).phones;
   nodeStore.phones.push({ key: "session:" + native.body.session.id, updatedAt: 123, registration });
   const withNative = JSON.stringify(nodeStore);
   await writeFile(store, withNative, { mode: 0o600 });
@@ -1754,6 +1792,12 @@ test("the default Rust Companion reads only its phone's stored push activity", {
   browserRow.cookieOnly = true;
   await writeFile(sessionFile, JSON.stringify(sessions), { mode: 0o600 });
   rust = await startDefaultRust(t, rustEnv, owner);
+  const restored = await connect(direct.token);
+  try {
+    assert.deepEqual(json(await http(restored, "GET", path, { token: direct.token })), { ...expectedBody, push: "off" });
+  } finally {
+    restored.shutdown();
+  }
   const browserOnly = await fetch(rust.url + path, { headers: { cookie: browser.cookie }, signal: t.signal });
   assert.equal(browserOnly.status, 403);
   assert.deepEqual(await browserOnly.json(), { error: "Only a paired phone can register for alerts, and only for itself." });

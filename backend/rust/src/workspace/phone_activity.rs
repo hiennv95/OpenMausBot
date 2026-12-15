@@ -1,7 +1,11 @@
 use super::{CompanionRead, ReadGrant, folder, workspace_grant};
 use crate::desktop::Desktop;
+use axum::body::to_bytes;
 use axum::extract::{Extension, Request, State};
-use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header::CACHE_CONTROL};
+use axum::http::{
+    HeaderMap, HeaderValue, Method, StatusCode,
+    header::{CACHE_CONTROL, CONTENT_TYPE},
+};
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
 use axum::{Json, Router};
@@ -9,6 +13,7 @@ use axum::{Json, Router};
 use omb_backend::companion::direct::origin::CompanionDevice;
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Value, json};
+use std::borrow::Cow;
 use std::fs::File;
 use std::io;
 use std::sync::Arc;
@@ -17,6 +22,7 @@ use tokio::sync::Mutex;
 const PATH: &str = "/api/push/activity";
 const STORE: &str = "push-activity.json";
 const MAX_STORE: usize = 4 * 1024 * 1024;
+const MAX_BODY: usize = 32_768;
 const MAX_PHONES: usize = 50;
 
 #[derive(Clone)]
@@ -27,43 +33,36 @@ struct ActivityRead {
 
 pub(super) fn router(desktop: Arc<Desktop>, lease: Arc<Mutex<WorkspaceLease>>) -> Router {
     Router::new()
-        .route(PATH, any(read))
+        .route(PATH, any(activity))
         .with_state(ActivityRead { desktop, lease })
 }
 
-async fn read(
+async fn activity(
     State(state): State<ActivityRead>,
     headers: HeaderMap,
     companion: Option<Extension<CompanionRead>>,
     request: Request,
 ) -> Response {
-    let method = request.method();
-    if method != Method::GET {
-        return (
-            StatusCode::NOT_FOUND,
-            Json(json!({ "error": format!("no route: {method} {PATH}") })),
-        )
-            .into_response();
-    }
     #[cfg(feature = "companion-direct")]
     let device_id = request
         .extensions()
         .get::<CompanionDevice>()
-        .map(CompanionDevice::id);
+        .map(|device| device.id().to_owned());
     #[cfg(not(feature = "companion-direct"))]
     let device_id = None;
-    let mut response = read_as_phone(state, headers, companion, device_id).await;
+    let mut response = as_phone(state, headers, companion, device_id.as_deref(), request).await;
     response
         .headers_mut()
         .insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
     response
 }
 
-async fn read_as_phone(
+async fn as_phone(
     state: ActivityRead,
     headers: HeaderMap,
     companion: Option<Extension<CompanionRead>>,
     device_id: Option<&str>,
+    request: Request,
 ) -> Response {
     let grant = match workspace_grant(&state.desktop, &headers, false, companion) {
         Ok(grant) => grant,
@@ -84,21 +83,86 @@ async fn read_as_phone(
             (StatusCode::FORBIDDEN, Json(json!({ "error": SELF_ONLY }))).into_response(),
         );
     };
-    let answer = {
-        let lease = state.lease.lock().await;
-        lease
+    let method = request.method().clone();
+    let registration = match method {
+        Method::GET | Method::DELETE => None,
+        Method::PUT => {
+            if !headers
+                .get(CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok())
+                .is_some_and(|value| {
+                    value
+                        .split(';')
+                        .next()
+                        .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("application/json"))
+                })
+            {
+                return failure(StatusCode::UNSUPPORTED_MEDIA_TYPE, "JSON required");
+            }
+            let Ok(Ok(bytes)) = tokio::time::timeout(
+                std::time::Duration::from_secs(5),
+                to_bytes(request.into_body(), MAX_BODY),
+            )
+            .await
+            else {
+                return failure(StatusCode::BAD_REQUEST, "Invalid activity registration");
+            };
+            let Ok(mut input) = serde_json::from_slice::<Value>(&bytes) else {
+                return failure(StatusCode::BAD_REQUEST, "Invalid activity registration");
+            };
+            if !activity_valid(&input) {
+                return failure(StatusCode::BAD_REQUEST, "Invalid activity registration");
+            }
+            normalize_tokens(&mut input);
+            Some(input)
+        }
+        _ => return failure(StatusCode::METHOD_NOT_ALLOWED, "Method not allowed"),
+    };
+    let lease = state.lease.lock().await;
+    if !grant.live() {
+        return grant.response(StatusCode::UNAUTHORIZED.into_response());
+    }
+    grant.response(
+        match lease
             .ensure_current()
             .and_then(|()| lease.open_root())
-            .and_then(|root| answer(&root, &key))
-    };
-    grant.response(match answer {
-        Ok(answer) => Json(answer).into_response(),
-        Err(_) => (
-            StatusCode::SERVICE_UNAVAILABLE,
-            Json(json!({ "error": "Push activity could not be read" })),
-        )
-            .into_response(),
-    })
+            .and_then(|root| answer(&root, &key, method == Method::DELETE, registration))
+        {
+            Ok(Some(answer)) => Json(answer).into_response(),
+            Ok(None) => failure(StatusCode::CONFLICT, "Too many phones"),
+            Err(_) if method == Method::GET => failure(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Push activity could not be read",
+            ),
+            Err(_) => failure(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Could not save the registration",
+            ),
+        },
+    )
+}
+
+fn failure(status: StatusCode, error: &str) -> Response {
+    (status, Json(json!({ "error": error }))).into_response()
+}
+
+fn normalize_tokens(registration: &mut Value) {
+    fn normalize(value: &mut Value) {
+        if let Some(token) = value.as_str() {
+            *value = Value::String(token.trim().to_ascii_lowercase());
+        }
+    }
+    if let Some(token) = registration.get_mut("startToken") {
+        normalize(token);
+    }
+    if let Some(activities) = registration
+        .get_mut("activities")
+        .and_then(Value::as_array_mut)
+    {
+        for activity in activities {
+            normalize(&mut activity["token"]);
+        }
+    }
 }
 
 fn read_optional(root: &File, name: &str, limit: usize) -> io::Result<Value> {
@@ -109,7 +173,12 @@ fn read_optional(root: &File, name: &str, limit: usize) -> io::Result<Value> {
     }
 }
 
-fn answer(root: &File, key: &str) -> io::Result<Value> {
+fn answer(
+    root: &File,
+    key: &str,
+    remove: bool,
+    registration: Option<Value>,
+) -> io::Result<Option<Value>> {
     let enabled = match std::env::var("OMB_PHONE_PUSH").as_deref() {
         Ok("0") => false,
         Ok("1") => true,
@@ -120,8 +189,43 @@ fn answer(root: &File, key: &str) -> io::Result<Value> {
         }
     };
     let store = read_optional(root, STORE, MAX_STORE)?;
+    let registration = registration.filter(|_| enabled);
+    let mut phones: Cow<'_, [Value]> = match saved_phones(&store) {
+        Some(phones) => Cow::Borrowed(phones),
+        None if store.is_null() || (!remove && registration.is_none()) => Cow::Borrowed(&[]),
+        None => return Err(io::ErrorKind::InvalidData.into()),
+    };
+    if remove || registration.is_some() {
+        let phones = phones.to_mut();
+        let before = phones.len();
+        phones.retain(|phone| phone["key"] != key);
+        if let Some(registration) = registration {
+            if phones.len() >= MAX_PHONES {
+                return Ok(None);
+            }
+            phones.push(json!({
+                "key": key,
+                "registration": registration,
+                "updatedAt": super::now_ms()?,
+            }));
+        } else if phones.len() == before {
+            return Ok(Some(
+                json!({ "push": if enabled { "no-account" } else { "off" }, "activity": null }),
+            ));
+        }
+        let bytes = serde_json::to_vec(&json!({ "version": 1, "phones": phones }))?;
+        if bytes.len() > MAX_STORE {
+            return Err(io::ErrorKind::FileTooLarge.into());
+        }
+        folder::write_private_atomic(root, STORE, ".push-activity-", &bytes)?;
+        root.sync_all()?;
+    }
     let push = if enabled { "no-account" } else { "off" };
-    Ok(json!({ "push": push, "activity": saved_activity(&store, key) }))
+    let activity = phones
+        .iter()
+        .find(|phone| phone["key"] == key)
+        .map(|phone| activity_summary(&phone["registration"]));
+    Ok(Some(json!({ "push": push, "activity": activity })))
 }
 
 fn valid_key(key: &str) -> bool {
@@ -134,7 +238,7 @@ fn valid_key(key: &str) -> bool {
     })
 }
 
-fn saved_activity(store: &Value, key: &str) -> Option<Value> {
+fn saved_phones(store: &Value) -> Option<&[Value]> {
     let phones = store["phones"].as_array()?;
     if store["version"] != 1
         || phones.len() > MAX_PHONES
@@ -146,10 +250,7 @@ fn saved_activity(store: &Value, key: &str) -> Option<Value> {
     {
         return None;
     }
-    phones
-        .iter()
-        .find(|phone| phone["key"] == key)
-        .map(|phone| activity_summary(&phone["registration"]))
+    Some(phones.as_slice())
 }
 
 pub(super) const SELF_ONLY: &str =
