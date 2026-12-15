@@ -72,18 +72,18 @@ const SAVED_KEYS: &[(&str, &str, &str, &str)] = &[
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct KeyStatus<'a> {
-    pub configured: bool,
+struct KeyStatus<'a> {
+    configured: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     last4: Option<&'a str>,
 }
 
 impl<'a> KeyStatus<'a> {
-    pub fn new(secret: Option<&'a str>, owner_hint: bool) -> Self {
+    fn new(secret: Option<&'a str>) -> Self {
         let value = secret.map(trim).unwrap_or_default();
         Self {
             configured: !value.is_empty(),
-            last4: if owner_hint && value.encode_utf16().take(12).count() == 12 {
+            last4: if value.encode_utf16().take(12).count() == 12 {
                 let mut units = 0;
                 value.char_indices().rev().find_map(|(index, character)| {
                     units += character.len_utf16();
@@ -94,6 +94,10 @@ impl<'a> KeyStatus<'a> {
             },
         }
     }
+}
+
+pub fn credential_configured(secret: Option<&str>) -> bool {
+    secret.is_some_and(|value| !trim(value).is_empty())
 }
 
 fn trim(value: &str) -> &str {
@@ -181,14 +185,13 @@ fn saved_live_keys(config: &Value, env: &impl Fn(&str) -> Option<String>) -> [Va
     let fish_key = setting(&config["tts"], "fishKey", "OMB_FISH_AUDIO_API_KEY", env);
     let legacy_fish = key.filter(|_| key_for.as_deref() == Some("fish"));
     [
-        serde_json::to_value(KeyStatus::new(live_key, true)).expect("serializable key status"),
+        serde_json::to_value(KeyStatus::new(live_key)).expect("serializable key status"),
         serde_json::to_value(KeyStatus::new(
             fish_key
                 .as_deref()
                 .map(trim)
                 .filter(|key| !key.is_empty())
                 .or(legacy_fish),
-            true,
         ))
         .expect("serializable key status"),
     ]
@@ -201,7 +204,7 @@ pub fn owner_credential_fields(
 ) -> Map<String, Value> {
     let status = |section: &str, field, name| {
         let key = setting(&config[section], field, name, &env);
-        serde_json::to_value(KeyStatus::new(key.as_deref(), true)).expect("serializable key status")
+        serde_json::to_value(KeyStatus::new(key.as_deref())).expect("serializable key status")
     };
     let mut fields: Map<_, _> = PROVIDERS
         .iter()

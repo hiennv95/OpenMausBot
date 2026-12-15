@@ -4,27 +4,34 @@
   "integrated_branch_tips": 22,
   "source_sha256": {
     "backend/rust/src/lib.rs": "30e764f4d8c633dd79df6d5c870a3588a6a70df3e6c8d75a6aad4d8f58a042d2",
-    "backend/rust/src/settings_credentials.rs": "606cfe9d2208b7a4da0c3ee039f6cc2e68a8bed14d338e4aa21eca03b1971a1e",
-    "backend/rust/src/workspace/compat.rs": "f6a88523186644bae146caae5b6afa43a27fbca2e65c520f6ccbfffc0ab69212",
-    "backend/rust/tests/settings_credentials.rs": "76de6cc6c8e3fa42daec41c6b3625ce392faf75c5fd9672ffee87f775b72d5c4",
-    "verification/fixtures/settings-credentials.mjs": "1014b049f150ce7624c7441acf2b79b91b67ce1d0a6bc5a7ec2ef4458bc36777",
-    "tasks/todo.md": "39ed8ee1493a4a2ca36610bb2834437c0f919e6acc74df9a5bb4296be43b8bd0",
+    "backend/rust/src/settings_credentials.rs": "09292ba303683531e7278337e5950a08126681d55d4b00d2551227cd0789923d",
+    "backend/rust/src/workspace/compat.rs": "03e3ed226226ad049f28da7dd32a57d3e2f6f887b28276f4578742ac1251c092",
+    "backend/rust/tests/settings_credentials.rs": "3979f596257c579e6077ae53155473195b09f413de6e30d33afaad7a979233fb",
+    "verification/fixtures/settings-credentials.mjs": "c404476665cb6f30efb9ddf1c6b301687ae67ee74d816a04e7d6b693156c40e1",
+    "tasks/todo.md": "df2bd02f02bb82bba9bd3685f6005b5581dd3d321065a1f338b3d66c133a6abd",
     "verification/upstream-features.json": "d6d359295eaf25b3f13c21bbd8e5c90ba70869054a3b8e709c48c6f6ca4470bd"
   },
   "raw_evidence_sha256": {
+    "a19b5972-release.log": "35e6020319601ea904fae572bdab835b1ab691665e24878e17ac1ddc092de299",
     "clippy.log": "5077278b9ce180fe588ef7f18fa1bb2fce07f2f87425bd07e6d4fee540184eab",
     "credentials.log": "4c5d0f7d18af59e4414f52ca66cd8ce42df3b8011367b087120641d5ebeff84a",
+    "reviewed-clippy.log": "b9969a814c84b9e59b2972bd27b76dbe91cc96b8ab8b3698bf63608ee406da07",
+    "reviewed-credentials.log": "3e1c59b4291a3ff36f30e15efb9700c98a7d0dc93ac0523d206739305a93cb6c",
+    "reviewed-mutation.log": "d84e2011bb2bf9f9998af1559011016874948f5e55fd2abd34cd81219757c51c",
     "strip-tool-unavailable.log": "edf129f03c03de073a5a1f8a1713a0e1505fdc5c12acb8ad887f1888541d4d90"
   },
   "checks": {
     "release_tests": 2,
-    "pinned_cases": 9,
+    "pinned_cases": 12,
     "fmt": "passed",
-    "all_features_clippy": "passed"
+    "all_features_clippy": "passed",
+    "short_hint_mutation": "caught with test exit 101 and a leaked fixture suffix"
   },
   "commands": {
     "release": "CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --test settings_credentials",
-    "clippy": "cargo clippy --manifest-path backend/rust/Cargo.toml --locked --all-features --all-targets -- -D warnings"
+    "clippy": "cargo clippy --manifest-path backend/rust/Cargo.toml --locked --all-features --all-targets -- -D warnings",
+    "full_release": "OMB_TEST_PORTS=23900-25100 CARGO_PROFILE_RELEASE_STRIP=none /usr/bin/time -p node verification/with-upstream.mjs bash -e -c 'cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features; cargo build --manifest-path backend/rust/Cargo.toml --locked --release'",
+    "short_hint_mutation": "In an isolated copy, replace the minimum-length comparison == 12 with >= 4. Run cargo test --manifest-path <isolated>/Cargo.toml --locked --test settings_credentials presence_and_owner_hint_boundaries -- --exact."
   },
   "decisions": [
     "The compatibility route uses the shared presence calculation without exposing owner hints.",
@@ -36,5 +43,25 @@
     "full settings assembly and route",
     "startup events",
     "integrated release rerun and remaining migration gates"
-  ]
+  ],
+  "previous_full_release": {
+    "revision": "a19b59727593ec09e22172eab31f1210cbe2194c",
+    "passed": 378,
+    "failed": 0,
+    "ignored": 7,
+    "default_release_build": "passed",
+    "raw_log": "a19b5972-release.log",
+    "elapsed_seconds": 111.27
+  },
+  "independent_review": {
+    "tool": "Muse CLI",
+    "revision": "a19b59727593ec09e22172eab31f1210cbe2194c",
+    "run": "01a277fc-e840-7a63-8cdd-64f216906f0b",
+    "disposition": [
+      "Make the hint serializer private and give the compatibility route a presence-only API. Enforce owner access again when wiring the production assembly.",
+      "The pinned stored provider is a schema enum, and keyFor is an exact binding string. Match the pinned empty and case-sensitive binding results. Full malformed configuration recovery remains open.",
+      "An empty Fish environment override replaces the dedicated slot. Pinned configuration then falls back to the legacy Fish key if present.",
+      "Omit hints whose suffix would contain an unpaired UTF-16 code unit. The Rust test covers that behavior."
+    ]
+  }
 }

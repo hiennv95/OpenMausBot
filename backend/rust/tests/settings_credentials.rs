@@ -1,6 +1,6 @@
 #![cfg(unix)]
 
-use omb_backend::settings_credentials::{KeyStatus, owner_credential_fields};
+use omb_backend::settings_credentials::{credential_configured, owner_credential_fields};
 use serde_json::{Value, json};
 use std::path::Path;
 use std::process::Command;
@@ -25,7 +25,7 @@ fn credential_status_matches_pinned_node() {
         String::from_utf8_lossy(&output.stderr)
     );
     let cases: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(cases.len(), 9);
+    assert_eq!(cases.len(), 12);
     for case in cases {
         let result = owner_credential_fields(&case["config"], |name| {
             case["env"][name].as_str().map(str::to_owned)
@@ -35,15 +35,13 @@ fn credential_status_matches_pinned_node() {
 }
 
 #[test]
-fn omit_hints_for_non_owners_and_unpaired_utf16_suffixes() {
-    for (key, owner) in [
-        ("long-secret-key-value", false),
-        ("fixture-key-that-ends-with-😺abc", true),
-        ("elevenchars", true),
-    ] {
-        assert_eq!(
-            serde_json::to_value(KeyStatus::new(Some(key), owner)).unwrap(),
-            json!({ "configured": true }),
-        );
+fn presence_and_owner_hint_boundaries() {
+    assert!(!credential_configured(None));
+    assert!(!credential_configured(Some("\u{feff}\u{a0}")));
+    assert!(credential_configured(Some("long-secret-key-value")));
+    for key in ["fixture-key-that-ends-with-😺abc", "elevenchars"] {
+        let config = json!({ "openai": { "key": key } });
+        let fields = owner_credential_fields(&config, |_| None);
+        assert_eq!(fields["openai"], json!({ "configured": true }));
     }
 }
