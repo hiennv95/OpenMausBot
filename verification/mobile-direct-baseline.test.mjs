@@ -1523,12 +1523,19 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   t.diagnostic(`config fields present only in Node: ${Object.keys(nodeConfig.body).filter((field) => !(field in rustConfig.body)).sort().join(", ")}`);
   t.diagnostic(`config fields with different values: ${Object.keys(rustConfig.body).filter((field) => !isDeepStrictEqual(rustConfig.body[field], nodeConfig.body[field])).sort().join(", ")}`);
 
-  const unserved = [];
-  for (const path of ["/api/live/call", "/api/instances", "/api/push/activity", "/api/limit-resets"]) {
+  const [nodeActivity, rustActivity] = await Promise.all([
+    read(nodePhone, "/api/push/activity"),
+    read(rustPhone, "/api/push/activity"),
+  ]);
+  assert.equal(nodeActivity.status, 200);
+  assert.deepEqual(rustActivity, nodeActivity);
+
+  const differences = [];
+  for (const path of ["/api/live/call", "/api/instances", "/api/limit-resets"]) {
     const [node, ours] = await Promise.all([read(nodePhone, path), read(rustPhone, path)]);
-    if (JSON.stringify(ours) !== JSON.stringify(node)) unserved.push(`${path} ${node.status}->${ours.status}`);
+    if (!isDeepStrictEqual(ours, node)) differences.push(`${path} ${node.status}->${ours.status}`);
   }
-  t.diagnostic(`published-app routes that differ from Node: ${unserved.join(", ")}`);
+  t.diagnostic(`published-app routes that differ from Node: ${differences.join(", ")}`);
 
   for (const [method, path] of [["POST", `/api/companion/pairing`], ["DELETE", `/api/companion/devices/${direct.device}`]]) {
     const [node, ours] = await Promise.all([read(nodePhone, path, { method }), read(rustPhone, path, { method })]);
