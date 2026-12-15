@@ -1,0 +1,16 @@
+    Finished `release` profile [optimized] target(s) in 0.11s
+     Running tests/codex_catalog.rs (backend/rust/target/release/deps/codex_catalog-f4c8106be59f7f66)
+
+running 1 test
+default "gpt-6.1-sol" and 16 models
+test installed_codex_matches_the_pinned_model_discovery ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.83s
+
+     Running tests/codex_login.rs (backend/rust/target/release/deps/codex_login-0015a304f1043f08)
+
+running 1 test
+Pinned Node and Rust report signed-out for the installed Codex in fresh homes
+test installed_codex_login_matches_pinned_node_in_isolated_homes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.39s

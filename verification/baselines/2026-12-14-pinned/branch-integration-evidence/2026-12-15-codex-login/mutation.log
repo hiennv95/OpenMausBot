@@ -1,0 +1,39 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 3d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 69
+Progress: resolved 606, reused 606, downloaded 0, added 237
+Progress: resolved 606, reused 606, downloaded 0, added 435
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 4.9s using pnpm v11.25.0
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-codex-login-20261215/mutant/backend/rust)
+    Finished `release` profile [optimized] target(s) in 40.93s
+     Running tests/codex_login.rs (/private/tmp/omb-runtime-settings-20261215/mutant/backend/rust/target/release/deps/codex_login-0015a304f1043f08)
+
+running 1 test
+test login_results_and_held_sign_in_match_the_pinned_reader ... FAILED
+
+failures:
+
+---- login_results_and_held_sign_in_match_the_pinned_reader stdout ----
+
+thread 'login_results_and_held_sign_in_match_the_pinned_reader' (17694872) panicked at tests/codex_login.rs:111:5:
+assertion `left == right` failed
+  left: Object {"held": Array [Bool(true), Bool(false), Bool(false), Bool(false), Bool(true), Bool(true), Bool(false), Bool(true), Bool(true), Bool(false), Bool(false), Bool(false), Bool(false), Bool(false)], "observations": Array [Object {"apiKey": Bool(false), "status": String("signed-in")}, Object {"apiKey": Bool(false), "busy": Bool(true), "status": String("unknown")}, Object {"apiKey": Bool(false), "status": String("signed-out")}, Object {"apiKey": Bool(false), "status": String("signed-out")}, Object {"apiKey": Bool(true), "status": String("signed-in")}, Object {"apiKey": Bool(true), "status": String("signed-in")}, Object {"apiKey": Bool(false), "status": String("unknown")}, Object {"apiKey": Bool(false), "status": String("signed-in")}, Object {"apiKey": Bool(false), "status": String("signed-in")}, Object {"apiKey": Bool(false), "status": String("unknown")}, Object {"apiKey": Bool(false), "status": String("unknown")}, Object {"apiKey": Bool(false), "status": String("unknown")}, Object {"apiKey": Bool(false), "status": String("unknown")}, Object {"apiKey": Bool(false), "status": String("unknown")}]}
+ right: Object {"held": Array [Bool(true), Bool(true), Bool(false), Bool(false), Bool(true), Bool(true), Bool(false), Bool(true), Bool(true), Bool(false), Bool(false), Bool(false), Bool(false), Bool(false)], "observations": Array [Object {"apiKey": Bool(false), "status": String("signed-in")}, Object {"apiKey": Bool(false), "busy": Bool(true), "status": String("unknown")}, Object {"apiKey": Bool(false), "status": String("signed-out")}, Object {"apiKey": Bool(false), "status": String("signed-out")}, Object {"apiKey": Bool(true), "status": String("signed-in")}, Object {"apiKey": Bool(true), "status": String("signed-in")}, Object {"apiKey": Bool(false), "status": String("unknown")}, Object {"apiKey": Bool(false), "status": String("signed-in")}, Object {"apiKey": Bool(false), "status": String("signed-in")}, Object {"apiKey": Bool(false), "status": String("unknown")}, Object {"apiKey": Bool(false), "status": String("unknown")}, Object {"apiKey": Bool(false), "status": String("unknown")}, Object {"apiKey": Bool(false), "status": String("unknown")}, Object {"apiKey": Bool(false), "status": String("unknown")}]}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    login_results_and_held_sign_in_match_the_pinned_reader
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 2.48s
+
+error: test failed, to rerun pass `--test codex_login`
+Exit status 101

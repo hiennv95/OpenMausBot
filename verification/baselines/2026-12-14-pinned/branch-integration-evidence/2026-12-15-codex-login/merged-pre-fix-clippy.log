@@ -1,0 +1,38 @@
+    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+error: this boolean expression can be simplified
+   --> src/workspace/history/move_size.rs:212:20
+    |
+212 |                   if !matches!(location, Location::ThreadFolders)
+    |  ____________________^
+213 | |                     && !(matches!(location, Location::Workspace) && name == "MEMORY.md") =>
+    | |________________________________________________________________________________________^ help: try: `!(matches!(location, Location::ThreadFolders) || matches!(location, Location::Workspace) && name == "MEMORY.md")`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.93.0/index.html#nonminimal_bool
+    = note: `-D clippy::nonminimal-bool` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::nonminimal_bool)]`
+
+error: large size difference between variants
+  --> src/workspace/read_grant.rs:9:1
+   |
+ 9 | / pub(super) enum ReadGrant {
+10 | |     Owner,
+   | |     ----- the second-largest variant carries no data at all
+11 | |     Companion,
+12 | |     #[cfg(unix)]
+13 | |     Session(crate::standalone_sessions::SessionRead),
+   | |     ------------------------------------------------ the largest variant contains at least 224 bytes
+14 | | }
+   | |_^ the entire enum is at least 224 bytes
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.93.0/index.html#large_enum_variant
+   = note: `-D clippy::large-enum-variant` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::large_enum_variant)]`
+help: consider boxing the large fields or introducing indirection in some other way to reduce the total size of the enum
+   |
+13 -     Session(crate::standalone_sessions::SessionRead),
+13 +     Session(Box<crate::standalone_sessions::SessionRead>),
+   |
+
+error: could not compile `omb-backend` (bin "omb-backend") due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `omb-backend` (bin "omb-backend" test) due to 2 previous errors

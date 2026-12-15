@@ -1,0 +1,76 @@
+{
+  "revision": "31d8995bb62340bdc2c318a5a8f7831358856aab",
+  "merged_fork_tip": "bd74446f3c6e6fd5b2d2f792c4b005eaa8c2f37c",
+  "focused_probes_revision": "e2dccf9470176c5922fa9b5619a304755fd25d9e",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "integrated_branch_tips_verified": 22,
+  "workspaces": {
+    "source_worktree": "/Volumes/CORSAIR/projects/openmuse",
+    "mutation_copy": "/private/tmp/omb-codex-login-20261215/mutant"
+  },
+  "source_sha256": {
+    "backend/rust/src/engine.rs": "2c7a591101cb6242ffda3397f379ee8d00a87dfdabf65c331c5c4ebd1514fcd2",
+    "backend/rust/src/engine/codex_catalog.rs": "7293f21130dc55f48753dab61e0a88c91cc19c260456ff23373b67b6606c2160",
+    "backend/rust/src/engine/codex_login.rs": "65c8b2ff1ceb5997923d296471234d7fb5a908845ddacf32c53554b314b1c2d1",
+    "backend/rust/src/engine/probe_process.rs": "b8b921cdfcda0a70a60b033c21f419724c2286e9c824a347405fc6b31252b662",
+    "backend/rust/src/standalone_sessions.rs": "2621a4d3ab95fb18af3bae42a55a7fc7acc1f48c921f7608789f3ab4ae6a2153",
+    "backend/rust/src/workspace/history/move_size.rs": "d591f33f8f235cae5509c595a10adb54c3f3c27f3c3cbaad34b4a49afc2d2a83",
+    "backend/rust/tests/codex_login.rs": "2f0592100ebb91571830a597a71551a225fa2f2afd972baf491722819dbf6462",
+    "tasks/todo.md": "fc9a2791bd6c732230cd76f6e506c1753f389bedd4f1fb3d369b7b8c9764acf8",
+    "verification/upstream-features.json": "518de8c4a62f9a64d509447dce1528bcf70e721d7c277e240106047550932bbc"
+  },
+  "evidence_sha256": {
+    "focused.log": "3e90c4806289bc33867e4d6b71ddcbc7cee945a1d95687dc63d70654fcb6cd9b",
+    "installed.log": "9919ab16fbfcdb1e60064c25156beb0b4e1a99d13d5fe226fa07e45833c09f7f",
+    "release.log": "371b1b987f326b9f02cca13b3690e394f257afbd37c2ee35700ea08397412452",
+    "quality.log": "7c8a184fb866d2c8424ffc36a431821aa3d31a87e108b2d1be50395fb206d782",
+    "merged-pre-fix-clippy.log": "1fd82ae298218597f6100e0f96b0d80d6fb62e4225bb9f54cbe9a203ea3f3920",
+    "mutation.log": "fb09646fd606c358a973e720fdb2ea22855c57e5a964a25271fb83c2f0cdcff9",
+    "default-build.log": "49e1ed31a444d1f2bce690d826fa856d3250a254b9fd606466f9ef145ec5dab2",
+    "http.log": "677f56ac31d7ea4508f342a02200b9bbae4c14c9f40f2b262d7d19ebf74900d4",
+    "review.md": "d17fd39f455b359f25505d0319de2e2069d742f06320a6a808479c01d6e90db9"
+  },
+  "checks": {
+    "codex_login": {
+      "pinned_result_cases": 14,
+      "deadline_and_cancellation": "passed",
+      "log": "focused.log"
+    },
+    "installed_codex_network_denial": {
+      "signed_out_fresh_home": true,
+      "model_catalog": "passed",
+      "log": "installed.log"
+    },
+    "all_features_release": {
+      "passed": 396,
+      "failed": 0,
+      "ignored": 8,
+      "wall_seconds": 101.02
+    },
+    "inventory": {
+      "passed": 9
+    },
+    "default_release_http": {
+      "passed": 4,
+      "log": "http.log",
+      "binary_sha256": "b3850eb3eaa34b8e62b6459feae3cac46937caa848a82f56980495f58429cf18"
+    },
+    "clippy_no_default_and_all_features": true,
+    "held_sign_in_mutation": {
+      "caught": true,
+      "log": "mutation.log"
+    },
+    "muse_review": "review.md"
+  },
+  "commands": {
+    "focused": "OMB_TEST_PORTS=49400-49840 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --test codex_login --test codex_catalog",
+    "installed": "Within the pinned upstream wrapper, set OMB_TEST_CODEX_CLI to the installed executable and run cargo test --offline --manifest-path backend/rust/Cargo.toml --locked --release --all-features --test codex_login --test codex_catalog installed_codex -- --ignored --nocapture under sandbox-exec with network-outbound denied.",
+    "release": "OMB_TEST_PORTS=51010-51420 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs bash -e -c '/usr/bin/time -p cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --no-fail-fast; node --test verification/upstream.test.mjs'",
+    "default_build": "CARGO_TARGET_DIR=<isolated default target> cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "default_http": "OMB_TEST_PORTS=50610-51000 OMB_RUST_BIN=<default release> node verification/with-upstream.mjs node --test --test-name-pattern='leased Rust startup|projects hidden providers|production Rust exposes the pinned provider picker contract|desktop owner can estimate' verification/codex-startup.test.mjs verification/mobile-standalone-baseline.test.mjs verification/provider-instances.test.mjs backend/rust/tests/differential/move-size.test.mjs",
+    "quality": "cargo fmt --manifest-path backend/rust/Cargo.toml --check then locked all-target Clippy with --no-default-features and --all-features, both with -D warnings",
+    "mutation": "Archive the merged Rust tree with its referenced model manifest. Disable the held-login busy check in the isolated copy. Run the Codex login result differential against the pinned reference."
+  },
+  "newQualifiedProductBenchmarks": 0,
+  "releaseReady": false
+}

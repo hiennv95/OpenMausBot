@@ -1,0 +1,20 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `release` profile [optimized] target(s) in 29.47s
+     Running tests/codex_catalog.rs (backend/rust/target/release/deps/codex_catalog-f4c8106be59f7f66)
+
+running 4 tests
+test installed_codex_matches_the_pinned_model_discovery ... ignored, requires an installed Codex CLI and a network-denied test environment
+test cancelling_model_discovery_stops_the_child_and_its_process_group ... ok
+test exhausted_read_and_output_budgets_stop_the_probe ... ok
+test pages_tiers_effort_and_default_match_pinned_node ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.88s
+
+     Running tests/codex_login.rs (backend/rust/target/release/deps/codex_login-0015a304f1043f08)
+
+running 3 tests
+test installed_codex_login_matches_pinned_node_in_isolated_homes ... ignored, requires an installed Codex CLI and a network-denied test environment
+test deadline_and_cancellation_remain_inconclusive ... ok
+test login_results_and_held_sign_in_match_the_pinned_reader ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.67s
