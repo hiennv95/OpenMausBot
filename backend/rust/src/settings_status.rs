@@ -314,6 +314,7 @@ pub fn owner_settings_fields(
     }
     let keep_warm = &config["cacheKeepWarm"];
     let vm = &config["localVm"];
+    let features = &config["features"];
     let effort = config["newBots"]["effort"]
         .as_str()
         .filter(|effort| EFFORT_LEVELS.contains(effort));
@@ -397,6 +398,10 @@ pub fn owner_settings_fields(
             } else {
                 180
             },
+        })),
+        ("features".into(), json!({
+            "showToolCalls": features["showToolCalls"] == true,
+            "threadTabs": features["threadTabs"] == true,
         })),
         ("onboarding".into(), onboarding(&config["onboarding"])),
         ("live".into(), live::status(&config, &env)),

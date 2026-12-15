@@ -1264,6 +1264,7 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
     threads: { maxConcurrentPerBot: 4, eventLogMaxBytes: 4294967296, eventLogRetentionDays: 3650 },
     instances,
     computerName: "Fixture Mac",
+    features: { showToolCalls: true, threadTabs: true },
     privacy: { usageData: true, dailyCheckin: true },
     profile: { name: "Fixture Person", email: "private@example.invalid", aboutMe: "Private profile notes" },
     signIn: { admins: ["private@example.invalid"] },
@@ -1469,6 +1470,10 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   assert.equal(rustConfig.cache, nodeConfig.cache);
   for (const field of ["computerName", "onboarding", "billing", "localVm", "threads", "cloudStarter", "pausedBots", "pausedByPerson", "heldBots"]) {
     assert.deepEqual(rustConfig.body[field], nodeConfig.body[field], field);
+  }
+  for (const field of ["showToolCalls", "threadTabs"]) {
+    assert.equal(nodeConfig.body.features[field], true);
+    assert.equal(rustConfig.body.features[field], nodeConfig.body.features[field], field);
   }
   assert.equal(nodeConfig.body.cloudStarter, false);
   assert.deepEqual(nodeConfig.body.pausedBots, []);
