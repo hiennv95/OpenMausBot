@@ -1,0 +1,54 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 203
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v11.25.0
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-settings-headers.zbn6YGIa/mutant/backend/rust)
+warning: unused import: `holds_credential`
+ --> src/settings_status/compat_headers.rs:2:31
+  |
+2 | use crate::template_privacy::{holds_credential, secret_name};
+  |                               ^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `holds_credential` is never used
+   --> src/template_privacy/credentials.rs:122:15
+    |
+122 | pub(crate) fn holds_credential(input: &str) -> bool {
+    |               ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (lib) generated 2 warnings (run `cargo fix --lib -p omb-backend` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.24s
+     Running tests/settings_status.rs (/private/tmp/omb-pushed-a19b5972.x7p11e/mutant/target/debug/deps/settings_status-290d247a5d880a0d)
+
+running 1 test
+test workspace_settings_fields_match_the_pinned_owner_endpoint ... FAILED
+
+failures:
+
+---- workspace_settings_fields_match_the_pinned_owner_endpoint stdout ----
+
+thread 'workspace_settings_fields_match_the_pinned_owner_endpoint' (17137015) panicked at tests/settings_status.rs:49:9:
+assertion `left == right` failed: "name, flag, credential shape, JWT, private key marker and optional public template"
+  left: Object {"enabled": Bool(true), "headers": Array [Object {"configured": Bool(true), "name": String("X-API-Token"), "required": Bool(true), "secret": Bool(true)}, Object {"configured": Bool(true), "name": String("X-Private"), "required": Bool(true), "secret": Bool(true)}, Object {"configured": Bool(true), "name": String("X-Region"), "required": Bool(true), "secret": Bool(false), "value": String("[synthetic provider token redacted]")}, Object {"configured": Bool(true), "name": String("X-Location"), "required": Bool(true), "secret": Bool(false), "value": String("[synthetic JWT redacted]")}, Object {"configured": Bool(true), "name": String("X-Hint"), "required": Bool(true), "secret": Bool(false), "value": String("-----BEGIN PRIVATE KEY-----")}, Object {"configured": Bool(true), "name": String("X-Public"), "required": Bool(false), "secret": Bool(false), "value": String("{providerInstanceId}/{botId}/{turnId}")}]}
+ right: Object {"enabled": Bool(true), "headers": Array [Object {"configured": Bool(true), "name": String("X-API-Token"), "required": Bool(true), "secret": Bool(true)}, Object {"configured": Bool(true), "name": String("X-Private"), "required": Bool(true), "secret": Bool(true)}, Object {"configured": Bool(true), "name": String("X-Region"), "required": Bool(true), "secret": Bool(true)}, Object {"configured": Bool(true), "name": String("X-Location"), "required": Bool(true), "secret": Bool(true)}, Object {"configured": Bool(true), "name": String("X-Hint"), "required": Bool(true), "secret": Bool(true)}, Object {"configured": Bool(true), "name": String("X-Public"), "required": Bool(false), "secret": Bool(false), "value": String("{providerInstanceId}/{botId}/{turnId}")}]}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace_settings_fields_match_the_pinned_owner_endpoint
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.71s
+
+error: test failed, to rerun pass `--test settings_status`
+Cargo exit 101

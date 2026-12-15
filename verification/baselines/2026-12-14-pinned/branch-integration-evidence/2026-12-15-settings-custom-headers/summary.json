@@ -1,0 +1,109 @@
+{
+  "revision": "812df7de9002f1f829fee07ae26814b7c38c1bb8",
+  "upstream_revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "source_sha256": {
+    "backend/rust/src/settings_status.rs": "810cc99782ecffa5d5e2a0890b213449da12b596632d9452c6566fefeb6138a3",
+    "backend/rust/src/settings_status/compat_headers.rs": "2122eb3194850025a89dcc93231d89cd40cf9b18577752d5929d37b3a9e660c1",
+    "backend/rust/src/template_privacy.rs": "fb699cfe3a113c586ca774dc4df1c8516a89eefc2bd2c3b49bb0af91a42a80b5",
+    "backend/rust/src/template_privacy/credentials.rs": "601c04967698a3a901d9cfefd365ed57613fef447204a24ffb03076935ff35fb",
+    "backend/rust/src/workspace.rs": "cb06146aba299a1489f323f16c430d9df83a413f55d42fd3ca56f3d9c4180cd4",
+    "backend/rust/src/workspace/audit/activity.rs": "4c9bb71154595a5ad92d71423305175160e04abe33439eb23d2fefcb7ee5e9c5",
+    "backend/rust/tests/settings_status.rs": "0e9dbc1fc0065cb15c4db681b7921492ea0bf5beac4607238b6e1584314db177",
+    "verification/fixtures/config-audience.mjs": "b33554c86ec31888ed12536b2fdbe3c768c63e8c5d62136cba4be1a10eb0b8f4",
+    "verification/fixtures/settings-status.mjs": "81b3ffd7165a1c699c555552267f795570e90bf1954eb5d4c17b45ccec4a2d69",
+    "verification/upstream-features.json": "069de74e7a12b373a82104d1c6e87dc15c286853d8d19d08d15f6f1776a6864e"
+  },
+  "raw_evidence_sha256": {
+    "final-clippy.log": "4352094a70735d4ac2d4cc148f3ac4da6b6877782b8a5fea27087a864ced0ab2",
+    "final-release.log": "88243a3fc64235ebca26ea5ed68107d4567492f58ed034befc587c26863beb6a",
+    "focused.log": "fe5db0fdba0aa0928f9a599ef6af1c2d5a37645c21ea99296f7db99738f562e0",
+    "full-release.log": "df138a9961597dd1beae1a4465a142e33d79c82689591ea283b160def275f896",
+    "inventory.log": "d59a34aa91e675234bccf831f40b61c431aa4e43d76fdfa63118f6e9790d3f72",
+    "overlap-mutation.log": "2b43a49f2ceb0ec93127244f2d3d2a4e1ddd133b20de2f3acb8e71ecd636c048",
+    "production-http.log": "5fc66b1d3c61a03753c3af8250132b152effa349c44e9863496f51d6d0769ecd",
+    "review-boundaries.log": "caa17561455e31445de1d9f84e95b18944d550fb57b3d15551d4cf21109650ac",
+    "shape-mutation.log": "2ba9324336c08f9a31c5e935ca26b0895299f691f3cffe7ba7e34cfef09bbbd5",
+    "standard-release.log": "520a36aa0d3642919f99ac6b306851289a9637609356c988e9ab8bed676e7583"
+  },
+  "checks": {
+    "owner_http_cases": 5,
+    "owner_fields": 13,
+    "header_cases": 14,
+    "sign_in_environment_cases": 2,
+    "inventory_tests": 9,
+    "clippy": "passed",
+    "format": "passed",
+    "credential_shape_mutation": "caught with Cargo exit 101 and synthetic secrets in the invalid owner summary",
+    "overlapping_prefix_mutation": "caught with Cargo exit 101 and the synthetic overlapping token in the invalid owner summary",
+    "all_features_release": {
+      "passed": 379,
+      "failed": 0,
+      "ignored": 7,
+      "seconds": 60.8,
+      "strip": "none",
+      "raw_log": "final-release.log",
+      "initial_run": "The Rust binary was compiled before the fixture grew from 13 to 14 cases. The stale case count failed; the final suite rebuilt from the committed source.",
+      "initial_raw_log": "full-release.log"
+    },
+    "standard_release_build": {
+      "status": "passed",
+      "seconds": 11.38,
+      "binary_sha256": "770d13e8863a73123a90b5f7ebc7c9c9442dda79ba3da56ee7eb1a93928e0d88",
+      "llvm_objcopy": "Homebrew LLVM 23.1.4 supplied as rust-objcopy on PATH",
+      "clean_checkout": false,
+      "raw_log": "standard-release.log"
+    },
+    "focused_production_http": {
+      "passed": 11,
+      "failed": 4,
+      "seconds": 3.606897,
+      "failed_comparisons": [
+        "move/link capability descriptors",
+        "workspace snapshot cursor",
+        "startup event replay",
+        "enclosing standalone HTTP test"
+      ],
+      "raw_log": "production-http.log"
+    }
+  },
+  "commands": {
+    "focused": "OMB_TEST_PORTS=29420-29900 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs bash -e -c 'cargo test --manifest-path backend/rust/Cargo.toml --locked --release --test settings_status --test settings_credentials; cargo test --manifest-path backend/rust/Cargo.toml --locked --release --bin omb-backend resume_uses_the_client_config_and_advances_past_unretained_events; cargo test --manifest-path backend/rust/Cargo.toml --locked --release --lib template_privacy'",
+    "reviewBoundaries": "OMB_TEST_PORTS=31110-31500 CARGO_PROFILE_RELEASE_STRIP=none node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --test settings_status",
+    "fullRelease": "OMB_TEST_PORTS=30510-31100 CARGO_PROFILE_RELEASE_STRIP=none /usr/bin/time -p node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features",
+    "clippy": "cargo clippy --manifest-path backend/rust/Cargo.toml --locked --all-features --all-targets -- -D warnings",
+    "inventory": "node verification/with-upstream.mjs node --test verification/upstream.test.mjs",
+    "mutation": "Run the pinned settings_status test in an isolated copy after removing holds_credential from header sensitivity or changing rejected prefix scanning from start plus one to end.",
+    "standardBuild": "PATH=<rust-objcopy-directory>:$PATH CARGO_TARGET_DIR=<separate-target> /usr/bin/time -p cargo build --manifest-path backend/rust/Cargo.toml --locked --release",
+    "focusedHttp": "OMB_RUST_BIN=<standard-release-binary> OMB_TEST_PORTS=31510-31900 node verification/with-upstream.mjs node --test --test-name-pattern='matches Node.s snapshot of a settled format-3 workspace|only its allowlisted write routes|default Rust standalone typed-code' backend/rust/tests/differential/desktop-readiness.test.mjs verification/mobile-standalone-baseline.test.mjs"
+  },
+  "independent_review": {
+    "tool": "Muse CLI",
+    "run": "01a2780e-6f9f-70b0-9ef5-963c6af513cd",
+    "disposition": [
+      "The decoder differential now covers 4294967295 ordered with other non-index keys. The stable sort gives it the same key as non-indices.",
+      "The pinned summary preserves a literal public [REDACTED] value. Added the direct comparison.",
+      "The parent settings_status module and holds_credential export are both gated to Unix.",
+      "The invalid inputs now compare field absence through Map::get.",
+      "The reviewer found no credential exposure on the client projection path."
+    ]
+  },
+  "release_ready": false,
+  "pending": [
+    "provider request and write workflows",
+    "remaining runtime settings inputs and production settings route",
+    "startup config publication and delivery",
+    "integrated release and migration gates"
+  ],
+  "published_log_redaction": {
+    "files": [
+      "overlap-mutation.log",
+      "shape-mutation.log"
+    ],
+    "reason": "GitHub push protection flagged a synthetic token in the overlap mutation log. Token-like fixture values are replaced in the published mutation logs. Assertions, exit codes and all other logs are preserved.",
+    "original_sha256": {
+      "overlap-mutation.log": "25e3429a556914c126abddd501c6d1d2accef9c1c6010f6aff0de1042b2bba12",
+      "shape-mutation.log": "4b24c37293db0ade2312164037eebec76af3c3fc171df4013ba409b0ed02b8e0"
+    },
+    "local_original_commit": "6f24dfae99be2357c098796dad40f6d5740134ec"
+  }
+}

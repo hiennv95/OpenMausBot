@@ -1,0 +1,6 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `release` profile [optimized] target(s) in 11.36s
+real 11.38
+user 50.04
+sys 0.98
+770d13e8863a73123a90b5f7ebc7c9c9442dda79ba3da56ee7eb1a93928e0d88  /private/tmp/omb-pushed-a19b5972.x7p11e/clean-release/backend/rust/target/release/omb-backend
