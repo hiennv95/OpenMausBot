@@ -40,7 +40,10 @@ pub(crate) async fn refresh(lease: Arc<Mutex<WorkspaceLease>>, mut stopping: wat
             _ = stopping.changed() => return,
             lease = lease.lock() => lease,
         };
-        if !has_native_codex(held.directory()) {
+        let Ok(root) = held.ensure_current().and_then(|()| held.open_root()) else {
+            return;
+        };
+        if !has_native_codex(&root) {
             return;
         }
         let host_directories = std::env::split_paths(&raw_path)
@@ -76,7 +79,10 @@ pub(crate) async fn refresh(lease: Arc<Mutex<WorkspaceLease>>, mut stopping: wat
             _ = stopping.changed() => return,
             lease = lease.lock() => lease,
         };
-        match startup_catalog::read_official_codex(held.directory()) {
+        let Ok(root) = held.ensure_current().and_then(|()| held.open_root()) else {
+            return;
+        };
+        match startup_catalog::read_official_codex(&root) {
             Ok(Some(entry)) if entry.fresh(observed_at, &stamp, false, None) => return,
             Err(_) => return,
             _ => {}
@@ -125,13 +131,15 @@ pub(crate) async fn refresh(lease: Arc<Mutex<WorkspaceLease>>, mut stopping: wat
                 _ = stopping.changed() => return,
                 lease = lease.lock() => lease,
             };
-            if has_native_codex(held.directory())
-                && let Err(error) = startup_catalog::write_official_codex(
-                    held.directory(),
-                    &catalog,
-                    observed_at,
-                    &stamp,
-                )
+            let Ok(root) = held.ensure_current().and_then(|()| held.open_root()) else {
+                eprintln!(
+                    "Codex official model cache refresh discarded after workspace lease changed"
+                );
+                return;
+            };
+            if has_native_codex(&root)
+                && let Err(error) =
+                    startup_catalog::write_official_codex(&root, &catalog, observed_at, &stamp)
             {
                 eprintln!(
                     "Codex official model cache refresh could not be saved ({:?})",

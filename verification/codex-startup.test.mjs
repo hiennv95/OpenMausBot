@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdir, mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { createInterface } from "node:readline";
@@ -39,9 +39,18 @@ if (mode === "hang") {
     const request = JSON.parse(line);
     if (request.method === "initialize") process.stdout.write(JSON.stringify({id: request.id, result: {}}) + "\\n");
     if (request.method === "model/list") {
-      process.stdout.write(JSON.stringify({id: request.id, result: {
+      const respond = () => process.stdout.write(JSON.stringify({id: request.id, result: {
         data: [{id: "offline-model", displayName: "Offline model", isDefault: true}],
       }}) + "\\n");
+      if (mode === "delay") {
+        const timer = setInterval(() => {
+          if (!fs.existsSync(path.join(__dirname, "continue"))) return;
+          clearInterval(timer);
+          respond();
+        }, 20);
+      } else {
+        respond();
+      }
     }
   });
 }
@@ -55,6 +64,8 @@ test("leased Rust startup refreshes the official cache and preserves the Node ca
   const cli = join(fixture, "bin");
   let child;
   let lines;
+  let diagnostics = "";
+  const owner = randomBytes(32).toString("base64url");
   const stop = async () => {
     await waitForExit(child, { signal: "SIGTERM" });
     if (child) assert.equal(child.exitCode, 0);
@@ -86,14 +97,16 @@ test("leased Rust startup refreshes the official cache and preserves the Node ca
   const catalog = join(directory, "providers", "codex-official", "models.json");
   const start = async () => {
     child = spawn(binary, [], {
-      stdio: ["pipe", "pipe", "inherit"],
+      stdio: ["pipe", "pipe", "pipe"],
       env: {
         OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: directory, HOME: directory,
         PATH: [workspaceBin, linkedBin, cli, process.env.PATH].join(delimiter), OPENAI_API_KEY: "must-not-cross",
       },
     });
+    diagnostics = "";
+    child.stderr.setEncoding("utf8").on("data", (chunk) => { diagnostics += chunk; });
     child.stdin.end(JSON.stringify({
-      type: "openmausbot:desktop-mutation-token", token: randomBytes(32).toString("base64url"),
+      type: "openmausbot:desktop-mutation-token", token: owner,
     }) + "\n");
     lines = createInterface({input: child.stdout});
     const [line] = await Promise.race([
@@ -178,4 +191,22 @@ test("leased Rust startup refreshes the official cache and preserves the Node ca
   assert.equal((await calls()).length, 5, "an empty fleet uses default Codex");
   await assert.rejects(readFile(planted + ".ran"), { code: "ENOENT" });
   assert.equal(await readFile(predecessor, "utf8"), oldCache);
+
+  await writeFile(catalog, stale);
+  await writeFile(mode, "delay");
+  const active = await start();
+  await waitFor(async () => (await calls()).length === 6, 4_000);
+  const archived = join(fixture, "archived");
+  await rename(directory, archived);
+  await mkdir(directory);
+  await writeFile(config, '{"instances":{"replacement":{"driver":"codex","hidden":true}}}');
+  await writeFile(join(cli, "continue"), "");
+  const response = await fetch(active + "/api/instances/hidden", {
+    headers: { origin: active, "x-openmausbot-desktop-owner": owner }, signal: AbortSignal.timeout(3_000),
+  });
+  assert.equal(response.status, 503, "settings refuse the replacement workspace");
+  await waitFor(() => diagnostics.includes("workspace lease changed"), 4_000);
+  await stop();
+  assert.equal(await readFile(join(archived, "providers", "codex-official", "models.json"), "utf8"), stale);
+  await assert.rejects(readFile(catalog), { code: "ENOENT" });
 });

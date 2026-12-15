@@ -133,30 +133,36 @@ fn filename(instance: &str) -> io::Result<String> {
     Ok(format!("{instance}.json"))
 }
 
-fn directory(data: &Path, source: &str, create: bool) -> io::Result<File> {
-    let mut dir = File::from(openat(CWD, data, DIRECTORY, Mode::empty())?);
-    for name in ["providers", source] {
-        if create {
-            match mkdirat(&dir, name, Mode::RUSR | Mode::WUSR | Mode::XUSR) {
-                Ok(()) | Err(Errno::EXIST) => (),
-                Err(error) => return Err(error.into()),
-            }
+fn subdirectory(parent: &File, name: &str, create: bool) -> io::Result<File> {
+    if create {
+        match mkdirat(parent, name, Mode::RUSR | Mode::WUSR | Mode::XUSR) {
+            Ok(()) | Err(Errno::EXIST) => (),
+            Err(error) => return Err(error.into()),
         }
-        dir = File::from(openat(&dir, name, DIRECTORY, Mode::empty())?);
     }
-    Ok(dir)
+    Ok(File::from(openat(parent, name, DIRECTORY, Mode::empty())?))
+}
+
+fn directory(data: &File, source: &str, create: bool) -> io::Result<File> {
+    let providers = subdirectory(data, "providers", create)?;
+    subdirectory(&providers, source, create)
 }
 
 pub fn read(data: &Path, instance: &str) -> io::Result<Option<CacheEntry>> {
-    read_from(data, "engine-models", instance)
-}
-
-pub fn read_official_codex(data: &Path) -> io::Result<Option<CacheEntry>> {
-    read_from(data, "codex-official", "models")
-}
-
-fn read_from(data: &Path, source: &str, instance: &str) -> io::Result<Option<CacheEntry>> {
     let name = filename(instance)?;
+    let root = match openat(CWD, data, DIRECTORY, Mode::empty()) {
+        Ok(root) => File::from(root),
+        Err(Errno::NOENT) => return Ok(None),
+        Err(error) => return Err(error.into()),
+    };
+    read_from(&root, "engine-models", &name)
+}
+
+pub fn read_official_codex(data: &File) -> io::Result<Option<CacheEntry>> {
+    read_from(data, "codex-official", "models.json")
+}
+
+fn read_from(data: &File, source: &str, name: &str) -> io::Result<Option<CacheEntry>> {
     let file = match directory(data, source, false).and_then(|dir| {
         openat(
             dir,
@@ -197,11 +203,12 @@ pub fn write(
     confirmed: bool,
 ) -> io::Result<()> {
     let checked_at = if confirmed { observed_at } else { 0.0 };
-    write_to(data, "engine-models", instance, catalog, checked_at, build)
+    let root = File::from(openat(CWD, data, DIRECTORY, Mode::empty())?);
+    write_to(&root, "engine-models", instance, catalog, checked_at, build)
 }
 
 pub fn write_official_codex(
-    data: &Path,
+    data: &File,
     catalog: &ModelCatalog,
     observed_at: f64,
     build: &str,
@@ -217,7 +224,7 @@ pub fn write_official_codex(
 }
 
 fn write_to(
-    data: &Path,
+    data: &File,
     source: &str,
     instance: &str,
     catalog: &ModelCatalog,

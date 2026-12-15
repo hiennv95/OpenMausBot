@@ -1,4 +1,4 @@
-use super::{CompanionRead, workspace_grant};
+use super::{CompanionRead, folder, workspace_grant};
 use crate::desktop::Desktop;
 use axum::extract::{Extension, State};
 use axum::http::{HeaderMap, Method, StatusCode};
@@ -6,18 +6,16 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
 use omb_backend::workspace_lease::WorkspaceLease;
-use rustix::fs::{Mode, OFlags};
 use serde::de::{MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::fs::File;
-use std::io::{self, Read};
-use std::path::Path;
+use std::io;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
-const MAX_CONFIG_BYTES: u64 = 4 * 1024 * 1024;
+const MAX_CONFIG_BYTES: usize = 4 * 1024 * 1024;
 
 #[derive(Clone)]
 struct Settings {
@@ -50,7 +48,10 @@ async fn hidden(
     }
     let instances = {
         let lease = settings.lease.lock().await;
-        load(lease.directory())
+        lease
+            .ensure_current()
+            .and_then(|()| lease.open_root())
+            .and_then(|root| load(&root))
     };
     grant.response(match instances {
         Ok(instances) => Json(json!({ "instances": instances })).into_response(),
@@ -76,7 +77,7 @@ struct StoredSettings<'a> {
     instances: Option<&'a serde_json::value::RawValue>,
 }
 
-fn load(directory: &Path) -> io::Result<Vec<HiddenInstance>> {
+fn load(directory: &File) -> io::Result<Vec<HiddenInstance>> {
     let bytes = read_config(directory)?;
     Ok(stored_instances(&bytes)
         .unwrap_or_default()
@@ -85,28 +86,12 @@ fn load(directory: &Path) -> io::Result<Vec<HiddenInstance>> {
         .collect())
 }
 
-fn read_config(directory: &Path) -> io::Result<Vec<u8>> {
-    let file = match rustix::fs::open(
-        directory.join("config.json"),
-        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
-        Mode::empty(),
-    ) {
-        Ok(file) => File::from(file),
-        Err(rustix::io::Errno::NOENT) => return Ok(Vec::new()),
-        Err(error) => return Err(error.into()),
+fn read_config(directory: &File) -> io::Result<Vec<u8>> {
+    let mut bytes = match folder::read(directory, "config.json", MAX_CONFIG_BYTES) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error),
     };
-    let metadata = file.metadata()?;
-    if !metadata.is_file() {
-        return Err(io::ErrorKind::InvalidData.into());
-    }
-    if metadata.len() > MAX_CONFIG_BYTES {
-        return Err(io::ErrorKind::FileTooLarge.into());
-    }
-    let mut bytes = Vec::new();
-    file.take(MAX_CONFIG_BYTES + 1).read_to_end(&mut bytes)?;
-    if bytes.len() as u64 > MAX_CONFIG_BYTES {
-        return Err(io::ErrorKind::FileTooLarge.into());
-    }
     if bytes.starts_with(b"\xef\xbb\xbf") {
         bytes.drain(..3);
     }
@@ -130,7 +115,7 @@ fn stored_instances(bytes: &[u8]) -> Option<StoredInstances<'_>> {
     }
 }
 
-pub(super) fn has_native_codex(directory: &Path) -> bool {
+pub(super) fn has_native_codex(directory: &File) -> bool {
     let Ok(bytes) = read_config(directory) else {
         return false;
     };
