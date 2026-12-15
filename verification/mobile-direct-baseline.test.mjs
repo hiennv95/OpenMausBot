@@ -1740,11 +1740,51 @@ test("the default Rust Companion manages only its phone's stored push activity",
     assert.equal((await put(rustWriter, direct.token, registration)).status, 500);
     assert.equal(JSON.parse(await readFile(store, "utf8")).version, 2);
     await writeFile(store, storeBytes, { mode: 0o600 });
-    assert.equal((await put(rustWriter, direct.token, registration)).status, 200);
+    assert.equal((await put(rustWriter, direct.token, updated)).status, 200);
   } finally {
     nodeWriter.shutdown();
     rustWriter.shutdown();
     siblingWriter.shutdown();
+  }
+
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+  const rollback = await launchVerificationServer({
+    OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken,
+  }, t.signal, undefined, undefined, undefined, undefined, [], undefined, undefined,
+  (_config, dataDir) => copyFileSync(store, join(dataDir, "push-activity.json")));
+  const rollbackStore = join(rollback.info.dataDir, "push-activity.json");
+  let rollbackBytes;
+  try {
+    const headers = {
+      "x-openmausbot-companion": "1",
+      "x-openmausbot-companion-device": direct.device,
+      "x-openmausbot-companion-auth": companionToken,
+    };
+    const loaded = await fetch(rollback.info.url + path, { headers, signal: t.signal });
+    assert.equal(loaded.status, 200);
+    assert.deepEqual(await loaded.json(), {
+      ...expectedBody, activity: { ...expectedBody.activity, ongoing: true },
+    });
+    const rewritten = await fetch(rollback.info.url + path, {
+      method: "PUT", headers: { ...headers, "content-type": "application/json" },
+      body: JSON.stringify(registration), signal: t.signal,
+    });
+    assert.equal(rewritten.status, 200);
+    assert.deepEqual(await rewritten.json(), expectedBody);
+    rollbackBytes = await readFile(rollbackStore);
+    assert.equal(JSON.parse(rollbackBytes).phones[0].key, "companion:" + direct.device);
+  } finally {
+    await rollback.close();
+  }
+  await writeFile(store, rollbackBytes, { mode: 0o600 });
+  rust = await startDefaultRust(t, rustEnv, owner);
+  const rolledForward = await connect(direct.token);
+  try {
+    const response = await http(rolledForward, "GET", path, { token: direct.token });
+    assert.equal(response.status, 200);
+    assert.deepEqual(json(response), expectedBody);
+  } finally {
+    rolledForward.shutdown();
   }
 
   const post = (path, body, headers = {}) => fetch(rust.url + path, {
