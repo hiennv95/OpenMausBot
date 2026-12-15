@@ -36,7 +36,12 @@ if (args[0] === "--version") {
   ]);
   const fixture = fs.readFileSync(path.join(process.env.CODEX_HOME, "login-fixture"), "utf8");
   if (account === "account-b") assert.equal(path.basename(process.env.HOME), "second-home");
-  if (fixture === "signed-out") {
+  if (fixture === "pause") {
+    const sleep = new Int32Array(new SharedArrayBuffer(4));
+    while (!fs.existsSync(path.join(__dirname, "resume"))) Atomics.wait(sleep, 0, 0, 10);
+    console.error("Not logged in");
+    process.exitCode = 1;
+  } else if (fixture === "signed-out") {
     console.error("Not logged in");
     process.exitCode = 1;
   } else {
@@ -87,14 +92,21 @@ async function launch(t, fixture, workspace, cliDir) {
   await waitFor(async () => (
     await fetch(url + "/api/auth/session", { headers: desktop, signal: t.signal })
   ).status === 200, 3_000);
-  const pairing = await request("/api/auth/pairing", desktop, { scopes: ["client"] });
-  const proxy = { "x-forwarded-for": "192.0.2.42", "x-forwarded-proto": "https" };
-  const { token } = await request("/api/auth/pair", proxy, {
-    code: pairing.code, cookie: false, label: "Fixture", attemptId: randomUUID(),
-  });
+  const pair = async (scope) => {
+    const { code } = await request("/api/auth/pairing", desktop, { scopes: [scope] });
+    const proxy = { "x-forwarded-for": "192.0.2.42", "x-forwarded-proto": "https" };
+    const { token } = await request("/api/auth/pair", proxy, {
+      code, cookie: false, label: "Fixture", attemptId: randomUUID(),
+    });
+    return { ...proxy, authorization: "Bearer " + token };
+  };
+  const member = await pair("client");
   return {
     owner: () => request("/api/instances", desktop),
-    member: () => request("/api/instances?fresh=1", { ...proxy, authorization: "Bearer " + token }),
+    refresh: () => request("/api/instances?fresh=1", desktop),
+    fallback: () => request("/api/instances?fresh=1", {}),
+    member: () => request("/api/instances?fresh=1", member),
+    admin: async () => request("/api/instances?fresh=1", await pair("admin")),
   };
 }
 
@@ -156,9 +168,27 @@ test("startup attributes native Codex sign-in to its account and projects a read
   await writeFile(cli + "-next", fakeCodex, { mode: 0o700 });
   await rename(cli + "-next", cli);
   assert.equal(snapshot(await server.member(), "second").state, "unavailable");
-  const calls = (await readFile(join(cliDir, "calls"), "utf8")).trim().split("\n").map(JSON.parse);
+  assert.equal(snapshot(await server.fallback(), "second").state, "unavailable");
+  const readCalls = async () => (await readFile(join(cliDir, "calls"), "utf8")).trim().split("\n").map(JSON.parse);
+  const calls = await readCalls();
   assert.deepEqual(calls.map(([mode]) => mode), ["--version", "status", "status"]);
   assert.deepEqual(calls.slice(1).map(([, home]) => home), ["account-a", "account-b"]);
+
+  await writeFile(config, JSON.stringify({ instances: { second: instances.second } }));
+  await writeFile(join(homeB, "login-fixture"), "pause");
+  const pending = Promise.all(Array.from({ length: 4 }, () => server.refresh()));
+  const concurrent = await Promise.race([
+    pending,
+    (async () => {
+      await waitFor(async () => (await readCalls()).length === 5, 5_000);
+      assert.equal(snapshot(await server.member(), "second").state, "unavailable");
+      assert.equal(snapshot(await server.fallback(), "second").state, "unavailable");
+      await writeFile(join(cliDir, "resume"), "");
+      return pending;
+    })(),
+  ]);
+  for (const rows of concurrent) assert.deepEqual(snapshot(rows, "second"), available(version, false));
+  assert.deepEqual((await readCalls()).slice(3).map(([mode]) => mode), ["--version", "status"]);
 });
 
 test("the installed Codex CLI reads two isolated accounts while external connections are denied", {
@@ -199,4 +229,9 @@ test("the installed Codex CLI reads two isolated accounts while external connect
   assert.equal(snapshot(await server.owner(), "localKey").authenticated, undefined);
   assert.equal(snapshot(await server.member(), "localKey").authenticated, undefined);
   assert.deepEqual(snapshot(await server.member(), "signedOut"), { state: "available", authenticated: false });
+  assert.deepEqual(snapshot(await server.refresh(), "localKey"), available(version, false));
+  assert.deepEqual(snapshot(await server.member(), "localKey"), { state: "available", authenticated: false });
+  await rename(join(localKey, "removed-auth.json"), join(localKey, "auth.json"));
+  assert.deepEqual(snapshot(await server.admin(), "localKey"), { ...available(version, true), account: { method: "api-key" } });
+  assert.deepEqual(snapshot(await server.member(), "localKey"), { state: "available", authenticated: true });
 });

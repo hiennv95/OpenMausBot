@@ -128,13 +128,12 @@ async fn main() -> io::Result<()> {
     let (router, lan) = companion_host::attach(router, desktop, address, stopping.clone()).await?;
     #[cfg(unix)]
     let provider_refresh = workspace_lease.as_ref().map(|lease| {
-        let lease = lease.clone();
-        let stopping = stopping.clone();
-        tokio::spawn(async move {
-            workspace::provider_startup::refresh_logins(lease.clone(), stopping.clone(), logins)
-                .await;
-            workspace::provider_startup::refresh(lease, stopping, workspace_events).await;
-        })
+        tokio::spawn(workspace::provider_startup::run(
+            lease.clone(),
+            stopping.clone(),
+            logins,
+            workspace_events,
+        ))
     });
     println!("openmausbot server on http://{address}");
     #[cfg(feature = "companion-direct")]

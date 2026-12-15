@@ -2,7 +2,7 @@ use super::provider_startup::CodexLogins;
 use super::{CompanionRead, ReadGrant, Workspace, config_audience, folder, workspace_grant};
 use crate::desktop::Desktop;
 use crate::protocol::{BANNER_RECORD, banner_summary, parse_banner_record};
-use axum::extract::{Extension, State};
+use axum::extract::{Extension, RawQuery, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header::CACHE_CONTROL};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
@@ -271,6 +271,7 @@ async fn instances(
     headers: HeaderMap,
     companion: Option<Extension<CompanionRead>>,
     method: Method,
+    RawQuery(query): RawQuery,
 ) -> Response {
     let grant = match workspace_grant(&settings.desktop, &headers, false, companion) {
         Ok(grant) => grant,
@@ -285,8 +286,23 @@ async fn instances(
                 .into_response(),
         );
     }
-    let claude_sign_in = if matches!(grant, ReadGrant::Owner)
-        && settings.desktop.authorize_write(&headers).is_ok()
+    let owner =
+        matches!(grant, ReadGrant::Owner) && settings.desktop.authorize_write(&headers).is_ok();
+    let can_refresh = owner || (matches!(grant, ReadGrant::Session(_)) && !grant.member());
+    let fresh = can_refresh
+        && url::form_urlencoded::parse(query.as_deref().unwrap_or("").as_bytes())
+            .find(|(key, _)| key == "fresh")
+            .is_some_and(|(_, value)| value == "1");
+    if fresh && !settings.logins.refresh().await {
+        return grant.response(
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(json!({"error": "Provider status refresh did not finish"})),
+            )
+                .into_response(),
+        );
+    }
+    let claude_sign_in = if owner
         && !matches!(
             std::env::var("OMB_CLOUD_ROLE").as_deref(),
             Ok("home" | "team")

@@ -3,7 +3,7 @@ use omb_backend::engine::provider_fleet::{ProviderFleet, ProviderInstance, provi
 use omb_backend::engine::{codex_catalog, codex_login, startup_catalog};
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Map, Value, json};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::fs::{File, Metadata};
 use std::os::unix::fs::MetadataExt;
@@ -14,9 +14,28 @@ use tokio::process::Command;
 use tokio::sync::{Mutex, watch};
 
 const CODEX_READ_DEADLINE: Duration = Duration::from_secs(8);
+const PICKER_REFRESH_DEADLINE: Duration = Duration::from_secs(9);
 
-#[derive(Default)]
-pub(crate) struct CodexLogins(RwLock<HashMap<String, LoginResult>>);
+pub(crate) struct CodexLogins {
+    observed: RwLock<HashMap<String, LoginResult>>,
+    refresh: watch::Sender<Refresh>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Refresh {
+    Idle(u64),
+    Pending(u64),
+    Closed,
+}
+
+impl Default for CodexLogins {
+    fn default() -> Self {
+        Self {
+            observed: RwLock::default(),
+            refresh: watch::Sender::new(Refresh::Pending(1)),
+        }
+    }
+}
 
 struct LoginResult {
     account: AccountHome,
@@ -71,13 +90,40 @@ impl AccountHome {
 }
 
 impl CodexLogins {
+    pub(super) async fn refresh(&self) -> bool {
+        let mut status = self.refresh.subscribe();
+        let mut ticket = 0;
+        self.refresh.send_if_modified(|state| match *state {
+            Refresh::Idle(completed) => {
+                ticket = completed + 1;
+                *state = Refresh::Pending(ticket);
+                true
+            }
+            Refresh::Pending(pending) => {
+                ticket = pending;
+                false
+            }
+            Refresh::Closed => false,
+        });
+        tokio::time::timeout(
+            PICKER_REFRESH_DEADLINE,
+            status.wait_for(|state| match *state {
+                Refresh::Idle(completed) => completed >= ticket,
+                Refresh::Pending(pending) => pending > ticket,
+                Refresh::Closed => true,
+            }),
+        )
+        .await
+        .is_ok_and(|result| result.is_ok_and(|state| *state != Refresh::Closed))
+    }
+
     pub(super) fn project(
         &self,
         fleet: &ProviderFleet,
         workspace: &Path,
         rows: &mut [Map<String, Value>],
     ) {
-        let observed = self.0.read().expect("Codex login results");
+        let observed = self.observed.read().expect("Codex login results");
         if observed.is_empty() {
             return;
         }
@@ -110,10 +156,37 @@ impl CodexLogins {
     }
 }
 
-pub(crate) async fn refresh_logins(
+pub(crate) async fn run(
     lease: Arc<Mutex<WorkspaceLease>>,
     mut stopping: watch::Receiver<()>,
     logins: Arc<CodexLogins>,
+    workspace_events: Option<Arc<super::Workspace>>,
+) {
+    let mut requests = logins.refresh.subscribe();
+    refresh_logins(&lease, stopping.clone(), &logins).await;
+    logins.refresh.send_replace(Refresh::Idle(1));
+    refresh(lease.clone(), stopping.clone(), workspace_events).await;
+    loop {
+        let next = tokio::select! {
+            biased;
+            _ = stopping.changed() => break,
+            result = requests.wait_for(|state| matches!(state, Refresh::Pending(_))) => {
+                match result.as_deref() {
+                    Ok(Refresh::Pending(next)) => *next,
+                    _ => break,
+                }
+            },
+        };
+        refresh_logins(&lease, stopping.clone(), &logins).await;
+        logins.refresh.send_replace(Refresh::Idle(next));
+    }
+    logins.refresh.send_replace(Refresh::Closed);
+}
+
+async fn refresh_logins(
+    lease: &Mutex<WorkspaceLease>,
+    mut stopping: watch::Receiver<()>,
+    logins: &CodexLogins,
 ) {
     let (workspace, fleet) = {
         let held = tokio::select! {
@@ -131,6 +204,16 @@ pub(crate) async fn refresh_logins(
         };
         (held.directory().to_owned(), fleet)
     };
+    let configured: HashSet<_> = fleet
+        .instances
+        .iter()
+        .map(|entry| entry.id.as_str())
+        .collect();
+    logins
+        .observed
+        .write()
+        .expect("Codex login results")
+        .retain(|id, _| configured.contains(id.as_str()));
     let accounts: Vec<_> = fleet
         .native_codex_instances()
         .filter_map(|entry| Some((entry.id.clone(), AccountHome::select(entry)?)))
@@ -191,9 +274,6 @@ pub(crate) async fn refresh_logins(
         else {
             continue;
         };
-        if login.status == codex_login::Status::Unknown {
-            continue;
-        }
         let held = tokio::select! {
             biased;
             _ = stopping.changed() => return,
@@ -225,7 +305,15 @@ pub(crate) async fn refresh_logins(
         if login.api_key {
             snapshot["account"] = json!({"method": "api-key"});
         }
-        logins.0.write().expect("Codex login results").insert(
+        let mut observed = logins.observed.write().expect("Codex login results");
+        if login.busy
+            && observed
+                .get(&id)
+                .is_some_and(|previous| previous.account == account && previous.stamp == stamp)
+        {
+            continue;
+        }
+        observed.insert(
             id,
             LoginResult {
                 account,
