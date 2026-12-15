@@ -219,6 +219,19 @@ fn bundled_catalog(entry: &ProviderInstance, manifest: &Value) -> Option<Value> 
             ]
         }));
     }
+    let cli_default = match entry.driver.as_str() {
+        "copilotAgent" => Some(("auto", "Auto")),
+        "commandCodeAgent" => Some(("agent-default", "Command Code default")),
+        "kiroAgent" => Some(("agent-default", "Kiro default")),
+        "devinAgent" => Some(("agent-default", "Devin default")),
+        "minimaxCodeAgent" => Some(("agent-default", "MiniMax Code default")),
+        "qoderAgent" => Some(("agent-default", "Qoder default")),
+        "clineAgent" => Some(("cline-default", "Cline default (configured)")),
+        _ => None,
+    };
+    if let Some((id, label)) = cli_default {
+        return Some(json!({"default": id, "options": [{"id": id, "label": label}]}));
+    }
     let fallback: &[(&str, &str, Option<u64>)] = match entry.driver.as_str() {
         "cerebras" => &[
             ("gpt-oss-120b", "GPT OSS 120B", Some(65536)),

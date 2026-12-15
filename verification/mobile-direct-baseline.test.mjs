@@ -1449,7 +1449,10 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
   const rustEngineFields = engineFields(rustInstances);
   assert.deepEqual(rustEngineFields[0], nodeEngineFields[0]);
   const modelCatalog = (rows, id) => rows.find(({ instanceId }) => instanceId === id).models;
-  for (const id of ["xaiApi", "cerebras", "groq", "greenference", "mistral"]) {
+  for (const id of [
+    "xaiApi", "cerebras", "groq", "greenference", "mistral",
+    "githubCopilot", "commandCode", "kiro", "devin", "minimaxCode", "qoderCli", "cline",
+  ]) {
     assert.deepEqual(modelCatalog(rustEngineFields, id), modelCatalog(nodeEngineFields, id), id);
   }
   assert.equal(modelCatalog(rustEngineFields, "groq").default, "fixture-custom-model");
