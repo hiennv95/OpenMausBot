@@ -155,7 +155,7 @@ async function claudeHardeningTrace(t, side) {
   const rig = await claudeAskRig(t, side, {
     env: {
       FAKE_CLAUDE_PERMISSION_LOG: (root) => join(root, "permissions.jsonl"),
-      FAKE_CLAUDE_PERMISSION_ASKS: () => JSON.stringify([{
+      FAKE_CLAUDE_PERMISSION_ASKS: () => JSON.stringify([{ tool_name: "Bash", input: { command: "echo bare" } }, {
         tool_name: "Bash", input: { command: "echo suggestion" },
         permission_suggestions: [{ type: "addRules", rules: [{ toolName: "Bash", ruleContent: "echo:*" }], behavior: "allow", destination: "localSettings" }],
       }]),
@@ -176,10 +176,18 @@ async function claudeHardeningTrace(t, side) {
   assert.equal(sent.status, 202, JSON.stringify(sent.body));
   const trace = {};
 
-  const { message: suggested } = await stream.until((frame) => frame.kind === "message" && frame.threadId === thread && frame.message.card?.requestType === "permission");
-  await respond(suggested.card.requestId, { behavior: "allow", always: true });
-  trace.permissions = await waitFor(async () => (await readFile(join(root, "permissions.jsonl"), "utf8").catch(() => ""))
-    .split("\n").filter(Boolean).map(JSON.parse).find((row) => row.answer.updatedPermissions)?.answer.updatedPermissions, 5_000);
+  const carded = (command) => stream.until((frame) => frame.kind === "message" && frame.threadId === thread && frame.message.card?.subtitle === command);
+  for (const command of ["echo bare", "echo suggestion"]) {
+    const { message } = await carded(command);
+    await respond(message.card.requestId, { behavior: "allow", always: true });
+  }
+  const answers = await waitFor(async () => {
+    const rows = (await readFile(join(root, "permissions.jsonl"), "utf8").catch(() => "")).split("\n").filter(Boolean).map(JSON.parse);
+    return rows.some((row) => row.answer.updatedPermissions) && rows.filter((row) => "toolUseID" in row.answer);
+  }, 5_000);
+  assert.equal(answers.length, 2, JSON.stringify(answers));
+  trace.bare = answers[0].answer.updatedPermissions ?? null;
+  trace.permissions = answers[1].answer.updatedPermissions;
 
   const engine = await askSocket((await turnLaunch(new Set())).pid);
   engine.ask("token", "Bash", { command: `echo ${GOOGLE_TOKEN}` });
@@ -205,6 +213,10 @@ test("Claude Ask-mode stays stricter than pinned Node where Node is wrong", {
 }, async (t) => {
   const node = await claudeHardeningTrace(t, "node");
   const rust = await claudeHardeningTrace(t, "rust");
+
+  // A shell the CLI suggests nothing for gets no rule: "for this session" never widens to every command.
+  assert.equal(node.bare, null);
+  assert.equal(rust.bare, null);
 
   // OpenMausBot#9564: "for this session" must not write a settings file.
   assert.deepEqual(node.permissions.map((rule) => rule.destination), ["localSettings"]);
