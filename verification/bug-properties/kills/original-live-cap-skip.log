@@ -1,0 +1,54 @@
+$ cargo test --locked --offline --features contract-fixture --bin omb-backend reply::properties
+exit=101
+
+running 7 tests
+test workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published ... FAILED
+test workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published ... FAILED
+test workspace::claude_dispatch::reply::properties::a_saved_reply_shows_no_part_of_overlapping_held_credentials ... ok
+test workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published ... ok
+test workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published ... ok
+test workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published ... ok
+test workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published ... ok
+
+failures:
+
+---- workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published stdout ----
+
+thread 'workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published' (924915) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: got ya29./AA-Aa_-_0A0aAa/a_aA0A_-Aaa-AA ok.  at src/workspace/claude_dispatch/reply/properties.rs:120.
+minimal failing input: head = "", parts = [
+    "AA-Aa_-_0A0aAa",
+    "a_aA0A_-Aaa-AA",
+], joins = [
+    "/",
+    "/",
+    "/",
+    "/",
+], behind = "", cuts = []
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published stdout ----
+
+thread 'workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published' (924917) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: ••••••|000000|00aA0aA00aa0a0Aa done.  at src/workspace/claude_dispatch/reply/properties.rs:95.
+minimal failing input: length = 128, key = "LLM|000000|00aA0aA00aa0a0Aa", cuts = []
+	successes: 13
+	local rejects: 0
+	global rejects: 0
+
+
+
+failures:
+    workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published
+    workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published
+
+test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 296 filtered out; finished in 3.93s
+
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.32s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
+error: test failed, to rerun pass `--bin omb-backend`

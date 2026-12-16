@@ -1,0 +1,266 @@
+$ cargo test --locked --offline --bin omb-backend standalone_sessions::properties
+exit=101
+
+running 2 tests
+test standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields ... ok
+test standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each ... FAILED
+
+failures:
+
+---- standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each stdout ----
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:119:63:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (946508) panicked at src/standalone_sessions/properties.rs:89:1:
+Test failed: called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "invalid session registry" }.
+minimal failing input: installations = [
+    Some(
+        0,
+    ),
+], logouts = [
+    Index(
+        0,
+    ),
+]
+	successes: 1
+	local rejects: 0
+	global rejects: 0
+
+
+
+failures:
+    standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 172 filtered out; finished in 2.47s
+
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
+warning: unused variable: `remove_installation`
+    --> src/standalone_sessions.rs:1087:44
+     |
+1087 |     fn revoke_session(&mut self, id: &str, remove_installation: bool) -> io::Result<bool> {
+     |                                            ^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_remove_installation`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (bin "omb-backend" test) generated 1 warning (run `cargo fix --bin "omb-backend" -p omb-backend --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.15s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-9dace4a220739f02)
+error: test failed, to rerun pass `--bin omb-backend`

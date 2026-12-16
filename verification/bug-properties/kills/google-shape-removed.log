@@ -1,0 +1,38 @@
+$ cargo test --locked --offline --test upstream_redaction_gaps
+exit=101
+
+running 4 tests
+test a_google_access_token_behind_another_key_is_masked ... FAILED
+test known_gap_fragments_around_a_nested_key_survive_as_in_pinned_node ... ok
+test known_gap_basic_authorization_is_not_stable_as_in_pinned_node ... ok
+test a_google_access_token_is_masked_where_pinned_node_keeps_it ... FAILED
+
+failures:
+
+---- a_google_access_token_behind_another_key_is_masked stdout ----
+
+thread 'a_google_access_token_behind_another_key_is_masked' (953293) panicked at tests/upstream_redaction_gaps.rs:82:1:
+Test failed: «redacted 35 chars»./0aAaaa0AAA0a0AaaaAa0 at tests/upstream_redaction_gaps.rs:98.
+minimal failing input: behind = "glpat-abcdefghijklmnopqrstuvwx", join = ".", secret = "0aAaaa0AAA0a0AaaaAa0", punctuation = "/"
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_google_access_token_is_masked_where_pinned_node_keeps_it stdout ----
+
+thread 'a_google_access_token_is_masked_where_pinned_node_keeps_it' (953294) panicked at tests/upstream_redaction_gaps.rs:40:10:
+called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"got ya29.=aA-A0_-=--__0_+A=AA ok\"`,\n right: `\"got «redacted 25 chars» ok\"` at tests/upstream_redaction_gaps.rs:34"), "ya29.=aA-A0_-=--__0_+A=AA")
+
+
+failures:
+    a_google_access_token_behind_another_key_is_masked
+    a_google_access_token_is_masked_where_pinned_node_keeps_it
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.53s
+     Running tests/upstream_redaction_gaps.rs (target/debug/deps/upstream_redaction_gaps-00a07f676feafcfb)
+error: test failed, to rerun pass `--test upstream_redaction_gaps`

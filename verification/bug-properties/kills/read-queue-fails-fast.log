@@ -1,0 +1,31 @@
+$ cargo test --locked --offline --features contract-fixture --bin omb-backend history::properties
+exit=101
+
+running 1 test
+test workspace::history::properties::concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused ... FAILED
+
+failures:
+
+---- workspace::history::properties::concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused stdout ----
+
+thread 'workspace::history::properties::concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused' (952362) panicked at src/workspace/history/properties.rs:4:1:
+Test failed: assertion failed: `(left == right)` 
+  left: `1`,
+ right: `2` at src/workspace/history/properties.rs:41.
+minimal failing input: running = 1, waiting = 1, requests = 2
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace::history::properties::concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 302 filtered out; finished in 0.00s
+
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.19s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
+error: test failed, to rerun pass `--bin omb-backend`

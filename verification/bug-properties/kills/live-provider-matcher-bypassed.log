@@ -1,0 +1,133 @@
+$ cargo test --locked --offline --features contract-fixture --bin omb-backend reply::properties
+exit=101
+
+running 7 tests
+test workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published ... FAILED
+test workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published ... FAILED
+test workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published ... FAILED
+test workspace::claude_dispatch::reply::properties::a_saved_reply_shows_no_part_of_overlapping_held_credentials ... ok
+test workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published ... ok
+test workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published ... ok
+test workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published ... ok
+
+failures:
+
+---- workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published stdout ----
+
+thread 'workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published' (939176) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: glpat-gggggggggggggggggggg.sk-AAaaaa0AAA00AaAaA0a0AaAAa0AaAAA0Aa0A0AaA done.  at src/workspace/claude_dispatch/reply/properties.rs:95.
+minimal failing input: length = 20, key = "sk-AAaaaa0AAA00AaAaA0a0AaAAa0AaAAA0Aa0A0AaA", cuts = []
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published stdout ----
+
+thread 'workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published' (939174) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: got ya29./aAA0a0-a-aAa0A/AAA--00_aaa0aa ok.  at src/workspace/claude_dispatch/reply/properties.rs:120.
+minimal failing input: head = "", parts = [
+    "aAA0a0-a-aAa0A",
+    "AAA--00_aaa0aa",
+], joins = [
+    "/",
+    "/",
+    "/",
+    "/",
+], behind = "", cuts = []
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+
+---- workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published stdout ----
+
+thread 'workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published' (939179) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: Key: sk-aa0AAaa0a0aa0aAaAa0aAaAAaAaAa000AaA0AAaa done.  at src/workspace/claude_dispatch/reply/properties.rs:83.
+minimal failing input: keys = [
+    "sk-aa0AAaa0a0aa0aAaAa0aAaAAaAaAa000AaA0AAaa",
+], joins = [
+    " ",
+    " ",
+    " ",
+], cuts = []
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+
+
+failures:
+    workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published
+    workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published
+    workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published
+
+test result: FAILED. 4 passed; 3 failed; 0 ignored; 0 measured; 296 filtered out; finished in 2.46s
+
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
+warning: fields `pending`, `previous_word`, and `oversized` are never read
+   --> src/workspace/claude_dispatch/reply.rs:148:5
+    |
+147 | struct ProviderStream {
+    |        -------------- fields in this struct
+148 |     pending: String,
+    |     ^^^^^^^
+149 |     previous_word: bool,
+    |     ^^^^^^^^^^^^^
+150 |     /// Set while an over-long candidate continues into the next delta.
+151 |     oversized: Option<Run>,
+    |     ^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `visible` is never used
+   --> src/workspace/claude_dispatch/reply.rs:155:8
+    |
+154 | impl ProviderStream {
+    | ------------------- method in this implementation
+155 |     fn visible(&mut self, delta: String) -> (String, Vec<Range<usize>>) {
+    |        ^^^^^^^
+
+warning: function `could_complete_after_cap` is never used
+   --> src/workspace/claude_dispatch/reply.rs:243:4
+    |
+243 | fn could_complete_after_cap(candidate: &str) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `ascii_word` is never used
+   --> src/workspace/claude_dispatch/reply.rs:271:4
+    |
+271 | fn ascii_word(byte: u8) -> bool {
+    |    ^^^^^^^^^^
+
+warning: function `provider_candidate_byte` is never used
+   --> src/workspace/claude_dispatch/reply.rs:275:4
+    |
+275 | fn provider_candidate_byte(byte: u8) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: fields `tail` and `google` are never read
+   --> src/workspace/claude_dispatch/reply.rs:282:5
+    |
+281 | struct Run {
+    |        --- fields in this struct
+282 |     tail: [u8; 5],
+    |     ^^^^
+283 |     google: bool,
+    |     ^^^^^^
+    |
+    = note: `Run` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: method `take` is never used
+   --> src/workspace/claude_dispatch/reply.rs:287:8
+    |
+286 | impl Run {
+    | -------- method in this implementation
+287 |     fn take(&mut self, byte: u8) -> bool {
+    |        ^^^^
+
+warning: `omb-backend` (bin "omb-backend" test) generated 7 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.44s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
+error: test failed, to rerun pass `--bin omb-backend`

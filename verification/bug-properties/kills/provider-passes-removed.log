@@ -1,0 +1,53 @@
+$ cargo test --locked --offline --test secret_properties
+exit=101
+
+running 3 tests
+test a_provider_key_never_survives_redaction ... FAILED
+test no_key_survives_inside_a_dotted_run_of_keys ... FAILED
+test redaction_matches_pinned_node_on_arbitrary_transcripts ... FAILED
+
+failures:
+
+---- a_provider_key_never_survives_redaction stdout ----
+
+thread 'a_provider_key_never_survives_redaction' (936169) panicked at tests/secret_properties.rs:79:1:
+Test failed: 
+sk-A0a0AA0aA0A0Aa0a
+ at tests/secret_properties.rs:90.
+minimal failing input: before = "", key = "sk-A0a0AA0aA0A0Aa0a", after = ""
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- no_key_survives_inside_a_dotted_run_of_keys stdout ----
+
+thread 'no_key_survives_inside_a_dotted_run_of_keys' (936170) panicked at tests/secret_properties.rs:79:1:
+Test failed: sk-aaaaa0AaAAAAAaAA.sk-AAA0a000aaaaa000 at tests/secret_properties.rs:97.
+minimal failing input: keys = [
+    "sk-aaaaa0AaAAAAAaAA",
+    "sk-AAA0a000aaaaa000",
+]
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+
+---- redaction_matches_pinned_node_on_arbitrary_transcripts stdout ----
+
+thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (936171) panicked at tests/secret_properties.rs:76:10:
+called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"sk-A00aAaa00AAAaAaA\"`,\n right: `\"«redacted 19 chars»\"` at tests/secret_properties.rs:73"), "sk-A00aAaa00AAAaAaA")
+
+
+failures:
+    a_provider_key_never_survives_redaction
+    no_key_survives_inside_a_dotted_run_of_keys
+    redaction_matches_pinned_node_on_arbitrary_transcripts
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.21s
+     Running tests/secret_properties.rs (target/debug/deps/secret_properties-70863cc871c070be)
+error: test failed, to rerun pass `--test secret_properties`
