@@ -1,4 +1,5 @@
 use super::RunningTurn;
+use super::asks::Vote;
 use std::{
     collections::{HashMap, hash_map::Entry},
     sync::{Arc, Mutex},
@@ -16,6 +17,12 @@ struct Running {
     cancel: Option<oneshot::Sender<()>>,
     owner: Option<Arc<RunningTurn>>,
     settled: watch::Sender<Option<bool>>,
+    ask: Option<(String, oneshot::Sender<Vote>)>,
+}
+
+pub(super) enum Answered {
+    Sent,
+    NotOpen,
 }
 
 pub(super) struct ActiveTurn {
@@ -42,6 +49,7 @@ impl ActiveTurns {
             cancel: Some(cancel),
             owner: None,
             settled,
+            ask: None,
         });
         Some((
             ActiveTurn {
@@ -59,6 +67,44 @@ impl ActiveTurns {
             return None;
         }
         active.owner.clone()
+    }
+
+    pub(super) fn open_ask(
+        &self,
+        thread: &str,
+        request_id: &str,
+    ) -> Option<oneshot::Receiver<Vote>> {
+        let mut turns = self.turns.lock().expect("active Claude turns lock");
+        let active = turns.get_mut(thread)?;
+        active.cancel.as_ref()?;
+        let (vote, votes) = oneshot::channel();
+        active.ask = Some((request_id.to_owned(), vote));
+        Some(votes)
+    }
+
+    pub(super) fn close_ask(&self, thread: &str, request_id: &str) {
+        let mut turns = self.turns.lock().expect("active Claude turns lock");
+        if let Some(active) = turns.get_mut(thread)
+            && active.ask.as_ref().is_some_and(|(id, _)| id == request_id)
+        {
+            active.ask = None;
+        }
+    }
+
+    pub(super) fn answer(&self, bot: &str, thread: &str, request_id: &str, vote: Vote) -> Answered {
+        let mut turns = self.turns.lock().expect("active Claude turns lock");
+        let Some(active) = turns.get_mut(thread).filter(|active| {
+            active.bot == bot
+                && active.cancel.is_some()
+                && active.ask.as_ref().is_some_and(|(id, _)| id == request_id)
+        }) else {
+            return Answered::NotOpen;
+        };
+        let (_, sender) = active.ask.take().expect("matched open ask");
+        match sender.send(vote) {
+            Ok(()) => Answered::Sent,
+            Err(_) => Answered::NotOpen,
+        }
     }
 
     pub(super) fn stop(

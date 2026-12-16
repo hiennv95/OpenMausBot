@@ -49,6 +49,7 @@ pub enum EngineControl {
         tool_name: Option<String>,
         input: Option<Value>,
         tool_use_id: Option<String>,
+        permission_suggestions: Option<Value>,
     },
     #[serde(other)]
     Unsupported,

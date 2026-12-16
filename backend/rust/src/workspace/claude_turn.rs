@@ -1,6 +1,8 @@
 #[cfg(feature = "contract-fixture")]
 use super::fixture_turn::{EngineSteering, fixture_approval, live, response_frame};
 use super::history::{Completion, TurnUsage};
+#[cfg(feature = "contract-fixture")]
+use omb_backend::engine::claude_stream::EngineControl;
 use omb_backend::engine::claude_stream::{ClaudeUsage, Content, Delta, EngineFrame, StreamEvent};
 use std::{collections::HashMap, io, time::Duration};
 use tokio::{
@@ -107,6 +109,26 @@ fn merge_native_result(previous: ReplyResult, mut latest: Completion) -> Complet
     latest
 }
 
+#[derive(Clone, Copy, Default)]
+pub(super) struct Approvals<'a> {
+    #[cfg(feature = "contract-fixture")]
+    fixture: Option<&'a std::sync::Arc<live::Recorder>>,
+    #[cfg(feature = "contract-fixture")]
+    asks: Option<&'a super::claude_dispatch::asks::Asks>,
+    #[cfg(not(feature = "contract-fixture"))]
+    scope: std::marker::PhantomData<&'a ()>,
+}
+
+#[cfg(feature = "contract-fixture")]
+impl<'a> Approvals<'a> {
+    pub(super) fn dispatch(asks: &'a super::claude_dispatch::asks::Asks) -> Self {
+        Self {
+            fixture: None,
+            asks: Some(asks),
+        }
+    }
+}
+
 pub(super) struct EngineInput<P> {
     pub bytes: Vec<u8>,
     pub message_id: Option<Uuid>,
@@ -151,7 +173,7 @@ pub(super) async fn run_prepared<F: Future<Output = io::Result<()>>>(
         PreparedTurnCheck,
     ) -> io::Result<()>,
     limits: PreparedTurnLimits,
-    stop: impl Future<Output = ()>,
+    (stop, approvals): (impl Future<Output = ()>, Approvals<'_>),
     lifecycle: (impl FnOnce(), impl FnOnce(&str, Option<serde_json::Value>)),
     observe: impl FnMut(EngineText) -> F,
 ) -> io::Result<EngineEnd> {
@@ -190,8 +212,7 @@ pub(super) async fn run_prepared<F: Future<Output = io::Result<()>>>(
         (startup, limits.watchdog),
         #[cfg(feature = "contract-fixture")]
         None,
-        #[cfg(feature = "contract-fixture")]
-        None,
+        approvals,
         stop,
         observe,
     )
@@ -212,14 +233,20 @@ where
     P: Future<Output = io::Result<()>>,
 {
     let process = omb_backend::engine::probe_process::ProbeProcess::spawn(command)?;
+    #[cfg(feature = "contract-fixture")]
+    let approvals = Approvals {
+        fixture: recorder,
+        asks: None,
+    };
+    #[cfg(not(feature = "contract-fixture"))]
+    let approvals = Approvals::default();
     read_spawned_claude_reply(
         process,
         expected_session,
         (startup, None),
         #[cfg(feature = "contract-fixture")]
         steering,
-        #[cfg(feature = "contract-fixture")]
-        recorder,
+        approvals,
         stop,
         observe,
     )
@@ -234,7 +261,7 @@ async fn read_spawned_claude_reply<F, P>(
         Option<ClaudeWatchdog>,
     ),
     #[cfg(feature = "contract-fixture")] mut steering: Option<EngineSteering>,
-    #[cfg(feature = "contract-fixture")] recorder: Option<&std::sync::Arc<live::Recorder>>,
+    approvals: Approvals<'_>,
     stop: impl Future<Output = ()>,
     mut observe: impl FnMut(EngineText) -> F,
 ) -> io::Result<EngineEnd>
@@ -242,6 +269,13 @@ where
     F: Future<Output = io::Result<()>>,
     P: Future<Output = io::Result<()>>,
 {
+    #[cfg(feature = "contract-fixture")]
+    let Approvals {
+        fixture: recorder,
+        asks,
+    } = approvals;
+    #[cfg(not(feature = "contract-fixture"))]
+    let Approvals { scope: _ } = approvals;
     let (startup, watchdog) = input;
     let mut stop = std::pin::pin!(stop);
     let expires = Instant::now() + startup.timeout;
@@ -416,6 +450,22 @@ where
                         #[cfg(feature = "contract-fixture")]
                         {
                         let input = stdin.as_mut().ok_or(io::ErrorKind::BrokenPipe)?;
+                        if let Some(asks) = asks
+                            && matches!(request, EngineControl::CanUseTool { .. })
+                        {
+                            let unwatched = watchdog.is_none().then_some(deadline.as_mut());
+                            let asked = asks
+                                .permission(&request_id, request, &line, input, stop.as_mut(), unwatched)
+                                .await?;
+                            if matches!(asked, super::claude_dispatch::asks::Asked::Stopped) {
+                                return Ok(EngineEnd::Stopped);
+                            }
+                            if let Some(watchdog) = &watchdog {
+                                deadline.as_mut().reset(Instant::now() + watchdog.inactivity);
+                            }
+                            line.clear();
+                            continue;
+                        }
                         if let Some(recorder) = recorder
                             && fixture_approval(&request)
                         {
@@ -758,8 +808,7 @@ mod tests {
                 (startup, Some(watchdog)),
                 #[cfg(feature = "contract-fixture")]
                 None,
-                #[cfg(feature = "contract-fixture")]
-                None,
+                Approvals::default(),
                 std::future::pending(),
                 |_| std::future::ready(Ok(())),
             )
@@ -1105,7 +1154,7 @@ if IFS= read -r extra; then exit 1; fi
                     output_max,
                     watchdog: None,
                 },
-                std::future::pending(),
+                (std::future::pending(), Approvals::default()),
                 (|| {}, |_, _| {}),
                 observe,
             )

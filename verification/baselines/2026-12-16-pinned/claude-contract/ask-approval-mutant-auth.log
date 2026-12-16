@@ -1,0 +1,135 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ Claude Ask-mode permission cards match pinned Node (8102.267833ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8469.900166
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:1489:1
+✖ Claude Ask-mode permission cards match pinned Node (8102.267833ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      asks: [
+        {
+          after: {
+            bot: 'working',
+  ...
+            },
+  -         updatedPermissions: [
+  -           {
+  -             behavior: 'allow',
+  -             destination: 'session',
+  -             rules: [
+  -               {
+  -                 toolName: 'Bash'
+  -               }
+  -             ],
+  -             type: 'addRules'
+  -           }
+  -         ]
+          },
+          card: {
+            card: {
+              allowSession: true,
+              options: [
+  ...
+              ok: true,
+  +           outcome: 'unavailable'
+  -           outcome: 'allowed-once'
+            },
+            status: 200
+          },
+          settled: {
+            card: {
+  ...
+          },
+  +       unauthorized: 200,
+  -       unauthorized: 403,
+          waiting: {
+            bot: 'waiting-on-you',
+            task: 'waiting-on-you'
+          }
+        },
+  ...
+          answer: {
+  +         behavior: 'allow',
+  -         behavior: 'deny',
+            id: 'toolu_fixture_deny',
+  -         message: 'Denied from OpenMausBot Tell the person in one line what you did not do, offer the simplest other way (for a file: drag it into the chat or paste its text), and say what you will deliver once you have it.',
+            t: 'answer',
+            toolUseID: 'toolu_fixture_deny',
+  +         updatedInput: {
+  +           prompt: 'Read it',
+  +           url: 'https://example.invalid/notes'
+  +         }
+          },
+          card: {
+            card: {
+              allowSession: true,
+              options: [
+  ...
+          resolved: {
+  +         behavior: 'allow',
+  -         behavior: 'deny',
+            provider: 'claudeAgent',
+            providerInstanceId: 'claude',
+            requestId: 'toolu_fixture_deny',
+            source: 'user',
+            type: 'request.resolved'
+  ...
+              ok: true,
+  +           outcome: 'unavailable'
+  -           outcome: 'rejected'
+            },
+            status: 200
+          },
+          settled: {
+            card: {
+              allowSession: true,
+  +           answered: 'allow',
+  -           answered: 'deny',
+              dismissed: false,
+              options: [
+                'Allow',
+                'Deny'
+              ],
+  ...
+          },
+  +       unauthorized: 200,
+  -       unauthorized: 403,
+          waiting: {
+            bot: 'waiting-on-you',
+            task: 'waiting-on-you'
+          }
+        }
+  ...
+          tool: 'WebFetch',
+  +       what: 'user-approved',
+  -       what: 'user-denied',
+          who: 'This computer'
+        },
+        {
+          requestId: 'toolu_fixture_allow',
+          summary: 'echo fixture approval',
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/conversation-writes.test.mjs:1506:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { asks: [ [Object], [Object] ], completed: true, stop: { card: [Object], stopped: [Object], settled: [Object], completed: [Object], late: [Object] }, decisions: [ [Object], [Object] ] },
+    expected: { asks: [ [Object], [Object] ], completed: true, stop: { card: [Object], stopped: [Object], settled: [Object], completed: [Object], late: [Object] }, decisions: [ [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

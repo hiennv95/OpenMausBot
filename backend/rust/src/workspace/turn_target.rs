@@ -27,11 +27,14 @@ struct SendState {
     dispatch: Option<super::claude_dispatch::Dispatch>,
 }
 
-pub(super) fn receipt_router(conversations: ConversationWrites) -> Router {
+pub(super) fn receipt_router(
+    conversations: ConversationWrites,
+    #[cfg(feature = "contract-fixture")] audit: std::sync::Arc<super::audit::Audit>,
+) -> Router {
     let state = SendState {
         conversations,
         #[cfg(feature = "contract-fixture")]
-        dispatch: super::claude_dispatch::Dispatch::opt_in(),
+        dispatch: super::claude_dispatch::Dispatch::opt_in(audit),
     };
     let routes = Router::new()
         .route(

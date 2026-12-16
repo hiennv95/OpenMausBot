@@ -1,55 +1,70 @@
+pub(super) mod asks;
 mod control;
 mod prepare;
 mod reply;
 
 use super::{
-    OrderedState,
+    OrderedState, audit,
     claude_turn::{
-        ClaudeCleanupFailure, ClaudeResultFailure, EngineEnd, EngineText, PreparedTurnCheck,
-        PreparedTurnLimits, run_prepared,
+        Approvals, ClaudeCleanupFailure, ClaudeResultFailure, EngineEnd, EngineText,
+        PreparedTurnCheck, PreparedTurnLimits, run_prepared,
     },
-    fixture_turn::{interrupt_body, interrupt_selection},
+    fixture_turn::{interrupt_body, interrupt_selection, task_thread},
     history::{LiveOutcome, Settlement, StoredReceipt, TurnStart, new_reply_item_id},
     projection::append_snapshot,
     task_writes::publish_thread_activity_read_state,
     turn_target::{TurnTarget, accepted, dispatch_unavailable},
     turn_text::TurnText,
-    writable::{ConversationWrites, error, unpinned_client_refusal},
+    writable::{ConversationWrites, error, is_task_id, unpinned_client_refusal},
 };
 use crate::desktop::FixturePeer;
 use axum::{
     Json, Router,
-    extract::{Path, Request, State},
+    extract::{DefaultBodyLimit, FromRequest, Path, Request, State},
     http::StatusCode,
     response::{IntoResponse, Response},
     routing::post,
 };
 use omb_backend::{
-    companion::direct::origin::CompanionStop,
+    companion::direct::origin::{CompanionApproval, CompanionStop},
     engine::claude_invocation::{ClaudeCliUnavailable, ClaudeInvocation, LaunchIds},
     harness_mcp::Capabilities,
     registry::{BotReadChange, DesktopSendId},
     workspace_lease::WorkspaceLease,
 };
+use serde::{Deserialize, Deserializer};
 use serde_json::{Value, json};
 use std::{io, sync::Arc};
 use tokio::sync::{OwnedMutexGuard, oneshot};
 use uuid::Uuid;
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub(super) struct Dispatch {
     active: Arc<control::ActiveTurns>,
     capabilities: Arc<Capabilities>,
+    audit: Arc<audit::Audit>,
 }
 
 impl Dispatch {
-    pub(super) fn opt_in() -> Option<Self> {
-        (std::env::var("OMB_CONTRACT_CLAUDE_DISPATCH").as_deref() == Ok("1")).then(Self::default)
+    pub(super) fn opt_in(audit: Arc<audit::Audit>) -> Option<Self> {
+        (std::env::var("OMB_CONTRACT_CLAUDE_DISPATCH").as_deref() == Ok("1")).then(|| Self {
+            active: Arc::default(),
+            capabilities: Arc::default(),
+            audit,
+        })
     }
 
     pub(super) fn stop_router(self, conversations: ConversationWrites) -> Router {
         Router::new()
             .route("/api/bots/{id}/interrupt", post(stop))
+            .route(
+                "/api/bots/{id}/respond",
+                post(respond).layer(DefaultBodyLimit::max(8192)),
+            )
+            .route(
+                "/api/threads/{id}/respond",
+                post(respond_in_thread).layer(DefaultBodyLimit::max(8192)),
+            )
             .with_state((self, conversations))
     }
 
@@ -117,8 +132,10 @@ impl Dispatch {
         let response = accepted(&turn.target.thread, receipt);
         drop(held);
 
+        let asks = (self.active.clone(), self.audit.clone());
         tokio::spawn(async move {
-            turn.run(text, self.capabilities, stopped, active).await;
+            turn.run(text, self.capabilities, asks, stopped, active)
+                .await;
         });
         response
     }
@@ -250,6 +267,134 @@ async fn stop(
     Json(json!({ "ok": true })).into_response()
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Respond {
+    #[serde(default, deserialize_with = "present_value")]
+    thread_id: Option<Value>,
+    request_id: String,
+    behavior: Option<String>,
+    message: Option<String>,
+    #[serde(default)]
+    always: bool,
+}
+
+fn present_value<'de, D: Deserializer<'de>>(value: D) -> Result<Option<Value>, D::Error> {
+    Value::deserialize(value).map(Some)
+}
+
+async fn respond(
+    State((dispatch, conversations)): State<(Dispatch, ConversationWrites)>,
+    Path(bot): Path<String>,
+    request: Request,
+) -> Response {
+    answer(dispatch, conversations, Some(bot), None, request).await
+}
+
+async fn respond_in_thread(
+    State((dispatch, conversations)): State<(Dispatch, ConversationWrites)>,
+    Path(thread): Path<String>,
+    request: Request,
+) -> Response {
+    answer(dispatch, conversations, None, Some(thread), request).await
+}
+
+async fn answer(
+    dispatch: Dispatch,
+    conversations: ConversationWrites,
+    bot: Option<String>,
+    thread: Option<String>,
+    request: Request,
+) -> Response {
+    if request.extensions().get::<CompanionApproval>().is_none()
+        && let Err(refusal) = conversations.app.desktop.authorize_write(request.headers())
+    {
+        return crate::protocol::refusal_response(refusal);
+    }
+    let Ok(Json(body)) = Json::<Respond>::from_request(request, &()).await else {
+        return error(StatusCode::BAD_REQUEST, "invalid approval response");
+    };
+    let allow = match body.behavior.as_deref() {
+        Some("allow") => true,
+        Some("deny") => false,
+        Some("answer") => return answered("unavailable"),
+        _ => {
+            return error(
+                StatusCode::BAD_REQUEST,
+                "behavior must be allow, deny, or answer",
+            );
+        }
+    };
+    let (bot, thread) = {
+        let state = conversations
+            .app
+            .workspace
+            .state
+            .lock()
+            .expect("workspace lock");
+        let bots = state.snapshot["bots"].as_array().expect("projected bots");
+        match (bot, thread) {
+            (Some(id), _) => {
+                let Some(stored) = bots.iter().find(|entry| entry["id"] == id) else {
+                    return error(StatusCode::NOT_FOUND, "no such bot");
+                };
+                let requested = match body.thread_id {
+                    None => None,
+                    Some(Value::String(thread)) if is_task_id(&thread) => Some(thread),
+                    _ => return error(StatusCode::BAD_REQUEST, "threadId must be a task id"),
+                };
+                let Ok(thread) = task_thread(stored, requested) else {
+                    return error(StatusCode::NOT_FOUND, "no such task");
+                };
+                (id, thread)
+            }
+            (None, Some(thread)) => {
+                let Some(stored) = bots.iter().find(|bot| {
+                    bot["tasks"]
+                        .as_array()
+                        .expect("projected tasks")
+                        .iter()
+                        .any(|task| task["threadId"] == thread)
+                }) else {
+                    return error(StatusCode::NOT_FOUND, "no such task");
+                };
+                (
+                    stored["id"].as_str().expect("projected bot ID").to_owned(),
+                    thread,
+                )
+            }
+            (None, None) => unreachable!("respond routes name a bot or a thread"),
+        }
+    };
+    let (delivered, ack) = oneshot::channel();
+    let vote = asks::Vote {
+        allow,
+        message: body.message,
+        always: body.always,
+        delivered,
+    };
+    if matches!(
+        dispatch
+            .active
+            .answer(&bot, &thread, &body.request_id, vote),
+        control::Answered::NotOpen
+    ) {
+        return answered("unavailable");
+    }
+    match ack.await {
+        Ok(true) => answered(if allow { "allowed-once" } else { "rejected" }),
+        Ok(false) => error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "couldn't save that conversation",
+        ),
+        Err(_) => answered("unavailable"),
+    }
+}
+
+fn answered(outcome: &str) -> Response {
+    Json(json!({ "ok": true, "outcome": outcome })).into_response()
+}
+
 struct RunningTurn {
     conversations: ConversationWrites,
     target: TurnTarget,
@@ -278,6 +423,7 @@ impl RunningTurn {
         self: Arc<Self>,
         text: TurnText,
         capabilities: Arc<Capabilities>,
+        (turns, audit): (Arc<control::ActiveTurns>, Arc<audit::Audit>),
         stopped: oneshot::Receiver<()>,
         active: control::ActiveTurn,
     ) {
@@ -355,6 +501,13 @@ impl RunningTurn {
             .into_iter()
             .map(str::to_owned)
             .collect();
+        let asks = asks::Asks {
+            turn: self.clone(),
+            turns,
+            audit,
+            provider: provider.to_owned(),
+            held: session_credentials.clone(),
+        };
         let mut ran = false;
         let mut active_item = None;
         let end =
@@ -369,7 +522,7 @@ impl RunningTurn {
                     Ok(())
                 },
                 PreparedTurnLimits::PRODUCTION,
-                stop,
+                (stop, Approvals::dispatch(&asks)),
                 (
                     || {
                         ran = true;

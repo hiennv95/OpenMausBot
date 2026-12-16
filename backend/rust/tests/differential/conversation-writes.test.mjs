@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from "node:fs/promises";
+import { connect } from "node:net";
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -1342,4 +1343,165 @@ test("Claude discovery allows another thread to confirm its cursor", {
       && frame.event.threadId === threadId && frame.event.type === "turn.completed");
     assert.equal(event.ok, true);
   }
+});
+
+async function claudeApprovalTrace(t, side) {
+  const { root, children, streams } = await fixture(t, `omb-claude-ask-${side}-`);
+  const dir = join(root, "workspace");
+  await mkdir(dir);
+  const { bot, active: thread } = await seedWorkspace(dir, "seed-http");
+  const owner = randomBytes(32).toString("base64url");
+  const cli = join(root, "claude");
+  const launches = join(root, "launches.jsonl");
+  const finish = join(root, "finish");
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
+  await writeFile(cli, [
+    "#!/bin/sh",
+    "export FAKE_CLAUDE_MODE=slow FAKE_CLAUDE_TOOL_CALLS='[]'",
+    `export FAKE_CLAUDE_SLOW_FINISH_GATE=${quote(finish)}`,
+    `export FAKE_CLAUDE_LAUNCHES=${quote(launches)}`,
+    `export FAKE_CLAUDE_DUMP=${quote(join(root, "dump.json"))}`,
+    `exec ${executable} "$@"`,
+    "",
+  ].join("\n"), { mode: 0o700 });
+  await writeFile(join(dir, "config.json"), JSON.stringify({
+    instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+  }));
+  await mkdir(join(dir, "tmp"), { recursive: true });
+  const server = side === "node"
+    ? await startNode(children, dir, owner)
+    : await startRust(children, dir, owner, { OMB_CONTRACT_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, contractBinary);
+  const api = { ...server, owner };
+  const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
+  streams.push(stream);
+  await stream.until((frame) => frame.kind === "hello");
+
+  const turnLaunch = async (seen, ms = 10_000) => waitFor(async () => {
+    const rows = (await readFile(launches, "utf8").catch(() => "")).trim().split("\n").filter(Boolean).map(JSON.parse);
+    return rows.find(({ pid, argv }) => argv.includes("stream-json") && !argv.includes("--no-session-persistence") && !seen.has(pid));
+  }, ms);
+  const askSocket = async (pid) => {
+    const socket = await waitFor(() => new Promise((resolve) => {
+      const candidate = connect(`/tmp/fake-claude-ask-${pid}.sock`);
+      candidate.once("connect", () => resolve(candidate));
+      candidate.once("error", () => resolve(false));
+    }), 5_000);
+    const lines = createInterface({ input: socket });
+    const answers = new Map();
+    const waiting = new Map();
+    lines.on("line", (line) => {
+      const answer = JSON.parse(line);
+      answers.set(answer.id, answer);
+      waiting.get(answer.id)?.(answer);
+    });
+    t.after(() => socket.destroy());
+    return {
+      ask: (id, tool, input) => socket.write(JSON.stringify({ t: "ask", id, tool, input }) + "\n"),
+      answer: (id) => answers.get(id) ?? new Promise((resolve) => waiting.set(id, resolve)),
+    };
+  };
+  const cardFrame = (requestId) => stream.until((frame) => frame.kind === "message" && frame.threadId === thread
+    && frame.message.card?.requestId === requestId);
+  const patchFrame = (messageId) => stream.until((frame) => frame.kind === "message.patch" && frame.threadId === thread
+    && frame.message.id === messageId && frame.message.card?.answered !== undefined);
+  const taskActivity = async () => {
+    const snapshot = await call(api, "GET", SNAPSHOT);
+    const row = snapshot.body.bots.find(({ id }) => id === bot);
+    return { bot: row.activity, task: row.tasks.find(({ threadId }) => threadId === thread).activity };
+  };
+  const shape = ({ id: _id, at: _at, parentId: _parent, turnId: _turn, requestMessageId: _request, ...message }) => message;
+  const runtimeShape = ({ eventId: _event, createdAt: _created, turnId: _turn, threadId, ...event }) => {
+    assert.equal(threadId, thread);
+    return event;
+  };
+  const trace = {};
+
+  const launched = new Set();
+  const sent = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Run the two fixture tools.", sendId: randomUUID() });
+  assert.equal(sent.status, 202, JSON.stringify(sent.body));
+  const { event: started } = await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.started" && frame.event.threadId === thread);
+  const first = await turnLaunch(launched);
+  launched.add(first.pid);
+  const engine = await askSocket(first.pid);
+
+  const asks = [
+    { id: "toolu_fixture_allow", tool: "Bash", input: { command: "echo fixture approval", description: "Print a line" }, behavior: "allow", always: true },
+    { id: "toolu_fixture_deny", tool: "WebFetch", input: { url: "https://example.invalid/notes", prompt: "Read it" }, behavior: "deny" },
+  ];
+  trace.asks = [];
+  for (const ask of asks) {
+    engine.ask(ask.id, ask.tool, ask.input);
+    const { message: card } = await cardFrame(ask.id);
+    const { event: opened } = await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "request.opened"
+      && frame.event.requestId === ask.id);
+    assert.equal(opened.turnId, started.turnId);
+    const waiting = await taskActivity();
+    const patched = patchFrame(card.id);
+    const unauthorized = await call(api, "POST", `/api/bots/${bot}/respond`, {
+      threadId: thread, requestId: ask.id, behavior: "allow",
+    }, { "content-type": "application/json" });
+    const responded = await call(api, "POST", `/api/bots/${bot}/respond`, {
+      threadId: thread, requestId: ask.id, behavior: ask.behavior, ...(ask.always ? { always: true } : {}),
+    });
+    const answer = await engine.answer(ask.id);
+    const { message: settled } = await patched;
+    const { event: resolved } = await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "request.resolved"
+      && frame.event.requestId === ask.id);
+    trace.asks.push({
+      card: shape(card), opened: runtimeShape(opened), waiting, unauthorized: unauthorized.status, responded, answer,
+      settled: shape(settled), resolved: runtimeShape(resolved), after: await taskActivity(),
+    });
+  }
+  await writeFile(finish, "finish");
+  const { event: completed } = await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.completed"
+    && frame.event.turnId === started.turnId);
+  trace.completed = completed.ok;
+  await rm(finish);
+
+  const stopping = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Ask once more, then stop.", sendId: randomUUID() });
+  assert.equal(stopping.status, 202, JSON.stringify(stopping.body));
+  const { event: second } = await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.started"
+    && frame.event.threadId === thread && frame.event.turnId !== started.turnId);
+  const relaunch = await turnLaunch(launched, 3_000).catch(() => null);
+  const stopEngine = relaunch ? await askSocket(relaunch.pid) : engine;
+  stopEngine.ask("toolu_fixture_stop", "Write", { file_path: "notes.txt", content: "draft" });
+  const { message: stopCard } = await cardFrame("toolu_fixture_stop");
+  const stopPatch = patchFrame(stopCard.id);
+  const stopped = await call(api, "POST", `/api/bots/${bot}/interrupt`, { threadId: thread, turnId: second.turnId });
+  trace.stop = {
+    card: shape(stopCard), stopped, settled: shape((await stopPatch).message),
+    completed: runtimeShape((await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.completed"
+      && frame.event.turnId === second.turnId)).event),
+    late: await call(api, "POST", `/api/bots/${bot}/respond`, { threadId: thread, requestId: "toolu_fixture_stop", behavior: "allow" }),
+  };
+  await waitFor(async () => {
+    const activity = await call(api, "GET", "/api/admin-activity?what=approvals");
+    trace.decisions = activity.body.entries?.map(({ requestId, threadId, who, what, tool, summary }) => {
+      assert.equal(threadId, thread);
+      return { requestId, who, what, tool, summary };
+    });
+    return trace.decisions?.length >= 2;
+  }, 5_000).catch(() => {});
+  return trace;
+}
+
+test("Claude Ask-mode permission cards match pinned Node", {
+  skip: process.platform === "win32", timeout: 90_000,
+}, async (t) => {
+  const node = await claudeApprovalTrace(t, "node");
+  const rust = await claudeApprovalTrace(t, "rust");
+  assert.equal(node.asks[0].answer.behavior, "allow");
+  assert.ok(node.asks[0].answer.updatedPermissions?.length, JSON.stringify(node.asks[0].answer));
+  assert.equal(node.asks[1].answer.behavior, "deny");
+  for (const { card, settled } of node.asks) {
+    assert.equal(card.card.commandAllowlist?.command, card.card.tool === "Bash" ? "echo fixture approval" : undefined);
+    delete card.card.commandAllowlist;
+    delete settled.card.commandAllowlist;
+  }
+  assert.equal(node.stop.completed.cost, 0);
+  assert.equal(rust.stop.completed.cost, null);
+  delete node.stop.completed.cost;
+  delete rust.stop.completed.cost;
+  assert.deepEqual(rust, node);
 });

@@ -300,6 +300,42 @@ impl MessageWriter {
         })
     }
 
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn open_permission_card(
+        &self,
+        held: &WorkspaceLease,
+        target: &super::turn_target::TurnTarget,
+        turn: &str,
+        user_id: &str,
+        card: Value,
+    ) -> io::Result<Value> {
+        held.ensure_current()?;
+        self.write(held, |tx| {
+            let thread = &target.thread;
+            pending_turn(tx, thread, turn, user_id, false)?;
+            let id = uuid::Uuid::new_v4().to_string();
+            let row = json!({
+                "id": id, "at": now_ms()?, "parentId": active_leaf(tx, thread)?,
+                "role": "bot", "kind": "options", "turnId": turn, "requestMessageId": user_id,
+                "card": card,
+            });
+            insert_live_summary(tx, thread, &row)?;
+            set_leaf(tx, thread, &id)?;
+            Ok(row)
+        })
+    }
+
+    #[cfg(feature = "contract-fixture")]
+    pub(super) fn settle_permission_card(
+        &self,
+        held: &WorkspaceLease,
+        thread: &str,
+        row: &Value,
+    ) -> io::Result<()> {
+        held.ensure_current()?;
+        self.write(held, |tx| update_message(tx, thread, row))
+    }
+
     #[cfg(any(test, feature = "contract-fixture"))]
     pub(super) fn ensure_pending_request(
         &self,
@@ -1099,10 +1135,14 @@ fn pending_turn(
         |row| row.get(0),
     ))?;
     let reply: Value = serde_json::from_str(&raw)?;
-    if reply["turnId"] != turn || reply["requestMessageId"] != user_id || reply["kind"] != "text" {
+    if reply["turnId"] != turn || reply["requestMessageId"] != user_id {
         return Err(io::Error::other("lost live reply ownership"));
     }
-    Ok((user, Some(reply)))
+    match reply["kind"].as_str() {
+        Some("text") => Ok((user, Some(reply))),
+        Some("options") if reply["card"]["requestType"] == "permission" => Ok((user, None)),
+        _ => Err(io::Error::other("lost live reply ownership")),
+    }
 }
 
 #[cfg(any(test, feature = "contract-fixture"))]

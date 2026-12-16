@@ -1172,7 +1172,7 @@ pub(super) async fn owned_reads(
     if let Some((rows, messages)) = writer {
         routes = routes.merge(bot_api::router(
             app.clone(),
-            audit,
+            audit.clone(),
             lease.clone(),
             pending.clone(),
         ));
@@ -1189,7 +1189,11 @@ pub(super) async fn owned_reads(
             },
         );
         routes = routes
-            .merge(turn_target::receipt_router(conversations.clone()))
+            .merge(turn_target::receipt_router(
+                conversations.clone(),
+                #[cfg(feature = "contract-fixture")]
+                audit,
+            ))
             .merge(writable::router(conversations));
     }
     Ok((routes, Some(workspace)))
