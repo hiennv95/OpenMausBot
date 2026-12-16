@@ -128,16 +128,16 @@ proptest! {
     fn a_google_access_token_holding_another_key_is_masked_whole(
         context in prop::sample::select(vec!["got ", "token=", "Bearer ", "--token ", "https://u:"]),
         prefix in "([a-z]{0,11}[.])?",
-        head in "[A-Z]{8,30}",
+        head in "[A-Z]{1,10}",
         inner in prop::sample::select(vec![
             "/sk-abcdefghij0123456789", ".xai-abcdefghijklmnopqrstuvwx", ".eyJabcdefgh.abcdefgh.abcdefgh",
         ]),
     ) {
-        let value = format!("{prefix}ya29.{head}{}{inner}", "q".repeat(20));
-        let output = redact_credentials(&format!("{context}{value}@h"), &[]);
-        prop_assert!(!output.contains(&head), "{output}");
-        prop_assert!(!output.contains("ya29."), "{output}");
-        prop_assert!(!output.contains(&inner[1..]), "{output}");
+        let value = format!("{prefix}ya29.{head}{inner}");
+        prop_assert_eq!(
+            redact_credentials(&format!("{context}{value}@h"), &[]),
+            format!("{context}«redacted {} chars»@h", value.len())
+        );
     }
 
     /// A neighbouring shape must not take the lead of a Google token with it.
