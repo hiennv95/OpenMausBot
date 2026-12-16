@@ -14,9 +14,9 @@ failures:
 
 ---- workspace::claude_dispatch::reply::properties::a_saved_reply_shows_no_part_of_overlapping_held_credentials stdout ----
 
-thread 'workspace::claude_dispatch::reply::properties::a_saved_reply_shows_no_part_of_overlapping_held_credentials' (1449159) panicked at src/workspace/claude_dispatch/reply/properties.rs:175:1:
-Test failed: run: ••••••aaaAAaAaA0AA0a00aAa0AAaAaA0AaA0aaa00a0Aa end at src/workspace/claude_dispatch/reply/properties.rs:197.
-minimal failing input: secret = "a0aaA0aaAa0aAaaAAA0AAAA0aaA00aAaA0aAAA0a", other = "aaaAAaAaA0AA0a00aAa0AAaAaA0AaA0aaa00a0Aa", overlap = 1, swap = false
+thread 'workspace::claude_dispatch::reply::properties::a_saved_reply_shows_no_part_of_overlapping_held_credentials' (1841620) panicked at src/workspace/claude_dispatch/reply/properties.rs:175:1:
+Test failed: run: ••••••Aa0aA000aaAaA00aaaAaa0AaA0AA0AAaAaA000aA end at src/workspace/claude_dispatch/reply/properties.rs:197.
+minimal failing input: secret = "AaAAaAaAaAAaAAAAAAaAA0AA0aaAA00AaaAA0Aa0", other = "Aa0aA000aaAaA00aaaAaa0AaA0AA0AAaAaA000aA", overlap = 1, swap = false
 	successes: 0
 	local rejects: 0
 	global rejects: 0
@@ -27,18 +27,18 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     workspace::claude_dispatch::reply::properties::a_saved_reply_shows_no_part_of_overlapping_held_credentials
 
-test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 296 filtered out; finished in 4.23s
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 296 filtered out; finished in 4.22s
 
    Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
 warning: function `mask_held` is never used
-   --> src/template_privacy/credentials.rs:248:4
+   --> src/template_privacy/credentials.rs:267:4
     |
-248 | fn mask_held(input: &str, held_credentials: &[&str]) -> String {
+267 | fn mask_held(input: &str, held_credentials: &[&str]) -> String {
     |    ^^^^^^^^^
     |
     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: `omb-backend` (lib) generated 1 warning
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.35s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.37s
      Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
 error: test failed, to rerun pass `--bin omb-backend`

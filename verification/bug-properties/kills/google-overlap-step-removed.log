@@ -12,11 +12,11 @@ failures:
 
 ---- a_google_access_token_holding_another_key_is_masked_whole stdout ----
 
-thread 'a_google_access_token_holding_another_key_is_masked_whole' (1468363) panicked at tests/upstream_redaction_gaps.rs:119:1:
+thread 'a_google_access_token_holding_another_key_is_masked_whole' (1862988) panicked at tests/upstream_redaction_gaps.rs:119:1:
 Test failed: assertion failed: `(left == right)` 
-  left: `"got ya29.A/«redacted 23 chars»@h"`,
- right: `"got «redacted 30 chars»@h"` at tests/upstream_redaction_gaps.rs:137.
-minimal failing input: context = "got ", prefix = "", head = "A", inner = "/sk-abcdefghij0123456789"
+  left: `"--token «redacted 7 chars»«redacted 23 chars»@h"`,
+ right: `"--token «redacted 30 chars»@h"` at tests/upstream_redaction_gaps.rs:137.
+minimal failing input: context = "--token ", prefix = "", head = "A", inner = "/sk-abcdefghij0123456789"
 	successes: 0
 	local rejects: 0
 	global rejects: 0
@@ -25,10 +25,10 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- a_google_access_token_behind_another_key_is_masked stdout ----
 
-thread 'a_google_access_token_behind_another_key_is_masked' (1468362) panicked at tests/upstream_redaction_gaps.rs:119:1:
-Test failed: «redacted 35 chars»./0aAA0a0AAaAaAaAaA000 at tests/upstream_redaction_gaps.rs:152.
-minimal failing input: behind = "glpat-abcdefghijklmnopqrstuvwx", join = ".", secret = "0aAA0a0AAaAaAaAaA000", punctuation = "/"
-	successes: 0
+thread 'a_google_access_token_behind_another_key_is_masked' (1862987) panicked at tests/upstream_redaction_gaps.rs:119:1:
+Test failed: «redacted 35 chars»./aA0Aa0AaaAAaaaA0aa0A at tests/upstream_redaction_gaps.rs:152.
+minimal failing input: behind = "glpat-abcdefghijklmnopqrstuvwx", join = ".", secret = "aA0Aa0AaaAAaaaA0aa0A", punctuation = "/"
+	successes: 2
 	local rejects: 0
 	global rejects: 0
 
@@ -42,14 +42,14 @@ test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; 
 
    Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
 warning: function `mask_glued_google` is never used
-   --> src/template_privacy/credentials.rs:151:4
+   --> src/template_privacy/credentials.rs:170:4
     |
-151 | fn mask_glued_google(input: String) -> String {
+170 | fn mask_glued_google(input: String) -> String {
     |    ^^^^^^^^^^^^^^^^^
     |
     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: `omb-backend` (lib) generated 1 warning
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.90s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.91s
      Running tests/upstream_redaction_gaps.rs (target/debug/deps/upstream_redaction_gaps-00a07f676feafcfb)
 error: test failed, to rerun pass `--test upstream_redaction_gaps`

@@ -12,7 +12,7 @@ failures:
 
 ---- a_google_access_token_inside_a_value_takes_its_prefix_with_it stdout ----
 
-thread 'a_google_access_token_inside_a_value_takes_its_prefix_with_it' (1470116) panicked at tests/upstream_redaction_gaps.rs:65:17:
+thread 'a_google_access_token_inside_a_value_takes_its_prefix_with_it' (1864791) panicked at tests/upstream_redaction_gaps.rs:65:17:
 assertion `left == right` failed: token=.ya29.a0AfH6SMsynthetic-token_value-1234567890
   left: "token=.«redacted 45 chars»"
  right: "token=«redacted 46 chars»"
@@ -20,7 +20,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- a_google_access_token_holding_another_key_is_masked_whole stdout ----
 
-thread 'a_google_access_token_holding_another_key_is_masked_whole' (1470115) panicked at tests/upstream_redaction_gaps.rs:119:1:
+thread 'a_google_access_token_holding_another_key_is_masked_whole' (1864790) panicked at tests/upstream_redaction_gaps.rs:119:1:
 Test failed: assertion failed: `(left == right)` 
   left: `"got .«redacted 30 chars»@h"`,
  right: `"got «redacted 31 chars»@h"` at tests/upstream_redaction_gaps.rs:137.
@@ -39,14 +39,14 @@ test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; 
 
    Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
 warning: function `mask_glued_google` is never used
-   --> src/template_privacy/credentials.rs:151:4
+   --> src/template_privacy/credentials.rs:170:4
     |
-151 | fn mask_glued_google(input: String) -> String {
+170 | fn mask_glued_google(input: String) -> String {
     |    ^^^^^^^^^^^^^^^^^
     |
     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: `omb-backend` (lib) generated 1 warning
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.74s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.72s
      Running tests/upstream_redaction_gaps.rs (target/debug/deps/upstream_redaction_gaps-00a07f676feafcfb)
 error: test failed, to rerun pass `--test upstream_redaction_gaps`
