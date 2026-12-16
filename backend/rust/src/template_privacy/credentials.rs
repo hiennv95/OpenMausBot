@@ -227,16 +227,16 @@ pub fn redact(input: &str, held_credentials: &[&str]) -> String {
     if output.encode_utf16().count() < 8 {
         return output;
     }
-    output = pem(output);
-    output = replace(output, credential_prefix(), |captures, _, suffix| {
-        prefix_matches(captures, suffix).then(|| mask(&captures[0]))
-    });
-    output = jwt(output);
     output = replace(
         output,
         pattern!(r"((?-u:\b)Bearer\s+)([A-Za-z0-9._~+/=-]{12,})"),
         |m, _, _| Some(token(m, 2, "")),
     );
+    output = pem(output);
+    output = replace(output, credential_prefix(), |captures, _, suffix| {
+        prefix_matches(captures, suffix).then(|| mask(&captures[0]))
+    });
+    output = jwt(output);
     output = replace(
         output,
         pattern!(
@@ -318,6 +318,8 @@ mod tests {
             ("postgres://admin:hunter2pass@db.example.test/app".into(), "postgres://admin:«redacted 11 chars»@db.example.test/app".into()),
             ("-----BEGIN RSA PRIVATE KEY-----\nMIIEsecret22\n-----END RSA PRIVATE KEY-----".into(), "-----BEGIN RSA PRIVATE KEY-----\n«redacted 12 chars»\n-----END RSA PRIVATE KEY-----".into()),
             ("-----BEGIN PRIVATE KEY-----\nMIIEnoend".into(), "-----BEGIN PRIVATE KEY-----\nMIIEnoend".into()),
+            ("Bearer pre.sk-proj-abc123def456ghi789.post".into(), format!("Bearer {}", mask("pre.sk-proj-abc123def456ghi789.post"))),
+            (format!("Bearer x.{jwt}.y"), format!("Bearer {}", mask(&format!("x.{jwt}.y")))),
         ];
         for (input, expected) in cases {
             assert_eq!(redact(&input, &[]), expected);
