@@ -1134,7 +1134,8 @@ fn pending_turn(
     match row["kind"].as_str() {
         Some("text") => Ok((user, Some(row))),
         Some("options") if row["card"]["requestType"] == "permission" => {
-            Ok((user, reply_before(tx, thread, turn, row)?))
+            let before = before_interjections(tx, thread, row)?;
+            Ok((user, before.filter(|row| is_reply_of(row, turn))))
         }
         _ => Err(io::Error::other("lost live reply ownership")),
     }
@@ -1150,24 +1151,25 @@ fn message_row(tx: &Connection, thread: &str, id: &str) -> io::Result<Value> {
     Ok(serde_json::from_str(&raw)?)
 }
 
-/// The turn's newest reply behind the permission cards that follow it.
+/// The row behind the permission cards and steered messages that follow it.
 #[cfg(feature = "contract-fixture")]
-fn reply_before(
+fn before_interjections(
     tx: &Connection,
     thread: &str,
-    turn: &str,
     mut row: Value,
 ) -> io::Result<Option<Value>> {
-    while row["kind"] == "options" {
+    while row["kind"] == "options" || row["steered"] == true {
         let Some(parent) = row["parentId"].as_str() else {
             return Ok(None);
         };
         row = message_row(tx, thread, parent)?;
-        if row["turnId"] != turn {
-            return Ok(None);
-        }
     }
-    Ok((row["kind"] == "text").then_some(row))
+    Ok(Some(row))
+}
+
+#[cfg(feature = "contract-fixture")]
+fn is_reply_of(row: &Value, turn: &str) -> bool {
+    row["turnId"] == turn && row["kind"] == "text"
 }
 
 #[cfg(any(test, feature = "contract-fixture"))]
@@ -1433,11 +1435,16 @@ pub(super) fn settle_turn(
     let reply = if leaf == user_id {
         None
     } else {
+        let owned = |row: &Value| row["turnId"] == turn && row["requestMessageId"] == user_id;
         let row = message_row(tx, thread, &leaf)?;
-        if row["turnId"] != turn || row["requestMessageId"] != user_id {
+        if row["steered"] != true && !owned(&row) {
             return Err(io::Error::other("lost live reply ownership"));
         }
-        reply_before(tx, thread, turn, row)?
+        // A steer may be the newest row when no reply follows it, as long as it leads back here.
+        let before = before_interjections(tx, thread, row)?
+            .filter(|row| row["id"] == user_id || owned(row))
+            .ok_or_else(|| io::Error::other("lost live reply ownership"))?;
+        is_reply_of(&before, turn).then_some(before)
     };
     let terminal = reply
         .map(|mut row| {

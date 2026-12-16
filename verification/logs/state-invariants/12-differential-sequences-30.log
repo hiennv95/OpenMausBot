@@ -1,0 +1,283 @@
+$ (cd backend/rust && OMB_MODEL_SEQUENCES=30 node --test --test-timeout=90000 --test-force-exit --test-concurrency=1 tests/differential/state-sequences.test.mjs)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+[omb-turn] thread=4da1e20c-0c75-41c2-83b7-a531fbb363fe turn=2ab5081e-3076-47e8-86db-3763743e72df failed: unknown
+✔ state sequence 1 matches pinned Node (7810.380375ms)
+ℹ retry retry send retry stop send fail retry send
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ state sequence 2 matches pinned Node (9070.800083ms)
+ℹ retry send stop stop restart stop restart stop stop
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=94ee92a6-b247-446d-b226-ef3564f667c8 turn=58ced921-6e20-47e7-9019-69198b038aad failed: unknown
+title generation: provider-error Error
+[omb-turn] thread=94ee92a6-b247-446d-b226-ef3564f667c8 turn=3267b37a-ae4e-4785-a887-2a5b1ed13195 failed: unknown
+✔ state sequence 3 matches pinned Node (9964.7595ms)
+ℹ retry switch send fail send finish send fail send
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ state sequence 4 matches pinned Node (8398.299833ms)
+ℹ stop send card stop retry send stop retry restart
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ state sequence 5 matches pinned Node (8009.614958ms)
+ℹ retry stop restart stop stop send finish send answered-card
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ state sequence 6 matches pinned Node (7497.659625ms)
+ℹ send finish retry send answered-card finish send retry stop
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ state sequence 7 matches pinned Node (15336.404958ms)
+ℹ send finish switch switch switch send answered-card retry stop
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ state sequence 8 matches pinned Node (7700.830542ms)
+ℹ send stop stop send card stop stop send stop
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ state sequence 9 matches pinned Node (8243.062292ms)
+ℹ send card stop send answered-card finish send finish send
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=4ccd7d4c-5592-48bb-8161-57f0f8bbbef6 turn=b2c0ec51-0780-4c13-881e-49820263819b failed: unknown
+title generation: provider-error Error
+✔ state sequence 10 matches pinned Node (8796.785542ms)
+ℹ retry stop switch send fail retry send card retry
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ state sequence 11 matches pinned Node (11191.199875ms)
+ℹ stop stop restart restart send finish restart send card
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ state sequence 12 matches pinned Node (11062.704375ms)
+ℹ send finish send finish switch send card stop send
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=edb53754-83b2-4972-9dec-73cd7f1431ba turn=1b8036f8-87b1-4c45-9cef-3c26d120801a failed: unknown
+title generation: provider-error Error
+✔ state sequence 13 matches pinned Node (11187.033375ms)
+ℹ send fail send stop retry switch restart retry retry
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ state sequence 14 matches pinned Node (13201.536ms)
+ℹ switch send finish switch restart send retry retry stop
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ state sequence 15 matches pinned Node (11253.219ms)
+ℹ send stop send retry retry answered-card finish switch restart
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=0c2ecb22-b8b5-4a40-aa0b-4e4c7c7141a5 turn=672f18c6-679f-40b0-8e24-e4d3ddd24b79 failed: unknown
+title generation: provider-error Error
+[omb-turn] thread=0c2ecb22-b8b5-4a40-aa0b-4e4c7c7141a5 turn=2634aa11-ae52-4aac-8b3d-e7c6b34b51e0 failed: unknown
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ state sequence 16 matches pinned Node (10022.088917ms)
+ℹ send fail send finish send fail restart retry send
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ state sequence 17 matches pinned Node (8219.033166ms)
+ℹ send finish send finish retry send stop send finish
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ state sequence 18 matches pinned Node (15987.690917ms)
+ℹ switch switch retry send stop switch restart send card
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ state sequence 19 matches pinned Node (13389.346167ms)
+ℹ retry send stop switch restart restart send finish send
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ state sequence 20 matches pinned Node (7663.294458ms)
+ℹ stop send answered-card stop stop send finish send retry
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ state sequence 21 matches pinned Node (7731.091833ms)
+ℹ send stop send card retry retry retry stop send
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ state sequence 22 matches pinned Node (12417.646542ms)
+ℹ send stop restart send stop restart restart send stop
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=36b97fc9-0b19-46fe-8416-34d41ed79757 turn=15ecb408-5ae7-43d7-a57e-013581ba9e25 failed: unknown
+✔ state sequence 23 matches pinned Node (9893.568292ms)
+ℹ retry retry stop send stop switch send fail retry
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ state sequence 24 matches pinned Node (14272.428125ms)
+ℹ retry send stop switch restart send finish retry switch
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=681b592c-b5ef-4596-bc29-3bcf58c0b305 turn=877b864a-8cff-4552-badb-1dd3dd27ceab failed: unknown
+✔ state sequence 25 matches pinned Node (10717.683792ms)
+ℹ send finish send answered-card finish restart send fail restart
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ state sequence 26 matches pinned Node (9202.008208ms)
+ℹ retry stop send card stop retry switch stop retry
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ state sequence 27 matches pinned Node (9181.279542ms)
+ℹ retry stop send finish retry retry switch stop stop
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ state sequence 28 matches pinned Node (10464.760125ms)
+ℹ switch send retry stop stop restart retry send finish
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ state sequence 29 matches pinned Node (6416.86725ms)
+ℹ send card retry stop retry stop stop stop stop
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ state sequence 30 matches pinned Node (15613.39175ms)
+ℹ switch switch send finish restart retry retry switch send
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=9bc9e499-118d-43d4-80f0-0699aa4163a9 turn=78545d8e-79e6-42a0-a1ef-0f83ddac71a4 failed: unknown
+✔ fail after a permission card keeps and settles the reply before it (6415.628583ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ finish after a permission card keeps and settles the reply before it (6409.033625ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ stop after a permission card keeps and settles the reply before it (6464.557125ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=7cf15f22-590e-4912-a8f7-9122d7bb7f5a turn=bb699dfc-af8d-4e85-a77e-de1d42329ab9 failed: unknown
+title generation: provider-error Error
+⚠ an engine that dies under an open card ends the turn (13676.896625ms) # Rust does not read the engine while a card is open
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+⚠ an engine that finishes under an open card ends the turn (13692.305709ms) # Rust does not read the engine while a card is open
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+⚠ a second ask shows its own card (8792.018875ms) # Rust does not read the engine while a card is open
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=83e62b5e-c176-4b8b-86cb-0df32d87b888 turn=a6576ce7-05bb-41f8-8b24-b0a268975469 failed: unknown
+⚠ an idle Stop after a failed turn cancels its pending request (3768.962125ms) # Node marks the request cancelled; Rust leaves it pending
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+⚠ a turn cut off by shutdown resumes after switchback (6344.364209ms) # Node resumes its own interrupted turn, but not one Rust shut down
+ℹ tests 38
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 5
+ℹ duration_ms 375850.841875
+
+✖ failing tests:
+
+test at tests/differential/state-sequences.test.mjs:301:3
+⚠ an engine that dies under an open card ends the turn (13676.896625ms) # Rust does not read the engine while a card is open
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async idle (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:148:3)
+      at async apply (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:208:5)
+      at async replay (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:262:51)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests/differential/state-sequences.test.mjs:301:3
+⚠ an engine that finishes under an open card ends the turn (13692.305709ms) # Rust does not read the engine while a card is open
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async idle (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:148:3)
+      at async apply (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:202:5)
+      at async replay (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:262:51)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests/differential/state-sequences.test.mjs:301:3
+⚠ a second ask shows its own card (8792.018875ms) # Rust does not read the engine while a card is open
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async apply (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:219:3)
+      at async replay (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:262:51)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests/differential/state-sequences.test.mjs:303:1
+⚠ an idle Stop after a failed turn cancels its pending request (3768.962125ms) # Node marks the request cancelled; Rust leaves it pending
+  AssertionError [ERR_ASSERTION]: step 2 stop of send fail stop
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        cancelled: null,
+        card: undefined,
+        kind: 'text',
+  ...
+      {
+  +     cancelled: null,
+  -     cancelled: true,
+        card: undefined,
+        kind: 'text',
+        parent: 1,
+        pending: true,
+        request: null,
+  
+      at replay (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:266:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { role: 'user', kind: 'text', text: 'Persisted request', parent: null, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'Persisted reply', parent: 0, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'user', kind: 'text', text: 'request 0', parent: 1, request: null, pending: true, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'hello from fake claude', parent: 2, request: 2, pending: null, cancelled: null, terminal: true, succeeded: false, tool: undefined, card: undefined }, { role: 'bot', kind: 'activity', text: undefined, parent: 3, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: [Object], card: undefined }, { role: 'bot', kind: 'digest', text: undefined, parent: 4, request: 2, pending: null, cancelled: null, terminal: null, succeeded: false, tool: undefined, card: undefined } ],
+    expected: [ { role: 'user', kind: 'text', text: 'Persisted request', parent: null, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'Persisted reply', parent: 0, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'user', kind: 'text', text: 'request 0', parent: 1, request: null, pending: true, cancelled: true, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'hello from fake claude', parent: 2, request: 2, pending: null, cancelled: null, terminal: true, succeeded: false, tool: undefined, card: undefined }, { role: 'bot', kind: 'activity', text: undefined, parent: 3, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: [Object], card: undefined }, { role: 'bot', kind: 'digest', text: undefined, parent: 4, request: 2, pending: null, cancelled: null, terminal: null, succeeded: false, tool: undefined, card: undefined } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/state-sequences.test.mjs:306:1
+⚠ a turn cut off by shutdown resumes after switchback (6344.364209ms) # Node resumes its own interrupted turn, but not one Rust shut down
+  AssertionError [ERR_ASSERTION]: reopen after send
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        cancelled: null,
+        card: undefined,
+        kind: 'text',
+  ...
+      },
+  -   {
+  -     cancelled: null,
+  -     card: undefined,
+  -     kind: 'activity',
+  -     parent: 3,
+  -     pending: null,
+  -     request: null,
+  -     role: 'bot',
+  -     succeeded: null,
+  -     terminal: null,
+  -     text: undefined,
+  -     tool: {
+  -       name: 'Resuming after a restart',
+  -       ok: true
+  -     }
+  -   },
+  -   {
+  -     cancelled: null,
+  -     card: undefined,
+  -     kind: 'text',
+  -     parent: 4,
+  -     pending: null,
+  -     request: null,
+  -     role: 'bot',
+  -     succeeded: null,
+  -     terminal: null,
+  -     text: 'hello from fake claude',
+  -     tool: undefined
+  -   }
+    ]
+  
+      at replay (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:280:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { role: 'user', kind: 'text', text: 'Persisted request', parent: null, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'Persisted reply', parent: 0, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'user', kind: 'text', text: 'request 0', parent: 1, request: null, pending: true, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'hello from fake claude', parent: 2, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined } ],
+    expected: [ { role: 'user', kind: 'text', text: 'Persisted request', parent: null, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'Persisted reply', parent: 0, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'user', kind: 'text', text: 'request 0', parent: 1, request: null, pending: true, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'hello from fake claude', parent: 2, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'activity', text: undefined, parent: 3, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: [Object], card: undefined }, { role: 'bot', kind: 'text', text: 'hello from fake claude', parent: 4, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,30 @@
+$ (cd verification/formal/smt && for m in lease_claim lease_delegation settlement; do echo "== $m"; cat $m.smt2 ${m}_theorems.smt2 | z3 -in; done)
+== lease_claim
+safety: a live owner is never retired
+unsat
+non-vacuity (expect sat)
+sat
+liveness: an exited owner of this boot is retired
+unsat
+== lease_delegation
+only the capability of the recorded direct parent is accepted
+unsat
+linux: a dead predecessor's record is refused
+unsat
+macos: a dead predecessor's record is refused (expect sat: known limit)
+sat
+((ppid true)
+ (pid true)
+ (token true)
+ (writer_is_parent false))
+== settlement
+every accepted Stop can be recovered after a restart
+unsat
+recovery never settles what the live turn could not
+unsat
+settle once: with a digest or summary as the leaf, nothing is eligible
+unsat
+settle once: an answered request is not eligible
+unsat
+non-vacuity (expect sat)
+sat

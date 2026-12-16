@@ -45,6 +45,7 @@ enum End {
     Answered,
     Stopped,
     Failed,
+    FailedToStart,
 }
 
 struct Turn {
@@ -213,10 +214,10 @@ impl World {
                             .map_err(told)?;
                     }
                 }
-                self.turns[at].end = if matches!(op, Op::Complete) {
-                    End::Answered
-                } else {
-                    End::Failed
+                self.turns[at].end = match op {
+                    Op::Complete => End::Answered,
+                    Op::Fail => End::Failed,
+                    _ => End::FailedToStart,
                 };
                 self.live = None;
             }
@@ -382,8 +383,9 @@ impl World {
                 End::Open => (0, 0),
                 End::Answered => (1, 0),
                 End::Stopped => (1, 1),
-                // The failed-turn digest is present; a failure before start has none.
-                End::Failed => (digests.min(1), 0),
+                // The error row carries no turn ID, so only the digest counts for this turn.
+                End::Failed => (1, 0),
+                End::FailedToStart => (0, 0),
             };
             if (digests, stopped) != expected {
                 return Err(format!(
@@ -475,18 +477,34 @@ fn turn_op(rng: &mut Rng) -> Op {
     }
 }
 
+fn run_turns(ops: &[Op]) -> Result<(), String> {
+    let mut world = World::new().map_err(|cause| cause.to_string())?;
+    for (step, &op) in ops.iter().enumerate() {
+        world
+            .apply(op)
+            .and_then(|()| world.check())
+            .map_err(|cause| format!("step {step} {op:?}: {cause}"))?;
+    }
+    Ok(())
+}
+
 #[test]
 fn random_turn_sequences_keep_every_message_and_settle_once() {
-    test_model::check(test_model::sequences(150), 24, turn_op, |ops| {
-        let mut world = World::new().map_err(|cause| cause.to_string())?;
-        for (step, &op) in ops.iter().enumerate() {
-            world
-                .apply(op)
-                .and_then(|()| world.check())
-                .map_err(|cause| format!("step {step} {op:?}: {cause}"))?;
-        }
-        Ok(())
-    });
+    test_model::check(test_model::sequences(150), 24, turn_op, run_turns);
+}
+
+/// Shrunk counterexamples, pinned because the random run does not reliably reach them.
+#[test]
+fn a_permission_card_as_the_newest_row_keeps_the_turn_whole() {
+    use Op::*;
+    for ops in [
+        &[Send(0), Card, Fail][..],
+        &[Send(0), Card, Stop, RunnerExit, Crash, Send(1)],
+        &[Send(0), Reply, Card, Fail],
+        &[Send(0), Reply, Card, SettleStop, Stop, SettleStop],
+    ] {
+        assert_eq!(run_turns(ops), Ok(()), "{ops:?}");
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -521,8 +539,8 @@ struct QueueWorld {
     /// The running turn's request and the queue claims it settles.
     running: Option<(String, Value, Vec<String>)>,
     started: usize,
-    /// An accepted steer is the newest row, so no reply closes the turn.
-    steer_is_leaf: bool,
+    /// The running turn has a committed reply.
+    replied: bool,
 }
 
 impl QueueWorld {
@@ -535,7 +553,7 @@ impl QueueWorld {
             batch: None,
             running: None,
             started: 0,
-            steer_is_leaf: false,
+            replied: false,
         })
     }
 
@@ -659,7 +677,6 @@ impl QueueWorld {
                 };
                 History::finish_steering(&self.turns.lease, THREAD, &batch, sent).map_err(told)?;
                 let to = if sent { Fate::Delivered } else { Fate::Pending };
-                self.steer_is_leaf |= sent;
                 self.set(&Self::batch_ids(&batch), Fate::Claimed, to);
             }
             QueueOp::Cancel(key) => {
@@ -693,7 +710,7 @@ impl QueueWorld {
                     History::start_turn(&self.turns.lease, THREAD, &"direct".into(), None)
                         .map_err(told)?;
                 self.started += 1;
-                self.steer_is_leaf = false;
+                self.replied = false;
                 self.running = Some((format!("turn-{}", self.started), user, Vec::new()));
             }
             QueueOp::Drain { refused } => {
@@ -722,8 +739,8 @@ impl QueueWorld {
                 } else {
                     self.set(&waiting, Fate::Pending, Fate::Started);
                     self.started += 1;
-                    self.steer_is_leaf = false;
                     let user = start.rows.last().expect("drained request").clone();
+                    self.replied = false;
                     self.running = Some((format!("turn-{}", self.started), user, waiting));
                 }
             }
@@ -739,7 +756,7 @@ impl QueueWorld {
                     "a reply",
                 )
                 .map_err(told)?;
-                self.steer_is_leaf = false;
+                self.replied = true;
             }
             QueueOp::Settle => {
                 if self.batch.is_some() {
@@ -748,7 +765,7 @@ impl QueueWorld {
                 let Some((turn, user, ids)) = self.running.take() else {
                     return Ok(());
                 };
-                let settled = History::settle_turn(
+                History::settle_turn(
                     &self.turns.lease,
                     THREAD,
                     BOT,
@@ -756,15 +773,19 @@ impl QueueWorld {
                     user,
                     &answered(),
                     &ids,
-                );
-                // Known gap: an accepted steer with no later reply leaves the turn unsettled.
-                if std::mem::take(&mut self.steer_is_leaf) {
-                    return match settled {
-                        Err(cause) if cause.to_string() == "lost live reply ownership" => Ok(()),
-                        _ => Err("the steered-leaf settlement gap changed".into()),
-                    };
+                )
+                .map_err(told)?;
+                let db = Connection::open(self.turns.lease.directory().join("messages.db"))
+                    .map_err(|cause| cause.to_string())?;
+                let terminals = rows(&db)?
+                    .iter()
+                    .filter(|row| row["turnId"] == turn.as_str() && row["turnTerminal"] == true)
+                    .count();
+                if terminals != usize::from(self.replied) {
+                    return Err(format!(
+                        "{turn}: {terminals} terminal replies after settling"
+                    ));
                 }
-                settled.map_err(told)?;
                 self.set(&ids, Fate::Started, Fate::Delivered);
             }
             QueueOp::Crash => {
@@ -926,5 +947,33 @@ fn settlement_eligibility_matches_the_smt_model() -> io::Result<()> {
     for (case, answer) in cases.iter().zip(answers.lines()) {
         assert_eq!(answer, "unsat", "model and code disagree on {case}");
     }
+    Ok(())
+}
+
+/// A later turn's steered message must not let an earlier unsettled turn settle on top of it.
+#[test]
+fn an_earlier_turn_cannot_settle_through_another_turns_steer() -> io::Result<()> {
+    let world = World::new()?;
+    MessageWriter::initialize(&world.lease.directory().join("messages.db"), &world.lease)?;
+    let lease = &world.lease;
+    let (first, _) = History::start_turn(lease, THREAD, &"first".into(), None)?;
+    History::start_turn(lease, THREAD, &"second".into(), None)?;
+    let Ok(batch) = History::claim_direct_steering(
+        lease,
+        BOT,
+        THREAD,
+        Some("steer-send-id"),
+        &"steer".into(),
+        FixturePeer::Local,
+    )?
+    else {
+        panic!("a new steer is claimed");
+    };
+    History::finish_steering(lease, THREAD, &batch, true)?;
+    let settled = History::settle_turn(lease, THREAD, BOT, "turn-1", first, &answered(), &[]);
+    assert_eq!(
+        settled.err().expect("not this turn's branch").to_string(),
+        "lost live reply ownership"
+    );
     Ok(())
 }

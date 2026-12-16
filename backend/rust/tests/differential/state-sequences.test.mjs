@@ -256,7 +256,7 @@ function generate(seed) {
   return ops;
 }
 
-async function replay(t, ops) {
+async function replay(t, ops, { cutOff = false } = {}) {
   const [node, rust] = await Promise.all([world(t, "node"), world(t, "rust")]);
   for (const [step, op] of ops.entries()) {
     const applied = [await apply(node, op, step), await apply(rust, op, step)];
@@ -271,9 +271,12 @@ async function replay(t, ops) {
   }
   // Node reopens whatever Rust wrote last. A turn cut off by shutdown is left out: only Node resumes it.
   const last = ops.findLast((op) => op !== "retry") === "card" ? "stop" : "finish";
-  if (node.running) for (const self of [node, rust]) await apply(self, last, ops.length);
+  if (node.running && !cutOff) for (const self of [node, rust]) await apply(self, last, ops.length);
   for (const self of [node, rust]) await waitForExit(self.server.child, { signal: "SIGTERM" });
   const reopened = [await startNode(node), await startNode(rust)];
+  const resumed = (rows) => rows.some((row) => row.tool?.name === "Resuming after a restart");
+  // Node resumes after it starts serving.
+  if (cutOff) await waitFor(async () => resumed(await history(node, reopened[0])), 10_000);
   assert.deepEqual(shape(await history(rust, reopened[1])), shape(await history(node, reopened[0])), `reopen after ${ops.join(" ")}`);
 }
 
@@ -295,11 +298,11 @@ for (const [name, ops] of [
   ["an engine that finishes under an open card ends the turn", ["send", "card", "finish"]],
   ["a second ask shows its own card", ["send", "card", "card"]],
 ]) {
-  test(name, { todo: "Rust does not read the engine while a card is open", skip: true }, (t) => replay(t, ops));
+  test(name, { todo: "Rust does not read the engine while a card is open" }, (t) => replay(t, ops));
 }
 test("an idle Stop after a failed turn cancels its pending request", {
-  todo: "Node marks the request cancelled; Rust leaves it pending", skip: true,
+  todo: "Node marks the request cancelled; Rust leaves it pending",
 }, (t) => replay(t, ["send", "fail", "stop"]));
 test("a turn cut off by shutdown resumes after switchback", {
-  todo: "Node resumes its own interrupted turn, but not one Rust shut down", skip: true,
-}, (t) => replay(t, ["send", "restart"]));
+  todo: "Node resumes its own interrupted turn, but not one Rust shut down",
+}, (t) => replay(t, ["send"], { cutOff: true }));

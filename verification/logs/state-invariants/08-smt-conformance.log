@@ -1,0 +1,155 @@
+$ (cd backend/rust && cargo test --locked --features contract-fixture --no-fail-fast smt -- --include-ignored)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/omb_backend-0172e1d752c1d469)
+
+running 2 tests
+test workspace_lease::smt::prove_dead_matches_the_smt_model ... ok
+test workspace_lease::smt::validate_parent_matches_the_smt_model ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.24s
+
+     Running unittests src/main.rs (target/debug/deps/omb_backend-28295df6a7c9330f)
+
+running 1 test
+test workspace::history::model_tests::settlement_eligibility_matches_the_smt_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 296 filtered out; finished in 0.08s
+
+     Running tests/claude_hook.rs (target/debug/deps/claude_hook-e89a251caf82f882)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/claude_invocation.rs (target/debug/deps/claude_invocation-540cd557b05138f3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+     Running tests/codex_catalog.rs (target/debug/deps/codex_catalog-ae2bd7f2f939aced)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests/codex_login.rs (target/debug/deps/codex_login-e98fb186ca646a4c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/companion_direct.rs (target/debug/deps/companion_direct-4280e9b359373397)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/companion_noise.rs (target/debug/deps/companion_noise-372ca8cbbe84fc7a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/device_store.rs (target/debug/deps/device_store-8fc518b8d2cf3255)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests/engine_member_view.rs (target/debug/deps/engine_member_view-2777d04776c093b2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/engine_status.rs (target/debug/deps/engine_status-a0e2783610643364)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/harness_mcp.rs (target/debug/deps/harness_mcp-698466e2e256cf67)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/lease_model.rs (target/debug/deps/lease_model-0d745850317193ac)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/prompt.rs (target/debug/deps/prompt-8bfa359016ca9ca5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/provider_fleet.rs (target/debug/deps/provider_fleet-48d3ff4bc9383b4f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/registry.rs (target/debug/deps/registry-af69594db1d8d9ec)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/settings_credentials.rs (target/debug/deps/settings_credentials-a09d28b3b9e9f6df)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/settings_status.rs (target/debug/deps/settings_status-76d52504e285f8a1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/sqlite_version.rs (target/debug/deps/sqlite_version-4c3013f8611926fb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/sse_replay.rs (target/debug/deps/sse_replay-2586d554a86ab5a0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/startup_catalog.rs (target/debug/deps/startup_catalog-2425b78fd2a4f3cc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/task_rollback.rs (target/debug/deps/task_rollback-3055c898e1c66c82)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests/template_privacy.rs (target/debug/deps/template_privacy-d89c1393963aa5ae)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/unsafe_sites.rs (target/debug/deps/unsafe_sites-37d2a7419c87f124)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/workspace_lease.rs (target/debug/deps/workspace_lease-03837ffa948082fb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+

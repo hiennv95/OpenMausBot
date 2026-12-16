@@ -4,8 +4,9 @@
 (declare-const options Bool) (declare-const permission Bool) (declare-const terminal Bool)
 (assert (not (and text options)))
 (assert (=> (or text options) bot))       ; only the bot writes rows that carry a turn ID
-(assert (=> terminal (not pending)))      ; settlement marks the reply in the transaction that ends the turn,
-(assert (=> (and terminal text) (not cancelled))) ; a failed turn's terminal reply is never stopped later
+; A terminal reply is never the newest row of a turn being stopped: settlement appends a digest in the
+; transaction that marks it. A workspace that breaks this is refused by recovery, not settled.
+(assert (=> (and terminal text) (not cancelled)))
 
 (push) (assert (eligible pending cancelled is_request bot turn request text options permission terminal))
 (assert cancelled)
