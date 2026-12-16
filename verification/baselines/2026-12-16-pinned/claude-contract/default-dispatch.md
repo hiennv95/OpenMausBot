@@ -68,3 +68,28 @@ That run was discarded and its log overwritten.
 - No differential runs a `--no-default-features` binary. Non-Unix targets were not built.
 - Every engine run used the fake Claude CLI; no real Claude CLI and no live data.
 - The pinned upstream checkout was reused as handed over; it has no git metadata to re-check the SHA.
+
+## Addendum: upstream issues and later commits (read only)
+
+This change moves ported code; it ports no new Node behaviour, and it adds no deviation from Node.
+
+Searched `milind-soni/OpenMausBot` issues (all states) for: claude stop, claude turn, approval,
+permission card, claude resume session, sendId, interrupt turn, claude stream reply, redact credential,
+claude signed out, steer. Checked commits after the pin on `server/drivers/claude.ts`,
+`claude-env.ts`, `claude-ask.ts`, `shared/redact.ts`, `server/turn-stop.ts`.
+
+| Upstream | Finding for the Rust dispatch path | Action here |
+| --- | --- | --- |
+| [#9949](https://github.com/milind-soni/OpenMausBot/issues/9949) CJK stall | A client bug (`src/lib/stream-pacer.ts`). Node and Rust both send a space-free CJK delta before the turn ends | Test added |
+| [#9950](https://github.com/milind-soni/OpenMausBot/issues/9950) overlapping redaction | Reproduced on the pinned `shared/redact.ts`. Bearer case is fixed on `rust/bearer-redaction` (`a19bdf68`); the URL, key-value and flag cases were not checked there | Not duplicated |
+| [`40ce3988`](https://github.com/milind-soni/OpenMausBot/commit/40ce3988) (#9706) mask `ya29.` tokens | Missing from Rust on this branch. The `rust-ask-grants` worktree already edits `credentials.rs` for it | Not duplicated |
+| [#3323](https://github.com/milind-soni/OpenMausBot/issues/3323) watchdog stops a long tool | The Rust watchdog resets on text and approvals only, not on tool activity (read from code, not run) | Left open |
+| [#6270](https://github.com/milind-soni/OpenMausBot/issues/6270) "claude exited null before result" | No reproduction steps upstream | None |
+
+Added test: `Claude streams a space-free CJK delta before the turn ends` (contract binary 23/23 for the
+whole file, default binary 19/19 for the `Claude` pattern). Injected defect: live deltas without an
+ASCII space are dropped; that test fails (`mutant-delta-waits-for-space.log`).
+
+The `rust-state-models` branch reports Rust-only hangs while a permission card is open
+(`asks.rs` waits for the vote without reading the engine). It applies to the default build once the
+switch is on, and is not fixed here.

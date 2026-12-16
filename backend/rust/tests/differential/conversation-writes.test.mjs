@@ -1515,6 +1515,50 @@ async function claudeApprovalTrace(t, side) {
   return trace;
 }
 
+test("Claude streams a space-free CJK delta before the turn ends", {
+  skip: process.platform === "win32", timeout: 60_000,
+}, async (t) => {
+  const head = "流式回复应当立即显示";
+  const reply = `${head}而不是等到整段结束`;
+  const trace = async (side) => {
+    const { root, children, streams } = await fixture(t, `omb-claude-cjk-${side}-`);
+    const dir = join(root, "workspace");
+    await mkdir(dir);
+    const { bot, active: thread } = await seedWorkspace(dir, "seed-http");
+    const owner = randomBytes(32).toString("base64url");
+    const cli = join(root, "claude");
+    const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+    const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
+    await writeFile(cli, [
+      "#!/bin/sh",
+      `export FAKE_CLAUDE_STREAM_CADENCE=${head.length}:4000 FAKE_CLAUDE_TOOL_CALLS='[]'`,
+      `export FAKE_CLAUDE_REPLIES=${quote(JSON.stringify([reply]))}`,
+      `exec ${executable} "$@"`,
+      "",
+    ].join("\n"), { mode: 0o700 });
+    await writeFile(join(dir, "config.json"), JSON.stringify({
+      instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+    }));
+    await mkdir(join(dir, "tmp"), { recursive: true });
+    const server = side === "node"
+      ? await startNode(children, dir, owner)
+      : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+    const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
+    streams.push(stream);
+    await stream.until((frame) => frame.kind === "hello");
+    const sent = await call({ ...server, owner }, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "用中文回答。", sendId: randomUUID() });
+    assert.equal(sent.status, 202, JSON.stringify(sent.body));
+    const of = (type) => stream.frames.filter((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === type);
+    await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "content.delta");
+    const early = { first: of("content.delta").map(({ event }) => event.delta), committed: of("item.completed").length, ended: of("turn.completed").length };
+    await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed");
+    return { early, deltas: of("content.delta").map(({ event }) => event.delta) };
+  };
+  const [node, rust] = await Promise.all([trace("node"), trace("rust")]);
+  assert.deepEqual(rust.early, { first: [head], committed: 0, ended: 0 });
+  assert.deepEqual(rust, node);
+});
+
 test("Claude Ask-mode permission cards match pinned Node", {
   skip: process.platform === "win32", timeout: 90_000,
 }, async (t) => {
