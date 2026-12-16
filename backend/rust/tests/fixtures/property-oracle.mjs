@@ -5,6 +5,7 @@ const source = pathToFileURL(process.argv[2] + "/");
 const { redactSecretsInText } = await import(new URL("server/redact.ts", source));
 const { parseCookies } = await import(new URL("server/request-auth.ts", source));
 const operations = {
+  json: ({ text }) => JSON.stringify(JSON.parse(text)),
   redact: ({ text }) => redactSecretsInText(text),
   // Node's HTTP server joins repeated Cookie fields with "; ".
   cookie: ({ fields, name }) => parseCookies(fields.join("; ")).get(name) ?? null,
