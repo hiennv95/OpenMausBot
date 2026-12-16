@@ -617,7 +617,7 @@ mod tests {
         let directory = dir.path().canonicalize().unwrap();
         let slot = open_directory(CWD, &directory).unwrap();
         let checks = std::cell::Cell::new(0);
-        let refused = WorkspaceLease::claim(directory.clone(), slot, &record(), |_, _| {
+        let refused = WorkspaceLease::claim(directory.clone(), directory.clone(), slot, &record(), |_, _| {
             checks.set(checks.get() + 1);
             if checks.get() == 3 {
                 Err(busy("a delegated child appeared while linking"))
@@ -881,7 +881,7 @@ mod tests {
                         let local = record();
                         let root = open_directory(CWD, &directory).unwrap();
                         let slot = open_directory(&root, DELEGATED).unwrap();
-                        WorkspaceLease::claim(directory.clone(), slot, &local, |dir, slot| {
+                        WorkspaceLease::claim(directory.clone(), directory.clone(), slot, &local, |dir, slot| {
                             check_directory(CWD, dir, &root)?;
                             check_directory(&root, DELEGATED, slot)
                         })
