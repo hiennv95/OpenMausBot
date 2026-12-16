@@ -53,7 +53,7 @@ impl Stream {
     pub(super) fn delta(&mut self, delta: String) -> String {
         let delta = self.envelope.visible(delta);
         let (delta, shapes) = self.providers.visible(delta);
-        if self.matchers.is_empty() && shapes.is_empty() {
+        if self.matchers.is_empty() && shapes.is_empty() && self.masks.is_empty() {
             if !delta.is_empty() {
                 self.masking = false;
             }
@@ -219,15 +219,13 @@ impl ProviderStream {
                         at = run_end;
                         continue;
                     }
-                    if let Some(end) = confirmed.iter().map(|span| span.end).max() {
-                        spans.extend(
-                            confirmed
-                                .into_iter()
-                                .map(|span| at + span.start..at + span.end),
-                        );
-                        at += end;
-                        continue;
-                    }
+                    // Scan on from the next byte: a confirmed match can end inside the
+                    // prefix of a following key.
+                    spans.extend(
+                        confirmed
+                            .into_iter()
+                            .map(|span| at + span.start..at + span.end),
+                    );
                 } else if PROVIDER_PREFIXES.iter().any(|lead| lead.starts_with(rest)) {
                     break;
                 }
@@ -584,3 +582,6 @@ mod tests {
         assert_eq!(finished(" plain text ", &[]), " plain text ");
     }
 }
+
+#[cfg(test)]
+mod properties;
