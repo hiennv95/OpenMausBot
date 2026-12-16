@@ -956,3 +956,7 @@ mod tests {
         assert!(read_record_bytes(CWD, &link).is_err());
     }
 }
+
+#[cfg(test)]
+#[path = "lease_smt.rs"]
+mod smt;

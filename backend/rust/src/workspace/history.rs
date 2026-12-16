@@ -272,10 +272,8 @@ impl MessageWriter {
                     Ok::<_, io::Error>(row)
                 })
                 .transpose()?;
-            let parent = terminal
-                .as_ref()
-                .and_then(|row| row["id"].as_str())
-                .unwrap_or(user_id);
+            let parent = active_leaf(tx, thread)?
+                .ok_or_else(|| io::Error::other("missing live turn leaf"))?;
             let id = uuid::Uuid::new_v4().to_string();
             let activity = json!({
                 "id": id, "at": at, "parentId": parent, "role": "bot", "kind": "activity",
@@ -1129,20 +1127,47 @@ fn pending_turn(
     if leaf == user_id {
         return Ok((user, None));
     }
-    let raw: String = sql(tx.query_row(
-        "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2",
-        params![thread, leaf],
-        |row| row.get(0),
-    ))?;
-    let reply: Value = serde_json::from_str(&raw)?;
-    if reply["turnId"] != turn || reply["requestMessageId"] != user_id {
+    let row = message_row(tx, thread, &leaf)?;
+    if row["turnId"] != turn || row["requestMessageId"] != user_id {
         return Err(io::Error::other("lost live reply ownership"));
     }
-    match reply["kind"].as_str() {
-        Some("text") => Ok((user, Some(reply))),
-        Some("options") if reply["card"]["requestType"] == "permission" => Ok((user, None)),
+    match row["kind"].as_str() {
+        Some("text") => Ok((user, Some(row))),
+        Some("options") if row["card"]["requestType"] == "permission" => {
+            Ok((user, reply_before(tx, thread, turn, row)?))
+        }
         _ => Err(io::Error::other("lost live reply ownership")),
     }
+}
+
+#[cfg(feature = "contract-fixture")]
+fn message_row(tx: &Connection, thread: &str, id: &str) -> io::Result<Value> {
+    let raw: String = sql(tx.query_row(
+        "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2",
+        params![thread, id],
+        |row| row.get(0),
+    ))?;
+    Ok(serde_json::from_str(&raw)?)
+}
+
+/// The turn's newest reply behind the permission cards that follow it.
+#[cfg(feature = "contract-fixture")]
+fn reply_before(
+    tx: &Connection,
+    thread: &str,
+    turn: &str,
+    mut row: Value,
+) -> io::Result<Option<Value>> {
+    while row["kind"] == "options" {
+        let Some(parent) = row["parentId"].as_str() else {
+            return Ok(None);
+        };
+        row = message_row(tx, thread, parent)?;
+        if row["turnId"] != turn {
+            return Ok(None);
+        }
+    }
+    Ok((row["kind"] == "text").then_some(row))
 }
 
 #[cfg(any(test, feature = "contract-fixture"))]
@@ -1405,28 +1430,24 @@ pub(super) fn settle_turn(
     let user_id = user["id"].as_str().expect("live request ID");
     let leaf =
         active_leaf(tx, thread)?.ok_or_else(|| io::Error::other("missing live turn leaf"))?;
-    let terminal = if leaf == user_id {
+    let reply = if leaf == user_id {
         None
     } else {
-        let raw: String = sql(tx.query_row(
-            "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2",
-            params![thread, leaf],
-            |row| row.get(0),
-        ))?;
-        let mut row: Value = serde_json::from_str(&raw)?;
+        let row = message_row(tx, thread, &leaf)?;
         if row["turnId"] != turn || row["requestMessageId"] != user_id {
             return Err(io::Error::other("lost live reply ownership"));
         }
-        if row["kind"] == "text" {
+        reply_before(tx, thread, turn, row)?
+    };
+    let terminal = reply
+        .map(|mut row| {
             row["turnTerminal"] = json!(true);
             row["turnCompletedAt"] = json!(at);
             row["turnSucceeded"] = json!(answered);
             update_message(tx, thread, &row)?;
-            Some(row)
-        } else {
-            None
-        }
-    };
+            Ok::<_, io::Error>(row)
+        })
+        .transpose()?;
     let stopped = match outcome {
         LiveOutcome::Answered(_) => {
             user["requestPending"] = json!(false);
@@ -2397,6 +2418,9 @@ async fn read_asset(
 fn sql<T, E: std::error::Error + Send + Sync + 'static>(value: Result<T, E>) -> io::Result<T> {
     value.map_err(io::Error::other)
 }
+
+#[cfg(all(test, feature = "contract-fixture"))]
+mod model_tests;
 
 #[cfg(all(test, feature = "contract-fixture"))]
 mod tests {
