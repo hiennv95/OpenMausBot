@@ -1,0 +1,29 @@
+# cwd backend/rust; CARGO_PROFILE_RELEASE_STRIP=false; OMB_VERIFY_UPSTREAM_SOURCE=<pinned checkout 0674580e>; v26.13.0; cargo 1.99.1 (5f94df478 2026-08-27) (Homebrew)
+$ python3 mutate.py (12 mutants) -> exit 0  [ask-auto-verdict-mutants.log]
+$ cargo test --locked   -> exit 0  [t-default.log]
+$ cargo test --locked --features contract-fixture   -> exit 0  [t-fixture.log]
+  default: passed 330 failed 0 ignored 8
+  contract-fixture: passed 457 failed 0 ignored 8
+$ cargo clippy --locked  --all-targets -- -D warnings   -> exit 0
+$ cargo clippy --locked --no-default-features --all-targets -- -D warnings   -> exit 0
+$ cargo clippy --locked --features=companion-direct --all-targets -- -D warnings   -> exit 0
+$ cargo clippy --locked --features=contract-fixture --all-targets -- -D warnings   -> exit 0
+$ cargo clippy --locked --all-features --all-targets -- -D warnings   -> exit 0
+$ cargo fmt --check   -> exit 1  [fmt.log]
+  Diff in /Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-ask-grants-b5bd4e/backend/rust/src/workspace_lease.rs:617:
+  Diff in /Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-ask-grants-b5bd4e/backend/rust/src/workspace_lease.rs:881:
+  Diff in /Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-ask-grants-b5bd4e/backend/rust/src/workspace/claude_dispatch/prepare.rs:14:
+  Diff in /Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-ask-grants-b5bd4e/backend/rust/src/workspace/claude_dispatch/prepare.rs:73:
+  Diff in /Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-ask-grants-b5bd4e/backend/rust/src/workspace/claude_dispatch/prepare.rs:90:
+$ cargo build --release --locked --features contract-fixture --target-dir target/contract-fixture   -> exit 0  [b1.log]
+$ cargo build --release --locked   -> exit 0  [b2.log]
+f2243c0c641921e673f48b09155e2d1add02e9b20a9c7f04e519cca2fe766dcc  target/contract-fixture/release/omb-backend
+9f69b9b89a8c2576042a7031f6cff155fb05ce66aff8d2eb4fac328762802398  target/release/omb-backend
+$ node --test --test-name-pattern='Ask-mode' tests/differential/conversation-writes.test.mjs -> exit 0  [ask-auto-verdict.log]
+$ node --test --test-concurrency=1 tests/differential/*.test.mjs -> exit 1  [ask-auto-verdict-differentials.log.gz]
+  ℹ tests 109
+  ℹ pass 107
+  ℹ fail 2
+  ℹ cancelled 0
+  ℹ skipped 0
+  ℹ todo 0

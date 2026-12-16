@@ -1,0 +1,72 @@
+command-grant
+  edit: src/workspace/claude_dispatch/asks.rs: 'grants::command_saved(&held, bot, command))' -> 'grants::command_saved(&held, bot, command) && false)'
+  sha256: 5ebe5db9d9c4af054ed0f825c1e4deff3b44cd04c5fb26b696a96c94c94c5934
+  result: KILLED exit 1
+  failed tests: ['Claude Ask-mode auto verdicts match pinned Node']
+  first error: 'test timed out after 90000ms'
+tool-grant
+  edit: src/workspace/claude_dispatch/asks.rs: 'grants::tool_saved(&roster, bot, &turn.target.thread, key)\n' -> 'grants::tool_saved(&roster, bot, &turn.target.thread, key) && false\n'
+  sha256: 22c8b76162bd6056ff558994773043f7f8d7fe685ac3a87b37df2c47a3e86a8e
+  result: KILLED exit 1
+  failed tests: ['Claude Ask-mode auto verdicts match pinned Node']
+  first error: 'test timed out after 90000ms'
+own-files
+  edit: src/workspace/claude_dispatch/asks.rs: '.then_some(("own-files", "its own files"))' -> '.then_some(("own-files", "its own files")).filter(|_| false)'
+  sha256: 688c241fc3ece5319ccdd85672de91a7d2fd2d74cc1d2a3bdb06eeed618ba076
+  result: KILLED exit 1
+  failed tests: ['Claude Ask-mode auto verdicts match pinned Node']
+  first error: 'test timed out after 90000ms'
+floor-deny
+  edit: src/workspace/claude_dispatch/asks.rs: 'floor::Reading::Blocked(block) => judged.block = Some(block),' -> 'floor::Reading::Blocked(_) => {}'
+  sha256: d4afbdd59b5b597bca9a5b8d448fd25e333ac639b5f734fd7df0b2614410a971
+  result: KILLED exit 1
+  failed tests: ['Claude Ask-mode auto verdicts match pinned Node']
+  first error: AssertionError [ERR_ASSERTION]: floor
+floor-unreadable
+  edit: src/workspace/claude_dispatch/asks.rs: 'judged.source = "safety-floor";\n                        judged.approve = None;' -> ''
+  sha256: 4a6d1ca636a48b234134829e0281f2a412631afc3ed46a5a049a6a4b406e44b7
+  result: KILLED exit 1
+  failed tests: ['Claude Ask-mode auto verdicts match pinned Node']
+  first error: Error: no matching frame within 10000ms; saw: hello, bot, message, runtime, runtime, runtime, runtime, message, runtime, bot, message, runtime, bot, message.patch, runtime, runtime, message, runtime, 
+outbound-guard
+  edit: src/workspace/claude_dispatch/asks.rs: 'if grants::outbound(&tool, &summary) {' -> 'if false && grants::outbound(&tool, &summary) {'
+  sha256: a2024823b44a42fedea0303dba3d41f6c4f237b6063e4bf9fc4ab74516ef5b0f
+  result: KILLED exit 1
+  failed tests: ['Claude Ask-mode auto verdicts match pinned Node']
+  first error: AssertionError [ERR_ASSERTION]: outbound
+sandbox-block
+  edit: src/workspace/claude_dispatch/asks.rs: 'if explicit {\n                judged.source' -> 'if false && explicit {\n                judged.source'
+  sha256: ca7ad8bdeb6a41623d39591ea62470f64242675365e5e7f37ff17dc3436dd328
+  result: KILLED exit 1
+  failed tests: ['Claude Ask-mode auto verdicts match pinned Node']
+  first error: AssertionError [ERR_ASSERTION]: sandbox
+remember-save
+  edit: src/workspace/claude_dispatch/asks.rs: 'self.save(command).await' -> '{ let _ = command; Ok::<(), io::Error>(()) }'
+  sha256: de0e8f74d688498577c98711dbab7ede895bb6fba42e9a9e19a9db0c05b2cc49
+  result: KILLED exit 1
+  failed tests: ['Claude Ask-mode auto verdicts match pinned Node']
+  first error: 'test timed out after 90000ms'
+remember-refusal
+  edit: src/workspace/claude_dispatch.rs: 'if remember && !(' -> 'if false && remember && !('
+  sha256: ee53d6a4c22d67d7a7462050a662243a08a9fba55c5f30f0b1f919b8c6b290a4
+  result: KILLED exit 1
+  failed tests: ['Claude Ask-mode auto verdicts match pinned Node', 'Claude Ask-mode stays stricter than pinned Node where Node is wrong']
+  first error: AssertionError [ERR_ASSERTION]: unsaved
+session-destination
+  edit: src/workspace/claude_dispatch/asks.rs: 'rule.insert("destination".into(), json!("session"));' -> 'let _ = rule;'
+  sha256: 2913f20961250cf7f1910acbb17ef2f32a42055a85d782a8bbba683bf1d694ef
+  result: KILLED exit 1
+  failed tests: ['Claude Ask-mode stays stricter than pinned Node where Node is wrong']
+  first error: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+google-token
+  edit: src/template_privacy/credentials.rs: '    ["ya29."], r"[A-Za-z0-9_.+=/-]{20,}", false,\n' -> ''
+  sha256: 8574539b75deb574636469f7633d6fae0956cef4046bdddc9e35a7b5d9330153
+  result: KILLED exit 1
+  failed tests: ['Claude Ask-mode stays stricter than pinned Node where Node is wrong']
+  first error: AssertionError [ERR_ASSERTION]: {"card":{"allowSession":true,"commandAllowlist":{"command":"echo ya29.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","cwd":"/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/
+own-files-dotdot
+  edit: src/workspace/claude_dispatch/grants.rs: 'inside(lexical(&path)) && inside(path)' -> 'inside(lexical(&path))'
+  sha256: 520e559bbab367ccb4693b659b32bf6e554fed471b5a89542adf1e0855087d24
+  result: KILLED exit 1
+  failed tests: ['Claude Ask-mode stays stricter than pinned Node where Node is wrong']
+  first error: AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:

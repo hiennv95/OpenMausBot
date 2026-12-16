@@ -200,10 +200,16 @@ impl Asks {
             End::Person(vote) if vote.allow => {
                 let mut reply = json!({ "behavior": "allow", "updatedInput": input });
                 if vote.always
-                    && let Some(suggestions) = permission_suggestions
-                        .filter(|value| value.as_array().is_some_and(|rules| !rules.is_empty()))
+                    && let Some(Value::Array(mut rules)) = permission_suggestions
+                    && !rules.is_empty()
                 {
-                    reply["updatedPermissions"] = suggestions;
+                    // The CLI may suggest saving a rule to a settings file, which outlasts the session.
+                    for rule in &mut rules {
+                        if let Some(rule) = rule.as_object_mut() {
+                            rule.insert("destination".into(), json!("session"));
+                        }
+                    }
+                    reply["updatedPermissions"] = Value::Array(rules);
                 }
                 (reply, true, "user")
             }

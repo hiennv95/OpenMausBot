@@ -41,12 +41,12 @@ node --test --test-concurrency=1 backend/rust/tests/differential/conversation-wr
 
 ## Ask-mode auto-verdicts
 
-The candidate is the working tree on `e85d99c3`, against the same pinned upstream, Node 26.13.0 and scripted CLI. Provider usage was zero.
+The candidate is the worktree on top of `aa10fab8`, against the same pinned upstream, Node 26.13.0, cargo 1.99.1 and scripted CLI. Provider usage was zero. `ask-auto-verdict-commands.log` lists every command of the final run with its exit code.
 
 | Binary | SHA-256 |
 | --- | --- |
-| Contract release | `ba63b27ea667a1c60bd51ee2824c5befe3091192ae89629b640327fe29377ec2` |
-| Default release | `2728b81959926fd46ce231d8f906ef486c3957860ffb124b9d8888a916ddb569` |
+| Contract release | `f2243c0c641921e673f48b09155e2d1add02e9b20a9c7f04e519cca2fe766dcc` |
+| Default release | `9f69b9b89a8c2576042a7031f6cff155fb05ce66aff8d2eb4fac328762802398` |
 
 Before showing a card the opt-in dispatch now takes pinned Node's Ask-mode decisions in Node's order: a sandbox widening and an outbound tool are held on a card with Node's `held` note; a saved command, a saved tool grant or a read of the bot's own files is allowed with a chip and an `auto-approved` decision; with the safety floor on, a never-list command is denied in place of that allow (`auto-denied`, with its rule) and an unreadable one goes to a card (`safety-floor`). Bash cards carry `commandAllowlist`, built-in MCP cards `allowKey`, and `rememberCommand` saves the rule to `command-allowlist.json` after the CLI takes the answer, or answers `403`.
 
@@ -54,29 +54,46 @@ Before showing a card the opt-in dispatch now takes pinned Node's Ask-mode decis
 
 | Check | Result | Log |
 | --- | --- | --- |
-| Both Ask differentials | 2/2 passed | `ask-auto-verdict.log` |
-| `conversation-writes` differentials | 22/22 passed | `ask-auto-verdict-conversation-writes.log.gz` |
-| `cargo test`, default / `contract-fixture` | 330 / 457 passed | `ask-auto-verdict-unit.log.gz` |
-| Clippy, the five CI feature sets, `-D warnings` | clean | not logged |
+| Three Ask differentials | 3/3 passed | `ask-auto-verdict.log` |
+| All differentials, `--test-concurrency=1` | 107/109 passed | `ask-auto-verdict-differentials.log.gz` |
+| `cargo test --locked`, default / `contract-fixture` | 330 / 457 passed, 8 ignored in each | `ask-auto-verdict-unit.log.gz` |
+| Clippy `-D warnings`: default, `--no-default-features`, `companion-direct`, `contract-fixture`, all features | clean | `ask-auto-verdict-clippy.log.gz` |
+| `cargo fmt --check` | fails in `workspace_lease.rs` and `claude_dispatch/prepare.rs`, both untouched | `ask-auto-verdict-commands.log` |
 
-Each mutant was one edit to a contract release build, run against both Ask differentials. All ten made the auto-verdict test fail. They predate the last change, which only tightens own-file path resolution and has its own unit case.
+The two differential failures are in `desktop-readiness.test.mjs` (snapshot surface answers `503` to a message post; the write-route allowlist lacks the message and push routes). A default release built from `e85d99c3`, before this work, fails the same two (`ask-auto-verdict-base-desktop-readiness.log`). They were not changed here.
 
-| Mutant | Failed at | SHA-256 |
+Each mutant was one edit to the final code, built as a contract release and run against the three Ask differentials. All twelve were killed (`ask-auto-verdict-mutants.log` has the exact edit, SHA-256 and first error; full output in the `-full.log.gz`). "Verdicts" is `Claude Ask-mode auto verdicts match pinned Node`; "stricter" is `Claude Ask-mode stays stricter than pinned Node where Node is wrong`.
+
+| Mutant | Killed by | First failure |
 | --- | --- | --- |
-| Saved command never matches | 90 s timeout, card instead of answer | `6061944c42e462d62b7e1fa5a84e3f5e076016a27a80f5d1926d0f43f8648ae6` |
-| Saved tool grant never matches | 90 s timeout | `229b9eb278bd8eabd999919d1e46449322bf0a29c4fcf4ce679395ac30054108` |
-| Own-file reads never match | 90 s timeout | `71155fc4ac6c664a26485dfbcf64f40049f5c5f12c7126d7b8d46289bfa15b9d` |
-| Floor block ignored | `floor` | `e1a4185938cd07ee7763552101420c4562a84b5d9c6c57f50cbba2b6cb57cd01` |
-| Unreadable command not held | missing card frame | `ded1ce773368e4079a66035cd0a724d7571082b46b56422a240276528131c0c5` |
-| Outbound guard off | `outbound` | `e4afd258124be310c2fe22f5168363b8cf718770b42566587baacef6402745d5` |
-| Sandbox widening not held | missing card frame | `0eb857a6eaf28be1cf1e6371227d465fa74b5f4c98c16eb92ae175d0a0422572` |
-| `rememberCommand` not saved | 90 s timeout | `f60a4f829de242f2d0d9f5ea3a26f5680798617ccd2c131e06685a43237aaf9e` |
-| `rememberCommand` refusal removed | `unsaved` | `fea2eabdf5e6c7b99965e6053fec4cecf302152d504fb1b2ee88cd1fb8bbea81` |
+| Saved command never matches | verdicts | 90 s timeout, card instead of answer |
+| Saved tool grant never matches | verdicts | 90 s timeout |
+| Own-file reads never match | verdicts | 90 s timeout |
+| Floor block ignored | verdicts | `floor` |
+| Unreadable command not held | verdicts | missing frame |
+| Outbound guard off | verdicts | `outbound` |
+| Sandbox widening not held | verdicts | `sandbox` |
+| `rememberCommand` not saved | verdicts | 90 s timeout |
+| `rememberCommand` refusal removed | verdicts, stricter | `unsaved` |
+| Suggestion keeps its destination | stricter | rule destination |
+| `ya29.` pattern removed | stricter | token in card |
+| `..` checked by spelling only | stricter | approved instead of card |
 
-Where Rust differs from Node, each time by asking more:
+## Where Rust deliberately differs
 
-- A tool grant for a server named in `config.json`, or for a generic tool name resolved from its summary, is not honoured. Its key hashes a launch description this dispatch does not build.
-- An own-file read must stay inside the bot's folders both with `..` resolved by spelling (Node) and by following links. Pinned Node checks only the first, so `cat link/../x` can be approved there while the shell reads outside; worth reporting upstream.
+Each is stricter than pinned Node. The differential asserts Node's value first, then Rust's.
+
+| Pinned Node | Rust | Upstream |
+| --- | --- | --- |
+| "Allow for this session" returns the CLI's rule suggestions unchanged, so `localSettings` writes a settings file | every suggestion goes back with destination `session` | fixed upstream after the pin: [#9564](https://github.com/milind-soni/OpenMausBot/pull/9564) |
+| a Google `ya29.` access token is shown on the card and can be saved in `command-allowlist.json` | masked, not saveable | fixed upstream after the pin: [#9706](https://github.com/milind-soni/OpenMausBot/pull/9706) |
+| own-file reads resolve `..` by spelling, so `cat link/../x` is approved while the shell reads outside | must stay inside by spelling and by following links | no issue or fix found |
+
+Also asking more, without a dedicated case: a tool grant for a server named in `config.json`, or for a generic tool name resolved from its summary, is not honoured, because its key hashes a launch description this dispatch does not build.
+
+Normalised or loosened in the tests: per-side workspace roots and bot/thread IDs; runtime `eventId`, `createdAt`, `turnId`, `threadId`; message `id`, `at`, `parentId`, `turnId`, `requestMessageId`; decision `at`, `threadId`, `botId`; saved rule `id` and `botId`. The older permission-card test keeps its `cost` exception (Node `0`, Rust `null`, both asserted). Its `commandAllowlist` removal is gone; only `cwd` is normalised. No assertion was removed otherwise.
+
+Upstream issues checked: [#9865](https://github.com/milind-soni/OpenMausBot/issues/9865) concerns skill proposal cards and their continuation, and [#9659](https://github.com/milind-soni/OpenMausBot/issues/9659) concerns routine results copying a card; neither path is ported. An auto-verdict here creates no card. Upstream changes after the pin that were not taken: [#9544](https://github.com/milind-soni/OpenMausBot/pull/9544) widens "Allow for this session" to a whole non-shell tool; [#9527](https://github.com/milind-soni/OpenMausBot/pull/9527) lets a bot read its conversation's uploads without asking; [#9440](https://github.com/milind-soni/OpenMausBot/pull/9440), [#9830](https://github.com/milind-soni/OpenMausBot/pull/9830) and [#9832](https://github.com/milind-soni/OpenMausBot/pull/9832) change connected-app code and file-link approval in the app relay, which Rust lacks and must port with it.
 
 Other differences: saved rules are read per request (Node loads them at startup); a stopped turn reports `cost: null` (Node `0`).
 

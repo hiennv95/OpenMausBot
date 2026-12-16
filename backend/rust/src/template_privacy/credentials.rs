@@ -141,6 +141,7 @@ provider_patterns! {
     ["xapp-"], "[0-9]-[A-Za-z0-9-]{20,}", false,
     ["AKIA", "ASIA"], r"[0-9A-Z]{16}(?-u:\b)", false,
     ["AIza"], "[0-9A-Za-z_-]{30,}", false,
+    ["ya29."], r"[A-Za-z0-9_.+=/-]{20,}", false,
     ["npm_"], "[A-Za-z0-9]{20,}", false,
     ["whsec_"], "[A-Za-z0-9_-]{20,}", false,
     ["bak_"], "[A-Za-z0-9_-]{20,}", false,

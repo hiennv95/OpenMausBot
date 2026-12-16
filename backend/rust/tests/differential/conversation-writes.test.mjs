@@ -3,7 +3,7 @@ import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { connect } from "node:net";
-import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -146,6 +146,86 @@ test("Claude Ask-mode auto verdicts match pinned Node", {
   assert.equal(node.asks.outbound.card.card.heldCode, "approval.held.outbound");
   for (const id of Object.keys(node.asks)) assert.deepEqual(rust.asks[id], node.asks[id], id);
   assert.deepEqual(rust, node);
+});
+
+// Where the dispatch is deliberately stricter than the pinned source. Each case pins what Node does, then what differs.
+const GOOGLE_TOKEN = `ya29.${"a".repeat(32)}`;
+
+async function claudeHardeningTrace(t, side) {
+  const rig = await claudeAskRig(t, side, {
+    env: {
+      FAKE_CLAUDE_PERMISSION_LOG: (root) => join(root, "permissions.jsonl"),
+      FAKE_CLAUDE_PERMISSION_ASKS: () => JSON.stringify([{
+        tool_name: "Bash", input: { command: "echo suggestion" },
+        permission_suggestions: [{ type: "addRules", rules: [{ toolName: "Bash", ruleContent: "echo:*" }], behavior: "allow", destination: "localSettings" }],
+      }]),
+    },
+    prepare: async ({ dir, bot, thread }) => {
+      await mkdir(join(dir, "outside", "deep"), { recursive: true });
+      await writeFile(join(dir, "outside", "note.md"), "not the bot's\n");
+      for (const folder of [join(dir, "workspaces", bot), join(dir, "task-workspaces", bot, thread)]) {
+        await mkdir(folder, { recursive: true });
+        await writeFile(join(folder, "note.md"), "fixture note\n");
+        await symlink(join(dir, "outside", "deep"), join(folder, "away"));
+      }
+    },
+  });
+  const { root, dir, bot, thread, api, stream, finish, turnLaunch, askSocket, cardFrame, shape } = rig;
+  const respond = (requestId, answer) => call(api, "POST", `/api/bots/${bot}/respond`, { threadId: thread, requestId, ...answer });
+  const sent = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Use the fixture tools.", sendId: randomUUID() });
+  assert.equal(sent.status, 202, JSON.stringify(sent.body));
+  const trace = {};
+
+  const { message: suggested } = await stream.until((frame) => frame.kind === "message" && frame.threadId === thread && frame.message.card?.requestType === "permission");
+  await respond(suggested.card.requestId, { behavior: "allow", always: true });
+  trace.permissions = await waitFor(async () => (await readFile(join(root, "permissions.jsonl"), "utf8").catch(() => ""))
+    .split("\n").filter(Boolean).map(JSON.parse).find((row) => row.answer.updatedPermissions)?.answer.updatedPermissions, 5_000);
+
+  const engine = await askSocket((await turnLaunch(new Set())).pid);
+  engine.ask("token", "Bash", { command: `echo ${GOOGLE_TOKEN}` });
+  const { message: tokenCard } = await cardFrame("token");
+  trace.token = { card: shape(tokenCard).card, remembered: (await respond("token", { behavior: "allow", rememberCommand: true })).status };
+  if (trace.token.remembered !== 200) await respond("token", { behavior: "allow" });
+  await engine.answer("token");
+  trace.token.saved = await readFile(join(dir, "command-allowlist.json"), "utf8").catch(() => "");
+
+  engine.ask("climb", "Bash", { command: "cat away/../note.md" });
+  const climbed = await stream.until((frame) => frame.kind === "message" && frame.threadId === thread
+    && (frame.message.card?.requestId === "climb" || /^approved .*away/.test(frame.message.tool?.name ?? "")));
+  trace.climb = climbed.message.card ? "card" : climbed.message.tool.name;
+  if (climbed.message.card) await respond("climb", { behavior: "deny" });
+  await engine.answer("climb");
+  await writeFile(finish, "finish");
+  await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.completed");
+  return trace;
+}
+
+test("Claude Ask-mode stays stricter than pinned Node where Node is wrong", {
+  skip: process.platform === "win32", timeout: 90_000,
+}, async (t) => {
+  const node = await claudeHardeningTrace(t, "node");
+  const rust = await claudeHardeningTrace(t, "rust");
+
+  // OpenMausBot#9564: "for this session" must not write a settings file.
+  assert.deepEqual(node.permissions.map((rule) => rule.destination), ["localSettings"]);
+  assert.deepEqual(rust.permissions, node.permissions.map((rule) => ({ ...rule, destination: "session" })));
+
+  // OpenMausBot#9706: a Google access token is a credential, so it is masked and never saved.
+  assert.equal(node.token.card.subtitle, `echo ${GOOGLE_TOKEN}`);
+  assert.equal(node.token.card.commandAllowlist.command, `echo ${GOOGLE_TOKEN}`);
+  assert.equal(node.token.remembered, 200);
+  assert.ok(node.token.saved.includes(GOOGLE_TOKEN));
+  assert.ok(!JSON.stringify(rust.token).includes(GOOGLE_TOKEN), JSON.stringify(rust.token));
+  assert.equal(rust.token.card.commandAllowlist, undefined);
+  assert.equal(rust.token.remembered, 403);
+  const { commandAllowlist: _scope, subtitle: _node, ...nodeCard } = node.token.card;
+  const { subtitle, ...rustCard } = rust.token.card;
+  assert.equal(subtitle, `echo «redacted ${GOOGLE_TOKEN.length} chars»`);
+  assert.deepEqual(rustCard, nodeCard);
+
+  // `..` after a link: the shell reads outside the bot's folder, Node resolves it by spelling.
+  assert.equal(node.climb, "approved Bash (its own files): cat away/../note.md");
+  assert.equal(rust.climb, "card");
 });
 
 const run = promisify(execFile);
@@ -1466,7 +1546,7 @@ test("Claude discovery allows another thread to confirm its cursor", {
   }
 });
 
-async function claudeAskRig(t, side, { config = {}, prepare } = {}) {
+async function claudeAskRig(t, side, { config = {}, env = {}, prepare } = {}) {
   const { root, children, streams } = await fixture(t, `omb-claude-ask-${side}-`);
   const dir = join(root, "workspace");
   await mkdir(dir);
@@ -1483,6 +1563,7 @@ async function claudeAskRig(t, side, { config = {}, prepare } = {}) {
     `export FAKE_CLAUDE_SLOW_FINISH_GATE=${quote(finish)}`,
     `export FAKE_CLAUDE_LAUNCHES=${quote(launches)}`,
     `export FAKE_CLAUDE_DUMP=${quote(join(root, "dump.json"))}`,
+    ...Object.entries(env).map(([name, value]) => `export ${name}=${quote(value(root))}`),
     `exec ${executable} "$@"`,
     "",
   ].join("\n"), { mode: 0o700 });
@@ -1538,7 +1619,7 @@ async function claudeAskRig(t, side, { config = {}, prepare } = {}) {
     return event;
   };
   return {
-    dir, bot, thread, api, stream, finish, launches, turnLaunch, askSocket, cardFrame, patchFrame, taskActivity, shape, runtimeShape,
+    root, dir, bot, thread, api, stream, finish, launches, turnLaunch, askSocket, cardFrame, patchFrame, taskActivity, shape, runtimeShape,
   };
 }
 
