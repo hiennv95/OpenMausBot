@@ -36,6 +36,25 @@ fn pem_begin() -> &'static Regex {
     pattern!(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
 }
 
+/// Security invariant: a Bearer token holding another shape is one secret, so it gets one mask.
+/// It runs after every other pass: masking the token earlier hides a flag name or a key's lead
+/// inside it, and what that named stays in the text.
+fn mask_bearer_whole(input: String) -> String {
+    let marker = pattern!(r"«redacted ([0-9]+) chars»");
+    replace(
+        input,
+        pattern!(r"((?-u:\b)Bearer\s+)((?:[A-Za-z0-9._~+/=-]|«redacted [0-9]+ chars»)+)"),
+        |m, _, _| {
+            let hidden = marker.captures_iter(&m[2]).fold(0usize, |sum, inner| {
+                sum.saturating_add(inner[1].parse().unwrap_or(0))
+            });
+            let length = hidden.saturating_add(marker.replace_all(&m[2], "").len());
+            (marker.is_match(&m[2]) && length >= 12)
+                .then(|| format!("{}«redacted {length} chars»", &m[1]))
+        },
+    )
+}
+
 fn token(m: &Captures<'_>, part: usize, suffix: &str) -> String {
     format!("{}{}{suffix}", &m[1], mask(&m[part]))
 }
@@ -277,11 +296,6 @@ pub fn redact(input: &str, held_credentials: &[&str]) -> String {
     if output.encode_utf16().count() < 8 {
         return output;
     }
-    output = replace(
-        output,
-        pattern!(r"((?-u:\b)Bearer\s+)([A-Za-z0-9._~+/=-]{12,})"),
-        |m, _, _| Some(token(m, 2, "")),
-    );
     output = pem(output);
     output = mask_glued_google(output);
     for pattern in PROVIDER_PATTERNS.iter() {
@@ -290,6 +304,11 @@ pub fn redact(input: &str, held_credentials: &[&str]) -> String {
         });
     }
     output = jwt(output);
+    output = replace(
+        output,
+        pattern!(r"((?-u:\b)Bearer\s+)([A-Za-z0-9._~+/=-]{12,})"),
+        |m, _, _| Some(token(m, 2, "")),
+    );
     output = replace(
         output,
         pattern!(
@@ -349,7 +368,8 @@ pub fn redact(input: &str, held_credentials: &[&str]) -> String {
         |m, _, _| Some(token(m, 2, "@")),
     );
     // Last, so that a token inside a value is masked with the whole value.
-    replace(output, google(), |m, _, _| Some(mask(&m[0])))
+    output = replace(output, google(), |m, _, _| Some(mask(&m[0])));
+    mask_bearer_whole(output)
 }
 
 #[cfg(test)]

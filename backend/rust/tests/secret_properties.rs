@@ -5,6 +5,7 @@ use node_oracle::Oracle;
 use omb_backend::template_privacy::redact_credentials;
 use proptest::prelude::*;
 use proptest::test_runner::TestRunner;
+use regex::Regex;
 use serde_json::json;
 use std::cell::RefCell;
 
@@ -62,31 +63,35 @@ fn config(cases: u32) -> ProptestConfig {
     }
 }
 
-fn visible(text: &str) -> String {
-    let mut parts = text.split("«redacted ");
-    let mut output = parts.next().unwrap_or_default().to_owned();
-    for part in parts {
-        output.push_str(part.split_once(" chars»").map_or(part, |(_, rest)| rest));
+/// Deliberate deviation `bearer-whole-token` (verification/deviation-registry.md): a Bearer token
+/// that holds another shape gets one mask over its whole length, where Node's value leaves the text
+/// around the inner mask. https://github.com/milind-soni/OpenMausBot/issues/9950
+fn bearer_whole_token(node: &str) -> String {
+    let run = Regex::new(r"((?-u:\b)Bearer\s+)((?:[A-Za-z0-9._~+/=-]|«redacted [0-9]+ chars»)+)")
+        .unwrap();
+    let marker = Regex::new("«redacted ([0-9]+) chars»").unwrap();
+    let mut output = String::new();
+    let (mut carried, mut from) = (0, 0);
+    while let Some(found) = run.captures_at(node, from) {
+        let whole = found.get(0).unwrap();
+        let token = &found[2];
+        let hidden: usize = marker
+            .captures_iter(token)
+            .map(|inner| inner[1].parse::<usize>().unwrap())
+            .sum();
+        let length = hidden + marker.replace_all(token, "").len();
+        if marker.is_match(token) && length >= 12 {
+            output.push_str(&node[carried..whole.start()]);
+            output.push_str(&format!("{}«redacted {length} chars»", &found[1]));
+            carried = whole.end();
+            from = whole.end();
+        } else {
+            // A token can end in `Bearer`, so the next lead may start inside this one.
+            from = whole.start() + 1;
+        }
     }
+    output.push_str(&node[carried..]);
     output
-}
-
-/// Node's value shows the open defect: part of a value still stands beside its mask.
-/// https://github.com/milind-soni/OpenMausBot/issues/9950
-fn left_a_fragment(node: &str) -> bool {
-    let value = |ch: char| ch.is_ascii_alphanumeric() || "._~+/-".contains(ch);
-    node.match_indices("«redacted ")
-        .any(|(at, _)| node[..at].chars().next_back().is_some_and(value))
-        || node
-            .match_indices(" chars»")
-            .any(|(at, end)| node[at + end.len()..].chars().next().is_some_and(value))
-}
-
-/// Everything `rust` shows, `node` shows too, and `node` shows more.
-fn shows_less(rust: &str, node: &str) -> bool {
-    let (rust, node) = (visible(rust), visible(node));
-    let mut rest = node.chars();
-    rust.len() < node.len() && rust.chars().all(|ch| rest.any(|other| other == ch))
 }
 
 #[test]
@@ -99,12 +104,18 @@ fn redaction_matches_pinned_node_on_arbitrary_transcripts() {
                 .ask(&json!({"op": "redact", "text": text}));
             let node = node.as_str().unwrap();
             let rust = redact_credentials(&text, &[]);
-            if !(left_a_fragment(node) && shows_less(&rust, node)) {
-                prop_assert_eq!(rust, node);
-            }
+            prop_assert_eq!(rust, bearer_whole_token(node));
             Ok(())
         })
         .unwrap();
+}
+
+#[test]
+fn a_bearer_token_holding_a_key_is_one_mask() {
+    assert_eq!(
+        redact_credentials("Bearer =sk-00aa00AA0A00aaAa", &[]),
+        "Bearer «redacted 20 chars»"
+    );
 }
 
 proptest! {
@@ -119,6 +130,24 @@ proptest! {
         // A newline on each side keeps the key at a word boundary whatever surrounds it.
         let output = redact_credentials(&format!("{before}\n{key}\n{after}"), &[]);
         prop_assert!(!output.contains(&key), "{output}");
+    }
+
+    /// A Bearer token ends at `|`, `:` and a space, which must not cut what follows in two.
+    #[test]
+    fn a_secret_that_starts_inside_a_bearer_token_is_masked_whole(
+        token in "[a-z]{8,30}[.-]",
+        secret in "[A-Za-z0-9]{20,40}",
+    ) {
+        let inner = format!("hf_{}", "a".repeat(30));
+        for text in [
+            format!("Bearer {token}LLM|123456|{secret}"),
+            format!("Bearer {token}-----BEGIN PRIVATE KEY-----\n{secret}\n-----END PRIVATE KEY-----"),
+            format!("Bearer {token}{inner}--api-key {secret}"),
+            format!("Bearer {token}{inner}.password: {secret}"),
+        ] {
+            let output = redact_credentials(&text, &[]);
+            prop_assert!(!output.contains(&secret), "{output}");
+        }
     }
 
     #[test]
