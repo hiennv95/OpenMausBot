@@ -1,0 +1,16 @@
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.23s
+     Running unittests src/main.rs (backend/rust/target/debug/build/omb-backend/f631becb9c60d929/out/omb_backend-f631becb9c60d929)
+
+running 8 tests
+test workspace::claude_dispatch::prepare::tests::phone_read_ack_preserves_launch_roster ... ok
+test workspace::claude_dispatch::prepare::tests::only_the_requested_threads_cursor_can_invalidate_preparation ... ok
+test workspace::claude_dispatch::reply::tests::ambiguous_suffix_is_released_on_mismatch_and_discarded_at_item_boundary ... ok
+test workspace::claude_dispatch::reply::tests::repeated_prefix_retains_a_bounded_suffix ... ok
+test workspace::claude_dispatch::reply::tests::fragments_and_overlaps_do_not_reach_live_replies ... ok
+test workspace::claude_dispatch::control::tests::dropped_guard_reports_failed_settlement_and_releases_thread ... ok
+test workspace::claude_dispatch::control::tests::stop_waits_for_exact_turn_and_leaves_other_threads_running ... ok
+test workspace::claude_dispatch::reply::tests::finished_replies_hide_private_envelopes_and_credentials ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 272 filtered out; finished in 0.02s
+

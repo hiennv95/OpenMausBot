@@ -26,8 +26,8 @@ pub async fn read_until(
             .stdout(Stdio::piped())
             .stderr(Stdio::null()),
     )?;
-    let mut input = probe.child.stdin.take().expect("piped Codex stdin");
-    let stdout = probe.child.stdout.take().expect("piped Codex stdout");
+    let mut input = probe.take_stdin().expect("piped Codex stdin");
+    let stdout = probe.take_stdout().expect("piped Codex stdout");
     let mut output = BufReader::new(stdout.take(MAX_RESPONSE_BYTES));
     let result = tokio::select! {
         biased;

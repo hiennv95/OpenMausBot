@@ -36,15 +36,20 @@ async fn output(path: &Path, flag: &str, env: &Entries<String>) -> io::Result<St
             .stderr(Stdio::null()),
     )?;
     let mut stdout = process
-        .child
-        .stdout
-        .take()
+        .take_stdout()
         .expect("piped Claude probe stdout")
         .take(MAX_OUTPUT + 1);
     let result = tokio::time::timeout(Duration::from_secs(8), async {
-        let mut bytes = Vec::new();
-        stdout.read_to_end(&mut bytes).await?;
-        if bytes.len() as u64 > MAX_OUTPUT || !process.child.wait().await?.success() {
+        let capture = async {
+            let mut bytes = Vec::new();
+            stdout.read_to_end(&mut bytes).await?;
+            if bytes.len() as u64 > MAX_OUTPUT {
+                return Err(io::Error::other("Claude CLI probe failed"));
+            }
+            Ok(bytes)
+        };
+        let (bytes, status) = tokio::try_join!(capture, process.cleanup_on_exit())?;
+        if status.code != Some(0) {
             return Err(io::Error::other("Claude CLI probe failed"));
         }
         String::from_utf8(bytes).map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))

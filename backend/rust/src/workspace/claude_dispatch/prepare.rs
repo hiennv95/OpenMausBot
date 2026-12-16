@@ -27,6 +27,8 @@ pub(super) struct PreparedTurn {
     pub host: Host,
     config_bytes: Vec<u8>,
     roster: Value,
+    bot_id: String,
+    thread_id: String,
 }
 
 impl PreparedTurn {
@@ -34,7 +36,7 @@ impl PreparedTurn {
         lease.ensure_current()?;
         let root = lease.open_root()?;
         if self.config_bytes != provider_settings::read_config(&root)?
-            || self.roster != launch_roster(read_roster(lease)?)
+            || self.roster != launch_roster(read_roster(lease)?, &self.bot_id, &self.thread_id)
         {
             return Err(invalid(
                 "Claude turn configuration changed during preparation",
@@ -183,20 +185,35 @@ pub(super) fn prepare(
         instance,
         host,
         config_bytes,
-        roster: launch_roster(roster),
+        roster: launch_roster(roster, &target.bot_id, &target.thread),
+        bot_id: target.bot_id.clone(),
+        thread_id: target.thread.clone(),
     })
 }
 
-fn launch_roster(mut roster: Value) -> Value {
+fn launch_roster(mut roster: Value, bot_id: &str, thread_id: &str) -> Value {
     for bot in roster.as_array_mut().into_iter().flatten() {
+        let requested_bot = bot["id"] == bot_id;
+        if !(requested_bot && bot["threadId"] == thread_id)
+            && let Some(fields) = bot.as_object_mut()
+        {
+            fields.remove("resumeCursors");
+            fields.remove("rewound");
+        }
         for task in bot
             .get_mut("tasks")
             .and_then(Value::as_array_mut)
             .into_iter()
             .flatten()
         {
-            if let Some(task) = task.as_object_mut() {
-                task.remove("lastReadMessageId");
+            let requested_task = requested_bot && task["threadId"] == thread_id;
+            if let Some(fields) = task.as_object_mut() {
+                fields.remove("lastReadMessageId");
+                if !requested_task {
+                    fields.remove("resumeCursors");
+                    fields.remove("rewound");
+                    fields.remove("lastInstanceId");
+                }
             }
         }
     }
@@ -249,11 +266,46 @@ mod tests {
         let mut updated = roster.clone();
         updated[0]["tasks"][0]["lastReadMessageId"] = json!("message");
         assert_eq!(
-            launch_roster(roster.clone()),
-            launch_roster(updated.clone())
+            launch_roster(roster.clone(), "bot", "chat"),
+            launch_roster(updated.clone(), "bot", "chat")
         );
 
         updated[0]["tasks"][0]["cwd"] = json!("/different-workspace");
-        assert_ne!(launch_roster(roster), launch_roster(updated));
+        assert_ne!(
+            launch_roster(roster, "bot", "chat"),
+            launch_roster(updated, "bot", "chat")
+        );
+    }
+
+    #[test]
+    fn only_the_requested_threads_cursor_can_invalidate_preparation() {
+        let roster = json!([{
+            "id": "bot", "threadId": "selected", "tasks": [
+                {"threadId": "selected", "rewound": true}, {"threadId": "background"}
+            ]
+        }]);
+        let mut updated = roster.clone();
+        updated[0]["resumeCursors"] = json!({"claude": "session"});
+        updated[0]["rewound"] = json!(false);
+        updated[0]["tasks"][0] = json!({
+            "threadId": "selected", "rewound": false,
+            "resumeCursors": {"claude": "session"}, "lastInstanceId": "claude"
+        });
+        let selected_before = launch_roster(roster.clone(), "bot", "selected");
+        let background_before = launch_roster(roster, "bot", "background");
+        assert_ne!(
+            selected_before,
+            launch_roster(updated.clone(), "bot", "selected")
+        );
+        assert_eq!(
+            background_before,
+            launch_roster(updated.clone(), "bot", "background")
+        );
+
+        updated[0]["tasks"][1]["approvalMode"] = json!("full");
+        assert_ne!(
+            background_before,
+            launch_roster(updated, "bot", "background")
+        );
     }
 }

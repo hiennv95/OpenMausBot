@@ -100,14 +100,75 @@ fn jwt(input: String) -> String {
     output
 }
 
+macro_rules! provider_patterns {
+    ($([$($lead:literal),+], $tail:literal, $exact:literal),+ $(,)?) => {
+        #[cfg(feature = "contract-fixture")]
+        pub const PROVIDER_PREFIXES: &[&str] = &[$($($lead,)+)+ "eyJ"];
+
+        static PROVIDER_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
+            let mut regular = Vec::new();
+            let mut exact = Vec::new();
+            $(
+                let leads = [$($lead),+].map(regex::escape).join("|");
+                let pattern = format!("(?:{leads}){}", $tail);
+                if $exact {
+                    exact.push(pattern);
+                } else {
+                    regular.push(pattern);
+                }
+            )+
+            let regular = regular.join("|");
+            let exact = exact.join("|");
+            Regex::new(&format!(r"(?-u:\b)(?:{regular}|(?P<exact>{exact}))"))
+                .expect("provider credential pattern")
+        });
+    };
+}
+
+provider_patterns! {
+    ["sk-"], "(?:ant-|proj-|live-|test-)?[A-Za-z0-9_-]{16,}", false,
+    ["sk_live_", "sk_test_", "rk_live_", "rk_test_"], "[A-Za-z0-9]{16,}", false,
+    ["xai-"], "[A-Za-z0-9_-]{20,}", false,
+    ["gsk_"], "[A-Za-z0-9]{40,}", false,
+    ["csk-"], "[A-Za-z0-9]{32,}", false,
+    ["LLM|"], r"[0-9]{6,}\|[A-Za-z0-9_-]{16,}", false,
+    ["hf_"], "[A-Za-z0-9]{30,}", false,
+    ["pypi-AgE"], "[A-Za-z0-9_-]{82,}", false,
+    ["ghp_", "gho_", "ghu_", "ghs_", "ghr_"], "[A-Za-z0-9]{20,}", false,
+    ["github_pat_"], "[A-Za-z0-9_]{20,}", false,
+    ["glpat-", "gldt-", "glrt-", "glrtr-"], r"[A-Za-z0-9_-]{20,}(?:\.[A-Za-z0-9_-]+)*", false,
+    ["xoxa-", "xoxb-", "xoxo-", "xoxp-", "xoxs-", "xoxr-"], "[A-Za-z0-9-]{20,}", false,
+    ["xapp-"], "[0-9]-[A-Za-z0-9-]{20,}", false,
+    ["AKIA", "ASIA"], r"[0-9A-Z]{16}(?-u:\b)", false,
+    ["AIza"], "[0-9A-Za-z_-]{30,}", false,
+    ["npm_"], "[A-Za-z0-9]{20,}", false,
+    ["whsec_"], "[A-Za-z0-9_-]{20,}", false,
+    ["bak_"], "[A-Za-z0-9_-]{20,}", false,
+    ["omd_", "omg_"], "[A-Za-z0-9_-]{43}", true,
+    ["ntn_"], "[A-Za-z0-9]{46}", true,
+    ["pplx-"], "[A-Za-z0-9]{48}", true,
+    ["SG."], r"[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}", true,
+}
+
 fn credential_prefix() -> &'static Regex {
-    pattern!(concat!(
-        r"(?-u:\b)(?:sk-(?:ant-|proj-|live-|test-)?[A-Za-z0-9_-]{16,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|xai-[A-Za-z0-9_-]{20,}",
-        r"|gsk_[A-Za-z0-9]{40,}|csk-[A-Za-z0-9]{32,}|LLM\|[0-9]{6,}\|[A-Za-z0-9_-]{16,}|hf_[A-Za-z0-9]{30,}|pypi-AgE[A-Za-z0-9_-]{82,}",
-        r"|(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gl(?:pat|dt|rtr?)-[A-Za-z0-9_-]{20,}(?:\.[A-Za-z0-9_-]+)*",
-        r"|xox[abposr]-[A-Za-z0-9-]{20,}|xapp-[0-9]-[A-Za-z0-9-]{20,}|(?:AKIA|ASIA)[0-9A-Z]{16}(?-u:\b)|AIza[0-9A-Za-z_-]{30,}",
-        r"|npm_[A-Za-z0-9]{20,}|whsec_[A-Za-z0-9_-]{20,}|bak_[A-Za-z0-9_-]{20,}|(?P<exact>om[dg]_[A-Za-z0-9_-]{43}|ntn_[A-Za-z0-9]{46}|pplx-[A-Za-z0-9]{48}|SG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}))"
-    ))
+    &PROVIDER_PATTERN
+}
+
+#[cfg(feature = "contract-fixture")]
+pub fn provider_key_spans(input: &str) -> impl Iterator<Item = std::ops::Range<usize>> + '_ {
+    let mut from = 0;
+    let prefixes = std::iter::from_fn(move || {
+        while let Some(captures) = credential_prefix().captures_at(input, from) {
+            let matched = captures.get(0).expect("whole credential match");
+            if prefix_matches(&captures, &input[matched.end()..]) {
+                from = matched.end();
+                return Some(matched.range());
+            }
+            from = matched.start() + 1;
+        }
+        None
+    });
+    prefixes.chain(jwt_spans(input).map(|(start, end)| start..end))
 }
 
 fn prefix_matches(captures: &Captures<'_>, suffix: &str) -> bool {

@@ -1,7 +1,7 @@
 #![cfg(unix)]
 
 use omb_backend::settings_status::owner_settings_fields;
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::path::Path;
 use std::process::Command;
 
@@ -24,14 +24,14 @@ fn workspace_settings_fields_match_the_pinned_owner_endpoint() {
     );
     let fixture: Value = serde_json::from_slice(&output.stdout).unwrap();
     let cases = fixture["results"].as_array().unwrap();
-    assert_eq!(cases.len(), 17);
+    assert_eq!(cases.len(), 28);
     for case in cases {
         let result = owner_settings_fields(case["config"].as_str().unwrap(), |_| None).unwrap();
         let expected = case["expected"].as_object().unwrap();
         let config: Value = serde_json::from_str(case["config"].as_str().unwrap()).unwrap();
         assert_eq!(
             expected.len(),
-            24 + usize::from(config["threads"]["maxConcurrentPerBot"].is_number())
+            25 + usize::from(config["threads"]["maxConcurrentPerBot"].is_number())
         );
         #[cfg(target_os = "macos")]
         {
@@ -102,6 +102,24 @@ fn workspace_settings_fields_match_the_pinned_owner_endpoint() {
     }
     #[cfg(target_os = "macos")]
     assert_standalone_thread_defaults(&fixture);
+}
+
+#[test]
+fn workspace_tts_status_omits_inline_endpoint_credentials() {
+    for endpoint in [
+        "https://account:fixture-secret@speech.example.invalid",
+        "https://speech.example.invalid?access_token=fixture-secret",
+    ] {
+        let config = json!({"tts": {
+            "provider": "chatterbox",
+            "voice": "fixture-voice",
+            "baseUrl": endpoint,
+        }});
+        let fields = owner_settings_fields(&config.to_string(), |_| None).unwrap();
+        assert_eq!(fields["tts"]["baseUrl"], "");
+        assert_eq!(fields["tts"]["configured"], false);
+        assert_eq!(fields["tts"]["ready"], false);
+    }
 }
 
 #[cfg(target_os = "macos")]

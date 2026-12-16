@@ -1,0 +1,430 @@
+backend/rust/src/companion/yamux/tests.rs          |  4 +-
+ backend/rust/src/devices.rs                        |  2 +-
+ backend/rust/src/protocol.rs                       | 20 ++++---
+ backend/rust/src/workspace/fixture_turn.rs         | 64 ++++++++++++----------
+ backend/rust/src/workspace/fixture_turn/edit.rs    | 27 +++++----
+ backend/rust/src/workspace/fixture_turn/room.rs    | 16 ++++--
+ .../src/workspace/fixture_turn/room/interrupt.rs   |  2 +-
+ .../src/workspace/fixture_turn/room/steering.rs    |  2 +-
+ .../src/workspace/task_writes/notifications.rs     |  6 +-
+ backend/rust/src/workspace/task_writes/template.rs |  2 +-
+ backend/rust/src/workspace/turn_text.rs            |  6 +-
+ 11 files changed, 83 insertions(+), 68 deletions(-)
+
+--- Changes ---
+
+backend/rust/src/companion/yamux/tests.rs
+  @@ -11,7 +11,9 @@ fn hex(value: &Value) -> Vec<u8> {
+  -        .chunks_exact(2)
+  +        .as_chunks::<2>()
+  +        .0
+  +        .iter()
+           .map(|pair| u8::from_str_radix(str::from_utf8(pair).unwrap(), 16).unwrap())
+           .collect()
+   }
+  +3 -1
+
+backend/rust/src/devices.rs
+  @@ -313,7 +313,7 @@ fn decode_digest(text: &str) -> Option<[u8; 32]> {
+  -    for (out, pair) in bytes.iter_mut().zip(text.as_bytes().chunks_exact(2)) {
+  +    for (out, pair) in bytes.iter_mut().zip(text.as_bytes().as_chunks::<2>().0) {
+           let hi = char::from(pair[0]).to_digit(16)?;
+           let lo = char::from(pair[1]).to_digit(16)?;
+           *out = ((hi << 4) | lo) as u8;
+  +1 -1
+
+backend/rust/src/protocol.rs
+  @@ -587,7 +587,7 @@ pub(super) async fn preview_template_from(
+  -        Err(response) => return response,
+  +        Err(response) => return *response,
+       };
+       let result = tokio::task::spawn_blocking(move || {
+           let details = preview(&body)?;
+  @@ -609,13 +609,15 @@ pub(super) async fn preview_template_from(
+  -) -> Result<(Bytes, SemaphorePermit<'static>), Response> {
+  +) -> Result<(Bytes, SemaphorePermit<'static>), Box<Response>> {
+       let Ok(slot) = BOTMRR_REQUEST.try_acquire() else {
+  -        return Err((
+  -            StatusCode::SERVICE_UNAVAILABLE,
+  -            Json(json!({ "error": "Template processing is busy" })),
+  -        )
+  -            .into_response());
+  +        return Err(Box::new(
+  +            (
+  +                StatusCode::SERVICE_UNAVAILABLE,
+  +                Json(json!({ "error": "Template processing is busy" })),
+  +            )
+  +                .into_response(),
+  +        ));
+       };
+       match tokio::time::timeout(
+           Duration::from_secs(15),
+  @@ -624,8 +626,8 @@ pub(super) async fn template_body(
+  -        Ok(Err(_)) => Err(StatusCode::PAYLOAD_TOO_LARGE.into_response()),
+  -        Err(_) => Err(StatusCode::REQUEST_TIMEOUT.into_response()),
+  +        Ok(Err(_)) => Err(Box::new(StatusCode::PAYLOAD_TOO_LARGE.into_response())),
+  +        Err(_) => Err(Box::new(StatusCode::REQUEST_TIMEOUT.into_response())),
+       }
+   }
+   
+  +11 -9
+
+backend/rust/src/workspace/fixture_turn.rs
+  @@ -750,7 +750,7 @@ async fn send(
+  -        Err(refusal) => return refusal,
+  +        Err(refusal) => return *refusal,
+       };
+       let Ok(body) = serde_json::from_value::<Send>(raw) else {
+           return error(StatusCode::BAD_REQUEST, MESSAGE_BODY_ERROR);
+  @@ -776,7 +776,7 @@ async fn send(
+  -            Err(response) => return response,
+  +            Err(response) => return *response,
+           };
+           if direct_steer && let Some(response) = live::steer_direct(&app, &target, peer).await {
+               return response;
+  @@ -793,7 +793,7 @@ async fn send(
+  -        Err(response) => return response,
+  +        Err(response) => return *response,
+       };
+       start_prepared(app, lease, slot, target).await
+   }
+  @@ -823,7 +823,7 @@ async fn inspect_send(
+  -) -> Result<PreparedSend, Response> {
+  +) -> Result<PreparedSend, Box<Response>> {
+       let (thread, send_id, target) = {
+           let state = app.app.workspace.state.lock().expect("workspace lock");
+           let Some(bot) = state.snapshot["bots"]
+  @@ -832,17 +832,19 @@ async fn inspect_send(
+  -            return Err(error(StatusCode::NOT_FOUND, "no such bot"));
+  +            return Err(error(StatusCode::NOT_FOUND, "no such bot").into());
+           };
+           let current = bot["threadId"].as_str().expect("validated selected thread");
+           let tasks = bot["tasks"].as_array().expect("validated task array");
+           let companion = matches!(peer, FixturePeer::Companion);
+           let thread = match body.thread_id.as_ref() {
+               Some(Value::String(thread)) if is_task_id(thread) => thread,
+  -            Some(_) => return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id")),
+  +            Some(_) => {
+  +                return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id").into());
+  +            }
+               None => {
+                   if let Some(response) = unpinned_client_refusal(peer, tasks.len()) {
+  -                    return Err(response);
+  +                    return Err(response.into());
+                   }
+                   current
+               }
+  @@ -853,7 +855,8 @@ async fn inspect_send(
+  -                ));
+  +                )
+  +                .into());
+               }
+           };
+           let Some(task) = tasks.iter().find(|task| task["threadId"] == thread) else {
+  @@ -864,7 +867,8 @@ async fn inspect_send(
+  -            });
+  +            }
+  +            .into());
+           };
+           (thread.to_owned(), send_id, TurnTarget::local(bot_id, task))
+       };
+  @@ -882,10 +886,10 @@ async fn inspect_send(
+  -            return Err(failed());
+  +            return Err(failed().into());
+           };
+           if let Some(response) = send_receipt(receipt, &thread, text, *peer, SendScope::Bot) {
+  -            return Err(response);
+  +            return Err(response.into());
+           }
+       }
+       Ok(PreparedSend {
+  @@ -1055,7 +1059,7 @@ async fn interrupt(
+  -        Err(refusal) => return refusal,
+  +        Err(refusal) => return *refusal,
+       };
+       let (thread, turn) = {
+           let state = app.app.workspace.state.lock().expect("workspace lock");
+  @@ -1113,7 +1117,7 @@ async fn interrupt(
+  -async fn interrupt_body(request: Request, limit: usize) -> Result<Value, Response> {
+  +async fn interrupt_body(request: Request, limit: usize) -> Result<Value, Box<Response>> {
+       let bytes = axum::body::to_bytes(request.into_body(), limit)
+           .await
+           .map_err(|_| error(StatusCode::PAYLOAD_TOO_LARGE, "body too large"))?;
+  @@ -1122,8 +1126,8 @@ async fn interrupt_body(request: Request, limit: usize) -> Result<Value, Respons
+  -        Ok(_) => Err(error(StatusCode::BAD_REQUEST, "body must be a JSON object")),
+  -        Err(_) => Err(error(StatusCode::BAD_REQUEST, "invalid JSON body")),
+  +        Ok(_) => Err(error(StatusCode::BAD_REQUEST, "body must be a JSON object").into()),
+  +        Err(_) => Err(error(StatusCode::BAD_REQUEST, "invalid JSON body").into()),
+       }
+   }
+   
+  @@ -1169,7 +1173,7 @@ async fn queue_target(
+  -) -> Result<(FixturePeer, String), Response> {
+  +) -> Result<(FixturePeer, String), Box<Response>> {
+       let peer = if request.extensions().get::<CompanionQueue>().is_some() {
+           FixturePeer::Companion
+       } else {
+  @@ -1179,28 +1183,28 @@ async fn queue_target(
+  -            Err(refusal) => return Err(crate::protocol::refusal_response(refusal)),
+  +            Err(refusal) => return Err(crate::protocol::refusal_response(refusal).into()),
+           }
+       };
+       let steer = request.method() == axum::http::Method::POST;
+       let Ok(bytes) = axum::body::to_bytes(request.into_body(), 8192).await else {
+  -        return Err(error(StatusCode::PAYLOAD_TOO_LARGE, "body too large"));
+  +        return Err(error(StatusCode::PAYLOAD_TOO_LARGE, "body too large").into());
+       };
+       let body = if bytes.is_empty() {
+           Value::Null
+       } else {
+           match serde_json::from_slice(&bytes) {
+               Ok(body) => body,
+  -            Err(_) => return Err(error(StatusCode::BAD_REQUEST, "invalid JSON body")),
+  +            Err(_) => return Err(error(StatusCode::BAD_REQUEST, "invalid JSON body").into()),
+           }
+       };
+       let thread = match body.get("threadId") {
+           None => None,
+           Some(Value::String(thread)) if is_task_id(thread) => Some(thread.clone()),
+  -        _ => return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id")),
+  +        _ => return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id").into()),
+       };
+       if !is_task_id(queue) {
+  -        return Err(error(StatusCode::NOT_FOUND, "no such queued message"));
+  +        return Err(error(StatusCode::NOT_FOUND, "no such queued message").into());
+       }
+       let thread = {
+           let state = app.app.workspace.state.lock().expect("workspace lock");
+  @@ -1210,30 +1214,30 @@ async fn queue_target(
+  -            return Err(error(StatusCode::NOT_FOUND, "no such bot"));
+  +            return Err(error(StatusCode::NOT_FOUND, "no such bot").into());
+           };
+           let tasks = stored["tasks"].as_array().expect("validated task array");
+           if thread.is_none()
+               && let Some(refusal) = unpinned_client_refusal(&peer, tasks.len())
+           {
+  -            return Err(refusal);
+  +            return Err(refusal.into());
+           }
+           let Ok(thread) = task_thread(stored, thread) else {
+  -            return Err(error(StatusCode::NOT_FOUND, "no such task"));
+  +            return Err(error(StatusCode::NOT_FOUND, "no such task").into());
+           };
+           let task = tasks
+               .iter()
+               .find(|task| task["threadId"] == thread)
+               .expect("resolved task");
+           if steer && task["botApi"] == true {
+  -            return Err(api_thread_refusal());
+  +            return Err(api_thread_refusal().into());
+           }
+           thread
+       };
+       if matches!(peer, FixturePeer::Companion) && !companion_queue_id(queue) {
+  -        return Err(crate::protocol::refusal_response(
+  -            crate::desktop::Refusal::InvalidCompanion,
+  -        ));
+  +        return Err(
+  +            crate::protocol::refusal_response(crate::desktop::Refusal::InvalidCompanion).into(),
+  +        );
+       }
+       Ok((peer, thread))
+   }
+  @@ -1245,7 +1249,7 @@ async fn cancel_queued(
+  -        Err(refusal) => return refusal,
+  +        Err(refusal) => return *refusal,
+       };
+       let Ok(slot) = app.pending.clone().try_acquire_owned() else {
+           return error(
+  @@ -1347,7 +1351,7 @@ async fn steer_queued(
+  -        Err(refusal) => return refusal,
+  +        Err(refusal) => return *refusal,
+       };
+       let Ok(_slot) = app.pending.clone().try_acquire_owned() else {
+           return error(
+  +34 -30
+
+backend/rust/src/workspace/fixture_turn/edit.rs
+  @@ -44,7 +44,7 @@ pub(super) async fn edit(
+  -        Err(refusal) => return refusal,
+  +        Err(refusal) => return *refusal,
+       };
+       let lease = loop {
+           let accepted = app.live.accepted.notified();
+  @@ -52,7 +52,7 @@ pub(super) async fn edit(
+  -            return response;
+  +            return *response;
+           }
+           tokio::select! {
+               lease = app.lease.clone().lock_owned() => break lease,
+  @@ -61,7 +61,7 @@ pub(super) async fn edit(
+  -        Err(response) => return response,
+  +        Err(response) => return *response,
+       };
+       start_prepared(app, lease, slot, target).await
+   }
+  @@ -72,7 +72,7 @@ async fn inspect(
+  -) -> Result<PreparedSend, Response> {
+  +) -> Result<PreparedSend, Box<Response>> {
+       let (thread, busy, target) = {
+           let state = app.app.workspace.state.lock().expect("workspace lock");
+           let bot = state.snapshot["bots"]
+  @@ -85,12 +85,12 @@ async fn inspect(
+  -                    return Err(refusal);
+  +                    return Err(refusal.into());
+                   }
+                   None
+               }
+               Some(Value::String(thread)) if is_task_id(thread) => Some(thread.clone()),
+  -            _ => return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id")),
+  +            _ => return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id").into()),
+           };
+           let thread = task_thread(bot, requested)
+               .map_err(|()| error(StatusCode::NOT_FOUND, "no such task"))?;
+  @@ -103,7 +103,7 @@ async fn inspect(
+  -        _ => return Err(error(StatusCode::BAD_REQUEST, "text must be a string")),
+  +        _ => return Err(error(StatusCode::BAD_REQUEST, "text must be a string").into()),
+       };
+       let text = typed_text(text).map_err(|message| error(StatusCode::BAD_REQUEST, message))?;
+       let (history, lookup_thread, lookup_message, bot) = (
+  @@ -130,7 +130,7 @@ async fn inspect(
+  -        Ok::<_, Response>((source, send_id, receipt))
+  +        Ok::<_, Box<Response>>((source, send_id, receipt))
+       })
+       .await
+       .map_err(|_| failed())??;
+  @@ -141,13 +141,15 @@ async fn inspect(
+  -                .into_response());
+  +                .into_response()
+  +                .into());
+           }
+           _ => {
+               return Err(error(
+                   StatusCode::CONFLICT,
+                   "sendId already belongs to another message",
+  -            ));
+  +            )
+  +            .into());
+           }
+       }
+       if busy {
+  @@ -158,11 +160,12 @@ async fn inspect(
+  -            .into_response());
+  +            .into_response()
+  +            .into());
+       }
+       let target = target.ok_or_else(api_thread_refusal)?;
+       if source.requires_api_retry(text) {
+  -        return Err(error(StatusCode::CONFLICT, "this retry requires Node"));
+  +        return Err(error(StatusCode::CONFLICT, "this retry requires Node").into());
+       }
+       let context = DataContext::parse(body.get("dataContext"))
+           .and_then(|supplied| {
+  +15 -12
+
+backend/rust/src/workspace/fixture_turn/room.rs
+  @@ -34,7 +34,7 @@ pub(super) async fn send(
+  -        Err(refusal) => return refusal,
+  +        Err(refusal) => return *refusal,
+       };
+       let raw_text = body.remove("text");
+       let text = match send_text(&raw_text) {
+  @@ -96,8 +96,7 @@ pub(super) async fn send(
+  -        )
+  -        .map_err(|response| *response)?;
+  +        )?;
+           let active = app
+               .room_control
+               .lock()
+  @@ -115,7 +114,11 @@ pub(super) async fn send(
+  -        let lease = app.lease.clone().try_lock_owned().map_err(|_| busy())?;
+  +        let lease = app
+  +            .lease
+  +            .clone()
+  +            .try_lock_owned()
+  +            .map_err(|_| Box::new(busy()))?;
+           let send_id = send_id.as_ref().map(DesktopSendId::as_str);
+           let RoomRoute::Speak(speaker) = target.route else {
+               let row = History::record_room_message(&lease, &target.thread, &text, send_id)
+  @@ -141,11 +144,12 @@ pub(super) async fn send(
+  -        Ok::<_, Response>(response)
+  +        Ok::<_, Box<Response>>(response)
+       })
+       .await
+       {
+  -        Ok(Ok(response) | Err(response)) => response,
+  +        Ok(Ok(response)) => response,
+  +        Ok(Err(response)) => *response,
+           Err(_) => failed(),
+       }
+   }
+  +10 -6
+
+backend/rust/src/workspace/fixture_turn/room/interrupt.rs
+  @@ -167,7 +167,7 @@ pub(in crate::workspace::fixture_turn) async fn interrupt(
+  -        Err(refusal) => return refusal,
+  +        Err(refusal) => return *refusal,
+       };
+       let thread = match body.get("threadId") {
+           None => None,
+  +1 -1
+
+backend/rust/src/workspace/fixture_turn/room/steering.rs
+  @@ -139,7 +139,7 @@ pub(in crate::workspace::fixture_turn) async fn steer(
+  -        Err(refusal) => return refusal,
+  +        Err(refusal) => return *refusal,
+       };
+       let thread = body["threadId"].as_str();
+       if thread.is_some_and(|thread| !is_task_id(thread)) {
+  +1 -1
+
+backend/rust/src/workspace/task_writes/notifications.rs
+  @@ -17,7 +17,7 @@ pub(super) async fn read_one(
+  -            return Err(StatusCode::NOT_FOUND.into_response());
+  +            return Err(StatusCode::NOT_FOUND.into_response().into());
+           }
+           Ok(NotificationEdit::ReadOne(id))
+       })
+  @@ -52,14 +52,14 @@ pub(super) async fn clear(
+  -    command: impl FnOnce() -> Result<NotificationEdit<'static>, Response>,
+  +    command: impl FnOnce() -> Result<NotificationEdit<'static>, Box<Response>>,
+   ) -> Response {
+       if let Err(refusal) = writes.app.desktop.authorize_fixture_write(headers) {
+           return crate::protocol::refusal_response(refusal);
+       }
+       let edit = match command() {
+           Ok(command) => command,
+  -        Err(response) => return response,
+  +        Err(response) => return *response,
+       };
+       let Ok(permit) = writes.pending.clone().try_acquire_owned() else {
+           return StatusCode::SERVICE_UNAVAILABLE.into_response();
+  +3 -3
+
+backend/rust/src/workspace/task_writes/template.rs
+  @@ -264,7 +264,7 @@ pub(super) async fn install(State(writes): State<TaskWrites>, request: Request)
+  -        Err(response) => return response,
+  +        Err(response) => return *response,
+       };
+       let Ok(slot) = writes.pending.clone().try_acquire_owned() else {
+           return error(
+  +1 -1
+
+backend/rust/src/workspace/turn_text.rs
+  @@ -107,7 +107,7 @@ impl From<&str> for TurnText {
+  -pub(super) async fn chat_body(request: Request) -> Result<Value, Response> {
+  +pub(super) async fn chat_body(request: Request) -> Result<Value, Box<Response>> {
+       let companion_send = request.extensions().get::<CompanionSend>().is_some();
+       let bytes = Bytes::from_request(request, &())
+           .await
+  @@ -125,10 +125,10 @@ pub(super) async fn chat_body(request: Request) -> Result<Value, Response> {
+  -            return Err(body_too_large(companion_send));
+  +            return Err(body_too_large(companion_send).into());
+           };
+           if serde_json::to_vec(&raw).is_ok_and(|encoded| encoded.len() > MESSAGE_BODY_LIMIT) {
+  -            return Err(body_too_large(companion_send));
+  +            return Err(body_too_large(companion_send).into());
+           }
+           raw["dataContext"] = context;
+       }
+  +3 -3

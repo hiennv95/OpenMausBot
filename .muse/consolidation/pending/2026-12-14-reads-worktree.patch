@@ -1,0 +1,540 @@
+backend/rust/Cargo.toml                            |   5 +-
+ backend/rust/src/companion.rs                      |  14 ++
+ backend/rust/src/companion/direct/origin.rs        |  15 +-
+ backend/rust/src/companion/yamux/tests.rs          |   4 +-
+ backend/rust/src/desktop.rs                        |   6 +-
+ backend/rust/src/devices.rs                        |   2 +-
+ backend/rust/src/main.rs                           |  34 ++-
+ backend/rust/src/protocol.rs                       |  20 +-
+ backend/rust/src/workspace.rs                      |  97 +++++++--
+ backend/rust/src/workspace/fixture_turn.rs         |  64 +++---
+ backend/rust/src/workspace/fixture_turn/edit.rs    |  27 +--
+ backend/rust/src/workspace/fixture_turn/room.rs    |  16 +-
+ .../src/workspace/fixture_turn/room/interrupt.rs   |   2 +-
+ .../src/workspace/fixture_turn/room/steering.rs    |   2 +-
+ backend/rust/src/workspace/history.rs              |  51 ++++-
+ .../rust/src/workspace/history/notifications.rs    |  13 +-
+ backend/rust/src/workspace/history/queue.rs        | 108 +---------
+ backend/rust/src/workspace/projection.rs           |  38 +++-
+ backend/rust/src/workspace/snapshot_cache.rs       |   3 +-
+ .../src/workspace/task_writes/notifications.rs     |   6 +-
+ backend/rust/src/workspace/task_writes/template.rs |   2 +-
+ backend/rust/src/workspace/turn_text.rs            |  21 +-
+ .../tests/differential/desktop-readiness.test.mjs  | 235 ++++++++++++++++++++-
+ 23 files changed, 565 insertions(+), 220 deletions(-)
+
+--- Changes ---
+
+backend/rust/Cargo.toml
+  @@ -7,7 +7,7 @@ license = "Apache-2.0"
+  -contract-fixture = ["companion-direct", "axum/query", "dep:crc32fast", "dep:hyper", "dep:hyper-util", "dep:tower", "tokio/process"]
+  +contract-fixture = ["companion-direct", "dep:crc32fast", "dep:hyper", "dep:hyper-util", "dep:tower", "tokio/process"]
+   
+   [dependencies]
+   serde = { version = "1", features = ["derive"] }
+  @@ -20,7 +20,7 @@ hyper = { version = "1", features = ["http1", "server"], optional = true }
+  -axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
+  +axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio"] }
+   tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt", "signal", "sync", "time"] }
+   subtle = "2.6"
+   uuid = { version = "1", default-features = false, features = ["v4"] }
+  @@ -41,3 +41,4 @@ rustix = { version = "1.1.5", features = ["fs", "process", "system"] }
+  +tower = { version = "0.5", features = ["util"] }
+  +3 -2
+
+backend/rust/src/companion.rs
+  @@ -52,6 +52,20 @@ impl Transport {
+  +/// Removes the desktop-private fields that a paired phone must never receive.
+  +pub fn scrub(value: &mut serde_json::Value) {
+  +    match value {
+  +        serde_json::Value::Object(fields) => {
+  +            for key in ["resumeCursors", "sshAlias", "vpsAlias", "vpsAliases"] {
+  +                fields.remove(key);
+  +            }
+  +            fields.values_mut().for_each(scrub);
+  +        }
+  +        serde_json::Value::Array(items) => items.iter_mut().for_each(scrub),
+  +        _ => {}
+  +    }
+  +}
+  +
+   pub struct HostKey {
+       secret: SecretKey,
+       public: [u8; PUBLIC_BYTES],
+  +14 -0
+
+backend/rust/src/companion/direct/origin.rs
+  @@ -14,7 +14,7 @@ use hyper::{
+  -use serde_json::{Value, json};
+  +use serde_json::json;
+   use std::{
+       borrow::Cow,
+       collections::BTreeMap,
+  @@ -93,18 +93,7 @@ enum Route {
+  -pub fn scrub(value: &mut Value) {
+  -    match value {
+  -        Value::Object(fields) => {
+  -            for key in ["resumeCursors", "sshAlias", "vpsAlias", "vpsAliases"] {
+  -                fields.remove(key);
+  -            }
+  -            fields.values_mut().for_each(scrub);
+  -        }
+  -        Value::Array(items) => items.iter_mut().for_each(scrub),
+  -        _ => {}
+  -    }
+  -}
+  +pub use crate::companion::scrub;
+   
+   pub async fn serve(mut session: DirectSession, app: Router, mut stopping: watch::Receiver<()>) {
+       let mut streams: BTreeMap<StreamId, Pipe> = BTreeMap::new();
+  +2 -13
+
+backend/rust/src/companion/yamux/tests.rs
+  @@ -11,7 +11,9 @@ fn hex(value: &Value) -> Vec<u8> {
+  -        .chunks_exact(2)
+  +        .as_chunks::<2>()
+  +        .0
+  +        .iter()
+           .map(|pair| u8::from_str_radix(str::from_utf8(pair).unwrap(), 16).unwrap())
+           .collect()
+   }
+  +3 -1
+
+backend/rust/src/desktop.rs
+  @@ -64,7 +64,7 @@ impl ParentMessage {
+  -#[cfg(feature = "contract-fixture")]
+  +#[cfg(any(unix, feature = "contract-fixture"))]
+   #[derive(Clone, Copy)]
+   pub(super) enum FixturePeer {
+       Local,
+  @@ -337,7 +337,7 @@ fn loopback(authority: &Authority) -> bool {
+  -    #[cfg(feature = "contract-fixture")]
+  +    #[cfg(any(unix, feature = "contract-fixture"))]
+       UnknownTicket,
+       Proxied,
+       NonLoopback,
+  @@ -351,7 +351,7 @@ impl Refusal {
+  -            #[cfg(feature = "contract-fixture")]
+  +            #[cfg(any(unix, feature = "contract-fixture"))]
+               Self::UnknownTicket => (
+                   Status::UNAUTHORIZED,
+                   "sessionExpired",
+  +3 -3
+
+backend/rust/src/devices.rs
+  @@ -313,7 +313,7 @@ fn decode_digest(text: &str) -> Option<[u8; 32]> {
+  -    for (out, pair) in bytes.iter_mut().zip(text.as_bytes().chunks_exact(2)) {
+  +    for (out, pair) in bytes.iter_mut().zip(text.as_bytes().as_chunks::<2>().0) {
+           let hi = char::from(pair[0]).to_digit(16)?;
+           let lo = char::from(pair[1]).to_digit(16)?;
+           *out = ((hi << 4) | lo) as u8;
+  +1 -1
+
+backend/rust/src/main.rs
+  @@ -9,7 +9,7 @@ mod protocol;
+  -#[cfg(feature = "contract-fixture")]
+  +#[cfg(any(unix, feature = "contract-fixture"))]
+   mod workspace;
+   
+   use std::io;
+  @@ -21,6 +21,8 @@ const SHUTDOWN_DEADLINE: Duration = Duration::from_secs(8);
+  +    #[cfg(unix)]
+  +    let delegation = take_lease_delegation();
+       let signal = shutdown_signal()?;
+       let (running, mut stopping) = tokio::sync::watch::channel(());
+       let port = std::env::var("OMB_PORT")
+  @@ -61,11 +63,30 @@ async fn main() -> io::Result<()> {
+  +    let owns_workspace = fixture_routes.is_none();
+  +    #[cfg(not(feature = "contract-fixture"))]
+  +    let owns_workspace = true;
+  +    #[cfg(feature = "contract-fixture")]
+       let router = if let Some(routes) = fixture_routes {
+           router.merge(routes)
+       } else {
+           router
+       };
+  +    #[cfg(unix)]
+  +    let router = match (owns_workspace, &desktop, std::env::var_os("OMB_DATA_DIR")) {
+  +        (true, Some(owner), Some(directory)) => {
+  +            match workspace::owned_reads(
+  +                owner.clone(),
+  +                std::path::Path::new(&directory),
+  +                delegation.as_deref(),
+  +                stopping.clone(),
+  +            )? {
+  +                Some(reads) => router.merge(reads),
+  +                None => router,
+  +            }
+  +        }
+  +        _ => router,
+  +    };
+       #[cfg(all(unix, feature = "contract-fixture"))]
+       let (router, lan) =
+           fixture_companion::attach(router, desktop, address, stopping.clone()).await?;
+  @@ -101,6 +122,17 @@ async fn main() -> io::Result<()> {
+  +/// Security invariant: the desktop's lease delegation is consumed before any other thread or
+  +/// child process exists, so nothing this backend starts can inherit it.
+  +#[cfg(unix)]
+  +fn take_lease_delegation() -> Option<String> {
+  +    const DELEGATION: &str = "OPENMAUSBOT_INTERNAL_DATA_DIR_LEASE";
+  +    let value = std::env::var_os(DELEGATION)?;
+  +    // SAFETY: runs first in `main` on the current-thread runtime, before any other thread starts.
+  +    unsafe { std::env::remove_var(DELEGATION) };
+  +    Some(value.to_string_lossy().into_owned())
+  +}
+  +
+   #[cfg(unix)]
+   fn shutdown_signal() -> io::Result<impl Future<Output = ()>> {
+       use tokio::signal::unix::{SignalKind, signal};
+  +33 -1
+
+backend/rust/src/protocol.rs
+  @@ -587,7 +587,7 @@ pub(super) async fn preview_template_from(
+  -        Err(response) => return response,
+  +        Err(response) => return *response,
+       };
+       let result = tokio::task::spawn_blocking(move || {
+           let details = preview(&body)?;
+  @@ -609,13 +609,15 @@ pub(super) async fn preview_template_from(
+  -) -> Result<(Bytes, SemaphorePermit<'static>), Response> {
+  +) -> Result<(Bytes, SemaphorePermit<'static>), Box<Response>> {
+       let Ok(slot) = BOTMRR_REQUEST.try_acquire() else {
+  -        return Err((
+  -            StatusCode::SERVICE_UNAVAILABLE,
+  -            Json(json!({ "error": "Template processing is busy" })),
+  -        )
+  -            .into_response());
+  +        return Err(Box::new(
+  +            (
+  +                StatusCode::SERVICE_UNAVAILABLE,
+  +                Json(json!({ "error": "Template processing is busy" })),
+  +            )
+  +                .into_response(),
+  +        ));
+       };
+       match tokio::time::timeout(
+           Duration::from_secs(15),
+  @@ -624,8 +626,8 @@ pub(super) async fn template_body(
+  -        Ok(Err(_)) => Err(StatusCode::PAYLOAD_TOO_LARGE.into_response()),
+  -        Err(_) => Err(StatusCode::REQUEST_TIMEOUT.into_response()),
+  +        Ok(Err(_)) => Err(Box::new(StatusCode::PAYLOAD_TOO_LARGE.into_response())),
+  +        Err(_) => Err(Box::new(StatusCode::REQUEST_TIMEOUT.into_response())),
+       }
+   }
+   
+  +11 -9
+
+backend/rust/src/workspace.rs
+  @@ -1,15 +1,15 @@
+  -#[cfg(unix)]
+  +#[cfg(all(unix, feature = "contract-fixture"))]
+   mod audit;
+  -#[cfg(unix)]
+  +#[cfg(all(unix, feature = "contract-fixture"))]
+   mod fixture_turn;
+   #[cfg(unix)]
+   mod history;
+  -#[cfg(all(test, unix))]
+  +#[cfg(all(test, unix, feature = "contract-fixture"))]
+   mod inbox;
+   #[cfg(unix)]
+   mod projection;
+   mod snapshot_cache;
+  -#[cfg(unix)]
+  +#[cfg(all(unix, feature = "contract-fixture"))]
+   mod task_writes;
+   mod turn_text;
+   
+  @@ -23,19 +23,31 @@ use axum::response::{IntoResponse, Response};
+  +#[cfg(all(unix, feature = "companion-direct"))]
+  +use omb_backend::companion::direct::origin::CompanionRead;
+   #[cfg(unix)]
+  -use omb_backend::companion::direct::origin::{CompanionRead, scrub};
+  -use omb_backend::events::{BotFrameForm, ReplayBuffer, ReplayFrame};
+  +use omb_backend::companion::scrub;
+  +#[cfg(feature = "contract-fixture")]
+  +use omb_backend::events::ReplayFrame;
+  +use omb_backend::events::{BotFrameForm, ReplayBuffer};
+   use serde::Deserialize;
+   use serde_json::{Map, Value, json};
+   use snapshot_cache::Snapshot;
+  -use std::io::{self, BufRead, Read};
+  +use std::io;
+  +#[cfg(feature = "contract-fixture")]
+  +use std::io::{BufRead, Read};
+   use std::path::Path;
+   use std::sync::{Arc, Mutex};
+   use std::time::Duration;
+   use tokio::sync::{OwnedSemaphorePermit, Semaphore, watch};
+   use tokio::time::{Instant, sleep_until};
+   
+  +/// Without the Companion listener no request can carry a phone's read grant.
+  +#[cfg(all(unix, not(feature = "companion-direct")))]
+  +#[derive(Clone)]
+  +enum CompanionRead {}
+  +
+  +#[cfg(feature = "contract-fixture")]
+   const MAX_FIXTURE_BYTES: u64 = 1024 * 1024;
+   const MAX_STREAMS: usize = 16;
+   const DEFAULT_HEARTBEAT: Duration = Duration::from_secs(15);
+  @@ -44,11 +56,11 @@ const COMPANION_QUEUE_PREFIX: &str = "phone-";
+  -#[cfg(unix)]
+  +#[cfg(all(unix, feature = "contract-fixture"))]
+   const DEFAULT_PAGE: usize = 50;
+   const MESSAGE_PAGE_MAX: usize = 200;
+   
+  -#[cfg(unix)]
+  +#[cfg(all(unix, feature = "contract-fixture"))]
+   fn now_ms() -> io::Result<u64> {
+       let at = std::time::SystemTime::now()
+           .duration_since(std::time::UNIX_EPOCH)
+  @@ -57,7 +69,7 @@ fn now_ms() -> io::Result<u64> {
+  -#[cfg(unix)]
+  +#[cfg(all(unix, feature = "contract-fixture"))]
+   fn timestamp(db: &rusqlite::Connection, at: u64) -> io::Result<String> {
+       db.query_row(
+           "SELECT strftime('%Y-%m-%dT%H:%M:%fZ', ?1 / 1000.0, 'unixepoch')",
+  @@ -98,18 +110,21 @@ struct Fixture {
+  +#[cfg(feature = "contract-fixture")]
+   #[derive(Deserialize)]
+   struct Change {
+       snapshot: Map<String, Value>,
+       bot: Value,
+   }
+   
+  +#[cfg(feature = "contract-fixture")]
+   pub(super) enum Mode {
+       Replay(std::path::PathBuf),
+       #[cfg(unix)]
+       TaskWrites(std::path::PathBuf),
+   }
+   
+  +#[cfg(feature = "contract-fixture")]
+   impl Mode {
+       pub(super) fn from_env() -> io::Result<Option<Self>> {
+           let snapshot = std::env::var_os("OMB_CONTRACT_SNAPSHOT");
+  @@ -191,6 +206,7 @@ struct OrderedState {
+  +    #[cfg(feature = "contract-fixture")]
+       fn open(path: &Path) -> io::Result<Self> {
+           let fixture: Fixture = serde_json::from_slice(&read_fixture(std::fs::File::open(path)?)?)?;
+           if fixture.epoch.is_empty()
+  @@ -223,20 +239,24 @@ impl Workspace {
+  +    #[cfg(feature = "contract-fixture")]
+       fn replace(&self, change: Change) -> u64 {
+           let mut state = self.state.lock().expect("workspace lock");
+           state.snapshot = Snapshot::new(change.snapshot);
+           self.publish(&mut state, change.bot)
+       }
+   
+  +    #[cfg(feature = "contract-fixture")]
+       fn publish(&self, state: &mut OrderedState, bot: Value) -> u64 {
+           self.publish_frame(state, "bot", json!({ "bot": bot }))
+       }
+   
+  +    #[cfg(feature = "contract-fixture")]
+       fn publish_frame(&self, state: &mut OrderedState, kind: &str, payload: Value) -> u64 {
+           self.publish_event(state, kind, payload, None, None)
+       }
+   
+  +    #[cfg(feature = "contract-fixture")]
+       fn publish_frame_to(
+           &self,
+           state: &mut OrderedState,
+  @@ -247,7 +267,7 @@ impl Workspace {
+  -    #[cfg(unix)]
+  +    #[cfg(all(unix, feature = "contract-fixture"))]
+       fn publish_thread_change(&self, state: &mut OrderedState, changed: Value, whole: Value) {
+           let partial = self.publish_event(
+               state,
+  @@ -269,6 +289,7 @@ impl Workspace {
+  +    #[cfg(feature = "contract-fixture")]
+       fn publish_event(
+           &self,
+           state: &mut OrderedState,
+  @@ -365,7 +386,12 @@ fn fixture_reader(
+  -    app.desktop.authorize_fixture_read(headers)
+  +    #[cfg(feature = "contract-fixture")]
+  +    return app.desktop.authorize_fixture_read(headers);
+  +    #[cfg(not(feature = "contract-fixture"))]
+  +    app.desktop
+  +        .authorize_read(headers)
+  +        .map(|_| FixturePeer::Local)
+   }
+   
+   async fn snapshot(
+  @@ -741,6 +767,7 @@ async fn events(
+  +#[cfg(feature = "contract-fixture")]
+   fn read_fixture(reader: impl Read) -> io::Result<Vec<u8>> {
+       let mut data = Vec::new();
+       reader.take(MAX_FIXTURE_BYTES + 1).read_to_end(&mut data)?;
+  @@ -753,6 +780,7 @@ fn read_fixture(reader: impl Read) -> io::Result<Vec<u8>> {
+  +#[cfg(feature = "contract-fixture")]
+   pub(super) fn router(
+       desktop: Arc<Desktop>,
+       mode: Mode,
+  @@ -803,6 +831,46 @@ fn owned_read_router(
+  +/// Serves an existing workspace's conversations read-only under its lease, or `None` when the
+  +/// directory holds no workspace yet. Unsupported or unsettled layouts refuse startup unchanged.
+  +#[cfg(unix)]
+  +pub(super) fn owned_reads(
+  +    desktop: Arc<Desktop>,
+  +    directory: &Path,
+  +    delegation: Option<&str>,
+  +    stopping: watch::Receiver<()>,
+  +) -> io::Result<Option<Router>> {
+  +    let mut present = false;
+  +    for name in [
+  +        "data-format.json",
+  +        "bots.json",
+  +        "registry.db",
+  +        "messages.db",
+  +    ] {
+  +        present |= history::exists(&directory.join(name))?;
+  +    }
+  +    if !present {
+  +        return Ok(None);
+  +    }
+  +    let lease = match delegation {
+  +        Some(capability) => {
+  +            omb_backend::workspace_lease::WorkspaceLease::acquire_delegated(directory, capability)?
+  +        }
+  +        None => omb_backend::workspace_lease::WorkspaceLease::acquire(directory)?,
+  +    };
+  +    let history = Arc::new(history::History::open(&lease)?);
+  +    let fixture = projection::load_read_only(&lease, &history)?;
+  +    let (_, routes) = owned_read_router(
+  +        desktop,
+  +        stopping,
+  +        fixture,
+  +        history,
+  +        Arc::new(tokio::sync::Mutex::new(lease)),
+  +    );
+  +    Ok(Some(routes))
+  +}
+  +
+  +#[cfg(feature = "contract-fixture")]
+   fn start_replay_fixture(workspace: &Arc<Workspace>) -> io::Result<()> {
+       let producer = Arc::clone(workspace);
+       std::thread::Builder::new()
+  @@ -907,6 +975,7 @@ mod tests {
+  +    #[cfg(feature = "contract-fixture")]
+       #[tokio::test]
+       async fn stalled_subscriber_releases_its_slot_when_replay_evicts_its_cursor() {
+           let workspace = Arc::new(Workspace::from_fixture(Fixture {
+  @@ -937,6 +1006,7 @@ mod tests {
+  +    #[cfg(feature = "contract-fixture")]
+       #[test]
+       fn snapshot_bytes_stay_separate_and_follow_updates() {
+           let workspace = Workspace::from_fixture(Fixture {
+  @@ -994,6 +1064,7 @@ mod tests {
+  +    #[cfg(feature = "contract-fixture")]
+       #[tokio::test]
+       async fn companion_advances_past_private_and_unclassified_frames() {
+           let workspace = Arc::new(Workspace::from_fixture(Fixture {
+  @@ -1036,6 +1107,7 @@ mod tests {
+  +    #[cfg(feature = "contract-fixture")]
+       #[test]
+       fn resume_prefers_last_event_id_and_rejects_uncovered_cursors() {
+           let workspace = Workspace::from_fixture(Fixture {
+  @@ -1090,6 +1162,7 @@ mod tests {
+  +    #[cfg(feature = "contract-fixture")]
+       #[test]
+       fn resume_rejects_a_cursor_pushed_out_of_replay() {
+           let workspace = Workspace::from_fixture(Fixture {
+  +85 -12
+
+backend/rust/src/workspace/fixture_turn.rs
+  @@ -750,7 +750,7 @@ async fn send(
+  -        Err(refusal) => return refusal,
+  +        Err(refusal) => return *refusal,
+       };
+       let Ok(body) = serde_json::from_value::<Send>(raw) else {
+           return error(StatusCode::BAD_REQUEST, MESSAGE_BODY_ERROR);
+  @@ -776,7 +776,7 @@ async fn send(
+  -            Err(response) => return response,
+  +            Err(response) => return *response,
+           };
+           if direct_steer && let Some(response) = live::steer_direct(&app, &target, peer).await {
+               return response;
+  @@ -793,7 +793,7 @@ async fn send(
+  -        Err(response) => return response,
+  +        Err(response) => return *response,
+       };
+       start_prepared(app, lease, slot, target).await
+   }
+  @@ -823,7 +823,7 @@ async fn inspect_send(
+  -) -> Result<PreparedSend, Response> {
+  +) -> Result<PreparedSend, Box<Response>> {
+       let (thread, send_id, target) = {
+           let state = app.app.workspace.state.lock().expect("workspace lock");
+           let Some(bot) = state.snapshot["bots"]
+  @@ -832,17 +832,19 @@ async fn inspect_send(
+  -            return Err(error(StatusCode::NOT_FOUND, "no such bot"));
+  +            return Err(error(StatusCode::NOT_FOUND, "no such bot").into());
+           };
+           let current = bot["threadId"].as_str().expect("validated selected thread");
+           let tasks = bot["tasks"].as_array().expect("validated task array");
+           let companion = matches!(peer, FixturePeer::Companion);
+           let thread = match body.thread_id.as_ref() {
+               Some(Value::String(thread)) if is_task_id(thread) => thread,
+  -            Some(_) => return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id")),
+  +            Some(_) => {
+  +                return Err(error(StatusCode::BAD_REQUEST, "threadId must be a task id").into());
+  +            }
+               None => {
+                   if let Some(response) = unpinned_client_refusal(peer, tasks.len()) {
+  -                    return Err(response);
+  +                    return Err(response.into());
+                   }
+                   current
+               }
+  @@ -853,7 +855,8 @@ async fn inspect_send(
+  -                ));
+  +                )
+  +                .into());
+               }
+           };
+           let Some(task) = tasks.iter().find(|task| task["threadId"] == thread) else {
+  @@ -864,7 +867,8 @@ async fn inspect_send(
+  -            });
+  +            }
+  +            .into());
+           };
+           (thread.to_owned(), send_id, TurnTarget::local(bot_id, task))
+       };
+  @@ -882,10 +886,10 @@ async fn inspect_send(
+  -            return Err(failed());
+  +            return Err(failed().into());
+           };
+           if let Some(response) = send_receipt(receipt, &thread, text, *peer, SendScope::Bot) {
+  -            return Err(response);
+  +            return Err(response.into());
+           }
+       }
+       Ok(PreparedSend {
+  @@ -1055,7 +1059,7 @@ async fn interrupt(
+  -        Err(refusal) => return refusal,
+  +        Err(refusal) => return *refusal,
+       };
+       let (thread, turn) = {
+           let state = app.app.workspace.state.lock().expect("workspace lock");
+  @@ -1113,7 +1117,7 @@ async fn interrupt(
+  -async fn interrupt_body(request: Request, limit: usize) -> Result<Value, Response> {
+  +async fn interrupt_body(request: Request, limit: usize) -> Result<Value, Box<Response>> {
+       let bytes = axum::body::to_bytes(request.into_body(), limit)
+           .await
+           .map_err(|_| error(StatusCode::PAYLOAD_TOO_LARGE, "body too large"))?;
+  @@ -1122,8 +1126,8 @@ async fn interrupt_body(request: Request, limit: usize) -> Result<Value, Respons
+  -        Ok(_) => Err(error(StatusCode::BAD_REQUEST, "body must be a JSON object")),
+  -        Err(_) => Err(error(StatusCode::BAD_REQUEST, "invalid JSON body")),
+  +        Ok(_) => Err(error(StatusCode::BAD_REQUEST, "body must be a JSON object").into()),
+  +        Err(_) => Err(error(StatusCode::BAD_REQUEST, "invalid JSON body").into()),
+       }
+   }
+   
+  @@ -1169,7 +1173,7 @@ async fn queue_target(
+  -) -> Result<(FixturePeer, String), Response> {
+
+... (more changes truncated)
+  +19 -16
+[full diff: rtk git diff --no-compact]

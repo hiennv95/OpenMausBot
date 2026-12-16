@@ -26,6 +26,7 @@ pub enum EngineFrame {
     System {
         subtype: String,
         session_id: Option<String>,
+        model: Option<Value>,
     },
     User {
         uuid: Option<String>,

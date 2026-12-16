@@ -6,6 +6,8 @@ use serde_json::{Map, Value, json};
 mod browser_profiles;
 mod compat_headers;
 mod live;
+mod tts;
+mod video;
 mod vps;
 
 pub fn stored_avatar_url(url: &str) -> bool {
@@ -327,6 +329,7 @@ pub fn owner_settings_fields(
         .filter(|rules| rules.chars().take(24_001).count() <= 24_000)
         .unwrap_or_default();
     let mut fields = owner_credential_fields(&config, &env);
+    fields.insert("videoGen".into(), video::status(&config, &env));
     fields.get_mut("opencodeGo").expect("credential fields")["providerKeys"] = json!(
         opencode_provider_key_names(&config["opencodeGo"]["providerKeys"])
     );
@@ -408,6 +411,7 @@ pub fn owner_settings_fields(
         })),
         ("onboarding".into(), onboarding(&config["onboarding"])),
         ("live".into(), live::status(&config, &env)),
+        ("tts".into(), tts::status(&config, env("OMB_DESKTOP_PARENT").as_deref() == Some("1"))),
         ("profile".into(), profile(&config["profile"])),
         ("signIn".into(), json!({
             "admins": sign_in_list(&config["signIn"]["admins"], env("OMB_SIGNIN_EMAILS"), 500),

@@ -65,6 +65,21 @@ impl std::fmt::Display for ClaudeResultFailure {
 
 impl std::error::Error for ClaudeResultFailure {}
 
+#[derive(Debug)]
+pub(super) struct ClaudeCleanupFailure(io::Error);
+
+impl std::fmt::Display for ClaudeCleanupFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "could not reap Claude: {}", self.0)
+    }
+}
+
+impl std::error::Error for ClaudeCleanupFailure {}
+
+fn cleanup_failure(cause: io::Error) -> io::Error {
+    io::Error::new(cause.kind(), ClaudeCleanupFailure(cause))
+}
+
 enum ReplyResult {
     Pending,
     Held {
@@ -137,7 +152,7 @@ pub(super) async fn run_prepared<F: Future<Output = io::Result<()>>>(
     ) -> io::Result<()>,
     limits: PreparedTurnLimits,
     stop: impl Future<Output = ()>,
-    on_spawn: impl FnOnce(),
+    lifecycle: (impl FnOnce(), impl FnOnce(&str, Option<serde_json::Value>)),
     observe: impl FnMut(EngineText) -> F,
 ) -> io::Result<EngineEnd> {
     let expires = Instant::now() + limits.timeout;
@@ -150,6 +165,7 @@ pub(super) async fn run_prepared<F: Future<Output = io::Result<()>>>(
     };
     validate(&guard, PreparedTurnCheck::BeforeSpawn)?;
     let process = omb_backend::engine::probe_process::ProbeProcess::spawn(&mut launch.command()?)?;
+    let (on_spawn, on_confirmed) = lifecycle;
     on_spawn();
     drop(guard);
     let invocation = &launch.invocation;
@@ -159,10 +175,13 @@ pub(super) async fn run_prepared<F: Future<Output = io::Result<()>>>(
         message_id: None,
         timeout: expires.saturating_duration_since(Instant::now()),
         output_max: limits.output_max,
-        persist_session: |_: &str| async move {
+        persist_session: |_: &str, model| async move {
             let guard = lease.lock().await;
             validate(&guard, PreparedTurnCheck::BeforeCursorWrite)?;
-            prepared.persist_confirmed_session(&guard, &prepared.invocation.expected_session_id)
+            let session = &prepared.invocation.expected_session_id;
+            prepared.persist_confirmed_session(&guard, session)?;
+            on_confirmed(session, model);
+            Ok(())
         },
     };
     read_spawned_claude_reply(
@@ -182,7 +201,7 @@ pub(super) async fn run_prepared<F: Future<Output = io::Result<()>>>(
 pub(super) async fn read_claude_reply<F, P>(
     command: &mut Command,
     expected_session: &str,
-    startup: EngineInput<impl FnOnce(&str) -> P>,
+    startup: EngineInput<impl FnOnce(&str, Option<serde_json::Value>) -> P>,
     #[cfg(feature = "contract-fixture")] steering: Option<EngineSteering>,
     #[cfg(feature = "contract-fixture")] recorder: Option<&std::sync::Arc<live::Recorder>>,
     stop: impl Future<Output = ()>,
@@ -210,7 +229,10 @@ where
 async fn read_spawned_claude_reply<F, P>(
     mut process: omb_backend::engine::probe_process::ProbeProcess,
     expected_session: &str,
-    input: (EngineInput<impl FnOnce(&str) -> P>, Option<ClaudeWatchdog>),
+    input: (
+        EngineInput<impl FnOnce(&str, Option<serde_json::Value>) -> P>,
+        Option<ClaudeWatchdog>,
+    ),
     #[cfg(feature = "contract-fixture")] mut steering: Option<EngineSteering>,
     #[cfg(feature = "contract-fixture")] recorder: Option<&std::sync::Arc<live::Recorder>>,
     stop: impl Future<Output = ()>,
@@ -222,11 +244,10 @@ where
 {
     let (startup, watchdog) = input;
     let mut stop = std::pin::pin!(stop);
-    let child = &mut process.child;
     let expires = Instant::now() + startup.timeout;
     let mut deadline = std::pin::pin!(tokio::time::sleep_until(expires));
     let result = async {
-            let mut stdin = child.stdin.take().expect("engine input pipe");
+            let mut stdin = process.take_stdin().expect("engine input pipe");
             let input = startup.bytes;
             let initial_id = startup.message_id;
             let mut persist_session = Some(startup.persist_session);
@@ -239,7 +260,9 @@ where
             }
             let mut stdin = Some(stdin);
             drop(input);
-            let mut output = BufReader::new(child.stdout.take().expect("engine output pipe"));
+            let mut output = BufReader::new(process.take_stdout().expect("engine output pipe"));
+            let mut cleanup = std::pin::pin!(async { process.cleanup_on_exit().await.map_err(cleanup_failure) });
+            let mut exit = None;
             let mut line = Vec::new();
             let mut consumed = 0;
             let mut saw_delta = false;
@@ -270,6 +293,10 @@ where
                         return Err(io::ErrorKind::TimedOut.into());
                     }
                     _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
+                    result = &mut cleanup, if exit.is_none() => {
+                        exit = Some(result?);
+                        continue;
+                    }
                     result = async {
                         let allowance = line_cap.saturating_sub(line.len()) + 1;
                         (&mut output).take(allowance as u64).read_until(b'\n', &mut line).await
@@ -510,16 +537,17 @@ where
                             ReplyResult::Finished(result)
                         };
                     }
-                    EngineFrame::System { subtype, session_id } if subtype == "init" => {
+                    EngineFrame::System { subtype, session_id, model } if subtype == "init" => {
                         if session_id.as_deref() != Some(expected_session) {
                             return Err(io::Error::new(io::ErrorKind::InvalidData, "Claude init session does not match the launch"));
                         }
                         if let Some(persist_session) = persist_session.take() {
+                            let model = model.filter(|value| value.is_string());
                             tokio::select! {
                                 biased;
                                 _ = &mut stop => return Ok(EngineEnd::Stopped),
                                 _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
-                                result = persist_session(expected_session) => result?,
+                                result = persist_session(expected_session, model) => result?,
                             }
                             initialized = true;
                             if let Some(watchdog) = &watchdog {
@@ -547,13 +575,16 @@ where
                 }
                 line.clear();
             }
-            let status = tokio::select! {
-                biased;
-                _ = &mut stop => return Ok(EngineEnd::Stopped),
-                _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
-                status = child.wait() => status?,
+            let status = match exit {
+                Some(status) => status,
+                None => tokio::select! {
+                    biased;
+                    _ = &mut stop => return Ok(EngineEnd::Stopped),
+                    _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
+                    status = &mut cleanup => status?,
+                },
             };
-            if status.success()
+            if status.code == Some(0)
                 && saw_reply
                 && let ReplyResult::Finished(completion) | ReplyResult::Held { result: completion, .. } = reply_result
             {
@@ -565,7 +596,7 @@ where
             }
         }
         .await;
-    process.finish().await?;
+    process.finish().await.map_err(cleanup_failure)?;
     result
 }
 
@@ -642,7 +673,7 @@ mod tests {
                     message_id: None,
                     timeout: Duration::from_secs(5),
                     output_max: 64 * 1024,
-                    persist_session: |_: &str| std::future::ready(Ok(())),
+                    persist_session: |_: &str, _| std::future::ready(Ok(())),
                 },
                 #[cfg(feature = "contract-fixture")]
                 None,
@@ -664,7 +695,8 @@ mod tests {
                 error
                     .get_ref()
                     .is_some_and(|error| error.is::<ClaudeSignedOut>()),
-                signed_out
+                signed_out,
+                "{error:?}"
             );
             if !signed_out {
                 let failure = error
@@ -714,7 +746,7 @@ mod tests {
                 message_id: None,
                 timeout: Duration::from_secs(1),
                 output_max: 64 * 1024,
-                persist_session: |_: &str| std::future::ready(Ok(())),
+                persist_session: |_: &str, _| std::future::ready(Ok(())),
             };
             let watchdog = ClaudeWatchdog {
                 inactivity: Duration::from_millis(500),
@@ -774,7 +806,7 @@ mod tests {
                 message_id: None,
                 timeout: Duration::from_secs(5),
                 output_max: 64 * 1024,
-                persist_session: |_: &str| async move {
+                persist_session: |_: &str, _| async move {
                     waiting.send(()).unwrap();
                     let _guard = workspace.lock().await;
                     panic!("session committed while the workspace lock was held");
@@ -815,7 +847,7 @@ mod tests {
                 message_id: None,
                 timeout: Duration::from_secs(5),
                 output_max: 64 * 1024,
-                persist_session: |_: &str| std::future::ready(Ok(())),
+                persist_session: |_: &str, _| std::future::ready(Ok(())),
             },
             #[cfg(feature = "contract-fixture")]
             None,
@@ -1031,7 +1063,8 @@ IFS= read -r user && [ "$user" = '{"type":"user"}' ] || exit 1
 printf '%s\n' '{"type":"system","subtype":"init","session_id":"expected"}'
 printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"text","text":"reply"}]}}'
 printf '%s\n' '{"type":"result","is_error":false,"usage":{"input_tokens":2,"output_tokens":3},"total_cost_usd":0.25}'
-if IFS= read -r extra; then exit 1; fi"#
+if IFS= read -r extra; then exit 1; fi
+/bin/sleep 8 &"#
                     .into(),
                 "claude-test".into(),
                 settings.to_str().unwrap().into(),
@@ -1073,7 +1106,7 @@ if IFS= read -r extra; then exit 1; fi"#
                     watchdog: None,
                 },
                 std::future::pending(),
-                || {},
+                (|| {}, |_, _| {}),
                 observe,
             )
             .await
@@ -1087,7 +1120,7 @@ if IFS= read -r extra; then exit 1; fi"#
                     message_id: None,
                     timeout,
                     output_max,
-                    persist_session: |session: &str| {
+                    persist_session: |session: &str, _| {
                         assert_eq!(session, "expected");
                         assert!(!confirmed.replace(true));
                         std::future::ready(persist(session))

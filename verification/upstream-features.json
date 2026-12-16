@@ -345,7 +345,7 @@
       "server/decision-log.test.ts",
       "server/decision-log-wiring.test.ts"
     ],
-    "status": "Rust fixture only; queued unaddressed notes in mentions-only rooms are committed after the active digest, including after restart. Node resumes the resulting transcript and receipts. Room steer matches Node when queued lines pick different members with the same name. The multi-member round is verified on Node and remains open in Rust. The default Rust backend serves decision history and Settings Activity as JSON and CSV under owner and standalone admin authorization. It runs journal retention on startup and under the workspace lease while idle. Node reads contract-fixture Rust decisions after switchback. Journal recording parity remains open. Golden pinned Claude invocation recorded in verification/baselines/2026-12-14-pinned/claude-invocation.json by verification/engine-invocation.mjs; the Rust contract fixture lacks 11 driver flags, the agents/data/phone MCP servers, hook settings and system prompt assembly, so Rust engine execution is fixture-only.",
+    "status": "Rust fixture only; queued unaddressed notes in mentions-only rooms are committed after the active digest, including after restart. Node resumes the resulting transcript and receipts. Room steer matches Node when queued lines pick different members with the same name. The multi-member round is verified on Node and remains open in Rust. The default Rust backend serves decision history and Settings Activity as JSON and CSV under owner and standalone admin authorization. It runs journal retention on startup and under the workspace lease while idle. Node reads contract-fixture Rust decisions after switchback. Journal recording parity remains open. The original golden invocation capture in verification/baselines/2026-12-14-pinned/claude-invocation.json recorded gaps in flags, MCP servers, hooks and system prompt assembly. The current opt-in plain Claude route has fixture evidence for durable Stop retry after confirmed runner exit and restart, including a newer Node write during switchback. Production dispatch, recovery before confirmed runner exit, and real-engine acceptance remain open.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -372,6 +372,8 @@
     "referenceEvidence": [
       "backend/rust/tests/differential/task-writes.test.mjs",
       "verification/baselines/2026-12-14-pinned/claude-invocation.json",
+      "verification/baselines/2026-12-16-pinned/claude-contract/integration.md",
+      "verification/baselines/2026-12-16-pinned/claude-contract/stop-recovery.md",
       "verification/engine-invocation.mjs"
     ]
   },
@@ -735,7 +737,9 @@
       "server/routes/instances.ts",
       "packages/phone-protocol/src/model-request.ts",
       "packages/phone-protocol/src/modelgo.ts",
-      "server/drivers/builtIn.ts"
+      "server/drivers/builtIn.ts",
+      "server/drivers/pi-mcp-extension.ts",
+      "server/drivers/acp/dsh-approval-plugin.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1082,7 +1086,16 @@
       "server/skill-library.ts",
       "server/imported-skills.ts",
       "server/department-skills.ts",
-      "server/agents-bridge-switch.ts"
+      "server/agents-bridge-switch.ts",
+      "electron/skill-folder-import.mjs",
+      "electron/skill-folder-plan.mjs",
+      "server/native-skills.ts",
+      "server/skill-fetch.ts",
+      "server/skill-export.ts",
+      "server/skill-storage.ts",
+      "server/workspace-skills-archive.ts",
+      "server/workspace-skills-scan.ts",
+      "server/host/skills-library.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1138,7 +1151,8 @@
       "server/team-manifest.ts",
       "server/team-templates.ts",
       "server/routes/share.ts",
-      "packages/phone-protocol/src/share-card.ts"
+      "packages/phone-protocol/src/share-card.ts",
+      "shared/share-details.ts"
     ],
     "callers": [
       "server/routes/share.ts",
@@ -2749,7 +2763,11 @@
     "behavior": "Connect the supported browser extension to a workspace through the published login and pairing flow.",
     "sources": [
       "server/routes/extension-login.ts",
-      "server/routes/pair-extension.ts"
+      "server/routes/pair-extension.ts",
+      "electron/extension-grants.mjs",
+      "electron/extension-login-host.mjs",
+      "server/browser/extensions.ts",
+      "shared/extension-login.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -3140,7 +3158,10 @@
       "server/skill-burger/routes.ts",
       "server/skill-burger/runs.ts",
       "server/skill-burger/store.ts",
-      "shared/skill-burger/format.ts"
+      "shared/skill-burger/format.ts",
+      "server/skill-burger/runner.ts",
+      "server/skill-burger/run-state.ts",
+      "server/skill-burger/executors.ts"
     ],
     "callers": [
       "server/index.ts"

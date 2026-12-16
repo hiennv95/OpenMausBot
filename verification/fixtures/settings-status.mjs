@@ -5,7 +5,7 @@ import { importUpstream, launchVerificationServer } from "../upstream-source.mjs
 const fields = [
   "budgets", "computerName", "language", "everyBotRules", "rooms", "mcp", "cacheKeepWarm", "onboarding",
   "profile", "signIn", "anthropic", "postiz", "openaiCompat", "live", "billing", "decisions", "localVm", "newBots",
-  "automaticRecovery", "teammateSkills", "vps", "browserProfiles", "privacy", "opencodeGo",
+  "automaticRecovery", "teammateSkills", "vps", "browserProfiles", "privacy", "opencodeGo", "tts",
 ];
 const cases = [
   ["defaults", {}],
@@ -167,6 +167,23 @@ for (const [index, automaticRecovery] of [
   { enabled: false, backup: { instanceId: "engine", model: "alternate", variant: "" } },
 ].entries()) {
   cases.push([`recovery validation case ${index + 1}`, { automaticRecovery }]);
+}
+
+for (const [provider, voice] of [
+  ["elevenlabs", "configured-voice"], ["fish", "fish-voice"], ["system", "Alex"], ["chatterbox", "custom-voice"],
+  ["xai", "Leo"], ["gemini", "Kore"], ["openai", "marin"], ["deepseek", "stella"], ["cartesia", "cartesia-voice"],
+  ["gemini", "not-a-gemini-voice"], ["deepseek", "not-a-deepseek-voice"],
+]) {
+  cases.push([`voice status ${provider}/${voice}`, {
+    tts: {
+      provider, voice, key: "fixture-elevenlabs-key", fishKey: "fixture-fish-key",
+      cartesiaKey: "fixture-cartesia-key", baseUrl: " https://speech.example.invalid ", model: provider === "gemini" ? "" : "local-model",
+      everyReply: true, playbackRate: 1.5, callPauseMs: 2500, hearWith: "elevenlabs", hearLanguage: " Vi ",
+      fishModel: "drama-3", fishSynthesis: { temperature: 0.4, topP: 0, speed: 1.25, mp3Bitrate: 128, secret: "private" },
+    },
+    imageGen: { geminiKey: "fixture-gemini-key" }, openai: { key: "fixture-openai-key" },
+    xai: { key: "fixture-xai-key" }, deepseek: { key: "fixture-deepseek-key" },
+  }]);
 }
 
 async function readStatus([name, config]) {

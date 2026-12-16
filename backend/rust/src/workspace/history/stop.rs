@@ -1,0 +1,234 @@
+use super::{
+    LiveOutcome, MessageWriter, Settlement, active_leaf, exists, now_ms, pending_turn, settle_turn,
+    sql, update_message,
+};
+use crate::workspace::turn_target::TurnTarget;
+use omb_backend::workspace_lease::WorkspaceLease;
+use rusqlite::{Connection, OptionalExtension, params};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::io;
+
+const KIND: &str = "rust.claude.stop.pending";
+
+#[derive(Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+struct StopIntent {
+    bot_id: String,
+    turn_id: String,
+    request_id: String,
+    #[serde(default)]
+    runner_exited: bool,
+}
+
+impl StopIntent {
+    fn matches(&self, target: &TurnTarget, turn: &str, request: &str) -> bool {
+        self.bot_id == target.bot_id && self.turn_id == turn && self.request_id == request
+    }
+}
+
+enum PendingStop {
+    AwaitingExit,
+    Ready { turn_id: String, user: Value },
+}
+
+impl MessageWriter {
+    pub(in crate::workspace) fn cancel_bot_turn(
+        &self,
+        held: &WorkspaceLease,
+        target: &TurnTarget,
+        turn: &str,
+        user_id: &str,
+    ) -> io::Result<Option<Value>> {
+        held.ensure_current()?;
+        self.write(held, |tx| {
+            let thread = &target.thread;
+            let (mut user, _) = pending_turn(tx, thread, turn, user_id, true)?;
+            let intended = StopIntent { bot_id: target.bot_id.clone(), turn_id: turn.to_owned(), request_id: user_id.to_owned(), runner_exited: false };
+            if let Some(raw) = read(tx, thread)? {
+                let saved: StopIntent = serde_json::from_str(&raw)?;
+                if saved == intended && user["requestCancelled"] == true {
+                    return Ok(None);
+                }
+                return Err(io::Error::other("conflicting Claude Stop intent"));
+            }
+            sql(tx.execute_batch(
+                "CREATE TABLE IF NOT EXISTS command_receipts (
+                    kind TEXT NOT NULL, key TEXT NOT NULL, at INTEGER NOT NULL, result TEXT NOT NULL,
+                    PRIMARY KEY (kind, key)
+                )",
+            ))?;
+            sql(tx.execute(
+                "INSERT INTO command_receipts(kind, key, at, result) VALUES (?1, ?2, ?3, ?4)",
+                params![KIND, thread, now_ms()?, serde_json::to_string(&intended)?],
+            ))?;
+            user["requestCancelled"] = json!(true);
+            update_message(tx, thread, &user)?;
+            Ok(Some(user))
+        })
+    }
+
+    pub(in crate::workspace) fn confirm_stop_runner_exit(
+        &self,
+        held: &WorkspaceLease,
+        target: &TurnTarget,
+        turn: &str,
+        request_id: &str,
+    ) -> io::Result<()> {
+        held.ensure_current()?;
+        self.write(held, |tx| {
+            let raw = read(tx, &target.thread)?
+                .ok_or_else(|| io::Error::other("missing Claude Stop intent"))?;
+            let mut saved: StopIntent = serde_json::from_str(&raw)?;
+            if !saved.matches(target, turn, request_id) {
+                return Err(io::Error::other("conflicting Claude Stop intent"));
+            }
+            saved.runner_exited = true;
+            sql(tx.execute(
+                "UPDATE command_receipts SET result = ?3 WHERE kind = ?1 AND key = ?2",
+                params![KIND, target.thread, serde_json::to_string(&saved)?],
+            ))?;
+            Ok(())
+        })
+    }
+
+    pub(in crate::workspace) fn recover_bot_stop(
+        &self,
+        held: &WorkspaceLease,
+        target: &TurnTarget,
+        exact_turn: Option<&str>,
+    ) -> io::Result<Option<(String, Settlement)>> {
+        held.ensure_current()?;
+        if !exists(&self.file)? {
+            if self.db.lock().expect("message writer lock").is_some() {
+                return Err(io::Error::new(
+                    io::ErrorKind::NotFound,
+                    "open messages database disappeared",
+                ));
+            }
+            return Ok(None);
+        }
+        self.write(held, |tx| {
+            let (turn_id, user) = match pending(tx, &target.bot_id, &target.thread, exact_turn)? {
+                Some(PendingStop::Ready { turn_id, user }) => (turn_id, user),
+                Some(PendingStop::AwaitingExit) => {
+                    return Err(io::Error::other("Claude Stop runner exit is unconfirmed"));
+                }
+                None => return Ok(None),
+            };
+            let saved = settle_turn(
+                tx,
+                &target.thread,
+                &target.bot_id,
+                &turn_id,
+                user,
+                &LiveOutcome::Stopped,
+                &[],
+            )?;
+            delete(tx, &target.thread)?;
+            Ok(Some((turn_id, saved)))
+        })
+    }
+}
+
+pub(super) fn has_pending(tx: &Connection, bot_id: &str, thread: &str) -> io::Result<bool> {
+    Ok(pending(tx, bot_id, thread, None)?.is_some())
+}
+
+fn pending(
+    tx: &Connection,
+    bot_id: &str,
+    thread: &str,
+    exact_turn: Option<&str>,
+) -> io::Result<Option<PendingStop>> {
+    let Some(raw) = read(tx, thread)? else {
+        return Ok(None);
+    };
+    let intent: StopIntent = serde_json::from_str(&raw)?;
+    if exact_turn.is_some_and(|id| id != intent.turn_id) {
+        return Ok(None);
+    }
+    if !intent.runner_exited {
+        return Ok(Some(PendingStop::AwaitingExit));
+    }
+    if intent.bot_id == bot_id
+        && let Some(user) = owned_request(tx, thread, &intent)?
+    {
+        return Ok(Some(PendingStop::Ready {
+            turn_id: intent.turn_id,
+            user,
+        }));
+    }
+    delete(tx, thread)?;
+    Ok(None)
+}
+
+fn owned_request(tx: &Connection, thread: &str, intent: &StopIntent) -> io::Result<Option<Value>> {
+    let user: Option<String> = sql(tx
+        .query_row(
+            "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2 AND role = 'user'",
+            params![thread, intent.request_id],
+            |row| row.get(0),
+        )
+        .optional())?;
+    let Some(raw) = user else { return Ok(None) };
+    let user: Value = serde_json::from_str(&raw)?;
+    if user["requestCancelled"] != true || user["requestPending"] != true {
+        return Ok(None);
+    }
+    let Some(leaf) = active_leaf(tx, thread)? else {
+        return Ok(None);
+    };
+    if leaf == intent.request_id {
+        return Ok(Some(user));
+    }
+    let owns_reply: bool = sql(tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM messages WHERE thread_id = ?1 AND id = ?2
+         AND role = 'bot' AND kind = 'text' AND json_extract(json, '$.turnId') = ?3
+         AND json_extract(json, '$.requestMessageId') = ?4 AND json_extract(json, '$.turnTerminal') IS NOT 1)",
+        params![thread, leaf, intent.turn_id, intent.request_id],
+        |row| row.get(0),
+    ))?;
+    Ok(owns_reply.then_some(user))
+}
+
+pub(super) fn clear_matched(
+    tx: &Connection,
+    target: &TurnTarget,
+    turn: &str,
+    request: &str,
+) -> io::Result<()> {
+    if let Some(raw) = read(tx, &target.thread)? {
+        let saved: StopIntent = serde_json::from_str(&raw)?;
+        if !saved.matches(target, turn, request) || !saved.runner_exited {
+            return Err(io::Error::other("conflicting Claude Stop intent"));
+        }
+        delete(tx, &target.thread)?;
+    }
+    Ok(())
+}
+
+fn read(tx: &Connection, thread: &str) -> io::Result<Option<String>> {
+    let present: bool = sql(tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'command_receipts')",
+        [], |row| row.get(0),
+    ))?;
+    if !present {
+        return Ok(None);
+    }
+    sql(tx
+        .query_row(
+            "SELECT result FROM command_receipts WHERE kind = ?1 AND key = ?2",
+            params![KIND, thread],
+            |row| row.get(0),
+        )
+        .optional())
+}
+
+fn delete(tx: &Connection, thread: &str) -> io::Result<()> {
+    sql(tx.execute(
+        "DELETE FROM command_receipts WHERE kind = ?1 AND key = ?2",
+        params![KIND, thread],
+    ))?;
+    Ok(())
+}

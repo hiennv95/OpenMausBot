@@ -18,6 +18,8 @@ mod room_summary;
 #[cfg(feature = "contract-fixture")]
 mod room_turn;
 pub(super) mod search;
+#[cfg(feature = "contract-fixture")]
+mod stop;
 pub(super) use newest::Newest;
 #[cfg(feature = "contract-fixture")]
 pub(super) use room_queue::{RoomDrain, RoomQueued, RoomRoute, RoomStart, RoomSteerClaim};
@@ -181,31 +183,12 @@ impl MessageWriter {
         turn: &str,
         user_id: &str,
         reply: &str,
+        item_id: &str,
     ) -> io::Result<Value> {
         held.ensure_current()?;
         self.write(held, |tx| {
             pending_turn(tx, &target.thread, turn, user_id, false)?;
-            append_live_answer(tx, &target.thread, turn, user_id, reply)
-        })
-    }
-
-    #[cfg(feature = "contract-fixture")]
-    pub(super) fn cancel_bot_turn(
-        &self,
-        held: &WorkspaceLease,
-        thread: &str,
-        turn: &str,
-        user_id: &str,
-    ) -> io::Result<Option<Value>> {
-        held.ensure_current()?;
-        self.write(held, |tx| {
-            let (mut user, _) = pending_turn(tx, thread, turn, user_id, true)?;
-            if user["requestCancelled"] == true {
-                return Ok(None);
-            }
-            user["requestCancelled"] = json!(true);
-            update_message(tx, thread, &user)?;
-            Ok(Some(user))
+            append_live_answer(tx, &target.thread, turn, user_id, reply, item_id)
         })
     }
 
@@ -227,7 +210,11 @@ impl MessageWriter {
                 user_id,
                 matches!(outcome, LiveOutcome::Stopped),
             )?;
-            settle_turn(tx, &target.thread, &target.bot_id, turn, user, outcome, &[])
+            let saved = settle_turn(tx, &target.thread, &target.bot_id, turn, user, outcome, &[])?;
+            if matches!(outcome, LiveOutcome::Stopped) {
+                stop::clear_matched(tx, target, turn, user_id)?;
+            }
+            Ok(saved)
         })
     }
 
@@ -897,7 +884,7 @@ impl History {
         reply: &str,
     ) -> io::Result<Value> {
         write_messages(lease, |tx| {
-            append_live_answer(tx, thread, turn, user_id, reply)
+            append_live_answer(tx, thread, turn, user_id, reply, &new_reply_item_id())
         })
     }
 
@@ -1301,6 +1288,8 @@ pub(super) enum TurnStart {
     Started(Value, String),
     Existing(StoredReceipt),
     ConflictingPayload,
+    #[cfg(feature = "contract-fixture")]
+    UnsettledStop,
 }
 
 #[cfg(any(test, feature = "contract-fixture"))]
@@ -1321,6 +1310,10 @@ fn start_bot_turn(
         if !matches!(receipt, StoredReceipt::New) {
             return Ok(TurnStart::Existing(receipt));
         }
+    }
+    #[cfg(feature = "contract-fixture")]
+    if stop::has_pending(tx, bot, thread)? {
+        return Ok(TurnStart::UnsettledStop);
     }
     let (user, created_at) = start_turn(tx, thread, text, send_id)?;
     Ok(TurnStart::Started(user, created_at))
@@ -1345,11 +1338,12 @@ pub(super) fn append_live_answer(
     turn: &str,
     user_id: &str,
     reply: &str,
+    item_id: &str,
 ) -> io::Result<Value> {
     let at = now_ms()?;
     let parent =
         active_leaf(tx, thread)?.ok_or_else(|| io::Error::other("missing live request"))?;
-    let row = new_answer(user_id, turn, &parent, at, reply);
+    let row = new_answer(user_id, turn, &parent, at, reply, item_id);
     let id = row["id"].as_str().expect("new reply ID");
     insert_text(tx, thread, id, at, "bot", reply, &row)?;
     set_leaf(tx, thread, id)?;
@@ -1560,7 +1554,7 @@ fn insert_answers(
     let mut parent_id = user_id.to_owned();
     let mut answers = Vec::with_capacity(replies.len());
     for (index, reply) in replies.iter().enumerate() {
-        let mut answer = new_answer(user_id, turn, &parent_id, at, reply);
+        let mut answer = new_answer(user_id, turn, &parent_id, at, reply, &new_reply_item_id());
         let id = answer["id"].as_str().expect("new reply ID").to_owned();
         if index + 1 == replies.len() {
             answer["turnTerminal"] = json!(true);
@@ -1576,11 +1570,16 @@ fn insert_answers(
 }
 
 #[cfg(feature = "contract-fixture")]
-fn new_answer(user: &str, turn: &str, parent: &str, at: u64, reply: &str) -> Value {
+pub(super) fn new_reply_item_id() -> String {
+    format!("text-{}", uuid::Uuid::new_v4())
+}
+
+#[cfg(feature = "contract-fixture")]
+fn new_answer(user: &str, turn: &str, parent: &str, at: u64, reply: &str, item_id: &str) -> Value {
     json!({
         "id": uuid::Uuid::new_v4().to_string(), "at": at, "parentId": parent,
         "role": "bot", "kind": "text", "text": reply, "turnId": turn,
-        "itemId": format!("text-{}", uuid::Uuid::new_v4()), "requestMessageId": user,
+        "itemId": item_id, "requestMessageId": user,
     })
 }
 
@@ -3068,6 +3067,7 @@ mod tests {
             "turn",
             started["id"].as_str().unwrap(),
             "reply",
+            "text-test-reply",
         )?;
         let finish = || {
             writer.finish_bot_turn(
@@ -3196,6 +3196,7 @@ mod tests {
             "failed-turn",
             request_id,
             "partial reply",
+            "text-test-partial",
         )?;
         let fail = || {
             writer.fail_running_bot_turn(

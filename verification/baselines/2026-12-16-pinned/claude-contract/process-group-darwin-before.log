@@ -1,0 +1,30 @@
+✖ startup attributes native Codex sign-in to its account and projects a read-only mobile snapshot (5509.649167ms)
+✖ the installed Codex CLI reads two isolated accounts while external connections are denied (6093.591125ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11736.5355
+
+✖ failing tests:
+
+test at verification/codex-login-startup.test.mjs:127:1
+✖ startup attributes native Codex sign-in to its account and projects a read-only mobile snapshot (5509.649167ms)
+  Error: timed out waiting
+      at waitFor (file:///Users/hiennv/projects/OpenMausBot/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot/verification/codex-login-startup.test.mjs:157:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at verification/codex-login-startup.test.mjs:216:1
+✖ the installed Codex CLI reads two isolated accounts while external connections are denied (6093.591125ms)
+  Error: timed out waiting
+      at waitFor (file:///Users/hiennv/projects/OpenMausBot/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot/verification/codex-login-startup.test.mjs:238:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

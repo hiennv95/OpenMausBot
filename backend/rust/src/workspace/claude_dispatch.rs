@@ -1,14 +1,15 @@
 mod control;
 mod prepare;
+mod reply;
 
 use super::{
     OrderedState,
     claude_turn::{
-        ClaudeResultFailure, EngineEnd, EngineText, PreparedTurnCheck, PreparedTurnLimits,
-        run_prepared,
+        ClaudeCleanupFailure, ClaudeResultFailure, EngineEnd, EngineText, PreparedTurnCheck,
+        PreparedTurnLimits, run_prepared,
     },
     fixture_turn::{interrupt_body, interrupt_selection},
-    history::{LiveOutcome, StoredReceipt, TurnStart},
+    history::{LiveOutcome, Settlement, StoredReceipt, TurnStart, new_reply_item_id},
     projection::append_snapshot,
     task_writes::publish_thread_activity_read_state,
     turn_target::{TurnTarget, accepted, dispatch_unavailable},
@@ -91,6 +92,9 @@ impl Dispatch {
                 );
             }
             Ok(TurnStart::Existing(_)) => return dispatch_unavailable(),
+            Ok(TurnStart::UnsettledStop) => {
+                return error(StatusCode::CONFLICT, "this task has an unsettled Stop");
+            }
             Err(cause) => {
                 eprintln!("Claude dispatch: could not store the request: {cause}");
                 return dispatch_unavailable();
@@ -141,7 +145,7 @@ async fn stop(
         Ok(selection) => selection,
         Err(message) => return error(StatusCode::BAD_REQUEST, message),
     };
-    let held = conversations.writable.lease.lock().await;
+    let held = conversations.writable.lease.clone().lock_owned().await;
     let thread = {
         let state = conversations
             .app
@@ -177,10 +181,13 @@ async fn stop(
         }
         thread
     };
-    if let Some(owner) = dispatch.active.owner(&bot, &thread, turn.as_deref()) {
+    if let Some(owner) = dispatch.active.owner(&bot, &thread) {
+        if turn.as_deref().is_some_and(|id| id != owner.turn_id) {
+            return Json(json!({ "ok": true, "outcome": "already-stopped" })).into_response();
+        }
         let updated = conversations.writable.messages.cancel_bot_turn(
             &held,
-            &thread,
+            &owner.target,
             &owner.turn_id,
             &owner.request_id,
         );
@@ -210,6 +217,32 @@ async fn stop(
         } else {
             dispatch_unavailable()
         };
+    }
+    let target = TurnTarget {
+        bot_id: bot,
+        thread,
+    };
+    match conversations
+        .writable
+        .messages
+        .recover_bot_stop(&held, &target, turn.as_deref())
+    {
+        Ok(Some((turn_id, saved))) => {
+            let recovered = RunningTurn {
+                conversations,
+                target,
+                request_id: saved.user["id"].as_str().expect("user row ID").to_owned(),
+                turn_id,
+                created_at: saved.created_at.clone(),
+            };
+            recovered.publish_settlement(&held, &saved, None);
+            return Json(json!({ "ok": true })).into_response();
+        }
+        Ok(None) => {}
+        Err(cause) => {
+            eprintln!("Claude dispatch: could not settle the request: {cause}");
+            return dispatch_unavailable();
+        }
     }
     if turn.is_some() {
         return Json(json!({ "ok": true, "outcome": "already-stopped" })).into_response();
@@ -316,7 +349,14 @@ impl RunningTurn {
             }
         };
 
+        let mut reply_stream = reply::Stream::new(&launch.invocation.env);
+        let session_credentials: Vec<_> = reply_stream
+            .held_credentials()
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
         let mut ran = false;
+        let mut active_item = None;
         let end =
             run_prepared(
                 launch,
@@ -330,27 +370,54 @@ impl RunningTurn {
                 },
                 PreparedTurnLimits::PRODUCTION,
                 stop,
-                || {
-                    ran = true;
-                    self.runtime(
-                        provider,
-                        &self.created_at,
-                        json!({"type": "turn.started", "engineStart": "cold"}),
-                    );
-                },
-                |event| async {
-                    match event {
-                    EngineText::Delta(delta) => self.runtime(provider, &self.created_at, json!({
-                        "type": "content.delta", "streamKind": "assistant_text", "delta": delta,
-                    })),
-                    EngineText::Committed(text) => {
-                        let turn = self.clone();
-                        let provider = provider.to_owned();
-                        tokio::task::spawn_blocking(move || turn.commit_reply(&provider, &text))
-                            .await.map_err(io::Error::other)??;
+                (
+                    || {
+                        ran = true;
+                        self.runtime(
+                            provider,
+                            &self.created_at,
+                            json!({"type": "turn.started", "engineStart": "cold"}),
+                        );
+                    },
+                    |session, model| {
+                        let mut event = json!({"type": "session.started", "sessionId": session});
+                        if let Some(model) = model.as_ref().and_then(Value::as_str) {
+                            let held: Vec<_> = session_credentials.iter().map(String::as_str).collect();
+                            event["model"] = json!(reply::finished(model, &held));
+                        }
+                        self.runtime(provider, &self.created_at, event);
+                    },
+                ),
+                |event| {
+                    let event = match event {
+                        EngineText::Delta(delta) => EngineText::Delta(reply_stream.delta(delta)),
+                        EngineText::Committed(text) => {
+                            reply_stream.finish_item();
+                            EngineText::Committed(reply::finished(&text, &reply_stream.held_credentials()))
+                        }
+                    };
+                    let item_id = match &event {
+                        EngineText::Delta(delta) if delta.is_empty() => None,
+                        EngineText::Delta(delta) if active_item.is_none() && delta.trim().is_empty() => None,
+                        EngineText::Delta(_) => Some(active_item.get_or_insert_with(new_reply_item_id).clone()),
+                        EngineText::Committed(_) => Some(active_item.take().unwrap_or_else(new_reply_item_id)),
+                    };
+                    let turn = &self;
+                    async move {
+                        let Some(item_id) = item_id else { return Ok(()) };
+                        match event {
+                            EngineText::Delta(delta) => turn.runtime(provider, &turn.created_at, json!({
+                                "type": "content.delta", "streamKind": "assistant_text", "delta": delta, "itemId": item_id,
+                            })),
+                            EngineText::Committed(text) => {
+                                let turn = turn.clone();
+                                let provider = provider.to_owned();
+                                tokio::task::spawn_blocking(move || turn.commit_reply(&provider, &text, &item_id))
+                                    .await.map_err(io::Error::other)??;
+                            }
+                        }
+                        Ok(())
                     }
-                }
-                    Ok(())
                 },
             )
             .await;
@@ -365,7 +432,7 @@ impl RunningTurn {
         )
     }
 
-    fn commit_reply(&self, provider: &str, text: &str) -> io::Result<()> {
+    fn commit_reply(&self, provider: &str, text: &str, item_id: &str) -> io::Result<()> {
         let held = self.conversations.writable.lease.blocking_lock();
         let row = self.conversations.writable.messages.commit_bot_reply(
             &held,
@@ -373,6 +440,7 @@ impl RunningTurn {
             &self.turn_id,
             &self.request_id,
             text,
+            item_id,
         )?;
         let mut state = self
             .conversations
@@ -381,15 +449,15 @@ impl RunningTurn {
             .state
             .lock()
             .expect("workspace lock");
-        self.message(&mut state, "message", &row, &row);
         self.publish_runtime(
             &mut state,
             provider,
             &self.created_at,
             json!({
-                "type": "item.completed", "itemType": "assistant_text", "text": row["text"],
+                "type": "item.completed", "itemType": "assistant_text", "text": row["text"], "itemId": item_id,
             }),
         );
+        self.message(&mut state, "message", &row, &row);
         Ok(())
     }
 
@@ -403,12 +471,39 @@ impl RunningTurn {
         let provider = provider.map(str::to_owned);
         let _ = tokio::task::spawn_blocking(move || {
             let held = turn.conversations.writable.lease.blocking_lock();
-            let end = if active.stop_requested() {
-                Ok(EngineEnd::Stopped)
+            let stop_requested = active.stop_requested();
+            let cleanup_failed = end
+                .as_ref()
+                .err()
+                .and_then(io::Error::get_ref)
+                .is_some_and(|cause| cause.is::<ClaudeCleanupFailure>());
+            let result = if stop_requested && !cleanup_failed {
+                turn.conversations
+                    .writable
+                    .messages
+                    .confirm_stop_runner_exit(&held, &turn.target, &turn.turn_id, &turn.request_id)
+                    .and_then(|()| turn.finish(&held, provider.as_deref(), Ok(EngineEnd::Stopped)))
+            } else if stop_requested {
+                end.map(drop)
             } else {
-                end
+                turn.finish(&held, provider.as_deref(), end)
             };
-            let result = turn.finish(&held, provider.as_deref(), end);
+            if result.is_err() && stop_requested && !cleanup_failed {
+                let workspace = &turn.conversations.app.workspace;
+                let mut state = workspace.state.lock().expect("workspace lock");
+                turn.set_activity(&mut state, None);
+                publish_thread_activity_read_state(
+                    workspace,
+                    &mut state,
+                    &held,
+                    &turn.target.bot_id,
+                    &turn.target.thread,
+                    BotReadChange::ActivityEnded,
+                );
+                if let Some(provider) = &provider {
+                    turn.publish_runtime(&mut state, provider, &turn.created_at, stopped_event());
+                }
+            }
             active.finish(result.is_ok());
             if let Err(cause) = result {
                 eprintln!("Claude dispatch: could not settle the request: {cause}");
@@ -439,10 +534,7 @@ impl RunningTurn {
                 }
                 (Some(LiveOutcome::Answered(completion)), event)
             }
-            Ok(EngineEnd::Stopped) => (
-                Some(LiveOutcome::Stopped),
-                json!({"type": "turn.completed", "ok": false, "stopReason": "interrupted", "cost": null}),
-            ),
+            Ok(EngineEnd::Stopped) => (Some(LiveOutcome::Stopped), stopped_event()),
             Err(cause) => {
                 failed_result = cause
                     .into_inner()
@@ -475,27 +567,7 @@ impl RunningTurn {
                 &self.request_id,
                 &outcome,
             )?;
-            let mut state = workspace.state.lock().expect("workspace lock");
-            self.set_activity(&mut state, None);
-            publish_thread_activity_read_state(
-                workspace,
-                &mut state,
-                held,
-                bot_id,
-                thread,
-                BotReadChange::ReplyFinished,
-            );
-            self.message(&mut state, "message.patch", &saved.user, &saved.user);
-            if let Some(terminal) = &saved.terminal {
-                self.message(&mut state, "message.patch", terminal, terminal);
-            }
-            if let Some(stopped) = &saved.stopped {
-                self.message(&mut state, "message", stopped, stopped);
-            }
-            if let Some(provider) = provider {
-                self.publish_runtime(&mut state, provider, &saved.created_at, event);
-            }
-            self.message(&mut state, "message", &saved.digest, &saved.digest);
+            self.publish_settlement(held, &saved, provider.map(|provider| (provider, event)));
         } else {
             let (partial, failure, digest) = if let Some(provider) = provider {
                 let stored = writer.fail_running_bot_turn(
@@ -580,6 +652,36 @@ impl RunningTurn {
         Ok(())
     }
 
+    fn publish_settlement(
+        &self,
+        held: &WorkspaceLease,
+        saved: &Settlement,
+        runtime: Option<(&str, Value)>,
+    ) {
+        let workspace = &self.conversations.app.workspace;
+        let mut state = workspace.state.lock().expect("workspace lock");
+        self.set_activity(&mut state, None);
+        publish_thread_activity_read_state(
+            workspace,
+            &mut state,
+            held,
+            &self.target.bot_id,
+            &self.target.thread,
+            BotReadChange::ReplyFinished,
+        );
+        self.message(&mut state, "message.patch", &saved.user, &saved.user);
+        if let Some(terminal) = &saved.terminal {
+            self.message(&mut state, "message.patch", terminal, terminal);
+        }
+        if let Some(stopped) = &saved.stopped {
+            self.message(&mut state, "message", stopped, stopped);
+        }
+        if let Some((provider, event)) = runtime {
+            self.publish_runtime(&mut state, provider, &saved.created_at, event);
+        }
+        self.message(&mut state, "message", &saved.digest, &saved.digest);
+    }
+
     fn set_activity(&self, state: &mut OrderedState, started: Option<&Value>) {
         let workspace = &self.conversations.app.workspace;
         let Some(bot) = self.bot(state) else { return };
@@ -662,4 +764,8 @@ impl RunningTurn {
             .workspace
             .publish_frame(state, "runtime", json!({ "event": event }));
     }
+}
+
+fn stopped_event() -> Value {
+    json!({"type": "turn.completed", "ok": false, "stopReason": "interrupted", "cost": null})
 }

@@ -3,7 +3,6 @@ use rustix::io::Errno;
 use rustix::process::Signal;
 use serde::Serialize;
 use std::io;
-use std::os::unix::process::ExitStatusExt;
 use std::process::Stdio;
 use std::time::Duration;
 use tokio::{
@@ -103,8 +102,8 @@ async fn run(
             return Ok((false, busy, Vec::new(), Vec::new()));
         }
     };
-    let stdout = probe.child.stdout.take().expect("piped login stdout");
-    let stderr = probe.child.stderr.take().expect("piped login stderr");
+    let stdout = probe.take_stdout().expect("piped login stdout");
+    let stderr = probe.take_stderr().expect("piped login stderr");
     let mut out = Vec::new();
     let mut err = Vec::new();
     let finished = tokio::select! {
@@ -114,7 +113,7 @@ async fn run(
             tokio::try_join!(
                 capture(stdout, &mut out),
                 capture(stderr, &mut err),
-                probe.child.wait(),
+                probe.cleanup_on_exit(),
             )
         }) => Ok(result),
     };
@@ -123,8 +122,8 @@ async fn run(
         Ok(Ok((_, _, status))) => {
             cleanup?;
             (
-                status.success(),
-                status.signal() == Some(Signal::KILL.as_raw()),
+                status.code == Some(0),
+                status.signal == Some(Signal::KILL.as_raw()),
             )
         }
         Ok(Err(error)) if error.kind() == io::ErrorKind::FileTooLarge => {

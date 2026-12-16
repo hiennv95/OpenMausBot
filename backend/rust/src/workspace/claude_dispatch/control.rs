@@ -52,15 +52,10 @@ impl ActiveTurns {
         ))
     }
 
-    pub(super) fn owner(
-        &self,
-        bot: &str,
-        thread: &str,
-        turn: Option<&str>,
-    ) -> Option<Arc<RunningTurn>> {
+    pub(super) fn owner(&self, bot: &str, thread: &str) -> Option<Arc<RunningTurn>> {
         let turns = self.turns.lock().expect("active Claude turns lock");
         let active = turns.get(thread)?;
-        if active.bot != bot || turn.is_some_and(|id| active.turn != id) {
+        if active.bot != bot {
             return None;
         }
         active.owner.clone()

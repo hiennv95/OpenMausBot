@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "/Users/hiennv/projects/OpenMausBot/logs/.d8d19d224889b2718f285c2649b9faee271e5de1-audit.json",
+    "files": [
+        {
+            "date": 1797393369889,
+            "name": "/Users/hiennv/projects/OpenMausBot/logs/mcp-puppeteer-2026-12-16.log",
+            "hash": "e4804d6d9a1e9500879f0415fc0136cf174f75f0b95e68f78f94dc45800fba13"
+        }
+    ],
+    "hashType": "sha256"
+}

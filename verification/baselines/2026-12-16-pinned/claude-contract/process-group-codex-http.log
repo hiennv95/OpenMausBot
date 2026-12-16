@@ -1,0 +1,10 @@
+✔ startup attributes native Codex sign-in to its account and projects a read-only mobile snapshot (2977.842417ms)
+✔ the installed Codex CLI reads two isolated accounts while external connections are denied (4015.595542ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7425.58775

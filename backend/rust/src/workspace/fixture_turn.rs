@@ -215,7 +215,7 @@ impl Engine {
                 message_id: Some(input_id),
                 timeout: ENGINE_TIMEOUT,
                 output_max: ENGINE_OUTPUT_MAX,
-                persist_session: |_: &str| std::future::ready(Ok(())),
+                persist_session: |_: &str, _| std::future::ready(Ok(())),
             },
             steering,
             recorder.filter(|_| matches!(self.mode, EngineMode::Approval)),
@@ -1166,7 +1166,7 @@ printf '%s\n' '{"type":"result","is_error":false}'"#,
                     message_id: None,
                     timeout: ENGINE_TIMEOUT,
                     output_max: ENGINE_OUTPUT_MAX,
-                    persist_session: |_: &str| std::future::ready(Ok(())),
+                    persist_session: |_: &str, _| std::future::ready(Ok(())),
                 },
                 None,
                 None,
@@ -1177,7 +1177,11 @@ printf '%s\n' '{"type":"result","is_error":false}'"#,
                 },
             )
             .await;
-            assert!(matches!(result, Err(error) if error.kind() == io::ErrorKind::InvalidData));
+            assert!(
+                matches!(&result, Err(error) if error.kind() == io::ErrorKind::InvalidData),
+                "{:?}",
+                result.err()
+            );
             assert!(!delivered);
         }
     }

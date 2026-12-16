@@ -1565,11 +1565,29 @@ test("the default Rust binary serves paired phones the reads Node Companion serv
       assert.equal((await http(unpaired, "GET", path)).status, 401, path);
       assert.equal((await http(unpaired, "GET", path, { token: rustPhone.token, headers: { Origin: "https://example.invalid" } })).status, 403, path);
     }
-    const write = await http(unpaired, "POST", `/api/bots/${bot.id}/messages`, {
+    const before = await read(rustPhone, transcript);
+    assert.equal(before.status, 200);
+    const sendId = randomUUID();
+    const send = (target) => http(unpaired, "POST", `/api/bots/${bot.id}/messages`, {
       token: rustPhone.token, headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text: "no writes", threadId: bot.threadId, sendId: randomUUID() }),
+      body: JSON.stringify({ text: "unsupported fresh send", sendId, ...target }),
     });
-    assert.equal(write.status, 404, "the default binary serves no phone writes");
+    const unpinned = await send({});
+    assert.equal(unpinned.status, 409);
+    assert.match(json(unpinned).error, /choose a thread and try again/);
+    const held = await send({ threadId: bot.threadId });
+    assert.equal(held.status, 409);
+    assert.equal(json(held).code, "bot_held");
+    const pausedPath = join(directory, pausedFile);
+    await writeFile(pausedPath, JSON.stringify({ v: 1, bots: [], departments: [], all: false }));
+    try {
+      const unsupported = await send({ threadId: bot.threadId });
+      assert.equal(unsupported.status, 503);
+      assert.deepEqual(json(unsupported), { error: "message dispatch is unavailable" });
+    } finally {
+      await writeFile(pausedPath, pausedRecord);
+    }
+    assert.deepEqual(await read(rustPhone, transcript), before);
   } finally {
     unpaired.shutdown();
   }

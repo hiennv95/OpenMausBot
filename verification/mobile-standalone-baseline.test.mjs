@@ -371,6 +371,8 @@ test("the default Rust backend projects hidden providers and config by session s
       config.profile = { name: "Fixture owner", email: "fixture-owner@example.invalid", aboutMe: "Private profile" };
       config.everyBotRules = "Private bot rules";
       config.openai = { key: "fixture-openai-key-CONF" };
+      config.tts = { ...config.tts, geminiKey: "fixture-video-gemini-key" };
+      config.videoGen = { model: "google/legacy-video", maxPerTurn: 6, dailyUsd: 9.5 };
       writeFileSync(join(directory, "config.json"), "\ufeff" + JSON.stringify(config), { mode: 0o600 });
     });
   await writeFile(join(directory, "environment-id"), randomUUID());
@@ -436,10 +438,12 @@ test("the default Rust backend projects hidden providers and config by session s
         const configText = await configResponse.text();
         assert.equal(configResponse.status, 200, `${scope}: ${configText}`);
         assert.ok(!configText.includes("fixture-openai-key-CONF"));
+        assert.ok(!configText.includes("fixture-video-gemini-key"));
         const config = JSON.parse(configText);
         configByScope[scope] = {
           profile: config.profile, openai: config.openai, everyBotRules: config.everyBotRules,
           pausedByPerson: config.pausedByPerson, heldBots: config.heldBots,
+          videoGen: config.videoGen,
         };
       }
       const clientResponse = await request(path, client);
@@ -465,6 +469,11 @@ test("the default Rust backend projects hidden providers and config by session s
   assert.deepEqual(got.configByScope.client, {
     profile: { name: "Fixture owner", email: "" }, openai: { configured: true },
     everyBotRules: undefined, pausedByPerson: { bots: [], departments: [] }, heldBots: [],
+    videoGen: {
+      provider: "openrouter", model: "google/legacy-video", ready: false, auto: false,
+      connections: { openai: true, gemini: true, openrouter: false, xai: false, modelgo: false },
+      maxPerTurn: 6, dailyUsd: 9.5,
+    },
   });
   assert.equal(got.configByScope.admin.openai.last4, "CONF");
   assert.deepEqual(got.instances.slice(0, 2).map(({ instanceId }) => instanceId), ["2", "10"]);

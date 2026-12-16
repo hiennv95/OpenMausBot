@@ -338,13 +338,13 @@ async fn invocation_delivers_the_pinned_startup_stream_to_a_child() {
         r#"test -s "$OMB_HOOK_TOKEN_FILE" && exec /bin/cat"#.into(),
     ];
     let mut process = ProbeProcess::spawn(&mut invocation.command()).unwrap();
-    let mut stdin = process.child.stdin.take().unwrap();
+    let mut stdin = process.take_stdin().unwrap();
     stdin.write_all(&invocation.startup_bytes()).await.unwrap();
     drop(stdin);
     let mut received = String::new();
-    let mut stdout = process.child.stdout.take().unwrap();
+    let mut stdout = process.take_stdout().unwrap();
     stdout.read_to_string(&mut received).await.unwrap();
-    assert!(process.child.wait().await.unwrap().success());
+    assert_eq!(process.cleanup_on_exit().await.unwrap().code, Some(0));
     process.finish().await.unwrap();
     assert_eq!(received, format!("{}\n", want.stdin.join("\n")));
     drop(launch);
@@ -757,7 +757,7 @@ async fn claude_probe_reads_flags_and_rejects_a_replaced_executable() -> std::io
         r#"#!/bin/sh
 case "$1" in
   --version) printf '%s\n' '2.1.321 (Claude Code)' ;;
-  --help) printf '%s\n' "$TEST_HELP" ;;
+  --help) printf '%s\n' "$TEST_HELP"; /bin/sleep 9 & ;;
 esac
 "#,
     )?;

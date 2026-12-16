@@ -12,6 +12,10 @@ The unchanged published Android app completed a physical send/reply/settlement r
 
 The plain Claude contract passed pinned HTTP checks for first-send SQLite initialization, resumed streaming, exact and stale Stop, and failure settlement, including digest-write fault injection. Complete the runtime event contract and qualify approval, credentials, confinement, reply redaction, and queue recovery before enabling production dispatch. Use the offline CLI for differential iterations. Keep real-provider runs in release qualification.
 
+The Claude fixture now preserves one reply `itemId` from streaming through the stored message, including over encrypted Rust Companion. It allows overlapping cursor confirmations on separate conversations. A matching Stop retry after backend restart can finish an interrupted write when the workspace has a durable runner-exit confirmation. During normal exit and Stop, the native CLI process owner reserves the leader PID through process-group cleanup. Qualify cleanup and recovery when the backend dies before confirming runner exit, including processes that escape the group. Recheck partial text and Stop in the published app when the physical device is available. The fixture evidence is recorded in the checklist.
+
+The integrated fixture now publishes the confirmed Claude session identity and masks the exact launch credentials it tracks across text deltas. It masks recognizable credential shapes at reply settlement. Unknown credentials split across live fragments and the standalone config projection and catalog refresh producers remain open. The published Node predecessor and the independent pinned rebuild each passed the task-write and receipt switchback fixture. Qualify the same workflow through production entry points.
+
 ## Implementation sequence
 
 | Step | Work | Evidence to advance |
