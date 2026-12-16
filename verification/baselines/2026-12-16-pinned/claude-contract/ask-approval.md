@@ -89,6 +89,10 @@ Each is stricter than pinned Node. The differential asserts Node's value first, 
 | a Google `ya29.` access token is shown on the card and can be saved in `command-allowlist.json` | masked, not saveable | fixed upstream after the pin: [#9706](https://github.com/milind-soni/OpenMausBot/pull/9706) |
 | own-file reads resolve `..` by spelling, so `cat link/../x` is approved while the shell reads outside | must stay inside by spelling and by following links | no issue or fix found |
 
+| Deviation | Decision |
+| --- | --- |
+| [330bb2d4b](https://github.com/milind-soni/OpenMausBot/commit/330bb2d4b66bb43275ef39adef9e63adc9f96330) ([#9544](https://github.com/milind-soni/OpenMausBot/pull/9544)): "Allow for this session" adds a whole-tool rule for non-shell tools | upstream post-pin change 330bb2d4b not adopted; revisit on re-pin |
+
 Also asking more, without a dedicated case: a tool grant for a server named in `config.json`, or for a generic tool name resolved from its summary, is not honoured, because its key hashes a launch description this dispatch does not build.
 
 Normalised or loosened in the tests: per-side workspace roots and bot/thread IDs; runtime `eventId`, `createdAt`, `turnId`, `threadId`; message `id`, `at`, `parentId`, `turnId`, `requestMessageId`; decision `at`, `threadId`, `botId`; saved rule `id` and `botId`. The older permission-card test keeps its `cost` exception (Node `0`, Rust `null`, both asserted). Its `commandAllowlist` removal is gone; only `cwd` is normalised. No assertion was removed otherwise.
