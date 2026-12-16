@@ -1,0 +1,40 @@
+$ cargo test --locked --offline --test secret_properties
+exit=101
+
+running 3 tests
+test no_key_survives_inside_a_dotted_run_of_keys ... FAILED
+test redaction_matches_pinned_node_on_arbitrary_transcripts ... FAILED
+test a_provider_key_never_survives_redaction ... ok
+
+failures:
+
+---- no_key_survives_inside_a_dotted_run_of_keys stdout ----
+
+thread 'no_key_survives_inside_a_dotted_run_of_keys' (1446186) panicked at tests/secret_properties.rs:110:1:
+Test failed: «redacted 30 chars»|000000|a0A0aAaAa0aaaaAA at tests/secret_properties.rs:128.
+minimal failing input: keys = [
+    "glpat-aaAA00aA0AaAaAAA0a00",
+    "LLM|000000|a0A0aAaAa0aaaaAA",
+]
+	successes: 95
+	local rejects: 0
+	global rejects: 0
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- redaction_matches_pinned_node_on_arbitrary_transcripts stdout ----
+
+thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (1446187) panicked at tests/secret_properties.rs:107:10:
+called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"«redacted 46 chars»\"`,\n right: `\"«redacted 27 chars»«redacted 19 chars»\"` at tests/secret_properties.rs:103"), "glpat-0A00A00a00aaA0AaAaAA-sk-Aaa0aaAaaAaaaAa0")
+
+
+failures:
+    no_key_survives_inside_a_dotted_run_of_keys
+    redaction_matches_pinned_node_on_arbitrary_transcripts
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.08s
+
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.53s
+     Running tests/secret_properties.rs (target/debug/deps/secret_properties-70863cc871c070be)
+error: test failed, to rerun pass `--test secret_properties`

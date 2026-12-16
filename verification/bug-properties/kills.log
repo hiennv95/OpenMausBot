@@ -1,0 +1,30 @@
+$ node verification/with-upstream.mjs python3 verification/bug-properties/kill.py
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 354
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.4s using pnpm v10.33.0
+original-provider-alternation: exit=101 KILLED by no_key_survives_inside_a_dotted_run_of_keys, redaction_matches_pinned_node_on_arbitrary_transcripts
+original-live-cap-skip: exit=101 KILLED by a_key_at_any_distance_behind_a_gitlab_token_is_never_published
+sequential-held-replace: exit=101 KILLED by a_saved_reply_shows_no_part_of_overlapping_held_credentials
+original-cookie-reader: exit=101 KILLED by the_session_cookie_matches_pinned_node_across_repeated_fields
+plural-key-suffix-kept: exit=101 KILLED by redaction_matches_pinned_node_on_arbitrary_transcripts
+provider-passes-removed: exit=101 KILLED by a_provider_key_never_survives_redaction
+live-provider-matcher-bypassed: exit=101 KILLED by a_shaped_key_split_across_deltas_is_never_published
+no-retained-prefix: exit=101 KILLED by a_held_credential_split_across_deltas_is_never_published, chunking_never_changes_what_is_published
+envelope-scrub-bypassed: exit=101 KILLED by a_private_goal_envelope_split_across_deltas_is_never_published
+first-cookie-field-only: exit=101 KILLED by the_session_cookie_matches_pinned_node_across_repeated_fields
+logout-ends-installation: exit=101 KILLED by logout_ends_exactly_one_session_and_expiry_ends_each
+expiry-guard-removed: exit=101 KILLED by logout_ends_exactly_one_session_and_expiry_ends_each
+delivery-filter-removed: exit=101 KILLED by a_stream_yields_exactly_the_frames_its_person_may_see
+json-keys-sorted: exit=101 KILLED by forwarded_json_keeps_the_bytes_pinned_node_would_write
+registry-read-checkpoints: exit=101 KILLED by a_registry_read_sees_wal_rows_without_checkpointing_them
+read-queue-fails-fast: exit=101 KILLED by concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused
+google-shape-removed: exit=101 KILLED by a_google_access_token_is_masked_where_pinned_node_keeps_it
+google-overlap-step-removed: exit=101 KILLED by a_google_access_token_behind_another_key_is_masked, a_google_access_token_holding_another_key_is_masked_whole
+google-pass-before-value-passes: exit=101 KILLED by a_google_access_token_inside_a_value_takes_its_prefix_with_it
+google-punctuation-ends-live-run: exit=101 KILLED by a_google_access_token_split_across_deltas_is_never_published
+exit=0

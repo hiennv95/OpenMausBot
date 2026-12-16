@@ -1,0 +1,37 @@
+test-default exit=0 :: node verification/with-upstream.mjs cargo test --locked --no-fail-fast --manifest-path backend/rust/Cargo.toml
+test-contract-fixture exit=0 :: node verification/with-upstream.mjs cargo test --locked --no-fail-fast --manifest-path backend/rust/Cargo.toml --features contract-fixture
+clippy-default exit=0 :: cargo clippy --locked --manifest-path backend/rust/Cargo.toml --all-targets -- -D warnings
+clippy-contract-fixture exit=0 :: cargo clippy --locked --manifest-path backend/rust/Cargo.toml --all-targets --features contract-fixture -- -D warnings
+clippy-no-default-features exit=0 :: cargo clippy --locked --manifest-path backend/rust/Cargo.toml --all-targets --no-default-features -- -D warnings
+clippy-all-features exit=0 :: cargo clippy --locked --manifest-path backend/rust/Cargo.toml --all-targets --all-features -- -D warnings
+fmt exit=1 :: cargo fmt --manifest-path backend/rust/Cargo.toml --check
+deny exit=0 :: cargo deny --offline --manifest-path backend/rust/Cargo.toml check
+kills exit=0 :: node verification/with-upstream.mjs python3 verification/bug-properties/kill.py
+build-release exit=0 :: cargo build --locked --release --manifest-path backend/rust/Cargo.toml
+build-release-contract-fixture exit=0 :: cargo build --locked --release --manifest-path backend/rust/Cargo.toml --features contract-fixture --target-dir backend/rust/target/contract-fixture
+differential exit=1 :: node verification/with-upstream.mjs node --test --test-concurrency=1 backend/rust/tests/differential/conversation-writes.test.mjs backend/rust/tests/differential/desktop-readiness.test.mjs backend/rust/tests/differential/hosted-independence.test.mjs backend/rust/tests/differential/inbox-reads.test.mjs backend/rust/tests/differential/limit-reset-authority.test.mjs backend/rust/tests/differential/move-size.test.mjs backend/rust/tests/differential/move-state.test.mjs backend/rust/tests/differential/projection-corpus.test.mjs backend/rust/tests/differential/public-health.test.mjs backend/rust/tests/differential/search-reads.test.mjs backend/rust/tests/differential/snapshot-resume.test.mjs backend/rust/tests/differential/stop-line.test.mjs backend/rust/tests/differential/task-writes.test.mjs
+differential-desktop-readiness-base exit=1 :: env OMB_RUST_BIN=/private/tmp/claude-501/s/080027382098/scratchpad/base-target/release/omb-backend node verification/with-upstream.mjs node --test --test-concurrency=1 backend/rust/tests/differential/desktop-readiness.test.mjs
+test-default: passed=344 failed=0 ignored=8
+test-contract-fixture: passed=473 failed=0 ignored=8
+differential: ℹ tests 107 ℹ pass 105 ℹ fail 2 ℹ skipped 0 
+differential-desktop-readiness-base: ℹ tests 11 ℹ pass 9 ℹ fail 2 ℹ skipped 0 
+original-provider-alternation: exit=101 KILLED by no_key_survives_inside_a_dotted_run_of_keys, redaction_matches_pinned_node_on_arbitrary_transcripts
+original-live-cap-skip: exit=101 KILLED by a_key_at_any_distance_behind_a_gitlab_token_is_never_published
+sequential-held-replace: exit=101 KILLED by a_saved_reply_shows_no_part_of_overlapping_held_credentials
+original-cookie-reader: exit=101 KILLED by the_session_cookie_matches_pinned_node_across_repeated_fields
+plural-key-suffix-kept: exit=101 KILLED by redaction_matches_pinned_node_on_arbitrary_transcripts
+provider-passes-removed: exit=101 KILLED by a_provider_key_never_survives_redaction
+live-provider-matcher-bypassed: exit=101 KILLED by a_shaped_key_split_across_deltas_is_never_published
+no-retained-prefix: exit=101 KILLED by a_held_credential_split_across_deltas_is_never_published, chunking_never_changes_what_is_published
+envelope-scrub-bypassed: exit=101 KILLED by a_private_goal_envelope_split_across_deltas_is_never_published
+first-cookie-field-only: exit=101 KILLED by the_session_cookie_matches_pinned_node_across_repeated_fields
+logout-ends-installation: exit=101 KILLED by logout_ends_exactly_one_session_and_expiry_ends_each
+expiry-guard-removed: exit=101 KILLED by logout_ends_exactly_one_session_and_expiry_ends_each
+delivery-filter-removed: exit=101 KILLED by a_stream_yields_exactly_the_frames_its_person_may_see
+json-keys-sorted: exit=101 KILLED by forwarded_json_keeps_the_bytes_pinned_node_would_write
+registry-read-checkpoints: exit=101 KILLED by a_registry_read_sees_wal_rows_without_checkpointing_them
+read-queue-fails-fast: exit=101 KILLED by concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused
+google-shape-removed: exit=101 KILLED by a_google_access_token_is_masked_where_pinned_node_keeps_it
+google-overlap-step-removed: exit=101 KILLED by a_google_access_token_behind_another_key_is_masked, a_google_access_token_holding_another_key_is_masked_whole
+google-pass-before-value-passes: exit=101 KILLED by a_google_access_token_inside_a_value_takes_its_prefix_with_it
+google-punctuation-ends-live-run: exit=101 KILLED by a_google_access_token_split_across_deltas_is_never_published

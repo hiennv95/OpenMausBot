@@ -1,0 +1,32 @@
+$ cargo test --locked --offline --bin omb-backend standalone_sessions::properties
+exit=101
+
+running 2 tests
+test standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each ... FAILED
+test standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields ... ok
+
+failures:
+
+---- standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each stdout ----
+
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (1460115) panicked at src/standalone_sessions/properties.rs:89:1:
+Test failed: assertion failed: store.authenticate(&session.token).is_none() at src/standalone_sessions/properties.rs:127.
+minimal failing input: installations = [
+    None,
+], logouts = []
+	successes: 1
+	local rejects: 0
+	global rejects: 0
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 172 filtered out; finished in 0.41s
+
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.15s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-9dace4a220739f02)
+error: test failed, to rerun pass `--bin omb-backend`

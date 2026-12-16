@@ -53,7 +53,7 @@ impl Stream {
     pub(super) fn delta(&mut self, delta: String) -> String {
         let delta = self.envelope.visible(delta);
         let (delta, shapes) = self.providers.visible(delta);
-        if self.matchers.is_empty() && shapes.is_empty() {
+        if self.matchers.is_empty() && shapes.is_empty() && self.masks.is_empty() {
             if !delta.is_empty() {
                 self.masking = false;
             }
@@ -147,7 +147,7 @@ const MAX_PROVIDER_CANDIDATE: usize = 160;
 struct ProviderStream {
     pending: String,
     previous_word: bool,
-    oversized: bool,
+    oversized: Option<Run>,
 }
 
 impl ProviderStream {
@@ -161,17 +161,15 @@ impl ProviderStream {
         };
         let mut spans = Vec::new();
         let mut at = 0;
-        if self.oversized {
-            at = input
-                .bytes()
-                .take_while(|byte| provider_candidate_byte(*byte))
-                .count();
+        if let Some(mut run) = self.oversized {
+            at = input.bytes().take_while(|byte| run.take(*byte)).count();
             if at != 0 {
                 spans.push(0..at);
             }
-            self.oversized = at == input.len();
+            self.oversized = (at == input.len()).then_some(run);
         }
         let mut run_end = 0;
+        let mut run = Run::default();
         while at < input.len() {
             let rest = &input[at..];
             let previous_word = if at == 0 {
@@ -182,11 +180,8 @@ impl ProviderStream {
             if !previous_word && rest.as_bytes()[0].is_ascii_alphanumeric() {
                 if PROVIDER_PREFIXES.iter().any(|lead| rest.starts_with(lead)) {
                     if at >= run_end {
-                        run_end = at
-                            + rest
-                                .bytes()
-                                .take_while(|byte| provider_candidate_byte(*byte))
-                                .count();
+                        run = Run::default();
+                        run_end = at + rest.bytes().take_while(|byte| run.take(*byte)).count();
                     }
                     let length = run_end - at;
                     if length <= MAX_PROVIDER_CANDIDATE {
@@ -215,19 +210,17 @@ impl ProviderStream {
                         })
                     {
                         spans.push(at..run_end);
-                        self.oversized = run_end == input.len();
+                        self.oversized = (run_end == input.len()).then_some(run);
                         at = run_end;
                         continue;
                     }
-                    if let Some(end) = confirmed.iter().map(|span| span.end).max() {
-                        spans.extend(
-                            confirmed
-                                .into_iter()
-                                .map(|span| at + span.start..at + span.end),
-                        );
-                        at += end;
-                        continue;
-                    }
+                    // Security invariant: a confirmed match can end inside the prefix of a
+                    // following key, so the scan resumes at the next byte.
+                    spans.extend(
+                        confirmed
+                            .into_iter()
+                            .map(|span| at + span.start..at + span.end),
+                    );
                 } else if PROVIDER_PREFIXES.iter().any(|lead| lead.starts_with(rest)) {
                     break;
                 }
@@ -280,6 +273,26 @@ fn ascii_word(byte: u8) -> bool {
 
 fn provider_candidate_byte(byte: u8) -> bool {
     ascii_word(byte) || matches!(byte, b'-' | b'.' | b'|')
+}
+
+/// The bytes one candidate may hold. A Google access token also carries base64 punctuation.
+#[derive(Clone, Copy, Default)]
+struct Run {
+    tail: [u8; 5],
+    google: bool,
+}
+
+impl Run {
+    fn take(&mut self, byte: u8) -> bool {
+        let taken =
+            provider_candidate_byte(byte) || self.google && matches!(byte, b'+' | b'=' | b'/');
+        if taken {
+            self.tail.rotate_left(1);
+            self.tail[4] = byte;
+            self.google |= &self.tail == b"ya29.";
+        }
+        taken
+    }
 }
 
 #[derive(Default)]
@@ -584,3 +597,6 @@ mod tests {
         assert_eq!(finished(" plain text ", &[]), " plain text ");
     }
 }
+
+#[cfg(test)]
+mod properties;

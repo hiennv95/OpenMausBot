@@ -1,0 +1,4 @@
+$ cargo build --locked --release --manifest-path backend/rust/Cargo.toml --features contract-fixture --target-dir backend/rust/target/contract-fixture
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
+    Finished `release` profile [optimized] target(s) in 19.37s
+exit=0
