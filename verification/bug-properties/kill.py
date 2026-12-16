@@ -48,9 +48,18 @@ def bearer_first(text):
 '''
     return replace("    output = pem(output);\n", early + "    output = pem(output);\n")(text)
 
+SINGLE_ALTERNATION = """let shapes: Vec<_> = PROVIDER_PATTERNS
+        .iter()
+        .map(|shape| shape.as_str().replace("(?P<exact>)", ""))
+        .collect();
+    let alternation = Regex::new(&shapes.join("|")).expect("one alternation");
+    output = replace(output, &alternation, |m, _, _| Some(mask(&m[0])));
+    for pattern in PROVIDER_PATTERNS.iter().take(0) {"""
+
 # name, file, injection, cargo test arguments, properties that must fail
 KILLS = [
-    ("original-provider-alternation", CREDENTIALS, original(CREDENTIALS), lib("secret_properties"),
+    ("original-provider-alternation", CREDENTIALS,
+     replace("for pattern in PROVIDER_PATTERNS.iter() {", SINGLE_ALTERNATION), lib("secret_properties"),
      ["no_key_survives_inside_a_dotted_run_of_keys", "redaction_matches_pinned_node_on_arbitrary_transcripts"]),
     ("original-live-cap-skip", REPLY, original(REPLY, HOOK), binary("reply::properties"),
      ["a_key_at_any_distance_behind_a_gitlab_token_is_never_published"]),
