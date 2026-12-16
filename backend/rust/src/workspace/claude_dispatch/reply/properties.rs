@@ -143,3 +143,29 @@ proptest! {
         );
     }
 }
+
+proptest! {
+    #![proptest_config(ProptestConfig {
+        cases: 2000,
+        failure_persistence: None,
+        ..ProptestConfig::default()
+    })]
+
+    #[test]
+    fn a_saved_reply_shows_no_part_of_overlapping_held_credentials(
+        secret in secret_body(),
+        other in secret_body(),
+        overlap in 0usize..30,
+        swap in any::<bool>(),
+    ) {
+        let second = format!("{}{other}", &secret[secret.len() - overlap..]);
+        let text = format!("run: {secret}{} end", &second[overlap..]);
+        let mut held = [secret.as_str(), second.as_str()];
+        if swap {
+            held.reverse();
+        }
+        let saved = finished(&text, &held);
+        prop_assert!(!shows_part_of(&saved, &secret), "{saved}");
+        prop_assert!(!shows_part_of(&saved, &second), "{saved}");
+    }
+}

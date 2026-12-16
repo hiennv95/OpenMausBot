@@ -196,15 +196,37 @@ pub fn secret_name(name: &str) -> bool {
         || name.starts_with("omb_remote_mcp_config_")
 }
 
-pub fn redact(input: &str, held_credentials: &[&str]) -> String {
-    let mut output = input.to_owned();
-    for credential in held_credentials
-        .iter()
-        .copied()
-        .filter(|value| !value.is_empty())
-    {
-        output = output.replace(credential, "••••••");
+/// Overlapping matches share one mask: replacing held values one at a time would leave
+/// the rest of the second value behind.
+fn mask_held(input: &str, held_credentials: &[&str]) -> String {
+    let mut spans = Vec::new();
+    for credential in held_credentials {
+        let Some(first) = credential.chars().next() else {
+            continue;
+        };
+        let mut from = 0;
+        while let Some(found) = input[from..].find(credential) {
+            let at = from + found;
+            spans.push((at, at + credential.len()));
+            from = at + first.len_utf8();
+        }
     }
+    spans.sort_unstable();
+    let mut output = String::new();
+    let mut masked = 0;
+    for (start, end) in spans {
+        if start >= masked {
+            output.push_str(&input[masked..start]);
+            output.push_str("••••••");
+        }
+        masked = masked.max(end);
+    }
+    output.push_str(&input[masked..]);
+    output
+}
+
+pub fn redact(input: &str, held_credentials: &[&str]) -> String {
+    let mut output = mask_held(input, held_credentials);
     if output.encode_utf16().count() < 8 {
         return output;
     }
