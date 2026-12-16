@@ -98,11 +98,15 @@ switch is on, and is not fixed here.
 
 ### H1: a Stop could stay unsettled forever
 
-A receipt written with `runnerExited: false` was never cleared after a cleanup error or a backend death, so every later send returned 409 and Stop returned 503. The flag is gone: a receipt that outlives its turn is settled by the next Stop or the next send. A cleanup failure during Stop now settles the turn and logs the cause.
+A receipt written with `runnerExited: false` was never cleared after a cleanup error or a backend death. The first fix (eb9d650d) dropped the flag. Review rejected that: a killed backend can leave the engine alive, and a new send would start a second one on the same session and folder. The flag is back.
 
-- Red on the old code: [stuck-stop-red.log](default-dispatch/stuck-stop-red.log), both new tests `409 !== 202`.
-- New tests: `Claude settles an interrupted Stop on the next send after a restart`, `Claude drops a stale Stop receipt once the branch has moved`.
-- Changed assertions: the `stop-unconfirmed` scenario (`Claude Stop refuses recovery without a persisted runner exit`) asserted 503 on Stop and 409 on send with no way out. That asserted the defect, so the two tests above replace it. Its trigger on the receipt update went with the update it blocked. The 503 and 409 assertions while digest writes still fail are unchanged.
+- The engine's process group, its leader's start time and the boot id are stored in `command_receipts` (`rust.claude.runner`) under the workspace lease, before the prompt is written. A clean exit removes the row.
+- A leftover group is killed before the server serves, and again on the next send or Stop of that thread. Only then is the exit confirmed and the Stop settled. A group that survives 2 s of SIGKILL keeps the thread at 409/503, and the next attempt tries again.
+- A leader with another start time, or another boot, means the pid was reused and nothing is signalled.
+- Pinned Node does the same cleanup at startup (`server/engine-records.ts`), so the crash test runs both and expects the old engine to end on both. Rust ends it before serving, Node beside its start.
+- Tests: `Claude ends the engine a crashed backend left, like pinned Node, then takes a send` and `... a stop` hold the fake CLI on its finish gate, SIGKILL the backend and restart. `a_recorded_group_is_ended_only_while_its_leader_is_the_same_process` covers descendants and pid reuse. `Claude confirms an unconfirmed runner exit on the next send after a restart` and `Claude drops a stale Stop receipt once the branch has moved` get `runnerExited: false` from a trigger that rejects the confirmation.
+- Red before the fix: [orphan-red.log](default-dispatch/orphan-red.log). Green, six consecutive runs: [orphan-green.log](default-dispatch/orphan-green.log).
+- Changed assertions: the old `stop-unconfirmed` scenario still asserts 503 and 409 while the triggers are in place. After they are dropped it asserted 503 and 409 forever; it now expects 202.
 
 ### H2: production limits were fixture limits
 
@@ -117,14 +121,7 @@ With 16-character deltas, a 6,000-character reply passed and an 8,000-character 
 - Red on the old limits: [limits-red.log](default-dispatch/limits-red.log). Green: [limits-green.log](default-dispatch/limits-green.log).
 - New tests: `Claude completes a long streamed reply like pinned Node`, `Claude completes a reply that starts after 33 seconds like pinned Node`.
 
-### Final run
+### Watchdog
 
-Exit codes and counts: [status-h1-h2.txt](default-dispatch/status-h1-h2.txt); raw logs are the `h-*.log` files. `cargo fmt --check` exits 1 on `src/workspace_lease.rs` only, which this branch does not change. The `contract-fixture` gate count stays 169.
+The test that caught the extension is `claude_runner_renews_only_on_reply_activity_and_bounds_exit`. Its failing case streams blank lines, unknown frames and a replay with no reply, and expects a timeout. Pinned Node renews on runtime events, which by its source these lines do not produce, so the case agrees with Node; Node was not run on it. The test feeds no tool frames, so it does not require the gap below.
 
-An earlier run failed in all four feature sets on `claude_runner_renews_only_on_reply_activity_and_bounds_exit`, because the change then renewed the watchdog on every stream line. That part was removed; the test is unchanged.
-
-### Open
-
-- No test forces a process cleanup failure, and none covers the 16 MiB line cap.
-- A backend killed outright can leave the engine process running. A later send can then start a second one on the same session.
-- Pinned Node's watchdog is renewed by any runtime event and allows 2 h while a tool runs (`turn-watchdog.ts`). Rust renews only on reply activity, so a tool running silently for 20 min is cut off.

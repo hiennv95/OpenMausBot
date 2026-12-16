@@ -407,7 +407,7 @@ async function verifyClaudeDispatch(t, mode, scenario = "success") {
   const discoveryRace = ["read-ack", "config-change"].includes(scenario);
   const pairedStream = scenario === "paired-stream";
   const replyRedaction = scenario === "reply-redaction";
-  const stopFault = ["stop-fault", "stop-restart", "stop-switchback", "stop-interrupted", "stop-moved-leaf", "stop-terminal"].includes(scenario);
+  const stopFault = ["stop-fault", "stop-restart", "stop-switchback", "stop-unconfirmed", "stop-moved-leaf", "stop-terminal"].includes(scenario);
   const { root, children, streams } = await fixture(t, "omb-plain-claude-");
   const rustDir = join(root, "rust-workspace");
   await mkdir(rustDir);
@@ -1128,6 +1128,12 @@ async function verifyClaudeDispatch(t, mode, scenario = "success") {
       database.exec(`CREATE TRIGGER reject_stop_digest BEFORE INSERT ON messages
         WHEN NEW.kind = 'digest'
         BEGIN SELECT RAISE(ABORT, 'fixture rejected stop digest'); END;`);
+      const unconfirmed = scenario === "stop-unconfirmed" || scenario === "stop-moved-leaf";
+      if (unconfirmed) {
+        database.exec(`CREATE TRIGGER reject_runner_exit BEFORE UPDATE ON command_receipts
+          WHEN NEW.kind = 'rust.claude.stop.pending'
+          BEGIN SELECT RAISE(ABORT, 'fixture rejected Stop exit confirmation'); END;`);
+      }
       const result = await stop();
       t.diagnostic(JSON.stringify({ failedStopSettlement: result }));
       assert.equal(result.status, 503, JSON.stringify(result.body));
@@ -1152,12 +1158,6 @@ async function verifyClaudeDispatch(t, mode, scenario = "success") {
         stream.close();
         await waitForExit(server.child, { signal: "SIGKILL" });
         assert.equal(server.child.signalCode, "SIGKILL");
-        if (scenario === "stop-interrupted" || scenario === "stop-moved-leaf") {
-          // The receipt a backend leaves when it dies before learning that its runner exited.
-          const update = database.prepare(`UPDATE command_receipts SET result = json_set(result, '$.runnerExited', json('false'))
-            WHERE kind = 'rust.claude.stop.pending' AND key = ?`).run(thread);
-          assert.equal(update.changes, 1);
-        }
         if (alreadyTerminal) {
           const update = database.prepare(`UPDATE messages SET json = json_set(json,
             '$.turnTerminal', json('true'), '$.turnSucceeded', json('true'))
@@ -1209,8 +1209,9 @@ async function verifyClaudeDispatch(t, mode, scenario = "success") {
       assert.equal((await call(server, "POST", path, { threadId: thread, text: followup })).status, 409);
 
       database.exec("DROP TRIGGER reject_stop_digest");
-      if (scenario === "stop-interrupted" || scenario === "stop-moved-leaf") {
+      if (unconfirmed) {
         const moved = scenario === "stop-moved-leaf";
+        database.exec("DROP TRIGGER reject_runner_exit");
         if (moved) {
           const update = database.prepare(`UPDATE thread_state SET active_leaf_id =
             (SELECT json_extract(json, '$.parentId') FROM messages WHERE thread_id = ? AND id = ?)
@@ -1286,7 +1287,7 @@ test("Claude Stop leaves newer pinned Node writes intact after switchback", {
 }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "stop-switchback"));
 
 for (const [name, scenario] of [
-  ["settles an interrupted Stop on the next send after a restart", "stop-interrupted"],
+  ["confirms an unconfirmed runner exit on the next send after a restart", "stop-unconfirmed"],
   ["drops a stale Stop receipt once the branch has moved", "stop-moved-leaf"],
 ]) {
   test(`Claude ${name}`, {
@@ -1612,6 +1613,94 @@ for (const [name, options] of [
     const [node, rust] = await Promise.all(["node", "rust"].map((side) => claudeReplyTrace(t, side, options)));
     assert.deepEqual(node, { ok: true, reply: options.reply });
     assert.deepEqual(rust, node);
+  });
+}
+
+async function claudeHardKill(t, side, next) {
+  const { root, children, streams } = await fixture(t, `omb-claude-orphan-${side}-`);
+  const dir = join(root, "workspace");
+  await mkdir(dir);
+  const { bot, active: thread } = await seedWorkspace(dir, "seed-http");
+  const owner = randomBytes(32).toString("base64url");
+  const cli = join(root, "claude");
+  const gate = join(root, "finish");
+  const launches = join(root, "launches.jsonl");
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
+  await writeFile(cli, [
+    "#!/bin/sh",
+    `export FAKE_CLAUDE_MODE=slow FAKE_CLAUDE_SLOW_FINISH_GATE=${quote(gate)} FAKE_CLAUDE_LAUNCHES=${quote(launches)}`,
+    `exec ${executable} "$@"`,
+    "",
+  ].join("\n"), { mode: 0o700 });
+  await writeFile(join(dir, "config.json"), JSON.stringify({
+    instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+  }));
+  await mkdir(join(dir, "tmp"), { recursive: true });
+  const start = async () => {
+    const server = side === "node"
+      ? await startNode(children, dir, owner)
+      : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+    const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
+    streams.push(stream);
+    await stream.until((frame) => frame.kind === "hello");
+    return { server: { ...server, owner }, stream };
+  };
+  const pids = async () => (await readFile(launches, "utf8").catch(() => "")).trim().split("\n")
+    .filter(Boolean).map((line) => JSON.parse(line))
+    .filter(({ argv }) => argv.includes("--session-id") || argv.includes("--resume")).map(({ pid }) => pid);
+  const alive = (pid) => {
+    try { process.kill(pid, 0); return true; } catch { return false; }
+  };
+  const path = `/api/bots/${bot}/messages`;
+  const history = `/api/threads/${thread}/messages?limit=40`;
+  const send = (server, text) => call(server, "POST", path, { threadId: thread, text, sendId: randomUUID() });
+
+  const first = await start();
+  const sent = await send(first.server, "Before the crash.");
+  assert.equal(sent.status, 202, JSON.stringify(sent.body));
+  const { event: started } = await first.stream.until((frame) => frame.kind === "runtime"
+    && frame.event.type === "turn.started" && frame.event.threadId === thread);
+  await waitFor(async () => (await pids()).length === 1, 15_000);
+  const [orphan] = await pids();
+  t.after(() => { if (alive(orphan)) process.kill(orphan, "SIGKILL"); });
+  // Killed only once the turn is quiet, so the crash does not also interrupt a workspace write.
+  await first.stream.until((frame) => frame.kind === "runtime" && frame.event.turnId === started.turnId
+    && frame.event.type === "item.completed");
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  first.stream.close();
+  await waitForExit(first.server.child, { signal: "SIGKILL" });
+  assert.equal(alive(orphan), true, "the engine outlives its killed backend");
+
+  const second = await start();
+  // Pinned Node sweeps leftovers beside its start, Rust before it serves.
+  if (side === "node") await waitFor(() => !alive(orphan), 15_000);
+  else assert.equal(alive(orphan), false, "Rust ends leftovers before it serves");
+  if (next === "stop") {
+    const stopped = await call(second.server, "POST", `/api/bots/${bot}/interrupt`, { threadId: thread });
+    assert.equal(stopped.status, 200, JSON.stringify(stopped.body));
+    assert.equal((await pids()).length, 1);
+  }
+  const followup = await send(second.server, "After the crash.");
+  assert.equal(followup.status, 202, JSON.stringify(followup.body));
+  await waitFor(async () => (await pids()).length === 2, 15_000);
+  await writeFile(gate, "finish");
+  const { event } = await second.stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread
+    && frame.event.type === "turn.completed" && frame.event.turnId !== started.turnId);
+  assert.equal(event.ok, true);
+  const page = await call(second.server, "GET", history);
+  const replies = page.body.messages.filter((row) => row.role === "bot" && row.kind === "text" && row.turnId === event.turnId);
+  assert.ok(replies.some((row) => row.text.includes("After the crash.")), JSON.stringify(replies));
+  assert.ok(!replies.some((row) => row.text.endsWith("Before the crash.")), JSON.stringify(replies));
+  assert.equal((await pids()).length, 2);
+}
+
+for (const next of ["send", "stop"]) {
+  test(`Claude ends the engine a crashed backend left, like pinned Node, then takes a ${next}`, {
+    skip: process.platform === "win32", timeout: 60_000,
+  }, async (t) => {
+    await claudeHardKill(t, "rust", next);
+    await claudeHardKill(t, "node", next);
   });
 }
 

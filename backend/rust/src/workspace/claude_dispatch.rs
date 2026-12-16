@@ -6,8 +6,8 @@ mod reply;
 use super::{
     OrderedState, audit,
     claude_turn::{
-        ClaudeResultFailure, EngineEnd, EngineText, PreparedTurnCheck, PreparedTurnLimits,
-        TurnHooks, run_prepared,
+        ClaudeCleanupFailure, ClaudeResultFailure, EngineEnd, EngineText, PreparedTurnCheck,
+        PreparedTurnLimits, TurnHooks, run_prepared,
     },
     history::{LiveOutcome, Settlement, StoredReceipt, TurnStart, new_reply_item_id},
     projection::append_snapshot,
@@ -60,6 +60,11 @@ impl Dispatch {
     }
 
     pub(super) fn stop_router(self, conversations: ConversationWrites) -> Router {
+        // Held before anything is served, so no new runner can be mistaken for a leftover.
+        match conversations.writable.lease.try_lock() {
+            Ok(held) => end_leftover_runners(&conversations, &held),
+            Err(_) => eprintln!("Claude dispatch: could not check for leftover engines"),
+        }
         Router::new()
             .route("/api/bots/{id}/interrupt", post(stop))
             .route(
@@ -262,13 +267,45 @@ async fn stop(
     Json(json!({ "ok": true })).into_response()
 }
 
-/// Settles a Stop that outlived its turn, from a failed write or a backend that died mid-Stop.
+fn end_leftover_runners(conversations: &ConversationWrites, held: &WorkspaceLease) {
+    let messages = &conversations.writable.messages;
+    let threads = match messages.runner_threads(held) {
+        Ok(threads) => threads,
+        Err(cause) => {
+            eprintln!("Claude dispatch: could not check for leftover engines: {cause}");
+            return;
+        }
+    };
+    for thread in threads {
+        if let Err(cause) = end_runner(conversations, held, &thread) {
+            eprintln!("Claude dispatch: could not end a leftover engine: {cause}");
+        }
+    }
+}
+
+fn end_runner(
+    conversations: &ConversationWrites,
+    held: &WorkspaceLease,
+    thread: &str,
+) -> io::Result<()> {
+    let messages = &conversations.writable.messages;
+    if let Some(runner) = messages.runner(held, thread)? {
+        runner.terminate()?;
+        messages.forget_runner(held, thread)?;
+    }
+    Ok(())
+}
+
+/// Ends an engine that no active turn owns, then settles a Stop that outlived that turn.
 fn recover_stop(
     conversations: &ConversationWrites,
     held: &WorkspaceLease,
     target: &TurnTarget,
     exact_turn: Option<&str>,
 ) -> io::Result<bool> {
+    end_runner(conversations, held, &target.thread)?;
+    let messages = &conversations.writable.messages;
+    messages.confirm_abandoned_stop(held, target, exact_turn)?;
     let Some((turn_id, saved)) = conversations
         .writable
         .messages
@@ -567,13 +604,22 @@ impl RunningTurn {
                 PreparedTurnLimits::PRODUCTION,
                 (stop, TurnHooks::dispatch(&asks)),
                 (
-                    || {
+                    |held, runner| {
+                        let runner = runner.ok_or_else(|| {
+                            io::Error::other("Claude runner has no process group")
+                        })?;
+                        self.conversations.writable.messages.record_runner(
+                            held,
+                            &self.target.thread,
+                            &runner,
+                        )?;
                         ran = true;
                         self.runtime(
                             provider,
                             &self.created_at,
                             json!({"type": "turn.started", "engineStart": "cold"}),
                         );
+                        Ok(())
                     },
                     |session, model| {
                         let mut event = json!({"type": "session.started", "sessionId": session});
@@ -668,15 +714,32 @@ impl RunningTurn {
         let _ = tokio::task::spawn_blocking(move || {
             let held = turn.conversations.writable.lease.blocking_lock();
             let stop_requested = active.stop_requested();
-            let result = if stop_requested {
-                if let Err(cause) = &end {
-                    eprintln!("Claude dispatch: Claude failed while stopping: {cause}");
-                }
-                turn.finish(&held, provider.as_deref(), Ok(EngineEnd::Stopped))
+            let cleanup_failed = end
+                .as_ref()
+                .err()
+                .and_then(io::Error::get_ref)
+                .is_some_and(|cause| cause.is::<ClaudeCleanupFailure>());
+            if !cleanup_failed
+                && let Err(cause) = turn
+                    .conversations
+                    .writable
+                    .messages
+                    .forget_runner(&held, &turn.target.thread)
+            {
+                eprintln!("Claude dispatch: could not forget the runner: {cause}");
+            }
+            let result = if stop_requested && !cleanup_failed {
+                turn.conversations
+                    .writable
+                    .messages
+                    .confirm_stop_runner_exit(&held, &turn.target, &turn.turn_id, &turn.request_id)
+                    .and_then(|()| turn.finish(&held, provider.as_deref(), Ok(EngineEnd::Stopped)))
+            } else if stop_requested {
+                end.map(drop)
             } else {
                 turn.finish(&held, provider.as_deref(), end)
             };
-            if result.is_err() && stop_requested {
+            if result.is_err() && stop_requested && !cleanup_failed {
                 let workspace = &turn.conversations.app.workspace;
                 let mut state = workspace.state.lock().expect("workspace lock");
                 turn.set_activity(&mut state, None);

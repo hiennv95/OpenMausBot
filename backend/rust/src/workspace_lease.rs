@@ -154,7 +154,7 @@ fn valid_namespace(id: &str) -> bool {
     (1..=20).contains(&id.len()) && !id.starts_with('0') && id.bytes().all(|b| b.is_ascii_digit())
 }
 
-fn boot_session() -> Option<String> {
+pub(crate) fn boot_session() -> Option<String> {
     #[cfg(target_os = "linux")]
     let raw = fs::read_to_string("/proc/sys/kernel/random/boot_id").ok()?;
     #[cfg(target_os = "macos")]

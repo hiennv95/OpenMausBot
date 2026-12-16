@@ -209,7 +209,13 @@ pub(super) async fn run_prepared<F: Future<Output = io::Result<()>>>(
     ) -> io::Result<()>,
     limits: PreparedTurnLimits,
     (stop, hooks): (impl Future<Output = ()>, TurnHooks<'_>),
-    lifecycle: (impl FnOnce(), impl FnOnce(&str, Option<serde_json::Value>)),
+    lifecycle: (
+        impl FnOnce(
+            &omb_backend::workspace_lease::WorkspaceLease,
+            Option<omb_backend::engine::probe_process::RunnerGroup>,
+        ) -> io::Result<()>,
+        impl FnOnce(&str, Option<serde_json::Value>),
+    ),
     observe: impl FnMut(EngineText) -> F,
 ) -> io::Result<EngineEnd> {
     let expires = Instant::now() + limits.timeout;
@@ -223,7 +229,7 @@ pub(super) async fn run_prepared<F: Future<Output = io::Result<()>>>(
     validate(&guard, PreparedTurnCheck::BeforeSpawn)?;
     let process = omb_backend::engine::probe_process::ProbeProcess::spawn(&mut launch.command()?)?;
     let (on_spawn, on_confirmed) = lifecycle;
-    on_spawn();
+    on_spawn(&guard, process.group())?;
     drop(guard);
     let invocation = &launch.invocation;
     let prepared = &launch;
@@ -1160,7 +1166,7 @@ if IFS= read -r extra; then exit 1; fi
                     watchdog: None,
                 },
                 (std::future::pending(), TurnHooks::default()),
-                (|| {}, |_, _| {}),
+                (|_, _| Ok(()), |_, _| {}),
                 observe,
             )
             .await

@@ -1,0 +1,66 @@
+✔ desktop HTTP exact and stale Stop preserve Claude turn ownership and failure settlement (3991.0615ms)
+✔ Claude Stop persists cancellation even when terminal settlement fails (1258.868292ms)
+✔ Claude Stop retries unfinished settlement after a backend crash (1256.265334ms)
+✔ Claude Stop leaves newer pinned Node writes intact after switchback (3623.772584ms)
+✔ Claude confirms an unconfirmed runner exit on the next send after a restart (1320.350542ms)
+✔ Claude drops a stale Stop receipt once the branch has moved (1308.69975ms)
+✔ Claude Stop preserves a reply already marked terminal on disk (1299.986417ms)
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a send (7485.870375ms)
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (7528.946958ms)
+ℹ pass 9
+ℹ fail 0
+✔ desktop HTTP exact and stale Stop preserve Claude turn ownership and failure settlement (3074.443708ms)
+✔ Claude Stop persists cancellation even when terminal settlement fails (1292.313166ms)
+✔ Claude Stop retries unfinished settlement after a backend crash (1322.982875ms)
+✔ Claude Stop leaves newer pinned Node writes intact after switchback (3695.049041ms)
+✔ Claude confirms an unconfirmed runner exit on the next send after a restart (1330.249833ms)
+✔ Claude drops a stale Stop receipt once the branch has moved (1309.617208ms)
+✔ Claude Stop preserves a reply already marked terminal on disk (1303.766292ms)
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a send (7532.659958ms)
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (7514.62175ms)
+ℹ pass 9
+ℹ fail 0
+✔ desktop HTTP exact and stale Stop preserve Claude turn ownership and failure settlement (3235.588ms)
+✔ Claude Stop persists cancellation even when terminal settlement fails (1308.084458ms)
+✔ Claude Stop retries unfinished settlement after a backend crash (1321.092625ms)
+✔ Claude Stop leaves newer pinned Node writes intact after switchback (4454.216417ms)
+✔ Claude confirms an unconfirmed runner exit on the next send after a restart (1645.0215ms)
+✔ Claude drops a stale Stop receipt once the branch has moved (1834.252167ms)
+✔ Claude Stop preserves a reply already marked terminal on disk (1803.39025ms)
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a send (7830.34225ms)
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (7447.9675ms)
+ℹ pass 9
+ℹ fail 0
+✔ desktop HTTP exact and stale Stop preserve Claude turn ownership and failure settlement (3010.798875ms)
+✔ Claude Stop persists cancellation even when terminal settlement fails (1293.108708ms)
+✔ Claude Stop retries unfinished settlement after a backend crash (1316.4745ms)
+✔ Claude Stop leaves newer pinned Node writes intact after switchback (3578.556333ms)
+✔ Claude confirms an unconfirmed runner exit on the next send after a restart (1328.372208ms)
+✔ Claude drops a stale Stop receipt once the branch has moved (1299.435875ms)
+✔ Claude Stop preserves a reply already marked terminal on disk (1304.228625ms)
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a send (7460.399333ms)
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (7441.454834ms)
+ℹ pass 9
+ℹ fail 0
+✔ desktop HTTP exact and stale Stop preserve Claude turn ownership and failure settlement (3028.76925ms)
+✔ Claude Stop persists cancellation even when terminal settlement fails (1282.618542ms)
+✔ Claude Stop retries unfinished settlement after a backend crash (1311.70075ms)
+✔ Claude Stop leaves newer pinned Node writes intact after switchback (3591.812292ms)
+✔ Claude confirms an unconfirmed runner exit on the next send after a restart (1336.116209ms)
+✔ Claude drops a stale Stop receipt once the branch has moved (1301.892125ms)
+✔ Claude Stop preserves a reply already marked terminal on disk (1305.003709ms)
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a send (7454.075292ms)
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (7458.92825ms)
+ℹ pass 9
+ℹ fail 0
+✔ desktop HTTP exact and stale Stop preserve Claude turn ownership and failure settlement (3013.221417ms)
+✔ Claude Stop persists cancellation even when terminal settlement fails (1285.722667ms)
+✔ Claude Stop retries unfinished settlement after a backend crash (1324.00975ms)
+✔ Claude Stop leaves newer pinned Node writes intact after switchback (3587.94675ms)
+✔ Claude confirms an unconfirmed runner exit on the next send after a restart (1408.390083ms)
+✔ Claude drops a stale Stop receipt once the branch has moved (1294.27475ms)
+✔ Claude Stop preserves a reply already marked terminal on disk (1308.755916ms)
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a send (7467.943291ms)
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (7617.756208ms)
+ℹ pass 9
+ℹ fail 0

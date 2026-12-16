@@ -2,6 +2,7 @@ use rustix::{
     io::Errno,
     process::{Pid, Signal, WaitId, WaitIdOptions, WaitIdStatus, kill_process_group, waitid},
 };
+use serde::{Deserialize, Serialize};
 use std::{io, time::Duration};
 use tokio::{
     process::{Child, ChildStderr, ChildStdin, ChildStdout, Command},
@@ -23,6 +24,15 @@ impl ProbeProcess {
         let child = command.process_group(0).kill_on_drop(false).spawn()?;
         let group = child.id().and_then(|id| Pid::from_raw(id as i32));
         Ok(Self { child, group })
+    }
+
+    pub fn group(&self) -> Option<RunnerGroup> {
+        let pgid = self.group?.as_raw_pid();
+        Some(RunnerGroup {
+            pgid,
+            leader_started: started(pgid),
+            boot: crate::workspace_lease::boot_session(),
+        })
     }
 
     pub fn take_stdin(&mut self) -> Option<ChildStdin> {
@@ -83,6 +93,52 @@ impl ProbeProcess {
         })
         .await?
     }
+}
+
+/// What a later backend needs to recognise and end the process group of an engine it did not spawn.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RunnerGroup {
+    pgid: i32,
+    leader_started: Option<String>,
+    boot: Option<String>,
+}
+
+impl RunnerGroup {
+    /// Returns only once no process of the group is left. A process outside the group escapes this.
+    pub fn terminate(&self) -> io::Result<()> {
+        let Some(pid) = Pid::from_raw(self.pgid) else {
+            return Err(io::Error::other("invalid engine process group"));
+        };
+        let boot = crate::workspace_lease::boot_session();
+        if self.boot.is_some() && boot.is_some() && self.boot != boot {
+            return Ok(());
+        }
+        // A pid is not reused while its group has members, so a different leader means ours is gone.
+        let leader = started(self.pgid);
+        if leader.is_some() && leader != self.leader_started {
+            return Ok(());
+        }
+        for _ in 0..200 {
+            match kill_process_group(pid, Signal::KILL) {
+                Err(Errno::SRCH) => return Ok(()),
+                Ok(()) | Err(Errno::PERM) => {}
+                Err(cause) => return Err(cause.into()),
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        Err(io::Error::other("the previous engine is still running"))
+    }
+}
+
+fn started(pid: i32) -> Option<String> {
+    let output = std::process::Command::new("/bin/ps")
+        .args(["-o", "lstart=", "-p", &pid.to_string()])
+        .envs([("LC_ALL", "C"), ("TZ", "UTC")])
+        .output()
+        .ok()?;
+    let started = String::from_utf8(output.stdout).ok()?.trim().to_owned();
+    (!started.is_empty()).then_some(started)
 }
 
 async fn wait_for_exit(pid: Pid) -> io::Result<ProbeExit> {
@@ -154,7 +210,37 @@ fn exit_status(pid: Pid) -> rustix::io::Result<Option<WaitIdStatus>> {
 mod tests {
     use super::*;
     use std::process::Stdio;
-    use tokio::{io::AsyncReadExt, time::timeout};
+    use tokio::{
+        io::{AsyncBufReadExt, AsyncReadExt, BufReader},
+        time::timeout,
+    };
+
+    #[tokio::test]
+    async fn a_recorded_group_is_ended_only_while_its_leader_is_the_same_process() -> io::Result<()>
+    {
+        let mut command = Command::new("/bin/sh");
+        command
+            .args(["-c", "sleep 30 & echo $!; wait"])
+            .stdout(Stdio::piped());
+        let mut process = ProbeProcess::spawn(&mut command)?;
+        let mut line = String::new();
+        BufReader::new(process.take_stdout().expect("fixture pipe"))
+            .read_line(&mut line)
+            .await?;
+        let descendant: i32 = line.trim().parse().expect("descendant pid");
+        let group = process.group().expect("process group");
+        RunnerGroup {
+            leader_started: Some("another process".to_owned()),
+            ..group.clone()
+        }
+        .terminate()?;
+        assert!(started(descendant).is_some());
+
+        let exit = tokio::spawn(async move { process.cleanup_on_exit().await.map(drop) });
+        tokio::task::spawn_blocking(move || group.terminate()).await??;
+        assert!(started(descendant).is_none());
+        exit.await?
+    }
 
     #[tokio::test]
     async fn exited_leader_with_no_descendants_preserves_the_exit_status() -> io::Result<()> {
