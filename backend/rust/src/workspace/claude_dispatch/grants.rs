@@ -382,13 +382,19 @@ pub(super) fn reads_own_files(
     };
     let inside = |path: PathBuf| {
         path.canonicalize()
-            .is_ok_and(|full| roots.iter().any(|root| full.starts_with(root)))
+            .is_ok_and(|full| roots.iter().any(|root| inside_root(&full, root)))
     };
     paths.iter().all(|path| {
         let path = Path::new(cwd).join(path);
         // Node resolves `..` by spelling; a shell climbs from where a link leads. Both must stay inside.
         inside(lexical(&path)) && inside(path)
     })
+}
+
+/// Node's test, which also puts a name that merely begins with `..` outside.
+fn inside_root(path: &Path, root: &Path) -> bool {
+    path.strip_prefix(root)
+        .is_ok_and(|rest| !rest.as_os_str().as_encoded_bytes().starts_with(b".."))
 }
 
 /// `.` and `..` resolved by spelling, as Node's `path.resolve` does before links are followed.
@@ -411,7 +417,8 @@ fn words(command: &str) -> Option<Vec<String>> {
     if command.contains(['\0', '\r', '\n']) {
         return None;
     }
-    let text = command.trim();
+    // Only what the shell splits on: any other character belongs to the name it opens.
+    let text = command.trim_matches([' ', '\t']);
     let word = regex!(r#"^[ \t]*(?:'([^']*)'|"([^"$`\\!]*)"|([A-Za-z0-9_./~+@%:,=-]+))"#);
     let mut words = Vec::new();
     let mut at = 0;
@@ -600,5 +607,38 @@ mod tests {
         assert!(!reads("Read", json!({"file_path": data.join("secret")})));
         assert!(!reads("Glob", json!({"path": own, "pattern": "../*"})));
         assert!(!reads("Write", json!({"file_path": own.join("note.md")})));
+    }
+
+    #[test]
+    fn a_reading_command_keeps_every_character_the_shell_reads() {
+        for edge in ['\u{85}', '\u{a0}', '\u{2003}', '\u{feff}', '\u{b}', '\u{c}'] {
+            assert_eq!(words(&format!("cat note.md{edge}")), None, "{edge:?}");
+            assert_eq!(words(&format!("{edge}cat note.md")), None, "{edge:?}");
+        }
+        assert_eq!(words(" \tcat note.md \t").unwrap(), ["cat", "note.md"]);
+    }
+
+    #[test]
+    fn a_name_beginning_with_two_dots_is_outside_as_node_reads_it() {
+        let root = tempfile::tempdir().unwrap();
+        let data = root.path().canonicalize().unwrap();
+        let own = data.join("workspaces/bot");
+        std::fs::create_dir_all(own.join("..notes")).unwrap();
+        std::fs::create_dir_all(own.join("sub")).unwrap();
+        for file in ["..notes.md", "..notes/a", "sub/..b"] {
+            std::fs::write(own.join(file), "note").unwrap();
+        }
+        let reads = |command: &str| {
+            reads_own_files(
+                &data,
+                "bot",
+                "Bash",
+                &json!({"command": command}),
+                own.to_str(),
+            )
+        };
+        assert!(!reads("cat ..notes.md"));
+        assert!(!reads("cat ..notes/a"));
+        assert!(reads("cat sub/..b"));
     }
 }

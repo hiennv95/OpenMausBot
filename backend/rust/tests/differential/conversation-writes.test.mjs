@@ -33,6 +33,8 @@ const AUTO_ASKS = [
   { id: "saved", tool: "Bash", input: { command: "echo saved fixture" } },
   { id: "unsaved", tool: "Bash", input: { command: "echo saved  fixture" }, respond: { behavior: "deny", rememberCommand: true }, then: { behavior: "deny" } },
   { id: "sandbox", tool: "Bash", input: { command: "echo saved fixture", dangerouslyDisableSandbox: true }, respond: { behavior: "allow", rememberCommand: true }, then: { behavior: "deny" } },
+  // A card that needs explicit approval offers no session grant, whatever the answer asks for.
+  { id: "sandbox-always", tool: "Bash", input: { command: "echo saved fixture", dangerouslyDisableSandbox: true }, respond: { behavior: "allow", always: true } },
   // The safety floor, met by commands the person saved.
   { id: "save-floor", tool: "Bash", input: { command: "rm -rf /" }, respond: { behavior: "allow", rememberCommand: true } },
   { id: "floor", tool: "Bash", input: { command: "rm -rf /" } },
@@ -46,6 +48,9 @@ const AUTO_ASKS = [
   { id: "own-cat", tool: "Bash", input: { command: "cat note.md" } },
   { id: "own-read", tool: "Read", input: (dir, bot) => ({ file_path: join(dir, "workspaces", bot, "note.md") }) },
   { id: "other-read", tool: "Read", input: (dir) => ({ file_path: join(dir, "config.json") }), respond: { behavior: "deny" } },
+  // Names that look like the bot's own file and are not.
+  { id: "dot-name", tool: "Read", input: (dir, bot) => ({ file_path: join(dir, "workspaces", bot, "..notes.md") }), respond: { behavior: "deny" } },
+  { id: "next-line", tool: "Bash", input: { command: "cat note.md\u0085" }, respond: { behavior: "deny" } },
   { id: "own-write", tool: "Bash", input: { command: "cat note.md > copy.md" }, respond: { behavior: "deny" } },
 ];
 const dataGrant = `provider-tool:claude:data:list_tables:${createHash("sha256").update('{"builtin":"data"}').digest("hex").slice(0, 16)}`;
@@ -57,6 +62,8 @@ async function claudeAutoVerdictTrace(t, side) {
       for (const folder of [join(dir, "workspaces", bot), join(dir, "task-workspaces", bot, thread)]) {
         await mkdir(folder, { recursive: true });
         await writeFile(join(folder, "note.md"), "fixture note\n");
+        await writeFile(join(folder, "..notes.md"), "fixture note\n");
+        await symlink(join(dir, "config.json"), join(folder, "note.md\u0085"));
       }
       const seeding = await startNode(children, dir, owner);
       const saved = await call({ ...seeding, owner }, "PATCH", `/api/bots/${bot}`, { alwaysAllow: [dataGrant] });
@@ -143,6 +150,8 @@ test("Claude Ask-mode auto verdicts match pinned Node", {
   assert.equal(node.asks.floor.answer.behavior, "deny");
   assert.equal(node.asks.unsaved.responded.status, 403);
   assert.equal(node.asks.sandbox.responded.status, 403);
+  assert.equal(node.asks["sandbox-always"].answer.behavior, "allow");
+  assert.equal(node.asks["sandbox-always"].answer.updatedPermissions, undefined);
   assert.equal(node.asks.outbound.card.card.heldCode, "approval.held.outbound");
   for (const id of Object.keys(node.asks)) assert.deepEqual(rust.asks[id], node.asks[id], id);
   assert.deepEqual(rust, node);
@@ -167,6 +176,7 @@ async function claudeHardeningTrace(t, side) {
         await mkdir(folder, { recursive: true });
         await writeFile(join(folder, "note.md"), "fixture note\n");
         await symlink(join(dir, "outside", "deep"), join(folder, "away"));
+        await symlink(join(dir, "outside", "note.md"), join(folder, "note.md\u00a0"));
       }
     },
   });
@@ -203,6 +213,13 @@ async function claudeHardeningTrace(t, side) {
   trace.climb = climbed.message.card ? "card" : climbed.message.tool.name;
   if (climbed.message.card) await respond("climb", { behavior: "deny" });
   await engine.answer("climb");
+
+  engine.ask("space", "Bash", { command: "cat note.md\u00a0" });
+  const spaced = await stream.until((frame) => frame.kind === "message" && frame.threadId === thread
+    && (frame.message.card?.requestId === "space" || /^approved .*cat note\.md/.test(frame.message.tool?.name ?? "")));
+  trace.space = spaced.message.card ? "card" : "approved";
+  if (spaced.message.card) await respond("space", { behavior: "deny" });
+  await engine.answer("space");
   await writeFile(finish, "finish");
   await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.completed");
   return trace;
@@ -238,6 +255,10 @@ test("Claude Ask-mode stays stricter than pinned Node where Node is wrong", {
   // `..` after a link: the shell reads outside the bot's folder, Node resolves it by spelling.
   assert.equal(node.climb, "approved Bash (its own files): cat away/../note.md");
   assert.equal(rust.climb, "card");
+
+  // Node trims a no-break space off the command; the shell opens the name that ends in it.
+  assert.equal(node.space, "approved");
+  assert.equal(rust.space, "card");
 });
 
 const run = promisify(execFile);

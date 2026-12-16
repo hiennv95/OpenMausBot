@@ -41,11 +41,11 @@ node --test --test-concurrency=1 backend/rust/tests/differential/conversation-wr
 
 ## Ask-mode auto-verdicts
 
-The candidate is the worktree on top of `aa10fab8`, against the same pinned upstream, Node 26.13.0, cargo 1.99.1 and scripted CLI. Provider usage was zero. `ask-auto-verdict-commands.log` lists every command of the final run with its exit code.
+The candidate is the worktree on top of `cd49d7ef`, against the same pinned upstream, Node 26.13.0, cargo 1.99.1 and scripted CLI. Provider usage was zero. `ask-auto-verdict-commands.log` lists every command of the final run with its exit code.
 
 | Binary | SHA-256 |
 | --- | --- |
-| Contract release | `f2243c0c641921e673f48b09155e2d1add02e9b20a9c7f04e519cca2fe766dcc` |
+| Contract release | `e54eacda1f79209395a1353ad7f0a4d0c47d17952c34fa7ecb587f66a36b15e3` |
 | Default release | `9f69b9b89a8c2576042a7031f6cff155fb05ce66aff8d2eb4fac328762802398` |
 
 Before showing a card the opt-in dispatch now takes pinned Node's Ask-mode decisions in Node's order: a sandbox widening and an outbound tool are held on a card with Node's `held` note; a saved command, a saved tool grant or a read of the bot's own files is allowed with a chip and an `auto-approved` decision; with the safety floor on, a never-list command is denied in place of that allow (`auto-denied`, with its rule) and an unreadable one goes to a card (`safety-floor`). Bash cards carry `commandAllowlist`, built-in MCP cards `allowKey`, and `rememberCommand` saves the rule to `command-allowlist.json` after the CLI takes the answer, or answers `403`.
@@ -56,13 +56,13 @@ Before showing a card the opt-in dispatch now takes pinned Node's Ask-mode decis
 | --- | --- | --- |
 | Three Ask differentials | 3/3 passed | `ask-auto-verdict.log` |
 | All differentials, `--test-concurrency=1` | 107/109 passed | `ask-auto-verdict-differentials.log.gz` |
-| `cargo test --locked`, default / `contract-fixture` | 330 / 457 passed, 8 ignored in each | `ask-auto-verdict-unit.log.gz` |
+| `cargo test --locked`, default / `contract-fixture` | 330 / 461 passed, 8 ignored in each | `ask-auto-verdict-unit.log.gz` |
 | Clippy `-D warnings`: default, `--no-default-features`, `companion-direct`, `contract-fixture`, all features | clean | `ask-auto-verdict-clippy.log.gz` |
 | `cargo fmt --check` | fails in `workspace_lease.rs` and `claude_dispatch/prepare.rs`, both untouched | `ask-auto-verdict-commands.log` |
 
 The two differential failures are in `desktop-readiness.test.mjs` (snapshot surface answers `503` to a message post; the write-route allowlist lacks the message and push routes). A default release built from `e85d99c3`, before this work, fails the same two (`ask-auto-verdict-base-desktop-readiness.log`). They were not changed here.
 
-Each mutant was one edit to the final code, built as a contract release and run against the three Ask differentials. All twelve were killed (`ask-auto-verdict-mutants.log` has the exact edit, SHA-256 and first error; full output in the `-full.log.gz`). "Verdicts" is `Claude Ask-mode auto verdicts match pinned Node`; "stricter" is `Claude Ask-mode stays stricter than pinned Node where Node is wrong`.
+Each mutant was one edit to the final code, built as a contract release and run against the three Ask differentials. All seventeen were killed (`ask-auto-verdict-mutants.log` has the exact edit, SHA-256 and first error; full output in the `-full.log.gz`). "Verdicts" is `Claude Ask-mode auto verdicts match pinned Node`; "stricter" is `Claude Ask-mode stays stricter than pinned Node where Node is wrong`.
 
 | Mutant | Killed by | First failure |
 | --- | --- | --- |
@@ -77,17 +77,37 @@ Each mutant was one edit to the final code, built as a contract release and run 
 | `rememberCommand` refusal removed | verdicts, stricter | `unsaved` |
 | Suggestion keeps its destination | stricter | rule destination |
 | `ya29.` pattern removed | stricter | token in card |
-| `..` checked by spelling only | stricter | approved instead of card |
+| `..` checked by spelling only | stricter, unit | approved instead of card |
+| `words()` back to `str::trim` | verdicts, stricter, `a_reading_command_keeps_every_character_the_shell_reads` | approved instead of card |
+| Summary trim takes U+0085 again | verdicts | `next-line` |
+| `always` honoured on an explicit-approval card | verdicts | `sandbox-always` |
+| `..name` counted as inside | verdicts, `a_name_beginning_with_two_dots_is_outside_as_node_reads_it` | approved instead of card |
+| Home read from `HOME` only | `the_floor_knows_the_home_directory_without_the_variable` | no home |
+
+## Review findings
+
+Tests were added first and failed on the unchanged code (`ask-review-red.log`, `ask-review-red-differential.log`).
+
+| Finding | Fix | Against pinned Node |
+| --- | --- | --- |
+| `words()` trimmed U+0085, approving a read of another file | trim space and tab only | parity for U+0085; stricter for U+00A0 |
+| The card summary also trimmed U+0085 (`ask-review-red-summary.log`) | `js_trim` keeps it | parity |
+| `always` returned session rules for a sandbox-widening card | ignored when the card offers no session grant | parity |
+| `<root>/..name` counted as inside | Node's `..` prefix test | parity |
+| With `HOME` unset the floor knew no home | `HOME`, else the password database | parity |
+
+The last one cannot be reached through this dispatch today, because `prepare.rs` refuses to launch without `HOME`; its test is a unit test in a child process.
 
 ## Where Rust deliberately differs
 
-Each is stricter than pinned Node. The differential asserts Node's value first, then Rust's.
+Each asks more, or grants less, than pinned Node. The differential asserts Node's value first, then Rust's.
 
 | Pinned Node | Rust | Upstream |
 | --- | --- | --- |
 | "Allow for this session" returns the CLI's rule suggestions unchanged, so `localSettings` writes a settings file | every suggestion goes back with destination `session` | fixed upstream after the pin: [#9564](https://github.com/milind-soni/OpenMausBot/pull/9564) |
 | a Google `ya29.` access token is shown on the card and can be saved in `command-allowlist.json` | masked, not saveable | fixed upstream after the pin: [#9706](https://github.com/milind-soni/OpenMausBot/pull/9706) |
 | own-file reads resolve `..` by spelling, so `cat link/../x` is approved while the shell reads outside | must stay inside by spelling and by following links | no issue or fix found |
+| `command.trim()` drops Unicode space such as U+00A0, so `cat note.md<U+00A0>` is approved while the shell opens the name ending in it | only space and tab are trimmed | no issue or fix found |
 
 | Deviation | Decision |
 | --- | --- |

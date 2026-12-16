@@ -155,6 +155,7 @@ impl Asks {
                 )
                 .await;
         }
+        let explicit = judged.explicit;
         let thread = &self.turn.target.thread;
         let rememberable = judged.command.is_some();
         let Some(votes) = self.turns.open_ask(thread, &request_id, rememberable) else {
@@ -199,7 +200,9 @@ impl Asks {
         let (reply, allow, source) = match &end {
             End::Person(vote) if vote.allow => {
                 let mut reply = json!({ "behavior": "allow", "updatedInput": input });
+                // A card that needs explicit approval offers no session grant.
                 if vote.always
+                    && !explicit
                     && let Some(Value::Array(mut rules)) = permission_suggestions
                     && !rules.is_empty()
                 {
@@ -335,7 +338,7 @@ impl Asks {
             let floor_on = std::env::var("OMB_SAFETY_FLOOR").is_ok_and(|value| value.trim() == "1")
                 || config["safetyFloor"]["enabled"] == true;
             if let Some(line) = line.filter(|_| floor_on) {
-                let home = std::env::var("HOME").ok();
+                let home = host_home();
                 let host = floor::Host {
                     mac: cfg!(target_os = "macos"),
                     home: home.as_deref(),
@@ -731,7 +734,8 @@ fn ask_summary(tool: &str, input: &Value, ordered: Option<&Ordered>, held: &[&st
 }
 
 fn js_trim(text: &str) -> &str {
-    text.trim_matches(|ch: char| ch.is_whitespace() || ch == '\u{feff}')
+    // U+0085 is white space to Rust and not to JavaScript.
+    text.trim_matches(|ch: char| (ch.is_whitespace() && ch != '\u{85}') || ch == '\u{feff}')
 }
 
 fn utf16_prefix(text: &str, limit: usize) -> &str {
@@ -869,6 +873,12 @@ impl<'de> Deserialize<'de> for Ordered {
     }
 }
 
+/// The home directory the safety floor protects.
+fn host_home() -> Option<String> {
+    // As Node's `os.homedir()`: `HOME`, or the password database when it is unset.
+    std::env::home_dir().and_then(|home| home.into_os_string().into_string().ok())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -918,6 +928,31 @@ mod tests {
     fn duplicate_keys_keep_first_position_and_last_value() {
         let line = br#"{"request":{"input":{"b":1,"a":2,"b":3}}}"#;
         assert_eq!(ordered_input(line).unwrap().stringify(), r#"{"b":3,"a":2}"#);
+    }
+
+    #[test]
+    fn the_floor_knows_the_home_directory_without_the_variable() {
+        const CHILD: &str = "OMB_TEST_WITHOUT_HOME";
+        if std::env::var_os(CHILD).is_none() {
+            let name = std::thread::current().name().unwrap().to_owned();
+            let status = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([name.as_str(), "--exact"])
+                .env(CHILD, "1")
+                .env_remove("HOME")
+                .status()
+                .unwrap();
+            assert!(status.success());
+            return;
+        }
+        let home = host_home().expect("home from the password database");
+        let host = floor::Host {
+            mac: cfg!(target_os = "macos"),
+            home: Some(&home),
+        };
+        assert!(matches!(
+            floor::read(&format!("rm -rf '{home}'"), &host),
+            floor::Reading::Blocked(_)
+        ));
     }
 
     #[test]
