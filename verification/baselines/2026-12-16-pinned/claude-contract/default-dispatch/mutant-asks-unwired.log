@@ -1,0 +1,37 @@
+# mutant asks-unwired
+diff --git a/backend/rust/src/workspace/claude_turn.rs b/backend/rust/src/workspace/claude_turn.rs
+index 850279a8..66564311 100644
+--- a/backend/rust/src/workspace/claude_turn.rs
++++ b/backend/rust/src/workspace/claude_turn.rs
+@@ -159,7 +159,7 @@ impl<'a> TurnHooks<'a> {
+             steering: None,
+             #[cfg(feature = "contract-fixture")]
+             recorder: None,
+-            asks: Some(asks),
++            asks: { let _ = asks; None },
+         }
+     }
+ }
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
+    Finished `release` profile [optimized] target(s) in 13.51s
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ Claude Ask-mode permission cards match pinned Node (18400.134083ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18900.279333
+
+✖ failing tests:
+
+test at tests/differential/conversation-writes.test.mjs:1518:1
+✖ Claude Ask-mode permission cards match pinned Node (18400.134083ms)
+  Error: no matching frame within 10000ms; saw: hello, bot, message, runtime, runtime, runtime, runtime, message
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+exit 1

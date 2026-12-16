@@ -1,0 +1,161 @@
+# mutant stop-not-persisted
+diff --git a/backend/rust/src/workspace/history/stop.rs b/backend/rust/src/workspace/history/stop.rs
+index c47a6c6f..d76e0d6e 100644
+--- a/backend/rust/src/workspace/history/stop.rs
++++ b/backend/rust/src/workspace/history/stop.rs
+@@ -62,7 +62,7 @@ impl MessageWriter {
+                 "INSERT INTO command_receipts(kind, key, at, result) VALUES (?1, ?2, ?3, ?4)",
+                 params![KIND, thread, now_ms()?, serde_json::to_string(&intended)?],
+             ))?;
+-            user["requestCancelled"] = json!(true);
++            
+             update_message(tx, thread, &user)?;
+             Ok(Some(user))
+         })
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+  --> src/workspace/history/stop.rs:46:18
+   |
+46 |             let (mut user, _) = pending_turn(tx, thread, turn, user_id, true)?;
+   |                  ----^^^^
+   |                  |
+   |                  help: remove this `mut`
+   |
+   = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (bin "omb-backend") generated 2 warnings (run `cargo fix --bin "omb-backend" -p omb-backend` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 15.97s
+build exit 0
+Claude dispatch: could not settle the request: fixture rejected stop digest
+✖ Claude Stop persists cancellation even when terminal settlement fails (1721.690792ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+Claude dispatch: could not settle the request: fixture rejected stop digest
+✖ Claude Stop retries unfinished settlement after a backend crash (1299.984458ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+Claude dispatch: could not settle the request: fixture rejected stop digest
+✖ Claude Stop leaves newer pinned Node writes intact after switchback (1504.479792ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+Claude dispatch: could not settle the request: fixture rejected Stop exit confirmation
+✖ Claude Stop refuses recovery without a persisted runner exit (2027.455584ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+Claude dispatch: could not settle the request: fixture rejected stop digest
+✖ Claude Stop preserves a reply already marked terminal on disk (1956.662709ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+ℹ tests 5
+ℹ suites 0
+ℹ pass 0
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8910.012292
+
+✖ failing tests:
+
+test at tests/differential/conversation-writes.test.mjs:1271:1
+✖ Claude Stop persists cancellation even when terminal settlement fails (1721.690792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at stopWithFailedSettlement (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:1141:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async verifyClaudeDispatch (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:607:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/conversation-writes.test.mjs:1275:1
+✖ Claude Stop retries unfinished settlement after a backend crash (1299.984458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at stopWithFailedSettlement (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:1141:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async verifyClaudeDispatch (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:607:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/conversation-writes.test.mjs:1279:1
+✖ Claude Stop leaves newer pinned Node writes intact after switchback (1504.479792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at stopWithFailedSettlement (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:1141:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async verifyClaudeDispatch (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:607:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/conversation-writes.test.mjs:1283:1
+✖ Claude Stop refuses recovery without a persisted runner exit (2027.455584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at stopWithFailedSettlement (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:1141:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async verifyClaudeDispatch (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:607:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/conversation-writes.test.mjs:1287:1
+✖ Claude Stop preserves a reply already marked terminal on disk (1956.662709ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at stopWithFailedSettlement (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:1141:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async verifyClaudeDispatch (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:607:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+test exit 1

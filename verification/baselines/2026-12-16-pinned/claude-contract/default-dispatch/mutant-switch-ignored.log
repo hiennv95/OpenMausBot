@@ -1,0 +1,65 @@
+# mutant switch-ignored
+diff --git a/backend/rust/src/workspace/claude_dispatch.rs b/backend/rust/src/workspace/claude_dispatch.rs
+index d08bfdcc..2e055667 100644
+--- a/backend/rust/src/workspace/claude_dispatch.rs
++++ b/backend/rust/src/workspace/claude_dispatch.rs
+@@ -52,7 +52,7 @@ pub(super) struct Dispatch {
+ 
+ impl Dispatch {
+     pub(super) fn opt_in(audit: Arc<audit::Audit>) -> Option<Self> {
+-        (std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1")).then(|| Self {
++        (true).then(|| Self {
+             active: Arc::default(),
+             capabilities: Arc::default(),
+             audit,
+   Compiling axum v0.8.9
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
+    Finished `release` profile [optimized] target(s) in 35.81s
+✖ Claude dispatch stays off unless OMB_CLAUDE_DISPATCH is 1 (1187.10175ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1667.278167
+
+✖ failing tests:
+
+test at tests/differential/conversation-writes.test.mjs:289:1
+✖ Claude dispatch stays off unless OMB_CLAUDE_DISPATCH is 1 (1187.10175ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     message: {
+  +       at: 1797439078985,
+  +       id: '6e395df3-feb0-463d-a869-eead7d3ccfcf',
+  +       kind: 'text',
+  +       parentId: 'd6804277-8065-4300-908f-0de5517a99f0',
+  +       role: 'user',
+  +       sendId: '1eae63d2-bad8-4722-87a1-50c8ff7cc670',
+  +       text: 'Stay off.'
+  +     },
+  +     ok: true,
+  +     threadId: '95a19931-53be-4e62-b662-2460180673bf'
+  -     error: 'message dispatch is unavailable'
+      },
+  +   status: 202
+  -   status: 503
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:306:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 202, body: { message: [Object], ok: true, threadId: '95a19931-53be-4e62-b662-2460180673bf' } },
+    expected: { status: 503, body: { error: 'message dispatch is unavailable' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+exit 1

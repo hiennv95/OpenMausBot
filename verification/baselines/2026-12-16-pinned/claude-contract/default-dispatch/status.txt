@@ -1,0 +1,19 @@
+cargo fmt --check: 0
+cargo clippy --locked --all-targets  -- -D warnings: 0
+cargo test --locked : 0
+  default: passed=350 failed=0 ignored=8
+cargo clippy --locked --all-targets --no-default-features -- -D warnings: 0
+cargo test --locked --no-default-features: 0
+  no-default-features: passed=338 failed=0 ignored=8
+cargo clippy --locked --all-targets --features=contract-fixture -- -D warnings: 0
+cargo test --locked --features=contract-fixture: 0
+  contract-fixture: passed=452 failed=0 ignored=8
+cargo clippy --locked --all-targets --all-features -- -D warnings: 0
+cargo test --locked --all-features: 0
+  all-features: passed=452 failed=0 ignored=8
+cargo build --locked --release: 0
+CARGO_TARGET_DIR=target/contract-fixture cargo build --locked --release --features contract-fixture: 0
+node --test --test-concurrency=1 tests/differential/conversation-writes.test.mjs: 0
+OMB_RUST_DISPATCH_BIN=target/release/omb-backend node --test --test-concurrency=1 --test-name-pattern=Claude tests/differential/conversation-writes.test.mjs: 0
+after restoring src/workspace_lease.rs to its base form, cargo fmt --check: 1
+after restore: cargo clippy --locked --all-targets --all-features -- -D warnings: 0
