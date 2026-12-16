@@ -125,3 +125,19 @@ With 16-character deltas, a 6,000-character reply passed and an 8,000-character 
 
 The test that caught the extension is `claude_runner_renews_only_on_reply_activity_and_bounds_exit`. Its failing case streams blank lines, unknown frames and a replay with no reply, and expects a timeout. Pinned Node renews on runtime events, which by its source these lines do not produce, so the case agrees with Node; Node was not run on it. The test feeds no tool frames, so it does not require the gap below.
 
+### Final run
+
+On f4ff2f04: [status-h1-h2.txt](default-dispatch/status-h1-h2.txt), raw logs in the `h-*.log` files. `cargo fmt --check` exits 1 on two places in `src/workspace_lease.rs` that this branch does not change; the branch only widens `boot_session` to `pub(crate)` there.
+
+Mutants, each with its diff and build exit code:
+
+- Leftover group reported ended without a kill: [mutant-orphan-not-killed.log](default-dispatch/mutant-orphan-not-killed.log). Both crash tests and the `recorded_group` unit test fail.
+- Runtime switch ignored: [mutant-switch-ignored.log](default-dispatch/mutant-switch-ignored.log). `Claude dispatch stays off unless OMB_CLAUDE_DISPATCH is 1` fails.
+
+### Open
+
+- No test forces a process cleanup failure, a group that survives SIGKILL, a different boot id, or the 16 MiB line cap. No test orders the group record against the prompt write.
+- Only the process group is ended. Pinned Node also ends tagged processes left in the leader's session, on Linux.
+- With the switch turned off after a crash, Rust does not look for leftover engines.
+- A backend killed during a registry write refuses to start: `workspace has pending registry recovery; inline workspace requires format 2`. Seen once when the crash test killed the backend without waiting for the turn to go quiet; the test now waits.
+- Pinned Node's watchdog is renewed by any runtime event and allows 2 h while a tool runs (`turn-watchdog.ts`). Rust renews only on reply activity, so a tool running silently for 20 min is cut off.

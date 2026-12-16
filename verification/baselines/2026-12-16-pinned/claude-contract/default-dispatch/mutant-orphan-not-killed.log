@@ -1,0 +1,27 @@
+diff --git a/backend/rust/src/engine/probe_process.rs b/backend/rust/src/engine/probe_process.rs
+index 973f0403..c6717c69 100644
+--- a/backend/rust/src/engine/probe_process.rs
++++ b/backend/rust/src/engine/probe_process.rs
+@@ -107,6 +107,9 @@ pub struct RunnerGroup {
+ impl RunnerGroup {
+     /// Returns only once no process of the group is left. A process outside the group escapes this.
+     pub fn terminate(&self) -> io::Result<()> {
++        if self.pgid != 0 {
++            return Ok(());
++        }
+         let Some(pid) = Pid::from_raw(self.pgid) else {
+             return Err(io::Error::other("invalid engine process group"));
+         };
+build exit: 0
+node test exit: 1
+✖ Claude ends the engine a crashed backend left, like pinned Node, then takes a send (2256.425834ms)
+✖ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (1789.624125ms)
+ℹ tests 2
+ℹ pass 0
+ℹ fail 2
+✖ failing tests:
+✖ Claude ends the engine a crashed backend left, like pinned Node, then takes a send (2256.425834ms)
+✖ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (1789.624125ms)
+cargo test recorded_group exit: 101
+test engine::probe_process::tests::a_recorded_group_is_ended_only_while_its_leader_is_the_same_process ... FAILED
+thread 'engine::probe_process::tests::a_recorded_group_is_ended_only_while_its_leader_is_the_same_process' (1656965) panicked at src/engine/probe_process.rs:244:9:

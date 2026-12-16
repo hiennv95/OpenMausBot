@@ -1,6 +1,5 @@
-# mutant switch-ignored
 diff --git a/backend/rust/src/workspace/claude_dispatch.rs b/backend/rust/src/workspace/claude_dispatch.rs
-index d08bfdcc..2e055667 100644
+index e0d2885f..e1b833fd 100644
 --- a/backend/rust/src/workspace/claude_dispatch.rs
 +++ b/backend/rust/src/workspace/claude_dispatch.rs
 @@ -52,7 +52,7 @@ pub(super) struct Dispatch {
@@ -8,58 +7,38 @@ index d08bfdcc..2e055667 100644
  impl Dispatch {
      pub(super) fn opt_in(audit: Arc<audit::Audit>) -> Option<Self> {
 -        (std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1")).then(|| Self {
-+        (true).then(|| Self {
++        true.then(|| Self {
              active: Arc::default(),
              capabilities: Arc::default(),
              audit,
-   Compiling axum v0.8.9
-   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
-    Finished `release` profile [optimized] target(s) in 35.81s
-✖ Claude dispatch stays off unless OMB_CLAUDE_DISPATCH is 1 (1187.10175ms)
-ℹ tests 1
-ℹ suites 0
-ℹ pass 0
+build exit: 0
+node test exit: 1
+✖ Claude dispatch stays off unless OMB_CLAUDE_DISPATCH is 1 (981.566833ms)
+✔ desktop HTTP dispatches and resumes plain Claude (seed-conversation-writes) (5935.00175ms)
+✔ desktop HTTP dispatches and resumes plain Claude (seed) (5962.902417ms)
+✔ desktop HTTP exact and stale Stop preserve Claude turn ownership and failure settlement (3069.114209ms)
+✔ Claude discovery race preserves launch validation (read-ack) (1561.065083ms)
+✔ Claude discovery race preserves launch validation (config-change) (1159.47875ms)
+✔ graceful shutdown preserves committed Claude output and matches restart notices (4161.955375ms)
+✔ Claude Stop persists cancellation even when terminal settlement fails (1389.75225ms)
+✔ Claude Stop retries unfinished settlement after a backend crash (1291.425833ms)
+✔ Claude Stop leaves newer pinned Node writes intact after switchback (3690.422333ms)
+✔ Claude confirms an unconfirmed runner exit on the next send after a restart (1349.877166ms)
+✔ Claude drops a stale Stop receipt once the branch has moved (1299.579334ms)
+✔ Claude Stop preserves a reply already marked terminal on disk (1297.463666ms)
+✔ running Claude failure before any committed reply (2823.561042ms)
+✔ running Claude failure after committed reply when SQLite rejects its digest (1304.29ms)
+✔ paired Claude text keeps its item identity before and after settlement (1478.050916ms)
+✔ Claude masks persisted credentials and holds split launch secrets out of live text (4320.207167ms)
+✔ Claude discovery allows another thread to confirm its cursor (1816.07475ms)
+✔ Claude streams a space-free CJK delta before the turn ends (6662.594ms)
+✔ Claude completes a long streamed reply like pinned Node (5719.86725ms)
+✔ Claude completes a reply that starts after 33 seconds like pinned Node (34365.068375ms)
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a send (7590.779083ms)
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (7520.141333ms)
+✔ Claude Ask-mode permission cards match pinned Node (7730.983583ms)
+ℹ tests 24
+ℹ pass 23
 ℹ fail 1
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 1667.278167
-
 ✖ failing tests:
-
-test at tests/differential/conversation-writes.test.mjs:289:1
-✖ Claude dispatch stays off unless OMB_CLAUDE_DISPATCH is 1 (1187.10175ms)
-  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
-  + actual - expected
-  
-    {
-      body: {
-  +     message: {
-  +       at: 1797439078985,
-  +       id: '6e395df3-feb0-463d-a869-eead7d3ccfcf',
-  +       kind: 'text',
-  +       parentId: 'd6804277-8065-4300-908f-0de5517a99f0',
-  +       role: 'user',
-  +       sendId: '1eae63d2-bad8-4722-87a1-50c8ff7cc670',
-  +       text: 'Stay off.'
-  +     },
-  +     ok: true,
-  +     threadId: '95a19931-53be-4e62-b662-2460180673bf'
-  -     error: 'message dispatch is unavailable'
-      },
-  +   status: 202
-  -   status: 503
-    }
-  
-      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:306:12)
-      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async Test.run (node:internal/test_runner/test:1409:7)
-      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
-    generatedMessage: true,
-    code: 'ERR_ASSERTION',
-    actual: { status: 202, body: { message: [Object], ok: true, threadId: '95a19931-53be-4e62-b662-2460180673bf' } },
-    expected: { status: 503, body: { error: 'message dispatch is unavailable' } },
-    operator: 'deepStrictEqual',
-    diff: 'simple'
-  }
-exit 1
+✖ Claude dispatch stays off unless OMB_CLAUDE_DISPATCH is 1 (981.566833ms)
