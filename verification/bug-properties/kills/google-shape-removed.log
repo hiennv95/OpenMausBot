@@ -1,38 +1,52 @@
 $ cargo test --locked --offline --test upstream_redaction_gaps
 exit=101
 
-running 4 tests
+running 5 tests
+test a_google_access_token_holding_another_key_is_masked_whole ... FAILED
 test a_google_access_token_behind_another_key_is_masked ... FAILED
-test known_gap_fragments_around_a_nested_key_survive_as_in_pinned_node ... ok
-test known_gap_basic_authorization_is_not_stable_as_in_pinned_node ... ok
 test a_google_access_token_is_masked_where_pinned_node_keeps_it ... FAILED
+test a_gap_shared_with_pinned_node_still_masks_its_secret ... ok
+test a_google_access_token_inside_a_value_takes_its_prefix_with_it ... ok
 
 failures:
 
----- a_google_access_token_behind_another_key_is_masked stdout ----
+---- a_google_access_token_holding_another_key_is_masked_whole stdout ----
 
-thread 'a_google_access_token_behind_another_key_is_masked' (953293) panicked at tests/upstream_redaction_gaps.rs:82:1:
-Test failed: «redacted 35 chars»./0aAaaa0AAA0a0AaaaAa0 at tests/upstream_redaction_gaps.rs:98.
-minimal failing input: behind = "glpat-abcdefghijklmnopqrstuvwx", join = ".", secret = "0aAaaa0AAA0a0AaaaAa0", punctuation = "/"
+thread 'a_google_access_token_holding_another_key_is_masked_whole' (1466651) panicked at tests/upstream_redaction_gaps.rs:119:1:
+Test failed: assertion failed: `(left == right)` 
+  left: `"got ya29.A/«redacted 23 chars»@h"`,
+ right: `"got «redacted 30 chars»@h"` at tests/upstream_redaction_gaps.rs:137.
+minimal failing input: context = "got ", prefix = "", head = "A", inner = "/sk-abcdefghij0123456789"
 	successes: 0
 	local rejects: 0
 	global rejects: 0
 
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
+---- a_google_access_token_behind_another_key_is_masked stdout ----
+
+thread 'a_google_access_token_behind_another_key_is_masked' (1466650) panicked at tests/upstream_redaction_gaps.rs:119:1:
+Test failed: «redacted 35 chars»./Aaa0A0aaA0A0aAAaAaA0 at tests/upstream_redaction_gaps.rs:152.
+minimal failing input: behind = "glpat-abcdefghijklmnopqrstuvwx", join = ".", secret = "Aaa0A0aaA0A0aAAaAaA0", punctuation = "/"
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+
 ---- a_google_access_token_is_masked_where_pinned_node_keeps_it stdout ----
 
-thread 'a_google_access_token_is_masked_where_pinned_node_keeps_it' (953294) panicked at tests/upstream_redaction_gaps.rs:40:10:
-called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"got ya29.=aA-A0_-=--__0_+A=AA ok\"`,\n right: `\"got «redacted 25 chars» ok\"` at tests/upstream_redaction_gaps.rs:34"), "ya29.=aA-A0_-=--__0_+A=AA")
+thread 'a_google_access_token_is_masked_where_pinned_node_keeps_it' (1466653) panicked at tests/upstream_redaction_gaps.rs:37:10:
+called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"got ya29._aa+-Aa_Aa-_Aa-A0A-a ok\"`,\n right: `\"got «redacted 25 chars» ok\"` at tests/upstream_redaction_gaps.rs:31"), "ya29._aa+-Aa_Aa-_Aa-A0A-a")
 
 
 failures:
     a_google_access_token_behind_another_key_is_masked
+    a_google_access_token_holding_another_key_is_masked_whole
     a_google_access_token_is_masked_where_pinned_node_keeps_it
 
-test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: FAILED. 2 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
 
    Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.53s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.75s
      Running tests/upstream_redaction_gaps.rs (target/debug/deps/upstream_redaction_gaps-00a07f676feafcfb)
 error: test failed, to rerun pass `--test upstream_redaction_gaps`

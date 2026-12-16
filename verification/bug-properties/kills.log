@@ -3,10 +3,10 @@ Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13
 Lockfile is up to date, resolution step is skipped
 Progress: resolved 1, reused 0, downloaded 0, added 0
 .                                        | +606 ++++++++++++++++++++++++++++++++
-Progress: resolved 606, reused 606, downloaded 0, added 315
+Progress: resolved 606, reused 606, downloaded 0, added 354
 Progress: resolved 606, reused 606, downloaded 0, added 603
 Progress: resolved 606, reused 606, downloaded 0, added 606, done
-Done in 2.8s using pnpm v10.33.0
+Done in 2.4s using pnpm v10.33.0
 original-provider-alternation: exit=101 KILLED by no_key_survives_inside_a_dotted_run_of_keys, redaction_matches_pinned_node_on_arbitrary_transcripts
 original-live-cap-skip: exit=101 KILLED by a_key_at_any_distance_behind_a_gitlab_token_is_never_published
 sequential-held-replace: exit=101 KILLED by a_saved_reply_shows_no_part_of_overlapping_held_credentials
@@ -24,6 +24,7 @@ json-keys-sorted: exit=101 KILLED by forwarded_json_keeps_the_bytes_pinned_node_
 registry-read-checkpoints: exit=101 KILLED by a_registry_read_sees_wal_rows_without_checkpointing_them
 read-queue-fails-fast: exit=101 KILLED by concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused
 google-shape-removed: exit=101 KILLED by a_google_access_token_is_masked_where_pinned_node_keeps_it
-google-pass-after-gitlab: exit=101 KILLED by a_google_access_token_behind_another_key_is_masked
+google-overlap-step-removed: exit=101 KILLED by a_google_access_token_behind_another_key_is_masked, a_google_access_token_holding_another_key_is_masked_whole
+google-pass-before-value-passes: exit=101 KILLED by a_google_access_token_inside_a_value_takes_its_prefix_with_it
 google-punctuation-ends-live-run: exit=101 KILLED by a_google_access_token_split_across_deltas_is_never_published
 exit=0

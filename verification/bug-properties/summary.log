@@ -11,8 +11,8 @@ build-release exit=0 :: cargo build --locked --release --manifest-path backend/r
 build-release-contract-fixture exit=0 :: cargo build --locked --release --manifest-path backend/rust/Cargo.toml --features contract-fixture --target-dir backend/rust/target/contract-fixture
 differential exit=1 :: node verification/with-upstream.mjs node --test --test-concurrency=1 backend/rust/tests/differential/conversation-writes.test.mjs backend/rust/tests/differential/desktop-readiness.test.mjs backend/rust/tests/differential/hosted-independence.test.mjs backend/rust/tests/differential/inbox-reads.test.mjs backend/rust/tests/differential/limit-reset-authority.test.mjs backend/rust/tests/differential/move-size.test.mjs backend/rust/tests/differential/move-state.test.mjs backend/rust/tests/differential/projection-corpus.test.mjs backend/rust/tests/differential/public-health.test.mjs backend/rust/tests/differential/search-reads.test.mjs backend/rust/tests/differential/snapshot-resume.test.mjs backend/rust/tests/differential/stop-line.test.mjs backend/rust/tests/differential/task-writes.test.mjs
 differential-desktop-readiness-base exit=1 :: env OMB_RUST_BIN=/private/tmp/claude-501/s/080027382098/scratchpad/base-target/release/omb-backend node verification/with-upstream.mjs node --test --test-concurrency=1 backend/rust/tests/differential/desktop-readiness.test.mjs
-test-default: passed=343 failed=0 ignored=8
-test-contract-fixture: passed=472 failed=0 ignored=8
+test-default: passed=344 failed=0 ignored=8
+test-contract-fixture: passed=473 failed=0 ignored=8
 differential: ℹ tests 107 ℹ pass 105 ℹ fail 2 ℹ skipped 0 
 differential-desktop-readiness-base: ℹ tests 11 ℹ pass 9 ℹ fail 2 ℹ skipped 0 
 original-provider-alternation: exit=101 KILLED by no_key_survives_inside_a_dotted_run_of_keys, redaction_matches_pinned_node_on_arbitrary_transcripts
@@ -32,5 +32,6 @@ json-keys-sorted: exit=101 KILLED by forwarded_json_keeps_the_bytes_pinned_node_
 registry-read-checkpoints: exit=101 KILLED by a_registry_read_sees_wal_rows_without_checkpointing_them
 read-queue-fails-fast: exit=101 KILLED by concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused
 google-shape-removed: exit=101 KILLED by a_google_access_token_is_masked_where_pinned_node_keeps_it
-google-pass-after-gitlab: exit=101 KILLED by a_google_access_token_behind_another_key_is_masked
+google-overlap-step-removed: exit=101 KILLED by a_google_access_token_behind_another_key_is_masked, a_google_access_token_holding_another_key_is_masked_whole
+google-pass-before-value-passes: exit=101 KILLED by a_google_access_token_inside_a_value_takes_its_prefix_with_it
 google-punctuation-ends-live-run: exit=101 KILLED by a_google_access_token_split_across_deltas_is_never_published
