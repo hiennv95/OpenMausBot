@@ -1,0 +1,1232 @@
+# Haiku triage, title only, about 85% accurate. Known false positives: 9831 (Linux plugin, not ported), 9949 (streaming, belongs to backend, labelled ui-mobile). Use as an index, not as evidence.
+
+number	category	reason
+29	feature-request	request or proposal for a new capability or change
+47	feature-request	request for an alternative integration
+54	feature-request	request or proposal for a new capability or change
+77	feature-request	request or proposal for a new capability or change
+79	feature-request	request or proposal for a new capability or change
+109	feature-request	request or proposal for a new capability or change
+254	feature-request	request or proposal for a new capability or change
+255	feature-request	request or proposal for a new capability or change
+270	feature-request	request or proposal for a new capability or change
+298	ui-mobile	UI, mobile, or desktop layout/look issue
+306	feature-request	request or proposal for a new capability or change
+318	feature-request	request or proposal for a new capability or change
+323	feature-request	request or proposal for a new capability or change
+324	feature-request	request or proposal for a new capability or change
+389	feature-request	request or proposal for a new capability or change
+430	feature-request	request or proposal for a new capability or change
+453	feature-request	request or proposal for a new capability or change
+496	feature-request	request or proposal for a new capability or change
+508	feature-request	request or proposal for a new capability or change
+531	feature-request	request or proposal for a new capability or change
+532	feature-request	request or proposal for a new capability or change
+559	backend-behaviour	server, turn, session, or runner behaviour bug
+563	feature-request	request or proposal for a new capability or change
+574	feature-request	request or proposal for a new capability or change
+596	feature-request	request or proposal for a new capability or change
+597	feature-request	request or proposal for a new capability or change
+598	feature-request	request or proposal for a new capability or change
+599	feature-request	request or proposal for a new capability or change
+629	feature-request	request or proposal for a new capability or change
+631	feature-request	request or proposal for a new capability or change
+632	feature-request	request or proposal for a new capability or change
+636	provider-specific	bug tied to one provider, login, or model list
+638	ui-mobile	UI, mobile, or desktop layout/look issue
+659	ui-mobile	UI, mobile, or desktop layout/look issue
+665	feature-request	request or proposal for a new capability or change
+666	feature-request	request or proposal for a new capability or change
+672	ui-mobile	UI, mobile, or desktop layout/look issue
+686	ui-mobile	UI, mobile, or desktop layout/look issue
+687	ui-mobile	UI, mobile, or desktop layout/look issue
+691	ui-mobile	UI, mobile, or desktop layout/look issue
+707	ui-mobile	UI, mobile, or desktop layout/look issue
+718	feature-request	request or proposal for a new capability or change
+721	feature-request	request or proposal for a new capability or change
+735	feature-request	request or proposal for a new capability or change
+740	feature-request	request or proposal for a new capability or change
+745	feature-request	request or proposal for a new capability or change
+776	feature-request	request or proposal for a new capability or change
+794	provider-specific	Antigravity bug
+811	ui-mobile	UI, mobile, or desktop layout/look issue
+812	feature-request	request or proposal for a new capability or change
+831	feature-request	request or proposal for a new capability or change
+835	security-or-data-loss	[backend] bot instructions accumulate in user history
+862	security-or-data-loss	[backend] saved browser session not cleaned up on profile delete
+890	feature-request	request or proposal for a new capability or change
+893	feature-request	request or proposal for a new capability or change
+894	backend-behaviour	server, turn, session, or runner behaviour bug
+897	feature-request	request or proposal for a new capability or change
+928	unsure	installer, crash, or platform issue
+935	feature-request	request or proposal for a new capability or change
+961	backend-behaviour	server, turn, session, or runner behaviour bug
+963	ui-mobile	UI, mobile, or desktop layout/look issue
+969	feature-request	request or proposal for a new capability or change
+973	ui-mobile	UI, mobile, or desktop layout/look issue
+985	feature-request	request or proposal for a new capability or change
+992	ui-mobile	UI, mobile, or desktop layout/look issue
+993	ui-mobile	UI, mobile, or desktop layout/look issue
+999	ui-mobile	UI, mobile, or desktop layout/look issue
+1000	ui-mobile	UI, mobile, or desktop layout/look issue
+1003	ui-mobile	UI, mobile, or desktop layout/look issue
+1006	ui-mobile	UI, mobile, or desktop layout/look issue
+1011	ui-mobile	UI, mobile, or desktop layout/look issue
+1013	security-or-data-loss	[backend] OMB chats leak into ChatGPT history
+1033	feature-request	request or proposal for a new capability or change
+1048	backend-behaviour	server, turn, session, or runner behaviour bug
+1055	backend-behaviour	server, turn, session, or runner behaviour bug
+1061	feature-request	request to extend commands
+1063	backend-behaviour	server, turn, session, or runner behaviour bug
+1065	backend-behaviour	server, turn, session, or runner behaviour bug
+1068	unsure	title too vague
+1074	ui-mobile	UI, mobile, or desktop layout/look issue
+1105	backend-behaviour	server, turn, session, or runner behaviour bug
+1110	feature-request	request or proposal for a new capability or change
+1111	ui-mobile	UI, layout, or look issue or request
+1115	feature-request	request or proposal for a new capability or change
+1118	feature-request	request or proposal for a new capability or change
+1123	feature-request	request for a new capability or change
+1124	feature-request	request or proposal for a new capability or change
+1125	provider-specific	bug tied to one provider, login, or model list
+1132	ui-mobile	UI, mobile, or desktop layout/look issue
+1138	feature-request	request or proposal for a new capability or change
+1189	ui-mobile	UI, mobile, or desktop layout/look issue
+1230	ui-mobile	UI, mobile, or desktop layout/look issue
+1231	backend-behaviour	server, turn, session, or runner behaviour bug
+1235	feature-request	request or proposal for a new capability or change
+1280	security-or-data-loss	[backend] deleted thread data stays on disk
+1283	backend-behaviour	server, turn, session, or runner behaviour bug
+1291	security-or-data-loss	[backend] peer requests misattributed, stale turns resumed
+1292	ui-mobile	UI, mobile, or desktop layout/look issue
+1307	ui-mobile	UI, mobile, or desktop layout/look issue
+1314	provider-specific	bug tied to one provider, login, or model list
+1322	backend-behaviour	server, turn, session, or runner behaviour bug
+1334	ui-mobile	UI, mobile, or desktop layout/look issue
+1349	feature-request	request or proposal for a new capability or change
+1364	ui-mobile	UI, mobile, or desktop layout/look issue
+1383	backend-behaviour	server, turn, session, or runner behaviour bug
+1394	provider-specific	bug tied to one provider, login, or model list
+1496	backend-behaviour	server, turn, session, or runner behaviour bug
+1502	feature-request	request or proposal for a new capability or change
+1504	feature-request	request or proposal for a new capability or change
+1505	feature-request	request or proposal for a new capability or change
+1506	feature-request	request or proposal for a new capability or change
+1533	provider-specific	bug tied to one provider, login, or model list
+1559	feature-request	request or proposal for a new capability or change
+1572	feature-request	request or proposal for a new capability or change
+1630	feature-request	request or proposal for a new capability or change
+1645	feature-request	request or proposal for a new capability or change
+1653	backend-behaviour	server, turn, session, or runner behaviour bug
+1654	feature-request	request or proposal for a new capability or change
+1666	feature-request	request or proposal for a new capability or change
+1667	feature-request	request or proposal for a new capability or change
+1668	feature-request	request or proposal for a new capability or change
+1669	ui-mobile	UI, mobile, or desktop layout/look issue
+1670	feature-request	request or proposal for a new capability or change
+1684	feature-request	request or proposal for a new capability or change
+1694	ui-mobile	UI, mobile, or desktop layout/look issue
+1704	backend-behaviour	server, turn, session, or runner behaviour bug
+1707	ui-mobile	UI, mobile, or desktop layout/look issue
+1729	feature-request	request or proposal for a new capability or change
+1734	feature-request	request or proposal for a new capability or change
+1739	ui-mobile	UI, mobile, or desktop layout/look issue
+1785	feature-request	request or proposal for a new capability or change
+1795	ui-mobile	UI, mobile, or desktop layout/look issue
+1802	backend-behaviour	server, turn, session, or runner behaviour bug
+1803	feature-request	request or proposal for a new capability or change
+1806	feature-request	request or proposal for a new capability or change
+1809	feature-request	request or proposal for a new capability or change
+1833	feature-request	request or proposal for a new capability or change
+1852	provider-specific	bug tied to one provider, login, or model list
+1856	provider-specific	bug tied to one provider, login, or model list
+1883	provider-specific	bug tied to one provider, login, or model list
+1896	ui-mobile	UI, mobile, or desktop layout/look issue
+1914	backend-behaviour	marketplace cursor dropped in broker
+1915	feature-request	request or proposal for a new capability or change
+1918	feature-request	request or proposal for a new capability or change
+1956	feature-request	request or proposal for a new capability or change
+1960	ui-mobile	UI, mobile, or desktop layout/look issue
+1984	feature-request	request for a new capability or change
+1994	feature-request	request for an OpenCode integration
+2010	feature-request	request or proposal for a new capability or change
+2012	unsure	CI failure note, unclear classification
+2028	ui-mobile	UI, mobile, or desktop layout/look issue
+2030	unsure	installer, crash, or platform issue
+2047	feature-request	request for a new capability or change
+2049	ui-mobile	UI, mobile, or desktop layout/look issue
+2081	feature-request	request to make digest configurable
+2082	feature-request	request or proposal for a new capability or change
+2083	feature-request	request or proposal for a new capability or change
+2084	feature-request	request or proposal for a new capability or change
+2085	feature-request	request or proposal for a new capability or change
+2086	feature-request	request or proposal for a new capability or change
+2120	feature-request	request or proposal for a new capability or change
+2140	feature-request	request or proposal for a new capability or change
+2196	backend-behaviour	server, turn, session, or runner behaviour bug
+2288	ui-mobile	UI, mobile, or desktop layout/look issue
+2289	feature-request	request or proposal for a new capability or change
+2294	feature-request	request to use a live video model
+2298	ui-mobile	UI, mobile, or desktop layout/look issue
+2301	ui-mobile	UI, mobile, or desktop layout/look issue
+2440	feature-request	request or proposal for a new capability or change
+2471	feature-request	request or proposal for a new capability or change
+2472	feature-request	request or proposal for a new capability or change
+2474	unsure	title too vague
+2485	feature-request	request or proposal for a new capability or change
+2588	feature-request	request or proposal for a new capability or change
+2599	feature-request	request or proposal for a new capability or change
+2601	ui-mobile	UI, mobile, or desktop layout/look issue
+2606	feature-request	request or proposal for a new capability or change
+2608	ui-mobile	UI, mobile, or desktop layout/look issue
+2623	feature-request	request or proposal for a new capability or change
+2639	feature-request	request or proposal for a new capability or change
+2666	unsure	installer, crash, or platform issue
+2693	ui-mobile	settings AI dialog unclickable
+2715	backend-behaviour	server, turn, session, or runner behaviour bug
+2750	ui-mobile	UI, mobile, or desktop layout/look issue
+2769	feature-request	request or proposal for a new capability or change
+2778	unsure	title is not a bug or request
+2794	feature-request	request or proposal for a new capability or change
+2795	ui-mobile	UI, mobile, or desktop layout/look issue
+2797	backend-behaviour	server, turn, session, or runner behaviour bug
+2814	ui-mobile	UI, mobile, or desktop layout/look issue
+2815	ui-mobile	UI, mobile, or desktop layout/look issue
+2818	feature-request	request or proposal for a new capability or change
+2832	ui-mobile	UI, mobile, or desktop layout/look issue
+2839	ui-mobile	UI, mobile, or desktop layout/look issue
+2880	backend-behaviour	Windows bug report on schedules and tools
+2899	backend-behaviour	server, turn, session, or runner behaviour bug
+2908	ui-mobile	UI, mobile, or desktop layout/look issue
+2920	ui-mobile	UI, mobile, or desktop layout/look issue
+2932	feature-request	request or proposal for a new capability or change
+2948	backend-behaviour	server, turn, session, or runner behaviour bug
+2973	security-or-data-loss	[backend] delegated question could reach the wrong recipient
+2974	backend-behaviour	server, turn, session, or runner behaviour bug
+3001	unsure	installer, crash, or platform issue
+3033	backend-behaviour	server, turn, session, or runner behaviour bug
+3069	ui-mobile	UI, mobile, or desktop layout/look issue
+3070	feature-request	request or proposal for a new capability or change
+3085	feature-request	request or proposal for a new capability or change
+3086	feature-request	request or proposal for a new capability or change
+3088	feature-request	request or proposal for a new capability or change
+3091	feature-request	request or proposal for a new capability or change
+3092	feature-request	request or proposal for a new capability or change
+3093	feature-request	request or proposal for a new capability or change
+3099	feature-request	request for a new capability or change
+3114	backend-behaviour	server, memory, or runtime behaviour bug
+3121	backend-behaviour	server, turn, session, or runner behaviour bug
+3134	feature-request	request or proposal for a new capability or change
+3137	feature-request	request for a local decision model
+3144	backend-behaviour	server, turn, session, or runner behaviour bug
+3147	ui-mobile	UI, mobile, or desktop layout/look issue
+3148	provider-specific	bug tied to one provider, login, or model list
+3149	backend-behaviour	server, turn, session, or runner behaviour bug
+3153	feature-request	request or proposal for a new capability or change
+3184	feature-request	request or proposal for a new capability or change
+3185	feature-request	request or proposal for a new capability or change
+3194	backend-behaviour	server, turn, session, or runner behaviour bug
+3200	security-or-data-loss	[backend] routine messages not delivered to sidebar
+3207	backend-behaviour	server, turn, session, or runner behaviour bug
+3210	provider-specific	run_terminal_command fails with OpenRouter
+3216	feature-request	request for a new capability or change
+3219	backend-behaviour	server, turn, session, or runner behaviour bug
+3229	ui-mobile	UI, mobile, or desktop layout/look issue
+3234	feature-request	request or proposal for a new capability or change
+3235	security-or-data-loss	[backend] routine result lands in wrong thread
+3263	feature-request	request or proposal for a new capability or change
+3264	feature-request	request or proposal for a new capability or change
+3288	feature-request	request or proposal for a new capability or change
+3290	ui-mobile	UI, mobile, or desktop layout/look issue
+3295	ui-mobile	UI, mobile, or desktop layout/look issue
+3302	feature-request	request or proposal for a new capability or change
+3308	ui-mobile	UI, mobile, or desktop layout/look issue
+3321	feature-request	request or proposal for a new capability or change
+3323	backend-behaviour	server, turn, session, or runner behaviour bug
+3343	ui-mobile	UI, mobile, or desktop layout/look issue
+3360	provider-specific	bug tied to one provider, login, or model list
+3362	feature-request	request or proposal for a new capability or change
+3392	backend-behaviour	server, memory, or runtime behaviour bug
+3393	feature-request	request to use endpoint context capacity
+3394	backend-behaviour	server, memory, or runtime behaviour bug
+3395	security-or-data-loss	[backend] delegated approval authority not bound to source turn
+3396	feature-request	request or proposal for a new capability or change
+3397	feature-request	request or proposal for a new capability or change
+3401	feature-request	request or proposal for a new capability or change
+3410	ui-mobile	UI, mobile, or desktop layout/look issue
+3423	ui-mobile	UI, mobile, or desktop layout/look issue
+3425	feature-request	request or proposal for a new capability or change
+3426	ui-mobile	UI, mobile, or desktop layout/look issue
+3427	feature-request	request or proposal for a new capability or change
+3440	unsure	title too vague
+3441	unsure	title too vague
+3444	provider-specific	bug tied to one provider, login, or model list
+3445	backend-behaviour	server, turn, session, or runner behaviour bug
+3448	feature-request	request or proposal for a new capability or change
+3449	security-or-data-loss	[backend] chat messages missing from history
+3451	ui-mobile	UI, mobile, or desktop layout/look issue
+3452	ui-mobile	UI, mobile, or desktop layout/look issue
+3466	ui-mobile	UI, mobile, or desktop layout/look issue
+3472	backend-behaviour	server, turn, session, or runner behaviour bug
+3473	feature-request	request or proposal for a new capability or change
+3475	backend-behaviour	server, turn, session, or runner behaviour bug
+3482	feature-request	request or proposal for a new capability or change
+3485	feature-request	request or proposal for a new capability or change
+3487	feature-request	request or proposal for a new capability or change
+3494	security-or-data-loss	[backend] computer files did not reach cloud, data loss risk
+3502	feature-request	request or proposal for a new capability or change
+3512	feature-request	request or proposal for a new capability or change
+3515	ui-mobile	UI, mobile, or desktop layout/look issue
+3516	backend-behaviour	server, turn, session, or runner behaviour bug
+3539	ui-mobile	UI, layout, or look issue or request
+3551	backend-behaviour	server, turn, session, or runner behaviour bug
+3583	ui-mobile	UI, mobile, or desktop layout/look issue
+3588	backend-behaviour	server, turn, session, or runner behaviour bug
+3590	feature-request	request or proposal for a new capability or change
+3591	backend-behaviour	server, turn, session, or runner behaviour bug
+3604	provider-specific	custom OpenAI-compatible endpoint bug
+3613	feature-request	request or proposal for a new capability or change
+3623	ui-mobile	UI, mobile, or desktop layout/look issue
+3648	feature-request	request or proposal for a new capability or change
+3681	feature-request	request or proposal for a new capability or change
+3682	feature-request	request or proposal for a new capability or change
+3697	ui-mobile	UI, mobile, or desktop layout/look issue
+3698	feature-request	request or proposal for a new capability or change
+3730	feature-request	request or proposal for a new capability or change
+3741	backend-behaviour	server, turn, session, or runner behaviour bug
+3742	feature-request	request or proposal for a new capability or change
+3746	provider-specific	bug tied to one provider, login, or model list
+3749	backend-behaviour	flaky live-call end-to-end test
+3750	ui-mobile	UI, mobile, or desktop layout/look issue
+3753	provider-specific	bug tied to one provider, login, or model list
+3754	ui-mobile	UI, mobile, or desktop layout/look issue
+3756	feature-request	request to show model usage at a glance
+3765	ui-mobile	UI, mobile, or desktop layout/look issue
+3771	unsure	store age-gate issue, no class fits
+3772	ui-mobile	UI, mobile, or desktop layout/look issue
+3778	backend-behaviour	server, turn, session, or runner behaviour bug
+3783	backend-behaviour	server, turn, session, or runner behaviour bug
+3794	ui-mobile	UI, mobile, or desktop layout/look issue
+3801	backend-behaviour	server, turn, session, or runner behaviour bug
+3815	security-or-data-loss	[backend] consent prompt opens without user action
+3817	backend-behaviour	server, turn, session, or runner behaviour bug
+3818	feature-request	request or proposal for a new capability or change
+3851	provider-specific	bug tied to one provider, login, or model list
+3858	ui-mobile	UI, mobile, or desktop layout/look issue
+3859	provider-specific	bug tied to one provider, login, or model list
+3860	provider-specific	bug tied to one provider, login, or model list
+3870	feature-request	request or proposal for a new capability or change
+3888	feature-request	request or proposal for a new capability or change
+3890	feature-request	request or proposal for a new capability or change
+3892	provider-specific	bug tied to one provider, login, or model list
+3893	feature-request	request or proposal for a new capability or change
+3896	security-or-data-loss	[backend] webhook runs reported into wrong thread
+3897	provider-specific	bug tied to one provider, login, or model list
+3911	feature-request	request or proposal for a new capability or change
+3912	feature-request	request or proposal for a new capability or change
+3938	ui-mobile	UI, mobile, or desktop layout/look issue
+3942	feature-request	request or proposal for a new capability or change
+3984	feature-request	request or proposal for a new capability or change
+3993	feature-request	request or proposal for a new capability or change
+4005	ui-mobile	group order differs between phone and desktop
+4019	feature-request	request or proposal for a new capability or change
+4025	unsure	installer, crash, or platform issue
+4028	backend-behaviour	server, turn, session, or runner behaviour bug
+4037	unsure	installer, crash, or platform issue
+4038	unsure	installer, crash, or platform issue
+4047	provider-specific	bug tied to one provider, login, or model list
+4048	feature-request	request or proposal for a new capability or change
+4049	feature-request	request or proposal for a new capability or change
+4078	ui-mobile	UI, mobile, or desktop layout/look issue
+4082	feature-request	request or proposal for a new capability or change
+4085	backend-behaviour	server, turn, session, or runner behaviour bug
+4094	ui-mobile	UI, mobile, or desktop layout/look issue
+4103	security-or-data-loss	[backend] bot replies missing until another message is sent
+4104	feature-request	request or proposal for a new capability or change
+4108	feature-request	request or proposal for a new capability or change
+4109	backend-behaviour	server, turn, session, or runner behaviour bug
+4110	ui-mobile	UI, mobile, or desktop layout/look issue
+4116	ui-mobile	UI, mobile, or desktop layout/look issue
+4118	feature-request	request or proposal for a new capability or change
+4121	feature-request	request or proposal for a new capability or change
+4124	ui-mobile	UI, mobile, or desktop layout/look issue
+4145	backend-behaviour	server, turn, session, or runner behaviour bug
+4154	ui-mobile	UI, mobile, or desktop layout/look issue
+4161	feature-request	request or proposal for a new capability or change
+4190	backend-behaviour	server, turn, session, or runner behaviour bug
+4191	security-or-data-loss	[backend] model settings change without user action
+4192	security-or-data-loss	[backend] unauthorised move of bots to cloud, no confirm step
+4196	backend-behaviour	server, turn, session, or runner behaviour bug
+4199	backend-behaviour	server, turn, session, or runner behaviour bug
+4220	feature-request	request or proposal for a new capability or change
+4232	backend-behaviour	server, turn, session, or runner behaviour bug
+4234	security-or-data-loss	[backend] wrong account: external Gmail connector used
+4238	feature-request	request or proposal for a new capability or change
+4239	provider-specific	bug tied to one provider, login, or model list
+4247	backend-behaviour	server, turn, session, or runner behaviour bug
+4250	backend-behaviour	server, turn, session, or runner behaviour bug
+4259	ui-mobile	UI, mobile, or desktop layout/look issue
+4276	backend-behaviour	server, turn, session, or runner behaviour bug
+4277	backend-behaviour	server, turn, session, or runner behaviour bug
+4283	unsure	title too vague
+4301	backend-behaviour	server, turn, session, or runner behaviour bug
+4302	feature-request	request or proposal for a new capability or change
+4313	feature-request	request or proposal for a new capability or change
+4334	backend-behaviour	server, turn, session, or runner behaviour bug
+4338	provider-specific	bug tied to one provider, login, or model list
+4341	provider-specific	bug tied to one provider, login, or model list
+4353	unsure	installer, crash, or platform issue
+4363	feature-request	request or proposal for a new capability or change
+4376	provider-specific	bug tied to one provider, login, or model list
+4396	feature-request	request or proposal for a new capability or change
+4408	feature-request	request or proposal for a new capability or change
+4417	feature-request	request or proposal for a new capability or change
+4418	feature-request	request or proposal for a new capability or change
+4436	backend-behaviour	server, turn, session, or runner behaviour bug
+4444	provider-specific	bug tied to one provider, login, or model list
+4447	backend-behaviour	server, turn, session, or runner behaviour bug
+4459	ui-mobile	UI, mobile, or desktop layout/look issue
+4460	feature-request	request or proposal for a new capability or change
+4472	feature-request	request or proposal for a new capability or change
+4480	backend-behaviour	server, turn, session, or runner behaviour bug
+4488	feature-request	request or proposal for a new capability or change
+4494	ui-mobile	UI, mobile, or desktop layout/look issue
+4496	ui-mobile	UI, mobile, or desktop layout/look issue
+4497	ui-mobile	UI, mobile, or desktop layout/look issue
+4503	feature-request	request or proposal for a new capability or change
+4505	backend-behaviour	server, turn, session, or runner behaviour bug
+4508	ui-mobile	UI, mobile, or desktop layout/look issue
+4509	ui-mobile	UI, mobile, or desktop layout/look issue
+4513	ui-mobile	UI, mobile, or desktop layout/look issue
+4517	backend-behaviour	server, turn, session, or runner behaviour bug
+4519	provider-specific	bug tied to one provider, login, or model list
+4522	feature-request	request for a new capability or change
+4524	ui-mobile	UI, mobile, or desktop layout/look issue
+4525	ui-mobile	UI, mobile, or desktop layout/look issue
+4526	ui-mobile	UI, mobile, or desktop layout/look issue
+4528	security-or-data-loss	[backend] group steer message not delivered
+4529	security-or-data-loss	[backend] group steer message not delivered
+4530	security-or-data-loss	[backend] group steer message not delivered
+4531	ui-mobile	UI, mobile, or desktop layout/look issue
+4537	backend-behaviour	server, turn, session, or runner behaviour bug
+4545	ui-mobile	UI, mobile, or desktop layout/look issue
+4547	feature-request	request for option to remove daily cap
+4552	ui-mobile	UI, mobile, or desktop layout/look issue
+4554	feature-request	request or proposal for a new capability or change
+4556	ui-mobile	UI, layout, or look issue or request
+4558	ui-mobile	UI, layout, or look issue or request
+4572	backend-behaviour	server, turn, session, or runner behaviour bug
+4583	ui-mobile	UI, mobile, or desktop layout/look issue
+4590	feature-request	request or proposal for a new capability or change
+4596	backend-behaviour	server, turn, session, or runner behaviour bug
+4602	ui-mobile	UI, mobile, or desktop layout/look issue
+4604	backend-behaviour	server, turn, session, or runner behaviour bug
+4618	backend-behaviour	server, turn, session, or runner behaviour bug
+4627	feature-request	request or proposal for a new capability or change
+4636	provider-specific	bug tied to one provider, login, or model list
+4645	backend-behaviour	server, turn, session, or runner behaviour bug
+4651	ui-mobile	UI, layout, or look issue or request
+4652	backend-behaviour	server, turn, session, or runner behaviour bug
+4654	backend-behaviour	server, turn, session, or runner behaviour bug
+4655	provider-specific	backup model not switched on usage limit
+4657	feature-request	request for a new capability or change
+4658	backend-behaviour	server, turn, session, or runner behaviour bug
+4659	ui-mobile	UI, layout, or look issue or request
+4662	ui-mobile	UI, mobile, or desktop layout/look issue
+4666	security-or-data-loss	[backend] one-off routine report sent to wrong conversation
+4667	ui-mobile	UI, mobile, or desktop layout/look issue
+4668	ui-mobile	UI, mobile, or desktop layout/look issue
+4669	security-or-data-loss	[backend] bot replies missing until another message is sent
+4670	ui-mobile	UI, mobile, or desktop layout/look issue
+4671	ui-mobile	UI, mobile, or desktop layout/look issue
+4672	feature-request	request or proposal for a new capability or change
+4680	backend-behaviour	server, turn, session, or runner behaviour bug
+4683	ui-mobile	UI, mobile, or desktop layout/look issue
+4688	provider-specific	bug tied to one provider, login, or model list
+4691	feature-request	request or proposal for a new capability or change
+4702	backend-behaviour	server, turn, session, or runner behaviour bug
+4705	feature-request	request or proposal for a new capability or change
+4716	security-or-data-loss	[backend] security and privacy issues, unspecified
+4721	provider-specific	DeepInfra response breaks custom image endpoint
+4725	feature-request	request or proposal for a new capability or change
+4726	feature-request	request or proposal for a new capability or change
+4736	security-or-data-loss	[backend] messages already on PC missing in iOS app
+4742	provider-specific	bug tied to one provider, login, or model list
+4743	ui-mobile	UI, layout, or look issue or request
+4748	backend-behaviour	server, turn, session, or runner behaviour bug
+4750	feature-request	request or proposal for a new capability or change
+4751	feature-request	request or proposal for a new capability or change
+4754	feature-request	request or proposal for a new capability or change
+4756	backend-behaviour	server, turn, session, or runner behaviour bug
+4759	ui-mobile	UI, mobile, or desktop layout/look issue
+4766	ui-mobile	UI, mobile, or desktop layout/look issue
+4768	backend-behaviour	server, turn, session, or runner behaviour bug
+4786	backend-behaviour	server, turn, session, or runner behaviour bug
+4787	ui-mobile	UI, mobile, or desktop layout/look issue
+4793	ui-mobile	UI, layout, or look issue or request
+4794	backend-behaviour	server, turn, session, or runner behaviour bug
+4796	feature-request	request or proposal for a new capability or change
+4799	backend-behaviour	server, turn, session, or runner behaviour bug
+4823	provider-specific	bug tied to one provider, login, or model list
+4832	feature-request	request or proposal for a new capability or change
+4839	ui-mobile	UI, mobile, or desktop layout/look issue
+4844	backend-behaviour	server, turn, session, or runner behaviour bug
+4847	backend-behaviour	server, turn, session, or runner behaviour bug
+4849	provider-specific	bug tied to one provider, login, or model list
+4850	backend-behaviour	server, turn, session, or runner behaviour bug
+4857	feature-request	request or proposal for a new capability or change
+4858	backend-behaviour	server, turn, session, or runner behaviour bug
+4861	backend-behaviour	server, turn, session, or runner behaviour bug
+4863	feature-request	request or proposal for a new capability or change
+4867	feature-request	request or proposal for a new capability or change
+4870	unsure	installer, crash, or platform issue
+4871	unsure	login failure, no detail
+4873	backend-behaviour	server, turn, session, or runner behaviour bug
+4875	feature-request	request or proposal for a new capability or change
+4890	feature-request	request or proposal for a new capability or change
+4893	feature-request	request or proposal for a new capability or change
+4895	backend-behaviour	server, turn, session, or runner behaviour bug
+4898	feature-request	request or proposal for a new capability or change
+4900	ui-mobile	UI, layout, or look issue or request
+4903	backend-behaviour	server, turn, session, or runner behaviour bug
+4904	backend-behaviour	server, turn, session, or runner behaviour bug
+4906	unsure	installer, crash, or platform issue
+4908	security-or-data-loss	[ui] early progress messages missing on iPhone
+4918	ui-mobile	UI, mobile, or desktop layout/look issue
+4925	backend-behaviour	server, turn, session, or runner behaviour bug
+4927	provider-specific	bug tied to one provider, login, or model list
+4934	backend-behaviour	server, turn, session, or runner behaviour bug
+4939	feature-request	request or proposal for a new capability or change
+4946	backend-behaviour	server, turn, session, or runner behaviour bug
+4947	provider-specific	bug tied to one provider, login, or model list
+4949	feature-request	request or proposal for a new capability or change
+4950	ui-mobile	UI, mobile, or desktop layout/look issue
+4954	feature-request	request or proposal for a new capability or change
+4956	ui-mobile	UI, layout, or look issue or request
+4970	ui-mobile	UI, mobile, or desktop layout/look issue
+4975	ui-mobile	UI, layout, or look issue or request
+4976	ui-mobile	UI, mobile, or desktop layout/look issue
+4978	backend-behaviour	server, turn, session, or runner behaviour bug
+4997	feature-request	request or proposal for a new capability or change
+5002	unsure	installer, crash, or platform issue
+5006	backend-behaviour	server, turn, session, or runner behaviour bug
+5013	backend-behaviour	server, turn, session, or runner behaviour bug
+5016	backend-behaviour	server, turn, session, or runner behaviour bug
+5022	feature-request	request or proposal for a new capability or change
+5027	backend-behaviour	server, turn, session, or runner behaviour bug
+5030	backend-behaviour	server, turn, session, or runner behaviour bug
+5034	backend-behaviour	server, turn, session, or runner behaviour bug
+5037	feature-request	request or proposal for a new capability or change
+5045	backend-behaviour	server, turn, session, or runner behaviour bug
+5046	feature-request	request or proposal for a new capability or change
+5049	feature-request	request or proposal for a new capability or change
+5050	ui-mobile	UI, mobile, or desktop layout/look issue
+5053	feature-request	request or proposal for a new capability or change
+5061	backend-behaviour	server, turn, session, or runner behaviour bug
+5064	feature-request	request or proposal for a new capability or change
+5065	feature-request	request or proposal for a new capability or change
+5077	feature-request	request or proposal for a new capability or change
+5079	security-or-data-loss	[backend] reads Claude OAuth token, credential policy concern
+5097	ui-mobile	UI, mobile, or desktop layout/look issue
+5098	ui-mobile	UI, mobile, or desktop layout/look issue
+5144	ui-mobile	UI, mobile, or desktop layout/look issue
+5148	backend-behaviour	server, turn, session, or runner behaviour bug
+5155	backend-behaviour	server, turn, session, or runner behaviour bug
+5156	feature-request	request or proposal for a new capability or change
+5167	security-or-data-loss	[backend] OAuth accounts not isolated per workspace
+5181	feature-request	request or proposal for a new capability or change
+5182	ui-mobile	UI, mobile, or desktop layout/look issue
+5185	backend-behaviour	server, turn, session, or runner behaviour bug
+5186	feature-request	request or proposal for a new capability or change
+5192	feature-request	request or proposal for a new capability or change
+5193	feature-request	request or proposal for a new capability or change
+5194	feature-request	request or proposal for a new capability or change
+5202	unsure	title does not describe a bug or request
+5204	ui-mobile	UI, mobile, or desktop layout/look issue
+5206	ui-mobile	UI, mobile, or desktop layout/look issue
+5214	feature-request	request or proposal for a new capability or change
+5215	ui-mobile	UI, mobile, or desktop layout/look issue
+5232	backend-behaviour	server, turn, session, or runner behaviour bug
+5233	ui-mobile	UI, mobile, or desktop layout/look issue
+5234	feature-request	request or proposal for a new capability or change
+5235	feature-request	request or proposal for a new capability or change
+5245	feature-request	request or proposal for a new capability or change
+5249	backend-behaviour	server, turn, session, or runner behaviour bug
+5256	feature-request	request or proposal for a new capability or change
+5264	feature-request	request or proposal for a new capability or change
+5266	provider-specific	bug tied to one provider, login, or model list
+5267	feature-request	request or proposal for a new capability or change
+5270	backend-behaviour	server, turn, session, or runner behaviour bug
+5271	unsure	title does not describe a bug or request
+5272	provider-specific	bug tied to one provider, login, or model list
+5292	feature-request	request or proposal for a new capability or change
+5295	provider-specific	bug tied to one provider, login, or model list
+5311	unsure	title too vague
+5312	backend-behaviour	server, turn, session, or runner behaviour bug
+5313	feature-request	request or proposal for a new capability or change
+5314	provider-specific	bug tied to one provider, login, or model list
+5318	ui-mobile	UI, mobile, or desktop layout/look issue
+5343	ui-mobile	UI, mobile, or desktop layout/look issue
+5350	backend-behaviour	server, turn, session, or runner behaviour bug
+5355	feature-request	request or proposal for a new capability or change
+5363	backend-behaviour	server, turn, session, or runner behaviour bug
+5364	backend-behaviour	server, memory, or runtime behaviour bug
+5368	backend-behaviour	server, turn, session, or runner behaviour bug
+5370	feature-request	request or proposal for a new capability or change
+5371	feature-request	request or proposal for a new capability or change
+5374	ui-mobile	UI, mobile, or desktop layout/look issue
+5375	backend-behaviour	server, turn, session, or runner behaviour bug
+5376	provider-specific	bug tied to one provider, login, or model list
+5377	ui-mobile	UI, mobile, or desktop layout/look issue
+5379	feature-request	request or proposal for a new capability or change
+5382	security-or-data-loss	[backend] external chat history leaks into shared account
+5412	feature-request	request or proposal for a new capability or change
+5431	backend-behaviour	server, turn, session, or runner behaviour bug
+5443	feature-request	request or proposal for a new capability or change
+5449	backend-behaviour	server, turn, session, or runner behaviour bug
+5455	ui-mobile	UI, mobile, or desktop layout/look issue
+5456	ui-mobile	UI, mobile, or desktop layout/look issue
+5493	backend-behaviour	server, turn, session, or runner behaviour bug
+5524	ui-mobile	UI, mobile, or desktop layout/look issue
+5525	backend-behaviour	server, turn, session, or runner behaviour bug
+5527	backend-behaviour	server, turn, session, or runner behaviour bug
+5528	feature-request	request or proposal for a new capability or change
+5529	ui-mobile	UI, mobile, or desktop layout/look issue
+5531	security-or-data-loss	[backend] delegated permissions read before self-inheritance check
+5533	backend-behaviour	server, turn, session, or runner behaviour bug
+5542	backend-behaviour	login verification email not delivered
+5561	feature-request	request or proposal for a new capability or change
+5562	backend-behaviour	server, turn, session, or runner behaviour bug
+5564	ui-mobile	UI, mobile, or desktop layout/look issue
+5569	backend-behaviour	server, turn, session, or runner behaviour bug
+5572	feature-request	request or proposal for a new capability or change
+5574	backend-behaviour	server, turn, session, or runner behaviour bug
+5579	provider-specific	bug tied to one provider, login, or model list
+5583	backend-behaviour	server, turn, session, or runner behaviour bug
+5589	backend-behaviour	server, turn, session, or runner behaviour bug
+5594	ui-mobile	UI, mobile, or desktop layout/look issue
+5595	ui-mobile	UI, mobile, or desktop layout/look issue
+5597	ui-mobile	UI, mobile, or desktop layout/look issue
+5598	backend-behaviour	server, turn, session, or runner behaviour bug
+5599	backend-behaviour	server, turn, session, or runner behaviour bug
+5602	backend-behaviour	server, turn, session, or runner behaviour bug
+5624	feature-request	request or proposal for a new capability or change
+5625	feature-request	request or proposal for a new capability or change
+5628	feature-request	request or proposal for a new capability or change
+5629	ui-mobile	UI, mobile, or desktop layout/look issue
+5630	ui-mobile	UI, mobile, or desktop layout/look issue
+5631	feature-request	request or proposal for a new capability or change
+5632	feature-request	request or proposal for a new capability or change
+5633	feature-request	request or proposal for a new capability or change
+5634	feature-request	request or proposal for a new capability or change
+5657	backend-behaviour	server, turn, session, or runner behaviour bug
+5658	ui-mobile	UI, mobile, or desktop layout/look issue
+5661	ui-mobile	UI, mobile, or desktop layout/look issue
+5672	ui-mobile	UI, mobile, or desktop layout/look issue
+5673	backend-behaviour	server, turn, session, or runner behaviour bug
+5691	ui-mobile	UI, mobile, or desktop layout/look issue
+5692	ui-mobile	UI, layout, or look issue or request
+5693	ui-mobile	UI, layout, or look issue or request
+5695	ui-mobile	UI, layout, or look issue or request
+5700	ui-mobile	UI, mobile, or desktop layout/look issue
+5701	backend-behaviour	new user cannot open virtual computer
+5708	feature-request	request or proposal for a new capability or change
+5770	ui-mobile	UI, mobile, or desktop layout/look issue
+5774	ui-mobile	UI, mobile, or desktop layout/look issue
+5781	backend-behaviour	server, turn, session, or runner behaviour bug
+5786	feature-request	request or proposal for a new capability or change
+5790	backend-behaviour	server, turn, session, or runner behaviour bug
+5792	feature-request	request or proposal for a new capability or change
+5794	ui-mobile	UI, layout, or look issue or request
+5819	feature-request	request or proposal for a new capability or change
+5833	backend-behaviour	server, turn, session, or runner behaviour bug
+5854	backend-behaviour	server, turn, session, or runner behaviour bug
+5871	security-or-data-loss	[backend] local bots and workspace lost after cloud move
+5873	ui-mobile	UI, mobile, or desktop layout/look issue
+5884	feature-request	request or proposal for a new capability or change
+5887	feature-request	request or proposal for a new capability or change
+5888	feature-request	request or proposal for a new capability or change
+5893	feature-request	request or proposal for a new capability or change
+5898	backend-behaviour	server, turn, session, or runner behaviour bug
+5905	ui-mobile	UI, mobile, or desktop layout/look issue
+5917	feature-request	request or proposal for a new capability or change
+5931	feature-request	request or proposal for a new capability or change
+5937	backend-behaviour	server, turn, session, or runner behaviour bug
+5938	backend-behaviour	server, turn, session, or runner behaviour bug
+5939	ui-mobile	UI, mobile, or desktop layout/look issue
+5940	ui-mobile	UI, mobile, or desktop layout/look issue
+5942	ui-mobile	UI, mobile, or desktop layout/look issue
+5943	ui-mobile	UI, mobile, or desktop layout/look issue
+5944	ui-mobile	UI, mobile, or desktop layout/look issue
+5945	backend-behaviour	server, turn, session, or runner behaviour bug
+5949	ui-mobile	UI, layout, or look issue or request
+5961	ui-mobile	UI, mobile, or desktop layout/look issue
+5963	backend-behaviour	server, turn, session, or runner behaviour bug
+5973	backend-behaviour	handoff state contract for continuation
+5994	ui-mobile	UI, mobile, or desktop layout/look issue
+5997	backend-behaviour	server, memory, or runtime behaviour bug
+5999	feature-request	request or proposal for a new capability or change
+6002	ui-mobile	UI, mobile, or desktop layout/look issue
+6007	feature-request	request or proposal for a new capability or change
+6009	ui-mobile	UI, mobile, or desktop layout/look issue
+6010	ui-mobile	UI, layout, or look issue or request
+6038	ui-mobile	UI, mobile, or desktop layout/look issue
+6040	feature-request	request or proposal for a new capability or change
+6070	feature-request	request or proposal for a new capability or change
+6072	ui-mobile	UI, mobile, or desktop layout/look issue
+6081	ui-mobile	UI, layout, or look issue or request
+6082	feature-request	request or proposal for a new capability or change
+6103	security-or-data-loss	[backend] bots act on other bots without being asked
+6110	security-or-data-loss	[backend] config.json can be replaced with partial data
+6112	ui-mobile	UI, mobile, or desktop layout/look issue
+6122	feature-request	request or proposal for a new capability or change
+6131	feature-request	request or proposal for a new capability or change
+6135	feature-request	request or proposal for a new capability or change
+6136	provider-specific	bug tied to one provider, login, or model list
+6138	backend-behaviour	server, turn, session, or runner behaviour bug
+6143	backend-behaviour	server, turn, session, or runner behaviour bug
+6153	backend-behaviour	server, turn, session, or runner behaviour bug
+6154	backend-behaviour	APPArmor sandbox restriction
+6156	backend-behaviour	server, turn, session, or runner behaviour bug
+6161	backend-behaviour	server, turn, session, or runner behaviour bug
+6172	ui-mobile	UI, mobile, or desktop layout/look issue
+6177	backend-behaviour	server, turn, session, or runner behaviour bug
+6204	backend-behaviour	server, turn, session, or runner behaviour bug
+6210	feature-request	request or proposal for a new capability or change
+6220	ui-mobile	UI, mobile, or desktop layout/look issue
+6222	ui-mobile	UI, mobile, or desktop layout/look issue
+6226	unsure	desktop input issue, no class fits
+6240	backend-behaviour	server, turn, session, or runner behaviour bug
+6241	security-or-data-loss	[backend] unauthorised shared-computer session not separated from offline
+6248	ui-mobile	UI, layout, or look issue or request
+6252	feature-request	request or proposal for a new capability or change
+6253	security-or-data-loss	[backend] hand-off question answered by wrong bot or lost
+6254	backend-behaviour	server, turn, session, or runner behaviour bug
+6258	ui-mobile	UI, mobile, or desktop layout/look issue
+6261	feature-request	request or proposal for a new capability or change
+6266	ui-mobile	UI, mobile, or desktop layout/look issue
+6267	ui-mobile	UI, mobile, or desktop layout/look issue
+6270	provider-specific	bug tied to one provider, login, or model list
+6271	backend-behaviour	server, memory, or runtime behaviour bug
+6272	feature-request	request or proposal for a new capability or change
+6277	unsure	usage totals, unclear whether provider or app
+6283	ui-mobile	UI, mobile, or desktop layout/look issue
+6284	ui-mobile	UI, mobile, or desktop layout/look issue
+6287	feature-request	request or proposal for a new capability or change
+6288	feature-request	request or proposal for a new capability or change
+6289	backend-behaviour	server, turn, session, or runner behaviour bug
+6292	backend-behaviour	server, turn, session, or runner behaviour bug
+6298	feature-request	request or proposal for a new capability or change
+6306	feature-request	request or proposal for a new capability or change
+6307	feature-request	request or proposal for a new capability or change
+6336	backend-behaviour	server, turn, session, or runner behaviour bug
+6350	feature-request	request or proposal for a new capability or change
+6364	provider-specific	bug tied to one provider, login, or model list
+6382	ui-mobile	UI, layout, or look issue or request
+6388	ui-mobile	UI, mobile, or desktop layout/look issue
+6398	feature-request	request or proposal for a new capability or change
+6404	feature-request	request or proposal for a new capability or change
+6419	security-or-data-loss	[backend] legacy OMB chats flood ChatGPT history
+6422	backend-behaviour	server, turn, session, or runner behaviour bug
+6423	ui-mobile	UI, mobile, or desktop layout/look issue
+6431	feature-request	request or proposal for a new capability or change
+6439	unsure	installer, crash, or platform issue
+6442	ui-mobile	UI, mobile, or desktop layout/look issue
+6444	feature-request	request or proposal for a new capability or change
+6447	ui-mobile	UI, mobile, or desktop layout/look issue
+6454	ui-mobile	UI, mobile, or desktop layout/look issue
+6463	feature-request	request or proposal for a new capability or change
+6465	feature-request	request or proposal for a new capability or change
+6469	feature-request	request or proposal for a new capability or change
+6470	feature-request	request or proposal for a new capability or change
+6473	feature-request	request or proposal for a new capability or change
+6476	backend-behaviour	server, turn, session, or runner behaviour bug
+6478	feature-request	request or proposal for a new capability or change
+6481	feature-request	request for a new capability or change
+6483	feature-request	request for a new capability or change
+6484	feature-request	request or proposal for a new capability or change
+6493	ui-mobile	UI, mobile, or desktop layout/look issue
+6495	ui-mobile	UI, mobile, or desktop layout/look issue
+6498	feature-request	request or proposal for a new capability or change
+6502	feature-request	request or proposal for a new capability or change
+6506	feature-request	request or proposal for a new capability or change
+6508	backend-behaviour	server, turn, session, or runner behaviour bug
+6509	backend-behaviour	server, turn, session, or runner behaviour bug
+6510	feature-request	request or proposal for a new capability or change
+6513	feature-request	request or proposal for a new capability or change
+6515	ui-mobile	UI, mobile, or desktop layout/look issue
+6519	ui-mobile	UI, layout, or look issue or request
+6525	backend-behaviour	server, turn, session, or runner behaviour bug
+6532	unsure	installer, crash, or platform issue
+6536	feature-request	request or proposal for a new capability or change
+6543	feature-request	request or proposal for a new capability or change
+6548	backend-behaviour	server, turn, session, or runner behaviour bug
+6549	backend-behaviour	server, turn, session, or runner behaviour bug
+6558	ui-mobile	UI, mobile, or desktop layout/look issue
+6570	ui-mobile	UI, mobile, or desktop layout/look issue
+6573	backend-behaviour	server, turn, session, or runner behaviour bug
+6577	unsure	installer, crash, or platform issue
+6578	feature-request	request or proposal for a new capability or change
+6579	feature-request	request or proposal for a new capability or change
+6583	backend-behaviour	server, turn, session, or runner behaviour bug
+6584	ui-mobile	UI, mobile, or desktop layout/look issue
+6585	backend-behaviour	server, turn, session, or runner behaviour bug
+6589	ui-mobile	UI, mobile, or desktop layout/look issue
+6597	feature-request	request or proposal for a new capability or change
+6600	backend-behaviour	server, turn, session, or runner behaviour bug
+6606	feature-request	request or proposal for a new capability or change
+6610	feature-request	request or proposal for a new capability or change
+6613	ui-mobile	UI, mobile, or desktop layout/look issue
+6614	backend-behaviour	server, turn, session, or runner behaviour bug
+6618	feature-request	request or proposal for a new capability or change
+6629	provider-specific	bug tied to one provider, login, or model list
+6636	ui-mobile	UI, mobile, or desktop layout/look issue
+6637	ui-mobile	UI, mobile, or desktop layout/look issue
+6638	ui-mobile	UI, mobile, or desktop layout/look issue
+6639	ui-mobile	UI, mobile, or desktop layout/look issue
+6641	security-or-data-loss	[backend] sent messages not shown on mobile
+6642	feature-request	request or proposal for a new capability or change
+6646	ui-mobile	UI, mobile, or desktop layout/look issue
+6659	feature-request	request or proposal for a new capability or change
+6660	security-or-data-loss	[backend] file listing outside the folder granted to Codex
+6661	ui-mobile	UI, layout, or look issue or request
+6665	provider-specific	models unavailable on free plan
+6673	feature-request	request or proposal for a new capability or change
+6687	feature-request	request or proposal for a new capability or change
+6691	ui-mobile	UI, mobile, or desktop layout/look issue
+6698	unsure	title too vague
+6703	backend-behaviour	server, turn, session, or runner behaviour bug
+6705	feature-request	request for paste-link hyperlink
+6709	backend-behaviour	server, turn, session, or runner behaviour bug
+6710	backend-behaviour	server, turn, session, or runner behaviour bug
+6711	feature-request	request or proposal for a new capability or change
+6734	feature-request	request for a new capability or change
+6769	backend-behaviour	server, turn, session, or runner behaviour bug
+6770	backend-behaviour	server, turn, session, or runner behaviour bug
+6771	backend-behaviour	server, turn, session, or runner behaviour bug
+6774	feature-request	request or proposal for a new capability or change
+6776	unsure	title does not describe a bug or request
+6787	ui-mobile	UI, layout, or look issue or request
+6793	backend-behaviour	server, turn, session, or runner behaviour bug
+6808	ui-mobile	UI, mobile, or desktop layout/look issue
+6809	ui-mobile	UI, layout, or look issue or request
+6810	feature-request	request or proposal for a new capability or change
+6820	provider-specific	bug tied to one provider, login, or model list
+6850	unsure	Windows shell window, no class fits cleanly
+6853	unsure	installer, crash, or platform issue
+6855	backend-behaviour	server, turn, session, or runner behaviour bug
+6856	feature-request	request or proposal for a new capability or change
+6859	security-or-data-loss	[backend] approval not requested for cloud computer actions
+6885	ui-mobile	UI, mobile, or desktop layout/look issue
+6889	feature-request	request or proposal for a new capability or change
+6894	backend-behaviour	server, turn, session, or runner behaviour bug
+6895	ui-mobile	UI, mobile, or desktop layout/look issue
+6896	security-or-data-loss	[backend] refused settings synced to cloud
+6898	backend-behaviour	server, turn, session, or runner behaviour bug
+6905	provider-specific	bug tied to one provider, login, or model list
+6907	backend-behaviour	server, turn, session, or runner behaviour bug
+6909	ui-mobile	UI, mobile, or desktop layout/look issue
+6913	feature-request	request or proposal for a new capability or change
+6916	backend-behaviour	server, turn, session, or runner behaviour bug
+6920	feature-request	request or proposal for a new capability or change
+6926	ui-mobile	UI, mobile, or desktop layout/look issue
+6933	provider-specific	bug tied to one provider, login, or model list
+6936	feature-request	request or proposal for a new capability or change
+6941	feature-request	request or proposal for a new capability or change
+6943	feature-request	request or proposal for a new capability or change
+6957	ui-mobile	UI, mobile, or desktop layout/look issue
+6958	unsure	installer, crash, or platform issue
+6959	ui-mobile	UI, mobile, or desktop layout/look issue
+6966	feature-request	request or proposal for a new capability or change
+6974	feature-request	request or proposal for a new capability or change
+6975	unsure	store packaging, no class fits
+6979	provider-specific	bug tied to one provider, login, or model list
+7001	provider-specific	bug tied to one provider, login, or model list
+7003	feature-request	request or proposal for a new capability or change
+7013	backend-behaviour	server, turn, session, or runner behaviour bug
+7014	feature-request	request or proposal for a new capability or change
+7017	unsure	installer, crash, or platform issue
+7030	backend-behaviour	server, turn, session, or runner behaviour bug
+7031	feature-request	request or proposal for a new capability or change
+7033	provider-specific	Antigravity setup fails on Intel Mac
+7035	feature-request	request or proposal for a new capability or change
+7039	ui-mobile	UI, mobile, or desktop layout/look issue
+7043	feature-request	request or proposal for a new capability or change
+7048	feature-request	request or proposal for a new capability or change
+7057	feature-request	request or proposal for a new capability or change
+7059	feature-request	request or proposal for a new capability or change
+7060	backend-behaviour	server, turn, session, or runner behaviour bug
+7061	provider-specific	bug tied to one provider, login, or model list
+7065	ui-mobile	UI, mobile, or desktop layout/look issue
+7066	backend-behaviour	server, turn, session, or runner behaviour bug
+7069	provider-specific	bug tied to one provider, login, or model list
+7070	backend-behaviour	server, turn, session, or runner behaviour bug
+7071	security-or-data-loss	[backend] room messages vanish on iOS
+7072	provider-specific	bug tied to one provider, login, or model list
+7074	backend-behaviour	server, turn, session, or runner behaviour bug
+7075	ui-mobile	UI, mobile, or desktop layout/look issue
+7100	backend-behaviour	server, turn, session, or runner behaviour bug
+7116	provider-specific	bug tied to one provider, login, or model list
+7117	feature-request	request or proposal for a new capability or change
+7119	ui-mobile	UI, mobile, or desktop layout/look issue
+7121	feature-request	request or proposal for a new capability or change
+7122	security-or-data-loss	[backend] room and recipient boundaries not enforced
+7124	ui-mobile	UI, mobile, or desktop layout/look issue
+7151	feature-request	request or proposal for a new capability or change
+7152	ui-mobile	UI, mobile, or desktop layout/look issue
+7184	backend-behaviour	server, turn, session, or runner behaviour bug
+7190	ui-mobile	UI, mobile, or desktop layout/look issue
+7199	backend-behaviour	server, turn, session, or runner behaviour bug
+7209	security-or-data-loss	[backend] Android app missing messages
+7216	feature-request	request or proposal for a new capability or change
+7217	feature-request	request or proposal for a new capability or change
+7222	feature-request	request or proposal for a new capability or change
+7240	provider-specific	bug tied to one provider, login, or model list
+7247	backend-behaviour	server, turn, session, or runner behaviour bug
+7254	unsure	installer, crash, or platform issue
+7268	ui-mobile	UI, mobile, or desktop layout/look issue
+7275	feature-request	request or proposal for a new capability or change
+7282	backend-behaviour	server, turn, session, or runner behaviour bug
+7285	feature-request	request or proposal for a new capability or change
+7305	backend-behaviour	server, turn, session, or runner behaviour bug
+7306	ui-mobile	UI, mobile, or desktop layout/look issue
+7328	backend-behaviour	server, turn, session, or runner behaviour bug
+7343	feature-request	request or proposal for a new capability or change
+7353	backend-behaviour	server, turn, session, or runner behaviour bug
+7359	ui-mobile	UI, mobile, or desktop layout/look issue
+7362	provider-specific	bug tied to one provider, login, or model list
+7365	ui-mobile	UI, mobile, or desktop layout/look issue
+7387	ui-mobile	UI, mobile, or desktop layout/look issue
+7442	backend-behaviour	server, turn, session, or runner behaviour bug
+7449	feature-request	request to enforce one formatter
+7454	feature-request	request or proposal for a new capability or change
+7455	backend-behaviour	server, turn, session, or runner behaviour bug
+7456	feature-request	request or proposal for a new capability or change
+7459	security-or-data-loss	[backend] steered message can run twice
+7470	ui-mobile	UI, mobile, or desktop layout/look issue
+7471	security-or-data-loss	[ui] room transcript empty until restart
+7495	backend-behaviour	server, turn, session, or runner behaviour bug
+7515	ui-mobile	UI, layout, or look issue or request
+7540	backend-behaviour	server, turn, session, or runner behaviour bug
+7543	feature-request	request or proposal for a new capability or change
+7548	feature-request	request or proposal for a new capability or change
+7549	feature-request	request or proposal for a new capability or change
+7571	backend-behaviour	server, turn, session, or runner behaviour bug
+7602	feature-request	request or proposal for a new capability or change
+7622	unsure	title does not describe a bug or request
+7623	feature-request	request or proposal for a new capability or change
+7631	backend-behaviour	server, memory, or runtime behaviour bug
+7643	ui-mobile	UI, mobile, or desktop layout/look issue
+7653	feature-request	request or proposal for a new capability or change
+7671	unsure	installer, crash, or platform issue
+7708	ui-mobile	UI, layout, or look issue or request
+7714	provider-specific	bug tied to one provider, login, or model list
+7717	provider-specific	bug tied to one provider, login, or model list
+7732	feature-request	request or proposal for a new capability or change
+7735	security-or-data-loss	[backend] sent messages not rendered until restart
+7739	feature-request	request or proposal for a new capability or change
+7741	backend-behaviour	server, turn, session, or runner behaviour bug
+7742	feature-request	request or proposal for a new capability or change
+7754	provider-specific	bug tied to one provider, login, or model list
+7772	feature-request	request or proposal for a new capability or change
+7779	feature-request	request or proposal for a new capability or change
+7781	ui-mobile	UI, layout, or look issue or request
+7783	ui-mobile	UI, layout, or look issue or request
+7787	ui-mobile	UI, mobile, or desktop layout/look issue
+7803	backend-behaviour	server, turn, session, or runner behaviour bug
+7806	backend-behaviour	server, turn, session, or runner behaviour bug
+7824	feature-request	request or proposal for a new capability or change
+7825	ui-mobile	UI, mobile, or desktop layout/look issue
+7841	ui-mobile	UI, mobile, or desktop layout/look issue
+7850	unsure	dependency and release hygiene, not a bug class
+7851	backend-behaviour	server, turn, session, or runner behaviour bug
+7852	backend-behaviour	server, turn, session, or runner behaviour bug
+7854	provider-specific	bug tied to one provider, login, or model list
+7856	ui-mobile	UI, mobile, or desktop layout/look issue
+7858	backend-behaviour	server, turn, session, or runner behaviour bug
+7867	ui-mobile	UI, layout, or look issue or request
+7888	feature-request	request or proposal for a new capability or change
+7913	ui-mobile	UI, mobile, or desktop layout/look issue
+7922	backend-behaviour	server, turn, session, or runner behaviour bug
+7923	backend-behaviour	server, turn, session, or runner behaviour bug
+7937	ui-mobile	UI, mobile, or desktop layout/look issue
+7947	backend-behaviour	server, turn, session, or runner behaviour bug
+7994	feature-request	request or proposal for a new capability or change
+7996	provider-specific	bug tied to one provider, login, or model list
+8008	feature-request	request or proposal for a new capability or change
+8013	ui-mobile	UI, layout, or look issue or request
+8018	backend-behaviour	account plan not recognised
+8019	feature-request	request or proposal for a new capability or change
+8030	ui-mobile	UI, mobile, or desktop layout/look issue
+8040	ui-mobile	UI, mobile, or desktop layout/look issue
+8043	provider-specific	bug tied to one provider, login, or model list
+8051	feature-request	request or proposal for a new capability or change
+8057	feature-request	request or proposal for a new capability or change
+8061	ui-mobile	UI, layout, or look issue or request
+8062	feature-request	request or proposal for a new capability or change
+8064	ui-mobile	UI, mobile, or desktop layout/look issue
+8065	ui-mobile	UI, mobile, or desktop layout/look issue
+8076	ui-mobile	UI, mobile, or desktop layout/look issue
+8077	ui-mobile	UI, mobile, or desktop layout/look issue
+8079	ui-mobile	UI, layout, or look issue or request
+8088	feature-request	request or proposal for a new capability or change
+8091	security-or-data-loss	[ui] thread opens empty, stays empty
+8098	ui-mobile	UI, mobile, or desktop layout/look issue
+8099	backend-behaviour	server, turn, session, or runner behaviour bug
+8100	ui-mobile	UI, mobile, or desktop layout/look issue
+8103	provider-specific	bug tied to one provider, login, or model list
+8115	backend-behaviour	server, turn, session, or runner behaviour bug
+8116	backend-behaviour	server, turn, session, or runner behaviour bug
+8118	backend-behaviour	server, turn, session, or runner behaviour bug
+8140	feature-request	request or proposal for a new capability or change
+8165	backend-behaviour	server, turn, session, or runner behaviour bug
+8167	feature-request	request or proposal for a new capability or change
+8179	feature-request	request or proposal for a new capability or change
+8189	feature-request	request or proposal for a new capability or change
+8190	feature-request	request or proposal for a new capability or change
+8193	security-or-data-loss	[backend] sent message missing from open transcript
+8195	backend-behaviour	server, turn, session, or runner behaviour bug
+8203	security-or-data-loss	[ui] newest messages hidden from view
+8204	backend-behaviour	server, turn, session, or runner behaviour bug
+8209	ui-mobile	UI, mobile, or desktop layout/look issue
+8235	ui-mobile	UI, mobile, or desktop layout/look issue
+8246	ui-mobile	UI, mobile, or desktop layout/look issue
+8253	feature-request	request or proposal for a new capability or change
+8261	backend-behaviour	server, turn, session, or runner behaviour bug
+8262	feature-request	request or proposal for a new capability or change
+8272	feature-request	request or proposal for a new capability or change
+8277	ui-mobile	UI, mobile, or desktop layout/look issue
+8285	ui-mobile	UI, mobile, or desktop layout/look issue
+8288	ui-mobile	UI, layout, or look issue or request
+8308	feature-request	request or proposal for a new capability or change
+8315	provider-specific	bug tied to one provider, login, or model list
+8322	feature-request	request or proposal for a new capability or change
+8323	feature-request	request or proposal for a new capability or change
+8327	backend-behaviour	server, turn, session, or runner behaviour bug
+8349	unsure	title does not describe a bug or request
+8359	feature-request	request or proposal for a new capability or change
+8364	provider-specific	bug tied to one provider, login, or model list
+8371	feature-request	request or proposal for a new capability or change
+8395	ui-mobile	UI, mobile, or desktop layout/look issue
+8408	ui-mobile	UI, mobile, or desktop layout/look issue
+8415	backend-behaviour	server, turn, session, or runner behaviour bug
+8446	ui-mobile	UI, mobile, or desktop layout/look issue
+8448	feature-request	request for a new capability or change
+8454	backend-behaviour	server, turn, session, or runner behaviour bug
+8455	provider-specific	bug tied to one provider, login, or model list
+8456	ui-mobile	UI, mobile, or desktop layout/look issue
+8457	ui-mobile	UI, mobile, or desktop layout/look issue
+8458	backend-behaviour	server, turn, session, or runner behaviour bug
+8459	backend-behaviour	server, turn, session, or runner behaviour bug
+8480	backend-behaviour	server, turn, session, or runner behaviour bug
+8493	feature-request	request or proposal for a new capability or change
+8495	backend-behaviour	server, turn, session, or runner behaviour bug
+8527	feature-request	request or proposal for a new capability or change
+8535	feature-request	request or proposal for a new capability or change
+8575	unsure	title does not describe a bug or request
+8592	ui-mobile	UI, mobile, or desktop layout/look issue
+8633	ui-mobile	UI, mobile, or desktop layout/look issue
+8640	provider-specific	bug tied to one provider, login, or model list
+8655	feature-request	request or proposal for a new capability or change
+8673	ui-mobile	UI, mobile, or desktop layout/look issue
+8674	ui-mobile	UI, mobile, or desktop layout/look issue
+8675	ui-mobile	UI, mobile, or desktop layout/look issue
+8697	ui-mobile	UI, mobile, or desktop layout/look issue
+8698	feature-request	request or proposal for a new capability or change
+8707	ui-mobile	UI, layout, or look issue or request
+8716	provider-specific	bug tied to one provider, login, or model list
+8723	provider-specific	bug tied to one provider, login, or model list
+8727	feature-request	request or proposal for a new capability or change
+8735	provider-specific	bug tied to one provider, login, or model list
+8759	backend-behaviour	server, turn, session, or runner behaviour bug
+8775	ui-mobile	UI, mobile, or desktop layout/look issue
+8779	ui-mobile	UI, mobile, or desktop layout/look issue
+8795	backend-behaviour	performance slowdown on large machine
+8796	feature-request	request or proposal for a new capability or change
+8797	ui-mobile	UI, mobile, or desktop layout/look issue
+8798	feature-request	request or proposal for a new capability or change
+8822	backend-behaviour	server, turn, session, or runner behaviour bug
+8824	backend-behaviour	server, turn, session, or runner behaviour bug
+8827	ui-mobile	UI, mobile, or desktop layout/look issue
+8828	feature-request	request or proposal for a new capability or change
+8832	ui-mobile	UI, mobile, or desktop layout/look issue
+8838	feature-request	request or proposal for a new capability or change
+8841	feature-request	request or proposal for a new capability or change
+8855	feature-request	request or proposal for a new capability or change
+8858	ui-mobile	UI, layout, or look issue or request
+8859	feature-request	request or proposal for a new capability or change
+8868	provider-specific	bug tied to one provider, login, or model list
+8870	provider-specific	bug tied to one provider, login, or model list
+8877	feature-request	request or proposal for a new capability or change
+8879	feature-request	request to filter model picker
+8882	backend-behaviour	server, turn, session, or runner behaviour bug
+8896	feature-request	request or proposal for a new capability or change
+8964	provider-specific	bug tied to one provider, login, or model list
+8967	provider-specific	bug tied to one provider, login, or model list
+8968	feature-request	request or proposal for a new capability or change
+8971	feature-request	request or proposal for a new capability or change
+8975	ui-mobile	UI, mobile, or desktop layout/look issue
+8977	ui-mobile	UI, mobile, or desktop layout/look issue
+8978	ui-mobile	UI, mobile, or desktop layout/look issue
+9001	backend-behaviour	server, turn, session, or runner behaviour bug
+9002	feature-request	request or proposal for a new capability or change
+9004	backend-behaviour	server, turn, session, or runner behaviour bug
+9005	backend-behaviour	server, turn, session, or runner behaviour bug
+9006	backend-behaviour	server, turn, session, or runner behaviour bug
+9007	feature-request	request or proposal for a new capability or change
+9010	provider-specific	bug tied to one provider, login, or model list
+9013	unsure	question, not an issue
+9016	ui-mobile	UI, mobile, or desktop layout/look issue
+9017	ui-mobile	UI, mobile, or desktop layout/look issue
+9026	feature-request	request or proposal for a new capability or change
+9028	ui-mobile	UI, mobile, or desktop layout/look issue
+9031	provider-specific	bug tied to one provider, login, or model list
+9054	provider-specific	bug tied to one provider, login, or model list
+9076	provider-specific	bug tied to one provider, login, or model list
+9083	ui-mobile	UI, mobile, or desktop layout/look issue
+9086	provider-specific	bug tied to one provider, login, or model list
+9090	feature-request	request to show target and thinking in activity rows
+9092	provider-specific	bug tied to one provider, login, or model list
+9097	feature-request	request or proposal for a new capability or change
+9099	provider-specific	bug tied to one provider, login, or model list
+9101	ui-mobile	UI, mobile, or desktop layout/look issue
+9102	feature-request	request or proposal for a new capability or change
+9105	feature-request	request or proposal for a new capability or change
+9108	ui-mobile	UI, mobile, or desktop layout/look issue
+9113	ui-mobile	UI, mobile, or desktop layout/look issue
+9114	feature-request	request or proposal for a new capability or change
+9131	ui-mobile	UI, mobile, or desktop layout/look issue
+9136	ui-mobile	UI, mobile, or desktop layout/look issue
+9137	feature-request	request or proposal for a new capability or change
+9147	backend-behaviour	server, turn, session, or runner behaviour bug
+9174	ui-mobile	UI, mobile, or desktop layout/look issue
+9200	ui-mobile	UI, mobile, or desktop layout/look issue
+9210	backend-behaviour	server, turn, session, or runner behaviour bug
+9217	backend-behaviour	server, turn, session, or runner behaviour bug
+9235	backend-behaviour	server, turn, session, or runner behaviour bug
+9241	feature-request	request to reduce signup fields
+9243	ui-mobile	UI, mobile, or desktop layout/look issue
+9253	feature-request	request or proposal for a new capability or change
+9254	feature-request	request or proposal for a new capability or change
+9261	unsure	installer, crash, or platform issue
+9268	backend-behaviour	server, turn, session, or runner behaviour bug
+9272	backend-behaviour	server, turn, session, or runner behaviour bug
+9281	feature-request	request or proposal for a new capability or change
+9288	ui-mobile	UI, mobile, or desktop layout/look issue
+9296	backend-behaviour	server, turn, session, or runner behaviour bug
+9299	security-or-data-loss	[backend] signed-out visitors see server details
+9300	feature-request	request or proposal for a new capability or change
+9301	backend-behaviour	server, turn, session, or runner behaviour bug
+9302	backend-behaviour	server, turn, session, or runner behaviour bug
+9303	security-or-data-loss	[backend] usage data collection on by default
+9304	backend-behaviour	server, turn, session, or runner behaviour bug
+9305	feature-request	request or proposal for a new capability or change
+9314	provider-specific	bug tied to one provider, login, or model list
+9337	backend-behaviour	server, turn, session, or runner behaviour bug
+9341	backend-behaviour	server, turn, session, or runner behaviour bug
+9351	ui-mobile	UI, mobile, or desktop layout/look issue
+9360	backend-behaviour	server, turn, session, or runner behaviour bug
+9379	feature-request	request or proposal for a new capability or change
+9381	backend-behaviour	server, turn, session, or runner behaviour bug
+9382	backend-behaviour	server, turn, session, or runner behaviour bug
+9396	provider-specific	bug tied to one provider, login, or model list
+9397	provider-specific	bug tied to one provider, login, or model list
+9398	backend-behaviour	server, turn, session, or runner behaviour bug
+9426	ui-mobile	UI, mobile, or desktop layout/look issue
+9427	provider-specific	bug tied to one provider, login, or model list
+9429	ui-mobile	UI, mobile, or desktop layout/look issue
+9431	feature-request	request or proposal for a new capability or change
+9432	feature-request	request or proposal for a new capability or change
+9437	backend-behaviour	server, turn, session, or runner behaviour bug
+9439	ui-mobile	UI, mobile, or desktop layout/look issue
+9449	backend-behaviour	server, turn, session, or runner behaviour bug
+9451	feature-request	request or proposal for a new capability or change
+9454	ui-mobile	UI, mobile, or desktop layout/look issue
+9457	feature-request	request or proposal for a new capability or change
+9460	ui-mobile	UI, mobile, or desktop layout/look issue
+9477	backend-behaviour	server, turn, session, or runner behaviour bug
+9481	ui-mobile	tab toggle broken after layout move
+9488	feature-request	request or proposal for a new capability or change
+9496	unsure	installer, crash, or platform issue
+9498	feature-request	request or proposal for a new capability or change
+9499	feature-request	request or proposal for a new capability or change
+9502	backend-behaviour	server, turn, session, or runner behaviour bug
+9504	feature-request	request or proposal for a new capability or change
+9507	unsure	installer, crash, or platform issue
+9515	ui-mobile	UI, mobile, or desktop layout/look issue
+9517	ui-mobile	UI, layout, or look issue or request
+9529	feature-request	request or proposal for a new capability or change
+9541	ui-mobile	UI, layout, or look issue or request
+9542	ui-mobile	UI, layout, or look issue or request
+9546	ui-mobile	UI, mobile, or desktop layout/look issue
+9554	backend-behaviour	server, turn, session, or runner behaviour bug
+9559	feature-request	request or proposal for a new capability or change
+9567	ui-mobile	UI, mobile, or desktop layout/look issue
+9572	ui-mobile	UI, mobile, or desktop layout/look issue
+9573	ui-mobile	UI, mobile, or desktop layout/look issue
+9574	ui-mobile	UI, mobile, or desktop layout/look issue
+9575	feature-request	request or proposal for a new capability or change
+9577	feature-request	request or proposal for a new capability or change
+9582	feature-request	request or proposal for a new capability or change
+9586	feature-request	request or proposal for a new capability or change
+9590	unsure	release planning note, not a product bug
+9621	backend-behaviour	server, turn, session, or runner behaviour bug
+9624	provider-specific	bug tied to one provider, login, or model list
+9627	security-or-data-loss	[backend] steer delivers nothing
+9639	feature-request	request or proposal for a new capability or change
+9644	backend-behaviour	server, turn, session, or runner behaviour bug
+9648	backend-behaviour	server, turn, session, or runner behaviour bug
+9651	feature-request	request or proposal for a new capability or change
+9652	ui-mobile	UI, mobile, or desktop layout/look issue
+9653	ui-mobile	UI, mobile, or desktop layout/look issue
+9654	ui-mobile	UI, mobile, or desktop layout/look issue
+9659	ui-mobile	UI, mobile, or desktop layout/look issue
+9661	feature-request	request or proposal for a new capability or change
+9663	feature-request	request for a new capability or change
+9664	backend-behaviour	server, turn, session, or runner behaviour bug
+9665	feature-request	request or proposal for a new capability or change
+9667	ui-mobile	UI, mobile, or desktop layout/look issue
+9672	feature-request	request or proposal for a new capability or change
+9674	feature-request	request or proposal for a new capability or change
+9685	provider-specific	bug tied to one provider, login, or model list
+9696	feature-request	request or proposal for a new capability or change
+9698	feature-request	request or proposal for a new capability or change
+9721	feature-request	request or proposal for a new capability or change
+9726	security-or-data-loss	[backend] bot reads another project .env outside its scope
+9728	feature-request	request for a new capability or change
+9729	feature-request	request for a new capability or change
+9774	ui-mobile	UI, mobile, or desktop layout/look issue
+9775	ui-mobile	UI, mobile, or desktop layout/look issue
+9814	provider-specific	bug tied to one provider, login, or model list
+9818	provider-specific	bug tied to one provider, login, or model list
+9829	backend-behaviour	server, turn, session, or runner behaviour bug
+9831	backend-behaviour	server, turn, session, or runner behaviour bug
+9847	ui-mobile	UI, mobile, or desktop layout/look issue
+9853	backend-behaviour	server, turn, session, or runner behaviour bug
+9859	feature-request	request for a new capability or change
+9865	backend-behaviour	server, turn, session, or runner behaviour bug
+9867	ui-mobile	UI, layout, or look issue or request
+9874	backend-behaviour	server, turn, session, or runner behaviour bug
+9875	provider-specific	bug tied to one provider, login, or model list
+9876	feature-request	request or proposal for a new capability or change
+9881	unsure	title does not describe a bug or request
+9882	ui-mobile	UI, mobile, or desktop layout/look issue
+9883	feature-request	request or proposal for a new capability or change
+9887	feature-request	request or proposal for a new capability or change
+9897	provider-specific	bug tied to one provider, login, or model list
+9907	provider-specific	bug tied to one provider, login, or model list
+9908	backend-behaviour	server, turn, session, or runner behaviour bug
+9911	ui-mobile	UI, mobile, or desktop layout/look issue
+9912	ui-mobile	UI, mobile, or desktop layout/look issue
+9918	feature-request	request or proposal for a new capability or change
+9931	ui-mobile	UI, layout, or look issue or request
+9936	feature-request	request or proposal for a new capability or change
+9937	feature-request	request or proposal for a new capability or change
+9938	feature-request	request or proposal for a new capability or change
+9939	provider-specific	bug tied to one provider, login, or model list
+9945	backend-behaviour	server, turn, session, or runner behaviour bug
+9946	backend-behaviour	server, turn, session, or runner behaviour bug
+9948	feature-request	request or proposal for a new capability or change
+9949	ui-mobile	UI, mobile, or desktop layout/look issue
+9950	security-or-data-loss	[backend] redaction breaks on nested credentials
+9957	backend-behaviour	server, turn, session, or runner behaviour bug
