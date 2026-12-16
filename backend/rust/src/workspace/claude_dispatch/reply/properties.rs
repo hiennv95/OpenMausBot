@@ -62,7 +62,6 @@ fn shows_part_of(output: &str, secret: &str) -> bool {
 proptest! {
     #![proptest_config(ProptestConfig {
         cases: 3000,
-        max_global_rejects: 200_000,
         failure_persistence: None,
         ..ProptestConfig::default()
     })]
@@ -73,7 +72,6 @@ proptest! {
         joins in prop::collection::vec(prop::sample::select(vec![" ", ".", "\n", " and đ "]), 3),
         cuts in cuts(),
     ) {
-        prop_assume!(!keys.windows(2).any(|pair| pair[0].starts_with("gl") && pair[1].starts_with("eyJ")));
         let mut text = String::from("Key: ");
         for (at, key) in keys.iter().enumerate() {
             text.push_str(key);
@@ -92,10 +90,35 @@ proptest! {
         key in shaped_key(),
         cuts in cuts(),
     ) {
-        prop_assume!(!key.starts_with("eyJ"));
         let text = format!("glpat-{}.{key} done. ", "g".repeat(length));
         let output = publish(&[], chunks(&text, &cuts));
         prop_assert!(!shows_part_of(&output, &key), "{output}");
+    }
+
+    #[test]
+    fn a_google_access_token_split_across_deltas_is_never_published(
+        head in "[A-Za-z0-9_.-]{0,30}",
+        parts in prop::collection::vec("[A-Za-z0-9_-]{14,120}", 2..5),
+        joins in prop::collection::vec(prop::sample::select(vec!["/", "+", "=", "."]), 4),
+        behind in prop_oneof![
+            prop::sample::select(vec!["", "xai-abc/", "glpat-abcdefghijklmnopqrstuvwx."])
+                .prop_map(str::to_owned),
+            (100usize..220).prop_map(|length| format!("glpat-{}.", "g".repeat(length))),
+        ],
+        cuts in cuts(),
+    ) {
+        let mut body = head;
+        for (at, part) in parts.iter().enumerate() {
+            body.push_str(joins[at]);
+            body.push_str(part);
+        }
+        // Twenty characters after the lead are what make it a token.
+        prop_assume!(body.len() >= 20);
+        let text = format!("got {behind}ya29.{body} ok. ");
+        let output = publish(&[], chunks(&text, &cuts));
+        for part in &parts {
+            prop_assert!(!shows_part_of(&output, part), "{output}");
+        }
     }
 
     #[test]

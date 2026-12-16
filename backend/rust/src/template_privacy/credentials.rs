@@ -126,6 +126,9 @@ provider_patterns! {
     ["gsk_"], "[A-Za-z0-9]{40,}", false,
     ["csk-"], "[A-Za-z0-9]{32,}", false,
     ["LLM|"], r"[0-9]{6,}\|[A-Za-z0-9_-]{16,}", false,
+    // Upstream 40ce3988, newer than the pinned revision. It runs before GitLab, whose
+    // dotted tail would otherwise take the lead with it.
+    ["ya29."], "[A-Za-z0-9_.+=/-]{20,}", false,
     ["hf_"], "[A-Za-z0-9]{30,}", false,
     ["pypi-AgE"], "[A-Za-z0-9_-]{82,}", false,
     ["ghp_", "gho_", "ghu_", "ghs_", "ghr_"], "[A-Za-z0-9]{20,}", false,

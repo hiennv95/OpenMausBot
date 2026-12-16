@@ -92,8 +92,6 @@ proptest! {
 
     #[test]
     fn no_key_survives_inside_a_dotted_run_of_keys(keys in prop::collection::vec(provider_key(), 2..5)) {
-        // Pinned Node shares one gap: a GitLab token's dotted tail takes a JWT header with it.
-        prop_assume!(!keys.windows(2).any(|pair| pair[0].starts_with("gl") && pair[1].starts_with("eyJ")));
         let output = redact_credentials(&keys.join("."), &[]);
         for key in &keys {
             prop_assert!(!output.contains(&key[key.len() - 12..]), "{output}");

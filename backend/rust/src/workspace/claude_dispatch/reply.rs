@@ -147,7 +147,8 @@ const MAX_PROVIDER_CANDIDATE: usize = 160;
 struct ProviderStream {
     pending: String,
     previous_word: bool,
-    oversized: bool,
+    /// Set while an over-long candidate continues into the next delta.
+    oversized: Option<Run>,
 }
 
 impl ProviderStream {
@@ -161,17 +162,15 @@ impl ProviderStream {
         };
         let mut spans = Vec::new();
         let mut at = 0;
-        if self.oversized {
-            at = input
-                .bytes()
-                .take_while(|byte| provider_candidate_byte(*byte))
-                .count();
+        if let Some(mut run) = self.oversized {
+            at = input.bytes().take_while(|byte| run.take(*byte)).count();
             if at != 0 {
                 spans.push(0..at);
             }
-            self.oversized = at == input.len();
+            self.oversized = (at == input.len()).then_some(run);
         }
         let mut run_end = 0;
+        let mut run = Run::default();
         while at < input.len() {
             let rest = &input[at..];
             let previous_word = if at == 0 {
@@ -182,11 +181,8 @@ impl ProviderStream {
             if !previous_word && rest.as_bytes()[0].is_ascii_alphanumeric() {
                 if PROVIDER_PREFIXES.iter().any(|lead| rest.starts_with(lead)) {
                     if at >= run_end {
-                        run_end = at
-                            + rest
-                                .bytes()
-                                .take_while(|byte| provider_candidate_byte(*byte))
-                                .count();
+                        run = Run::default();
+                        run_end = at + rest.bytes().take_while(|byte| run.take(*byte)).count();
                     }
                     let length = run_end - at;
                     if length <= MAX_PROVIDER_CANDIDATE {
@@ -215,7 +211,7 @@ impl ProviderStream {
                         })
                     {
                         spans.push(at..run_end);
-                        self.oversized = run_end == input.len();
+                        self.oversized = (run_end == input.len()).then_some(run);
                         at = run_end;
                         continue;
                     }
@@ -278,6 +274,26 @@ fn ascii_word(byte: u8) -> bool {
 
 fn provider_candidate_byte(byte: u8) -> bool {
     ascii_word(byte) || matches!(byte, b'-' | b'.' | b'|')
+}
+
+/// The bytes one candidate may hold. A Google access token also carries base64 punctuation.
+#[derive(Clone, Copy, Default)]
+struct Run {
+    tail: [u8; 5],
+    google: bool,
+}
+
+impl Run {
+    fn take(&mut self, byte: u8) -> bool {
+        let taken =
+            provider_candidate_byte(byte) || self.google && matches!(byte, b'+' | b'=' | b'/');
+        if taken {
+            self.tail.rotate_left(1);
+            self.tail[4] = byte;
+            self.google |= &self.tail == b"ya29.";
+        }
+        taken
+    }
 }
 
 #[derive(Default)]
