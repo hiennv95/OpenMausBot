@@ -147,7 +147,6 @@ const MAX_PROVIDER_CANDIDATE: usize = 160;
 struct ProviderStream {
     pending: String,
     previous_word: bool,
-    /// Set while an over-long candidate continues into the next delta.
     oversized: Option<Run>,
 }
 
@@ -215,8 +214,8 @@ impl ProviderStream {
                         at = run_end;
                         continue;
                     }
-                    // Scan on from the next byte: a confirmed match can end inside the
-                    // prefix of a following key.
+                    // Security invariant: a confirmed match can end inside the prefix of a
+                    // following key, so the scan resumes at the next byte.
                     spans.extend(
                         confirmed
                             .into_iter()

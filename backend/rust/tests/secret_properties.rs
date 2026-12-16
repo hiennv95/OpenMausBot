@@ -62,6 +62,33 @@ fn config(cases: u32) -> ProptestConfig {
     }
 }
 
+fn visible(text: &str) -> String {
+    let mut parts = text.split("«redacted ");
+    let mut output = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        output.push_str(part.split_once(" chars»").map_or(part, |(_, rest)| rest));
+    }
+    output
+}
+
+/// Node's value shows the open defect: part of a value still stands beside its mask.
+/// https://github.com/milind-soni/OpenMausBot/issues/9950
+fn left_a_fragment(node: &str) -> bool {
+    let value = |ch: char| ch.is_ascii_alphanumeric() || "._~+/-".contains(ch);
+    node.match_indices("«redacted ")
+        .any(|(at, _)| node[..at].chars().next_back().is_some_and(value))
+        || node
+            .match_indices(" chars»")
+            .any(|(at, end)| node[at + end.len()..].chars().next().is_some_and(value))
+}
+
+/// Everything `rust` shows, `node` shows too, and `node` shows more.
+fn shows_less(rust: &str, node: &str) -> bool {
+    let (rust, node) = (visible(rust), visible(node));
+    let mut rest = node.chars();
+    rust.len() < node.len() && rust.chars().all(|ch| rest.any(|other| other == ch))
+}
+
 #[test]
 fn redaction_matches_pinned_node_on_arbitrary_transcripts() {
     let oracle = RefCell::new(Oracle::start());
@@ -70,7 +97,11 @@ fn redaction_matches_pinned_node_on_arbitrary_transcripts() {
             let node = oracle
                 .borrow_mut()
                 .ask(&json!({"op": "redact", "text": text}));
-            prop_assert_eq!(redact_credentials(&text, &[]), node.as_str().unwrap());
+            let node = node.as_str().unwrap();
+            let rust = redact_credentials(&text, &[]);
+            if !(left_a_fragment(node) && shows_less(&rust, node)) {
+                prop_assert_eq!(rust, node);
+            }
             Ok(())
         })
         .unwrap();

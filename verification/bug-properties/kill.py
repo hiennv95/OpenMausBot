@@ -30,11 +30,15 @@ def replace(old, new):
         return text.replace(old, new)
     return apply
 
-def google_pass_after_gitlab(text):
-    line = next(line for line in text.splitlines(True) if line.lstrip().startswith('["ya29."]'))
-    text = replace(line, "")(text)
-    gitlab = next(line for line in text.splitlines(True) if line.lstrip().startswith('["glpat-"'))
-    return replace(gitlab, gitlab + line)(text)
+def caught(log, test):
+    """The named test failed on an assertion, not on a fixture that could not be built."""
+    lines = log.splitlines()
+    if not any(line.startswith("test ") and test in line and line.endswith("FAILED") for line in lines):
+        return False
+    blocks = log.split("\n---- ")[1:]
+    block = next((block for block in blocks if test in block.split("\n", 1)[0]), "")
+    block = block.split("\nfailures:")[0]
+    return "assertion" in block and "unwrap()" not in block
 
 # name, file, injection, cargo test arguments, properties that must fail
 KILLS = [
@@ -85,10 +89,16 @@ KILLS = [
     ("read-queue-fails-fast", "src/workspace/history.rs",
      replace("        let _waiting = self.waiting", "        if true {\n            return None;\n        }\n        let _waiting = self.waiting"),
      binary("history::properties"), ["concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused"]),
-    ("google-shape-removed", CREDENTIALS, replace('["ya29."]', '["zz29."]'), lib("upstream_redaction_gaps"),
+    ("google-shape-removed", CREDENTIALS, replace(r"ya29\.[A-Za-z0-9_.+=/-]{20,}", r"zz29\.[A-Za-z0-9_.+=/-]{20,}"), lib("upstream_redaction_gaps"),
      ["a_google_access_token_is_masked_where_pinned_node_keeps_it"]),
-    ("google-pass-after-gitlab", CREDENTIALS, google_pass_after_gitlab, lib("upstream_redaction_gaps"),
-     ["a_google_access_token_behind_another_key_is_masked"]),
+    ("google-overlap-step-removed", CREDENTIALS, replace("output = mask_glued_google(output);", ""),
+     lib("upstream_redaction_gaps"),
+     ["a_google_access_token_behind_another_key_is_masked",
+      "a_google_access_token_holding_another_key_is_masked_whole"]),
+    ("google-pass-before-value-passes", CREDENTIALS,
+     replace("output = mask_glued_google(output);",
+             "output = replace(output, google(), |m, _, _| Some(mask(&m[0])));"),
+     lib("upstream_redaction_gaps"), ["a_google_access_token_inside_a_value_takes_its_prefix_with_it"]),
     ("google-punctuation-ends-live-run", REPLY,
      replace('self.google |= &self.tail == b"ya29.";', "self.google |= false;"), binary("reply::properties"),
      ["a_google_access_token_split_across_deltas_is_never_published"]),
@@ -100,14 +110,15 @@ for name, path, inject, args, expected in KILLS:
     file = ROOT / path
     saved = file.read_bytes()
     command = ["cargo", "test", "--locked", "--offline", *args]
+    clean = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    assert clean.returncode == 0, f"{name}: fails before the injection\n{clean.stdout}{clean.stderr}"
     try:
         file.write_text(inject(saved.decode()))
         run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     finally:
         file.write_bytes(saved)
     log = run.stdout + run.stderr
-    missing = [test for test in expected
-               if not any(line.startswith("test ") and test in line and line.endswith("FAILED") for line in log.splitlines())]
+    missing = [test for test in expected if not caught(log, test)]
     (LOGS / f"{name}.log").write_text(f"$ {' '.join(command)}\nexit={run.returncode}\n{log}")
     print(f"{name}: exit={run.returncode} {'KILLED by ' + ', '.join(expected) if not missing else 'SURVIVED: ' + ', '.join(missing)}", flush=True)
     survived += [name] if missing else []

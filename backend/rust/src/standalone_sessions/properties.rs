@@ -102,14 +102,13 @@ proptest! {
         let dir = tempfile::tempdir().unwrap();
         let mut store = SessionStore::open(dir.path()).unwrap();
         store.now = clock;
-        let names = ["installation-aaaaaaaa", "installation-bbbbbbbb"];
+        let names = ["mbx_aaaaaaaaaaaaaaaaaaaaaa", "mbx_bbbbbbbbbbbbbbbbbbbbbb"];
         let mut live: Vec<(ExchangeResult, bool)> = installations
             .iter()
             .map(|at| (pair(&mut store, at.map(|at| names[usize::from(at)])), true))
             .collect();
-        // Pairing an installation again may replace its earlier session.
-        for (session, alive) in &mut live {
-            *alive = store.authenticate(&session.token).is_some();
+        for (session, _) in &live {
+            prop_assert!(store.authenticate(&session.token).is_some());
         }
         for logout in logouts {
             let at = logout.index(live.len());
