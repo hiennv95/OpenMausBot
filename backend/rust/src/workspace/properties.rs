@@ -31,7 +31,12 @@ async fn drain(mut subscriber: Subscriber) -> (Vec<u64>, Subscriber) {
             reader: ReadGrant::Owner,
             person: subscriber.person.clone(),
             seen: read_grant::Seen::default(),
-            _slot: subscriber.workspace.slots.clone().try_acquire_owned().unwrap(),
+            _slot: subscriber
+                .workspace
+                .slots
+                .clone()
+                .try_acquire_owned()
+                .unwrap(),
         };
         match tokio::time::timeout(Duration::from_millis(5), parked.next()).await {
             Ok(Some((_, next))) => {

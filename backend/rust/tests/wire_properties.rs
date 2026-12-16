@@ -22,15 +22,17 @@ fn document() -> impl Strategy<Value = String> {
         prop_oneof![
             prop::collection::vec(inner.clone(), 0..6)
                 .prop_map(|items| format!("[{}]", items.join(","))),
-            prop::collection::vec(("[a-zA-Z_ é\"\\\\]{1,6}", inner), 0..6).prop_map(move |fields| {
-                let mut seen = std::collections::HashSet::new();
-                let fields: Vec<_> = fields
-                    .into_iter()
-                    .filter(|(key, _)| seen.insert(key.clone()))
-                    .map(|(key, value)| format!("{}:{value}", quoted(key)))
-                    .collect();
-                format!("{{{}}}", fields.join(","))
-            }),
+            prop::collection::vec(("[a-zA-Z_ é\"\\\\]{1,6}", inner), 0..6).prop_map(
+                move |fields| {
+                    let mut seen = std::collections::HashSet::new();
+                    let fields: Vec<_> = fields
+                        .into_iter()
+                        .filter(|(key, _)| seen.insert(key.clone()))
+                        .map(|(key, value)| format!("{}:{value}", quoted(key)))
+                        .collect();
+                    format!("{{{}}}", fields.join(","))
+                }
+            ),
         ]
     })
 }
@@ -49,7 +51,10 @@ fn forwarded_json_keeps_the_bytes_pinned_node_would_write() {
                 .borrow_mut()
                 .ask(&json!({"op": "json", "text": text}));
             let parsed: Json = serde_json::from_str(&text).unwrap();
-            prop_assert_eq!(serde_json::to_string(&parsed).unwrap(), node.as_str().unwrap());
+            prop_assert_eq!(
+                serde_json::to_string(&parsed).unwrap(),
+                node.as_str().unwrap()
+            );
             Ok(())
         })
         .unwrap();

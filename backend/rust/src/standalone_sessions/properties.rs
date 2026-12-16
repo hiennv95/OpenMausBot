@@ -43,8 +43,8 @@ fn the_session_cookie_matches_pinned_node_across_repeated_fields() {
             let node = node
                 .as_str()
                 .filter(|value| !value.is_empty() && value.is_ascii());
-            let rust = cookie_value(&headers, "omb")
-                .filter(|value| !value.is_empty() && value.is_ascii());
+            let rust =
+                cookie_value(&headers, "omb").filter(|value| !value.is_empty() && value.is_ascii());
             prop_assert_eq!(rust, node);
             Ok(())
         })

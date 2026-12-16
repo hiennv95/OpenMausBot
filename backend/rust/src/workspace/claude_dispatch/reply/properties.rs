@@ -24,7 +24,9 @@ fn chunks(text: &str, cuts: &[prop::sample::Index]) -> Vec<String> {
     at.extend([0, text.len()]);
     at.sort_unstable();
     at.dedup();
-    at.windows(2).map(|pair| text[pair[0]..pair[1]].to_owned()).collect()
+    at.windows(2)
+        .map(|pair| text[pair[0]..pair[1]].to_owned())
+        .collect()
 }
 
 fn cuts() -> impl Strategy<Value = Vec<prop::sample::Index>> {
@@ -41,7 +43,10 @@ fn publish(env: &[(&str, &str)], deltas: Vec<String>) -> String {
         .map(|&(key, value)| (key.to_owned(), value.to_owned()))
         .collect();
     let mut stream = Stream::new(&env);
-    deltas.into_iter().map(|delta| stream.delta(delta)).collect()
+    deltas
+        .into_iter()
+        .map(|delta| stream.delta(delta))
+        .collect()
 }
 
 /// The longest run of a secret that may show is shorter than this.

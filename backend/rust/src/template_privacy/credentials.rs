@@ -143,7 +143,9 @@ provider_patterns! {
     ["bak_"], "[A-Za-z0-9_-]{20,}", false,
 }
 
-fn any_provider_match_at_word_start(input: &str) -> impl Iterator<Item = std::ops::Range<usize>> + '_ {
+fn any_provider_match_at_word_start(
+    input: &str,
+) -> impl Iterator<Item = std::ops::Range<usize>> + '_ {
     PROVIDER_PATTERNS.iter().flat_map(move |pattern| {
         let mut from = 0;
         std::iter::from_fn(move || {
@@ -175,7 +177,9 @@ fn prefix_matches(captures: &Captures<'_>, suffix: &str) -> bool {
 
 #[cfg(unix)]
 pub(crate) fn holds_credential(input: &str) -> bool {
-    pem_begin().is_match(input) || any_provider_match_at_word_start(input).next().is_some() || jwt_spans(input).next().is_some()
+    pem_begin().is_match(input)
+        || any_provider_match_at_word_start(input).next().is_some()
+        || jwt_spans(input).next().is_some()
 }
 
 pub fn secret_name(name: &str) -> bool {
