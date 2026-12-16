@@ -1,12 +1,32 @@
 # Deviation registry: Rust port against pinned Node
 
-Oracle: `milind-soni/OpenMausBot` at `0674580efe916bd6853dcaa52ec452f4b052f10b`. Each row names the test that pins the behaviour. The reviewed-by column stays empty until a person reviews the row. Types: Deliberate (Rust is correct and Node is not), Gap (Rust is missing behaviour Node has), Undecided, Gate (required by an acceptance gate).
+**The dispatch switch (`OMB_CLAUDE_DISPATCH=1`) must not be enabled for users while a row under "Blocks enabling" is open.**
+
+## Blocks enabling
 
 | Item | Type | Issue or link | Pinning test | Note | Reviewed by |
 | --- | --- | --- | --- | --- | --- |
-| Bearer token keeps pre/post text | Deliberate | milind-soni/OpenMausBot#9950 | `template_privacy::credentials::tests::removes_secrets_outside_the_publication_patterns` | Rust masks the whole Bearer token. Node pinned still leaks the text around a prefixed key. | |
-| Ask-required approval vs Node `full` default | Undecided | | `backend/rust/src/workspace/claude_dispatch/prepare.rs` (hardcoded `ApprovalMode::Ask`) | Node defaults an unset bot to `full` on non-hosted workspaces. Rust requires Ask. Decide whether this stays. | |
-| `commandAllowlist` on Bash cards | Gap | | `conversation-writes.test.mjs` "Ask-mode permission cards" (normalised, see comment) | The ask-grants session is closing it. Remove the normalisation when it lands. | |
-| Question cards (`AskUserQuestion`, `ask_user`) | Gap | | Rust denies with Node's fallback text | Node shows a question card. Rust does not. | |
-| Stop `turn.completed` cost | Gap | | "Ask-mode permission cards" (`cost: 0` vs `null`, normalised) | Node reports 0; Rust reports null. Make them match and drop the normalisation. | |
-| Bot reads another project's `.env` | Gate | milind-soni/OpenMausBot#9726 | none yet | Required by the 34-bot isolation and credentials gate. Rust has no path boundary for bot files. | |
+| Stop exit unknown: engine tree may survive a hard kill | Gate | | none yet, planned in the default-dispatch H1 rework | Guard kept; restart must kill the process group before settling. Node has no guard. | |
+| Silent tool run over 20 minutes is cut | Gap | | existing test named by default-dispatch on its watchdog rework | Node extends the watchdog on any event and allows tools for 2 h. | |
+
+## Gaps to close
+
+| Item | Type | Issue or link | Pinning test | Note | Reviewed by |
+| --- | --- | --- | --- | --- | --- |
+| Redaction of nested credentials (#9950) | Gap, High | milind-soni/OpenMausBot#9950 | `backend/rust/tests/upstream_redaction_gaps.rs` (Node's output asserted as a known defect) | Release blocker under zero critical or high. | |
+| Output buffered in memory without a cap | Risk | | none | An uncapped runaway turn could threaten the 30 MB RSS gate. | |
+| `commandAllowlist` on Bash cards | Gap | | normalisation removed in the ask-grants differential | Confirm remaining normalisation of cwd only. | |
+| Question cards (`AskUserQuestion`, `ask_user`) | Gap | | Rust denies with Node's fallback text | Node shows a question card; Rust does not. | |
+| Stop `turn.completed` cost | Gap | | Stop differential | Node reports 0, Rust reports null. | |
+
+## Deliberate deviations
+
+| Item | Type | Issue or link | Pinning test | Note | Reviewed by |
+| --- | --- | --- | --- | --- | --- |
+| Bearer token keeps pre/post text | Deliberate | milind-soni/OpenMausBot#9950 | `template_privacy::credentials::tests::removes_secrets_outside_the_publication_patterns` | Rust masks the whole Bearer token; Node pinned still leaks. | |
+| Ask-required approval vs Node `full` default | Undecided | | `prepare.rs` (hardcoded `ApprovalMode::Ask`) | Decide whether this stays. | |
+| Stricter than Node: session rule destination (#9564) | Deliberate | milind-soni/OpenMausBot#9564 | `Claude Ask-mode stays stricter than pinned Node where Node is wrong` | Rust uses `session` where Node returns `localSettings`. | |
+| Stricter than Node: `ya29.` token (#9706) | Deliberate | milind-soni/OpenMausBot#9706 | same test (`google-token`) | Rust masks and refuses to save the token; Node shows it. | |
+| Stricter than Node: `..` through a symlink | Deliberate | none | same test (`own-files-dotdot`) | Rust shows the card; Node auto-allows. | |
+| Stricter than Node: held values masked as one span | Deliberate | | `mask_held` property tests | Node's sequential replace can leave a tail exposed. | |
+| Upstream 330bb2d4b not adopted | Deliberate | milind-soni/OpenMausBot commit 330bb2d4b | `ask-approval.md` ("Where Rust deliberately differs") | Post-pin change lets a non-shell tool be allowed whole for the session; Rust asks. Revisit on re-pin. | |
