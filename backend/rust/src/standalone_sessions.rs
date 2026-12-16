@@ -1797,15 +1797,32 @@ fn bearer_token(headers: &HeaderMap) -> Option<&str> {
 }
 
 fn cookie_value<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
-    headers
+    // Node reads header bytes as Latin-1, so these are the bytes its trim() removes and a
+    // byte outside ASCII in one cookie must not hide the rest of its field.
+    fn trim(mut bytes: &[u8]) -> &[u8] {
+        let space = |byte: u8| matches!(byte, b'\t'..=b'\r' | b' ' | 0xa0);
+        while let [first, rest @ ..] = bytes
+            && space(*first)
+        {
+            bytes = rest;
+        }
+        while let [rest @ .., last] = bytes
+            && space(*last)
+        {
+            bytes = rest;
+        }
+        bytes
+    }
+    let value = headers
         .get_all(header::COOKIE)
         .iter()
-        .filter_map(|value| value.to_str().ok())
-        .flat_map(|value| value.split(';'))
-        .filter_map(|cookie| cookie.split_once('='))
-        .filter(|(key, _)| key.trim() == name)
-        .map(|(_, value)| value.trim())
-        .next_back()
+        .flat_map(|value| value.as_bytes().split(|byte| *byte == b';'))
+        .filter_map(|cookie| {
+            let at = cookie.iter().position(|byte| *byte == b'=')?;
+            (trim(&cookie[..at]) == name.as_bytes()).then(|| trim(&cookie[at + 1..]))
+        })
+        .next_back()?;
+    std::str::from_utf8(value).ok()
 }
 
 fn header_text(headers: &HeaderMap, name: HeaderName) -> Option<&str> {
@@ -4128,3 +4145,6 @@ mod tests {
         assert!(!group.contains("mbx_"));
     }
 }
+
+#[cfg(test)]
+mod properties;
