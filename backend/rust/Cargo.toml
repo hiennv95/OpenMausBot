@@ -43,6 +43,7 @@ zeroize = "1"
 rustix = { version = "1.1.5", features = ["fs", "process", "system"] }
 
 [dev-dependencies]
+proptest = { version = "1.11", default-features = false, features = ["std"] }
 tokio = { version = "1", default-features = false, features = ["process", "test-util"] }
 tower = { version = "0.5", features = ["util"] }
 

@@ -105,27 +105,21 @@ macro_rules! provider_patterns {
         #[cfg(feature = "contract-fixture")]
         pub const PROVIDER_PREFIXES: &[&str] = &[$($($lead,)+)+ "eyJ"];
 
-        static PROVIDER_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
-            let mut regular = Vec::new();
-            let mut exact = Vec::new();
-            $(
+        // One pass per shape, in the pinned Node order: a single alternation lets a GitLab
+        // token's dotted tail swallow the prefix of the next key and leave that key behind.
+        static PROVIDER_PATTERNS: LazyLock<Vec<Regex>> = LazyLock::new(|| {
+            vec![$({
                 let leads = [$($lead),+].map(regex::escape).join("|");
-                let pattern = format!("(?:{leads}){}", $tail);
-                if $exact {
-                    exact.push(pattern);
-                } else {
-                    regular.push(pattern);
-                }
-            )+
-            let regular = regular.join("|");
-            let exact = exact.join("|");
-            Regex::new(&format!(r"(?-u:\b)(?:{regular}|(?P<exact>{exact}))"))
-                .expect("provider credential pattern")
+                let exact = if $exact { "(?P<exact>)" } else { "" };
+                Regex::new(&format!(r"(?-u:\b)(?:{leads}){}{exact}", $tail))
+                    .expect("provider credential pattern")
+            }),+]
         });
     };
 }
 
 provider_patterns! {
+    ["omd_", "omg_"], "[A-Za-z0-9_-]{43}", true,
     ["sk-"], "(?:ant-|proj-|live-|test-)?[A-Za-z0-9_-]{16,}", false,
     ["sk_live_", "sk_test_", "rk_live_", "rk_test_"], "[A-Za-z0-9]{16,}", false,
     ["xai-"], "[A-Za-z0-9_-]{20,}", false,
@@ -142,33 +136,33 @@ provider_patterns! {
     ["AKIA", "ASIA"], r"[0-9A-Z]{16}(?-u:\b)", false,
     ["AIza"], "[0-9A-Za-z_-]{30,}", false,
     ["npm_"], "[A-Za-z0-9]{20,}", false,
-    ["whsec_"], "[A-Za-z0-9_-]{20,}", false,
-    ["bak_"], "[A-Za-z0-9_-]{20,}", false,
-    ["omd_", "omg_"], "[A-Za-z0-9_-]{43}", true,
     ["ntn_"], "[A-Za-z0-9]{46}", true,
     ["pplx-"], "[A-Za-z0-9]{48}", true,
+    ["whsec_"], "[A-Za-z0-9_-]{20,}", false,
     ["SG."], r"[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}", true,
+    ["bak_"], "[A-Za-z0-9_-]{20,}", false,
 }
 
-fn credential_prefix() -> &'static Regex {
-    &PROVIDER_PATTERN
+fn any_provider_match_at_word_start(input: &str) -> impl Iterator<Item = std::ops::Range<usize>> + '_ {
+    PROVIDER_PATTERNS.iter().flat_map(move |pattern| {
+        let mut from = 0;
+        std::iter::from_fn(move || {
+            while let Some(captures) = pattern.captures_at(input, from) {
+                let matched = captures.get(0).expect("whole credential match");
+                if prefix_matches(&captures, &input[matched.end()..]) {
+                    from = matched.end();
+                    return Some(matched.range());
+                }
+                from = matched.start() + 1;
+            }
+            None
+        })
+    })
 }
 
 #[cfg(feature = "contract-fixture")]
 pub fn provider_key_spans(input: &str) -> impl Iterator<Item = std::ops::Range<usize>> + '_ {
-    let mut from = 0;
-    let prefixes = std::iter::from_fn(move || {
-        while let Some(captures) = credential_prefix().captures_at(input, from) {
-            let matched = captures.get(0).expect("whole credential match");
-            if prefix_matches(&captures, &input[matched.end()..]) {
-                from = matched.end();
-                return Some(matched.range());
-            }
-            from = matched.start() + 1;
-        }
-        None
-    });
-    prefixes.chain(jwt_spans(input).map(|(start, end)| start..end))
+    any_provider_match_at_word_start(input).chain(jwt_spans(input).map(|(start, end)| start..end))
 }
 
 fn prefix_matches(captures: &Captures<'_>, suffix: &str) -> bool {
@@ -180,21 +174,8 @@ fn prefix_matches(captures: &Captures<'_>, suffix: &str) -> bool {
 }
 
 #[cfg(unix)]
-fn has_credential_prefix(input: &str) -> bool {
-    let mut from = 0;
-    while let Some(captures) = credential_prefix().captures_at(input, from) {
-        let matched = captures.get(0).expect("whole match");
-        if prefix_matches(&captures, &input[matched.end()..]) {
-            return true;
-        }
-        from = matched.start() + 1;
-    }
-    false
-}
-
-#[cfg(unix)]
 pub(crate) fn holds_credential(input: &str) -> bool {
-    pem_begin().is_match(input) || has_credential_prefix(input) || jwt_spans(input).next().is_some()
+    pem_begin().is_match(input) || any_provider_match_at_word_start(input).next().is_some() || jwt_spans(input).next().is_some()
 }
 
 pub fn secret_name(name: &str) -> bool {
@@ -228,9 +209,11 @@ pub fn redact(input: &str, held_credentials: &[&str]) -> String {
         return output;
     }
     output = pem(output);
-    output = replace(output, credential_prefix(), |captures, _, suffix| {
-        prefix_matches(captures, suffix).then(|| mask(&captures[0]))
-    });
+    for pattern in PROVIDER_PATTERNS.iter() {
+        output = replace(output, pattern, |captures, _, suffix| {
+            prefix_matches(captures, suffix).then(|| mask(&captures[0]))
+        });
+    }
     output = jwt(output);
     output = replace(
         output,
@@ -268,7 +251,7 @@ pub fn redact(input: &str, held_credentials: &[&str]) -> String {
     );
     output = replace(
         output,
-        pattern!(r#"(?i)([_-]keys?=)(["']?)([A-Za-z0-9._~+/=-]+)"#),
+        pattern!(r#"(?i)([_-]key)s?=(["']?)([A-Za-z0-9._~+/=-]+)"#),
         |m, prefix, suffix| {
             if !prefix
                 .chars()
@@ -277,7 +260,10 @@ pub fn redact(input: &str, held_credentials: &[&str]) -> String {
             {
                 return None;
             }
-            quoted(m, suffix)
+            // Pinned Node writes this assignment back without the plural "s".
+            suffix
+                .starts_with(&m[2])
+                .then(|| format!("{}={}{}", &m[1], &m[2], mask(&m[3])))
         },
     );
     output = replace(
