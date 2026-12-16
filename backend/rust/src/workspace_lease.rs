@@ -267,6 +267,7 @@ fn hash_prefix(text: &str) -> String {
 /// Exclusive ownership of an existing workspace, using the Node lease format.
 pub struct WorkspaceLease {
     directory: PathBuf,
+    given: PathBuf,
     slot: OwnedFd,
     delegated_root: Option<OwnedFd>,
     record: Vec<u8>,
@@ -274,10 +275,11 @@ pub struct WorkspaceLease {
 
 impl WorkspaceLease {
     pub fn acquire(directory: &Path) -> io::Result<Self> {
+        let given = std::path::absolute(directory)?;
         let directory = directory.canonicalize()?;
         let root = open_directory(CWD, &directory)?;
         let local = Record::current()?;
-        Self::claim(directory, root, &local, |directory, root| {
+        Self::claim(directory, given, root, &local, |directory, root| {
             check_directory(CWD, directory, root)?;
             check_delegated(root, &local)
         })
@@ -286,6 +288,7 @@ impl WorkspaceLease {
     /// Claim a subordinate slot from the live desktop process that launched this child.
     pub fn acquire_delegated(directory: &Path, capability: &str) -> io::Result<Self> {
         let (pid, token) = parse_delegation(capability)?;
+        let given = std::path::absolute(directory)?;
         let directory = directory.canonicalize()?;
         let root = open_directory(CWD, &directory)?;
         let local = Record::current()?;
@@ -295,7 +298,7 @@ impl WorkspaceLease {
             Err(error) => return Err(error.into()),
         }
         let slot = open_directory(&root, DELEGATED)?;
-        let mut lease = Self::claim(directory, slot, &local, |directory, slot| {
+        let mut lease = Self::claim(directory, given, slot, &local, |directory, slot| {
             check_directory(CWD, directory, &root)?;
             check_directory(&root, DELEGATED, slot)?;
             validate_parent(&root, &local, pid, token)
@@ -306,6 +309,7 @@ impl WorkspaceLease {
 
     fn claim(
         directory: PathBuf,
+        given: PathBuf,
         slot: OwnedFd,
         local: &Record,
         check: impl Fn(&Path, &OwnedFd) -> io::Result<()>,
@@ -325,6 +329,7 @@ impl WorkspaceLease {
                     drop(candidate);
                     let lease = Self {
                         directory,
+                        given,
                         slot,
                         delegated_root: None,
                         record,
@@ -342,6 +347,11 @@ impl WorkspaceLease {
 
     pub fn directory(&self) -> &Path {
         &self.directory
+    }
+
+    /// The workspace path as configured, before symlink resolution; Node persists paths in this form.
+    pub fn configured_directory(&self) -> &Path {
+        &self.given
     }
 
     /// Open the directory inode covered by this lease, including a delegated lease.

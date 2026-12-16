@@ -71,7 +71,7 @@ fn rebuilt(
     let input = TurnInput {
         bot_id: "bot-under-test",
         thread_id: "thread-under-test",
-        cwd: &cwd,
+        cwd: Some(&cwd),
         platform: HostPlatform::MacOs,
         clock: Some(TurnClock {
             unix_ms: 1_797_236_146_772,

@@ -10,7 +10,7 @@ use omb_backend::{
         },
         prompt::{Departments, HostPlatform, PromptBot, PromptConfig, PromptWorkspace, TurnInput},
     },
-    registry::{Part, read_leased_part},
+    registry::{Part, pin_bot_turn_folder, read_leased_part},
     workspace_lease::WorkspaceLease,
 };
 use serde_json::Value;
@@ -18,7 +18,7 @@ use std::{
     env,
     ffi::OsStr,
     io,
-    path::{Component, Path},
+    path::Path,
 };
 
 pub(super) struct PreparedTurn {
@@ -53,6 +53,62 @@ pub(super) fn prepare(
     text: &TurnText,
     request_id: &str,
 ) -> io::Result<PreparedTurn> {
+    if !folder_id(&target.bot_id) || !folder_id(&target.thread) {
+        return Err(invalid("invalid Claude conversation ID"));
+    }
+    lease.ensure_current()?;
+    let root = lease.open_root()?;
+    let workspaces = folder::ensure_private_dir(&root, "workspaces")?;
+    folder::ensure_private_dir(&workspaces, &target.bot_id)?;
+    let task_workspaces = folder::ensure_private_dir(&root, "task-workspaces")?;
+    let bot_task_workspaces = folder::ensure_private_dir(&task_workspaces, &target.bot_id)?;
+    folder::ensure_private_dir(&bot_task_workspaces, &target.thread)?;
+    let private_folder = lease
+        .configured_directory()
+        .join("task-workspaces")
+        .join(&target.bot_id)
+        .join(&target.thread);
+    let private_folder = private_folder
+        .to_str()
+        .ok_or_else(|| invalid("workspace path is not UTF-8"))?;
+    let host = host(lease)?;
+
+    let first = build(conversations, lease, target, text, request_id, &host, private_folder)?;
+    let Some(pinned) = first.pinned else {
+        return Ok(first.turn);
+    };
+    let (cwd, reset) = pin_bot_turn_folder(
+        lease,
+        &target.bot_id,
+        &target.thread,
+        private_folder,
+        false,
+    )?;
+    if (cwd.as_deref(), reset) != (pinned.0.as_deref(), pinned.1) {
+        return Err(invalid("Claude turn folder changed during preparation"));
+    }
+    let second = build(conversations, lease, target, text, request_id, &host, private_folder)?;
+    if second.pinned.is_some() || second.cwd != first.cwd {
+        return Err(invalid("Claude turn folder changed during preparation"));
+    }
+    Ok(second.turn)
+}
+
+struct Built {
+    turn: PreparedTurn,
+    cwd: Option<String>,
+    pinned: Option<(Option<String>, bool)>,
+}
+
+fn build(
+    conversations: &ConversationWrites,
+    lease: &WorkspaceLease,
+    target: &TurnTarget,
+    text: &TurnText,
+    request_id: &str,
+    host: &Host,
+    private_folder: &str,
+) -> io::Result<Built> {
     lease.ensure_current()?;
     let root = lease.open_root()?;
     let config_bytes = provider_settings::read_config(&root)?;
@@ -81,16 +137,13 @@ pub(super) fn prepare(
     if bot.model_selection.as_ref().is_none_or(Value::is_null) {
         bot.model_selection = config.get("defaultModelSelection").cloned();
     }
-    if bot_row["cwd"].as_str().is_some_and(|cwd| !cwd.is_empty())
-        || task_row["cwd"].as_str().is_some_and(|cwd| !cwd.is_empty())
-    {
-        return Err(io::Error::new(
-            io::ErrorKind::Unsupported,
-            "configured turn folder is unavailable",
-        ));
-    }
+    let folder = thread.turn_folder(&bot, private_folder, false)?;
+    let pinned = folder
+        .pin
+        .then(|| (folder.cwd.map(str::to_owned), folder.reset_cursors));
+    let selected = folder.cwd.map(str::to_owned);
+    let cwd = folder.cwd.map(Path::new);
 
-    let host = host(lease)?;
     let instance = resolve_claude_instance(
         config_input,
         &bot,
@@ -116,15 +169,6 @@ pub(super) fn prepare(
         departments,
         team_memory: lease.directory().join("team-memory.json").try_exists()?,
     };
-    let mut bot_id_components = Path::new(&target.bot_id).components();
-    if !matches!(bot_id_components.next(), Some(Component::Normal(id)) if id == OsStr::new(&target.bot_id))
-        || bot_id_components.next().is_some()
-    {
-        return Err(invalid("invalid Claude bot ID"));
-    }
-    let workspaces = folder::ensure_private_dir(&root, "workspaces")?;
-    folder::ensure_private_dir(&workspaces, &target.bot_id)?;
-    let cwd = workspace.workspace_dir(&target.bot_id);
     let history = conversations.history.claude_prompt_history(
         &target.thread,
         request_id,
@@ -139,7 +183,7 @@ pub(super) fn prepare(
     let input = TurnInput {
         bot_id: &target.bot_id,
         thread_id: &target.thread,
-        cwd: &cwd,
+        cwd,
         platform: if cfg!(target_os = "macos") {
             HostPlatform::MacOs
         } else {
@@ -151,7 +195,7 @@ pub(super) fn prepare(
         busy_teammates: Vec::new(),
     };
     let context = TurnContext {
-        cwd: String::new(),
+        cwd: host.home.clone(),
         system: SystemPrompt::Absent,
         text: String::new(),
         allow_resume: true,
@@ -166,7 +210,7 @@ pub(super) fn prepare(
     .map_err(io::Error::other)?;
     let request = TurnRequest::from_records(
         &instance,
-        &host,
+        host,
         &bot,
         &thread,
         context,
@@ -180,15 +224,26 @@ pub(super) fn prepare(
         ));
     }
     lease.ensure_current()?;
-    Ok(PreparedTurn {
-        request,
-        instance,
-        host,
-        config_bytes,
-        roster: launch_roster(roster, &target.bot_id, &target.thread),
-        bot_id: target.bot_id.clone(),
-        thread_id: target.thread.clone(),
+    Ok(Built {
+        turn: PreparedTurn {
+            request,
+            instance,
+            host: host.clone(),
+            config_bytes,
+            roster: launch_roster(roster, &target.bot_id, &target.thread),
+            bot_id: target.bot_id.clone(),
+            thread_id: target.thread.clone(),
+        },
+        cwd: selected,
+        pinned,
     })
+}
+
+fn folder_id(id: &str) -> bool {
+    (1..=128).contains(&id.len())
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
 }
 
 fn launch_roster(mut roster: Value, bot_id: &str, thread_id: &str) -> Value {
@@ -213,6 +268,7 @@ fn launch_roster(mut roster: Value, bot_id: &str, thread_id: &str) -> Value {
                     fields.remove("resumeCursors");
                     fields.remove("rewound");
                     fields.remove("lastInstanceId");
+                    fields.remove("cwd");
                 }
             }
         }

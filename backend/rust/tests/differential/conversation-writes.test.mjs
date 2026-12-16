@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { cp, mkdir, mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -409,6 +409,7 @@ async function verifyClaudeDispatch(t, mode, scenario = "success") {
       ] : []),
       "export FAKE_CLAUDE_REPLIES=" + shellQuote(JSON.stringify([scriptedReply, scriptedReply])),
       "export FAKE_CLAUDE_LAUNCHES=" + shellQuote(log),
+      'for arg in "$@"; do case "$arg" in --session-id|--resume) pwd -P >> ' + shellQuote(log + ".cwd") + "; break;; esac; done",
       ...(discoveryRace ? [
         'if [ "$1" = "--help" ]; then',
         "  touch " + shellQuote(gate + "-ready"),
@@ -611,6 +612,38 @@ async function verifyClaudeDispatch(t, mode, scenario = "success") {
   const page = await call({ ...reopened, owner }, "GET", historyPath);
   assert.equal(page.status, 200, JSON.stringify(page.body));
   assert.deepEqual(exchange(page.body.messages), expected);
+  const rollbackStream = await eventsFor({ ...reopened, owner });
+  const rollback = await call({ ...reopened, owner }, "POST", path, {
+    threadId: thread, text: "Confirm the rollback resumes.", sendId: randomUUID(),
+  });
+  assert.equal(rollback.status, 202, JSON.stringify(rollback.body));
+  const { event: rollbackStarted } = await rollbackStream.until((frame) => frame.kind === "runtime"
+    && frame.event.type === "turn.started" && frame.event.threadId === thread);
+  const { event: rollbackCompleted } = await rollbackStream.until((frame) => frame.kind === "runtime"
+    && frame.event.type === "turn.completed" && frame.event.turnId === rollbackStarted.turnId);
+  assert.equal(rollbackCompleted.ok, true, JSON.stringify(rollbackCompleted));
+  rollbackStream.close();
+  const rollbackTurns = (await readFile(rustConfig.log, "utf8")).trim().split("\n").map(JSON.parse)
+    .filter(({ argv }) => argv.includes("--session-id") || argv.includes("--resume"));
+  const rolledBack = rollbackTurns.at(-1).argv;
+  assert.equal(rollbackTurns.length, 3, JSON.stringify(rollbackTurns));
+  assert.equal(rolledBack[rolledBack.indexOf("--resume") + 1], sessionId, JSON.stringify(rolledBack));
+  for (const [dir, log] of [[nodeDir, nodeConfig.log], [rustDir, rustConfig.log]]) {
+    const launches = (await readFile(log, "utf8")).trim().split("\n").map(JSON.parse)
+      .filter(({ argv }) => argv.includes("--session-id") || argv.includes("--resume")).length;
+    const folder = join(dir, "task-workspaces", bot, thread);
+    const registry = new DatabaseSync(join(dir, "registry.db"), { readOnly: true });
+    try {
+      const { record } = registry.prepare("SELECT record FROM threads WHERE owner_kind = 'bot' AND owner_id = ? AND thread_id = ?").get(bot, thread);
+      assert.equal(JSON.parse(record).cwd, folder);
+    } finally {
+      registry.close();
+    }
+    assert.equal((await stat(folder)).mode & 0o777, 0o700);
+    const folders = (await readFile(log + ".cwd", "utf8")).trim().split("\n");
+    assert.ok(launches > 0);
+    assert.deepEqual(folders, Array(launches).fill(await realpath(folder)));
+  }
 
   async function checkReplyRedaction(server, publicText, held) {
     const stream = await eventsFor(server);

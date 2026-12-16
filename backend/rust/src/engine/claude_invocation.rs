@@ -140,13 +140,14 @@ impl TurnContext {
                 "a mismatched turn thread",
             ));
         }
-        self.cwd = input
-            .cwd
-            .to_str()
-            .ok_or(super::prompt::PromptError::Unsupported(
-                "a non-UTF-8 turn folder",
-            ))?
-            .to_owned();
+        if let Some(cwd) = input.cwd {
+            self.cwd = cwd
+                .to_str()
+                .ok_or(super::prompt::PromptError::Unsupported(
+                    "a non-UTF-8 turn folder",
+                ))?
+                .to_owned();
+        }
         let prompt = super::prompt::build_for_claude(
             workspace,
             input,

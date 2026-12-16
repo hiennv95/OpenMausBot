@@ -184,7 +184,7 @@ fn arbitrary_records_never_panic() {
                 "bot-under-test"
             },
             thread_id: "thread",
-            cwd: Path::new("/nonexistent/omb-prompt-property/task"),
+            cwd: (round % 5 != 0).then_some(Path::new("/nonexistent/omb-prompt-property/task")),
             platform: HostPlatform::MacOs,
             clock: Some(clock(random.next() as i64 >> 20, "UTC", 0, None)),
             text: &text,

@@ -142,8 +142,9 @@ fn replay_bound_keeps_the_latest_line_and_shortens_at_utf8_boundaries() {
 pub struct TurnInput<'a> {
     pub bot_id: &'a str,
     pub thread_id: &'a str,
-    /// The folder the turn runs in, as the server names it (not resolved through links).
-    pub cwd: &'a Path,
+    /// The folder the turn runs in, as the server names it (not resolved through links); `None` leaves
+    /// the engine in its provider's default folder.
+    pub cwd: Option<&'a Path>,
     pub platform: HostPlatform,
     pub clock: Option<TurnClock>,
     pub text: &'a str,
@@ -282,12 +283,16 @@ fn section_context(departments: &Departments, section: &str) -> String {
     )
 }
 
-fn files(ws: &PromptWorkspace, bot: &PromptBot, cwd: &Path) -> Result<String, PromptError> {
+fn files(ws: &PromptWorkspace, bot: &PromptBot, cwd: Option<&Path>) -> Result<String, PromptError> {
     let shared = ws.workspace_dir(&bot.id);
     let others = ws.data_dir.join("task-workspaces").join(&bot.id);
+    let current = match cwd {
+        Some(cwd) => path_text(cwd)?,
+        None => "Provider default; inspect the working directory before using relative paths",
+    };
     let mut locations = format!(
         "{{\"currentWorkingFolder\":{},\"sharedBotFolder\":{},\"otherThreadFiles\":{}",
-        json_string(path_text(cwd)?),
+        json_string(current),
         json_string(path_text(&shared)?),
         json_string(path_text(&others)?)
     );

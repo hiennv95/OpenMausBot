@@ -464,7 +464,7 @@ fn workspace_replay_reaches_claude_startup_input() {
     let input = TurnInput {
         bot_id: &scenario.bot.id,
         thread_id: &scenario.thread.thread_id,
-        cwd: &cwd,
+        cwd: Some(&cwd),
         platform: HostPlatform::MacOs,
         clock: None,
         text: "new request",
