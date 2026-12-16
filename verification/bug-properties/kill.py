@@ -3,7 +3,7 @@
 
 Run from the repository root with a clean backend/rust tree and OMB_VERIFY_UPSTREAM_SOURCE set.
 """
-import pathlib, subprocess, sys
+import pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path("backend/rust")
 LOGS = pathlib.Path("verification/bug-properties/kills")
@@ -31,14 +31,16 @@ def replace(old, new):
     return apply
 
 def caught(log, test):
-    """The named test failed on an assertion, not on a fixture that could not be built."""
+    """The named test failed on its own assertion, not on a fixture that could not be built."""
     lines = log.splitlines()
     if not any(line.startswith("test ") and test in line and line.endswith("FAILED") for line in lines):
         return False
     blocks = log.split("\n---- ")[1:]
     block = next((block for block in blocks if test in block.split("\n", 1)[0]), "")
     block = block.split("\nfailures:")[0]
-    return "assertion" in block and "unwrap()" not in block
+    # The runner's own `.unwrap()` carries the failed assertion; any other one is the fixture.
+    unrelated = re.search(r"called `\w+::unwrap\(\)` on (?!an `Err` value: Fail\()", block)
+    return ("Test failed:" in block or "assertion" in block) and not unrelated
 
 # name, file, injection, cargo test arguments, properties that must fail
 KILLS = [
