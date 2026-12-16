@@ -407,7 +407,7 @@ async function verifyClaudeDispatch(t, mode, scenario = "success") {
   const discoveryRace = ["read-ack", "config-change"].includes(scenario);
   const pairedStream = scenario === "paired-stream";
   const replyRedaction = scenario === "reply-redaction";
-  const stopFault = ["stop-fault", "stop-restart", "stop-switchback", "stop-unconfirmed", "stop-terminal"].includes(scenario);
+  const stopFault = ["stop-fault", "stop-restart", "stop-switchback", "stop-interrupted", "stop-moved-leaf", "stop-terminal"].includes(scenario);
   const { root, children, streams } = await fixture(t, "omb-plain-claude-");
   const rustDir = join(root, "rust-workspace");
   await mkdir(rustDir);
@@ -1128,11 +1128,6 @@ async function verifyClaudeDispatch(t, mode, scenario = "success") {
       database.exec(`CREATE TRIGGER reject_stop_digest BEFORE INSERT ON messages
         WHEN NEW.kind = 'digest'
         BEGIN SELECT RAISE(ABORT, 'fixture rejected stop digest'); END;`);
-      if (scenario === "stop-unconfirmed") {
-        database.exec(`CREATE TRIGGER reject_runner_exit BEFORE UPDATE ON command_receipts
-          WHEN NEW.kind = 'rust.claude.stop.pending'
-          BEGIN SELECT RAISE(ABORT, 'fixture rejected Stop exit confirmation'); END;`);
-      }
       const result = await stop();
       t.diagnostic(JSON.stringify({ failedStopSettlement: result }));
       assert.equal(result.status, 503, JSON.stringify(result.body));
@@ -1157,6 +1152,12 @@ async function verifyClaudeDispatch(t, mode, scenario = "success") {
         stream.close();
         await waitForExit(server.child, { signal: "SIGKILL" });
         assert.equal(server.child.signalCode, "SIGKILL");
+        if (scenario === "stop-interrupted" || scenario === "stop-moved-leaf") {
+          // The receipt a backend leaves when it dies before learning that its runner exited.
+          const update = database.prepare(`UPDATE command_receipts SET result = json_set(result, '$.runnerExited', json('false'))
+            WHERE kind = 'rust.claude.stop.pending' AND key = ?`).run(thread);
+          assert.equal(update.changes, 1);
+        }
         if (alreadyTerminal) {
           const update = database.prepare(`UPDATE messages SET json = json_set(json,
             '$.turnTerminal', json('true'), '$.turnSucceeded', json('true'))
@@ -1208,19 +1209,23 @@ async function verifyClaudeDispatch(t, mode, scenario = "success") {
       assert.equal((await call(server, "POST", path, { threadId: thread, text: followup })).status, 409);
 
       database.exec("DROP TRIGGER reject_stop_digest");
-      if (scenario === "stop-unconfirmed") {
-        database.exec("DROP TRIGGER reject_runner_exit");
-        const moved = database.prepare(`UPDATE thread_state SET active_leaf_id =
-          (SELECT json_extract(json, '$.parentId') FROM messages WHERE thread_id = ? AND id = ?)
-          WHERE thread_id = ?`).run(thread, userId, thread);
-        assert.equal(moved.changes, 1);
-        assert.equal((await stop()).status, 503);
-        assert.equal((await call(server, "POST", path, { threadId: thread, text: followup })).status, 409);
+      if (scenario === "stop-interrupted" || scenario === "stop-moved-leaf") {
+        const moved = scenario === "stop-moved-leaf";
+        if (moved) {
+          const update = database.prepare(`UPDATE thread_state SET active_leaf_id =
+            (SELECT json_extract(json, '$.parentId') FROM messages WHERE thread_id = ? AND id = ?)
+            WHERE thread_id = ?`).run(thread, userId, thread);
+          assert.equal(update.changes, 1);
+        }
+        const next = await call(server, "POST", path, { threadId: thread, text: followup, sendId: randomUUID() });
+        assert.equal(next.status, 202, JSON.stringify(next.body));
         assert.equal(database.prepare("SELECT count(*) AS pending FROM command_receipts WHERE kind = ? AND key = ?")
-          .get("rust.claude.stop.pending", thread).pending, 1);
+          .get("rust.claude.stop.pending", thread).pending, 0);
         const history = await call(server, "GET", historyPath);
         assert.equal(history.status, 200, JSON.stringify(history.body));
-        assert.ok(!history.body.messages.some((row) => row.kind === "digest" && row.turnId === started.turnId));
+        const rows = history.body.messages.filter((row) => row.turnId === started.turnId);
+        assert.equal(rows.filter((row) => row.kind === "digest").length, moved ? 0 : 1);
+        assert.equal(rows.filter((row) => row.kind === "activity" && row.tool?.name?.startsWith("stopped:")).length, moved ? 0 : 1);
         return;
       }
       const recovered = await stop();
@@ -1280,9 +1285,14 @@ test("Claude Stop leaves newer pinned Node writes intact after switchback", {
   skip: process.platform === "win32", timeout: 45_000,
 }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "stop-switchback"));
 
-test("Claude Stop refuses recovery without a persisted runner exit", {
-  skip: process.platform === "win32", timeout: 45_000,
-}, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "stop-unconfirmed"));
+for (const [name, scenario] of [
+  ["settles an interrupted Stop on the next send after a restart", "stop-interrupted"],
+  ["drops a stale Stop receipt once the branch has moved", "stop-moved-leaf"],
+]) {
+  test(`Claude ${name}`, {
+    skip: process.platform === "win32", timeout: 45_000,
+  }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", scenario));
+}
 
 test("Claude Stop preserves a reply already marked terminal on disk", {
   skip: process.platform === "win32", timeout: 45_000,
@@ -1558,6 +1568,52 @@ test("Claude streams a space-free CJK delta before the turn ends", {
   assert.deepEqual(rust.early, { first: [head], committed: 0, ended: 0 });
   assert.deepEqual(rust, node);
 });
+
+async function claudeReplyTrace(t, side, { reply, chunk, startDelay = 0 }) {
+  const { root, children, streams } = await fixture(t, `omb-claude-reply-${side}-`);
+  const dir = join(root, "workspace");
+  await mkdir(dir);
+  const { bot, active: thread } = await seedWorkspace(dir, "seed-http");
+  const owner = randomBytes(32).toString("base64url");
+  const cli = join(root, "claude");
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
+  await writeFile(cli, [
+    "#!/bin/sh",
+    `case "$*" in *stream-json*) sleep ${startDelay};; esac`,
+    `export FAKE_CLAUDE_STREAM_CADENCE=${chunk}:1 FAKE_CLAUDE_TOOL_CALLS='[]'`,
+    `export FAKE_CLAUDE_REPLIES=${quote(JSON.stringify([reply]))}`,
+    `exec ${executable} "$@"`,
+    "",
+  ].join("\n"), { mode: 0o700 });
+  await writeFile(join(dir, "config.json"), JSON.stringify({
+    instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+  }));
+  await mkdir(join(dir, "tmp"), { recursive: true });
+  const server = side === "node"
+    ? await startNode(children, dir, owner)
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+  const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
+  streams.push(stream);
+  await stream.until((frame) => frame.kind === "hello");
+  const sent = await call({ ...server, owner }, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Write at length.", sendId: randomUUID() });
+  assert.equal(sent.status, 202, JSON.stringify(sent.body));
+  const { event } = await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread
+    && frame.event.type === "turn.completed", startDelay * 1_000 + 20_000);
+  const page = await call({ ...server, owner }, "GET", `/api/threads/${thread}/messages?limit=20`);
+  return { ok: event.ok, reply: page.body.messages.findLast((row) => row.role === "bot" && row.kind === "text")?.text };
+}
+
+for (const [name, options] of [
+  ["a long streamed reply", { reply: "A sentence of an ordinary long answer. ".repeat(1_000), chunk: 16 }],
+  ["a reply that starts after 33 seconds", { reply: "Slow to start.", chunk: 64, startDelay: 33 }],
+]) {
+  test(`Claude completes ${name} like pinned Node`, { skip: process.platform === "win32", timeout: 90_000 }, async (t) => {
+    const [node, rust] = await Promise.all(["node", "rust"].map((side) => claudeReplyTrace(t, side, options)));
+    assert.deepEqual(node, { ok: true, reply: options.reply });
+    assert.deepEqual(rust, node);
+  });
+}
 
 test("Claude Ask-mode permission cards match pinned Node", {
   skip: process.platform === "win32", timeout: 90_000,

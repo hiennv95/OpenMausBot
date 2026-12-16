@@ -1,0 +1,30 @@
+cargo clippy --locked --all-targets -- -D warnings: 0
+cargo test --locked: 0
+  passed=350 failed=0 ignored=8
+cargo clippy --locked --all-targets --no-default-features -- -D warnings: 0
+cargo test --locked --no-default-features: 0
+  passed=338 failed=0 ignored=8
+cargo clippy --locked --all-targets --features=contract-fixture -- -D warnings: 0
+cargo test --locked --features=contract-fixture: 0
+  passed=452 failed=0 ignored=8
+cargo clippy --locked --all-targets --all-features -- -D warnings: 0
+cargo test --locked --all-features: 0
+  passed=452 failed=0 ignored=8
+cargo fmt --check: 1
+cargo build --locked --release: 0
+env CARGO_TARGET_DIR=target/contract-fixture cargo build --locked --release --features contract-fixture: 0
+node --test --test-concurrency=1 tests/differential/conversation-writes.test.mjs: 0
+env OMB_RUST_DISPATCH_BIN=/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/target/release/omb-backend node --test --test-concurrency=1 --test-name-pattern=Claude tests/differential/conversation-writes.test.mjs: 0
+node --test --test-concurrency=1 tests/differential/task-writes.test.mjs: 0
+h-conversation-writes-contract.log:ℹ tests 26
+h-conversation-writes-contract.log:ℹ pass 26
+h-conversation-writes-contract.log:ℹ fail 0
+h-conversation-writes-contract.log:ℹ skipped 0
+h-conversation-writes-default-claude.log:ℹ tests 22
+h-conversation-writes-default-claude.log:ℹ pass 22
+h-conversation-writes-default-claude.log:ℹ fail 0
+h-conversation-writes-default-claude.log:ℹ skipped 0
+h-task-writes-contract.log:ℹ tests 57
+h-task-writes-contract.log:ℹ pass 57
+h-task-writes-contract.log:ℹ fail 0
+h-task-writes-contract.log:ℹ skipped 0

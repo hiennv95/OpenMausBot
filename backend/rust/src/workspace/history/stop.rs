@@ -17,8 +17,6 @@ struct StopIntent {
     bot_id: String,
     turn_id: String,
     request_id: String,
-    #[serde(default)]
-    runner_exited: bool,
 }
 
 impl StopIntent {
@@ -27,9 +25,9 @@ impl StopIntent {
     }
 }
 
-enum PendingStop {
-    AwaitingExit,
-    Ready { turn_id: String, user: Value },
+struct PendingStop {
+    turn_id: String,
+    user: Value,
 }
 
 impl MessageWriter {
@@ -44,7 +42,7 @@ impl MessageWriter {
         self.write(held, |tx| {
             let thread = &target.thread;
             let (mut user, _) = pending_turn(tx, thread, turn, user_id, true)?;
-            let intended = StopIntent { bot_id: target.bot_id.clone(), turn_id: turn.to_owned(), request_id: user_id.to_owned(), runner_exited: false };
+            let intended = StopIntent { bot_id: target.bot_id.clone(), turn_id: turn.to_owned(), request_id: user_id.to_owned() };
             if let Some(raw) = read(tx, thread)? {
                 let saved: StopIntent = serde_json::from_str(&raw)?;
                 if saved == intended && user["requestCancelled"] == true {
@@ -68,30 +66,6 @@ impl MessageWriter {
         })
     }
 
-    pub(in crate::workspace) fn confirm_stop_runner_exit(
-        &self,
-        held: &WorkspaceLease,
-        target: &TurnTarget,
-        turn: &str,
-        request_id: &str,
-    ) -> io::Result<()> {
-        held.ensure_current()?;
-        self.write(held, |tx| {
-            let raw = read(tx, &target.thread)?
-                .ok_or_else(|| io::Error::other("missing Claude Stop intent"))?;
-            let mut saved: StopIntent = serde_json::from_str(&raw)?;
-            if !saved.matches(target, turn, request_id) {
-                return Err(io::Error::other("conflicting Claude Stop intent"));
-            }
-            saved.runner_exited = true;
-            sql(tx.execute(
-                "UPDATE command_receipts SET result = ?3 WHERE kind = ?1 AND key = ?2",
-                params![KIND, target.thread, serde_json::to_string(&saved)?],
-            ))?;
-            Ok(())
-        })
-    }
-
     pub(in crate::workspace) fn recover_bot_stop(
         &self,
         held: &WorkspaceLease,
@@ -109,12 +83,10 @@ impl MessageWriter {
             return Ok(None);
         }
         self.write(held, |tx| {
-            let (turn_id, user) = match pending(tx, &target.bot_id, &target.thread, exact_turn)? {
-                Some(PendingStop::Ready { turn_id, user }) => (turn_id, user),
-                Some(PendingStop::AwaitingExit) => {
-                    return Err(io::Error::other("Claude Stop runner exit is unconfirmed"));
-                }
-                None => return Ok(None),
+            let Some(PendingStop { turn_id, user }) =
+                pending(tx, &target.bot_id, &target.thread, exact_turn)?
+            else {
+                return Ok(None);
             };
             let saved = settle_turn(
                 tx,
@@ -148,13 +120,10 @@ fn pending(
     if exact_turn.is_some_and(|id| id != intent.turn_id) {
         return Ok(None);
     }
-    if !intent.runner_exited {
-        return Ok(Some(PendingStop::AwaitingExit));
-    }
     if intent.bot_id == bot_id
         && let Some(user) = owned_request(tx, thread, &intent)?
     {
-        return Ok(Some(PendingStop::Ready {
+        return Ok(Some(PendingStop {
             turn_id: intent.turn_id,
             user,
         }));
@@ -200,7 +169,7 @@ pub(super) fn clear_matched(
 ) -> io::Result<()> {
     if let Some(raw) = read(tx, &target.thread)? {
         let saved: StopIntent = serde_json::from_str(&raw)?;
-        if !saved.matches(target, turn, request) || !saved.runner_exited {
+        if !saved.matches(target, turn, request) {
             return Err(io::Error::other("conflicting Claude Stop intent"));
         }
         delete(tx, &target.thread)?;

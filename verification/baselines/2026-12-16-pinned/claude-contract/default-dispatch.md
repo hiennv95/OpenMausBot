@@ -93,3 +93,38 @@ ASCII space are dropped; that test fails (`mutant-delta-waits-for-space.log`).
 The `rust-state-models` branch reports Rust-only hangs while a permission card is open
 (`asks.rs` waits for the vote without reading the engine). It applies to the default build once the
 switch is on, and is not fixed here.
+
+## Review items H1 and H2
+
+### H1: a Stop could stay unsettled forever
+
+A receipt written with `runnerExited: false` was never cleared after a cleanup error or a backend death, so every later send returned 409 and Stop returned 503. The flag is gone: a receipt that outlives its turn is settled by the next Stop or the next send. A cleanup failure during Stop now settles the turn and logs the cause.
+
+- Red on the old code: [stuck-stop-red.log](default-dispatch/stuck-stop-red.log), both new tests `409 !== 202`.
+- New tests: `Claude settles an interrupted Stop on the next send after a restart`, `Claude drops a stale Stop receipt once the branch has moved`.
+- Changed assertions: the `stop-unconfirmed` scenario (`Claude Stop refuses recovery without a persisted runner exit`) asserted 503 on Stop and 409 on send with no way out. That asserted the defect, so the two tests above replace it. Its trigger on the receipt update went with the update it blocked. The 503 and 409 assertions while digest writes still fail are unchanged.
+
+### H2: production limits were fixture limits
+
+| Limit | Before | After |
+| --- | --- | --- |
+| Cumulative stream output | 64 KiB | none |
+| Single line | the remaining output budget | 16 MiB |
+| Startup | 30 s | 20 min |
+
+With 16-character deltas, a 6,000-character reply passed and an 8,000-character reply failed ([limits-measure.log](default-dispatch/limits-measure.log), a temporary test that is not committed). Pinned `server/drivers/claude.ts` drives `@anthropic-ai/claude-agent-sdk` `query()` and sets no chat output cap or startup timeout; its only `maxOutputBytes` is for background calls. The 20 min watchdog comes from `TURN_STALL_MS` in `server/index.ts`.
+
+- Red on the old limits: [limits-red.log](default-dispatch/limits-red.log). Green: [limits-green.log](default-dispatch/limits-green.log).
+- New tests: `Claude completes a long streamed reply like pinned Node`, `Claude completes a reply that starts after 33 seconds like pinned Node`.
+
+### Final run
+
+Exit codes and counts: [status-h1-h2.txt](default-dispatch/status-h1-h2.txt); raw logs are the `h-*.log` files. `cargo fmt --check` exits 1 on `src/workspace_lease.rs` only, which this branch does not change. The `contract-fixture` gate count stays 169.
+
+An earlier run failed in all four feature sets on `claude_runner_renews_only_on_reply_activity_and_bounds_exit`, because the change then renewed the watchdog on every stream line. That part was removed; the test is unchanged.
+
+### Open
+
+- No test forces a process cleanup failure, and none covers the 16 MiB line cap.
+- A backend killed outright can leave the engine process running. A later send can then start a second one on the same session.
+- Pinned Node's watchdog is renewed by any runtime event and allows 2 h while a tool runs (`turn-watchdog.ts`). Rust renews only on reply activity, so a tool running silently for 20 min is cut off.

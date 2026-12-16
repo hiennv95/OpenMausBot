@@ -1,0 +1,56 @@
+Claude dispatch: could not settle the request: fixture rejected stop digest
+Claude dispatch: could not settle the request: Claude Stop runner exit is unconfirmed
+✖ Claude settles an interrupted Stop on the next send after a restart (1310.33425ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+Claude dispatch: could not settle the request: fixture rejected stop digest
+Claude dispatch: could not settle the request: Claude Stop runner exit is unconfirmed
+✖ Claude drops a stale Stop receipt once the branch has moved (1321.430208ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2997.746208
+
+✖ failing tests:
+
+test at tests/differential/conversation-writes.test.mjs:1292:3
+✖ Claude settles an interrupted Stop on the next send after a restart (1310.33425ms)
+  AssertionError [ERR_ASSERTION]: {"error":"this task has an unsettled Stop"}
+  
+  409 !== 202
+  
+      at stopWithFailedSettlement (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:1221:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async verifyClaudeDispatch (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:607:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 409,
+    expected: 202,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/conversation-writes.test.mjs:1292:3
+✖ Claude drops a stale Stop receipt once the branch has moved (1321.430208ms)
+  AssertionError [ERR_ASSERTION]: {"error":"this task has an unsettled Stop"}
+  
+  409 !== 202
+  
+      at stopWithFailedSettlement (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:1221:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async verifyClaudeDispatch (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:607:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 409,
+    expected: 202,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

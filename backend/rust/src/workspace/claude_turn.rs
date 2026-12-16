@@ -14,6 +14,7 @@ use tokio::{
 use uuid::Uuid;
 
 const REPLAY_ENVELOPE_ALLOWANCE: usize = 256;
+const MAX_ENGINE_LINE: usize = 16 * 1024 * 1024;
 // Claude Code 2.1.282 can report zero queued turns before picking up a steer.
 const STEER_START_GRACE: Duration = Duration::from_secs(2);
 #[cfg(feature = "contract-fixture")]
@@ -190,8 +191,8 @@ struct ClaudeWatchdog {
 
 impl PreparedTurnLimits {
     pub(super) const PRODUCTION: Self = Self {
-        timeout: Duration::from_secs(30),
-        output_max: 64 * 1024,
+        timeout: Duration::from_secs(20 * 60),
+        output_max: usize::MAX,
         watchdog: Some(ClaudeWatchdog {
             inactivity: Duration::from_secs(20 * 60),
             exit: Duration::from_secs(2 * 60),
@@ -336,7 +337,7 @@ where
                 };
                 let remaining = startup.output_max - consumed;
                 let line_cap = unacknowledged.values().copied().chain(initial_replay)
-                    .fold(remaining, usize::max);
+                    .fold(remaining.min(MAX_ENGINE_LINE), usize::max);
                 tokio::select! {
                     biased;
                     _ = &mut stop => return Ok(EngineEnd::Stopped),

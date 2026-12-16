@@ -6,8 +6,8 @@ mod reply;
 use super::{
     OrderedState, audit,
     claude_turn::{
-        ClaudeCleanupFailure, ClaudeResultFailure, EngineEnd, EngineText, PreparedTurnCheck,
-        PreparedTurnLimits, TurnHooks, run_prepared,
+        ClaudeResultFailure, EngineEnd, EngineText, PreparedTurnCheck, PreparedTurnLimits,
+        TurnHooks, run_prepared,
     },
     history::{LiveOutcome, Settlement, StoredReceipt, TurnStart, new_reply_item_id},
     projection::append_snapshot,
@@ -88,6 +88,10 @@ impl Dispatch {
         else {
             return error(StatusCode::CONFLICT, "this task already has an active turn");
         };
+        if let Err(cause) = recover_stop(&conversations, &held, &target, None) {
+            eprintln!("Claude dispatch: could not settle the stopped request: {cause}");
+            return error(StatusCode::CONFLICT, "this task has an unsettled Stop");
+        }
         let (user, created_at) = match conversations.writable.messages.start_bot_turn(
             &held,
             &target.bot_id,
@@ -244,23 +248,9 @@ async fn stop(
         bot_id: bot,
         thread,
     };
-    match conversations
-        .writable
-        .messages
-        .recover_bot_stop(&held, &target, turn.as_deref())
-    {
-        Ok(Some((turn_id, saved))) => {
-            let recovered = RunningTurn {
-                conversations,
-                target,
-                request_id: saved.user["id"].as_str().expect("user row ID").to_owned(),
-                turn_id,
-                created_at: saved.created_at.clone(),
-            };
-            recovered.publish_settlement(&held, &saved, None);
-            return Json(json!({ "ok": true })).into_response();
-        }
-        Ok(None) => {}
+    match recover_stop(&conversations, &held, &target, turn.as_deref()) {
+        Ok(true) => return Json(json!({ "ok": true })).into_response(),
+        Ok(false) => {}
         Err(cause) => {
             eprintln!("Claude dispatch: could not settle the request: {cause}");
             return dispatch_unavailable();
@@ -270,6 +260,34 @@ async fn stop(
         return Json(json!({ "ok": true, "outcome": "already-stopped" })).into_response();
     }
     Json(json!({ "ok": true })).into_response()
+}
+
+/// Settles a Stop that outlived its turn, from a failed write or a backend that died mid-Stop.
+fn recover_stop(
+    conversations: &ConversationWrites,
+    held: &WorkspaceLease,
+    target: &TurnTarget,
+    exact_turn: Option<&str>,
+) -> io::Result<bool> {
+    let Some((turn_id, saved)) = conversations
+        .writable
+        .messages
+        .recover_bot_stop(held, target, exact_turn)?
+    else {
+        return Ok(false);
+    };
+    let recovered = RunningTurn {
+        conversations: conversations.clone(),
+        target: TurnTarget {
+            bot_id: target.bot_id.clone(),
+            thread: target.thread.clone(),
+        },
+        request_id: saved.user["id"].as_str().expect("user row ID").to_owned(),
+        turn_id,
+        created_at: saved.created_at.clone(),
+    };
+    recovered.publish_settlement(held, &saved, None);
+    Ok(true)
 }
 
 fn paired_stop(request: &Request) -> bool {
@@ -650,23 +668,15 @@ impl RunningTurn {
         let _ = tokio::task::spawn_blocking(move || {
             let held = turn.conversations.writable.lease.blocking_lock();
             let stop_requested = active.stop_requested();
-            let cleanup_failed = end
-                .as_ref()
-                .err()
-                .and_then(io::Error::get_ref)
-                .is_some_and(|cause| cause.is::<ClaudeCleanupFailure>());
-            let result = if stop_requested && !cleanup_failed {
-                turn.conversations
-                    .writable
-                    .messages
-                    .confirm_stop_runner_exit(&held, &turn.target, &turn.turn_id, &turn.request_id)
-                    .and_then(|()| turn.finish(&held, provider.as_deref(), Ok(EngineEnd::Stopped)))
-            } else if stop_requested {
-                end.map(drop)
+            let result = if stop_requested {
+                if let Err(cause) = &end {
+                    eprintln!("Claude dispatch: Claude failed while stopping: {cause}");
+                }
+                turn.finish(&held, provider.as_deref(), Ok(EngineEnd::Stopped))
             } else {
                 turn.finish(&held, provider.as_deref(), end)
             };
-            if result.is_err() && stop_requested && !cleanup_failed {
+            if result.is_err() && stop_requested {
                 let workspace = &turn.conversations.app.workspace;
                 let mut state = workspace.state.lock().expect("workspace lock");
                 turn.set_activity(&mut state, None);

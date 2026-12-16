@@ -1,0 +1,32 @@
+✔ measure 4000 chars in 16-char deltas (1586.396958ms)
+✔ measure 6000 chars in 16-char deltas (1759.934708ms)
+✖ measure 8000 chars in 16-char deltas (1916.055958ms)
+✔ measure 20000 chars in 4000-char deltas (1333.263917ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6950.234459
+
+✖ failing tests:
+
+test at tests/differential/conversation-writes.test.mjs:1598:3
+✖ measure 8000 chars in 16-char deltas (1916.055958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust/tests/differential/conversation-writes.test.mjs:1601:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
