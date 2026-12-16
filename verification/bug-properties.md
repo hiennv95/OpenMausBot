@@ -24,11 +24,13 @@ Each was found by a new property on unmodified code and is fixed here.
 | 4 | A `Cookie` field with a byte outside ASCII was skipped whole | `é;omb=omb` | with repeated fields an earlier session won where Node uses the last | split header bytes |
 | 5 | `_keys=` was written back with its `s`; pinned Node drops it | `Aapi_keyS=0` | output differed from Node, no leak | match Node |
 
-Finding 6 came from a property on the `ya29` port described below, before it was committed:
+Findings 6 and 7 are defects of this branch's own `ya29` port. My first property missed 7 because
+it discarded every input pinned Node changed, and the leak probes look for 12 bytes:
 
 | # | Defect | Counterexample | Effect | Fix |
 |---|---|---|---|---|
-| 6 | A GitLab token in front took the `ya29` lead into its dotted tail, saved and live | `glpat-abcdefghijklmnopqrstuvwx.ya29./…` | the Google token stayed | its pass runs before GitLab's; a live run holding `ya29.` also takes `+ = /` |
+| 6 | Another shape could take the `ya29` lead or sit inside the token, saved and live | `glpat-abcdefghijklmnopqrstuvwx.ya29./…` | part of the Google token stayed | where a shape touches a token, one mask takes both and the value in front; a live run holding `ya29.` also takes `+ = /` |
+| 7 | Found in review of this branch: the `ya29` pass ran before the passes that mask a whole value | `token=abc.ya29.…`, `Bearer abcd.ya29.…`, `https://user:pw.ya29.…@host` | the 3–7 bytes (any length) in front of the token stayed, where pinned Node masks the whole value | the pass runs last |
 
 ## Upstream issues and later commits
 
@@ -38,21 +40,27 @@ replies, hook JSON order and `ya29`, plus commits after the pinned revision to t
 
 | Upstream | State here | Test |
 |---|---|---|
-| [40ce3988](https://github.com/milind-soni/OpenMausBot/commit/40ce3988) masks Google `ya29.` tokens, after the pin | was missing in Rust; **ported (deviation from pinned Node)** | `a_google_access_token_is_masked_where_pinned_node_keeps_it`, `…_behind_another_key_is_masked`, `…_split_across_deltas_is_never_published` |
-| Same commit, pattern order | upstream lists `ya29` after GitLab, so by reading it finding 6 applies there too; not run against upstream `main` | — |
-| [#9950](https://github.com/milind-soni/OpenMausBot/issues/9950) (open): nested credentials leave fragments | **live in Rust, not fixed** | `known_gap_fragments_around_a_nested_key_survive_as_in_pinned_node` |
-| [#9950](https://github.com/milind-soni/OpenMausBot/issues/9950), idempotence | **live in Rust, not fixed** | `known_gap_basic_authorization_is_not_stable_as_in_pinned_node` |
+| [40ce3988](https://github.com/milind-soni/OpenMausBot/commit/40ce3988) masks Google `ya29.` tokens, after the pin | was missing in Rust; **ported (deviation from pinned Node)** | `a_google_access_token_is_masked_where_pinned_node_keeps_it`, `…_inside_a_value_takes_its_prefix_with_it`, `…_holding_another_key_is_masked_whole`, `…_behind_another_key_is_masked`, `…_split_across_deltas_is_never_published` |
+| Same commit, pattern order | upstream lists `ya29` among the provider passes, after GitLab, so by reading it findings 6 and 7 apply there too; not run against upstream `main` | — |
+| [#9950](https://github.com/milind-soni/OpenMausBot/issues/9950) (open): nested credentials leave fragments, and a second pass can mask more | **live in Rust, not fixed** | the `GAPS` rows of `a_gap_shared_with_pinned_node_still_masks_its_secret` |
 | [#9949](https://github.com/milind-soni/OpenMausBot/issues/9949) (open): CJK live text stalls | frontend `src/`, not ported | — |
 | [#9168](https://github.com/milind-soni/OpenMausBot/commit/4e5840d0) trace titles, [#8718](https://github.com/milind-soni/OpenMausBot/commit/6a5d8a13) per-bot vault masks | features not ported to Rust | — |
 
 #9950 is not fixed because a fix changes which spans every pass sees, which is a rewrite of the
-redactor and a new divergence from the oracle; the issue's author says a PR will follow. Node and
-Rust values for it are asserted exactly, for example
-`token=pre-sk-proj-abc123def456ghij789.suffix` → `token=pre-«redacted 27 chars».suffix`.
+redactor; the issue's author says a PR will follow. Each `Gap` row asserts Node's known defective
+value exactly, for example `token=pre-sk-proj-abc123def456ghij789.suffix` →
+`token=pre-«redacted 27 chars».suffix`, and asserts of Rust only that the inner secret is masked, so
+a fix passes. Rust currently gives the same output as Node for all five rows.
 
 ## Normalised, narrowed or left open
 
-Nothing in an existing test or assertion was changed, weakened, skipped or deleted.
+No test or assertion that existed before this branch was changed, weakened, skipped or deleted. Of
+this branch's own tests, review replaced three that required Rust to keep Node's leaking output, and
+removed the `prop_assume!` that hid finding 7.
+
+The first recorded kill of `logout-ends-installation` was wrong: the fixture installations were not
+valid `mbx_` ids, so reopening failed before the property saw the defect. The ids are valid now, and
+`kill.py` requires a clean run first and then a failure of the named test's own assertion.
 
 - **Cookie comparison** treats an empty value and a non-ASCII value as absent on both sides; neither
   can be a token.
@@ -62,8 +70,15 @@ Nothing in an existing test or assertion was changed, weakened, skipped or delet
   keys), so a shorter fragment would pass. Held secrets are 40–64 ASCII letters and digits.
 - **The redaction differential** builds its inputs from the fragment list in
   `secret_properties.rs`; it does not generate `ya29`, the one deliberate difference.
-- **An idempotence property was dropped** after it failed on Node's own behaviour; the exact case
-  is now asserted by the `known_gap_basic_authorization…` test.
+- **The differential accepts one divergence:** where Node's value shows a fragment beside a mask
+  (the #9950 signature), Rust may show strictly less. Over-masking in exactly those inputs would pass.
+- **An idempotence property was dropped** after it failed on Node's own behaviour; the case is a
+  `GAPS` row.
+- **Generated `ya29` tokens** have `=` only at the end. A `key=` inside a token reads as an
+  assignment to the contextual passes, which then split it.
+- **A prefix stays in two places** where no pass reads the value, and pinned Node leaves the token too:
+  `Authorization: Basic abc.ya29.…` (a dot is not base64) and `https://user:pw.ya29.a/b@host`
+  (a slash in a URL password).
 - **WAL property** covers the registry; `messages.db` keeps its one example test.
 - **Random seeds** differ per run and failures are not persisted.
 
