@@ -1,0 +1,604 @@
+//! What may answer a Claude permission request without a card in Ask mode: the person's saved command and tool
+//! grants and a bot's plain reads of its own files. Each rule matches pinned Node or is stricter.
+
+use crate::workspace::folder;
+use omb_backend::{template_privacy::redact_credentials, workspace_lease::WorkspaceLease};
+use regex::Regex;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::HashMap,
+    io,
+    path::{Component, Path, PathBuf},
+    sync::LazyLock,
+};
+use uuid::Uuid;
+
+const STORE: &str = "command-allowlist.json";
+const MAX_STORE_BYTES: usize = 8 * 1024 * 1024;
+const MAX_RULES_PER_BOT: usize = 200;
+
+macro_rules! regex {
+    ($pattern:expr) => {{
+        static PATTERN: LazyLock<Regex> = LazyLock::new(|| Regex::new($pattern).expect("pattern"));
+        &*PATTERN
+    }};
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct CommandScope {
+    pub command: String,
+    pub cwd: String,
+    pub provider_instance_id: String,
+}
+
+impl CommandScope {
+    /// Security invariant: the command is never rewritten, and one holding a credential is never saved.
+    pub(super) fn checked(command: &str, cwd: &str, instance: &str, held: &[&str]) -> Option<Self> {
+        let odd = |text: &str| text.chars().any(char::is_control);
+        let valid = !command.trim().is_empty()
+            && command.len() <= 16_384
+            && !command
+                .chars()
+                .any(|c| c.is_control() && !matches!(c, '\t' | '\r' | '\n'))
+            && redact_credentials(command, held) == command
+            && !cwd.is_empty()
+            && cwd.len() <= 4_096
+            && !odd(cwd)
+            && Path::new(cwd).is_absolute()
+            && !cwd.split('/').any(|segment| segment == "..")
+            && !instance.is_empty()
+            && instance.trim() == instance
+            && instance.encode_utf16().count() <= 200
+            && !odd(instance);
+        valid.then(|| Self {
+            command: command.to_owned(),
+            cwd: cwd.to_owned(),
+            provider_instance_id: instance.to_owned(),
+        })
+    }
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Store {
+    version: u8,
+    rules: Vec<Rule>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Rule {
+    command: String,
+    cwd: String,
+    provider_instance_id: String,
+    id: String,
+    bot_id: String,
+}
+
+fn bot_id(id: &str) -> bool {
+    regex!(r"^[A-Za-z0-9_-]{1,128}$").is_match(id)
+}
+
+/// A missing store holds no rules. Any other defect is an error, so a damaged store grants nothing and is never
+/// overwritten.
+fn load(lease: &WorkspaceLease) -> io::Result<Store> {
+    let damaged = || io::Error::new(io::ErrorKind::InvalidData, "invalid command rule store");
+    match lease.directory().join(STORE).symlink_metadata() {
+        Ok(metadata) if metadata.is_file() => {}
+        Ok(_) => return Err(damaged()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            return Ok(Store {
+                version: 1,
+                rules: Vec::new(),
+            });
+        }
+        Err(error) => return Err(error),
+    }
+    let bytes = folder::read(&lease.open_root()?, STORE, MAX_STORE_BYTES)?;
+    let store: Store = serde_json::from_slice(&bytes)?;
+    let mut ids = std::collections::HashSet::new();
+    let mut counts = HashMap::new();
+    for rule in &store.rules {
+        let count = counts.entry(rule.bot_id.as_str()).or_insert(0);
+        *count += 1;
+        let id_shape =
+            regex!(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$");
+        if !id_shape.is_match(&rule.id)
+            || !ids.insert(rule.id.as_str())
+            || !bot_id(&rule.bot_id)
+            || *count > MAX_RULES_PER_BOT
+            || CommandScope::checked(&rule.command, &rule.cwd, &rule.provider_instance_id, &[])
+                .is_none()
+        {
+            return Err(damaged());
+        }
+    }
+    if store.version != 1 {
+        return Err(damaged());
+    }
+    Ok(store)
+}
+
+impl Rule {
+    fn covers(&self, bot: &str, scope: &CommandScope) -> bool {
+        self.bot_id == bot
+            && self.command == scope.command
+            && self.cwd == scope.cwd
+            && self.provider_instance_id == scope.provider_instance_id
+    }
+}
+
+pub(super) fn command_saved(lease: &WorkspaceLease, bot: &str, scope: &CommandScope) -> bool {
+    load(lease).is_ok_and(|store| store.rules.iter().any(|rule| rule.covers(bot, scope)))
+}
+
+pub(super) fn save_command(
+    lease: &WorkspaceLease,
+    bot: &str,
+    scope: &CommandScope,
+) -> io::Result<()> {
+    lease.ensure_current()?;
+    let mut store = load(lease)?;
+    if store.rules.iter().any(|rule| rule.covers(bot, scope)) {
+        return Ok(());
+    }
+    if !bot_id(bot)
+        || store.rules.iter().filter(|rule| rule.bot_id == bot).count() >= MAX_RULES_PER_BOT
+    {
+        return Err(io::Error::other("a bot may save at most 200 commands"));
+    }
+    store.rules.push(Rule {
+        command: scope.command.clone(),
+        cwd: scope.cwd.clone(),
+        provider_instance_id: scope.provider_instance_id.clone(),
+        id: Uuid::new_v4().to_string(),
+        bot_id: bot.to_owned(),
+    });
+    let bytes = serde_json::to_vec_pretty(&store)?;
+    if bytes.len() > MAX_STORE_BYTES {
+        return Err(io::ErrorKind::FileTooLarge.into());
+    }
+    folder::write_private_atomic(&lease.open_root()?, STORE, ".command-allowlist-", &bytes)
+}
+
+/// The grant key of an exact MCP tool that sends nothing. A server named in `config.json` has no key here, so it
+/// asks: its grant is tied to a launch description this dispatch does not mount.
+pub(super) fn tool_key(instance: &str, tool: &str, config: &Value) -> Option<String> {
+    let (server, name) = tool.strip_prefix("mcp__")?.split_once("__")?;
+    let builtin = [
+        "composio", "own_apps", "agents", "browser", "data", "device", "email", "dweb",
+    ];
+    if server.is_empty()
+        || name.is_empty()
+        || outbound(tool, "")
+        || !builtin.contains(&server)
+        || config["mcpServers"].get(server).is_some()
+        || (server == "agents" && name == "shared_computer")
+    {
+        return None;
+    }
+    let digest = Sha256::digest(json!({ "builtin": server }).to_string());
+    let fingerprint: String = digest
+        .iter()
+        .take(8)
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    Some(format!(
+        "provider-tool:{instance}:{server}:{name}:{fingerprint}"
+    ))
+}
+
+/// Whether the key is saved on the conversation or its bot.
+pub(super) fn tool_saved(roster: &Value, bot: &str, thread: &str, key: &str) -> bool {
+    let Some(bot) = roster
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|row| row["id"] == bot)
+    else {
+        return false;
+    };
+    let task = bot["tasks"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|task| task["threadId"] == thread);
+    [Some(bot), task].into_iter().flatten().any(|row| {
+        row["alwaysAllow"]
+            .as_array()
+            .is_some_and(|keys| keys.iter().any(|saved| saved == key))
+    })
+}
+
+/// Does this tool send something to someone, or move money?
+pub(super) fn outbound(tool: &str, summary: &str) -> bool {
+    let trimmed = tool.trim();
+    let tool = if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("other") {
+        regex!(r"(?i)^Run\s+(mcp_[A-Za-z0-9_.:-]+)(?-u:\b)")
+            .captures(summary.trim())
+            .and_then(|found| found.get(1))
+            .map_or(tool, |found| found.as_str())
+    } else {
+        tool
+    };
+    if tool == "COMPOSIO_PROXY_EXECUTE"
+        || tool.ends_with("_COMPOSIO_PROXY_EXECUTE")
+        || regex!(r"^mcp__.+__invoke_api_endpoint$|^mcp_.+_invoke_api_endpoint$").is_match(tool)
+    {
+        return true;
+    }
+    if regex!(
+        r"^(?:mcp__agents__|mcp_agents_|agents__|agents_)?x_(?:search|user_posts|post|profile)$"
+    )
+    .is_match(tool)
+    {
+        return false;
+    }
+    let tokens = action_tokens(tool);
+    let has = |words: &[&str]| tokens.iter().any(|token| words.contains(&token.as_str()));
+    if tokens.is_empty() || read_only(tool, &tokens) {
+        return false;
+    }
+    if has(&[
+        "SEND",
+        "SENDS",
+        "REPLY",
+        "RESPOND",
+        "FORWARD",
+        "POST",
+        "PUBLISH",
+        "TWEET",
+        "RETWEET",
+        "BROADCAST",
+        "INVITE",
+        "SHARE",
+        "REFUND",
+        "CHARGE",
+        "PAY",
+        "PAYOUT",
+        "TRANSFER",
+        "BUY",
+        "PURCHASE",
+        "DIAL",
+    ]) {
+        return true;
+    }
+    !has(&["DRAFT"])
+        && has(&["CREATE", "CREATION", "ADD", "NEW", "MAKE"])
+        && has(&[
+            "MESSAGE", "COMMENT", "POST", "EMAIL", "MAIL", "INVOICE", "PAYMENT", "REFUND", "REPLY",
+            "TWEET", "DM", "CALL",
+        ])
+}
+
+fn read_only(tool: &str, tokens: &[String]) -> bool {
+    let slug = regex!(r"^mcp(?:__|_)(?:composio|own_apps)(?:__|_)").replace(tool, "");
+    [
+        "GMAIL_FETCH_EMAILS",
+        "GMAIL_GET_PROFILE",
+        "GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID",
+        "GMAIL_FETCH_MESSAGE_BY_THREAD_ID",
+        "GOOGLECALENDAR_EVENTS_LIST",
+        "GOOGLECALENDAR_EVENTS_GET",
+        "GOOGLECALENDAR_FIND_EVENT",
+        "GOOGLECALENDAR_LIST_CALENDARS",
+    ]
+    .contains(&slug.as_ref())
+        || tokens.first().is_some_and(|first| {
+            [
+                "GET", "LIST", "FETCH", "SEARCH", "READ", "FIND", "RETRIEVE", "LOOKUP", "DOWNLOAD",
+                "VIEW", "CHECK", "COUNT",
+            ]
+            .contains(&first.as_str())
+        })
+}
+
+fn connected_apps(server: &str) -> bool {
+    server == "composio" || server == "own_apps"
+}
+
+fn action_tokens(name: &str) -> Vec<String> {
+    let mut action = name.to_owned();
+    if let Some(rest) = name.strip_prefix("mcp__") {
+        let mut parts = rest.split("__");
+        let server = parts.next().unwrap_or_default();
+        action = parts.collect::<Vec<_>>().join("_");
+        if connected_apps(server) {
+            return action_tokens(&action);
+        }
+    } else if regex!(r"(?i)^mcp_").is_match(name) {
+        if let Some(found) = regex!(r"(?i)^mcp_(?:composio|own_apps)_(.+)$").captures(name) {
+            return action_tokens(&found[1]);
+        }
+        if let Some(found) = regex!(r"(?i)^mcp_([^_]+)_(.+)$").captures(name) {
+            if connected_apps(&found[1]) {
+                return action_tokens(&found[2]);
+            }
+            action = found[2].to_owned();
+        }
+    } else if regex!(r"^(?:[A-Z][A-Z0-9]*|_[A-Z0-9]+)_[A-Z0-9_]+$").is_match(name) {
+        let start = usize::from(name.starts_with('_'));
+        let cut = name[start..].find('_').map_or(0, |at| start + at + 1);
+        action = name[cut..].to_owned();
+    }
+    regex!(r"([a-z0-9])([A-Z])")
+        .replace_all(&action, "${1}_${2}")
+        .to_uppercase()
+        .split(|c: char| !(c.is_ascii_uppercase() || c.is_ascii_digit()))
+        .filter(|token| !token.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+/// The files a read tool names, or None for another tool or a search that could reach past its path.
+fn read_tool_path<'a>(tool: &str, input: &'a Value) -> Option<&'a str> {
+    let path = match tool {
+        "Read" => &input["file_path"],
+        "NotebookRead" => &input["notebook_path"],
+        "Grep" | "LS" => &input["path"],
+        "Glob" => {
+            let pattern = input["pattern"].as_str()?;
+            if pattern.split(['/', '\\']).any(|part| part == "..") || pattern.starts_with('/') {
+                return None;
+            }
+            &input["path"]
+        }
+        _ => return None,
+    };
+    path.as_str().filter(|path| path.starts_with('/'))
+}
+
+/// Whether this request only reads the bot's own SOUL.md, folder and conversation folders: a read tool's path, or a
+/// plain reading command run in `cwd`. Security invariant: every path is inside them once its links are followed.
+pub(super) fn reads_own_files(
+    data: &Path,
+    bot: &str,
+    tool: &str,
+    input: &Value,
+    cwd: Option<&str>,
+) -> bool {
+    if !bot_id(bot) {
+        return false;
+    }
+    let roots: Vec<_> = [
+        data.join("workspaces").join(bot),
+        data.join("task-workspaces").join(bot),
+        data.join("bots").join(bot).join("SOUL.md"),
+    ]
+    .iter()
+    .filter_map(|root| root.canonicalize().ok())
+    .collect();
+    let (paths, cwd) = if let Some(path) = read_tool_path(tool, input) {
+        (vec![path.to_owned()], "/")
+    } else {
+        let command = input["command"].as_str().filter(|_| tool == "Bash");
+        let (Some(paths), Some(cwd)) = (command.and_then(read_only_paths), cwd) else {
+            return false;
+        };
+        (paths, cwd)
+    };
+    let inside = |path: PathBuf| {
+        path.canonicalize()
+            .is_ok_and(|full| roots.iter().any(|root| full.starts_with(root)))
+    };
+    paths.iter().all(|path| {
+        let path = Path::new(cwd).join(path);
+        // Node resolves `..` by spelling; a shell climbs from where a link leads. Both must stay inside.
+        inside(lexical(&path)) && inside(path)
+    })
+}
+
+/// `.` and `..` resolved by spelling, as Node's `path.resolve` does before links are followed.
+fn lexical(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for part in path.components() {
+        match part {
+            Component::ParentDir => {
+                out.pop();
+            }
+            Component::CurDir => {}
+            part => out.push(part),
+        }
+    }
+    out
+}
+
+/// Plain words only: no glob, variable, substitution, redirection, pipe or second command can be one.
+fn words(command: &str) -> Option<Vec<String>> {
+    if command.contains(['\0', '\r', '\n']) {
+        return None;
+    }
+    let text = command.trim();
+    let word = regex!(r#"^[ \t]*(?:'([^']*)'|"([^"$`\\!]*)"|([A-Za-z0-9_./~+@%:,=-]+))"#);
+    let mut words = Vec::new();
+    let mut at = 0;
+    while at < text.len() {
+        let found = word.captures(&text[at..])?;
+        at += found[0].len();
+        if !(at == text.len() || text[at..].starts_with([' ', '\t'])) {
+            return None;
+        }
+        // A bare `~` or a leading `=` is the shell's to expand.
+        if found
+            .get(3)
+            .is_some_and(|bare| bare.as_str().contains('~') || bare.as_str().starts_with('='))
+        {
+            return None;
+        }
+        words.push(
+            found
+                .iter()
+                .skip(1)
+                .flatten()
+                .next()
+                .map_or("", |part| part.as_str())
+                .to_owned(),
+        );
+    }
+    (!words.is_empty()).then_some(words)
+}
+
+/// The paths a command reads when it is one of the plain readers, or None when it might do anything else.
+fn read_only_paths(command: &str) -> Option<Vec<String>> {
+    let parts = words(command)?;
+    let (name, rest) = parts.split_first()?;
+    let (flags, valued, pattern, script): (&Regex, Option<&Regex>, bool, bool) = match name.as_str()
+    {
+        "cat" => (regex!(r"^-[nbsvAET]+$"), None, false, false),
+        "head" | "tail" => (
+            regex!(r"^-(?:[nqv]+|[0-9]+)$"),
+            Some(regex!(r"^-[nc]$")),
+            false,
+            false,
+        ),
+        "wc" => (regex!(r"^-[lwcmL]+$"), None, false, false),
+        "ls" => (regex!(r"^-[laAhRt1SrdFpG]+$"), None, false, false),
+        "nl" => (regex!(r"^-[ba]+$"), None, false, false),
+        "stat" => (regex!(r"^-L$"), None, false, false),
+        "grep" => (
+            regex!(r"^-(?:[nilcrvwxHhEFsoq]+|-color=never)$"),
+            Some(regex!(r"^-[ABCm]$")),
+            true,
+            false,
+        ),
+        "rg" => (
+            regex!(r"^-(?:[nilcvwxHhFsS]+|-no-heading|-color=never)$"),
+            Some(regex!(r"^-[ABCmg]$")),
+            true,
+            false,
+        ),
+        "sed" => (regex!(r"^-n$"), None, false, true),
+        _ => return None,
+    };
+    let mut paths = Vec::new();
+    let (mut pattern_taken, mut script_taken, mut end_of_flags) = (!pattern, !script, false);
+    let mut rest = rest.iter();
+    while let Some(word) = rest.next() {
+        if !end_of_flags && word == "--" {
+            end_of_flags = true;
+        } else if !end_of_flags && word.starts_with('-') && word != "-" {
+            if valued.is_some_and(|valued| valued.is_match(word)) {
+                rest.next()?;
+            } else if !flags.is_match(word) {
+                return None;
+            }
+        } else if !script_taken {
+            if !regex!(r"^(?:[0-9]+|\$)(?:,(?:[0-9]+|\$))?p$").is_match(word) {
+                return None;
+            }
+            script_taken = true;
+        } else if !pattern_taken {
+            pattern_taken = true;
+        } else if word == "-" {
+            return None;
+        } else {
+            paths.push(word.clone());
+        }
+    }
+    (script_taken && pattern_taken && !paths.is_empty()).then_some(paths)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_saved_command_scope_is_exact_and_holds_no_credential() {
+        assert!(CommandScope::checked("echo a\n", "/work", "claude", &[]).is_some());
+        for (command, cwd, instance) in [
+            (" ", "/work", "claude"),
+            ("echo \u{1b}", "/work", "claude"),
+            ("export TOKEN=held-value", "/work", "claude"),
+            ("echo", "work", "claude"),
+            ("echo", "/work/../other", "claude"),
+            ("echo", "/work", " claude"),
+        ] {
+            assert_eq!(
+                CommandScope::checked(command, cwd, instance, &["held-value"]),
+                None,
+                "{command:?} {cwd:?} {instance:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn outbound_names_ask_and_reads_do_not() {
+        for tool in [
+            "mcp__mail__send_message",
+            "mcp__composio__GMAIL_SEND_EMAIL",
+            "COMPOSIO_PROXY_EXECUTE",
+            "mcp__telnyx__invoke_api_endpoint",
+            "createComment",
+        ] {
+            assert!(outbound(tool, ""), "{tool}");
+        }
+        for tool in [
+            "Bash",
+            "mcp__reddit__get_post",
+            "mcp__agents__x_post",
+            "mcp__mail__create_email_draft",
+        ] {
+            assert!(!outbound(tool, ""), "{tool}");
+        }
+        assert!(outbound("other", "Run mcp_mail_send_message"));
+    }
+
+    #[test]
+    fn only_built_in_tools_that_send_nothing_have_a_grant_key() {
+        let config = json!({"mcpServers": {"email": {}}});
+        assert!(
+            tool_key("claude", "mcp__data__list_tables", &config)
+                .unwrap()
+                .starts_with("provider-tool:claude:data:list_tables:")
+        );
+        for tool in [
+            "Bash",
+            "mcp__email__list",
+            "mcp__custom__list",
+            "mcp__data__send_row",
+            "mcp__agents__shared_computer",
+        ] {
+            assert_eq!(tool_key("claude", tool, &config), None, "{tool}");
+        }
+    }
+
+    #[test]
+    fn own_file_reads_stay_inside_the_bot_folders() {
+        let root = tempfile::tempdir().unwrap();
+        let data = root.path().canonicalize().unwrap();
+        let own = data.join("workspaces/bot");
+        std::fs::create_dir_all(&own).unwrap();
+        std::fs::write(own.join("note.md"), "note").unwrap();
+        std::fs::write(data.join("secret"), "secret").unwrap();
+        std::os::unix::fs::symlink(data.join("secret"), own.join("link")).unwrap();
+        let cwd = own.to_str().unwrap().to_owned();
+        let reads =
+            |tool: &str, input: Value| reads_own_files(&data, "bot", tool, &input, Some(&cwd));
+        assert!(reads("Bash", json!({"command": "cat note.md"})));
+        assert!(reads("Bash", json!({"command": "grep -n 'no te' note.md"})));
+        assert!(reads("Read", json!({"file_path": own.join("note.md")})));
+        std::fs::create_dir(data.join("outside")).unwrap();
+        std::os::unix::fs::symlink(data.join("outside"), own.join("away")).unwrap();
+        std::fs::write(data.join("note.md"), "other").unwrap();
+        for command in [
+            "cat away/../note.md",
+            "cat link",
+            "cat ../../secret",
+            "cat note.md > copy",
+            "cat note.md; id",
+            "cat $HOME/note.md",
+            "rm note.md",
+            "rg --pre sh x note.md",
+            "sed -i s/a/b/ note.md",
+            "cat",
+        ] {
+            assert!(!reads("Bash", json!({"command": command})), "{command}");
+        }
+        assert!(!reads("Read", json!({"file_path": data.join("secret")})));
+        assert!(!reads("Glob", json!({"path": own, "pattern": "../*"})));
+        assert!(!reads("Write", json!({"file_path": own.join("note.md")})));
+    }
+}

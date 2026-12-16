@@ -17,7 +17,14 @@ struct Running {
     cancel: Option<oneshot::Sender<()>>,
     owner: Option<Arc<RunningTurn>>,
     settled: watch::Sender<Option<bool>>,
-    ask: Option<(String, oneshot::Sender<Vote>)>,
+    ask: Option<OpenAsk>,
+}
+
+struct OpenAsk {
+    request_id: String,
+    /// The request carries a command the answer may save.
+    rememberable: bool,
+    vote: oneshot::Sender<Vote>,
 }
 
 pub(super) enum Answered {
@@ -73,22 +80,38 @@ impl ActiveTurns {
         &self,
         thread: &str,
         request_id: &str,
+        rememberable: bool,
     ) -> Option<oneshot::Receiver<Vote>> {
         let mut turns = self.turns.lock().expect("active Claude turns lock");
         let active = turns.get_mut(thread)?;
         active.cancel.as_ref()?;
         let (vote, votes) = oneshot::channel();
-        active.ask = Some((request_id.to_owned(), vote));
+        active.ask = Some(OpenAsk {
+            request_id: request_id.to_owned(),
+            rememberable,
+            vote,
+        });
         Some(votes)
     }
 
     pub(super) fn close_ask(&self, thread: &str, request_id: &str) {
         let mut turns = self.turns.lock().expect("active Claude turns lock");
         if let Some(active) = turns.get_mut(thread)
-            && active.ask.as_ref().is_some_and(|(id, _)| id == request_id)
+            && active
+                .ask
+                .as_ref()
+                .is_some_and(|ask| ask.request_id == request_id)
         {
             active.ask = None;
         }
+    }
+
+    pub(super) fn rememberable(&self, thread: &str, request_id: &str) -> bool {
+        let turns = self.turns.lock().expect("active Claude turns lock");
+        turns
+            .get(thread)
+            .and_then(|active| active.ask.as_ref())
+            .is_some_and(|ask| ask.request_id == request_id && ask.rememberable)
     }
 
     pub(super) fn answer(&self, bot: &str, thread: &str, request_id: &str, vote: Vote) -> Answered {
@@ -96,12 +119,15 @@ impl ActiveTurns {
         let Some(active) = turns.get_mut(thread).filter(|active| {
             active.bot == bot
                 && active.cancel.is_some()
-                && active.ask.as_ref().is_some_and(|(id, _)| id == request_id)
+                && active
+                    .ask
+                    .as_ref()
+                    .is_some_and(|ask| ask.request_id == request_id)
         }) else {
             return Answered::NotOpen;
         };
-        let (_, sender) = active.ask.take().expect("matched open ask");
-        match sender.send(vote) {
+        let ask = active.ask.take().expect("matched open ask");
+        match ask.vote.send(vote) {
             Ok(()) => Answered::Sent,
             Err(_) => Answered::NotOpen,
         }

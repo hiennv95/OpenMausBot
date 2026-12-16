@@ -1,6 +1,16 @@
-use super::{RunningTurn, control::ActiveTurns};
-use crate::workspace::{OrderedState, audit};
-use omb_backend::{engine::claude_stream::EngineControl, template_privacy::redact_credentials};
+use super::{
+    RunningTurn,
+    control::ActiveTurns,
+    floor,
+    grants::{self, CommandScope},
+};
+use crate::workspace::{OrderedState, audit, provider_settings};
+use omb_backend::{
+    engine::claude_stream::EngineControl,
+    registry::{Part, read_leased_part},
+    template_privacy::redact_credentials,
+    workspace_lease::WorkspaceLease,
+};
 use serde::{
     Deserialize, Deserializer,
     de::{MapAccess, SeqAccess, Visitor},
@@ -28,6 +38,7 @@ pub(super) struct Vote {
     pub(super) allow: bool,
     pub(super) message: Option<String>,
     pub(super) always: bool,
+    pub(super) remember: bool,
     pub(super) delivered: oneshot::Sender<bool>,
 }
 
@@ -49,7 +60,27 @@ pub(in crate::workspace) struct Asks {
     pub(super) audit: Arc<audit::Audit>,
     pub(super) provider: String,
     pub(super) held: Vec<String>,
+    /// Where the CLI runs, links resolved: the scope of a saved command.
+    pub(super) cwd: Option<String>,
 }
+
+/// What Ask mode makes of one request before anyone is shown it.
+struct Judged {
+    source: &'static str,
+    /// The chip text when the app answers.
+    approve: Option<&'static str>,
+    /// A never-list block that replaces an automatic allow.
+    block: Option<floor::Block>,
+    command: Option<CommandScope>,
+    tool_key: Option<String>,
+    /// The request widens the engine's sandbox.
+    explicit: bool,
+}
+
+const HELD_OUTBOUND: &str = "This sends something on your behalf, so it asks you first.";
+const HELD_SANDBOX: &str =
+    "This loosens the AI's own safety limits, so only Full access can approve it automatically.";
+const RULE_NOT_SAVED: &str = "Command allowed once, but its allowlist rule could not be saved. Try again from the permissions menu.";
 
 impl Asks {
     pub(in crate::workspace) async fn permission<W, S>(
@@ -89,15 +120,50 @@ impl Asks {
             .unwrap_or_else(|| Uuid::new_v4().to_string());
         let held: Vec<_> = self.held.iter().map(String::as_str).collect();
         let summary = ask_summary(&tool, &input, ordered_input(line).as_ref(), &held);
-        let card = json!({
+        let judged = self.judge(&tool, &input, &summary).await?;
+        let mut card = json!({
             "title": "Approval needed", "subtitle": summary, "options": ["Allow", "Deny"],
-            "requestId": request_id, "requestType": "permission", "tool": tool, "allowSession": true,
+            "requestId": request_id, "requestType": "permission", "tool": tool,
         });
+        if !judged.explicit {
+            card["allowSession"] = json!(true);
+        }
+        if let Some(command) = &judged.command {
+            card["commandAllowlist"] = json!(command);
+        }
+        if let Some(key) = &judged.tool_key {
+            card["allowKey"] = json!(key);
+        }
+        let held_note = match judged.source {
+            "outbound-guard" => Some((HELD_OUTBOUND, "approval.held.outbound")),
+            "explicit-approval-block" => Some((HELD_SANDBOX, "approval.held.sandbox")),
+            _ => None,
+        };
+        if let Some((note, code)) = held_note {
+            card["held"] = json!(note);
+            card["heldCode"] = json!(code);
+        }
+        if judged.approve.is_some() {
+            return self
+                .alone(
+                    control_id,
+                    tool_use_id.as_deref(),
+                    input,
+                    card,
+                    judged,
+                    (engine, stop),
+                )
+                .await;
+        }
         let thread = &self.turn.target.thread;
-        let Some(votes) = self.turns.open_ask(thread, &request_id) else {
+        let rememberable = judged.command.is_some();
+        let Some(votes) = self.turns.open_ask(thread, &request_id, rememberable) else {
             return Ok(Asked::Stopped);
         };
-        let opened = self.open(card, &request_id, &tool, &summary).await;
+        let opened = self
+            .open(card, &request_id, &tool, &summary, judged.source)
+            .await;
+        let command = judged.command;
         let row = match opened {
             Ok(row) => row,
             Err(cause) => {
@@ -172,11 +238,17 @@ impl Asks {
         };
         let delivered = matches!(written, Ok(true));
         let person = matches!(end, End::Person(_));
-        let closed = if delivered {
+        let remember = matches!(&end, End::Person(vote) if vote.remember);
+        let mut closed = if delivered {
             self.close(row, allow, source, person).await
         } else {
             self.close(row, false, "system", false).await
         };
+        if let (true, true, true, Some(command), Ok(())) =
+            (delivered, allow, remember, command, &closed)
+        {
+            closed = self.save(command).await;
+        }
         if let End::Person(vote) = end {
             let _ = vote.delivered.send(delivered && closed.is_ok());
         }
@@ -188,12 +260,218 @@ impl Asks {
         }
     }
 
+    async fn judge(&self, tool: &str, input: &Value, summary: &str) -> io::Result<Judged> {
+        let turn = self.turn.clone();
+        let provider = self.provider.clone();
+        let secrets = self.held.clone();
+        let cwd = self.cwd.clone();
+        let tool = tool.to_owned();
+        let input = input.clone();
+        let summary = summary.to_owned();
+        tokio::task::spawn_blocking(move || {
+            let held = turn.conversations.writable.lease.blocking_lock();
+            let secrets: Vec<_> = secrets.iter().map(String::as_str).collect();
+            let config = read_config(&held)?;
+            let bot = turn.target.bot_id.as_str();
+            let explicit = tool == "Bash" && input["dangerouslyDisableSandbox"] == true;
+            let line = input["command"]
+                .as_str()
+                .filter(|line| tool == "Bash" && !js_trim(line).is_empty());
+            let command = line
+                .filter(|line| !explicit && !line.contains('\0'))
+                .zip(cwd.as_deref())
+                .and_then(|(line, cwd)| CommandScope::checked(line, cwd, &provider, &secrets));
+            let tool_key = if explicit {
+                None
+            } else {
+                grants::tool_key(&provider, &tool, &config)
+            };
+            let mut judged = Judged {
+                source: "no-grant",
+                approve: None,
+                block: None,
+                command,
+                tool_key,
+                explicit,
+            };
+            if explicit {
+                judged.source = "explicit-approval-block";
+                return Ok(judged);
+            }
+            if grants::outbound(&tool, &summary) {
+                judged.source = "outbound-guard";
+                return Ok(judged);
+            }
+            let grant = if judged
+                .command
+                .as_ref()
+                .is_some_and(|command| grants::command_saved(&held, bot, command))
+            {
+                Some(("command-allowlist", "saved command"))
+            } else if match &judged.tool_key {
+                Some(key) => {
+                    let roster = read_leased_part(&held, Part::Bots)
+                        .map_err(|_| io::Error::other("could not load Claude bot roster"))?;
+                    grants::tool_saved(&roster, bot, &turn.target.thread, key)
+                }
+                None => false,
+            } {
+                Some(("tool-allowlist", "always allowed"))
+            } else {
+                grants::reads_own_files(held.directory(), bot, &tool, &input, cwd.as_deref())
+                    .then_some(("own-files", "its own files"))
+            };
+            let Some((source, reason)) = grant else {
+                return Ok(judged);
+            };
+            judged.source = source;
+            judged.approve = Some(reason);
+            let floor_on = std::env::var("OMB_SAFETY_FLOOR").is_ok_and(|value| value.trim() == "1")
+                || config["safetyFloor"]["enabled"] == true;
+            if let Some(line) = line.filter(|_| floor_on) {
+                let home = std::env::var("HOME").ok();
+                let host = floor::Host {
+                    mac: cfg!(target_os = "macos"),
+                    home: home.as_deref(),
+                };
+                match floor::read(line, &host) {
+                    floor::Reading::Clear => {}
+                    floor::Reading::Blocked(block) => judged.block = Some(block),
+                    floor::Reading::Unreadable => {
+                        judged.source = "safety-floor";
+                        judged.approve = None;
+                    }
+                }
+            }
+            Ok(judged)
+        })
+        .await
+        .map_err(io::Error::other)?
+    }
+
+    /// Answers a request the person already granted, or one the safety floor refuses, with no card.
+    async fn alone<W, S>(
+        &self,
+        control_id: &str,
+        tool_use_id: Option<&str>,
+        input: Value,
+        card: Value,
+        judged: Judged,
+        (engine, mut stop): (&mut W, Pin<&mut S>),
+    ) -> io::Result<Asked>
+    where
+        W: AsyncWrite + Unpin,
+        S: Future<Output = ()>,
+    {
+        let block = judged.block;
+        let allow = block.is_none();
+        let reply = match &block {
+            None => json!({ "behavior": "allow", "updatedInput": input }),
+            Some(block) => json!({
+                "behavior": "deny",
+                "message": format!(
+                    "Blocked by the safety floor: {}. This command is never approved automatically, at any approval level. Do not retry it or look for another way to do the same thing; tell the person what you were trying to do.{REFUSED_NEXT_STEP}",
+                    block.label
+                ),
+            }),
+        };
+        let frame = reply_frame(control_id, reply, tool_use_id)?;
+        let shown = card.clone();
+        self.blocking(move |turn, audit, provider, held| {
+            {
+                let mut state = turn.conversations.app.workspace.state.lock().expect("workspace lock");
+                turn.publish_runtime(&mut state, provider, &turn.created_at, json!({
+                    "type": "request.opened", "requestId": shown["requestId"], "requestType": "permission",
+                    "tool": shown["tool"], "summary": shown["subtitle"], "allowSession": true,
+                }));
+            }
+            if let Some(block) = block {
+                activity(turn, held, format!("notice: Blocked by the safety floor: {}", block.label))?;
+                record(turn, audit, &shown, "auto-denied", "safety-floor", Some(block.rule));
+            }
+            Ok(())
+        })
+        .await?;
+        let written = tokio::select! {
+            biased;
+            _ = stop.as_mut() => Ok(false),
+            result = engine.write_all(&frame) => result.map(|()| true),
+        };
+        let delivered = matches!(written, Ok(true));
+        let rule = judged
+            .tool_key
+            .filter(|_| judged.source == "tool-allowlist");
+        let (source, reason) = (judged.source, judged.approve.unwrap_or_default());
+        self.blocking(move |turn, audit, provider, held| {
+            {
+                let mut state = turn
+                    .conversations
+                    .app
+                    .workspace
+                    .state
+                    .lock()
+                    .expect("workspace lock");
+                turn.publish_runtime(
+                    &mut state,
+                    provider,
+                    &turn.created_at,
+                    json!({
+                        "type": "request.resolved", "requestId": card["requestId"],
+                        "behavior": if delivered && allow { "allow" } else { "deny" },
+                        "source": if delivered { "user" } else { "system" },
+                    }),
+                );
+            }
+            if delivered && allow {
+                let tool = card["tool"].as_str().unwrap_or_default();
+                let summary = utf16_prefix(card["subtitle"].as_str().unwrap_or_default(), 120);
+                activity(turn, held, format!("approved {tool} ({reason}): {summary}"))?;
+                record(turn, audit, &card, "auto-approved", source, rule.as_deref());
+            }
+            Ok(())
+        })
+        .await?;
+        Ok(if written? {
+            Asked::Answered
+        } else {
+            Asked::Stopped
+        })
+    }
+
+    async fn save(&self, command: CommandScope) -> io::Result<()> {
+        self.blocking(move |turn, _, _, held| {
+            if grants::save_command(held, &turn.target.bot_id, &command).is_err() {
+                activity(turn, held, RULE_NOT_SAVED.to_owned())?;
+            }
+            Ok(())
+        })
+        .await
+    }
+
+    async fn blocking(
+        &self,
+        work: impl FnOnce(&RunningTurn, &audit::Audit, &str, &WorkspaceLease) -> io::Result<()>
+        + Send
+        + 'static,
+    ) -> io::Result<()> {
+        let turn = self.turn.clone();
+        let audit = self.audit.clone();
+        let provider = self.provider.clone();
+        tokio::task::spawn_blocking(move || {
+            let held = turn.conversations.writable.lease.blocking_lock();
+            work(&turn, &audit, &provider, &held)
+        })
+        .await
+        .map_err(io::Error::other)?
+    }
+
     async fn open(
         &self,
         card: Value,
         request_id: &str,
         tool: &str,
         summary: &str,
+        source: &'static str,
     ) -> io::Result<Value> {
         let turn = self.turn.clone();
         let audit = self.audit.clone();
@@ -203,14 +481,14 @@ impl Asks {
         let summary = summary.to_owned();
         tokio::task::spawn_blocking(move || {
             let held = turn.conversations.writable.lease.blocking_lock();
-            let row = turn.conversations.writable.messages.open_permission_card(
+            let row = turn.conversations.writable.messages.append_turn_row(
                 &held,
                 &turn.target,
                 &turn.turn_id,
                 &turn.request_id,
-                card,
+                json!({ "kind": "options", "card": card }),
             )?;
-            record(&turn, &audit, &row, "card-shown", "no-grant");
+            record(&turn, &audit, &row["card"], "card-shown", source, None);
             let mut state = turn
                 .conversations
                 .app
@@ -218,15 +496,14 @@ impl Asks {
                 .state
                 .lock()
                 .expect("workspace lock");
-            turn.publish_runtime(
-                &mut state,
-                &provider,
-                &turn.created_at,
-                json!({
-                    "type": "request.opened", "requestId": request_id, "requestType": "permission",
-                    "tool": tool, "summary": summary, "allowSession": true,
-                }),
-            );
+            let mut opened = json!({
+                "type": "request.opened", "requestId": request_id, "requestType": "permission",
+                "tool": tool, "summary": summary, "allowSession": true,
+            });
+            if source == "explicit-approval-block" {
+                opened["requiresExplicitApproval"] = json!(true);
+            }
+            turn.publish_runtime(&mut state, &provider, &turn.created_at, opened);
             set_waiting(&turn, &mut state, true);
             turn.message(&mut state, "message", &row, &row);
             Ok(row)
@@ -263,7 +540,8 @@ impl Asks {
                 .messages
                 .settle_permission_card(&held, &turn.target.thread, &row)?;
             if person {
-                record(&turn, &audit, &row, if allow { "user-approved" } else { "user-denied" }, "user");
+                let decision = if allow { "user-approved" } else { "user-denied" };
+                record(&turn, &audit, &row["card"], decision, "user", None);
             }
             let mut state = turn.conversations.app.workspace.state.lock().expect("workspace lock");
             turn.publish_runtime(&mut state, &provider, &turn.created_at, json!({
@@ -280,7 +558,42 @@ impl Asks {
     }
 }
 
-fn record(turn: &RunningTurn, audit: &audit::Audit, row: &Value, decision: &str, source: &str) {
+fn activity(turn: &RunningTurn, held: &WorkspaceLease, name: String) -> io::Result<()> {
+    let tool = json!({ "name": redact_credentials(&name, &[]), "ok": true });
+    let row = turn.conversations.writable.messages.append_turn_row(
+        held,
+        &turn.target,
+        &turn.turn_id,
+        &turn.request_id,
+        json!({ "kind": "activity", "tool": tool }),
+    )?;
+    let mut state = turn
+        .conversations
+        .app
+        .workspace
+        .state
+        .lock()
+        .expect("workspace lock");
+    turn.message(&mut state, "message", &row, &row);
+    Ok(())
+}
+
+fn read_config(held: &WorkspaceLease) -> io::Result<Value> {
+    let bytes = provider_settings::read_config(&held.open_root()?)?;
+    if bytes.is_empty() {
+        return Ok(Value::Null);
+    }
+    Ok(serde_json::from_slice(&bytes)?)
+}
+
+fn record(
+    turn: &RunningTurn,
+    audit: &audit::Audit,
+    card: &Value,
+    decision: &str,
+    source: &str,
+    rule: Option<&str>,
+) {
     let name = {
         let state = turn
             .conversations
@@ -298,7 +611,6 @@ fn record(turn: &RunningTurn, audit: &audit::Audit, row: &Value, decision: &str,
             .map(str::to_owned)
     };
     let saved = audit.append(audit::Journal::Decisions, |at| {
-        let card = &row["card"];
         let mut entry = json!({
             "at": at, "decision": decision, "source": source,
             "threadId": turn.target.thread, "botId": turn.target.bot_id,
@@ -306,6 +618,9 @@ fn record(turn: &RunningTurn, audit: &audit::Audit, row: &Value, decision: &str,
         });
         if let Some(name) = name {
             entry["botName"] = json!(redact_credentials(&name, &[]));
+        }
+        if let Some(rule) = rule {
+            entry["rule"] = json!(rule);
         }
         if source == "user" {
             entry["actor"] = json!({ "kind": "loopback" });
