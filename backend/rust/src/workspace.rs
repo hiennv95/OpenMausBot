@@ -4,9 +4,9 @@ mod admin_activity;
 mod audit;
 #[cfg(unix)]
 mod bot_api;
-#[cfg(all(unix, feature = "contract-fixture"))]
+#[cfg(unix)]
 mod claude_dispatch;
-#[cfg(all(unix, any(test, feature = "contract-fixture")))]
+#[cfg(unix)]
 mod claude_turn;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod compat;
@@ -1189,11 +1189,7 @@ pub(super) async fn owned_reads(
             },
         );
         routes = routes
-            .merge(turn_target::receipt_router(
-                conversations.clone(),
-                #[cfg(feature = "contract-fixture")]
-                audit,
-            ))
+            .merge(turn_target::receipt_router(conversations.clone(), audit))
             .merge(writable::router(conversations));
     }
     Ok((routes, Some(workspace)))

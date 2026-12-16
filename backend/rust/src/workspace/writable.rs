@@ -185,6 +185,32 @@ impl ConversationWrites {
     }
 }
 
+pub(super) fn publish_thread_activity_read_state(
+    workspace: &Workspace,
+    state: &mut OrderedState,
+    lease: &WorkspaceLease,
+    bot_id: &str,
+    thread: &str,
+    change: BotReadChange<'_>,
+) {
+    let Some(bot) = state.snapshot["bots"]
+        .as_array_mut()
+        .expect("projected bots")
+        .iter_mut()
+        .find(|bot| bot["id"] == bot_id)
+    else {
+        return;
+    };
+    match apply_thread_read(lease, bot, thread, change) {
+        Ok(true) => {
+            let visible = settings(bot);
+            workspace.publish(state, visible);
+        }
+        Ok(false) => (),
+        Err(cause) => eprintln!("thread read state could not be saved: {cause}"),
+    }
+}
+
 pub(super) fn apply_thread_read(
     lease: &WorkspaceLease,
     bot: &mut Value,

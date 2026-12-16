@@ -14,12 +14,7 @@ use omb_backend::{
     workspace_lease::WorkspaceLease,
 };
 use serde_json::Value;
-use std::{
-    env,
-    ffi::OsStr,
-    io,
-    path::Path,
-};
+use std::{env, ffi::OsStr, io, path::Path};
 
 pub(super) struct PreparedTurn {
     pub request: TurnRequest,
@@ -73,21 +68,32 @@ pub(super) fn prepare(
         .ok_or_else(|| invalid("workspace path is not UTF-8"))?;
     let host = host(lease)?;
 
-    let first = build(conversations, lease, target, text, request_id, &host, private_folder)?;
+    let first = build(
+        conversations,
+        lease,
+        target,
+        text,
+        request_id,
+        &host,
+        private_folder,
+    )?;
     let Some(pinned) = first.pinned else {
         return Ok(first.turn);
     };
-    let (cwd, reset) = pin_bot_turn_folder(
-        lease,
-        &target.bot_id,
-        &target.thread,
-        private_folder,
-        false,
-    )?;
+    let (cwd, reset) =
+        pin_bot_turn_folder(lease, &target.bot_id, &target.thread, private_folder, false)?;
     if (cwd.as_deref(), reset) != (pinned.0.as_deref(), pinned.1) {
         return Err(invalid("Claude turn folder changed during preparation"));
     }
-    let second = build(conversations, lease, target, text, request_id, &host, private_folder)?;
+    let second = build(
+        conversations,
+        lease,
+        target,
+        text,
+        request_id,
+        &host,
+        private_folder,
+    )?;
     if second.pinned.is_some() || second.cwd != first.cwd {
         return Err(invalid("Claude turn folder changed during preparation"));
     }

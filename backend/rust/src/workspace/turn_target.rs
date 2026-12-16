@@ -23,17 +23,15 @@ use std::io;
 #[derive(Clone)]
 struct SendState {
     conversations: ConversationWrites,
-    #[cfg(feature = "contract-fixture")]
     dispatch: Option<super::claude_dispatch::Dispatch>,
 }
 
 pub(super) fn receipt_router(
     conversations: ConversationWrites,
-    #[cfg(feature = "contract-fixture")] audit: std::sync::Arc<super::audit::Audit>,
+    audit: std::sync::Arc<super::audit::Audit>,
 ) -> Router {
     let state = SendState {
         conversations,
-        #[cfg(feature = "contract-fixture")]
         dispatch: super::claude_dispatch::Dispatch::opt_in(audit),
     };
     let routes = Router::new()
@@ -42,13 +40,11 @@ pub(super) fn receipt_router(
             post(replay_send).layer(DefaultBodyLimit::max(DATA_MESSAGE_BODY_LIMIT)),
         )
         .with_state(state.clone());
-    #[cfg(feature = "contract-fixture")]
-    let routes = if let Some(dispatch) = state.dispatch {
+    if let Some(dispatch) = state.dispatch {
         routes.merge(dispatch.stop_router(state.conversations))
     } else {
         routes
-    };
-    routes
+    }
 }
 
 async fn replay_send(
@@ -86,7 +82,7 @@ async fn replay_receipt(
     let body: Send = serde_json::from_value(chat_body(request).await?)
         .map_err(|_| error(StatusCode::BAD_REQUEST, MESSAGE_BODY_ERROR))?;
     let text = send_text(&body.text).map_err(|message| error(StatusCode::BAD_REQUEST, message))?;
-    let _follow_up = FollowUp::parse(body.follow_up.as_ref()).map_err(|_| {
+    let follow_up = FollowUp::parse(body.follow_up.as_ref()).map_err(|_| {
         error(
             StatusCode::BAD_REQUEST,
             "followUp must be steer, queue or restart",
@@ -131,9 +127,8 @@ async fn replay_receipt(
                     {
                         return refusal;
                     }
-                    #[cfg(feature = "contract-fixture")]
                     if let Some(dispatch) = state.dispatch
-                        && _follow_up.is_none()
+                        && follow_up.is_none()
                         && text.context.is_none()
                     {
                         return dispatch.start(conversations, held, target, text, send_id.as_ref());
@@ -175,7 +170,6 @@ pub(super) fn dispatch_unavailable() -> Response {
 
 pub(super) struct TurnTarget {
     pub(super) bot_id: String,
-    #[cfg(feature = "contract-fixture")]
     pub(super) thread: String,
 }
 
@@ -186,7 +180,6 @@ impl TurnTarget {
         }
         Some(Self {
             bot_id: bot_id.to_owned(),
-            #[cfg(feature = "contract-fixture")]
             thread: task["threadId"]
                 .as_str()
                 .expect("projected thread")
@@ -320,6 +313,59 @@ pub(super) fn hold_message(
         }
     };
     Ok(Some(message))
+}
+
+pub(super) async fn interrupt_body(request: Request, limit: usize) -> Result<Value, Box<Response>> {
+    let bytes = axum::body::to_bytes(request.into_body(), limit)
+        .await
+        .map_err(|_| error(StatusCode::PAYLOAD_TOO_LARGE, "body too large"))?;
+    if bytes.is_empty() {
+        return Ok(Value::Null);
+    }
+    match serde_json::from_slice(&bytes) {
+        Ok(body @ (Value::Object(_) | Value::Null)) => Ok(body),
+        Ok(_) => Err(error(StatusCode::BAD_REQUEST, "body must be a JSON object").into()),
+        Err(_) => Err(error(StatusCode::BAD_REQUEST, "invalid JSON body").into()),
+    }
+}
+
+pub(super) fn interrupt_selection(
+    body: &Value,
+) -> Result<(Option<String>, Option<String>), &'static str> {
+    let body = match body {
+        Value::Null => return Ok((None, None)),
+        Value::Object(body) => body,
+        _ => return Err("body must be a JSON object"),
+    };
+    let thread = match body.get("threadId") {
+        None => None,
+        Some(Value::String(thread)) if is_task_id(thread) => Some(thread.clone()),
+        _ => return Err("threadId must be a task id"),
+    };
+    let turn = match body.get("turnId") {
+        None => None,
+        Some(Value::String(turn)) if !turn.is_empty() && turn.encode_utf16().count() <= 200 => {
+            Some(turn.clone())
+        }
+        _ => return Err("turnId must name a turn"),
+    };
+    Ok((thread, turn))
+}
+
+pub(super) fn task_thread(stored: &Value, thread: Option<String>) -> Result<String, ()> {
+    let current = stored["threadId"]
+        .as_str()
+        .expect("validated selected thread");
+    let thread = thread.as_deref().unwrap_or(current);
+    if !stored["tasks"]
+        .as_array()
+        .expect("validated task array")
+        .iter()
+        .any(|task| task["threadId"] == thread)
+    {
+        return Err(());
+    }
+    Ok(thread.to_owned())
 }
 
 fn error(status: StatusCode, text: &'static str) -> Response {

@@ -16,7 +16,7 @@ pub(crate) use credentials::holds_credential;
 #[cfg(any(unix, feature = "contract-fixture"))]
 pub use credentials::redact as redact_credentials;
 pub use credentials::secret_name;
-#[cfg(feature = "contract-fixture")]
+#[cfg(unix)]
 pub use credentials::{PROVIDER_PREFIXES, provider_key_spans};
 
 pub struct TemplatePrivacy<'a> {

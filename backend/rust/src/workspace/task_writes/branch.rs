@@ -2,8 +2,9 @@ use super::{TaskWrites, error, publish_selected_branch};
 use crate::{
     desktop::FixturePeer,
     workspace::{
-        fixture_turn::{is_task_id, task_thread, unpinned_client_refusal},
+        fixture_turn::{is_task_id, unpinned_client_refusal},
         history::{BranchSelection, History},
+        turn_target::task_thread,
     },
 };
 use axum::{

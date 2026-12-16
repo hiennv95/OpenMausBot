@@ -1,13 +1,14 @@
 #[cfg(feature = "contract-fixture")]
-use super::fixture_turn::{EngineSteering, fixture_approval, live, response_frame};
+use super::fixture_turn::{EngineSteering, fixture_approval, fixture_reply, live};
 use super::history::{Completion, TurnUsage};
-#[cfg(feature = "contract-fixture")]
 use omb_backend::engine::claude_stream::EngineControl;
 use omb_backend::engine::claude_stream::{ClaudeUsage, Content, Delta, EngineFrame, StreamEvent};
+use serde_json::{Value, json};
 use std::{collections::HashMap, io, time::Duration};
+#[cfg(any(test, feature = "contract-fixture"))]
+use tokio::process::Command;
 use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
-    process::Command,
     time::{Instant, sleep_until},
 };
 use uuid::Uuid;
@@ -82,6 +83,39 @@ fn cleanup_failure(cause: io::Error) -> io::Error {
     io::Error::new(cause.kind(), ClaudeCleanupFailure(cause))
 }
 
+fn response_frame(request: EngineControl, id: &str, reply: Option<Value>) -> io::Result<Vec<u8>> {
+    if id.is_empty() || id.len() > 256 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid engine control request ID",
+        ));
+    }
+    let response = match request {
+        EngineControl::CanUseTool { tool_use_id, .. } => {
+            let mut reply = reply.unwrap_or_else(
+                || json!({ "behavior": "deny", "message": "Tool approval is unavailable." }),
+            );
+            if let Some(tool_use_id) = tool_use_id.filter(|id| {
+                !id.is_empty()
+                    && id.len() <= 128
+                    && id
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+            }) {
+                reply["toolUseID"] = json!(tool_use_id);
+            }
+            json!({ "subtype": "success", "request_id": id, "response": reply })
+        }
+        EngineControl::Unsupported => {
+            json!({ "subtype": "error", "request_id": id, "error": "unsupported engine control request" })
+        }
+    };
+    let mut line =
+        serde_json::to_vec(&json!({ "type": "control_response", "response": response }))?;
+    line.push(b'\n');
+    Ok(line)
+}
+
 enum ReplyResult {
     Pending,
     Held {
@@ -109,21 +143,22 @@ fn merge_native_result(previous: ReplyResult, mut latest: Completion) -> Complet
     latest
 }
 
-#[derive(Clone, Copy, Default)]
-pub(super) struct Approvals<'a> {
+#[derive(Default)]
+pub(super) struct TurnHooks<'a> {
     #[cfg(feature = "contract-fixture")]
-    fixture: Option<&'a std::sync::Arc<live::Recorder>>,
+    pub(super) steering: Option<EngineSteering>,
     #[cfg(feature = "contract-fixture")]
-    asks: Option<&'a super::claude_dispatch::asks::Asks>,
-    #[cfg(not(feature = "contract-fixture"))]
-    scope: std::marker::PhantomData<&'a ()>,
+    pub(super) recorder: Option<&'a std::sync::Arc<live::Recorder>>,
+    pub(super) asks: Option<&'a super::claude_dispatch::asks::Asks>,
 }
 
-#[cfg(feature = "contract-fixture")]
-impl<'a> Approvals<'a> {
+impl<'a> TurnHooks<'a> {
     pub(super) fn dispatch(asks: &'a super::claude_dispatch::asks::Asks) -> Self {
         Self {
-            fixture: None,
+            #[cfg(feature = "contract-fixture")]
+            steering: None,
+            #[cfg(feature = "contract-fixture")]
+            recorder: None,
             asks: Some(asks),
         }
     }
@@ -153,7 +188,6 @@ struct ClaudeWatchdog {
     exit: Duration,
 }
 
-#[cfg(feature = "contract-fixture")]
 impl PreparedTurnLimits {
     pub(super) const PRODUCTION: Self = Self {
         timeout: Duration::from_secs(30),
@@ -173,7 +207,7 @@ pub(super) async fn run_prepared<F: Future<Output = io::Result<()>>>(
         PreparedTurnCheck,
     ) -> io::Result<()>,
     limits: PreparedTurnLimits,
-    (stop, approvals): (impl Future<Output = ()>, Approvals<'_>),
+    (stop, hooks): (impl Future<Output = ()>, TurnHooks<'_>),
     lifecycle: (impl FnOnce(), impl FnOnce(&str, Option<serde_json::Value>)),
     observe: impl FnMut(EngineText) -> F,
 ) -> io::Result<EngineEnd> {
@@ -210,21 +244,19 @@ pub(super) async fn run_prepared<F: Future<Output = io::Result<()>>>(
         process,
         &invocation.expected_session_id,
         (startup, limits.watchdog),
-        #[cfg(feature = "contract-fixture")]
-        None,
-        approvals,
+        hooks,
         stop,
         observe,
     )
     .await
 }
 
+#[cfg(any(test, feature = "contract-fixture"))]
 pub(super) async fn read_claude_reply<F, P>(
     command: &mut Command,
     expected_session: &str,
     startup: EngineInput<impl FnOnce(&str, Option<serde_json::Value>) -> P>,
-    #[cfg(feature = "contract-fixture")] steering: Option<EngineSteering>,
-    #[cfg(feature = "contract-fixture")] recorder: Option<&std::sync::Arc<live::Recorder>>,
+    hooks: TurnHooks<'_>,
     stop: impl Future<Output = ()>,
     observe: impl FnMut(EngineText) -> F,
 ) -> io::Result<EngineEnd>
@@ -233,20 +265,11 @@ where
     P: Future<Output = io::Result<()>>,
 {
     let process = omb_backend::engine::probe_process::ProbeProcess::spawn(command)?;
-    #[cfg(feature = "contract-fixture")]
-    let approvals = Approvals {
-        fixture: recorder,
-        asks: None,
-    };
-    #[cfg(not(feature = "contract-fixture"))]
-    let approvals = Approvals::default();
     read_spawned_claude_reply(
         process,
         expected_session,
         (startup, None),
-        #[cfg(feature = "contract-fixture")]
-        steering,
-        approvals,
+        hooks,
         stop,
         observe,
     )
@@ -260,8 +283,7 @@ async fn read_spawned_claude_reply<F, P>(
         EngineInput<impl FnOnce(&str, Option<serde_json::Value>) -> P>,
         Option<ClaudeWatchdog>,
     ),
-    #[cfg(feature = "contract-fixture")] mut steering: Option<EngineSteering>,
-    approvals: Approvals<'_>,
+    hooks: TurnHooks<'_>,
     stop: impl Future<Output = ()>,
     mut observe: impl FnMut(EngineText) -> F,
 ) -> io::Result<EngineEnd>
@@ -269,13 +291,13 @@ where
     F: Future<Output = io::Result<()>>,
     P: Future<Output = io::Result<()>>,
 {
-    #[cfg(feature = "contract-fixture")]
-    let Approvals {
-        fixture: recorder,
+    let TurnHooks {
+        #[cfg(feature = "contract-fixture")]
+        mut steering,
+        #[cfg(feature = "contract-fixture")]
+        recorder,
         asks,
-    } = approvals;
-    #[cfg(not(feature = "contract-fixture"))]
-    let Approvals { scope: _ } = approvals;
+    } = hooks;
     let (startup, watchdog) = input;
     let mut stop = std::pin::pin!(stop);
     let expires = Instant::now() + startup.timeout;
@@ -442,13 +464,6 @@ where
                 }
                 match frame {
                     EngineFrame::ControlRequest { request_id, request } => {
-                        #[cfg(not(feature = "contract-fixture"))]
-                        {
-                            let _ = (request_id, request);
-                            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "Claude tool approval handler is unavailable"));
-                        }
-                        #[cfg(feature = "contract-fixture")]
-                        {
                         let input = stdin.as_mut().ok_or(io::ErrorKind::BrokenPipe)?;
                         if let Some(asks) = asks
                             && matches!(request, EngineControl::CanUseTool { .. })
@@ -466,6 +481,7 @@ where
                             line.clear();
                             continue;
                         }
+                        #[cfg(feature = "contract-fixture")]
                         if let Some(recorder) = recorder
                             && fixture_approval(&request)
                         {
@@ -481,7 +497,7 @@ where
                                 return Ok(EngineEnd::Stopped);
                             };
                             let written = async {
-                                let response = response_frame(request, &request_id, Some(vote.decision))?;
+                                let response = response_frame(request, &request_id, Some(fixture_reply(vote.decision)))?;
                                 tokio::select! {
                                     biased;
                                     _ = &mut stop => Ok(false),
@@ -505,7 +521,6 @@ where
                             _ = &mut stop => return Ok(EngineEnd::Stopped),
                             _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
                             result = input.write_all(&response) => result?,
-                        }
                         }
                     }
                     EngineFrame::Assistant {
@@ -725,10 +740,7 @@ mod tests {
                     output_max: 64 * 1024,
                     persist_session: |_: &str, _| std::future::ready(Ok(())),
                 },
-                #[cfg(feature = "contract-fixture")]
-                None,
-                #[cfg(feature = "contract-fixture")]
-                None,
+                TurnHooks::default(),
                 std::future::pending(),
                 |event| {
                     if let EngineText::Committed(text) = event {
@@ -806,9 +818,7 @@ mod tests {
                 process,
                 "expected",
                 (startup, Some(watchdog)),
-                #[cfg(feature = "contract-fixture")]
-                None,
-                Approvals::default(),
+                TurnHooks::default(),
                 std::future::pending(),
                 |_| std::future::ready(Ok(())),
             )
@@ -861,10 +871,7 @@ mod tests {
                     panic!("session committed while the workspace lock was held");
                 },
             },
-            #[cfg(feature = "contract-fixture")]
-            None,
-            #[cfg(feature = "contract-fixture")]
-            None,
+            TurnHooks::default(),
             async { stop.await.unwrap() },
             |_| async { panic!("reply emitted before the session was persisted") },
         )
@@ -898,10 +905,7 @@ mod tests {
                 output_max: 64 * 1024,
                 persist_session: |_: &str, _| std::future::ready(Ok(())),
             },
-            #[cfg(feature = "contract-fixture")]
-            None,
-            #[cfg(feature = "contract-fixture")]
-            None,
+            TurnHooks::default(),
             async { stop.await.unwrap() },
             |event| {
                 assert!(matches!(event, EngineText::Delta(text) if text == "partial"));
@@ -1154,7 +1158,7 @@ if IFS= read -r extra; then exit 1; fi
                     output_max,
                     watchdog: None,
                 },
-                (std::future::pending(), Approvals::default()),
+                (std::future::pending(), TurnHooks::default()),
                 (|| {}, |_, _| {}),
                 observe,
             )
@@ -1175,10 +1179,7 @@ if IFS= read -r extra; then exit 1; fi
                         std::future::ready(persist(session))
                     },
                 },
-                #[cfg(feature = "contract-fixture")]
-                None,
-                #[cfg(feature = "contract-fixture")]
-                None,
+                TurnHooks::default(),
                 std::future::pending(),
                 observe,
             )

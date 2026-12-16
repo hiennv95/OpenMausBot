@@ -6,16 +6,20 @@ mod reply;
 use super::{
     OrderedState, audit,
     claude_turn::{
-        Approvals, ClaudeCleanupFailure, ClaudeResultFailure, EngineEnd, EngineText,
-        PreparedTurnCheck, PreparedTurnLimits, run_prepared,
+        ClaudeCleanupFailure, ClaudeResultFailure, EngineEnd, EngineText, PreparedTurnCheck,
+        PreparedTurnLimits, TurnHooks, run_prepared,
     },
-    fixture_turn::{interrupt_body, interrupt_selection, task_thread},
     history::{LiveOutcome, Settlement, StoredReceipt, TurnStart, new_reply_item_id},
     projection::append_snapshot,
-    task_writes::publish_thread_activity_read_state,
-    turn_target::{TurnTarget, accepted, dispatch_unavailable},
+    turn_target::{
+        TurnTarget, accepted, dispatch_unavailable, interrupt_body, interrupt_selection,
+        task_thread,
+    },
     turn_text::TurnText,
-    writable::{ConversationWrites, error, is_task_id, unpinned_client_refusal},
+    writable::{
+        ConversationWrites, error, is_task_id, publish_thread_activity_read_state,
+        unpinned_client_refusal,
+    },
 };
 use crate::desktop::FixturePeer;
 use axum::{
@@ -25,8 +29,9 @@ use axum::{
     response::{IntoResponse, Response},
     routing::post,
 };
+#[cfg(feature = "companion-direct")]
+use omb_backend::companion::direct::origin::{CompanionApproval, CompanionStop};
 use omb_backend::{
-    companion::direct::origin::{CompanionApproval, CompanionStop},
     engine::claude_invocation::{ClaudeCliUnavailable, ClaudeInvocation, LaunchIds},
     harness_mcp::Capabilities,
     registry::{BotReadChange, DesktopSendId},
@@ -47,7 +52,7 @@ pub(super) struct Dispatch {
 
 impl Dispatch {
     pub(super) fn opt_in(audit: Arc<audit::Audit>) -> Option<Self> {
-        (std::env::var("OMB_CONTRACT_CLAUDE_DISPATCH").as_deref() == Ok("1")).then(|| Self {
+        (std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1")).then(|| Self {
             active: Arc::default(),
             capabilities: Arc::default(),
             audit,
@@ -146,7 +151,7 @@ async fn stop(
     Path(bot): Path<String>,
     request: Request,
 ) -> Response {
-    let peer = if request.extensions().get::<CompanionStop>().is_some() {
+    let peer = if paired_stop(&request) {
         FixturePeer::Companion
     } else {
         if let Err(refusal) = conversations.app.desktop.authorize_write(request.headers()) {
@@ -267,6 +272,26 @@ async fn stop(
     Json(json!({ "ok": true })).into_response()
 }
 
+fn paired_stop(request: &Request) -> bool {
+    #[cfg(feature = "companion-direct")]
+    return request.extensions().get::<CompanionStop>().is_some();
+    #[cfg(not(feature = "companion-direct"))]
+    {
+        let _ = request;
+        false
+    }
+}
+
+fn paired_approval(request: &Request) -> bool {
+    #[cfg(feature = "companion-direct")]
+    return request.extensions().get::<CompanionApproval>().is_some();
+    #[cfg(not(feature = "companion-direct"))]
+    {
+        let _ = request;
+        false
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Respond {
@@ -306,7 +331,7 @@ async fn answer(
     thread: Option<String>,
     request: Request,
 ) -> Response {
-    if request.extensions().get::<CompanionApproval>().is_none()
+    if !paired_approval(&request)
         && let Err(refusal) = conversations.app.desktop.authorize_write(request.headers())
     {
         return crate::protocol::refusal_response(refusal);
@@ -522,7 +547,7 @@ impl RunningTurn {
                     Ok(())
                 },
                 PreparedTurnLimits::PRODUCTION,
-                (stop, Approvals::dispatch(&asks)),
+                (stop, TurnHooks::dispatch(&asks)),
                 (
                     || {
                         ran = true;

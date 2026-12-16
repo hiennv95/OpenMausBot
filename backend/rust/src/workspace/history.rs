@@ -18,7 +18,6 @@ mod room_summary;
 #[cfg(feature = "contract-fixture")]
 mod room_turn;
 pub(super) mod search;
-#[cfg(feature = "contract-fixture")]
 mod stop;
 pub(super) use newest::Newest;
 #[cfg(feature = "contract-fixture")]
@@ -28,7 +27,6 @@ pub(super) use room_turn::RoomTurn;
 
 use super::turn_text::DataContext;
 use super::{FixtureRouter, message_limit};
-#[cfg(any(test, feature = "contract-fixture"))]
 use super::{now_ms, timestamp, turn_text::TurnText};
 use axum::extract::{Path as RoutePath, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
@@ -44,7 +42,6 @@ pub(super) use branch::BranchSelection;
 #[cfg(feature = "contract-fixture")]
 pub(super) use edits::EditSource;
 pub(super) use notifications::NotificationEdit;
-#[cfg(any(test, feature = "contract-fixture"))]
 use omb_backend::engine::prompt::{Role, TranscriptLine, TurnHistory};
 use omb_backend::workspace_lease::WorkspaceLease;
 #[cfg(feature = "contract-fixture")]
@@ -118,7 +115,6 @@ impl MessageWriter {
         Ok(db)
     }
 
-    #[cfg(any(test, feature = "contract-fixture"))]
     fn initialize(file: &Path, held: &WorkspaceLease) -> io::Result<()> {
         held.ensure_current()?;
         for sidecar in ["messages.db-wal", "messages.db-shm", "messages.db-journal"] {
@@ -149,7 +145,6 @@ impl MessageWriter {
         Ok(())
     }
 
-    #[cfg(any(test, feature = "contract-fixture"))]
     pub(super) fn start_bot_turn(
         &self,
         held: &WorkspaceLease,
@@ -175,7 +170,6 @@ impl MessageWriter {
         self.write(held, |tx| start_bot_turn(tx, bot, thread, text, send_id))
     }
 
-    #[cfg(feature = "contract-fixture")]
     pub(super) fn commit_bot_reply(
         &self,
         held: &WorkspaceLease,
@@ -192,7 +186,6 @@ impl MessageWriter {
         })
     }
 
-    #[cfg(feature = "contract-fixture")]
     pub(super) fn finish_bot_turn(
         &self,
         held: &WorkspaceLease,
@@ -218,7 +211,6 @@ impl MessageWriter {
         })
     }
 
-    #[cfg(feature = "contract-fixture")]
     pub(super) fn fail_bot_turn_start(
         &self,
         held: &WorkspaceLease,
@@ -248,7 +240,6 @@ impl MessageWriter {
         })
     }
 
-    #[cfg(feature = "contract-fixture")]
     pub(super) fn fail_running_bot_turn(
         &self,
         held: &WorkspaceLease,
@@ -300,7 +291,6 @@ impl MessageWriter {
         })
     }
 
-    #[cfg(feature = "contract-fixture")]
     pub(super) fn open_permission_card(
         &self,
         held: &WorkspaceLease,
@@ -325,7 +315,6 @@ impl MessageWriter {
         })
     }
 
-    #[cfg(feature = "contract-fixture")]
     pub(super) fn settle_permission_card(
         &self,
         held: &WorkspaceLease,
@@ -336,7 +325,6 @@ impl MessageWriter {
         self.write(held, |tx| update_message(tx, thread, row))
     }
 
-    #[cfg(any(test, feature = "contract-fixture"))]
     pub(super) fn ensure_pending_request(
         &self,
         held: &WorkspaceLease,
@@ -390,7 +378,6 @@ pub(super) struct Page {
     pub active_leaf_id: Option<String>,
 }
 
-#[cfg(any(test, feature = "contract-fixture"))]
 impl Page {
     pub(super) fn active_branch(self) -> Vec<Value> {
         let mut messages: std::collections::HashMap<String, Value> = self
@@ -494,7 +481,6 @@ impl Page {
     }
 }
 
-#[cfg(any(test, feature = "contract-fixture"))]
 fn digest_prompt_line(message: &Value, bot_name: &str) -> Option<String> {
     let digest = message["digest"].as_object()?;
     let field = |key: &str| digest.get(key).unwrap_or(&Value::Null);
@@ -699,7 +685,6 @@ enum RowView {
 }
 
 impl History {
-    #[cfg(feature = "contract-fixture")]
     pub(super) fn claude_prompt_history(
         &self,
         thread: &str,
@@ -1107,7 +1092,6 @@ impl History {
     }
 }
 
-#[cfg(any(test, feature = "contract-fixture"))]
 fn require_pending_request(tx: &Connection, thread: &str, user_id: &str) -> io::Result<Value> {
     if active_leaf(tx, thread)?.as_deref() != Some(user_id) {
         return Err(io::Error::other("lost live request ownership"));
@@ -1115,7 +1099,6 @@ fn require_pending_request(tx: &Connection, thread: &str, user_id: &str) -> io::
     pending_user(tx, thread, user_id, false)
 }
 
-#[cfg(feature = "contract-fixture")]
 fn pending_turn(
     tx: &Connection,
     thread: &str,
@@ -1145,7 +1128,6 @@ fn pending_turn(
     }
 }
 
-#[cfg(any(test, feature = "contract-fixture"))]
 fn pending_user(
     tx: &Connection,
     thread: &str,
@@ -1184,7 +1166,6 @@ fn active_leaf(tx: &Connection, thread: &str) -> io::Result<Option<String>> {
     .or(last))
 }
 
-#[cfg(any(test, feature = "contract-fixture"))]
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct TurnUsage {
@@ -1194,20 +1175,17 @@ pub(super) struct TurnUsage {
     pub cached_input: Option<u64>,
 }
 
-#[cfg(any(test, feature = "contract-fixture"))]
 #[derive(Debug)]
 pub(super) struct Completion {
     pub usage: Option<TurnUsage>,
     pub cost: Option<f64>,
 }
 
-#[cfg(feature = "contract-fixture")]
 pub(super) enum LiveOutcome {
     Answered(Completion),
     Stopped,
 }
 
-#[cfg(feature = "contract-fixture")]
 pub(super) struct Settlement {
     pub user: Value,
     pub terminal: Option<Value>,
@@ -1323,16 +1301,13 @@ fn write_messages<T>(
     Ok(result)
 }
 
-#[cfg(any(test, feature = "contract-fixture"))]
 pub(super) enum TurnStart {
     Started(Value, String),
     Existing(StoredReceipt),
     ConflictingPayload,
-    #[cfg(feature = "contract-fixture")]
     UnsettledStop,
 }
 
-#[cfg(any(test, feature = "contract-fixture"))]
 fn start_bot_turn(
     tx: &Connection,
     bot: &str,
@@ -1351,7 +1326,6 @@ fn start_bot_turn(
             return Ok(TurnStart::Existing(receipt));
         }
     }
-    #[cfg(feature = "contract-fixture")]
     if stop::has_pending(tx, bot, thread)? {
         return Ok(TurnStart::UnsettledStop);
     }
@@ -1359,7 +1333,6 @@ fn start_bot_turn(
     Ok(TurnStart::Started(user, created_at))
 }
 
-#[cfg(any(test, feature = "contract-fixture"))]
 pub(super) fn start_turn(
     tx: &Connection,
     thread: &str,
@@ -1371,7 +1344,6 @@ pub(super) fn start_turn(
     Ok((user, timestamp(tx, at)?))
 }
 
-#[cfg(feature = "contract-fixture")]
 pub(super) fn append_live_answer(
     tx: &Connection,
     thread: &str,
@@ -1390,7 +1362,6 @@ pub(super) fn append_live_answer(
     Ok(row)
 }
 
-#[cfg(feature = "contract-fixture")]
 pub(super) fn settle_turn(
     tx: &Connection,
     thread: &str,
@@ -1479,7 +1450,6 @@ pub(super) fn settle_turn(
     })
 }
 
-#[cfg(feature = "contract-fixture")]
 struct PlainTurnDigest<'a> {
     at: u64,
     succeeded: bool,
@@ -1487,7 +1457,6 @@ struct PlainTurnDigest<'a> {
     completion: Option<&'a Completion>,
 }
 
-#[cfg(feature = "contract-fixture")]
 fn append_plain_turn_digest(
     tx: &Connection,
     (thread, bot, turn): (&str, &str, &str),
@@ -1541,7 +1510,6 @@ fn append_plain_turn_digest(
     Ok(digest)
 }
 
-#[cfg(any(test, feature = "contract-fixture"))]
 fn set_leaf(tx: &Connection, thread: &str, id: &str) -> io::Result<()> {
     sql(tx.execute(
         "INSERT INTO thread_state (thread_id, active_leaf_id) VALUES (?1, ?2)
@@ -1551,7 +1519,6 @@ fn set_leaf(tx: &Connection, thread: &str, id: &str) -> io::Result<()> {
     Ok(())
 }
 
-#[cfg(any(test, feature = "contract-fixture"))]
 fn insert_request(
     tx: &Connection,
     thread: &str,
@@ -1609,12 +1576,10 @@ fn insert_answers(
     Ok(answers)
 }
 
-#[cfg(feature = "contract-fixture")]
 pub(super) fn new_reply_item_id() -> String {
     format!("text-{}", uuid::Uuid::new_v4())
 }
 
-#[cfg(feature = "contract-fixture")]
 fn new_answer(user: &str, turn: &str, parent: &str, at: u64, reply: &str, item_id: &str) -> Value {
     json!({
         "id": uuid::Uuid::new_v4().to_string(), "at": at, "parentId": parent,
@@ -1623,7 +1588,6 @@ fn new_answer(user: &str, turn: &str, parent: &str, at: u64, reply: &str, item_i
     })
 }
 
-#[cfg(feature = "contract-fixture")]
 fn update_message(tx: &Connection, thread: &str, row: &Value) -> io::Result<()> {
     sql(tx.execute(
         "UPDATE messages SET json = ?3 WHERE thread_id = ?1 AND id = ?2",
@@ -1645,7 +1609,6 @@ fn recover_fixture_approvals(tx: &Connection) -> io::Result<bool> {
     Ok(changed != 0)
 }
 
-#[cfg(feature = "contract-fixture")]
 fn reply_excerpt(reply: &str) -> String {
     let mut units = 0;
     let mut sentence = String::new();
@@ -1671,7 +1634,6 @@ fn reply_excerpt(reply: &str) -> String {
     sentence
 }
 
-#[cfg(feature = "contract-fixture")]
 fn insert_live_summary(tx: &Connection, thread: &str, row: &Value) -> io::Result<()> {
     let text = row["text"].as_str();
     sql(tx.execute(
@@ -1690,7 +1652,6 @@ fn insert_live_summary(tx: &Connection, thread: &str, row: &Value) -> io::Result
     Ok(())
 }
 
-#[cfg(any(test, feature = "contract-fixture"))]
 fn insert_text(
     tx: &Connection,
     thread: &str,
@@ -1716,7 +1677,6 @@ fn insert_text(
     Ok(())
 }
 
-#[cfg(any(test, feature = "contract-fixture"))]
 fn search_text(text: &str) -> Option<String> {
     use std::sync::LazyLock;
     static CJK: LazyLock<regex::Regex> = LazyLock::new(|| {

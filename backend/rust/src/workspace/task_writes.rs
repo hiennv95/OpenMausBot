@@ -14,7 +14,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use omb_backend::registry::{
-    BotReadChange, DesktopSendId, TaskSave, create_unselected_ask_task, recover_pending_bot_append,
+    DesktopSendId, TaskSave, create_unselected_ask_task, recover_pending_bot_append,
     suggest_bot_thread_link,
 };
 use omb_backend::{thread_link::ThreadLink, workspace_lease::WorkspaceLease};
@@ -210,32 +210,6 @@ fn invalid_send_id() -> Response {
         StatusCode::BAD_REQUEST,
         "sendId must be a client-generated id",
     )
-}
-
-pub(super) fn publish_thread_activity_read_state(
-    workspace: &Workspace,
-    state: &mut OrderedState,
-    lease: &WorkspaceLease,
-    bot_id: &str,
-    thread: &str,
-    change: BotReadChange<'_>,
-) {
-    let Some(bot) = state.snapshot["bots"]
-        .as_array_mut()
-        .expect("projected bots")
-        .iter_mut()
-        .find(|bot| bot["id"] == bot_id)
-    else {
-        return;
-    };
-    match apply_thread_read(lease, bot, thread, change) {
-        Ok(true) => {
-            let visible = settings(bot);
-            workspace.publish(state, visible);
-        }
-        Ok(false) => (),
-        Err(cause) => eprintln!("fixture thread read state failed: {cause}"),
-    }
 }
 
 pub(super) fn publish_selected_branch(

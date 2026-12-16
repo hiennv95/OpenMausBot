@@ -102,7 +102,7 @@ fn jwt(input: String) -> String {
 
 macro_rules! provider_patterns {
     ($([$($lead:literal),+], $tail:literal, $exact:literal),+ $(,)?) => {
-        #[cfg(feature = "contract-fixture")]
+        #[cfg(unix)]
         pub const PROVIDER_PREFIXES: &[&str] = &[$($($lead,)+)+ "eyJ"];
 
         static PROVIDER_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
@@ -154,7 +154,7 @@ fn credential_prefix() -> &'static Regex {
     &PROVIDER_PATTERN
 }
 
-#[cfg(feature = "contract-fixture")]
+#[cfg(unix)]
 pub fn provider_key_spans(input: &str) -> impl Iterator<Item = std::ops::Range<usize>> + '_ {
     let mut from = 0;
     let prefixes = std::iter::from_fn(move || {

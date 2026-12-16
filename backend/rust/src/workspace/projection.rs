@@ -13,11 +13,11 @@ use std::collections::{HashMap, HashSet};
 use std::io;
 
 use super::{
-    Fixture,
+    Fixture, SNAPSHOT_TAIL,
     history::{History, Page, search::ThreadOwners},
 };
 #[cfg(feature = "contract-fixture")]
-use super::{MESSAGE_PAGE_MAX, SNAPSHOT_TAIL, history::Anchor};
+use super::{MESSAGE_PAGE_MAX, history::Anchor};
 
 mod departments;
 mod js;
@@ -713,7 +713,6 @@ pub(super) fn group_snapshot_page(group: &mut Value, page: Page) {
     group["activeLeafId"] = json!(page.active_leaf_id);
 }
 
-#[cfg(feature = "contract-fixture")]
 pub(super) fn append_snapshot(bot: &mut Value, row: &Value) {
     let messages = bot["messages"].as_array_mut().expect("validated messages");
     if let Some(existing) = messages

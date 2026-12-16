@@ -22,6 +22,8 @@ import { importUpstream } from "../../../../verification/upstream-source.mjs";
 
 const binary = process.env.OMB_RUST_BIN ?? fileURLToPath(new URL("../../target/release/omb-backend", import.meta.url));
 const contractBinary = process.env.OMB_RUST_CONTRACT_BIN ?? fileURLToPath(new URL("../../target/contract-fixture/release/omb-backend", import.meta.url));
+// Point at the default release binary to run the Claude dispatch scenarios without fixture code.
+const dispatchBinary = process.env.OMB_RUST_DISPATCH_BIN ?? contractBinary;
 const ownerHeader = "x-openmausbot-desktop-owner";
 const LEASE_FILE = "openmausbot-server.lease";
 const INBOX_FILE = "place-inbox.json";
@@ -282,6 +284,33 @@ test("desktop selection persists a different conversation in the default Rust ba
   await waitForExit(rust.child, { signal: "SIGTERM" });
   const reopened = { ...await startNode(children, rustDir, owner), owner };
   assert.deepEqual(await views(reopened, seeded), reads[0].views);
+});
+
+test("Claude dispatch stays off unless OMB_CLAUDE_DISPATCH is 1", {
+  skip: process.platform === "win32", timeout: 45_000,
+}, async (t) => {
+  const { root, children } = await fixture(t, "omb-claude-switch-off-");
+  const dir = join(root, "workspace");
+  await mkdir(dir);
+  const { bot, active: thread } = await seedWorkspace(dir, "seed-http");
+  const cli = join(root, "claude");
+  const launched = join(root, "launched");
+  await writeFile(cli, `#!/bin/sh\n: > '${launched}'\nexit 1\n`, { mode: 0o700 });
+  await writeFile(join(dir, "config.json"), JSON.stringify({
+    instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+  }));
+  const owner = randomBytes(32).toString("base64url");
+  for (const setting of [{}, { OMB_CLAUDE_DISPATCH: "0" }]) {
+    const server = { ...await startRust(children, dir, owner, { HOME: root, PATH: process.env.PATH, ...setting }, dispatchBinary), owner };
+    const sent = await call(server, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Stay off.", sendId: randomUUID() });
+    assert.deepEqual(sent, { status: 503, body: { error: "message dispatch is unavailable" } });
+    const stopped = await fetch(`${server.url}/api/bots/${bot}/interrupt`, {
+      method: "POST", headers: { [ownerHeader]: owner, origin: server.url },
+    });
+    assert.equal(stopped.status, 404);
+    await waitForExit(server.child, { signal: "SIGTERM" });
+  }
+  await assert.rejects(stat(launched), { code: "ENOENT" });
 });
 
 test("desktop conversation writes match pinned Node and survive switchback", {
@@ -548,10 +577,10 @@ async function verifyClaudeDispatch(t, mode, scenario = "success") {
     upstreamPath("backend/rust/tests/fixtures/companion-direct.mjs"), "seed-local",
   ], { env: { HOME: root, OMB_COMPANION_DIR: companionDir }, timeout: 10_000 }) : undefined;
   const rust = await startRust(children, rustDir, owner, {
-    OMB_CONTRACT_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH,
+    OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH,
     ...(replyRedaction && { ANTHROPIC_AUTH_TOKEN: authValue }),
-    ...(device && { OMB_CONTRACT_COMPANION_DIR: companionDir }),
-  }, contractBinary);
+    ...(device && { OMB_CONTRACT_COMPANION_DIR: companionDir, OMB_COMPANION_DIR: companionDir }),
+  }, dispatchBinary);
   if (mode === "seed") {
     const idleStop = await call({ ...rust, owner }, "POST", `/api/bots/${bot}/interrupt`, {
       threadId: thread, turnId: randomUUID(),
@@ -586,8 +615,8 @@ async function verifyClaudeDispatch(t, mode, scenario = "success") {
     const observed = await Promise.allSettled([
       observe({ ...upstream, owner }, nodeConfig.gate, nodeDir, () => startNode(children, nodeDir, owner), "fixture turn failed"),
       observe({ ...rust, owner }, rustConfig.gate, rustDir, () => startRust(children, rustDir, owner, {
-        OMB_CONTRACT_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH,
-      }, contractBinary), "Claude turn failed."),
+        OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH,
+      }, dispatchBinary), "Claude turn failed."),
     ]);
     assert.deepEqual(observed.map(({ status }) => status), ["fulfilled", "fulfilled"],
       observed.map((result) => result.reason?.stack ?? JSON.stringify(result.value)).join("\n"));
@@ -1155,8 +1184,8 @@ async function verifyClaudeDispatch(t, mode, scenario = "success") {
           assert.equal(node.child.exitCode, 0, String(node.child.signalCode));
         }
         server = { ...await startRust(children, rustDir, owner, {
-          OMB_CONTRACT_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH,
-        }, contractBinary), owner };
+          OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH,
+        }, dispatchBinary), owner };
         stream = await eventsFor(server);
       }
       if (newerRequest || alreadyTerminal) {
@@ -1216,7 +1245,7 @@ async function verifyClaudeDispatch(t, mode, scenario = "success") {
 }
 
 for (const mode of ["seed-conversation-writes", "seed"]) {
-  test(`desktop HTTP dispatches and resumes plain Claude through the contract-gated route (${mode})`, {
+  test(`desktop HTTP dispatches and resumes plain Claude (${mode})`, {
     skip: process.platform === "win32", timeout: 45_000,
   }, (t) => verifyClaudeDispatch(t, mode));
 }
@@ -1305,8 +1334,8 @@ test("Claude discovery allows another thread to confirm its cursor", {
     instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
   }));
   const rust = await startRust(children, dir, owner, {
-    OMB_CONTRACT_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH,
-  }, contractBinary);
+    OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH,
+  }, dispatchBinary);
   const stream = await openSse(rust.url + "/api/events?frames=thread", {
     [ownerHeader]: owner, "sec-fetch-site": "same-origin",
   });
@@ -1371,7 +1400,7 @@ async function claudeApprovalTrace(t, side) {
   await mkdir(join(dir, "tmp"), { recursive: true });
   const server = side === "node"
     ? await startNode(children, dir, owner)
-    : await startRust(children, dir, owner, { OMB_CONTRACT_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, contractBinary);
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
   const api = { ...server, owner };
   const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
   streams.push(stream);

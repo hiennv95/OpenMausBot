@@ -1,6 +1,5 @@
-use crate::workspace::task_writes::{
-    publish_selected_branch, publish_suggested_link, publish_thread_activity_read_state,
-};
+use crate::workspace::task_writes::{publish_selected_branch, publish_suggested_link};
+use crate::workspace::writable::publish_thread_activity_read_state;
 use omb_backend::registry::BotReadChange;
 use omb_backend::thread_link::{ThreadLink, last_change_request};
 mod approval;

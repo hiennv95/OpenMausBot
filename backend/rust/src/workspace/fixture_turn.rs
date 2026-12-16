@@ -8,14 +8,17 @@ pub(super) use super::writable::{is_task_id, unpinned_client_refusal};
 pub(super) use live::Slot as TurnSlot;
 
 use super::claude_turn::{
-    EngineEnd, EngineInput, EngineText, MAX_UNACKNOWLEDGED_STEERS, read_claude_reply,
+    EngineEnd, EngineInput, EngineText, MAX_UNACKNOWLEDGED_STEERS, TurnHooks, read_claude_reply,
 };
 use super::{
     FixtureRouter,
     audit::Audit,
     companion_queue_id, companion_queues,
     history::{EditSource, FIXTURE_APPROVAL_COMMAND, History, QueueCancellation, SendReceipt},
-    turn_target::{ResolvedSend, TurnTarget, hold_message, pause_refusal, resolve_send},
+    turn_target::{
+        ResolvedSend, TurnTarget, hold_message, interrupt_body, interrupt_selection, pause_refusal,
+        resolve_send, task_thread,
+    },
     turn_text::{DataContext, FollowUp, Send, TurnText, chat_body, send_text, typed_text},
 };
 use crate::desktop::FixturePeer;
@@ -92,52 +95,18 @@ pub(super) fn fixture_approval(request: &EngineControl) -> bool {
         if tool == "Bash" && input == &json!({ "command": FIXTURE_APPROVAL_COMMAND }))
 }
 
-pub(super) fn response_frame(
-    request: EngineControl,
-    id: &str,
-    decision: Option<live::Decision>,
-) -> io::Result<Vec<u8>> {
-    if id.is_empty() || id.len() > 256 {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "invalid engine control request ID",
-        ));
+pub(super) fn fixture_reply(decision: live::Decision) -> Value {
+    match decision {
+        live::Decision::Allow => {
+            json!({ "behavior": "allow", "updatedInput": { "command": FIXTURE_APPROVAL_COMMAND } })
+        }
+        live::Decision::Deny => {
+            json!({ "behavior": "deny", "message": concat!(
+                "Denied from OpenMausBot",
+                " Tell the person in one line what you did not do, offer the simplest other way (for a file: drag it into the chat or paste its text), and say what you will deliver once you have it.",
+            ) })
+        }
     }
-    let response = match request {
-        EngineControl::CanUseTool { tool_use_id, .. } => {
-            let mut reply = match decision {
-                Some(live::Decision::Allow) => {
-                    json!({ "behavior": "allow", "updatedInput": { "command": FIXTURE_APPROVAL_COMMAND } })
-                }
-                Some(live::Decision::Deny) => {
-                    json!({ "behavior": "deny", "message": concat!(
-                        "Denied from OpenMausBot",
-                        " Tell the person in one line what you did not do, offer the simplest other way (for a file: drag it into the chat or paste its text), and say what you will deliver once you have it.",
-                    ) })
-                }
-                None => {
-                    json!({ "behavior": "deny", "message": "Tool approval is unavailable in the Rust fixture." })
-                }
-            };
-            if let Some(tool_use_id) = tool_use_id.filter(|id| {
-                !id.is_empty()
-                    && id.len() <= 128
-                    && id
-                        .bytes()
-                        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-            }) {
-                reply["toolUseID"] = json!(tool_use_id);
-            }
-            json!({ "subtype": "success", "request_id": id, "response": reply })
-        }
-        EngineControl::Unsupported => {
-            json!({ "subtype": "error", "request_id": id, "error": "unsupported engine control request" })
-        }
-    };
-    let mut line =
-        serde_json::to_vec(&json!({ "type": "control_response", "response": response }))?;
-    line.push(b'\n');
-    Ok(line)
 }
 
 pub(super) enum EngineSteering {
@@ -217,8 +186,11 @@ impl Engine {
                 output_max: ENGINE_OUTPUT_MAX,
                 persist_session: |_: &str, _| std::future::ready(Ok(())),
             },
-            steering,
-            recorder.filter(|_| matches!(self.mode, EngineMode::Approval)),
+            TurnHooks {
+                steering,
+                recorder: recorder.filter(|_| matches!(self.mode, EngineMode::Approval)),
+                ..TurnHooks::default()
+            },
             stop,
             observe,
         )
@@ -563,7 +535,7 @@ async fn run(
                 json!({ "threadId": thread, "message": message }),
             );
         }
-        super::task_writes::publish_thread_activity_read_state(
+        super::writable::publish_thread_activity_read_state(
             &workspace,
             &mut state,
             &lease,
@@ -679,43 +651,6 @@ async fn interrupt(
             .into_response();
     }
     (StatusCode::OK, Json(json!({ "ok": true }))).into_response()
-}
-
-pub(super) async fn interrupt_body(request: Request, limit: usize) -> Result<Value, Box<Response>> {
-    let bytes = axum::body::to_bytes(request.into_body(), limit)
-        .await
-        .map_err(|_| error(StatusCode::PAYLOAD_TOO_LARGE, "body too large"))?;
-    if bytes.is_empty() {
-        return Ok(Value::Null);
-    }
-    match serde_json::from_slice(&bytes) {
-        Ok(body @ (Value::Object(_) | Value::Null)) => Ok(body),
-        Ok(_) => Err(error(StatusCode::BAD_REQUEST, "body must be a JSON object").into()),
-        Err(_) => Err(error(StatusCode::BAD_REQUEST, "invalid JSON body").into()),
-    }
-}
-
-pub(super) fn interrupt_selection(
-    body: &Value,
-) -> Result<(Option<String>, Option<String>), &'static str> {
-    let body = match body {
-        Value::Null => return Ok((None, None)),
-        Value::Object(body) => body,
-        _ => return Err("body must be a JSON object"),
-    };
-    let thread = match body.get("threadId") {
-        None => None,
-        Some(Value::String(thread)) if is_task_id(thread) => Some(thread.clone()),
-        _ => return Err("threadId must be a task id"),
-    };
-    let turn = match body.get("turnId") {
-        None => None,
-        Some(Value::String(turn)) if !turn.is_empty() && turn.encode_utf16().count() <= 200 => {
-            Some(turn.clone())
-        }
-        _ => return Err("turnId must name a turn"),
-    };
-    Ok((thread, turn))
 }
 
 async fn queue_target(
@@ -901,22 +836,6 @@ async fn steer_queued(
         );
     };
     live::steer(&app, &bot, &thread, &queue, peer).await
-}
-
-pub(super) fn task_thread(stored: &Value, thread: Option<String>) -> Result<String, ()> {
-    let current = stored["threadId"]
-        .as_str()
-        .expect("validated selected thread");
-    let thread = thread.as_deref().unwrap_or(current);
-    if !stored["tasks"]
-        .as_array()
-        .expect("validated task array")
-        .iter()
-        .any(|task| task["threadId"] == thread)
-    {
-        return Err(());
-    }
-    Ok(thread.to_owned())
 }
 
 async fn context_breakdown(
@@ -1168,8 +1087,7 @@ printf '%s\n' '{"type":"result","is_error":false}'"#,
                     output_max: ENGINE_OUTPUT_MAX,
                     persist_session: |_: &str, _| std::future::ready(Ok(())),
                 },
-                None,
-                None,
+                TurnHooks::default(),
                 std::future::pending(),
                 |_| {
                     delivered = true;
