@@ -8,6 +8,8 @@
 | --- | --- | --- | --- | --- | --- |
 | Stop exit unknown: engine tree may survive a hard kill | Gate | | none yet, planned in the default-dispatch H1 rework | Guard kept; restart must kill the process group before settling. Node has no guard. | |
 | Silent tool run over 20 minutes is cut | Gap | | existing test named by default-dispatch on its watchdog rework | Node extends the watchdog on any event and allows tools for 2 h. | |
+| ask-grants: `trim()` lets `note.md\u0085` read as an own file (grants.rs:414) | Gate, Critical | | to add with the fix | Not merged. Fix and test first. | |
+| ask-grants: `always` widens a sandbox card (asks.rs:200-213) | Gate, High | | to add with the fix | Not merged. Fix and test first. | |
 
 ## Gaps to close
 
