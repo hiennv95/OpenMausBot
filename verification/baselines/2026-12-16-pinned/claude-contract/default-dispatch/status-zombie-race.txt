@@ -1,0 +1,6 @@
+commit 12608d44
+cargo clippy --locked --all-targets -- -D warnings: 0
+cargo test --locked: 0
+  passed=357 failed=0 ignored=8
+cargo clippy --locked --all-targets --no-default-features -- -D warnings: 0
+cargo test --locked --no-default-features: INCOMPLETE, log stops at tests/task_rollback.rs (328 passed, 0 failed up to there)
