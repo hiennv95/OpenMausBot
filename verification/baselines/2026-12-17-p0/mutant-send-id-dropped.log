@@ -1,0 +1,45 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ Claude plain send persists the transcript rows pinned Node writes (92863.843417ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 112305.946667
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1865:1
+✖ Claude plain send persists the transcript rows pinned Node writes (92863.843417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        kind: 'text',
+        parent: null,
+        requestCancelled: undefined,
+  ...
+        role: 'user',
+  +     sendId: 'undefined',
+  -     sendId: 'string',
+        text: 'Persist this.',
+        turnSucceeded: undefined,
+        turnTerminal: undefined
+      },
+      {
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/tmp-slow-host.test.mjs:1926:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { role: 'user', kind: 'text', text: 'Persisted request', requestPending: undefined, requestCancelled: undefined, turnTerminal: undefined, turnSucceeded: undefined, sendId: 'undefined', parent: null, requestOf: null }, { role: 'bot', kind: 'text', text: 'Persisted reply', requestPending: undefined, requestCancelled: undefined, turnTerminal: undefined, turnSucceeded: undefined, sendId: 'undefined', parent: 'row 0', requestOf: null }, { role: 'user', kind: 'text', text: 'Persist this.', requestPending: false, requestCancelled: undefined, turnTerminal: undefined, turnSucceeded: undefined, sendId: 'undefined', parent: 'row 1', requestOf: null }, { role: 'bot', kind: 'text', text: 'Persisted reply, written to the transcript.', requestPending: undefined, requestCancelled: undefined, turnTerminal: true, turnSucceeded: true, sendId: 'undefined', parent: 'row 2', requestOf: 'row 2' }, { role: 'bot', kind: 'digest', text: '[digest] · no tool activity observed in this turn · reply: Persisted reply, written to the transcript.', requestPending: undefined, requestCancelled: undefined, turnTerminal: undefined, turnSucceeded: true, sendId: 'undefined', parent: 'row 3', requestOf: 'row 2' } ],
+    expected: [ { role: 'user', kind: 'text', text: 'Persisted request', requestPending: undefined, requestCancelled: undefined, turnTerminal: undefined, turnSucceeded: undefined, sendId: 'undefined', parent: null, requestOf: null }, { role: 'bot', kind: 'text', text: 'Persisted reply', requestPending: undefined, requestCancelled: undefined, turnTerminal: undefined, turnSucceeded: undefined, sendId: 'undefined', parent: 'row 0', requestOf: null }, { role: 'user', kind: 'text', text: 'Persist this.', requestPending: false, requestCancelled: undefined, turnTerminal: undefined, turnSucceeded: undefined, sendId: 'string', parent: 'row 1', requestOf: null }, { role: 'bot', kind: 'text', text: 'Persisted reply, written to the transcript.', requestPending: undefined, requestCancelled: undefined, turnTerminal: true, turnSucceeded: true, sendId: 'undefined', parent: 'row 2', requestOf: 'row 2' }, { role: 'bot', kind: 'digest', text: '[digest] · no tool activity observed in this turn · reply: Persisted reply, written to the transcript.', requestPending: undefined, requestCancelled: undefined, turnTerminal: undefined, turnSucceeded: true, sendId: 'undefined', parent: 'row 3', requestOf: 'row 2' } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,13 @@
+diff --git a/backend/rust/src/workspace/claude_dispatch.rs b/backend/rust/src/workspace/claude_dispatch.rs
+index 7009ab0e..f504beb0 100644
+--- a/backend/rust/src/workspace/claude_dispatch.rs
++++ b/backend/rust/src/workspace/claude_dispatch.rs
+@@ -104,7 +104,7 @@ impl Dispatch {
+             &target.bot_id,
+             &target.thread,
+             &text,
+-            send_id.map(DesktopSendId::as_str),
++            None,
+         ) {
+             Ok(TurnStart::Started(user, created_at)) => (user, created_at),
+             Ok(TurnStart::Existing(StoredReceipt::Accepted(row))) => {

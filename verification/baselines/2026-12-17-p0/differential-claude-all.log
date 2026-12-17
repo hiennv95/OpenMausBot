@@ -1,0 +1,286 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[safety-floor] A command could not be read, so nothing approved it automatically. Later ones are not logged.
+title generation: provider-error Error
+✔ Claude Ask-mode auto verdicts match pinned Node (298258.969333ms)
+ℹ node save
+ℹ node saved
+ℹ node unsaved
+ℹ node sandbox
+ℹ node sandbox-always
+ℹ node save-floor
+ℹ node floor
+ℹ node save-unread
+ℹ node unread
+ℹ node tool
+ℹ node tool-other
+ℹ node outbound
+ℹ node own-cat
+ℹ node own-read
+ℹ node other-read
+ℹ node dot-name
+ℹ node next-line
+ℹ node own-write
+ℹ rust save
+ℹ rust saved
+ℹ rust unsaved
+ℹ rust sandbox
+ℹ rust sandbox-always
+ℹ rust save-floor
+ℹ rust floor
+ℹ rust save-unread
+ℹ rust unread
+ℹ rust tool
+ℹ rust tool-other
+ℹ rust outbound
+ℹ rust own-cat
+ℹ rust own-read
+ℹ rust other-read
+ℹ rust dot-name
+ℹ rust next-line
+ℹ rust own-write
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude Ask-mode stays stricter than pinned Node where Node is wrong (210103.984375ms)
+✔ Claude dispatch stays off unless OMB_CLAUDE_DISPATCH is 1 (11219.964958ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ desktop HTTP dispatches and resumes plain Claude (seed-conversation-writes) (262224.81025ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ desktop HTTP dispatches and resumes plain Claude (seed) (190440.76225ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+[omb-turn] thread=a589d434-c0b9-46fd-bdd2-f2c657b34e59 turn=ff4f9e09-83cc-4d1b-a5ca-ac143c418337 failed: unknown
+✖ desktop HTTP exact and stale Stop preserve Claude turn ownership and failure settlement (98272.634417ms)
+ℹ {"exact":{"ok":true},"stale":{"ok":true,"outcome":"already-stopped"},"stopped":{"ok":false,"stopReason":"interrupted"},"failed":{"ok":false,"stopReason":"error"}}
+ℹ {"failedTurnRows":[{"id":"de032887-f174-44cf-998d-84f9ea92b2d0","at":1797534202000,"parentId":"db916b18-46af-4582-b38e-be0e4ea347bb","role":"user","kind":"text","text":"Summarize the release note in one sentence.","sendId":"6e4670f9-10b5-42a3-b9a5-65dae5f126a0","requestPending":true},{"id":"ad8b4090-9768-4406-a75d-148fa9aacbdf","at":1797534206121,"parentId":"de032887-f174-44cf-998d-84f9ea92b2d0","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"ff4f9e09-83cc-4d1b-a5ca-ac143c418337","itemId":"text-707b90c0-1faa-4ad3-a882-67424fda09c4","requestMessageId":"de032887-f174-44cf-998d-84f9ea92b2d0"},{"id":"9a842ce4-b531-4891-9aa7-436fb42d73f7","at":1797534206130,"parentId":"ad8b4090-9768-4406-a75d-148fa9aacbdf","role":"bot","kind":"text","text":"reply to: Current time when this message was sent: Friday, 2026-12-18 02:03 Asia/Saigon (Vietnam time, UTC+07:00).\n\n[You are joining this conversation mid-thread (the user switched this bot over to you). The conversation so far:]\n\nUser: Persisted request\nAssistant: Persisted reply\nUser: Read the short release note.\nAssistant: [What Fixture Starter did in an earlier turn: · no tool activity observed in this turn]\n\n[Now reply to the user's latest message:]\n\nSummarize the release note in one sentence.","turnId":"ff4f9e09-83cc-4d1b-a5ca-ac143c418337","itemId":"text-26c8a690-c9a1-4b4e-8c5a-a3915dea89f7","requestMessageId":"de032887-f174-44cf-998d-84f9ea92b2d0","turnTerminal":true,"turnCompletedAt":1797534206187,"turnSucceeded":false},{"id":"4de3f3ed-32c7-4fc8-94f1-752dc835b45c","at":1797534206134,"parentId":"9a842ce4-b531-4891-9aa7-436fb42d73f7","role":"bot","kind":"activity","tool":{"name":"error: fixture turn failed","ok":false},"requestMessageId":"de032887-f174-44cf-998d-84f9ea92b2d0"},{"id":"23f40173-4c2d-4314-835c-500b7eed8022","at":1797534206461,"parentId":"4de3f3ed-32c7-4fc8-94f1-752dc835b45c","role":"bot","kind":"digest","text":"[digest] · turn failed: fixture turn failed · no tool activity observed in this turn · reply: reply to: Current time when this message was sent: Friday, 2026-12-18 02:03 Asia/Saigon (Vietnam time, UTC+07:00).","digest":{"turnId":"ff4f9e09-83cc-4d1b-a5ca-ac143c418337","botId":"5fa11732-0ea8-4214-8f88-9a0bf1b68dad","threadId":"a589d434-c0b9-46fd-bdd2-f2c657b34e59","at":1797534206460,"durationMs":2530,"tools":[],"toolCalls":0,"memory":[],"reply":"reply to: Current time when this message was sent: Friday, 2026-12-18 02:03 Asia/Saigon (Vietnam time, UTC+07:00).","error":"fixture turn failed","usage":{"input":12,"output":5,"cachedInput":2,"costUsd":null},"hookCoverage":"none"},"turnId":"ff4f9e09-83cc-4d1b-a5ca-ac143c418337","requestMessageId":"de032887-f174-44cf-998d-84f9ea92b2d0","turnSucceeded":false}]}
+✖ Claude discovery race preserves launch validation (read-ack) (29701.45275ms)
+✖ Claude discovery race preserves launch validation (config-change) (30384.057125ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ graceful shutdown preserves committed Claude output and matches restart notices (235388.638875ms)
+ℹ {"shutdownRows":[{"id":"062cb46b-27ca-400b-bc5f-466592124a25","at":1797534387231,"parentId":"3b885633-4c0e-40eb-9106-c73b41841750","role":"user","kind":"text","text":"Read the short release note.","sendId":"e8b0adcd-8b4c-42f9-8e50-ac0b389fbe30","requestPending":true},{"id":"ae40d8b7-f877-44b6-bd15-9d84e84ca4d6","at":1797534415555,"parentId":"062cb46b-27ca-400b-bc5f-466592124a25","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"afd4e8f2-b021-472a-b952-f5c4705b941e","itemId":"text-63ec82a8-78b7-475c-bfeb-c226944a494c","requestMessageId":"062cb46b-27ca-400b-bc5f-466592124a25"}]}
+ℹ {"reopenedRows":[{"id":"062cb46b-27ca-400b-bc5f-466592124a25","at":1797534387231,"parentId":"3b885633-4c0e-40eb-9106-c73b41841750","role":"user","kind":"text","text":"Read the short release note.","sendId":"e8b0adcd-8b4c-42f9-8e50-ac0b389fbe30","requestPending":true},{"id":"ae40d8b7-f877-44b6-bd15-9d84e84ca4d6","at":1797534415555,"parentId":"062cb46b-27ca-400b-bc5f-466592124a25","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"afd4e8f2-b021-472a-b952-f5c4705b941e","itemId":"text-63ec82a8-78b7-475c-bfeb-c226944a494c","requestMessageId":"062cb46b-27ca-400b-bc5f-466592124a25"}]}
+✖ Claude Stop persists cancellation even when terminal settlement fails (149899.920459ms)
+✖ Claude Stop retries unfinished settlement after a backend crash (142324.676167ms)
+✖ Claude Stop leaves newer pinned Node writes intact after switchback (145402.097333ms)
+Claude dispatch: could not settle the request: fixture rejected Stop exit confirmation
+Claude dispatch: could not settle the request: fixture rejected Stop exit confirmation
+Claude dispatch: could not settle the stopped request: fixture rejected Stop exit confirmation
+✔ Claude confirms an unconfirmed runner exit on the next send after a restart (29968.304334ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+Claude dispatch: could not settle the request: fixture rejected Stop exit confirmation
+Claude dispatch: could not settle the request: fixture rejected Stop exit confirmation
+Claude dispatch: could not settle the stopped request: fixture rejected Stop exit confirmation
+✔ Claude drops a stale Stop receipt once the branch has moved (35517.656417ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+Claude dispatch: could not settle the request: fixture rejected stop digest
+✔ Claude Stop preserves a reply already marked terminal on disk (28863.942834ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=db095512-8bb7-481b-88d6-bca88fa0338f turn=b2e362a7-5653-4fc8-bf30-7c9eb3827a5c failed: unknown
+✔ running Claude failure before any committed reply (103298.817333ms)
+ℹ {"completed":{"cost":0,"createdAt":"2026-12-17T19:18:46.355Z","eventId":"ec048d9d-a9d0-4958-8550-d8d57c5e63c3","ok":false,"provider":"claudeAgent","providerInstanceId":"claude","stopReason":"error_during_execution","threadId":"db095512-8bb7-481b-88d6-bca88fa0338f","turnId":"b3d2a971-d740-4441-87f8-29540aa275c0","type":"turn.completed"},"rows":[{"at":1797535126355,"id":"cfe3b513-bf39-4961-9d7d-d462f9bf3ca3","kind":"text","parentId":"e394e28f-70c1-4350-a5d2-1f7add1c7777","requestPending":true,"role":"user","sendId":"2c1d8aef-857f-4ff0-9767-a2b04c6515cb","text":"Read the short release note."},{"at":1797535142564,"id":"95a78809-1fe7-46f2-a25e-5abb0ef4f44b","kind":"activity","parentId":"cfe3b513-bf39-4961-9d7d-d462f9bf3ca3","requestMessageId":"cfe3b513-bf39-4961-9d7d-d462f9bf3ca3","role":"bot","tool":{"name":"error: Claude turn failed.","ok":false}},{"at":1797535142564,"digest":{"at":1797535142564,"botId":"253ce80a-ca6b-40e0-a17e-dca55ee9d489","durationMs":16209,"error":"Claude turn failed.","hookCoverage":"none","memory":[],"reply":"","threadId":"db095512-8bb7-481b-88d6-bca88fa0338f","toolCalls":0,"tools":[],"turnId":"b3d2a971-d740-4441-87f8-29540aa275c0"},"id":"0eee0ee3-80ec-44af-9e45-8c1fdd303b23","kind":"digest","parentId":"95a78809-1fe7-46f2-a25e-5abb0ef4f44b","role":"bot","text":"[digest] · turn failed: Claude turn failed. · no tool activity observed in this turn","turnId":"b3d2a971-d740-4441-87f8-29540aa275c0","turnSucceeded":false}]}
+ℹ {"completed":{"eventId":"ev-mxry0gsx-2","provider":"claudeAgent","threadId":"db095512-8bb7-481b-88d6-bca88fa0338f","turnId":"b2e362a7-5653-4fc8-bf30-7c9eb3827a5c","createdAt":"2026-12-17T19:19:02.673Z","type":"turn.completed","ok":false,"stopReason":"error_during_execution","cost":0,"providerInstanceId":"claude"},"rows":[{"id":"458ddab0-5a9c-4d4c-a288-b6fba917f28c","at":1797535126388,"parentId":"e394e28f-70c1-4350-a5d2-1f7add1c7777","role":"user","kind":"text","text":"Read the short release note.","sendId":"0ad8de2a-4bed-4af3-aa49-f3d49a3edf78","requestPending":true},{"id":"a821d500-63a3-4fd9-9066-caeeaf89ea4e","at":1797535142670,"parentId":"458ddab0-5a9c-4d4c-a288-b6fba917f28c","role":"bot","kind":"activity","tool":{"name":"error: No conversation found with session ID: 64ff6d72-4c63-4539-affd-62fb5cc4070f","ok":false},"requestMessageId":"458ddab0-5a9c-4d4c-a288-b6fba917f28c"},{"id":"935402f0-06c2-402f-a2ae-db6d260c3792","at":1797535142697,"parentId":"a821d500-63a3-4fd9-9066-caeeaf89ea4e","role":"bot","kind":"digest","text":"[digest] · turn failed: No conversation found with session ID: 64ff6d72-4c63-4539-affd-62fb5cc4070f · no tool activity observed in this turn","digest":{"turnId":"b2e362a7-5653-4fc8-bf30-7c9eb3827a5c","botId":"253ce80a-ca6b-40e0-a17e-dca55ee9d489","threadId":"db095512-8bb7-481b-88d6-bca88fa0338f","at":1797535142697,"durationMs":2709,"tools":[],"toolCalls":0,"memory":[],"reply":"","error":"No conversation found with session ID: 64ff6d72-4c63-4539-affd-62fb5cc4070f","hookCoverage":"none"},"turnId":"b2e362a7-5653-4fc8-bf30-7c9eb3827a5c","turnSucceeded":false}]}
+✖ running Claude failure after committed reply when SQLite rejects its digest (32780.237416ms)
+✖ paired Claude text keeps its item identity before and after settlement (27623.830042ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude masks persisted credentials and holds split launch secrets out of live text (95961.51175ms)
+✖ Claude discovery allows another thread to confirm its cursor (23322.872ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude streams a space-free CJK delta before the turn ends (103177.341083ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude completes a long streamed reply like pinned Node (168804.83325ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ Claude completes a reply that starts after 33 seconds like pinned Node (652791.236959ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ Claude plain send persists the transcript rows pinned Node writes (262466.942958ms)
+✖ Claude ends the engine a crashed backend left, like pinned Node, then takes a send (149749.477625ms)
+✖ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (150873.494917ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ Claude Ask-mode permission cards match pinned Node (338641.412375ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 12
+ℹ fail 14
+ℹ cancelled 1
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4020070.879334
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1494:1
+✖ desktop HTTP exact and stale Stop preserve Claude turn ownership and failure settlement (98272.634417ms)
+  AssertionError [ERR_ASSERTION]: {"stopped":{"ok":false,"stopReason":"interrupted"},"failed":{"ok":false,"stopReason":"error"}}
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async stopAndFail (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/tmp-slow-host.test.mjs:1292:5)
+      at async Promise.allSettled (index 1)
+      at async verifyClaudeDispatch (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/tmp-slow-host.test.mjs:850:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  + actual - expected
+  
+    [
+      'fulfilled',
+  +   'rejected'
+  -   'fulfilled'
+    ]
+  
+      at verifyClaudeDispatch (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/tmp-slow-host.test.mjs:856:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'fulfilled', 'rejected' ],
+    expected: [ 'fulfilled', 'fulfilled' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1503:3
+✖ Claude discovery race preserves launch validation (read-ack) (29701.45275ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/companion/test/e2e/wait.ts:7:38)
+      at async inspectDiscoveryRace (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/tmp-slow-host.test.mjs:1026:5)
+      at async verifyClaudeDispatch (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/tmp-slow-host.test.mjs:838:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1503:3
+✖ Claude discovery race preserves launch validation (config-change) (30384.057125ms)
+  'test timed out after 30000ms'
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1508:1
+✖ graceful shutdown preserves committed Claude output and matches restart notices (235388.638875ms)
+  AssertionError [ERR_ASSERTION]: {"noticesAtExit":[],"reopenedNotices":[]}
+  Error: no matching frame within 120000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+  + actual - expected
+  
+    [
+      'fulfilled',
+  +   'rejected'
+  -   'fulfilled'
+    ]
+  
+      at verifyClaudeDispatch (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/tmp-slow-host.test.mjs:856:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'fulfilled', 'rejected' ],
+    expected: [ 'fulfilled', 'fulfilled' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1512:1
+✖ Claude Stop persists cancellation even when terminal settlement fails (149899.920459ms)
+  Error: no matching frame within 120000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1516:1
+✖ Claude Stop retries unfinished settlement after a backend crash (142324.676167ms)
+  Error: no matching frame within 120000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1520:1
+✖ Claude Stop leaves newer pinned Node writes intact after switchback (145402.097333ms)
+  Error: no matching frame within 120000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1541:1
+✖ running Claude failure after committed reply when SQLite rejects its digest (32780.237416ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async inspectRunningFailure (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/tmp-slow-host.test.mjs:1089:7)
+      at async verifyClaudeDispatch (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/tmp-slow-host.test.mjs:846:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1545:1
+✖ paired Claude text keeps its item identity before and after settlement (27623.830042ms)
+  Error: aborted
+      at MuxStream.socketCloseListener (node:_http_client:753:19)
+      at MuxStream.emit (node:events:514:20)
+      at emitCloseNT (node:internal/streams/destroy:148:10)
+      at emitErrorCloseNT (node:internal/streams/destroy:130:3)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    code: 'ECONNRESET',
+    [cause]: Error [AbortError]: The operation was aborted
+        at stream.<computed>.AbortError.cause (node:internal/streams/add-abort-signal:47:22)
+        at [nodejs.internal.kHybridDispatch] (node:internal/event_target:872:20)
+        at AbortSignal.dispatchEvent (node:internal/event_target:813:26)
+        at runAbort (node:internal/abort_controller:563:10)
+        at abortSignal (node:internal/abort_controller:527:3)
+        at Timeout._onTimeout (node:internal/abort_controller:210:7)
+        at listOnTimeout (node:internal/timers:685:17)
+        at process.processTimers (node:internal/timers:618:7) {
+      code: 'ABORT_ERR',
+      [cause]: TimeoutError: The operation was aborted due to timeout
+          at new DOMException (node:internal/per_context/domexception:79:18)
+          at Timeout._onTimeout (node:internal/abort_controller:212:9)
+          at listOnTimeout (node:internal/timers:685:17)
+          at process.processTimers (node:internal/timers:618:7)
+    }
+  }
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1553:1
+✖ Claude discovery allows another thread to confirm its cursor (23322.872ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/tmp-slow-host.test.mjs:1596:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1858:3
+✖ Claude completes a reply that starts after 33 seconds like pinned Node (652791.236959ms)
+  Error: no matching frame within 636000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1865:1
+✖ Claude plain send persists the transcript rows pinned Node writes (262466.942958ms)
+  Error: no matching frame within 240000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:2009:3
+✖ Claude ends the engine a crashed backend left, like pinned Node, then takes a send (149749.477625ms)
+  Error: no matching frame within 120000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:2009:3
+✖ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (150873.494917ms)
+  Error: no matching frame within 120000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:2017:1
+✖ Claude Ask-mode permission cards match pinned Node (338641.412375ms)
+  Error: no matching frame within 120000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)

@@ -1,0 +1,12 @@
+RUST-AT http://127.0.0.1:60596
+DONE http://127.0.0.1:60596/api/events?frames=thread 22627
+✔ Claude discovery race preserves launch validation (read-ack) (49837.155292ms)
+ℹ {"scenario":"read-ack","requestId":"9ff72190-3efc-4729-af97-35217ceb745c","turns":1,"busy":false}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 66344.388708

@@ -1,0 +1,228 @@
+--- backend/rust/tests/differential/conversation-writes.test.mjs	2026-12-18 00:30:58
++++ backend/rust/tests/differential/tmp-slow-host.test.mjs	2026-12-18 03:45:45
+@@ -13,10 +13,12 @@
+ import { promisify } from "node:util";
+ import { upstreamPath } from "../../../../verification/upstream-source.mjs";
+ import { removeTempDir, waitForExit } from "../../../../server/testing/cleanup.ts";
+-import { openSse } from "../../../../server/testing/sse.ts";
++import { openSse as realOpenSse } from "../../../../server/testing/sse.ts";
++const openSse = async (...args) => { const stream = await realOpenSse(...args); const until = stream.until.bind(stream); const base = String(args[0]); const started = Date.now(); stream.until = (match, timeout = 10_000) => until(match, timeout * 12).then((frame) => { if (frame.event?.type === 'turn.completed') console.error('DONE', base, Date.now() - started); return frame; }, (cause) => { console.error('STALL', base, String(match).replace(/\s+/g, ' ').slice(0, 250), JSON.stringify(stream.frames.filter((f) => f.kind !== 'ping').map((f) => f.kind === 'runtime' ? f.event.type : f.kind === 'message' ? `message:${f.message?.role}:${f.message?.kind}:${JSON.stringify(f.message?.tool ?? f.message?.text ?? '').slice(0, 220)}` : f.kind))); throw cause; }); return stream; };
+ import { freePortBlock } from "../../../../server/testing/ports.ts";
+ import { verificationServerArgs, verificationServerEnvironment } from "../../../../scripts/control-omb.ts";
+-import { waitFor } from "../../../../companion/test/e2e/wait.ts";
++import { waitFor as realWaitFor } from "../../../../companion/test/e2e/wait.ts";
++const waitFor = (check, ms = 5_000) => realWaitFor(check, ms * 24);
+ import { http, json } from "../../../../companion/test/e2e/rig.ts";
+ import { importUpstream } from "../../../../verification/upstream-source.mjs";
+ 
+@@ -135,7 +137,7 @@
+ }
+ 
+ test("Claude Ask-mode auto verdicts match pinned Node", {
+-  skip: process.platform === "win32", timeout: 90_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, async (t) => {
+   const node = await claudeAutoVerdictTrace(t, "node");
+   const rust = await claudeAutoVerdictTrace(t, "rust");
+@@ -228,7 +230,7 @@
+ }
+ 
+ test("Claude Ask-mode stays stricter than pinned Node where Node is wrong", {
+-  skip: process.platform === "win32", timeout: 90_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, async (t) => {
+   const node = await claudeHardeningTrace(t, "node");
+   const rust = await claudeHardeningTrace(t, "rust");
+@@ -268,7 +270,7 @@
+ async function seedWorkspace(root, mode) {
+   const { stdout } = await run(process.execPath, [
+     upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), root, mode, randomUUID(),
+-  ], { env: { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", PATH: process.env.PATH }, timeout: 20_000 });
++  ], { env: { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", PATH: process.env.PATH }, timeout: 240_000 });
+   await writeFile(join(root, "environment-id"), randomUUID());
+   return JSON.parse(stdout.trim().split("\n").at(-1));
+ }
+@@ -320,14 +322,15 @@
+   const stdout = createInterface({ input: child.stdout });
+   child.once("close", () => stdout.close());
+   const [line] = await Promise.race([
+-    once(stdout, "line", { signal: AbortSignal.timeout(10_000) }),
++    once(stdout, "line", { signal: AbortSignal.timeout(180_000) }),
+     once(child, "exit").then(([code, signal]) => assert.fail(`Rust exited before listening: ${code ?? signal}`)),
+   ]);
+   const url = line.split(" ").at(-1);
++  console.error('RUST-AT', url);
+   child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
+   await waitFor(async () => (await call({ url }, "GET", "/api/auth/session", undefined, {
+     origin: url, "sec-fetch-site": "same-origin", [ownerHeader]: owner,
+-  })).status === 200, 3_000);
++  })).status === 200, 60_000);
+   return { child, url };
+ }
+ 
+@@ -343,13 +346,13 @@
+   await waitFor(async () => {
+     assert.equal(child.exitCode, null, "pinned Node exited before serving the workspace");
+     return (await call({ url }, "GET", "/api/health").catch(() => null))?.body?.pid === child.pid;
+-  }, 20_000);
++  }, 240_000);
+   return { child, url };
+ }
+ 
+ async function call(server, method, path, body, headers) {
+   const response = await fetch(server.url + path, {
+-    method, signal: AbortSignal.timeout(5_000),
++    method, signal: AbortSignal.timeout(120_000),
+     headers: headers ?? { [ownerHeader]: server.owner, origin: server.url, "content-type": "application/json" },
+     ...(body !== undefined ? { body: typeof body === "string" ? body : JSON.stringify(body) } : {}),
+   });
+@@ -521,7 +524,7 @@
+ });
+ 
+ test("Claude dispatch stays off unless OMB_CLAUDE_DISPATCH is 1", {
+-  skip: process.platform === "win32", timeout: 45_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, async (t) => {
+   const { root, children } = await fixture(t, "omb-claude-switch-off-");
+   const dir = join(root, "workspace");
+@@ -548,7 +551,7 @@
+ });
+ 
+ test("desktop conversation writes match pinned Node and survive switchback", {
+-  skip: process.platform === "win32", timeout: 180_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, async (t) => {
+   const { root, children, streams } = await fixture(t, "omb-conversation-writes-");
+   const source = await mkdtemp(join(root, "seed-"));
+@@ -1486,38 +1489,38 @@
+ 
+ for (const mode of ["seed-conversation-writes", "seed"]) {
+   test(`desktop HTTP dispatches and resumes plain Claude (${mode})`, {
+-    skip: process.platform === "win32", timeout: 45_000,
++    skip: process.platform === "win32", timeout: 1_200_000,
+   }, (t) => verifyClaudeDispatch(t, mode));
+ }
+ 
+ test("desktop HTTP exact and stale Stop preserve Claude turn ownership and failure settlement", {
+-  skip: process.platform === "win32", timeout: 45_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "stop"));
+ 
+ test("desktop HTTP CLI discovery failure matches pinned runtime events", {
+-  skip: process.platform === "win32", timeout: 45_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "discovery-failure"));
+ 
+ for (const scenario of ["read-ack", "config-change"]) {
+   test(`Claude discovery race preserves launch validation (${scenario})`, {
+-    skip: process.platform === "win32", timeout: 30_000,
++    skip: process.platform === "win32", timeout: 1_200_000,
+   }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", scenario));
+ }
+ 
+ test("graceful shutdown preserves committed Claude output and matches restart notices", {
+-  skip: process.platform === "win32", timeout: 45_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "shutdown"));
+ 
+ test("Claude Stop persists cancellation even when terminal settlement fails", {
+-  skip: process.platform === "win32", timeout: 45_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "stop-fault"));
+ 
+ test("Claude Stop retries unfinished settlement after a backend crash", {
+-  skip: process.platform === "win32", timeout: 45_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "stop-restart"));
+ 
+ test("Claude Stop leaves newer pinned Node writes intact after switchback", {
+-  skip: process.platform === "win32", timeout: 45_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "stop-switchback"));
+ 
+ for (const [name, scenario] of [
+@@ -1525,32 +1528,32 @@
+   ["drops a stale Stop receipt once the branch has moved", "stop-moved-leaf"],
+ ]) {
+   test(`Claude ${name}`, {
+-    skip: process.platform === "win32", timeout: 45_000,
++    skip: process.platform === "win32", timeout: 1_200_000,
+   }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", scenario));
+ }
+ 
+ test("Claude Stop preserves a reply already marked terminal on disk", {
+-  skip: process.platform === "win32", timeout: 45_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "stop-terminal"));
+ 
+ test("running Claude failure before any committed reply", {
+-  skip: process.platform === "win32", timeout: 45_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "failure-no-reply"));
+ 
+ test("running Claude failure after committed reply when SQLite rejects its digest", {
+-  skip: process.platform === "win32", timeout: 45_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "failure-digest-fault"));
+ 
+ test("paired Claude text keeps its item identity before and after settlement", {
+-  skip: process.platform === "win32", timeout: 45_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "paired-stream"));
+ 
+ test("Claude masks persisted credentials and holds split launch secrets out of live text", {
+-  skip: process.platform === "win32", timeout: 45_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "reply-redaction"));
+ 
+ test("Claude discovery allows another thread to confirm its cursor", {
+-  skip: process.platform === "win32", timeout: 30_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, async (t) => {
+   const { root, children, streams } = await fixture(t, "omb-claude-concurrent-cursors-");
+   const dir = join(root, "workspace");
+@@ -1772,7 +1775,7 @@
+ }
+ 
+ test("Claude streams a space-free CJK delta before the turn ends", {
+-  skip: process.platform === "win32", timeout: 60_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, async (t) => {
+   const head = "流式回复应当立即显示";
+   const reply = `${head}而不是等到整段结束`;
+@@ -1854,7 +1857,7 @@
+   ["a long streamed reply", { reply: "A sentence of an ordinary long answer. ".repeat(1_000), chunk: 16 }],
+   ["a reply that starts after 33 seconds", { reply: "Slow to start.", chunk: 64, startDelay: 33 }],
+ ]) {
+-  test(`Claude completes ${name} like pinned Node`, { skip: process.platform === "win32", timeout: 90_000 }, async (t) => {
++  test(`Claude completes ${name} like pinned Node`, { skip: process.platform === "win32", timeout: 1_200_000 }, async (t) => {
+     const [node, rust] = await Promise.all(["node", "rust"].map((side) => claudeReplyTrace(t, side, options)));
+     assert.deepEqual(node, { ok: true, reply: options.reply });
+     assert.deepEqual(rust, node);
+@@ -1862,7 +1865,7 @@
+ }
+ 
+ test("Claude plain send persists the transcript rows pinned Node writes", {
+-  skip: process.platform === "win32", timeout: 90_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, async (t) => {
+   const reply = "Persisted reply, written to the transcript.";
+   const trace = async (side) => {
+@@ -2006,7 +2009,7 @@
+ 
+ for (const next of ["send", "stop"]) {
+   test(`Claude ends the engine a crashed backend left, like pinned Node, then takes a ${next}`, {
+-    skip: process.platform === "win32", timeout: 60_000,
++    skip: process.platform === "win32", timeout: 1_200_000,
+   }, async (t) => {
+     await claudeHardKill(t, "rust", next);
+     await claudeHardKill(t, "node", next);
+@@ -2014,7 +2017,7 @@
+ }
+ 
+ test("Claude Ask-mode permission cards match pinned Node", {
+-  skip: process.platform === "win32", timeout: 90_000,
++  skip: process.platform === "win32", timeout: 1_200_000,
+ }, async (t) => {
+   const node = await claudeApprovalTrace(t, "node");
+   const rust = await claudeApprovalTrace(t, "rust");

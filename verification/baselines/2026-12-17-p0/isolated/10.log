@@ -1,0 +1,39 @@
+RUST-AT http://127.0.0.1:61644
+✖ paired Claude text keeps its item identity before and after settlement (35298.229167ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 50240.5775
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1547:1
+✖ paired Claude text keeps its item identity before and after settlement (35298.229167ms)
+  Error: aborted
+      at MuxStream.socketCloseListener (node:_http_client:753:19)
+      at MuxStream.emit (node:events:514:20)
+      at emitCloseNT (node:internal/streams/destroy:148:10)
+      at emitErrorCloseNT (node:internal/streams/destroy:130:3)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    code: 'ECONNRESET',
+    [cause]: Error [AbortError]: The operation was aborted
+        at stream.<computed>.AbortError.cause (node:internal/streams/add-abort-signal:47:22)
+        at [nodejs.internal.kHybridDispatch] (node:internal/event_target:872:20)
+        at AbortSignal.dispatchEvent (node:internal/event_target:813:26)
+        at runAbort (node:internal/abort_controller:563:10)
+        at abortSignal (node:internal/abort_controller:527:3)
+        at Timeout._onTimeout (node:internal/abort_controller:210:7)
+        at listOnTimeout (node:internal/timers:685:17)
+        at process.processTimers (node:internal/timers:618:7) {
+      code: 'ABORT_ERR',
+      [cause]: TimeoutError: The operation was aborted due to timeout
+          at new DOMException (node:internal/per_context/domexception:79:18)
+          at Timeout._onTimeout (node:internal/abort_controller:212:9)
+          at listOnTimeout (node:internal/timers:685:17)
+          at process.processTimers (node:internal/timers:618:7)
+    }
+  }
