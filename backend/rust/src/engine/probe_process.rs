@@ -28,11 +28,7 @@ impl ProbeProcess {
 
     pub fn group(&self) -> Option<RunnerGroup> {
         let pgid = self.group?.as_raw_pid();
-        Some(RunnerGroup {
-            pgid,
-            leader_started: started(pgid),
-            boot: crate::workspace_lease::boot_session(),
-        })
+        RunnerGroup::identified(pgid, started(pgid), crate::workspace_lease::boot_session())
     }
 
     pub fn take_stdin(&mut self) -> Option<ChildStdin> {
@@ -100,35 +96,58 @@ impl ProbeProcess {
 #[serde(rename_all = "camelCase")]
 pub struct RunnerGroup {
     pgid: i32,
-    leader_started: Option<String>,
-    boot: Option<String>,
+    leader_started: String,
+    boot: String,
 }
 
 impl RunnerGroup {
+    fn identified(pgid: i32, leader_started: Option<String>, boot: Option<String>) -> Option<Self> {
+        Some(Self {
+            pgid,
+            leader_started: leader_started?,
+            boot: boot?,
+        })
+    }
+
     /// Returns only once no process of the group is left. A process outside the group escapes this.
     pub fn terminate(&self) -> io::Result<()> {
-        let Some(pid) = Pid::from_raw(self.pgid) else {
-            return Err(io::Error::other("invalid engine process group"));
-        };
-        let boot = crate::workspace_lease::boot_session();
-        if self.boot.is_some() && boot.is_some() && self.boot != boot {
+        let pid = signalable(self.pgid)?;
+        if !same_boot(&self.boot, crate::workspace_lease::boot_session())? {
             return Ok(());
         }
         // A pid is not reused while its group has members, so a different leader means ours is gone.
-        let leader = started(self.pgid);
-        if leader.is_some() && leader != self.leader_started {
+        if started(self.pgid).is_some_and(|leader| leader != self.leader_started) {
             return Ok(());
         }
-        for _ in 0..200 {
-            match kill_process_group(pid, Signal::KILL) {
-                Err(Errno::SRCH) => return Ok(()),
-                Ok(()) | Err(Errno::PERM) => {}
-                Err(cause) => return Err(cause.into()),
-            }
-            std::thread::sleep(Duration::from_millis(10));
-        }
-        Err(io::Error::other("the previous engine is still running"))
+        kill_until_gone(|| kill_process_group(pid, Signal::KILL))
     }
+}
+
+/// killpg(1) reaches every process this user owns.
+fn signalable(pgid: i32) -> io::Result<Pid> {
+    (pgid > 1)
+        .then(|| Pid::from_raw(pgid))
+        .flatten()
+        .ok_or_else(|| io::Error::other("invalid engine process group"))
+}
+
+fn same_boot(recorded: &str, current: Option<String>) -> io::Result<bool> {
+    current
+        .map(|current| current == recorded)
+        .ok_or_else(|| io::Error::other("cannot read this boot's identity"))
+}
+
+fn kill_until_gone(mut kill: impl FnMut() -> rustix::io::Result<()>) -> io::Result<()> {
+    for _ in 0..200 {
+        match kill() {
+            // EPERM: no member is this user's to signal, so the recorded engine is not among them.
+            Err(Errno::SRCH | Errno::PERM) => return Ok(()),
+            Ok(()) => {}
+            Err(cause) => return Err(cause.into()),
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    Err(io::Error::other("the previous engine is still running"))
 }
 
 fn started(pid: i32) -> Option<String> {
@@ -230,7 +249,7 @@ mod tests {
         let descendant: i32 = line.trim().parse().expect("descendant pid");
         let group = process.group().expect("process group");
         RunnerGroup {
-            leader_started: Some("another process".to_owned()),
+            leader_started: "another process".to_owned(),
             ..group.clone()
         }
         .terminate()?;
@@ -240,6 +259,40 @@ mod tests {
         tokio::task::spawn_blocking(move || group.terminate()).await??;
         assert!(started(descendant).is_none());
         exit.await?
+    }
+
+    #[test]
+    fn an_engine_is_not_recorded_without_both_identity_fields() {
+        let read = || Some("read".to_owned());
+        assert!(RunnerGroup::identified(2, read(), read()).is_some());
+        assert!(RunnerGroup::identified(2, None, read()).is_none());
+        assert!(RunnerGroup::identified(2, read(), None).is_none());
+    }
+
+    #[test]
+    fn a_group_nobody_here_can_signal_counts_as_gone() -> io::Result<()> {
+        kill_until_gone(|| Err(Errno::PERM))?;
+        kill_until_gone(|| Err(Errno::SRCH))?;
+        assert!(kill_until_gone(|| Ok(())).is_err());
+        assert!(kill_until_gone(|| Err(Errno::INVAL)).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn only_the_recorded_boot_is_the_same_boot() -> io::Result<()> {
+        assert!(same_boot("a", Some("a".to_owned()))?);
+        assert!(!same_boot("a", Some("b".to_owned()))?);
+        assert!(same_boot("a", None).is_err());
+        assert!(crate::workspace_lease::boot_session().is_some());
+        Ok(())
+    }
+
+    #[test]
+    fn a_group_id_that_names_more_than_one_engine_is_refused() {
+        for pgid in [i32::MIN, -1, 0, 1] {
+            assert!(signalable(pgid).is_err(), "{pgid}");
+        }
+        assert!(signalable(2).is_ok());
     }
 
     #[tokio::test]

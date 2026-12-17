@@ -1,0 +1,32 @@
+commit 535b2dbd
+cargo clippy --locked --all-targets -- -D warnings: 0
+cargo test --locked: 0
+  passed=355 failed=0 ignored=8
+cargo clippy --locked --all-targets --no-default-features -- -D warnings: 0
+cargo test --locked --no-default-features: 0
+  passed=343 failed=0 ignored=8
+cargo clippy --locked --all-targets --features=contract-fixture -- -D warnings: 0
+cargo test --locked --features=contract-fixture: 0
+  passed=457 failed=0 ignored=8
+cargo clippy --locked --all-targets --all-features -- -D warnings: 0
+cargo test --locked --all-features: 0
+  passed=457 failed=0 ignored=8
+cargo fmt --check: 1
+release builds and differentials run with CARGO_PROFILE_RELEASE_STRIP=false
+cargo build --locked --release: 0
+env CARGO_TARGET_DIR=target/contract-fixture cargo build --locked --release --features contract-fixture: 0
+node --test --test-concurrency=1 tests/differential/conversation-writes.test.mjs: 0
+env OMB_RUST_DISPATCH_BIN=target/release/omb-backend node --test --test-concurrency=1 --test-name-pattern=Claude tests/differential/conversation-writes.test.mjs: 0
+node --test --test-concurrency=1 tests/differential/task-writes.test.mjs: 0
+a-conversation-writes-contract.log:ℹ tests 28
+a-conversation-writes-contract.log:ℹ pass 28
+a-conversation-writes-contract.log:ℹ fail 0
+a-conversation-writes-contract.log:ℹ skipped 0
+a-conversation-writes-default-claude.log:ℹ tests 24
+a-conversation-writes-default-claude.log:ℹ pass 24
+a-conversation-writes-default-claude.log:ℹ fail 0
+a-conversation-writes-default-claude.log:ℹ skipped 0
+a-task-writes-contract.log:ℹ tests 57
+a-task-writes-contract.log:ℹ pass 57
+a-task-writes-contract.log:ℹ fail 0
+a-task-writes-contract.log:ℹ skipped 0
