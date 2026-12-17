@@ -1,10 +1,10 @@
 {
   "ok": true,
-  "port": 61142,
-  "pid": 62989,
+  "port": 54557,
+  "pid": 69701,
   "body": {
     "app": "openmausbot",
-    "pid": 62989,
+    "pid": 69701,
     "static": true
   },
   "root": 200,

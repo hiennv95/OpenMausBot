@@ -1,9 +1,9 @@
-2026-12-17T16:32:50.210Z rust server: Feature not yet on the Rust backend: phone credential entry.
-2026-12-17T16:32:50.213Z bridge error code=OMB_RUST_BACKEND_UNSUPPORTED message=Feature not yet on the Rust backend: phone credential entry.
-2026-12-17T16:32:50.297Z [out] openmausbot server on http://127.0.0.1:61142
-2026-12-17T16:32:51.287Z health status=200 body={"app":"openmausbot","pid":62989,"static":true}
-2026-12-17T16:32:51.290Z GET / status=200 type=text/html
-2026-12-17T16:32:51.292Z GET /api/browser/status status=404 body=
-2026-12-17T16:32:51.306Z exit code=0 signal=null
-2026-12-17T16:32:53.058Z host lease released=true
-2026-12-17T16:32:53.058Z identity probe PASS
+2026-12-17T17:30:44.049Z rust server: Feature not yet on the Rust backend: phone credential entry.
+2026-12-17T17:30:44.050Z bridge error code=OMB_RUST_BACKEND_UNSUPPORTED message=Feature not yet on the Rust backend: phone credential entry.
+2026-12-17T17:30:47.758Z [out] openmausbot server on http://127.0.0.1:54557
+2026-12-17T17:30:48.873Z health status=200 body={"app":"openmausbot","pid":69701,"static":true}
+2026-12-17T17:30:48.877Z GET / status=200 type=text/html
+2026-12-17T17:30:48.879Z GET /api/browser/status status=404 body=
+2026-12-17T17:30:48.885Z exit code=0 signal=null
+2026-12-17T17:30:50.516Z host lease released=true
+2026-12-17T17:30:50.516Z identity probe PASS
