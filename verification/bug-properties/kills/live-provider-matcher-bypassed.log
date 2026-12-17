@@ -1,0 +1,734 @@
+$ cargo test --locked --offline --features contract-fixture --bin omb-backend reply::properties
+exit=101
+
+running 7 tests
+test workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published ... FAILED
+test workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published ... FAILED
+test workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published ... FAILED
+test workspace::claude_dispatch::reply::properties::a_saved_reply_shows_no_part_of_overlapping_held_credentials ... ok
+test workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published ... ok
+test workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published ... ok
+test workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published ... ok
+
+failures:
+
+---- workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published stdout ----
+
+thread 'workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published' (2164116) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: got ya29./AA_AA-0AAA-0_0/aA0----0-_Aa__ ok.  at src/workspace/claude_dispatch/reply/properties.rs:120.
+minimal failing input: head = "", parts = [
+    "AA_AA-0AAA-0_0",
+    "aA0----0-_Aa__",
+], joins = [
+    "/",
+    "/",
+    "/",
+    "/",
+], behind = "", cuts = []
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published stdout ----
+
+thread 'workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published' (2164118) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: glpat-gggggggggggggggggggg.sk-AaAAa00AaAAa0aA0000aA000aa0A000aAaa00AAa done.  at src/workspace/claude_dispatch/reply/properties.rs:95.
+minimal failing input: length = 20, key = "sk-AaAAa00AaAAa0aA0000aA000aa0A000aAaa00AAa", cuts = []
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+
+---- workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published stdout ----
+proptest: Aborting shrinking after the PROPTEST_MAX_SHRINK_ITERS environment variable or ProptestConfig.max_shrink_iters iterations (set 12000 to a large(r) value to shrink more; current configuration: 12000 iterations)
+
+thread 'workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published' (2164121) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: Key: sk-0aa00AaaAAaaa0AaAaA0aaaAaaa0A0aAaa00aaA0 done.  at src/workspace/claude_dispatch/reply/properties.rs:83.
+minimal failing input: keys = [
+    "sk-0aa00AaaAAaaa0AaAaA0aaaAaaa0A0aAaa00aaA0",
+], joins = [
+    " ",
+    " ",
+    " ",
+], cuts = [
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        3891711236569,
+    ),
+    Index(
+        13633287864130229943,
+    ),
+    Index(
+        13527997326470033378,
+    ),
+    Index(
+        9291741175991020738,
+    ),
+    Index(
+        17066526346848429957,
+    ),
+    Index(
+        16134458889942085674,
+    ),
+    Index(
+        9043264580042726522,
+    ),
+    Index(
+        15737165070344183667,
+    ),
+    Index(
+        5085639083377688203,
+    ),
+    Index(
+        6646023570991933119,
+    ),
+    Index(
+        1428778223298699736,
+    ),
+    Index(
+        13102366014081254117,
+    ),
+    Index(
+        2980051565502639110,
+    ),
+    Index(
+        7198947488664134686,
+    ),
+    Index(
+        5070785838197522564,
+    ),
+    Index(
+        10844470960406735015,
+    ),
+    Index(
+        6779698668107490903,
+    ),
+    Index(
+        1978986303880475447,
+    ),
+    Index(
+        1695237204558776349,
+    ),
+    Index(
+        9487755687988587855,
+    ),
+    Index(
+        16949843616983276164,
+    ),
+    Index(
+        14312488557892549815,
+    ),
+    Index(
+        16414494499044238808,
+    ),
+    Index(
+        839993250126112011,
+    ),
+    Index(
+        11677528198905640815,
+    ),
+    Index(
+        2537153493202523921,
+    ),
+    Index(
+        15905671922931152935,
+    ),
+    Index(
+        3072032053600800769,
+    ),
+    Index(
+        5741707563190679172,
+    ),
+    Index(
+        6902016180527077415,
+    ),
+    Index(
+        10290808311529913370,
+    ),
+    Index(
+        10210227975146204431,
+    ),
+    Index(
+        12718923586918219821,
+    ),
+    Index(
+        14477165271473399812,
+    ),
+    Index(
+        16276960045655358944,
+    ),
+]
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+
+
+failures:
+    workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published
+    workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published
+    workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published
+
+test result: FAILED. 4 passed; 3 failed; 0 ignored; 0 measured; 309 filtered out; finished in 2.37s
+
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust)
+warning: fields `pending`, `previous_word`, and `oversized` are never read
+   --> src/workspace/claude_dispatch/reply.rs:148:5
+    |
+147 | struct ProviderStream {
+    |        -------------- fields in this struct
+148 |     pending: String,
+    |     ^^^^^^^
+149 |     previous_word: bool,
+    |     ^^^^^^^^^^^^^
+150 |     oversized: Option<Run>,
+    |     ^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `visible` is never used
+   --> src/workspace/claude_dispatch/reply.rs:154:8
+    |
+153 | impl ProviderStream {
+    | ------------------- method in this implementation
+154 |     fn visible(&mut self, delta: String) -> (String, Vec<Range<usize>>) {
+    |        ^^^^^^^
+
+warning: function `could_complete_after_cap` is never used
+   --> src/workspace/claude_dispatch/reply.rs:242:4
+    |
+242 | fn could_complete_after_cap(candidate: &str) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `ascii_word` is never used
+   --> src/workspace/claude_dispatch/reply.rs:270:4
+    |
+270 | fn ascii_word(byte: u8) -> bool {
+    |    ^^^^^^^^^^
+
+warning: function `provider_candidate_byte` is never used
+   --> src/workspace/claude_dispatch/reply.rs:274:4
+    |
+274 | fn provider_candidate_byte(byte: u8) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: fields `tail` and `google` are never read
+   --> src/workspace/claude_dispatch/reply.rs:281:5
+    |
+280 | struct Run {
+    |        --- fields in this struct
+281 |     tail: [u8; 5],
+    |     ^^^^
+282 |     google: bool,
+    |     ^^^^^^
+    |
+    = note: `Run` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: method `take` is never used
+   --> src/workspace/claude_dispatch/reply.rs:286:8
+    |
+285 | impl Run {
+    | -------- method in this implementation
+286 |     fn take(&mut self, byte: u8) -> bool {
+    |        ^^^^
+
+warning: `omb-backend` (bin "omb-backend" test) generated 7 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.66s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
+error: test failed, to rerun pass `--bin omb-backend`

@@ -1,0 +1,42 @@
+$ cargo test --locked --offline --test secret_properties
+exit=101
+
+running 5 tests
+test a_bearer_token_holding_a_key_is_one_mask ... ok
+test no_key_survives_inside_a_dotted_run_of_keys ... FAILED
+test redaction_matches_pinned_node_on_arbitrary_transcripts ... FAILED
+test a_provider_key_never_survives_redaction ... ok
+test a_secret_that_starts_inside_a_bearer_token_is_masked_whole ... ok
+
+failures:
+
+---- no_key_survives_inside_a_dotted_run_of_keys stdout ----
+
+thread 'no_key_survives_inside_a_dotted_run_of_keys' (2148213) panicked at tests/secret_properties.rs:121:1:
+Test failed: «redacted 30 chars»|000000|aA0AAa00a0AaA00A at tests/secret_properties.rs:157.
+minimal failing input: keys = [
+    "glpat-0A00AAaaaa0aA00Aa0a0",
+    "LLM|000000|aA0AAa00a0AaA00A",
+]
+	successes: 63
+	local rejects: 0
+	global rejects: 0
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- redaction_matches_pinned_node_on_arbitrary_transcripts stdout ----
+
+thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (2148214) panicked at tests/secret_properties.rs:110:10:
+called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"«redacted 50 chars»sk-AaaA00A00A00aAaa\"`,\n right: `\"ntn_AAaaAA0AAAAA0AaA0a0a0A0AaaA00AAA0aa0AaA00AaaA0sk-AaaA00A00A00aAaa\"` at tests/secret_properties.rs:107"), "ntn_AAaaAA0AAAAA0AaA0a0a0A0AaaA00AAA0aa0AaA00AaaA0sk-AaaA00A00A00aAaa")
+
+
+failures:
+    no_key_survives_inside_a_dotted_run_of_keys
+    redaction_matches_pinned_node_on_arbitrary_transcripts
+
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.28s
+
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.65s
+     Running tests/secret_properties.rs (target/debug/deps/secret_properties-70863cc871c070be)
+error: test failed, to rerun pass `--test secret_properties`

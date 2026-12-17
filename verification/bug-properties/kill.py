@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Puts each defect back, runs the property that must fail, restores the file and keeps the log.
+
+Run from the repository root with a clean backend/rust tree and OMB_VERIFY_UPSTREAM_SOURCE set.
+"""
+import pathlib, re, subprocess, sys
+
+ROOT = pathlib.Path("backend/rust")
+LOGS = pathlib.Path("verification/bug-properties/kills")
+BASE = "e85d99c3"  # the tree before the fixes made alongside these properties
+CREDENTIALS = "src/template_privacy/credentials.rs"
+REPLY = "src/workspace/claude_dispatch/reply.rs"
+SESSIONS = "src/standalone_sessions.rs"
+HOOK = "\n#[cfg(test)]\nmod properties;\n"
+
+def lib(name):
+    return ["--test", name]
+
+def binary(filter, fixture=True):
+    return (["--features", "contract-fixture"] if fixture else []) + ["--bin", "omb-backend", filter]
+
+def original(path, hook=""):
+    def apply(_):
+        return subprocess.check_output(["git", "show", f"{BASE}:backend/rust/{path}"], text=True) + hook
+    return apply
+
+def replace(old, new):
+    def apply(text):
+        assert text.count(old) == 1, f"injection point found {text.count(old)} times: {old!r}"
+        return text.replace(old, new)
+    return apply
+
+def caught(log, test):
+    """The named test failed on its own assertion, not on a fixture that could not be built."""
+    lines = log.splitlines()
+    if not any(line.startswith("test ") and test in line and line.endswith("FAILED") for line in lines):
+        return False
+    blocks = log.split("\n---- ")[1:]
+    block = next((block for block in blocks if test in block.split("\n", 1)[0]), "")
+    block = block.split("\nfailures:")[0]
+    # The runner's own `.unwrap()` carries the failed assertion; any other one is the fixture.
+    unrelated = re.search(r"called `\w+::unwrap\(\)` on (?!an `Err` value: Fail\()", block)
+    return ("Test failed:" in block or "assertion" in block) and not unrelated
+
+def bearer_first(text):
+    early = '''    output = replace(output, pattern!(r"((?-u:\\b)Bearer\\s+)([A-Za-z0-9._~+/=-]{12,})"),
+        |m, _, _| Some(token(m, 2, "")));
+'''
+    return replace("    output = pem(output);\n", early + "    output = pem(output);\n")(text)
+
+SINGLE_ALTERNATION = """let shapes: Vec<_> = PROVIDER_PATTERNS
+        .iter()
+        .map(|shape| shape.as_str().replace("(?P<exact>)", ""))
+        .collect();
+    let alternation = Regex::new(&shapes.join("|")).expect("one alternation");
+    output = replace(output, &alternation, |m, _, _| Some(mask(&m[0])));
+    for pattern in PROVIDER_PATTERNS.iter().take(0) {"""
+
+# name, file, injection, cargo test arguments, properties that must fail
+KILLS = [
+    ("original-provider-alternation", CREDENTIALS,
+     replace("for pattern in PROVIDER_PATTERNS.iter() {", SINGLE_ALTERNATION), lib("secret_properties"),
+     ["no_key_survives_inside_a_dotted_run_of_keys", "redaction_matches_pinned_node_on_arbitrary_transcripts"]),
+    ("original-live-cap-skip", REPLY, original(REPLY, HOOK), binary("reply::properties"),
+     ["a_key_at_any_distance_behind_a_gitlab_token_is_never_published"]),
+    ("sequential-held-replace", CREDENTIALS,
+     replace("let mut output = mask_held(input, held_credentials);",
+             "let mut output = input.to_owned();\n    for held in held_credentials.iter().filter(|v| !v.is_empty()) {\n        output = output.replace(held, \"••••••\");\n    }"),
+     binary("reply::properties"), ["a_saved_reply_shows_no_part_of_overlapping_held_credentials"]),
+    ("original-cookie-reader", SESSIONS, original(SESSIONS, HOOK), binary("standalone_sessions::properties", False),
+     ["the_session_cookie_matches_pinned_node_across_repeated_fields"]),
+    ("plural-key-suffix-kept", CREDENTIALS,
+     replace('format!("{}={}{}", &m[1], &m[2], mask(&m[3]))', 'format!("{}s={}{}", &m[1], &m[2], mask(&m[3]))'),
+     lib("secret_properties"), ["redaction_matches_pinned_node_on_arbitrary_transcripts"]),
+    ("provider-passes-removed", CREDENTIALS,
+     replace("for pattern in PROVIDER_PATTERNS.iter() {", "for pattern in PROVIDER_PATTERNS.iter().take(0) {"),
+     lib("secret_properties"), ["a_provider_key_never_survives_redaction"]),
+    ("live-provider-matcher-bypassed", REPLY,
+     replace("let (delta, shapes) = self.providers.visible(delta);", "let shapes = Vec::<Range<usize>>::new();"),
+     binary("reply::properties"), ["a_shaped_key_split_across_deltas_is_never_published"]),
+    ("no-retained-prefix", REPLY, replace(".map(|value| value.prefix)\n", ".map(|_| 0)\n"),
+     binary("reply::properties"),
+     ["a_held_credential_split_across_deltas_is_never_published", "chunking_never_changes_what_is_published"]),
+    ("envelope-scrub-bypassed", REPLY,
+     replace("let delta = self.envelope.visible(delta);", "let delta = delta;"),
+     binary("reply::properties"), ["a_private_goal_envelope_split_across_deltas_is_never_published"]),
+    ("first-cookie-field-only", SESSIONS,
+     replace(".get_all(header::COOKIE)\n        .iter()", ".get(header::COOKIE)\n        .into_iter()"),
+     binary("standalone_sessions::properties", False),
+     ["the_session_cookie_matches_pinned_node_across_repeated_fields"]),
+    ("logout-ends-installation", SESSIONS,
+     replace("if remove_installation && let Some(installation)", "if let Some(installation)"),
+     binary("standalone_sessions::properties", False), ["logout_ends_exactly_one_session_and_expiry_ends_each"]),
+    ("expiry-guard-removed", SESSIONS,
+     replace("if record.expires_at <= now || !local_session", "if !local_session"),
+     binary("standalone_sessions::properties", False), ["logout_ends_exactly_one_session_and_expiry_ends_each"]),
+    ("delivery-filter-removed", "src/workspace.rs",
+     replace("if !delivers_to(frame.person.as_deref()", "if false && !delivers_to(frame.person.as_deref()"),
+     binary("workspace::properties"), ["a_stream_yields_exactly_the_frames_its_person_may_see"]),
+    ("json-keys-sorted", "src/harness_mcp/json.rs",
+     replace("        Ok(Json::Object(entries))", "        entries.sort_by(|a, b| a.0.cmp(&b.0));\n        Ok(Json::Object(entries))"),
+     lib("wire_properties"), ["forwarded_json_keeps_the_bytes_pinned_node_would_write"]),
+    ("registry-read-checkpoints", "src/registry.rs",
+     replace("    db.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true)?;\n", "    let _ = DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE;\n"),
+     lib("wal_properties"), ["a_registry_read_sees_wal_rows_without_checkpointing_them"]),
+    ("read-queue-fails-fast", "src/workspace/history.rs",
+     replace("        let _waiting = self.waiting", "        if true {\n            return None;\n        }\n        let _waiting = self.waiting"),
+     binary("history::properties"), ["concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused"]),
+    ("bearer-whole-mask-removed", CREDENTIALS, replace("    mask_bearer_whole(output)\n", "    output\n"),
+     lib("secret_properties"),
+     ["a_bearer_token_holding_a_key_is_one_mask", "redaction_matches_pinned_node_on_arbitrary_transcripts"]),
+    ("bearer-before-other-passes", CREDENTIALS, bearer_first, lib("secret_properties"),
+     ["a_secret_that_starts_inside_a_bearer_token_is_masked_whole"]),
+    ("google-shape-removed", CREDENTIALS, replace(r"ya29\.[A-Za-z0-9_.+=/-]{20,}", r"zz29\.[A-Za-z0-9_.+=/-]{20,}"), lib("upstream_redaction_gaps"),
+     ["a_google_access_token_is_masked_where_pinned_node_keeps_it"]),
+    ("google-overlap-step-removed", CREDENTIALS, replace("output = mask_glued_google(output);", ""),
+     lib("upstream_redaction_gaps"),
+     ["a_google_access_token_behind_another_key_is_masked",
+      "a_google_access_token_holding_another_key_is_masked_whole"]),
+    ("google-pass-before-value-passes", CREDENTIALS,
+     replace("output = mask_glued_google(output);",
+             "output = replace(output, google(), |m, _, _| Some(mask(&m[0])));"),
+     lib("upstream_redaction_gaps"), ["a_google_access_token_inside_a_value_takes_its_prefix_with_it"]),
+    ("google-punctuation-ends-live-run", REPLY,
+     replace('self.google |= &self.tail == b"ya29.";', "self.google |= false;"), binary("reply::properties"),
+     ["a_google_access_token_split_across_deltas_is_never_published"]),
+]
+
+LOGS.mkdir(parents=True, exist_ok=True)
+survived = []
+for name, path, inject, args, expected in KILLS:
+    file = ROOT / path
+    saved = file.read_bytes()
+    command = ["cargo", "test", "--locked", "--offline", *args]
+    clean = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    assert clean.returncode == 0, f"{name}: fails before the injection\n{clean.stdout}{clean.stderr}"
+    try:
+        file.write_text(inject(saved.decode()))
+        run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    finally:
+        file.write_bytes(saved)
+    log = run.stdout + run.stderr
+    missing = [test for test in expected if not caught(log, test)]
+    (LOGS / f"{name}.log").write_text(f"$ {' '.join(command)}\nexit={run.returncode}\n{log}")
+    print(f"{name}: exit={run.returncode} {'KILLED by ' + ', '.join(expected) if not missing else 'SURVIVED: ' + ', '.join(missing)}", flush=True)
+    survived += [name] if missing else []
+sys.exit(1 if survived else 0)

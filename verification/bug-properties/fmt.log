@@ -1,0 +1,2 @@
+$ cargo fmt --manifest-path backend/rust/Cargo.toml --check
+exit=0

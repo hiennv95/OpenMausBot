@@ -1,0 +1,88 @@
+$ OMB_RUST_BIN=<build of e85d99c3> node --test --test-timeout=180000 --test-force-exit tests/differential/desktop-readiness.test.mjs
+✔ Rust previews Node-exported BotMRR v2 uploads through the desktop route (2601.049542ms)
+community catalog unavailable: teams[0]: unsafe catalog path
+community catalog unavailable: invalid or repeated slug at teams[1]
+community catalog unavailable: community file exceeds 2000000 bytes
+✔ the Rust backend serves a validated community catalog from disk (119.729125ms)
+✔ the offline team preview matches Node's legacy manifests and stays inside the catalog root (29.888416ms)
+✔ Electron's existing probe verifies the Rust child and its mounted assets (2203.854166ms)
+✔ the workspace banner requires desktop owner proof for writes (2147.148833ms)
+✔ the production banner survives failed publication, process exit, and Node switchback (3532.741ms)
+✔ the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it (5614.277333ms)
+workspace lease release failed: workspace lease owner changed
+✖ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (2275.434125ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✖ the default backend accepts only its allowlisted write routes (619.237875ms)
+✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (3790.228542ms)
+✔ standalone sessions keep one workspace writer even before a roster exists (43.39075ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 9
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23395.484708
+
+✖ failing tests:
+
+test at tests/differential/desktop-readiness.test.mjs:939:1
+✖ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (2275.434125ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bots/1c370a48-20ec-4c9e-8422-1c17448674ba/messages answered 503
+      at assertReadOnlySurface (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/desktop-readiness.test.mjs:886:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/desktop-readiness.test.mjs:980:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/differential/desktop-readiness.test.mjs:1019:1
+✖ the default backend accepts only its allowlisted write routes (619.237875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'DELETE /api/auth/pairing/{id}',
+      'DELETE /api/auth/sessions/{id}',
+  +   'DELETE /api/push/activity',
+      'DELETE /api/workspace/banner',
+      'PATCH /api/bots/{id}/tasks/{thread}',
+  +   'PATCH /api/push/activity',
+      'POST /api/auth/logout',
+      'POST /api/auth/pair',
+      'POST /api/auth/pairing',
+      'POST /api/auth/stream-ticket',
+      'POST /api/bots/{id}/bot-api',
+      'POST /api/bots/{id}/bot-api/{action}',
+  +   'POST /api/bots/{id}/messages',
+      'POST /api/bots/{id}/read',
+      'POST /api/bots/{id}/tasks/{thread}',
+      'POST /api/notifications/clear',
+      'POST /api/notifications/read-all',
+      'POST /api/notifications/{id}/read',
+      'POST /api/pair',
+  +   'POST /api/push/activity',
+      'POST /api/stop-line',
+  +   'PUT /api/push/activity',
+      'PUT /api/time-zone',
+      'PUT /api/workspace/banner'
+    ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/desktop-readiness.test.mjs:1061:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'DELETE /api/auth/pairing/{id}', 'DELETE /api/auth/sessions/{id}', 'DELETE /api/push/activity', 'DELETE /api/workspace/banner', 'PATCH /api/bots/{id}/tasks/{thread}', 'PATCH /api/push/activity', 'POST /api/auth/logout', 'POST /api/auth/pair', 'POST /api/auth/pairing', 'POST /api/auth/stream-ticket', 'POST /api/bots/{id}/bot-api', 'POST /api/bots/{id}/bot-api/{action}', 'POST /api/bots/{id}/messages', 'POST /api/bots/{id}/read', 'POST /api/bots/{id}/tasks/{thread}', 'POST /api/notifications/clear', 'POST /api/notifications/read-all', 'POST /api/notifications/{id}/read', 'POST /api/pair', 'POST /api/push/activity', 'POST /api/stop-line', 'PUT /api/push/activity', 'PUT /api/time-zone', 'PUT /api/workspace/banner' ],
+    expected: [ 'DELETE /api/auth/pairing/{id}', 'DELETE /api/auth/sessions/{id}', 'DELETE /api/workspace/banner', 'PATCH /api/bots/{id}/tasks/{thread}', 'POST /api/auth/logout', 'POST /api/auth/pair', 'POST /api/auth/pairing', 'POST /api/auth/stream-ticket', 'POST /api/bots/{id}/bot-api', 'POST /api/bots/{id}/bot-api/{action}', 'POST /api/bots/{id}/read', 'POST /api/bots/{id}/tasks/{thread}', 'POST /api/notifications/clear', 'POST /api/notifications/read-all', 'POST /api/notifications/{id}/read', 'POST /api/pair', 'POST /api/stop-line', 'PUT /api/time-zone', 'PUT /api/workspace/banner' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

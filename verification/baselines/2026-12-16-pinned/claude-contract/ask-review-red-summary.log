@@ -1,0 +1,97 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[safety-floor] A command could not be read, so nothing approved it automatically. Later ones are not logged.
+title generation: provider-error Error
+✖ Claude Ask-mode auto verdicts match pinned Node (7214.255375ms)
+ℹ node save
+ℹ node saved
+ℹ node unsaved
+ℹ node sandbox
+ℹ node sandbox-always
+ℹ node save-floor
+ℹ node floor
+ℹ node save-unread
+ℹ node unread
+ℹ node tool
+ℹ node tool-other
+ℹ node outbound
+ℹ node own-cat
+ℹ node own-read
+ℹ node other-read
+ℹ node dot-name
+ℹ node next-line
+ℹ node own-write
+ℹ rust save
+ℹ rust saved
+ℹ rust unsaved
+ℹ rust sandbox
+ℹ rust sandbox-always
+ℹ rust save-floor
+ℹ rust floor
+ℹ rust save-unread
+ℹ rust unread
+ℹ rust tool
+ℹ rust tool-other
+ℹ rust outbound
+ℹ rust own-cat
+ℹ rust own-read
+ℹ rust other-read
+ℹ rust dot-name
+ℹ rust next-line
+ℹ rust own-write
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude Ask-mode stays stricter than pinned Node where Node is wrong (5019.804375ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude Ask-mode permission cards match pinned Node (9673.41825ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22301.196791
+
+✖ failing tests:
+
+test at tests/differential/conversation-writes.test.mjs:135:1
+✖ Claude Ask-mode auto verdicts match pinned Node (7214.255375ms)
+  AssertionError [ERR_ASSERTION]: next-line
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      answer: {
+        behavior: 'deny',
+        id: 'next-line',
+        message: 'Denied from OpenMausBot Tell the person in one line what you did not do, offer the simplest other way (for a file: drag it into the chat or paste its text), and say what you will deliver once you have it.',
+  ...
+          requestType: 'permission',
+  +       subtitle: 'cat note.md',
+  -       subtitle: 'cat note.md\x85',
+          title: 'Approval needed',
+          tool: 'Bash'
+        },
+        kind: 'options',
+        role: 'bot'
+  ...
+        requestType: 'permission',
+  +     summary: 'cat note.md',
+  -     summary: 'cat note.md\x85',
+        tool: 'Bash',
+        type: 'request.opened'
+      },
+      resolved: {
+        behavior: 'deny',
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-ask-grants-b5bd4e/backend/rust/tests/differential/conversation-writes.test.mjs:156:51)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { opened: { allowSession: true, provider: 'claudeAgent', providerInstanceId: 'claude', requestId: 'next-line', requestType: 'permission', summary: 'cat note.md', tool: 'Bash', type: 'request.opened' }, card: { card: [Object], kind: 'options', role: 'bot' }, waiting: { bot: 'waiting-on-you', task: 'waiting-on-you' }, responded: { status: 200, body: [Object] }, answer: { t: 'answer', id: 'next-line', behavior: 'deny', message: 'Denied from OpenMausBot Tell the person in one line what you did not do, offer the simplest other way (for a file: drag it into the chat or paste its text), and say what you will deliver once you have it.', toolUseID: 'next-line' }, resolved: { behavior: 'deny', provider: 'claudeAgent', providerInstanceId: 'claude', requestId: 'next-line', source: 'user', type: 'request.resolved' } },
+    expected: { opened: { provider: 'claudeAgent', type: 'request.opened', requestId: 'next-line', requestType: 'permission', tool: 'Bash', summary: 'cat note.md\x85', allowSession: true, providerInstanceId: 'claude' }, card: { role: 'bot', kind: 'options', card: [Object] }, waiting: { bot: 'waiting-on-you', task: 'waiting-on-you' }, responded: { status: 200, body: [Object] }, answer: { t: 'answer', id: 'next-line', behavior: 'deny', message: 'Denied from OpenMausBot Tell the person in one line what you did not do, offer the simplest other way (for a file: drag it into the chat or paste its text), and say what you will deliver once you have it.', toolUseID: 'next-line' }, resolved: { provider: 'claudeAgent', type: 'request.resolved', requestId: 'next-line', behavior: 'deny', source: 'user', providerInstanceId: 'claude' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

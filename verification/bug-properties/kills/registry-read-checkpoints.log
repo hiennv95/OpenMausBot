@@ -1,0 +1,33 @@
+$ cargo test --locked --offline --test wal_properties
+exit=101
+
+running 1 test
+test a_registry_read_sees_wal_rows_without_checkpointing_them ... FAILED
+
+failures:
+
+---- a_registry_read_sees_wal_rows_without_checkpointing_them stdout ----
+
+thread 'a_registry_read_sees_wal_rows_without_checkpointing_them' (2173658) panicked at tests/wal_properties.rs:40:1:
+Test failed: the read rewrote the database or its WAL at tests/wal_properties.rs:79.
+minimal failing input: deleted = [
+    false,
+], checkpointed = Index(
+    0,
+)
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_registry_read_sees_wal_rows_without_checkpointing_them
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.92s
+     Running tests/wal_properties.rs (target/debug/deps/wal_properties-c90f478b1324a8e9)
+error: test failed, to rerun pass `--test wal_properties`

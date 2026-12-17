@@ -274,8 +274,9 @@ fn owned_request(tx: &Connection, thread: &str, intent: &StopIntent) -> io::Resu
     }
     let owns_reply: bool = sql(tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM messages WHERE thread_id = ?1 AND id = ?2
-         AND role = 'bot' AND kind = 'text' AND json_extract(json, '$.turnId') = ?3
-         AND json_extract(json, '$.requestMessageId') = ?4 AND json_extract(json, '$.turnTerminal') IS NOT 1)",
+         AND role = 'bot' AND json_extract(json, '$.turnId') = ?3 AND json_extract(json, '$.requestMessageId') = ?4
+         AND (kind = 'text' AND json_extract(json, '$.turnTerminal') IS NOT 1
+              OR kind = 'options' AND json_extract(json, '$.card.requestType') = 'permission'))",
         params![thread, leaf, intent.turn_id, intent.request_id],
         |row| row.get(0),
     ))?;

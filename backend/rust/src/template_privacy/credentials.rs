@@ -36,6 +36,25 @@ fn pem_begin() -> &'static Regex {
     pattern!(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
 }
 
+/// Security invariant: a Bearer token holding another shape is one secret, so it gets one mask.
+/// It runs after every other pass: masking the token earlier hides a flag name or a key's lead
+/// inside it, and what that named stays in the text.
+fn mask_bearer_whole(input: String) -> String {
+    let marker = pattern!(r"«redacted ([0-9]+) chars»");
+    replace(
+        input,
+        pattern!(r"((?-u:\b)Bearer\s+)((?:[A-Za-z0-9._~+/=-]|«redacted [0-9]+ chars»)+)"),
+        |m, _, _| {
+            let hidden = marker.captures_iter(&m[2]).fold(0usize, |sum, inner| {
+                sum.saturating_add(inner[1].parse().unwrap_or(0))
+            });
+            let length = hidden.saturating_add(marker.replace_all(&m[2], "").len());
+            (marker.is_match(&m[2]) && length >= 12)
+                .then(|| format!("{}«redacted {length} chars»", &m[1]))
+        },
+    )
+}
+
 fn token(m: &Captures<'_>, part: usize, suffix: &str) -> String {
     format!("{}{}{suffix}", &m[1], mask(&m[part]))
 }
@@ -103,29 +122,21 @@ fn jwt(input: String) -> String {
 macro_rules! provider_patterns {
     ($([$($lead:literal),+], $tail:literal, $exact:literal),+ $(,)?) => {
         #[cfg(unix)]
-        pub const PROVIDER_PREFIXES: &[&str] = &[$($($lead,)+)+ "eyJ"];
+        pub const PROVIDER_PREFIXES: &[&str] = &[$($($lead,)+)+ "eyJ", "ya29."];
 
-        static PROVIDER_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
-            let mut regular = Vec::new();
-            let mut exact = Vec::new();
-            $(
+        static PROVIDER_PATTERNS: LazyLock<Vec<Regex>> = LazyLock::new(|| {
+            vec![$({
                 let leads = [$($lead),+].map(regex::escape).join("|");
-                let pattern = format!("(?:{leads}){}", $tail);
-                if $exact {
-                    exact.push(pattern);
-                } else {
-                    regular.push(pattern);
-                }
-            )+
-            let regular = regular.join("|");
-            let exact = exact.join("|");
-            Regex::new(&format!(r"(?-u:\b)(?:{regular}|(?P<exact>{exact}))"))
-                .expect("provider credential pattern")
+                let exact = if $exact { "(?P<exact>)" } else { "" };
+                Regex::new(&format!(r"(?-u:\b)(?:{leads}){}{exact}", $tail))
+                    .expect("provider credential pattern")
+            }),+]
         });
     };
 }
 
 provider_patterns! {
+    ["omd_", "omg_"], "[A-Za-z0-9_-]{43}", true,
     ["sk-"], "(?:ant-|proj-|live-|test-)?[A-Za-z0-9_-]{16,}", false,
     ["sk_live_", "sk_test_", "rk_live_", "rk_test_"], "[A-Za-z0-9]{16,}", false,
     ["xai-"], "[A-Za-z0-9_-]{20,}", false,
@@ -142,33 +153,81 @@ provider_patterns! {
     ["AKIA", "ASIA"], r"[0-9A-Z]{16}(?-u:\b)", false,
     ["AIza"], "[0-9A-Za-z_-]{30,}", false,
     ["npm_"], "[A-Za-z0-9]{20,}", false,
-    ["whsec_"], "[A-Za-z0-9_-]{20,}", false,
-    ["bak_"], "[A-Za-z0-9_-]{20,}", false,
-    ["omd_", "omg_"], "[A-Za-z0-9_-]{43}", true,
     ["ntn_"], "[A-Za-z0-9]{46}", true,
     ["pplx-"], "[A-Za-z0-9]{48}", true,
+    ["whsec_"], "[A-Za-z0-9_-]{20,}", false,
     ["SG."], r"[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}", true,
+    ["bak_"], "[A-Za-z0-9_-]{20,}", false,
 }
 
-fn credential_prefix() -> &'static Regex {
-    &PROVIDER_PATTERN
+// https://github.com/milind-soni/OpenMausBot/commit/40ce3988
+fn google() -> &'static Regex {
+    pattern!(r"(?-u:\b)ya29\.[A-Za-z0-9_.+=/-]{20,}")
+}
+
+/// Security invariant: where another shape touches a Google token, one mask takes both and all of
+/// the value in front, since a second mask would split the value and leave the rest of it.
+fn mask_glued_google(input: String) -> String {
+    let tokens: Vec<_> = google().find_iter(&input).map(|m| m.range()).collect();
+    if tokens.is_empty() {
+        return input;
+    }
+    let others: Vec<_> = shape_matches(&input)
+        .chain(jwt_spans(&input).map(|(start, end)| start..end))
+        .collect();
+    let mut output = String::new();
+    let mut carried = 0;
+    for token in tokens {
+        let mut glued = others
+            .iter()
+            .filter(|other| other.start < token.end && token.start < other.end)
+            .peekable();
+        if glued.peek().is_none() {
+            continue;
+        }
+        let in_value = |ch: char| ascii_word(ch) || "._~+/-".contains(ch);
+        let value_start = input[..token.start].trim_end_matches(in_value).len();
+        let (start, end) = glued.fold((value_start, token.end), |(start, end), other| {
+            (start.min(other.start), end.max(other.end))
+        });
+        let start = start.max(carried);
+        if start >= end {
+            continue;
+        }
+        output.push_str(&input[carried..start]);
+        output.push_str(&mask(&input[start..end]));
+        carried = end;
+    }
+    output.push_str(&input[carried..]);
+    output
+}
+
+fn any_provider_match_at_word_start(
+    input: &str,
+) -> impl Iterator<Item = std::ops::Range<usize>> + '_ {
+    shape_matches(input).chain(google().find_iter(input).map(|m| m.range()))
+}
+
+fn shape_matches(input: &str) -> impl Iterator<Item = std::ops::Range<usize>> + '_ {
+    PROVIDER_PATTERNS.iter().flat_map(move |pattern| {
+        let mut from = 0;
+        std::iter::from_fn(move || {
+            while let Some(captures) = pattern.captures_at(input, from) {
+                let matched = captures.get(0).expect("whole credential match");
+                if prefix_matches(&captures, &input[matched.end()..]) {
+                    from = matched.end();
+                    return Some(matched.range());
+                }
+                from = matched.start() + 1;
+            }
+            None
+        })
+    })
 }
 
 #[cfg(unix)]
 pub fn provider_key_spans(input: &str) -> impl Iterator<Item = std::ops::Range<usize>> + '_ {
-    let mut from = 0;
-    let prefixes = std::iter::from_fn(move || {
-        while let Some(captures) = credential_prefix().captures_at(input, from) {
-            let matched = captures.get(0).expect("whole credential match");
-            if prefix_matches(&captures, &input[matched.end()..]) {
-                from = matched.end();
-                return Some(matched.range());
-            }
-            from = matched.start() + 1;
-        }
-        None
-    });
-    prefixes.chain(jwt_spans(input).map(|(start, end)| start..end))
+    any_provider_match_at_word_start(input).chain(jwt_spans(input).map(|(start, end)| start..end))
 }
 
 fn prefix_matches(captures: &Captures<'_>, suffix: &str) -> bool {
@@ -180,21 +239,10 @@ fn prefix_matches(captures: &Captures<'_>, suffix: &str) -> bool {
 }
 
 #[cfg(unix)]
-fn has_credential_prefix(input: &str) -> bool {
-    let mut from = 0;
-    while let Some(captures) = credential_prefix().captures_at(input, from) {
-        let matched = captures.get(0).expect("whole match");
-        if prefix_matches(&captures, &input[matched.end()..]) {
-            return true;
-        }
-        from = matched.start() + 1;
-    }
-    false
-}
-
-#[cfg(unix)]
 pub(crate) fn holds_credential(input: &str) -> bool {
-    pem_begin().is_match(input) || has_credential_prefix(input) || jwt_spans(input).next().is_some()
+    pem_begin().is_match(input)
+        || any_provider_match_at_word_start(input).next().is_some()
+        || jwt_spans(input).next().is_some()
 }
 
 pub fn secret_name(name: &str) -> bool {
@@ -215,22 +263,46 @@ pub fn secret_name(name: &str) -> bool {
         || name.starts_with("omb_remote_mcp_config_")
 }
 
-pub fn redact(input: &str, held_credentials: &[&str]) -> String {
-    let mut output = input.to_owned();
-    for credential in held_credentials
-        .iter()
-        .copied()
-        .filter(|value| !value.is_empty())
-    {
-        output = output.replace(credential, "••••••");
+/// Security invariant: no byte of any held value survives, overlaps included.
+fn mask_held(input: &str, held_credentials: &[&str]) -> String {
+    let mut spans = Vec::new();
+    for credential in held_credentials {
+        let Some(first) = credential.chars().next() else {
+            continue;
+        };
+        let mut from = 0;
+        while let Some(found) = input[from..].find(credential) {
+            let at = from + found;
+            spans.push((at, at + credential.len()));
+            from = at + first.len_utf8();
+        }
     }
+    spans.sort_unstable();
+    let mut output = String::new();
+    let mut masked = 0;
+    for (start, end) in spans {
+        if start >= masked {
+            output.push_str(&input[masked..start]);
+            output.push_str("••••••");
+        }
+        masked = masked.max(end);
+    }
+    output.push_str(&input[masked..]);
+    output
+}
+
+pub fn redact(input: &str, held_credentials: &[&str]) -> String {
+    let mut output = mask_held(input, held_credentials);
     if output.encode_utf16().count() < 8 {
         return output;
     }
     output = pem(output);
-    output = replace(output, credential_prefix(), |captures, _, suffix| {
-        prefix_matches(captures, suffix).then(|| mask(&captures[0]))
-    });
+    output = mask_glued_google(output);
+    for pattern in PROVIDER_PATTERNS.iter() {
+        output = replace(output, pattern, |captures, _, suffix| {
+            prefix_matches(captures, suffix).then(|| mask(&captures[0]))
+        });
+    }
     output = jwt(output);
     output = replace(
         output,
@@ -268,7 +340,7 @@ pub fn redact(input: &str, held_credentials: &[&str]) -> String {
     );
     output = replace(
         output,
-        pattern!(r#"(?i)([_-]keys?=)(["']?)([A-Za-z0-9._~+/=-]+)"#),
+        pattern!(r#"(?i)([_-]key)s?=(["']?)([A-Za-z0-9._~+/=-]+)"#),
         |m, prefix, suffix| {
             if !prefix
                 .chars()
@@ -277,7 +349,10 @@ pub fn redact(input: &str, held_credentials: &[&str]) -> String {
             {
                 return None;
             }
-            quoted(m, suffix)
+            // Pinned Node writes this assignment back without the plural "s".
+            suffix
+                .starts_with(&m[2])
+                .then(|| format!("{}={}{}", &m[1], &m[2], mask(&m[3])))
         },
     );
     output = replace(
@@ -287,11 +362,14 @@ pub fn redact(input: &str, held_credentials: &[&str]) -> String {
         ),
         |m, _, suffix| quoted(m, suffix),
     );
-    replace(
+    output = replace(
         output,
         pattern!(r#"(?i)([a-z][a-z0-9+.-]{0,31}://[^\s/:@'"]+:)([^\s/@'"«»]+)@"#),
         |m, _, _| Some(token(m, 2, "@")),
-    )
+    );
+    // Last, so that a token inside a value is masked with the whole value.
+    output = replace(output, google(), |m, _, _| Some(mask(&m[0])));
+    mask_bearer_whole(output)
 }
 
 #[cfg(test)]
@@ -318,6 +396,8 @@ mod tests {
             ("postgres://admin:hunter2pass@db.example.test/app".into(), "postgres://admin:«redacted 11 chars»@db.example.test/app".into()),
             ("-----BEGIN RSA PRIVATE KEY-----\nMIIEsecret22\n-----END RSA PRIVATE KEY-----".into(), "-----BEGIN RSA PRIVATE KEY-----\n«redacted 12 chars»\n-----END RSA PRIVATE KEY-----".into()),
             ("-----BEGIN PRIVATE KEY-----\nMIIEnoend".into(), "-----BEGIN PRIVATE KEY-----\nMIIEnoend".into()),
+            ("Bearer pre.sk-proj-abc123def456ghi789.post".into(), format!("Bearer {}", mask("pre.sk-proj-abc123def456ghi789.post"))),
+            (format!("Bearer x.{jwt}.y"), format!("Bearer {}", mask(&format!("x.{jwt}.y")))),
         ];
         for (input, expected) in cases {
             assert_eq!(redact(&input, &[]), expected);

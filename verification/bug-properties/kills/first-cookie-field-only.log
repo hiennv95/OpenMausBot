@@ -1,0 +1,25 @@
+$ cargo test --locked --offline --bin omb-backend standalone_sessions::properties
+exit=101
+
+running 2 tests
+test standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields ... FAILED
+test standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each ... ok
+
+failures:
+
+---- standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields stdout ----
+
+thread 'standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields' (2167368) panicked at src/standalone_sessions/properties.rs:51:10:
+called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `None`,\n right: `Some(\"omb\")` at src/standalone_sessions/properties.rs:48"), ["", "omb=omb"])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 207 filtered out; finished in 8.69s
+
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.03s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-9dace4a220739f02)
+error: test failed, to rerun pass `--bin omb-backend`

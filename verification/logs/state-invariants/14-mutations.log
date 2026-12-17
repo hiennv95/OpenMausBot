@@ -1,0 +1,39 @@
+$ (cd . && python3 verification/state-mutations.py)
+== lease: retire an owner without proving it dead
+$ cargo test --locked --test lease_model
+exit 101; killed by: random_owner_sequences_keep_one_holder_and_stay_recoverable
+   seed 0: step 0 Acquire { slot: 1, node: true }: a second owner was admitted
+== C1: failure row hangs off the request, not the newest row
+$ cargo test --locked --features contract-fixture --bin omb-backend model_tests
+exit 101; killed by: workspace::history::model_tests::a_permission_card_as_the_newest_row_keeps_the_turn_whole
+     left: Err("step 2 Fail: only 3 of 4 rows are on the active branch: [String(\"text\"), String(\"options\"), String(\"activity\"), String(\"digest\")]")
+    right: Ok(())
+== C2: Stop recovery ignores permission cards
+$ cargo test --locked --features contract-fixture --bin omb-backend model_tests
+exit 101; killed by: workspace::history::model_tests::a_permission_card_as_the_newest_row_keeps_the_turn_whole, workspace::history::model_tests::random_turn_sequences_keep_every_message_and_settle_once
+     left: Err("step 5 Send(1): a send or retry answered against the model")
+    right: Ok(())
+   seed 36: step 4 Stop: Stop recovery of Some((0, Exited)) answered Ok(None)
+== C3: the reply behind a card is not marked terminal
+$ cargo test --locked --features contract-fixture --bin omb-backend model_tests
+exit 101; killed by: workspace::history::model_tests::a_permission_card_as_the_newest_row_keeps_the_turn_whole, workspace::history::model_tests::random_turn_sequences_keep_every_message_and_settle_once, workspace::history::model_tests::random_queue_sequences_keep_each_send_exactly_once
+     left: Err("step 3 Fail: turn-0: 0 terminal replies")
+    right: Ok(())
+   seed 5: step 3 Complete: turn-0: 0 terminal replies
+   seed 63: step 5 Settle: turn-1: 0 terminal replies after settling
+== O1: a steered newest row cannot settle
+$ cargo test --locked --features contract-fixture --bin omb-backend model_tests
+exit 101; killed by: workspace::history::model_tests::random_queue_sequences_keep_each_send_exactly_once
+   seed 63: step 4 Settle: lost live reply ownership
+== O1: settle through any steer without checking it leads back
+$ cargo test --locked --features contract-fixture --bin omb-backend model_tests
+exit 101; killed by: workspace::history::model_tests::an_earlier_turn_cannot_settle_through_another_turns_steer
+== turn: an answered request stays pending
+$ cargo test --locked --features contract-fixture --bin omb-backend model_tests
+exit 101; killed by: workspace::history::model_tests::random_turn_sequences_keep_every_message_and_settle_once
+   seed 0: step 1 Complete: turn-0: answered but still pending
+== queue: restart recovery writes a row that already exists
+$ cargo test --locked --features contract-fixture --bin omb-backend model_tests
+exit 101; killed by: workspace::history::model_tests::random_queue_sequences_keep_each_send_exactly_once
+   seed 3: step 2 Crash: key 0 Delivered: claim None and 2 rows
+8/8 defects killed

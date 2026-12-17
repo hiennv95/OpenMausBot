@@ -1,0 +1,52 @@
+$ cargo test --locked --offline --test upstream_redaction_gaps
+exit=101
+
+running 5 tests
+test a_google_access_token_inside_a_value_takes_its_prefix_with_it ... FAILED
+test a_google_access_token_holding_another_key_is_masked_whole ... FAILED
+test a_google_access_token_behind_another_key_is_masked ... ok
+test a_gap_shared_with_pinned_node_still_masks_its_secret ... ok
+test a_google_access_token_is_masked_where_pinned_node_keeps_it ... ok
+
+failures:
+
+---- a_google_access_token_inside_a_value_takes_its_prefix_with_it stdout ----
+
+thread 'a_google_access_token_inside_a_value_takes_its_prefix_with_it' (2184009) panicked at tests/upstream_redaction_gaps.rs:65:17:
+assertion `left == right` failed: token=.ya29.a0AfH6SMsynthetic-token_value-1234567890
+  left: "token=.«redacted 45 chars»"
+ right: "token=«redacted 46 chars»"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_google_access_token_holding_another_key_is_masked_whole stdout ----
+
+thread 'a_google_access_token_holding_another_key_is_masked_whole' (2184008) panicked at tests/upstream_redaction_gaps.rs:119:1:
+Test failed: assertion failed: `(left == right)` 
+  left: `"--token «redacted 1 chars»«redacted 30 chars»@h"`,
+ right: `"--token «redacted 31 chars»@h"` at tests/upstream_redaction_gaps.rs:137.
+minimal failing input: context = "--token ", prefix = ".", head = "A", inner = "/sk-abcdefghij0123456789"
+	successes: 2
+	local rejects: 0
+	global rejects: 0
+
+
+
+failures:
+    a_google_access_token_holding_another_key_is_masked_whole
+    a_google_access_token_inside_a_value_takes_its_prefix_with_it
+
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust)
+warning: function `mask_glued_google` is never used
+   --> src/template_privacy/credentials.rs:170:4
+    |
+170 | fn mask_glued_google(input: String) -> String {
+    |    ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (lib) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.97s
+     Running tests/upstream_redaction_gaps.rs (target/debug/deps/upstream_redaction_gaps-00a07f676feafcfb)
+error: test failed, to rerun pass `--test upstream_redaction_gaps`

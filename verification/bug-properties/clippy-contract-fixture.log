@@ -1,0 +1,3 @@
+$ cargo clippy --locked --manifest-path backend/rust/Cargo.toml --all-targets --features contract-fixture -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+exit=0

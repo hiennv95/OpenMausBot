@@ -1,0 +1,4 @@
+$ cargo clippy --locked --manifest-path backend/rust/Cargo.toml --all-targets --no-default-features -- -D warnings
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+exit=0
