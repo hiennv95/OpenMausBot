@@ -1,0 +1,49 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ Claude release dispatch registers the hook endpoint like pinned Node (14691.574375ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15994.220125
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:1928:1
+✖ Claude release dispatch registers the hook endpoint like pinned Node (14691.574375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      events: [
+        'PostToolUse',
+        'PostToolUseFailure',
+        'PreCompact',
+  ...
+        body: {
+  +       error: 'unauthorized'
+  -       hookSpecificOutput: {
+  -         additionalContext: 'That command hit the shell time limit and its output was lost. Do not rerun it the same way. It was stopped part-way, so this is not a failure report: if it changes anything outside this shell (a merge, a push, a deploy, a payment, a sent message, any API write) its outcome is UNKNOWN and it may already have taken effect. Check the real state first (read it back from the service) and run it again only if that shows it did not happen. If it needs longer, rerun it with a larger `timeout` (in milliseconds, up to 86400000, which is 1440 minutes, unless a lower limit is set here) and keep it in the foreground until it exits. Split very long media jobs into shorter pieces.',
+  -         hookEventName: 'PostToolUseFailure'
+  -       },
+  -       ok: true
+        },
+  +     status: 401
+  -     status: 200
+      },
+      withoutToken: 401
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/conversation-writes.test.mjs:2004:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { events: [ 'PostToolUse', 'PostToolUseFailure', 'PreCompact', 'SessionStart' ], urlIsLoopback: true, withToken: { status: 401, body: [Object] }, withoutToken: 401, forged: 401 },
+    expected: { events: [ 'PostToolUse', 'PostToolUseFailure', 'PreCompact', 'SessionStart' ], urlIsLoopback: true, withToken: { status: 200, body: [Object] }, withoutToken: 401, forged: 401 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

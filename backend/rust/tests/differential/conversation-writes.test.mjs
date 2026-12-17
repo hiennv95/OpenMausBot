@@ -2042,6 +2042,85 @@ test("Claude plain send persists the transcript rows pinned Node writes", {
   assert.deepEqual(rust, node);
 });
 
+test("Claude release dispatch registers the hook endpoint like pinned Node", {
+  skip: process.platform === "win32", timeout: 90_000,
+}, async (t) => {
+  const trace = async (side) => {
+    const { root, children, streams } = await fixture(t, `omb-claude-hook-${side}-`);
+    const dir = join(root, "workspace");
+    await mkdir(dir);
+    const { bot, active: thread } = await seedWorkspace(dir, "seed-http");
+    const owner = randomBytes(32).toString("base64url");
+    const cli = join(root, "claude");
+    const capture = join(root, "capture");
+    const finish = join(root, "finish");
+    await mkdir(capture);
+    const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+    const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
+    await writeFile(cli, [
+      "#!/bin/sh",
+      `settings=$(printf '%s\\n' "$@" | /usr/bin/awk 'seen{print;exit} /^--settings$/{seen=1}')`,
+      'case "$*" in *stream-json*)',
+      '  if [ -n "$settings" ]; then',
+      `  printf '%s\\n' "$@" > ${quote(join(capture, "args"))}`,
+      `  /bin/cp "$settings" ${quote(join(capture, "settings.json"))} 2> ${quote(join(capture, "cp-error"))}`,
+      '  waited=0',
+      '  while [ -n "$OMB_HOOK_TOKEN_FILE" ] && [ ! -s "$OMB_HOOK_TOKEN_FILE" ] && [ "$waited" -lt 100 ]; do /bin/sleep 0.05; waited=$((waited + 1)); done',
+      `  [ -n "$OMB_HOOK_TOKEN_FILE" ] && /bin/cp "$OMB_HOOK_TOKEN_FILE" ${quote(join(capture, "token"))}`,
+      `  printf '%s\\n' "$OMB_HOOK_URL" > ${quote(join(capture, "url"))}`,
+      '  fi',
+      "  ;;",
+      "esac",
+      "export FAKE_CLAUDE_MODE=slow FAKE_CLAUDE_TOOL_CALLS='[]'",
+      `export FAKE_CLAUDE_SLOW_FINISH_GATE=${quote(finish)}`,
+      `exec ${executable} "$@"`,
+      "",
+    ].join("\n"), { mode: 0o700 });
+    await writeFile(join(dir, "config.json"), JSON.stringify({
+      instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+    }));
+    await mkdir(join(dir, "tmp"), { recursive: true });
+    const server = side === "node"
+      ? await startNode(children, dir, owner)
+      : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+    const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
+    streams.push(stream);
+    await stream.until((frame) => frame.kind === "hello");
+    const sent = await call({ ...server, owner }, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Hook me.", sendId: randomUUID() });
+    assert.equal(sent.status, 202, JSON.stringify(sent.body));
+    await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.started");
+    await waitFor(() => stat(join(capture, "url")).then(() => true, () => false), 15_000);
+    const settings = JSON.parse(await readFile(join(capture, "settings.json"), "utf8").catch(async () => {
+      throw new Error("no settings file captured: " + await readFile(join(capture, "cp-error"), "utf8").catch(() => "(no cp error file)"));
+    }));
+    const url = (await readFile(join(capture, "url"), "utf8")).trim();
+    const token = (await readFile(join(capture, "token"), "utf8")).trim();
+    const post = (authorization, body) => fetch(`${server.url}/api/internal/hook`, {
+      method: "POST", signal: AbortSignal.timeout(10_000),
+      headers: { "content-type": "application/json", ...(authorization ? { authorization } : {}) },
+      body: JSON.stringify(body),
+    }).then(async (response) => ({ status: response.status, body: await response.json().catch(() => null) }));
+    const timeout = { event: "PostToolUseFailure", payload: {
+      hook_event_name: "PostToolUseFailure", tool_name: "Bash", tool_input: { command: "npm run build" },
+      error: "Command timed out after 2m 0s",
+    } };
+    const result = {
+      events: Object.keys(settings.hooks ?? {}).sort(),
+      urlIsLoopback: /^http:\/\/127\.0\.0\.1:\d+$/.test(url),
+      withToken: await post(`Bearer ${token}`, timeout),
+      withoutToken: (await post(undefined, timeout)).status,
+      forged: (await post(`Bearer ${"ab".repeat(32)}`, timeout)).status,
+    };
+    await writeFile(finish, "ok");
+    return { result, ownServer: url === server.url };
+  };
+  const [{ result: node }, { result: rust, ownServer }] = await Promise.all(["node", "rust"].map((side) => trace(side)));
+  assert.equal(ownServer, true);
+  assert.deepEqual(node.events, ["PostToolUse", "PostToolUseFailure", "PreCompact", "SessionStart"]);
+  assert.equal(node.withToken.status, 200, JSON.stringify(node));
+  assert.deepEqual(rust, node);
+});
+
 async function claudeHardKill(t, side, next) {
   const { root, children, streams } = await fixture(t, `omb-claude-orphan-${side}-`);
   const dir = join(root, "workspace");

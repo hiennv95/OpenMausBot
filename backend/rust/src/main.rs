@@ -65,6 +65,11 @@ async fn main() -> io::Result<()> {
     #[cfg(not(feature = "contract-fixture"))]
     let read_parent = true;
     let desktop = desktop::Desktop::from_env(address.port(), read_parent)?.map(std::sync::Arc::new);
+    #[cfg(unix)]
+    let harness_link = workspace::HarnessLink {
+        capabilities: std::sync::Arc::default(),
+        url: format!("http://127.0.0.1:{}", address.port()),
+    };
     #[cfg(feature = "contract-fixture")]
     let fixture_routes = mode
         .map(|mode| {
@@ -121,6 +126,7 @@ async fn main() -> io::Result<()> {
                 lease.clone(),
                 stopping.clone(),
                 logins.clone(),
+                harness_link.clone(),
             )
             .await?;
             (router.merge(routes), workspace_events)
@@ -130,12 +136,15 @@ async fn main() -> io::Result<()> {
     #[cfg(unix)]
     let harness = {
         let workspace = workspace_events.as_ref().map(std::sync::Arc::downgrade);
-        omb_backend::harness_mcp::Harness::new(move |id| {
-            workspace
-                .as_ref()
-                .and_then(std::sync::Weak::upgrade)
-                .is_some_and(|workspace| workspace.has_bot(id))
-        })
+        omb_backend::harness_mcp::Harness::with_capabilities(
+            harness_link.capabilities.clone(),
+            move |id| {
+                workspace
+                    .as_ref()
+                    .and_then(std::sync::Weak::upgrade)
+                    .is_some_and(|workspace| workspace.has_bot(id))
+            },
+        )
     };
     #[cfg(not(unix))]
     let harness = omb_backend::harness_mcp::Harness::new(|_| false);

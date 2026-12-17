@@ -1097,11 +1097,19 @@ fn refuse_unsettled_databases(directory: &Path) -> io::Result<()> {
 }
 
 #[cfg(unix)]
+#[derive(Clone)]
+pub(super) struct HarnessLink {
+    pub(super) capabilities: Arc<omb_backend::harness_mcp::Capabilities>,
+    pub(super) url: String,
+}
+
+#[cfg(unix)]
 pub(super) async fn owned_reads(
     desktop: Arc<Desktop>,
     lease: Arc<tokio::sync::Mutex<omb_backend::workspace_lease::WorkspaceLease>>,
     stopping: watch::Receiver<()>,
     logins: Arc<provider_startup::CodexLogins>,
+    harness: HarnessLink,
 ) -> io::Result<(Router, Option<Arc<Workspace>>)> {
     let mut held = lease.clone().lock_owned().await;
     let directory = held.directory();
@@ -1196,7 +1204,11 @@ pub(super) async fn owned_reads(
             },
         );
         routes = routes
-            .merge(turn_target::receipt_router(conversations.clone(), audit))
+            .merge(turn_target::receipt_router(
+                conversations.clone(),
+                audit,
+                harness,
+            ))
             .merge(writable::router(conversations));
     }
     Ok((routes, Some(workspace)))
@@ -1427,6 +1439,10 @@ mod tests {
             lease.clone(),
             stopping,
             Arc::default(),
+            HarnessLink {
+                capabilities: Arc::default(),
+                url: "http://127.0.0.1:1".into(),
+            },
         )
         .await
         .unwrap();
