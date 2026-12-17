@@ -11,6 +11,9 @@ from pathlib import Path
 ROOT = Path("backend/rust")
 LEASE = "cargo test --locked --test lease_model"
 MODEL = "cargo test --locked --features contract-fixture --bin omb-backend model_tests"
+DIFF = ("CARGO_PROFILE_RELEASE_STRIP=false cargo build --release --locked --features contract-fixture"
+        " --target-dir target/contract-fixture && node --test --test-concurrency=1 --test-force-exit"
+        " --test-name-pattern='idle Stop' tests/differential/state-sequences.test.mjs")
 HISTORY = "src/workspace/history.rs"
 
 DEFECTS = [
@@ -31,6 +34,11 @@ DEFECTS = [
      [("Ok((user, before.filter(|row| is_reply_of(row, turn))))", "Ok((user, before.filter(|_| false)))"),
       ("is_reply_of(&before, turn).then_some(before)",
        'is_reply_of(&before, turn).then_some(before).filter(|row| row["id"] == leaf.as_str())')], MODEL),
+    ("activity: a verdict chip is not stepped over", HISTORY,
+     [('row["kind"] == "options" || row["kind"] == "activity" || row["steered"] == true',
+       'row["kind"] == "options" || row["steered"] == true')], MODEL),
+    ("activity: Stop recovery ignores a verdict chip", "src/workspace/history/stop.rs",
+     [("OR kind = 'activity'", "OR 0")], MODEL),
     ("O1: a steered newest row cannot settle", HISTORY,
      [('row["steered"] != true && !owned(&row)', "!owned(&row)")], MODEL),
     ("O1: settle through any steer without checking it leads back", HISTORY,
@@ -39,6 +47,8 @@ DEFECTS = [
      [('user["requestPending"] = json!(false);\n            None', "None")], MODEL),
     ("queue: restart recovery writes a row that already exists", "src/workspace/history/queue.rs",
      [("if !has_request {", "if has_request || !has_request {")], MODEL),
+    ("O3: an idle Stop cancels nothing", "src/workspace/claude_dispatch.rs",
+     [("if let Some(request_id) = latest {", "if let Some(request_id) = latest.filter(|_| false) {")], DIFF),
 ]
 
 missed = []
@@ -55,7 +65,8 @@ for name, path, edits, command in DEFECTS:
     finally:
         file.write_text(source)
     output = run.stdout + run.stderr
-    killers = re.findall(r"^test (\S+) \.\.\. FAILED", output, re.M)
+    killers = re.findall(r"^test (\S+) \.\.\. FAILED|^\s*✖ (.+?) \(\d", output, re.M)
+    killers = sorted({cargo or node for cargo, node in killers} - {"failing tests:"})
     print(f"== {name}\n$ {command}\nexit {run.returncode}; killed by: {', '.join(killers) or 'NOTHING'}")
     for failure in re.findall(r"^(seed \d+: .*|.*left: .*|.*right: .*)$", output, re.M):
         print("  ", failure)

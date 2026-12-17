@@ -1118,11 +1118,13 @@ fn pending_turn(
     }
     match row["kind"].as_str() {
         Some("text") => Ok((user, Some(row))),
-        Some("options") if row["card"]["requestType"] == "permission" => {
+        Some(kind)
+            if kind == "activity"
+                || kind == "options" && row["card"]["requestType"] == "permission" =>
+        {
             let before = before_interjections(tx, thread, row)?;
             Ok((user, before.filter(|row| is_reply_of(row, turn))))
         }
-        Some("activity") => Ok((user, None)),
         _ => Err(io::Error::other("lost live reply ownership")),
     }
 }
@@ -1136,13 +1138,13 @@ fn message_row(tx: &Connection, thread: &str, id: &str) -> io::Result<Value> {
     Ok(serde_json::from_str(&raw)?)
 }
 
-/// The row behind the permission cards and steered messages that follow it.
+/// The row behind the cards, activity chips and steered messages that follow it.
 fn before_interjections(
     tx: &Connection,
     thread: &str,
     mut row: Value,
 ) -> io::Result<Option<Value>> {
-    while row["kind"] == "options" || row["steered"] == true {
+    while row["kind"] == "options" || row["kind"] == "activity" || row["steered"] == true {
         let Some(parent) = row["parentId"].as_str() else {
             return Ok(None);
         };

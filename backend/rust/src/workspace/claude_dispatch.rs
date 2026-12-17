@@ -41,13 +41,19 @@ use omb_backend::{
 };
 use serde::{Deserialize, Deserializer};
 use serde_json::{Value, json};
-use std::{io, sync::Arc};
+use std::{
+    collections::HashMap,
+    io,
+    sync::{Arc, Mutex},
+};
 use tokio::sync::{OwnedMutexGuard, oneshot};
 use uuid::Uuid;
 
 #[derive(Clone)]
 pub(super) struct Dispatch {
     active: Arc<control::ActiveTurns>,
+    /// Each thread's last request dispatched by this process, which an idle Stop cancels.
+    latest: Arc<Mutex<HashMap<String, String>>>,
     capabilities: Arc<Capabilities>,
     audit: Arc<audit::Audit>,
 }
@@ -56,6 +62,7 @@ impl Dispatch {
     pub(super) fn opt_in(audit: Arc<audit::Audit>) -> Option<Self> {
         (std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1")).then(|| Self {
             active: Arc::default(),
+            latest: Arc::default(),
             capabilities: Arc::default(),
             audit,
         })
@@ -131,6 +138,11 @@ impl Dispatch {
                 return dispatch_unavailable();
             }
         };
+        let request_id = user["id"].as_str().expect("user row ID").to_owned();
+        self.latest
+            .lock()
+            .expect("latest requests lock")
+            .insert(target.thread.clone(), request_id.clone());
         let mut receipt = user.clone();
         receipt
             .as_object_mut()
@@ -139,7 +151,7 @@ impl Dispatch {
         let turn = Arc::new(RunningTurn {
             conversations,
             target,
-            request_id: user["id"].as_str().expect("user row ID").to_owned(),
+            request_id,
             turn_id,
             created_at,
         });
@@ -265,6 +277,41 @@ async fn stop(
     }
     if turn.is_some() {
         return Json(json!({ "ok": true, "outcome": "already-stopped" })).into_response();
+    }
+    let latest = dispatch
+        .latest
+        .lock()
+        .expect("latest requests lock")
+        .get(&target.thread)
+        .cloned();
+    if let Some(request_id) = latest {
+        match conversations.writable.messages.cancel_idle_request(
+            &held,
+            &target.thread,
+            &request_id,
+        ) {
+            Ok(Some(row)) => {
+                let idle = RunningTurn {
+                    conversations: conversations.clone(),
+                    target,
+                    request_id,
+                    turn_id: String::new(),
+                    created_at: String::new(),
+                };
+                let mut state = conversations
+                    .app
+                    .workspace
+                    .state
+                    .lock()
+                    .expect("workspace lock");
+                idle.message(&mut state, "message.patch", &row, &row);
+            }
+            Ok(None) => {}
+            Err(cause) => {
+                eprintln!("Claude dispatch: could not cancel the request: {cause}");
+                return dispatch_unavailable();
+            }
+        }
     }
     Json(json!({ "ok": true })).into_response()
 }
