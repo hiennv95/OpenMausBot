@@ -50,3 +50,31 @@
 | Stricter than Node: `..` through a symlink | Deliberate | none | same test (`own-files-dotdot`) | Rust shows the card; Node auto-allows. | |
 | Stricter than Node: held values masked as one span | Deliberate | | `mask_held` property tests | Node's sequential replace can leave a tail exposed. | |
 | Upstream 330bb2d4b not adopted | Deliberate | milind-soni/OpenMausBot commit 330bb2d4b | `ask-approval.md` ("Where Rust deliberately differs") | Post-pin change lets a non-shell tool be allowed whole for the session; Rust asks. Revisit on re-pin. | |
+
+## Desktop host bridges missing on the Rust backend
+
+The desktop starts `omb-backend` by default (bd6a5f4a); `OMB_DESKTOP_BACKEND=node` rolls back. Decision (2026-12-17, advisor, relayed by the migration session): a missing bridge returns `OMB_RUST_BACKEND_UNSUPPORTED`, "Feature not yet on the Rust backend: <feature>.", and is not hidden. Pinning tests are in `electron/rust-server-child.node-test.mjs`.
+
+| Item | Type | Issue or link | Pinning test | Note | Reviewed by |
+| --- | --- | --- | --- | --- | --- |
+| Desktop bridge: trusted approval mode | Gap | | `rust bridge missing: trusted approval mode` | Changing to a trusted approval mode is rejected with the explicit error. | |
+| Desktop bridge: local computer grant | Gap | | `rust bridge missing: local computer grant` | No bot is granted This computer. Logged, not shown on screen. | |
+| Desktop bridge: browser pane | Gap | | `rust bridge missing: browser pane` | Pane events are not delivered to the server. Logged. | |
+| Desktop bridge: cloud login handoff | Gap | | `rust bridge missing: cloud login handoff` | The request rejects with the explicit error. | |
+| Desktop bridge: company models | Gap | | `rust bridge missing: company models` | Connection, policy and identity pushes reject with the explicit error. | |
+| Desktop bridge: organization library | Gap | | `rust bridge missing: organization library` | Library push rejects with the explicit error. | |
+| Desktop bridge: connected apps | Gap | | `rust bridge missing: connected apps` | Managed credential is not handed over. Logged. | |
+| Desktop bridge: included pages | Gap | | `rust bridge missing: included pages` | Access is not handed over. Logged. | |
+| Desktop bridge: included X | Gap | | `rust bridge missing: included X` | Access is not handed over. Logged. | |
+| Desktop bridge: terminal link commands | Gap | | `rust bridge missing: terminal link commands` | Lending's command switch is not reported. Logged. | |
+| Desktop bridge: phone link notice | Gap | | `rust bridge missing: phone link notice` | Older-phone count is not reported. Logged. | |
+| Desktop bridge: phone push | Gap | | `rust bridge missing: phone push` | Push credential is not handed over. Logged. | |
+| Desktop bridge: phone credential entry | Gap | | `rust bridge missing: phone credential entry` | Phone secret key is not handed over. Logged. | |
+| Desktop bridge: boat sign-in | Gap | | `rust bridge missing: boat sign-in` | Store results have nowhere to go. Logged. | |
+| Desktop bridge: tailnet sharing | Gap | | `rust bridge missing: tailnet sharing` | The server is not told of the share; the screen shows the existing not-listening problem, not the explicit error. | |
+| Desktop bridge: app listener guard | Gap | | `rust bridge missing: app listener guard` | The server is not told which ports the app listens on. Rust has no browser egress to guard. Logged. | |
+| Desktop bridge: place chat | Gap | | `rust bridge missing: place chat` | Place session and bot are not handed over. Logged. | |
+| Server-initiated host requests (browser actions, boat sign-in save, phone secret save, extension sign-in renewal, library state, one-home) | Gap | | `rust bridge missing: server-initiated host requests have no channel` | Explicit error NOT met: the host never receives these. A route Rust lacks answers 404 with an empty body (`verification/baselines/2026-12-17-p0/desktop/headless-launch.log`). Needs a Rust-side error. | |
+| Companion token from the desktop host is ignored by the default Rust build | Gap | | none yet | `companionToken` is read only under `contract-fixture` (`backend/rust/src/desktop.rs`). Phones reaching the desktop's server through the Node Companion are unverified. | |
+| A fresh desktop data directory has no chat on the Rust backend | Gap | | none yet | With no `bots.json`, `data-format.json`, `registry.db` or `messages.db`, the Rust server mounts only settings and audit routes; `/api/bots` is 404 and the UI stays on "Connecting to your bots…". Rust never creates the first bot. Observed in a packaged-layout Electron launch (`verification/baselines/2026-12-17-p0/desktop/README.md`). |
+| Routes the chat UI calls that the Rust backend does not serve | Gap | | none yet | With a Node-seeded data directory the chat and bot list load, but `/api/events`, `/api/routines`, `/api/notifications`, `/api/webhooks`, `/api/brand`, `/api/themes/active`, `/api/announcements`, `/api/connectors/*`, `/api/published-apps`, `/api/phones` and `/api/setup-import` answer 404 with an empty body (`chat-ui-requests.json`). |

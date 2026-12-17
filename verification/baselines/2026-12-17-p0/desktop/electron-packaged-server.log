@@ -1,0 +1,35 @@
+[2026-12-17T23:19:04.203Z] phone credential key unavailable: Error while encrypting the text provided to safeStorage.encryptStringAsync.
+[2026-12-17T23:19:04.211Z] computer control: unavailable: cua-driver binary not found
+[2026-12-17T23:19:04.212Z] fork /private/tmp/claude-501/s/059128100790/scratchpad/pkg/OpenMausBot.app/Contents/Resources/server/index.js port=8799
+[2026-12-17T23:19:04.216Z] spawned pid=22459
+[2026-12-17T23:19:04.217Z] rust server: Feature not yet on the Rust backend: local computer grant.
+[2026-12-17T23:19:04.217Z] rust server: Feature not yet on the Rust backend: browser pane.
+[2026-12-17T23:19:04.217Z] browser pane: could not reach the server: Feature not yet on the Rust backend: browser pane.
+[2026-12-17T23:19:04.345Z] [out] openmausbot server on http://127.0.0.1:8799
+[2026-12-17T23:19:04.350Z] rust server: Feature not yet on the Rust backend: local computer grant.
+[2026-12-17T23:19:04.350Z] server ready pid=22459 port=8799
+[2026-12-17T23:19:04.350Z] rust server: Feature not yet on the Rust backend: connected apps.
+[2026-12-17T23:19:04.350Z] connected-apps credential sync failed: Feature not yet on the Rust backend: connected apps.
+[2026-12-17T23:19:04.350Z] rust server: Feature not yet on the Rust backend: phone link notice.
+[2026-12-17T23:19:04.350Z] phone link fact sync failed: Feature not yet on the Rust backend: phone link notice.
+[2026-12-17T23:19:04.350Z] rust server: Feature not yet on the Rust backend: terminal link commands.
+[2026-12-17T23:19:04.350Z] link commands fact sync failed: Feature not yet on the Rust backend: terminal link commands.
+[2026-12-17T23:19:04.350Z] rust server: Feature not yet on the Rust backend: phone push.
+[2026-12-17T23:19:04.350Z] phone push access sync failed: Feature not yet on the Rust backend: phone push.
+[2026-12-17T23:19:04.353Z] rust server: Feature not yet on the Rust backend: app listener guard.
+[2026-12-17T23:19:04.389Z] rust server: Feature not yet on the Rust backend: terminal link commands.
+[2026-12-17T23:19:04.389Z] link commands fact sync failed: Feature not yet on the Rust backend: terminal link commands.
+[2026-12-17T23:19:04.666Z] connected-apps installation registered
+[2026-12-17T23:19:04.666Z] rust server: Feature not yet on the Rust backend: phone push.
+[2026-12-17T23:19:04.666Z] phone push access sync failed: Feature not yet on the Rust backend: phone push.
+[2026-12-17T23:19:04.666Z] rust server: Feature not yet on the Rust backend: connected apps.
+[2026-12-17T23:19:04.666Z] connected-apps credential sync failed: Feature not yet on the Rust backend: connected apps.
+[2026-12-17T23:19:04.666Z] rust server: Feature not yet on the Rust backend: phone push.
+[2026-12-17T23:19:04.666Z] phone push access sync failed: Feature not yet on the Rust backend: phone push.
+[2026-12-17T23:19:04.957Z] two places: this computer did not say which bots it has (no answer)
+[2026-12-17T23:19:34.205Z] rust server: Feature not yet on the Rust backend: phone link notice.
+[2026-12-17T23:19:34.205Z] phone link fact sync failed: Feature not yet on the Rust backend: phone link notice.
+[2026-12-17T23:19:46.438Z] computer control: unavailable: desktop-host-stopped
+[2026-12-17T23:19:46.630Z] exited code=0
+[2026-12-17T23:19:46.732Z] rust server: Feature not yet on the Rust backend: browser pane.
+[2026-12-17T23:19:46.732Z] browser pane: could not reach the server: Feature not yet on the Rust backend: browser pane.
