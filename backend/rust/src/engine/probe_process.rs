@@ -67,9 +67,7 @@ impl ProbeProcess {
                 let _ = self.child.start_kill();
                 return Err(cause.into());
             }
-            if cause != Errno::SRCH && !group_contains_only_exited_leader(pid, cause) {
-                return Err(cause.into());
-            }
+            end_exited_group(pid, cause)?;
         }
         self.group = None;
         Ok(())
@@ -190,6 +188,25 @@ async fn wait_for_exit(pid: Pid) -> io::Result<ProbeExit> {
     }
 }
 
+/// XNU also answers EPERM while the group holds zombies besides its leader; whoever inherited them
+/// reaps them shortly. A member this user may not signal stays, and is still an error.
+fn end_exited_group(leader: Pid, mut cause: Errno) -> io::Result<()> {
+    for _ in 0..100 {
+        if cause != Errno::PERM || group_contains_only_exited_leader(leader, cause) {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+        match kill_process_group(leader, Signal::KILL) {
+            Ok(()) => return Ok(()),
+            Err(next) => cause = next,
+        }
+    }
+    if cause == Errno::SRCH || group_contains_only_exited_leader(leader, cause) {
+        return Ok(());
+    }
+    Err(cause.into())
+}
+
 #[cfg(not(target_os = "macos"))]
 fn group_contains_only_exited_leader(_: Pid, _: Errno) -> bool {
     false
@@ -243,6 +260,8 @@ fn exit_status(pid: Pid) -> rustix::io::Result<Option<WaitIdStatus>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "macos")]
+    use std::os::unix::process::CommandExt;
     use std::process::Stdio;
     use tokio::{
         io::{AsyncBufReadExt, AsyncReadExt, BufReader},
@@ -326,6 +345,31 @@ mod tests {
             assert!(signalable(pgid).is_err(), "{pgid}");
         }
         assert!(signalable(2).is_ok());
+    }
+
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    async fn cleanup_waits_for_the_zombies_of_its_group_to_be_reaped() -> io::Result<()> {
+        let mut process = ProbeProcess::spawn(Command::new("/bin/sleep").arg("30"))?;
+        let pid = process.group.expect("child process group");
+        // A member this test has not reaped stays a zombie in the group for as long as the test likes.
+        let mut member = std::process::Command::new("/bin/sleep")
+            .arg("30")
+            .process_group(pid.as_raw_pid())
+            .spawn()?;
+        let member_pid = Pid::from_raw(member.id() as i32).expect("member pid");
+        kill_process_group(pid, Signal::KILL)?;
+        wait_for_exit(pid).await?;
+        wait_for_exit(member_pid).await?;
+        assert!(process.stop_group().is_err());
+
+        let reaper = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(100));
+            member.wait()
+        });
+        let stopped = process.stop_group();
+        reaper.join().expect("reaper thread")?;
+        stopped
     }
 
     #[tokio::test]
