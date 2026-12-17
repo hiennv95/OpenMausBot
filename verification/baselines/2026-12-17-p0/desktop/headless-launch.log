@@ -1,0 +1,6 @@
+2026-12-17T16:20:03.749Z rust server: not forwarding openmausbot:phone-secret-key; this backend has no host IPC
+2026-12-17T16:20:05.300Z [out] openmausbot server on http://127.0.0.1:60332
+2026-12-17T16:20:05.610Z health status=200 body={"app":"openmausbot","pid":60503,"static":true}
+2026-12-17T16:20:05.636Z GET / status=200 type=text/html
+2026-12-17T16:20:05.699Z exit code=0 signal=null
+2026-12-17T16:20:07.574Z identity probe PASS
