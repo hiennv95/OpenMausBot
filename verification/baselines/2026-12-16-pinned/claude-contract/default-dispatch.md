@@ -141,3 +141,31 @@ Mutants, each with its diff and build exit code:
 - With the switch turned off after a crash, Rust does not look for leftover engines.
 - A backend killed during a registry write refuses to start: `workspace has pending registry recovery; inline workspace requires format 2`. Seen once when the crash test killed the backend without waiting for the turn to go quiet; the test now waits.
 - Pinned Node's watchdog is renewed by any runtime event and allows 2 h while a tool runs (`turn-watchdog.ts`). Rust renews only on reply activity, so a tool running silently for 20 min is cut off.
+
+## Engine group identity
+
+Changes after review of f4ff2f04, in `RunnerGroup`:
+
+- An engine whose leader start time or boot id cannot be read at launch is not recorded, and the dispatch fails before the prompt is written. Before, it was recorded without the field and could later be taken for gone while alive.
+- `EPERM` from the group kill means gone. Before, it was retried and then reported as still running on every attempt.
+- A group is killed only when this boot's id is read and equals the recorded one. A different id means gone; an unreadable one is an error and the next attempt retries. `boot_session()` reads a value on the macOS host used here.
+- A group id of 1 or less is refused before any signal.
+- `ps` was already called as `/bin/ps`; unchanged.
+
+A record written by f4ff2f04 with a missing field no longer parses. f4ff2f04 was not released.
+
+Pinned Node for the same cases:
+
+| Case | Pinned Node |
+| --- | --- |
+| Start time unreadable | Records `null` and matches a start within 2 s of the spawn (`server/engine-records.ts:106-112,239`, `server/procs.ts:465`). Spawns anyway. |
+| `EPERM` | Signals single pids and ignores errors (`engine-records.ts:228-232`); logs a leftover and keeps the run record (`:224-225`). The sweep does not delay dispatch (`server/index.ts:663`). |
+| Boot id | Treats a run as another boot only when both ids exist and differ (`engine-records.ts:172`); otherwise relies on start time and the environment tag. Rust is stricter. |
+| pid 1 or less | Never signalled (`engine-records.ts:136`). |
+| `ps` path | `/bin/ps` on macOS, `ps` from `PATH` elsewhere (`engine-records.ts:38`). Rust always uses `/bin/ps`. |
+
+Mutants: [mutant-identity-optional.log](default-dispatch/mutant-identity-optional.log), [mutant-eperm-retried.log](default-dispatch/mutant-eperm-retried.log), [mutant-unknown-boot-kills.log](default-dispatch/mutant-unknown-boot-kills.log), [mutant-pgid-one-signalled.log](default-dispatch/mutant-pgid-one-signalled.log). Each fails one new unit test. No mutant or test signals group 1 or another user's group: the checks are tested as pure functions.
+
+No test drives dispatch with an unreadable identity. If `ps` itself fails for a live leader whose pid was reused within this boot, the group is still killed.
+
+Run on 535b2dbd: [status-runner-group.txt](default-dispatch/status-runner-group.txt), raw logs in the `a-*.log` files. The first release builds there failed without `CARGO_PROFILE_RELEASE_STRIP=false` and were rerun with it.

@@ -1,0 +1,30 @@
+mutant: (pgid > 1) -> (pgid > 0)
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.10s
+     Running unittests src/lib.rs (target/debug/deps/omb_backend-d9598adfa7f85fba)
+
+running 7 tests
+test engine::probe_process::tests::an_engine_is_not_recorded_without_both_identity_fields ... ok
+test engine::probe_process::tests::a_group_id_that_names_more_than_one_engine_is_refused ... FAILED
+test engine::probe_process::tests::only_the_recorded_boot_is_the_same_boot ... ok
+test engine::probe_process::tests::exited_leader_with_no_descendants_preserves_the_exit_status ... ok
+test engine::probe_process::tests::a_recorded_group_is_ended_only_while_its_leader_is_the_same_process ... ok
+test engine::probe_process::tests::observing_exit_reserves_the_group_leader_until_cleanup ... ok
+test engine::probe_process::tests::a_group_nobody_here_can_signal_counts_as_gone ... ok
+
+failures:
+
+---- engine::probe_process::tests::a_group_id_that_names_more_than_one_engine_is_refused stdout ----
+
+thread 'engine::probe_process::tests::a_group_id_that_names_more_than_one_engine_is_refused' (1902567) panicked at src/engine/probe_process.rs:293:13:
+1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    engine::probe_process::tests::a_group_id_that_names_more_than_one_engine_is_refused
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 94 filtered out; finished in 2.86s
+
+error: test failed, to rerun pass `--lib`
+exit 101
