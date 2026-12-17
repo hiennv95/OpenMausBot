@@ -76,8 +76,10 @@ pub(super) fn prepare(
         text,
         request_id,
         &host,
-        private_folder,
-        hook_url,
+        &Places {
+            private_folder,
+            hook_url,
+        },
     )?;
     let Some(pinned) = first.pinned else {
         return Ok(first.turn);
@@ -94,13 +96,20 @@ pub(super) fn prepare(
         text,
         request_id,
         &host,
-        private_folder,
-        hook_url,
+        &Places {
+            private_folder,
+            hook_url,
+        },
     )?;
     if second.pinned.is_some() || second.cwd != first.cwd {
         return Err(invalid("Claude turn folder changed during preparation"));
     }
     Ok(second.turn)
+}
+
+struct Places<'a> {
+    private_folder: &'a str,
+    hook_url: &'a str,
 }
 
 struct Built {
@@ -116,8 +125,7 @@ fn build(
     text: &TurnText,
     request_id: &str,
     host: &Host,
-    private_folder: &str,
-    hook_url: &str,
+    places: &Places,
 ) -> io::Result<Built> {
     lease.ensure_current()?;
     let root = lease.open_root()?;
@@ -147,7 +155,7 @@ fn build(
     if bot.model_selection.as_ref().is_none_or(Value::is_null) {
         bot.model_selection = config.get("defaultModelSelection").cloned();
     }
-    let folder = thread.turn_folder(&bot, private_folder, false)?;
+    let folder = thread.turn_folder(&bot, places.private_folder, false)?;
     let pinned = folder
         .pin
         .then(|| (folder.cwd.map(str::to_owned), folder.reset_cursors));
@@ -211,7 +219,7 @@ fn build(
         allow_resume: true,
         has_prior_user_message: false,
         integrations: Integrations {
-            hook_url: Some(hook_url.to_owned()),
+            hook_url: Some(places.hook_url.to_owned()),
             ..Integrations::default()
         },
         user_skills_dir: None,
