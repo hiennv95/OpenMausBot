@@ -1587,6 +1587,10 @@ mod tests {
             Arc::new(tokio::sync::Mutex::new(lease)),
             stopping,
             Arc::default(),
+            HarnessLink {
+                capabilities: Arc::default(),
+                url: "http://127.0.0.1:1".into(),
+            },
         )
         .await
         .unwrap();
