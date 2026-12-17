@@ -606,7 +606,7 @@ impl RunningTurn {
                 (
                     |held, runner| {
                         let runner = runner.ok_or_else(|| {
-                            io::Error::other("Claude runner has no process group")
+                            io::Error::other("Claude runner cannot be identified")
                         })?;
                         self.conversations.writable.messages.record_runner(
                             held,
