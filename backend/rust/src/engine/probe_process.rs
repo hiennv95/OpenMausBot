@@ -28,7 +28,8 @@ impl ProbeProcess {
 
     pub fn group(&self) -> Option<RunnerGroup> {
         let pgid = self.group?.as_raw_pid();
-        RunnerGroup::identified(pgid, started(pgid), crate::workspace_lease::boot_session())
+        let leader_started = started(PS, pgid).ok().flatten();
+        RunnerGroup::identified(pgid, leader_started, crate::workspace_lease::boot_session())
     }
 
     pub fn take_stdin(&mut self) -> Option<ChildStdin> {
@@ -111,12 +112,16 @@ impl RunnerGroup {
 
     /// Returns only once no process of the group is left. A process outside the group escapes this.
     pub fn terminate(&self) -> io::Result<()> {
+        self.terminate_reading_leader_with(PS)
+    }
+
+    fn terminate_reading_leader_with(&self, ps: &str) -> io::Result<()> {
         let pid = signalable(self.pgid)?;
         if !same_boot(&self.boot, crate::workspace_lease::boot_session())? {
             return Ok(());
         }
         // A pid is not reused while its group has members, so a different leader means ours is gone.
-        if started(self.pgid).is_some_and(|leader| leader != self.leader_started) {
+        if started(ps, self.pgid)?.is_some_and(|leader| leader != self.leader_started) {
             return Ok(());
         }
         kill_until_gone(|| kill_process_group(pid, Signal::KILL))
@@ -150,14 +155,24 @@ fn kill_until_gone(mut kill: impl FnMut() -> rustix::io::Result<()>) -> io::Resu
     Err(io::Error::other("the previous engine is still running"))
 }
 
-fn started(pid: i32) -> Option<String> {
-    let output = std::process::Command::new("/bin/ps")
+const PS: &str = "/bin/ps";
+
+/// `None` only when `ps` ran and found no such process.
+fn started(ps: &str, pid: i32) -> io::Result<Option<String>> {
+    let output = std::process::Command::new(ps)
         .args(["-o", "lstart=", "-p", &pid.to_string()])
         .envs([("LC_ALL", "C"), ("TZ", "UTC")])
-        .output()
-        .ok()?;
-    let started = String::from_utf8(output.stdout).ok()?.trim().to_owned();
-    (!started.is_empty()).then_some(started)
+        .output()?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    let text = text.trim();
+    // `ps` exits 1 without a word when no process matches.
+    match output.status.code() {
+        Some(0 | 1) if text.is_empty() && output.stderr.is_empty() => Ok(None),
+        Some(0) if text.split_whitespace().count() == 5 => Ok(Some(text.to_owned())),
+        _ => Err(io::Error::other(
+            "cannot tell whether the engine is still running",
+        )),
+    }
 }
 
 async fn wait_for_exit(pid: Pid) -> io::Result<ProbeExit> {
@@ -253,12 +268,30 @@ mod tests {
             ..group.clone()
         }
         .terminate()?;
-        assert!(started(descendant).is_some());
+        assert!(started(PS, descendant)?.is_some());
 
         let exit = tokio::spawn(async move { process.cleanup_on_exit().await.map(drop) });
         tokio::task::spawn_blocking(move || group.terminate()).await??;
-        assert!(started(descendant).is_none());
+        assert!(started(PS, descendant)?.is_none());
         exit.await?
+    }
+
+    #[tokio::test]
+    async fn a_ps_that_fails_leaves_the_group_running() -> io::Result<()> {
+        let mut process = ProbeProcess::spawn(Command::new("/bin/sleep").arg("30"))?;
+        let group = process.group().expect("process group");
+        let pid = process.group.expect("child process group");
+        assert!(
+            group
+                .terminate_reading_leader_with("/nonexistent/ps")
+                .is_err()
+        );
+        assert!(exit_status(pid)?.is_none());
+        // Prints its arguments: it runs, but that is no start time.
+        assert!(started("/bin/echo", group.pgid).is_err());
+        assert!(started(PS, i32::MAX).is_err());
+        process.stop_group()?;
+        Ok(())
     }
 
     #[test]
