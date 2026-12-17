@@ -99,9 +99,9 @@ which marks the turn's last reply on the active branch.
 | # | Shrunk sequence | What happens | Related upstream issues |
 |---|---|---|---|
 | O2 | send, card, then engine dies, finishes, or asks again | The ask is awaited inside the engine loop, so Rust sees none of these until the card is answered, stopped or times out. Node does. | [#6500](https://github.com/milind-soni/OpenMausBot/issues/6500), [#5013](https://github.com/milind-soni/OpenMausBot/issues/5013), [#1017](https://github.com/milind-soni/OpenMausBot/issues/1017) |
-| O4 | send, shutdown, switch to Node | Node resumes a turn it cut off itself, not one Rust cut off. | [#8459](https://github.com/milind-soni/OpenMausBot/issues/8459), [#7631](https://github.com/milind-soni/OpenMausBot/issues/7631) |
+| O4 | send, shutdown, switch to Node | Node resumes a turn it cut off itself, not one Rust cut off. Resolved as a deliberate deviation: Rust settles it as interrupted. | [#8459](https://github.com/milind-soni/OpenMausBot/issues/8459), [#7631](https://github.com/milind-soni/OpenMausBot/issues/7631) |
 
-O2 and O4 each have a `todo` test in `state-sequences.test.mjs` that runs and fails without failing the run.
+O2 has a `todo` test; O4 is pinned by `a turn Rust cut off by shutdown is settled as interrupted and Node does not resume it` in `state-sequences.test.mjs` that runs and fails without failing the run.
 O4 cause: every Node chat turn is a root assignment in its coordinator store (`beginTurn`), and
 restart reconciliation reruns it. Rust has no coordinator, so this is not a local fix.
 
@@ -180,6 +180,7 @@ Both reproduce at the base commit `e85d99c3` and were left alone.
 | C5: an approval chip is not stepped over | not run (paused) |
 | C5: Stop recovery ignores a chip | not run (paused) |
 | O3: an idle Stop cancels nothing | not run (paused) |
+| O4: shutdown does not wait for a running turn to settle | `a turn Rust cut off by shutdown is settled as interrupted and Node does not resume it` (`logs/state-invariants-2/o4-mutant.log`) |
 | Settle through any steer without checking it leads back | `an_earlier_turn_cannot_settle_through_another_turns_steer` |
 | An answered request stays pending | `random_turn_sequences_keep_every_message_and_settle_once` |
 | Queue recovery writes a row that already exists | `random_queue_sequences_keep_each_send_exactly_once` |
@@ -213,3 +214,15 @@ coordinator store (`beginTurn`, `index.ts` around line 7603), which restart reco
 (`runtime/runtime.ts` around line 120). Rust has no coordinator. Options: write the same assignment
 rows from Rust, or have Rust settle a shutdown-cut turn as failed with Node's restart notice so Node
 does not wait on it. Either is a design decision, not a small fix.
+
+## O4 (round 3)
+
+On SIGTERM Rust now settles a running turn as failed with Node's restart notice (`error: turn
+interrupted — OpenMausBot restarted`, `nameCode` `chat.notice.restartInterrupted`), and `main` waits
+up to 8 s for running turns to settle before it exits. Before, the settlement raced the exit and the
+turn stayed pending (`logs/state-invariants-2/o4-red.log`). The differential test compares Node's
+`fail` result with what pinned Node reads from the Rust-written data, checks the notice text, that
+no "Resuming after a restart" row appears, and that a new send then completes on Node. It ran on the
+dev-profile binary (`OMB_RUST_CONTRACT_BIN`): `o4-green.log`; the injected defect fails it:
+`o4-mutant.log`. Clippy `-D warnings`, default and `contract-fixture`: clean (`o4-clippy*.log`).
+Not run: the model tests and the rest of the differential after this change.

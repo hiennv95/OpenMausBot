@@ -1,0 +1,13 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=701cb229-1f6c-4361-8820-9de18f8d4b61 turn=15e790d5-9d13-481a-a4bc-3117e3e3f4a0 failed: unknown
+title generation: provider-error Error
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a turn Rust cut off by shutdown is settled as interrupted and Node does not resume it (25484.952541ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27420.308542

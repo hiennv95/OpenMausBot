@@ -28,6 +28,10 @@ mod projection;
 mod provider_settings;
 #[cfg(unix)]
 pub(super) mod provider_startup;
+#[cfg(unix)]
+pub(super) async fn drain_turns() {
+    claude_dispatch::drain().await;
+}
 mod read_grant;
 mod snapshot_cache;
 use read_grant::ReadGrant;
