@@ -1,0 +1,63 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 185, downloaded 0, added 0
+Progress: resolved 606, reused 386, downloaded 0, added 0
+Progress: resolved 606, reused 547, downloaded 0, added 0
+Progress: resolved 606, reused 606, downloaded 0, added 7
+Progress: resolved 606, reused 606, downloaded 0, added 9
+Progress: resolved 606, reused 606, downloaded 0, added 11
+Progress: resolved 606, reused 606, downloaded 0, added 74
+Progress: resolved 606, reused 606, downloaded 0, added 125
+Progress: resolved 606, reused 606, downloaded 0, added 133
+Progress: resolved 606, reused 606, downloaded 0, added 134
+Progress: resolved 606, reused 606, downloaded 0, added 158
+Progress: resolved 606, reused 606, downloaded 0, added 170
+Progress: resolved 606, reused 606, downloaded 0, added 172
+Progress: resolved 606, reused 606, downloaded 0, added 182
+Progress: resolved 606, reused 606, downloaded 0, added 188
+Progress: resolved 606, reused 606, downloaded 0, added 220
+Progress: resolved 606, reused 606, downloaded 0, added 222
+Progress: resolved 606, reused 606, downloaded 0, added 229
+Progress: resolved 606, reused 606, downloaded 0, added 268
+Progress: resolved 606, reused 606, downloaded 0, added 285
+Progress: resolved 606, reused 606, downloaded 0, added 313
+Progress: resolved 606, reused 606, downloaded 0, added 316
+Progress: resolved 606, reused 606, downloaded 0, added 338
+Progress: resolved 606, reused 606, downloaded 0, added 366
+Progress: resolved 606, reused 606, downloaded 0, added 370
+Progress: resolved 606, reused 606, downloaded 0, added 385
+Progress: resolved 606, reused 606, downloaded 0, added 386
+Progress: resolved 606, reused 606, downloaded 0, added 389
+Progress: resolved 606, reused 606, downloaded 0, added 400
+Progress: resolved 606, reused 606, downloaded 0, added 403
+Progress: resolved 606, reused 606, downloaded 0, added 416
+Progress: resolved 606, reused 606, downloaded 0, added 469
+Progress: resolved 606, reused 606, downloaded 0, added 503
+Progress: resolved 606, reused 606, downloaded 0, added 517
+Progress: resolved 606, reused 606, downloaded 0, added 524
+Progress: resolved 606, reused 606, downloaded 0, added 530
+Progress: resolved 606, reused 606, downloaded 0, added 538
+Progress: resolved 606, reused 606, downloaded 0, added 556
+Progress: resolved 606, reused 606, downloaded 0, added 565
+Progress: resolved 606, reused 606, downloaded 0, added 572
+Progress: resolved 606, reused 606, downloaded 0, added 602
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 1m 7s using pnpm v10.33.0
+file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/stoic-matsumoto-9ac328/scripts/control-omb.ts:469
+      if (Date.now() >= deadline) throw new Error(`verification server did not become ready; see ${logPath}${logTail()}`);
+                                        ^
+
+Error: verification server did not become ready; see /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/openmausbot-verification-evidence/server-1797541691385-99646.log
+
+    at launchVerificationServer (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/stoic-matsumoto-9ac328/scripts/control-omb.ts:469:41)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/stoic-matsumoto-9ac328/verification/engine-invocation.mjs:101:16
+
+Node.js v26.13.0
+exit 1

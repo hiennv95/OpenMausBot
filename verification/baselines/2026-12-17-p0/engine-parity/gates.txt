@@ -1,0 +1,7 @@
+fmt-apply exit 0
+fmt exit 0
+release-build exit 0
+differential-default exit 1
+clippy exit 0
+full-tests exit 101
+DONE

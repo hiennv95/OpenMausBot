@@ -37,6 +37,7 @@
 | `commandAllowlist` on Bash cards | Gap | | normalisation removed in the ask-grants differential | Confirm remaining normalisation of cwd only. | |
 | Question cards (`AskUserQuestion`, `ask_user`) | Gap | | Rust denies with Node's fallback text | Node shows a question card; Rust does not. | |
 | Stop `turn.completed` cost | Gap | | Stop differential | Node reports 0, Rust reports null. | |
+| Release dispatch passes no MCP or hook integrations to Claude | Gap | | `matches_the_pinned_invocation_summary_field_by_field` (builder with integrations only) | `ClaudeInvocation::build` matches the pinned argv, env, MCP set, hook settings and prompt when given integrations; `workspace/claude_dispatch/prepare.rs` passes `Integrations::default()`, so the default binary omits the agents, data and phone servers and the hook settings. Needs shared harness `Capabilities`, an agents mount env, a `data` stdio proxy and settings readers. | |
 
 ## Deliberate deviations
 
