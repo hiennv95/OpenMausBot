@@ -19,14 +19,21 @@ const DATA_NOT_PORTED: &str = "Data tools are unavailable: the Rust backend has 
 
 /// The backend side of OpenMausBot's own MCP servers and Claude Code hooks: every call carries a turn's capability.
 pub struct Harness {
-    pub capabilities: Capabilities,
+    pub capabilities: Arc<Capabilities>,
     bot_exists: Box<dyn Fn(&str) -> bool + Send + Sync>,
 }
 
 impl Harness {
     pub fn new(bot_exists: impl Fn(&str) -> bool + Send + Sync + 'static) -> Self {
+        Self::with_capabilities(Arc::default(), bot_exists)
+    }
+
+    pub fn with_capabilities(
+        capabilities: Arc<Capabilities>,
+        bot_exists: impl Fn(&str) -> bool + Send + Sync + 'static,
+    ) -> Self {
         Self {
-            capabilities: Capabilities::default(),
+            capabilities,
             bot_exists: Box::new(bot_exists),
         }
     }

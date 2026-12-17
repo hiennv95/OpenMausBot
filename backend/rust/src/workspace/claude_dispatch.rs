@@ -35,7 +35,6 @@ use axum::{
 use omb_backend::companion::direct::origin::{CompanionApproval, CompanionStop};
 use omb_backend::{
     engine::claude_invocation::{ClaudeCliUnavailable, ClaudeInvocation, LaunchIds},
-    harness_mcp::Capabilities,
     registry::{BotReadChange, DesktopSendId},
     workspace_lease::WorkspaceLease,
 };
@@ -48,15 +47,15 @@ use uuid::Uuid;
 #[derive(Clone)]
 pub(super) struct Dispatch {
     active: Arc<control::ActiveTurns>,
-    capabilities: Arc<Capabilities>,
+    harness: super::HarnessLink,
     audit: Arc<audit::Audit>,
 }
 
 impl Dispatch {
-    pub(super) fn opt_in(audit: Arc<audit::Audit>) -> Option<Self> {
+    pub(super) fn opt_in(audit: Arc<audit::Audit>, harness: super::HarnessLink) -> Option<Self> {
         (std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1")).then(|| Self {
             active: Arc::default(),
-            capabilities: Arc::default(),
+            harness,
             audit,
         })
     }
@@ -150,8 +149,7 @@ impl Dispatch {
 
         let asks = (self.active.clone(), self.audit.clone());
         tokio::spawn(async move {
-            turn.run(text, self.capabilities, asks, stopped, active)
-                .await;
+            turn.run(text, self.harness, asks, stopped, active).await;
         });
         response
     }
@@ -518,7 +516,7 @@ impl RunningTurn {
     async fn run(
         self: Arc<Self>,
         text: TurnText,
-        capabilities: Arc<Capabilities>,
+        harness: super::HarnessLink,
         (turns, audit): (Arc<control::ActiveTurns>, Arc<audit::Audit>),
         stopped: oneshot::Receiver<()>,
         active: control::ActiveTurn,
@@ -533,6 +531,8 @@ impl RunningTurn {
         });
         let owner = self.clone();
         let owned_lease = lease.clone();
+        let hook_url = harness.url.clone();
+        let capabilities = harness.capabilities;
         let preparation = tokio::task::spawn_blocking(move || {
             let held = owned_lease.blocking_lock();
             owner.ensure_pending(&held)?;
@@ -542,6 +542,7 @@ impl RunningTurn {
                 &owner.target,
                 &text,
                 &owner.request_id,
+                &hook_url,
             )
         })
         .await;

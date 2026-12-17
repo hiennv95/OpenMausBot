@@ -14,6 +14,8 @@
 | Bot reads another project's `.env` (#9726) | Gate | milind-soni/OpenMausBot#9726 | none yet | Required by the 34-bot isolation and credentials gate. Rust has no path boundary for bot files. |
 
 | ps cannot run: group kill decided on a null start time (probe_process.rs `started`) | Gate | | to add with the fix in 535b2dbd follow-up | Blocks enabling the switch until fixed. | |
+| Release dispatch mounts no agents, phone or data MCP server | Gap | | none (the Rust `mcp agents\|phone` servers list tools and refuse every call; no `mcp data` server exists) | The hook endpoint is wired (`Integrations.hook_url`, pinned by `Claude release dispatch registers the hook endpoint like pinned Node`). Mounting servers that always refuse would list tools Node answers. | |
+| Release dispatch passes no settings deny list, user skills dir, tool-search setting or disabled native skills | Gap | | none | `TurnContext` fields stay at their defaults in `prepare.rs`; Node reads them from settings files. | |
 | Engine identity unreadable: dispatch refused (Node spawns with a null start) | Deliberate | | `an_engine_is_not_recorded_without_both_identity_fields` | Stricter than Node, an availability cost. | |
 | EPERM from a setuid child counts as gone | Risk | | `a_group_nobody_here_can_signal_counts_as_gone` | Node does the same (engine-records.ts:228). Parity, not a fix. | |
 | Startup refusal after SIGKILL during a registry write (`pending registry recovery`) | Gate | | none; the hard-kill test waits past the window | Blocks enabling. | |

@@ -47,6 +47,7 @@ pub(super) fn prepare(
     target: &TurnTarget,
     text: &TurnText,
     request_id: &str,
+    hook_url: &str,
 ) -> io::Result<PreparedTurn> {
     if !folder_id(&target.bot_id) || !folder_id(&target.thread) {
         return Err(invalid("invalid Claude conversation ID"));
@@ -76,6 +77,7 @@ pub(super) fn prepare(
         request_id,
         &host,
         private_folder,
+        hook_url,
     )?;
     let Some(pinned) = first.pinned else {
         return Ok(first.turn);
@@ -93,6 +95,7 @@ pub(super) fn prepare(
         request_id,
         &host,
         private_folder,
+        hook_url,
     )?;
     if second.pinned.is_some() || second.cwd != first.cwd {
         return Err(invalid("Claude turn folder changed during preparation"));
@@ -114,6 +117,7 @@ fn build(
     request_id: &str,
     host: &Host,
     private_folder: &str,
+    hook_url: &str,
 ) -> io::Result<Built> {
     lease.ensure_current()?;
     let root = lease.open_root()?;
@@ -206,7 +210,10 @@ fn build(
         text: String::new(),
         allow_resume: true,
         has_prior_user_message: false,
-        integrations: Integrations::default(),
+        integrations: Integrations {
+            hook_url: Some(hook_url.to_owned()),
+            ..Integrations::default()
+        },
         user_skills_dir: None,
         tool_search_setting: None,
         settings_deny: Vec::new(),

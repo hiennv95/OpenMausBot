@@ -1,0 +1,18 @@
+diff --git a/backend/rust/src/workspace/claude_dispatch/prepare.rs b/backend/rust/src/workspace/claude_dispatch/prepare.rs
+index c5575638..e3a2ed6c 100644
+--- a/backend/rust/src/workspace/claude_dispatch/prepare.rs
++++ b/backend/rust/src/workspace/claude_dispatch/prepare.rs
+@@ -49,0 +50 @@ pub(super) fn prepare(
++    hook_url: &str,
+@@ -78,0 +80 @@ pub(super) fn prepare(
++        hook_url,
+@@ -95,0 +98 @@ pub(super) fn prepare(
++        hook_url,
+@@ -116,0 +120 @@ fn build(
++    hook_url: &str,
+@@ -209 +213,4 @@ fn build(
+-        integrations: Integrations::default(),
++        integrations: Integrations {
++            hook_url: None,
++            ..Integrations::default()
++        },

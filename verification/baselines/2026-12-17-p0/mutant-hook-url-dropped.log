@@ -1,0 +1,15 @@
+✖ Claude release dispatch registers the hook endpoint like pinned Node (3748.544792ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23848.561875
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:1928:1
+✖ Claude release dispatch registers the hook endpoint like pinned Node (3748.544792ms)
+  [Error: ENOENT: no such file or directory, open '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-claude-hook-rust-R5cNH8/capture/token'] { errno: -2, code: 'ENOENT', syscall: 'open', path: '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-claude-hook-rust-R5cNH8/capture/token' }

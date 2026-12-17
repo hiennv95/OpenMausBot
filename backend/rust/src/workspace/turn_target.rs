@@ -29,10 +29,11 @@ struct SendState {
 pub(super) fn receipt_router(
     conversations: ConversationWrites,
     audit: std::sync::Arc<super::audit::Audit>,
+    harness: super::HarnessLink,
 ) -> Router {
     let state = SendState {
         conversations,
-        dispatch: super::claude_dispatch::Dispatch::opt_in(audit),
+        dispatch: super::claude_dispatch::Dispatch::opt_in(audit, harness),
     };
     let routes = Router::new()
         .route(

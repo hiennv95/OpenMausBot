@@ -1,0 +1,26 @@
+diff --git a/backend/rust/src/workspace/claude_dispatch.rs b/backend/rust/src/workspace/claude_dispatch.rs
+index 7009ab0e..7bafb58b 100644
+--- a/backend/rust/src/workspace/claude_dispatch.rs
++++ b/backend/rust/src/workspace/claude_dispatch.rs
+@@ -38 +37,0 @@ use omb_backend::{
+-    harness_mcp::Capabilities,
+@@ -51 +50 @@ pub(super) struct Dispatch {
+-    capabilities: Arc<Capabilities>,
++    harness: super::HarnessLink,
+@@ -56 +55 @@ impl Dispatch {
+-    pub(super) fn opt_in(audit: Arc<audit::Audit>) -> Option<Self> {
++    pub(super) fn opt_in(audit: Arc<audit::Audit>, harness: super::HarnessLink) -> Option<Self> {
+@@ -59 +58 @@ impl Dispatch {
+-            capabilities: Arc::default(),
++            harness,
+@@ -153 +152 @@ impl Dispatch {
+-            turn.run(text, self.capabilities, asks, stopped, active)
++            turn.run(text, self.harness, asks, stopped, active)
+@@ -521 +520 @@ impl RunningTurn {
+-        capabilities: Arc<Capabilities>,
++        harness: super::HarnessLink,
+@@ -535,0 +535,2 @@ impl RunningTurn {
++        let hook_url = harness.url.clone();
++        let capabilities: Arc<omb_backend::harness_mcp::Capabilities> = Arc::default(); let _ = harness.capabilities;
+@@ -544,0 +546 @@ impl RunningTurn {
++                &hook_url,

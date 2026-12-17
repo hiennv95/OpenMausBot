@@ -116,3 +116,14 @@ Why this is more than a gate to lift: Node's busy-bot path is `admit("direct-bus
 (`adapter.steer`, engine stdin), a persisted queue (`chat_followups`, `steer-queue.ts`, 350 lines), restart
 via Stop, person-first ordering, and typed-text Stop. Rust's steering is fixture-only by design and has no
 persisted queue on the default build. Data context needs the prompt block and the row field only.
+
+## Hook endpoint wired into release dispatch
+
+`prepare.rs` now sets `Integrations.hook_url` to the backend's own loopback URL, and `main.rs` hands the same `Capabilities` store to `Harness` and `Dispatch`, so a turn's hook token authorizes at `/api/internal/hook`.
+
+- New test: `Claude release dispatch registers the hook endpoint like pinned Node` (`hook-differential-{1,2,3}.log`, 3 of 3 pass on the default release binary, sha in `release-binary-hook.sha256`). It compares the hook events in `--settings`, a loopback `OMB_HOOK_URL`, 200 with the turn's token, and 401 without or with a forged token.
+- Mutants, both caught (`mutant-*.log`, `mutants/*.diff`): `hook-url-dropped` (no hook token file is written, so the test fails), `capabilities-not-shared` (dispatch mints tokens in a private store, so the compared results differ).
+- Regression on the same binary: `plain send persists`, `stays off unless OMB_CLAUDE_DISPATCH is 1`, `Ask-mode auto verdicts` pass (`hook-differential-good.log`, `hook-differential-regress.log`).
+- Not done: agents/phone/data MCP mounts and the settings deny list stay defaulted. Two rows added to `deviation-registry.md` under "Blocks enabling".
+- `cargo-test-default-nofailfast.log` (earlier run): every target passed.
+- Gate logs for this change: `hook-fmt.log`, `hook-clippy-*.log`, `hook-cargo-test-default.log`.
