@@ -306,7 +306,7 @@ fn owned_request(tx: &Connection, thread: &str, intent: &StopIntent) -> io::Resu
          AND role = 'bot' AND json_extract(json, '$.turnId') = ?3 AND json_extract(json, '$.requestMessageId') = ?4
          AND (kind = 'text' AND json_extract(json, '$.turnTerminal') IS NOT 1
               OR kind = 'activity'
-              OR kind = 'options' AND json_extract(json, '$.card.requestType') = 'permission'))",
+              OR kind = 'options' AND json_extract(json, '$.card.requestType') IN ('permission', 'question')))",
         params![thread, leaf, intent.turn_id, intent.request_id],
         |row| row.get(0),
     ))?;

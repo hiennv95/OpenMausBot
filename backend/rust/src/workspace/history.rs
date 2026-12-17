@@ -1120,7 +1120,11 @@ fn pending_turn(
         Some("text") => Ok((user, Some(row))),
         Some(kind)
             if kind == "activity"
-                || kind == "options" && row["card"]["requestType"] == "permission" =>
+                || kind == "options"
+                    && matches!(
+                        row["card"]["requestType"].as_str(),
+                        Some("permission" | "question")
+                    ) =>
         {
             let before = before_interjections(tx, thread, row)?;
             Ok((user, before.filter(|row| is_reply_of(row, turn))))

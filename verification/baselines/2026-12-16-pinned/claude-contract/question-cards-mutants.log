@@ -1,0 +1,106 @@
+## none (control): PASS (exit 0, attempt 1)
+title generation: provider-error Error
+✔ Claude question cards match pinned Node (161751.995709ms)
+
+## stop-settles-the-card: KILLED (exit 1, attempt 1)
+title generation: provider-error Error
+✖ Claude question cards match pinned Node (180916.701208ms)
+✖ failing tests:
+✖ Claude question cards match pinned Node (180916.701208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  +       bot: 'idle',
+  +       task: 'idle'
+  -       bot: 'waiting-on-you',
+  -       task: 'waiting-on-you'
+  +         answered: 'answer',
+  +         dismissed: false,
+    operator: 'deepStrictEqual',
+
+## words-and-votes-interchangeable: KILLED (exit 1, attempt 1)
+title generation: provider-error Error
+✖ Claude question cards match pinned Node (170460.272166ms)
+✖ failing tests:
+✖ Claude question cards match pinned Node (170460.272166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  +       bot: 'idle',
+  +       task: 'idle'
+  -       bot: 'waiting-on-you',
+  -       task: 'waiting-on-you'
+  +         answered: 'answer',
+  +         dismissed: false,
+  +         outcome: 'rejected'
+  -         outcome: 'unavailable'
+  +       source: 'user',
+  -       source: 'system',
+    operator: 'deepStrictEqual',
+
+## duplicate-labels-kept: KILLED (exit 1, attempt 1)
+title generation: provider-error Error
+✖ Claude question cards match pinned Node (201207.449208ms)
+✖ failing tests:
+✖ Claude question cards match pinned Node (201207.449208ms)
+  AssertionError [ERR_ASSERTION]: native
+  + actual - expected
+  +                 label: 'Monday'
+  +               },
+  +               {
+  +             label: 'Monday'
+  +           },
+  +           {
+  +                 label: 'Monday'
+  +               },
+  +               {
+    operator: 'deepStrictEqual',
+
+## dismiss-accepted-before-answer: KILLED (exit 1, attempt 1)
+title generation: provider-error Error
+✖ Claude question cards match pinned Node (231447.943ms)
+✖ failing tests:
+✖ Claude question cards match pinned Node (231447.943ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  +       bot: 'idle',
+  +       task: 'idle'
+  -       bot: 'waiting-on-you',
+  -       task: 'waiting-on-you'
+  +         answered: 'answer',
+  +         answeredText: 'x',
+  +         dismissed: false,
+  +         ok: true,
+  +         outcome: 'answered'
+  -         error: 'answer this question before dismissing it'
+  +       status: 200
+  -       status: 409
+  +       source: 'user',
+  -       source: 'system',
+    operator: 'deepStrictEqual',
+
+## schema-check-off: KILLED (exit 1, attempt 1)
+title generation: provider-error Error
+✖ Claude question cards match pinned Node (602518.3395ms)
+✖ failing tests:
+✖ Claude question cards match pinned Node (602518.3395ms)
+  'test timed out after 600000ms'
+
+## task-idle-after-stop: KILLED (exit 1, attempt 1)
+title generation: provider-error Error
+✖ Claude question cards match pinned Node (251156.683459ms)
+✖ failing tests:
+✖ Claude question cards match pinned Node (251156.683459ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  +       bot: 'idle',
+  +       task: 'idle'
+  -       bot: 'waiting-on-you',
+  -       task: 'waiting-on-you'
+    operator: 'deepStrictEqual',
+
+## question-leaf-not-owned: KILLED (exit 1, attempt 1)
+title generation: provider-error Error
+✖ Claude question cards match pinned Node (216484.813042ms)
+✖ failing tests:
+✖ Claude question cards match pinned Node (216484.813042ms)
+  Error: no matching frame within 90000ms; saw: hello, bot, message, runtime, ping, runtime, runtime, runtime, message, runtime, bot, message, runtime, bot, message.patch, bot, runtime, ping, ping, ping, ping, ping, ping
+

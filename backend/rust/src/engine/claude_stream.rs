@@ -54,6 +54,11 @@ pub enum EngineControl {
         tool_use_id: Option<String>,
         permission_suggestions: Option<Value>,
     },
+    /// A JSON-RPC message for a server the client runs in-process.
+    McpMessage {
+        server_name: Option<String>,
+        message: Option<Value>,
+    },
     #[serde(other)]
     Unsupported,
 }

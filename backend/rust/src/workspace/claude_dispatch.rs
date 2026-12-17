@@ -3,6 +3,7 @@ mod control;
 mod floor;
 mod grants;
 mod prepare;
+mod questions;
 mod reply;
 
 use super::{
@@ -44,6 +45,7 @@ use serde_json::{Value, json};
 use std::{
     collections::HashMap,
     io,
+    sync::atomic::{AtomicBool, Ordering},
     sync::{Arc, Mutex},
 };
 use tokio::sync::{OwnedMutexGuard, oneshot};
@@ -154,6 +156,7 @@ impl Dispatch {
             request_id,
             turn_id,
             created_at,
+            left_question: AtomicBool::new(false),
         });
         active.bind(turn.clone());
         turn.started(&held, &user, &receipt);
@@ -371,6 +374,7 @@ fn recover_stop(
         request_id: saved.user["id"].as_str().expect("user row ID").to_owned(),
         turn_id,
         created_at: saved.created_at.clone(),
+        left_question: AtomicBool::new(false),
     };
     recovered.publish_settlement(held, &saved, None);
     Ok(true)
@@ -408,11 +412,16 @@ struct Respond {
     always: bool,
     #[serde(default, rename = "rememberCommand")]
     remember_command: Value,
+    #[serde(default)]
+    dismiss: Value,
 }
 
 fn present_value<'de, D: Deserializer<'de>>(value: D) -> Result<Option<Value>, D::Error> {
     Value::deserialize(value).map(Some)
 }
+
+const DISMISSED_QUESTION: &str =
+    "The user closed this question without answering. Use your best judgment and continue.";
 
 async fn respond(
     State((dispatch, conversations)): State<(Dispatch, ConversationWrites)>,
@@ -505,15 +514,23 @@ async fn answer(
             "This live request does not contain a command that can be saved. Allow it once instead.",
         );
     }
-    let Some(allow) = allow else {
-        return answered("unavailable");
-    };
+    if dispatch.active.asks_question(&thread, &body.request_id)
+        && (body.dismiss == true || body.message.as_deref() == Some(DISMISSED_QUESTION))
+    {
+        return error(
+            StatusCode::CONFLICT,
+            "answer this question before dismissing it",
+        );
+    }
+    let words = allow.is_none();
+    let allow = allow.unwrap_or(false);
     let (delivered, ack) = oneshot::channel();
     let vote = asks::Vote {
         allow,
         message: body.message,
         always: body.always,
         remember,
+        words,
         delivered,
     };
     if matches!(
@@ -525,7 +542,11 @@ async fn answer(
         return answered("unavailable");
     }
     match ack.await {
-        Ok(true) => answered(if allow { "allowed-once" } else { "rejected" }),
+        Ok(true) => answered(match (words, allow) {
+            (true, _) => "answered",
+            (false, true) => "allowed-once",
+            (false, false) => "rejected",
+        }),
         Ok(false) => error(
             StatusCode::INTERNAL_SERVER_ERROR,
             "couldn't save that conversation",
@@ -544,6 +565,8 @@ struct RunningTurn {
     request_id: String,
     turn_id: String,
     created_at: String,
+    /// The turn ended with a question card still open, which the task keeps showing.
+    left_question: AtomicBool,
 }
 
 impl RunningTurn {
@@ -1003,7 +1026,9 @@ impl RunningTurn {
         let workspace = &self.conversations.app.workspace;
         let Some(bot) = self.bot(state) else { return };
         let busy = started.is_some();
-        let activity = if busy { "working" } else { "idle" };
+        let waiting = self.left_question.load(Ordering::Relaxed);
+        let resting = if waiting { "waiting-on-you" } else { "idle" };
+        let activity = if busy { "working" } else { resting };
         if let Some(task) = bot["tasks"]
             .as_array_mut()
             .expect("projected tasks")
@@ -1026,7 +1051,7 @@ impl RunningTurn {
             .iter()
             .any(|task| task["busy"] == true);
         bot["busy"] = json!(bot_busy);
-        bot["activity"] = json!(if bot_busy { "working" } else { "idle" });
+        bot["activity"] = json!(if bot_busy { "working" } else { resting });
         let shown = super::writable::settings(bot);
         workspace.publish(state, shown);
     }

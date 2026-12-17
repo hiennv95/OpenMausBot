@@ -111,7 +111,7 @@ fn response_frame(request: EngineControl, id: &str, reply: Option<Value>) -> io:
             }
             json!({ "subtype": "success", "request_id": id, "response": reply })
         }
-        EngineControl::Unsupported => {
+        EngineControl::McpMessage { .. } | EngineControl::Unsupported => {
             json!({ "subtype": "error", "request_id": id, "error": "unsupported engine control request" })
         }
     };
@@ -531,7 +531,7 @@ where
                     EngineFrame::ControlRequest { request_id, request } => {
                         let input = stdin.as_mut().ok_or(io::ErrorKind::BrokenPipe)?;
                         if let Some(asks) = asks
-                            && matches!(request, EngineControl::CanUseTool { .. })
+                            && matches!(request, EngineControl::CanUseTool { .. } | EngineControl::McpMessage { .. })
                         {
                             let unwatched = watchdog.is_none().then_some(deadline.as_mut());
                             let asked = asks

@@ -159,6 +159,123 @@ test("Claude Ask-mode auto verdicts match pinned Node", {
   assert.deepEqual(rust, node);
 });
 
+const QUESTIONS = [
+  { question: "Which day?", header: "Schedule", options: [{ label: "Monday", description: "Start of the week" }, { label: "Friday" }, { label: "Monday" }, "Sunday"] },
+  { question: "  Which extras?  ", multiSelect: true, options: ["Tea", { label: "x".repeat(130) }] },
+  { question: "" },
+];
+const QUESTION_ASKS = [
+  { id: "native", tool: "AskUserQuestion", input: { questions: QUESTIONS },
+    message: "The user answered your questions.\n\nQ: Which day?\nA: Friday\n\nQ: Which extras?\nA: Tea, cake" },
+  { id: "native-lines", tool: "AskUserQuestion", input: { questions: [{ question: "Why?", options: [] }] },
+    message: 'The user answered your questions.\n\nAnswers (JSON):\n[["Why?","one\\ntwo"]]' },
+  { id: "native-free", tool: "AskUserQuestion", input: { questions: [{ question: "Name it", options: ["a", "b"] }] }, message: "  anything at all  " },
+  { id: "choices", tool: "ask_user", input: { question: "Which colour?", choices: ["Red", { label: "Blue", description: "sky" }, "Red"] }, message: "Blue" },
+  { id: "several", tool: "ask_user", input: { questions: [{ question: "Size?", options: ["S", "L"] }, { question: "Cut?" }] },
+    message: "The user answered your questions.\n\nQ: Size?\nA: L" },
+  { id: "pick-many", tool: "ask_user", input: { question: "Which days?", multiSelect: true, choices: ["Mon", "Tue"] },
+    message: "The user answered your questions.\n\nQ: Which days?\nA: Mon, Tue" },
+  { id: "silent", tool: "ask_user", input: { question: "Anything else?" }, message: "" },
+];
+
+async function claudeQuestionTrace(t, side) {
+  const { dir, bot, thread, api, stream, turnLaunch, askSocket, taskActivity, shape, runtimeShape } = await claudeAskRig(t, side);
+  const used = new Set();
+  const next = async (matches) => {
+    const frame = await stream.until((candidate) => !used.has(candidate) && matches(candidate));
+    used.add(frame);
+    return frame;
+  };
+  const runtime = (type, id) => next((frame) => frame.kind === "runtime" && frame.event.type === type && (!id || frame.event.requestId === id));
+  const respond = (requestId, answer) => call(api, "POST", `/api/bots/${bot}/respond`, { threadId: thread, requestId, ...answer });
+  const sent = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Ask me.", sendId: randomUUID() });
+  assert.equal(sent.status, 202, JSON.stringify(sent.body));
+  const { event: started } = await runtime("turn.started");
+  const engine = await askSocket((await turnLaunch(new Set())).pid);
+  // ask_user has no tool call ID of its own.
+  const unnamed = (value, requestId) => JSON.parse(JSON.stringify(value).replaceAll(requestId, "<request>"));
+  const open = async (ask) => {
+    engine.ask(ask.id, ask.tool, ask.input);
+    const { event: opened } = await runtime("request.opened");
+    const { message: card } = await next((frame) => frame.kind === "message" && frame.message.card?.requestId === opened.requestId);
+    return { opened, card };
+  };
+  const trace = { asks: {} };
+  for (const ask of QUESTION_ASKS) {
+    t.diagnostic(`${side} ${ask.id}`);
+    const { opened, card } = await open(ask);
+    const waiting = await taskActivity();
+    const responded = await respond(opened.requestId, { behavior: "answer", message: ask.message });
+    const answer = await engine.answer(ask.id);
+    const { event: resolved } = await runtime("request.resolved", opened.requestId);
+    const history = await call(api, "GET", `/api/threads/${thread}/messages`);
+    const settled = history.body.messages.find((message) => message.id === card.id);
+    trace.asks[ask.id] = unnamed({
+      opened: runtimeShape(opened), card: shape(card), waiting, responded, answer, resolved: runtimeShape(resolved),
+      settled: shape(settled), after: await taskActivity(),
+    }, opened.requestId);
+  }
+  for (const [id, tool, input] of [["unasked", "AskUserQuestion", { questions: [{ options: [] }] }], ["empty", "ask_user", {}]]) {
+    engine.ask(id, tool, input);
+    trace[id] = await engine.answer(id);
+  }
+
+  // The words a schema refusal uses are the MCP SDK's own; only the refusal is compared.
+  const invalid = [{ question: "Pick", choices: [4] }, { questions: Array.from({ length: 5 }, () => ({ question: "Q?" })) }, { questions: [{}] }];
+  for (const [index, input] of invalid.entries()) {
+    engine.ask(`invalid-${index}`, "ask_user", input);
+    trace[`invalid-${index}`] = (await engine.answer(`invalid-${index}`)).ok;
+  }
+
+  const { opened, card } = await open({ id: "left", tool: "ask_user", input: { question: "Still there?", choices: ["Yes", "No"] } });
+  const dismiss = await respond(opened.requestId, { behavior: "answer", message: "x", dismiss: true });
+  const denied = await respond(opened.requestId, { behavior: "deny" });
+  const stopped = await call(api, "POST", `/api/bots/${bot}/interrupt`, { threadId: thread, turnId: started.turnId });
+  const { event: resolved } = await runtime("request.resolved", opened.requestId);
+  const { event: completed } = await runtime("turn.completed");
+  const history = await call(api, "GET", `/api/threads/${thread}/messages`);
+  trace.stop = unnamed({
+    dismiss, denied, stopped, resolved: runtimeShape(resolved), ok: completed.ok,
+    card: shape(history.body.messages.find((message) => message.id === card.id)),
+    // Pinned Node settles the task a moment after it publishes the end of the turn, and leaves it waiting on the card.
+    after: await (async () => { await new Promise((resolve) => setTimeout(resolve, 2_000)); return taskActivity(); })(),
+  }, opened.requestId);
+  const journal = join(dir, "decisions");
+  trace.decisions = await waitFor(async () => {
+    const files = (await readdir(journal)).sort();
+    const rows = (await Promise.all(files.map((file) => readFile(join(journal, file), "utf8")))).join("").trim().split("\n")
+      .map(JSON.parse).map(({ at: _at, threadId: _thread, botId: _bot, requestId, ...row }) => ({ ...row, requestId: /^[0-9a-f-]{36}$/.test(requestId) ? "<request>" : requestId }));
+    return rows.length > QUESTION_ASKS.length && rows;
+  }, 5_000);
+  const late = await respond(opened.requestId, { behavior: "answer", message: "Yes" });
+  return { trace, late };
+}
+
+test("Claude question cards match pinned Node", {
+  skip: process.platform === "win32", timeout: 90_000,
+}, async (t) => {
+  const { trace: node, late: nodeLate } = await claudeQuestionTrace(t, "node");
+  const { trace: rust, late: rustLate } = await claudeQuestionTrace(t, "rust");
+  assert.equal(node.asks.native.card.card.requestType, "question");
+  assert.equal(node.asks.native.settled.card.answered, "answer");
+  assert.deepEqual(node.asks.native.answer.updatedInput.answers, { "Which day?": "Friday", "Which extras?": "Tea, cake" });
+  assert.equal(node.asks.silent.answer.content[0].text, "No answer was given — use your best judgment.");
+  assert.equal(node.stop.card.card.answered, undefined, "a question outlives Stop");
+  assert.equal(node.stop.dismiss.status, 409);
+  // Known gap, shared with permission cards: Node also records who answered. The dispatch does not.
+  for (const id of Object.keys(node.asks)) {
+    const { answeredBy, ...card } = node.asks[id].settled.card;
+    assert.deepEqual(answeredBy, { kind: "loopback" }, id);
+    assert.equal(rust.asks[id].settled.card.answeredBy, undefined, id);
+    node.asks[id].settled.card = card;
+    assert.deepEqual(rust.asks[id], node.asks[id], id);
+  }
+  assert.deepEqual(rust, node);
+  // Known gap: Node delivers an answer given after Stop as a new message. The dispatch does not yet.
+  assert.deepEqual(nodeLate.body, { ok: true, outcome: "answered", late: true });
+  assert.deepEqual(rustLate.body, { ok: true, outcome: "unavailable" });
+});
+
 // Where the dispatch is deliberately stricter than the pinned source. Each case pins what Node does, then what differs.
 const GOOGLE_TOKEN = `ya29.${"a".repeat(32)}`;
 
