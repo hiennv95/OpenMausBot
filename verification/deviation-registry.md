@@ -26,6 +26,8 @@
 | `rust/bearer-redaction` superseded by `bearer-whole-token` | Deliberate | milind-soni/OpenMausBot#9950 | `a_bearer_token_holding_a_key_is_one_mask` | Do not merge the old branch on its own. | |
 | ask-grants alone carried the ya29 prefix leak (f94bf58d), fixed in the candidate | Gate, Critical | | `upstream_redaction_gaps` | Fixed by removing the early provider pattern. | |
 
+| Stream hold-back also holds back `ya29.` (Rust `PROVIDER_PREFIXES`) | Deliberate | | `reply.rs` tests | Node `shared/redact.ts` has no `ya29` rule, so Node streams text Rust holds back. Holds more, never less. |
+
 ## Gaps to close
 
 | Item | Type | Issue or link | Pinning test | Note | Reviewed by |
