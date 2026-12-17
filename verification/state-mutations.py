@@ -14,6 +14,9 @@ MODEL = "cargo test --locked --features contract-fixture --bin omb-backend model
 DIFF = ("CARGO_PROFILE_RELEASE_STRIP=false cargo build --release --locked --features contract-fixture"
         " --target-dir target/contract-fixture && node --test --test-concurrency=1 --test-force-exit"
         " --test-name-pattern='idle Stop' tests/differential/state-sequences.test.mjs")
+SHUTDOWN = ("cargo build --locked --features contract-fixture && OMB_RUST_CONTRACT_BIN=$PWD/target/debug/omb-backend"
+            " node --test --test-concurrency=1 --test-force-exit --test-name-pattern='cut off by shutdown'"
+            " tests/differential/state-sequences.test.mjs")
 HISTORY = "src/workspace/history.rs"
 
 DEFECTS = [
@@ -47,6 +50,9 @@ DEFECTS = [
      [('user["requestPending"] = json!(false);\n            None', "None")], MODEL),
     ("queue: restart recovery writes a row that already exists", "src/workspace/history/queue.rs",
      [("if !has_request {", "if has_request || !has_request {")], MODEL),
+    ("O4: shutdown does not wait for a running turn to settle", "src/main.rs",
+     [("if tokio::time::timeout(SHUTDOWN_DEADLINE, workspace::drain_turns()).await.is_err() {",
+       "if tokio::time::timeout(SHUTDOWN_DEADLINE, async {}).await.is_err() {")], SHUTDOWN),
     ("O3: an idle Stop cancels nothing", "src/workspace/claude_dispatch.rs",
      [("if let Some(request_id) = latest {", "if let Some(request_id) = latest.filter(|_| false) {")], DIFF),
 ]

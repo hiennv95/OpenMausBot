@@ -1,0 +1,76 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=a896d0c0-6fcb-4a2a-99eb-36d9c1bd71b9 turn=f0d227ef-5b04-4570-9a24-cafe37634f42 failed: unknown
+title generation: provider-error Error
+✖ a turn Rust cut off by shutdown is settled as interrupted and Node does not resume it (8628.352417ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9280.257166
+
+✖ failing tests:
+
+test at tests/differential/state-sequences.test.mjs:326:1
+✖ a turn Rust cut off by shutdown is settled as interrupted and Node does not resume it (8628.352417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        cancelled: null,
+        card: undefined,
+        kind: 'text',
+  ...
+        role: 'bot',
+  -     succeeded: false,
+  -     terminal: true,
+  -     text: 'hello from fake claude',
+  -     tool: undefined
+  -   },
+  -   {
+  -     cancelled: null,
+  -     card: undefined,
+  -     kind: 'activity',
+  -     parent: 3,
+  -     pending: null,
+  -     request: 2,
+  -     role: 'bot',
+        succeeded: null,
+        terminal: null,
+  +     text: 'hello from fake claude',
+  -     text: undefined,
+  -     tool: {
+  -       name: 'error',
+  -       ok: false
+  -     }
+  -   },
+  -   {
+  -     cancelled: null,
+  -     card: undefined,
+  -     kind: 'digest',
+  -     parent: 4,
+  -     pending: null,
+  -     request: 2,
+  -     role: 'bot',
+  -     succeeded: false,
+  -     terminal: null,
+  -     text: undefined,
+        tool: undefined
+      }
+    ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:335:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { role: 'user', kind: 'text', text: 'Persisted request', parent: null, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'Persisted reply', parent: 0, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'user', kind: 'text', text: 'request 0', parent: 1, request: null, pending: true, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'hello from fake claude', parent: 2, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined } ],
+    expected: [ { role: 'user', kind: 'text', text: 'Persisted request', parent: null, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'Persisted reply', parent: 0, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'user', kind: 'text', text: 'request 0', parent: 1, request: null, pending: true, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'hello from fake claude', parent: 2, request: 2, pending: null, cancelled: null, terminal: true, succeeded: false, tool: undefined, card: undefined }, { role: 'bot', kind: 'activity', text: undefined, parent: 3, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: [Object], card: undefined }, { role: 'bot', kind: 'digest', text: undefined, parent: 4, request: 2, pending: null, cancelled: null, terminal: null, succeeded: false, tool: undefined, card: undefined } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

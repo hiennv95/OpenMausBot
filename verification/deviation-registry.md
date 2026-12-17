@@ -18,7 +18,7 @@
 | EPERM from a setuid child counts as gone | Risk | | `a_group_nobody_here_can_signal_counts_as_gone` | Node does the same (engine-records.ts:228). Parity, not a fix. | |
 | Startup refusal after SIGKILL during a registry write (`pending registry recovery`) | Gate | | none; the hard-kill test waits past the window | Blocks enabling. | |
 | Engine survives a crash when the switch is off on restart | Gap | | none | Rust does not look for leftover engines when the switch is off. | |
-| Stop on a rollback path: pinned Node cannot resume a turn Rust cut at shutdown (state-models O4) | Gate | milind-soni/OpenMausBot#8459, #7631 | state-invariants O4 test (todo) | Blocks release: the Node↔Rust↔Node rollback gate. | |
+| Rollback after shutdown mid-turn: Node does not resume a turn Rust cut (state-models O4) | Gate | milind-soni/OpenMausBot#8459, #7631 | `a turn Rust cut off by shutdown is settled as interrupted and Node does not resume it` in `backend/rust/tests/differential/state-sequences.test.mjs` | Rust now settles the turn as failed with Node's restart notice, so Node opens the data cleanly; the lost resume is the deliberate row below. Blocks release until the user accepts that row. | |
 | macOS pid reuse after reboot (z3 result sat) | Risk | milind-soni/OpenMausBot#1229 | `verification/state-invariants.md` | Known limitation. | |
 | U+00A0 in a Bash command is stricter than Node | Deliberate | | `a_reading_command_keeps_every_character_the_shell_reads` | Node auto-allows `cat note.md<U+00A0>`; Rust asks. | |
 | A `ya29.` saved rule makes command-allowlist.json read as corrupt | Gap | | none | Fails closed; Node keeps working. | |
@@ -48,4 +48,5 @@
 | Stricter than Node: `ya29.` token (#9706) | Deliberate | milind-soni/OpenMausBot#9706 | same test (`google-token`) | Rust masks and refuses to save the token; Node shows it. | |
 | Stricter than Node: `..` through a symlink | Deliberate | none | same test (`own-files-dotdot`) | Rust shows the card; Node auto-allows. | |
 | Stricter than Node: held values masked as one span | Deliberate | | `mask_held` property tests | Node's sequential replace can leave a tail exposed. | |
+| Node resumes a turn cut by a restart; Rust does not | Deliberate | milind-soni/OpenMausBot#8459, #7631 | same test as the O4 row | Node resumes it through a coordinator assignment (`beginTurn`, runtime reconcile); Rust has none, so it writes the failed notice "turn interrupted — OpenMausBot restarted" and the person sends again. | |
 | Upstream 330bb2d4b not adopted | Deliberate | milind-soni/OpenMausBot commit 330bb2d4b | `ask-approval.md` ("Where Rust deliberately differs") | Post-pin change lets a non-shell tool be allowed whole for the session; Rust asks. Revisit on re-pin. | |

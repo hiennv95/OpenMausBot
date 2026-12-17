@@ -64,6 +64,7 @@ const MAX_ROW_BYTES: usize = 256 * 1024;
 const MAX_PAGE_BYTES: usize = 1024 * 1024;
 #[cfg(feature = "contract-fixture")]
 pub(super) const FIXTURE_APPROVAL_COMMAND: &str = "echo fixture-approval";
+pub(super) const RESTART_INTERRUPTED: &str = "turn interrupted — OpenMausBot restarted";
 const PAGE_ROWS: &str = "WHEN kind = 'screen'
     AND json_type(json, '$.png') = 'text' AND json_extract(json, '$.png') <> ''
     THEN json_set(json_remove(json, '$.png'), '$.hasImage', json('true')) ELSE json END
@@ -226,7 +227,7 @@ impl MessageWriter {
             let mut row = json!({
                 "id": id, "at": now_ms()?, "parentId": user_id, "role": "bot",
                 "kind": "activity",
-                "tool": { "name": format!("error: {public_cause}"), "ok": false },
+                "tool": failure_tool(public_cause),
             });
             if setup {
                 row["requestMessageId"] = json!(user_id);
@@ -269,7 +270,7 @@ impl MessageWriter {
             let activity = json!({
                 "id": id, "at": at, "parentId": parent, "role": "bot", "kind": "activity",
                 "requestMessageId": user_id,
-                "tool": { "name": format!("error: {public_cause}"), "ok": false },
+                "tool": failure_tool(public_cause),
             });
             insert_live_summary(tx, thread, &activity)?;
             let digest = append_plain_turn_digest(
@@ -1485,6 +1486,14 @@ struct PlainTurnDigest<'a> {
     succeeded: bool,
     error: Option<&'a str>,
     completion: Option<&'a Completion>,
+}
+
+fn failure_tool(public_cause: &str) -> Value {
+    let mut tool = json!({ "name": format!("error: {public_cause}"), "ok": false });
+    if public_cause == RESTART_INTERRUPTED {
+        tool["nameCode"] = json!("chat.notice.restartInterrupted");
+    }
+    tool
 }
 
 fn append_plain_turn_digest(

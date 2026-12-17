@@ -11,7 +11,9 @@ use super::{
         ClaudeCleanupFailure, ClaudeResultFailure, EngineEnd, EngineText, PreparedTurnCheck,
         PreparedTurnLimits, TurnHooks, run_prepared,
     },
-    history::{LiveOutcome, Settlement, StoredReceipt, TurnStart, new_reply_item_id},
+    history::{
+        LiveOutcome, RESTART_INTERRUPTED, Settlement, StoredReceipt, TurnStart, new_reply_item_id,
+    },
     projection::append_snapshot,
     turn_target::{
         TurnTarget, accepted, dispatch_unavailable, interrupt_body, interrupt_selection,
@@ -44,10 +46,57 @@ use serde_json::{Value, json};
 use std::{
     collections::HashMap,
     io,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
 };
-use tokio::sync::{OwnedMutexGuard, oneshot};
+use tokio::sync::{Notify, OwnedMutexGuard, oneshot};
 use uuid::Uuid;
+
+static SETTLING: AtomicUsize = AtomicUsize::new(0);
+static SETTLED: Notify = Notify::const_new();
+
+struct Settling;
+
+impl Settling {
+    fn begin() -> Self {
+        SETTLING.fetch_add(1, Ordering::SeqCst);
+        Self
+    }
+}
+
+impl Drop for Settling {
+    fn drop(&mut self) {
+        if SETTLING.fetch_sub(1, Ordering::SeqCst) == 1 {
+            SETTLED.notify_waiters();
+        }
+    }
+}
+
+/// Returns once every turn this process dispatched has been written down.
+pub(super) async fn drain() {
+    loop {
+        let settled = SETTLED.notified();
+        tokio::pin!(settled);
+        settled.as_mut().enable();
+        if SETTLING.load(Ordering::SeqCst) == 0 {
+            return;
+        }
+        settled.await;
+    }
+}
+
+#[derive(Debug)]
+struct ShutdownCut;
+
+impl std::fmt::Display for ShutdownCut {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(RESTART_INTERRUPTED)
+    }
+}
+
+impl std::error::Error for ShutdownCut {}
 
 #[derive(Clone)]
 pub(super) struct Dispatch {
@@ -161,9 +210,11 @@ impl Dispatch {
         drop(held);
 
         let asks = (self.active.clone(), self.audit.clone());
+        let settling = Settling::begin();
         tokio::spawn(async move {
             turn.run(text, self.capabilities, asks, stopped, active)
                 .await;
+            drop(settling);
         });
         response
     }
@@ -794,6 +845,19 @@ impl RunningTurn {
             {
                 eprintln!("Claude dispatch: could not forget the runner: {cause}");
             }
+            let end = if !stop_requested
+                && matches!(end, Ok(EngineEnd::Stopped))
+                && turn
+                    .conversations
+                    .app
+                    .stopping
+                    .has_changed()
+                    .unwrap_or(true)
+            {
+                Err(io::Error::other(ShutdownCut))
+            } else {
+                end
+            };
             let result = if stop_requested && !cleanup_failed {
                 turn.conversations
                     .writable
@@ -842,6 +906,11 @@ impl RunningTurn {
             .err()
             .and_then(|cause| cause.get_ref()?.downcast_ref::<ClaudeCliUnavailable>())
             .map(|issue| (issue.instance_id.clone(), issue.to_string()));
+        let cut = end
+            .as_ref()
+            .err()
+            .and_then(io::Error::get_ref)
+            .is_some_and(|cause| cause.is::<ShutdownCut>());
         let mut failed_result = None;
         let (outcome, event) = match end {
             Ok(EngineEnd::Completed(completion)) => {
@@ -892,7 +961,11 @@ impl RunningTurn {
                     &self.target,
                     &self.turn_id,
                     &self.request_id,
-                    "Claude turn failed.",
+                    if cut {
+                        RESTART_INTERRUPTED
+                    } else {
+                        "Claude turn failed."
+                    },
                     failed_result.as_ref().map(|result| &result.completion),
                 );
                 match stored {
@@ -919,9 +992,14 @@ impl RunningTurn {
                         held,
                         &self.target,
                         &self.request_id,
-                        setup
-                            .as_ref()
-                            .map_or("Could not start Claude.", |(_, message)| message),
+                        setup.as_ref().map_or(
+                            if cut {
+                                RESTART_INTERRUPTED
+                            } else {
+                                "Could not start Claude."
+                            },
+                            |(_, message)| message,
+                        ),
                         setup.is_some(),
                     )?,
                     None,

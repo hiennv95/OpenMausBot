@@ -266,7 +266,7 @@ function generate(seed) {
   return ops;
 }
 
-async function replay(t, ops, { cutOff = false } = {}) {
+async function replay(t, ops) {
   const [node, rust] = await Promise.all([world(t, "node"), world(t, "rust")]);
   for (const [step, op] of ops.entries()) {
     const applied = [await apply(node, op, step), await apply(rust, op, step)];
@@ -279,14 +279,11 @@ async function replay(t, ops, { cutOff = false } = {}) {
     invariants(node, rows[0]);
     invariants(rust, rows[1]);
   }
-  // Node reopens whatever Rust wrote last. A turn cut off by shutdown is left out: only Node resumes it.
+  // Node reopens whatever Rust wrote last.
   const last = ops.findLast((op) => op !== "retry") === "card" ? "stop" : "finish";
-  if (node.running && !cutOff) for (const self of [node, rust]) await apply(self, last, ops.length);
+  if (node.running) for (const self of [node, rust]) await apply(self, last, ops.length);
   for (const self of [node, rust]) await waitForExit(self.server.child, { signal: "SIGTERM" });
   const reopened = [await startNode(node), await startNode(rust)];
-  const resumed = (rows) => rows.some((row) => row.tool?.name === "Resuming after a restart");
-  // Node resumes after it starts serving.
-  if (cutOff) await waitFor(async () => resumed(await history(node, reopened[0])), 60_000);
   assert.deepEqual(shape(await history(rust, reopened[1])), shape(await history(node, reopened[0])), `reopen after ${ops.join(" ")}`);
 }
 
@@ -324,6 +321,27 @@ for (const [name, ops] of [
 ]) {
   test(name, { skip: process.platform === "win32", timeout: 600_000 }, (t) => replay(t, ops));
 }
-test("a turn cut off by shutdown resumes after switchback", {
-  todo: "Node resumes its own interrupted turn, but not one Rust shut down",
-}, (t) => replay(t, ["send"], { cutOff: true }));
+// Pinned Node resumes a turn it cut off itself because the turn is a coordinator assignment; Rust has
+// none, so Rust settles the turn as interrupted and Node must open that without resuming it.
+test("a turn Rust cut off by shutdown is settled as interrupted and Node does not resume it", {
+  skip: process.platform === "win32", timeout: 900_000,
+}, async (t) => {
+  const [node, rust] = await Promise.all([world(t, "node"), world(t, "rust")]);
+  for (const self of [node, rust]) await apply(self, "send", 0);
+  await apply(node, "fail", 1);
+  await waitForExit(rust.server.child, { signal: "SIGTERM" });
+  rust.server = await startNode(rust);
+  const rows = await history(rust);
+  assert.deepEqual(shape(rows), shape(await history(node)));
+  const notice = rows.find((row) => row.tool?.ok === false).tool;
+  assert.equal(notice.name, "error: turn interrupted — OpenMausBot restarted");
+  assert.equal(notice.nameCode, "chat.notice.restartInterrupted");
+  await new Promise((resolve) => setTimeout(resolve, 3_000));
+  const later = await history(rust);
+  assert.ok(!later.some((row) => row.tool?.name === "Resuming after a restart"));
+  assert.deepEqual(shape(later), shape(rows));
+  rust.running = false;
+  assert.ok(await apply(rust, "send", 2));
+  await apply(rust, "finish", 3);
+  invariants(rust, await history(rust));
+});

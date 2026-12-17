@@ -176,13 +176,18 @@ async fn main() -> io::Result<()> {
         result = &mut server => result,
         _ = signal => {
             running.send_replace(());
-            match tokio::time::timeout(SHUTDOWN_DEADLINE, &mut server).await {
+            let result = match tokio::time::timeout(SHUTDOWN_DEADLINE, &mut server).await {
                 Ok(result) => result,
                 Err(_) => {
                     eprintln!("HTTP shutdown deadline reached");
                     Ok(())
                 }
+            };
+            #[cfg(unix)]
+            if tokio::time::timeout(SHUTDOWN_DEADLINE, workspace::drain_turns()).await.is_err() {
+                eprintln!("Turn settlement deadline reached");
             }
+            result
         }
     };
     drop(running);
