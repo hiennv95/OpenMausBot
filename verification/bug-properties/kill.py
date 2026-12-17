@@ -42,9 +42,24 @@ def caught(log, test):
     unrelated = re.search(r"called `\w+::unwrap\(\)` on (?!an `Err` value: Fail\()", block)
     return ("Test failed:" in block or "assertion" in block) and not unrelated
 
+def bearer_first(text):
+    early = '''    output = replace(output, pattern!(r"((?-u:\\b)Bearer\\s+)([A-Za-z0-9._~+/=-]{12,})"),
+        |m, _, _| Some(token(m, 2, "")));
+'''
+    return replace("    output = pem(output);\n", early + "    output = pem(output);\n")(text)
+
+SINGLE_ALTERNATION = """let shapes: Vec<_> = PROVIDER_PATTERNS
+        .iter()
+        .map(|shape| shape.as_str().replace("(?P<exact>)", ""))
+        .collect();
+    let alternation = Regex::new(&shapes.join("|")).expect("one alternation");
+    output = replace(output, &alternation, |m, _, _| Some(mask(&m[0])));
+    for pattern in PROVIDER_PATTERNS.iter().take(0) {"""
+
 # name, file, injection, cargo test arguments, properties that must fail
 KILLS = [
-    ("original-provider-alternation", CREDENTIALS, original(CREDENTIALS), lib("secret_properties"),
+    ("original-provider-alternation", CREDENTIALS,
+     replace("for pattern in PROVIDER_PATTERNS.iter() {", SINGLE_ALTERNATION), lib("secret_properties"),
      ["no_key_survives_inside_a_dotted_run_of_keys", "redaction_matches_pinned_node_on_arbitrary_transcripts"]),
     ("original-live-cap-skip", REPLY, original(REPLY, HOOK), binary("reply::properties"),
      ["a_key_at_any_distance_behind_a_gitlab_token_is_never_published"]),
@@ -91,6 +106,11 @@ KILLS = [
     ("read-queue-fails-fast", "src/workspace/history.rs",
      replace("        let _waiting = self.waiting", "        if true {\n            return None;\n        }\n        let _waiting = self.waiting"),
      binary("history::properties"), ["concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused"]),
+    ("bearer-whole-mask-removed", CREDENTIALS, replace("    mask_bearer_whole(output)\n", "    output\n"),
+     lib("secret_properties"),
+     ["a_bearer_token_holding_a_key_is_one_mask", "redaction_matches_pinned_node_on_arbitrary_transcripts"]),
+    ("bearer-before-other-passes", CREDENTIALS, bearer_first, lib("secret_properties"),
+     ["a_secret_that_starts_inside_a_bearer_token_is_masked_whole"]),
     ("google-shape-removed", CREDENTIALS, replace(r"ya29\.[A-Za-z0-9_.+=/-]{20,}", r"zz29\.[A-Za-z0-9_.+=/-]{20,}"), lib("upstream_redaction_gaps"),
      ["a_google_access_token_is_masked_where_pinned_node_keeps_it"]),
     ("google-overlap-step-removed", CREDENTIALS, replace("output = mask_glued_google(output);", ""),
