@@ -5,6 +5,34 @@ import path from "node:path";
 
 const OWNER_MESSAGE = "openmausbot:desktop-mutation-token";
 
+export const RUST_BRIDGE_UNSUPPORTED = "OMB_RUST_BACKEND_UNSUPPORTED";
+
+/** Host-to-server bridges omb-backend has no receiver for, by feature. */
+export const RUST_MISSING_BRIDGES = Object.freeze({
+  "trusted approval mode": ["approval-trusted-mode-set", "approval-trusted-mode-confirm", "approval-trusted-mode-activate", "approval-trusted-mode-finalize", "approval-trusted-mode-commit"],
+  "local computer grant": ["openmausbot:local-computer"],
+  "browser pane": ["openmausbot:browser-pane"],
+  "cloud login handoff": ["openmausbot:login-handoff"],
+  "company models": ["openmausbot:managed-desktop", "openmausbot:managed-desktop-policy", "openmausbot:managed-desktop-identity"],
+  "organization library": ["openmausbot:managed-library"],
+  "connected apps": ["openmausbot:managed-composio"],
+  "included pages": ["openmausbot:included-pages"],
+  "included X": ["openmausbot:included-x"],
+  "terminal link commands": ["openmausbot:link-commands"],
+  "phone link notice": ["openmausbot:phone-link"],
+  "phone push": ["openmausbot:phone-push-access"],
+  "phone credential entry": ["openmausbot:phone-secret-key", "openmausbot:phone-secret-save-result"],
+  "boat sign-in": ["openmausbot:boat-sign-in-store-result"],
+  "tailnet sharing": ["openmausbot:tailnet-share"],
+  "app listener guard": ["openmausbot:own-listeners"],
+  "place chat": ["openmausbot:place-session", "openmausbot:place-bot"],
+});
+
+function unsupported(type) {
+  const feature = Object.keys(RUST_MISSING_BRIDGES).find((name) => RUST_MISSING_BRIDGES[name].includes(type)) ?? type ?? "unknown message";
+  return Object.assign(new Error(`Feature not yet on the Rust backend: ${feature}.`), { code: RUST_BRIDGE_UNSUPPORTED });
+}
+
 export function desktopServerBackend(env = process.env) {
   return env.OMB_DESKTOP_BACKEND === "node" ? "node" : "rust";
 }
@@ -26,15 +54,16 @@ export function ensureEnvironmentId(dataDir) {
   }
 }
 
-/** Starts omb-backend as the server child. Host IPC messages other than the owner token have no receiver here and are dropped. */
+/** Starts omb-backend as the server child. It takes only the owner token; postMessage throws for every other bridge. */
 export function spawnRustServer({ binary, env, dataDir, spawn = spawnProcess, log = () => {} }) {
   ensureEnvironmentId(dataDir);
   const child = spawn(binary, [], { env, stdio: ["pipe", "pipe", "pipe"] });
   child.stdin.on("error", (error) => log(`rust server stdin: ${error?.message ?? error}`));
   child.postMessage = (message) => {
     if (message?.type !== OWNER_MESSAGE) {
-      log(`rust server: not forwarding ${message?.type ?? "message"}; this backend has no host IPC`);
-      return;
+      const error = unsupported(message?.type);
+      log(`rust server: ${error.message}`);
+      throw error;
     }
     child.stdin.write(`${JSON.stringify(message)}\n`);
   };

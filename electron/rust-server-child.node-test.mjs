@@ -5,7 +5,9 @@ import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import test from "node:test";
-import { desktopServerBackend, ensureEnvironmentId, rustServerBinary, spawnRustServer } from "./rust-server-child.mjs";
+import { createLoginHandoffClient } from "./cloud-logins.mjs";
+import { createManagedDesktopRelay } from "./managed-desktop.mjs";
+import { RUST_BRIDGE_UNSUPPORTED, RUST_MISSING_BRIDGES, desktopServerBackend, ensureEnvironmentId, rustServerBinary, spawnRustServer } from "./rust-server-child.mjs";
 
 test("the Rust backend is the default and OMB_DESKTOP_BACKEND=node rolls back", () => {
   assert.equal(desktopServerBackend({}), "rust");
@@ -30,7 +32,7 @@ test("a fresh data directory gets an environment identity the Rust binary accept
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test("the owner token goes to stdin as one JSON line; other host messages are dropped", () => {
+test("the owner token goes to stdin as one JSON line and other host messages throw", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omb-rust-child-"));
   const written = [];
   const logs = [];
@@ -46,11 +48,40 @@ test("the owner token goes to stdin as one JSON line; other host messages are dr
   const child = spawnRustServer({ binary: "/bin/omb-backend", env: {}, dataDir: dir, spawn, log: (m) => logs.push(m) });
   assert.equal(child, fake);
   child.postMessage({ type: "openmausbot:desktop-mutation-token", token: "abc", companionToken: null });
-  child.postMessage({ type: "openmausbot:phone-secret-key", key: "k" });
+  assert.throws(() => child.postMessage({ type: "openmausbot:phone-secret-key", key: "k" }), { code: RUST_BRIDGE_UNSUPPORTED });
   assert.equal(written.length, 1);
   assert.deepEqual(JSON.parse(written[0]), { type: "openmausbot:desktop-mutation-token", token: "abc", companionToken: null });
   assert.match(written[0], /\n$/);
   assert.equal(logs.length, 1);
-  assert.match(logs[0], /openmausbot:phone-secret-key/);
+  assert.match(logs[0], /phone credential entry/);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+function rustChild() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omb-rust-child-"));
+  const fake = new EventEmitter();
+  fake.stdin = new PassThrough();
+  let stdio;
+  const child = spawnRustServer({ binary: "/bin/omb-backend", env: {}, dataDir: dir, spawn: (_binary, _args, options) => { stdio = options.stdio; return fake; } });
+  fs.rmSync(dir, { recursive: true, force: true });
+  return { child, stdio };
+}
+
+for (const [feature, types] of Object.entries(RUST_MISSING_BRIDGES)) {
+  test(`rust bridge missing: ${feature}`, () => {
+    const { child } = rustChild();
+    for (const type of types) {
+      assert.throws(() => child.postMessage({ type }), { code: RUST_BRIDGE_UNSUPPORTED, message: `Feature not yet on the Rust backend: ${feature}.` });
+    }
+  });
+}
+
+test("rust bridge missing: server-initiated host requests have no channel", () => {
+  assert.ok(!rustChild().stdio.includes("ipc"));
+});
+
+test("the request relays keep the explicit Rust error", async () => {
+  const { child } = rustChild();
+  await assert.rejects(createManagedDesktopRelay().send(child, {}), { code: RUST_BRIDGE_UNSUPPORTED });
+  await assert.rejects(createLoginHandoffClient().request(child, {}), { code: RUST_BRIDGE_UNSUPPORTED });
 });

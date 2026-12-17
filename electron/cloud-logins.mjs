@@ -30,7 +30,7 @@ export function createLoginHandoffClient({ timeoutMs = 10_000, randomId = random
         timer.unref?.();
         pending.set(requestId, { proc, resolve, reject, timer });
         try { proc.postMessage({ type: REQUEST, requestId, what }); }
-        catch { settle(requestId, () => reject(new Error("OpenMausBot on this computer could not be asked. Try again."))); }
+        catch (error) { settle(requestId, () => reject(error?.code === "OMB_RUST_BACKEND_UNSUPPORTED" ? error : new Error("OpenMausBot on this computer could not be asked. Try again."))); }
       });
     },
     /** True for a handoff answer, kept or ignored; never logs or throws with what it carried. */
