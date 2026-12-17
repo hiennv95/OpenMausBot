@@ -1,0 +1,28 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.45s
+build exit 0
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 10
+Progress: resolved 606, reused 606, downloaded 0, added 146
+Progress: resolved 606, reused 606, downloaded 0, added 183
+Progress: resolved 606, reused 606, downloaded 0, added 284
+Progress: resolved 606, reused 606, downloaded 0, added 374
+Progress: resolved 606, reused 606, downloaded 0, added 405
+Progress: resolved 606, reused 606, downloaded 0, added 512
+Progress: resolved 606, reused 606, downloaded 0, added 530
+Progress: resolved 606, reused 606, downloaded 0, added 592
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 11.2s using pnpm v10.33.0
+✔ Claude ends the engine a crashed backend left when the dispatch switch is off (5496.779333ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7637.718958
+node test exit 0

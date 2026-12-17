@@ -43,33 +43,8 @@ pub(super) fn receipt_router(
     if let Some(dispatch) = state.dispatch {
         routes.merge(dispatch.stop_router(state.conversations))
     } else {
-        end_leftover_engines(&state.conversations);
+        super::claude_dispatch::end_leftover_engines(&state.conversations);
         routes
-    }
-}
-
-fn end_leftover_engines(conversations: &ConversationWrites) {
-    let Ok(held) = conversations.writable.lease.try_lock() else {
-        eprintln!("could not check for leftover engines");
-        return;
-    };
-    let messages = &conversations.writable.messages;
-    let threads = messages.runner_threads(&held).unwrap_or_else(|cause| {
-        eprintln!("could not check for leftover engines: {cause}");
-        Vec::new()
-    });
-    for thread in threads {
-        let ended = messages
-            .runner(&held, &thread)
-            .and_then(|runner| match runner {
-                Some(runner) => runner
-                    .terminate()
-                    .and_then(|()| messages.forget_runner(&held, &thread)),
-                None => Ok(()),
-            });
-        if let Err(cause) = ended {
-            eprintln!("could not end a leftover engine: {cause}");
-        }
     }
 }
 
