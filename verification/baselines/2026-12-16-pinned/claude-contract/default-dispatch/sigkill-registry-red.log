@@ -1,0 +1,78 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 0, downloaded 0, added 0
+Progress: resolved 606, reused 98, downloaded 0, added 0
+Progress: resolved 606, reused 309, downloaded 0, added 0
+Progress: resolved 606, reused 357, downloaded 0, added 0
+Progress: resolved 606, reused 432, downloaded 0, added 0
+Progress: resolved 606, reused 606, downloaded 0, added 3
+Progress: resolved 606, reused 606, downloaded 0, added 11
+Progress: resolved 606, reused 606, downloaded 0, added 12
+Progress: resolved 606, reused 606, downloaded 0, added 13
+Progress: resolved 606, reused 606, downloaded 0, added 109
+Progress: resolved 606, reused 606, downloaded 0, added 138
+Progress: resolved 606, reused 606, downloaded 0, added 142
+Progress: resolved 606, reused 606, downloaded 0, added 185
+Progress: resolved 606, reused 606, downloaded 0, added 203
+Progress: resolved 606, reused 606, downloaded 0, added 209
+Progress: resolved 606, reused 606, downloaded 0, added 214
+Progress: resolved 606, reused 606, downloaded 0, added 219
+Progress: resolved 606, reused 606, downloaded 0, added 223
+Progress: resolved 606, reused 606, downloaded 0, added 232
+Progress: resolved 606, reused 606, downloaded 0, added 236
+Progress: resolved 606, reused 606, downloaded 0, added 240
+Progress: resolved 606, reused 606, downloaded 0, added 246
+Progress: resolved 606, reused 606, downloaded 0, added 268
+Progress: resolved 606, reused 606, downloaded 0, added 296
+Progress: resolved 606, reused 606, downloaded 0, added 300
+Progress: resolved 606, reused 606, downloaded 0, added 312
+Progress: resolved 606, reused 606, downloaded 0, added 353
+Progress: resolved 606, reused 606, downloaded 0, added 367
+Progress: resolved 606, reused 606, downloaded 0, added 368
+Progress: resolved 606, reused 606, downloaded 0, added 377
+Progress: resolved 606, reused 606, downloaded 0, added 383
+Progress: resolved 606, reused 606, downloaded 0, added 396
+Progress: resolved 606, reused 606, downloaded 0, added 397
+Progress: resolved 606, reused 606, downloaded 0, added 402
+Progress: resolved 606, reused 606, downloaded 0, added 408
+Progress: resolved 606, reused 606, downloaded 0, added 410
+Progress: resolved 606, reused 606, downloaded 0, added 425
+Progress: resolved 606, reused 606, downloaded 0, added 426
+Progress: resolved 606, reused 606, downloaded 0, added 447
+Progress: resolved 606, reused 606, downloaded 0, added 462
+Progress: resolved 606, reused 606, downloaded 0, added 518
+Progress: resolved 606, reused 606, downloaded 0, added 532
+Progress: resolved 606, reused 606, downloaded 0, added 536
+Progress: resolved 606, reused 606, downloaded 0, added 537
+Progress: resolved 606, reused 606, downloaded 0, added 582
+Progress: resolved 606, reused 606, downloaded 0, added 593
+Progress: resolved 606, reused 606, downloaded 0, added 602
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 1m 19.2s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 40s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-9dace4a220739f02)
+
+running 1 test
+test workspace::tests::owned_reads_settle_a_bot_append_that_a_kill_interrupted ... FAILED
+
+failures:
+
+---- workspace::tests::owned_reads_settle_a_bot_append_that_a_kill_interrupted stdout ----
+
+thread 'workspace::tests::owned_reads_settle_a_bot_append_that_a_kill_interrupted' (2995025) panicked at src/workspace.rs:1565:10:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidData, error: "unsupported workspace layout: workspace has pending registry recovery; inline workspace requires format 2" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace::tests::owned_reads_settle_a_bot_append_that_a_kill_interrupted
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 210 filtered out; finished in 39.38s
+
+error: test failed, to rerun pass `--bin omb-backend`
