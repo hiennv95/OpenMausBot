@@ -1,0 +1,203 @@
+RUST-AT http://127.0.0.1:52626
+DONE http://127.0.0.1:52626/api/events?frames=thread 7894
+DONE http://127.0.0.1:52626/api/events?frames=thread 8130
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+DONE http://127.0.0.1:20077/api/events?frames=thread 12477
+DONE http://127.0.0.1:20077/api/events?frames=thread 12563
+title generation: provider-error Error
+✖ desktop HTTP exact and stale Stop preserve Claude turn ownership and failure settlement (118358.913334ms)
+RUST-AT http://127.0.0.1:52639
+✖ Claude discovery race preserves launch validation (read-ack) (30765.100583ms)
+RUST-AT http://127.0.0.1:52642
+✖ Claude discovery race preserves launch validation (config-change) (31363.832375ms)
+RUST-AT http://127.0.0.1:53094
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+RUST-AT http://127.0.0.1:53099
+✔ graceful shutdown preserves committed Claude output and matches restart notices (210255.7875ms)
+ℹ {"shutdownRows":[{"at":1797537705277,"id":"81e2d811-0bc9-42cd-9d92-33bd238f077d","kind":"text","parentId":"7309cc21-7346-4c6c-86e7-1985a989135f","requestPending":true,"role":"user","sendId":"8edc5bbf-c7c3-4523-96e6-5eeb03210889","text":"Read the short release note."},{"at":1797537716437,"id":"276caee8-3278-408f-85f4-5b7c1dd74e41","itemId":"text-33b8adc1-33f3-4f3e-966e-deac6c9b2f82","kind":"text","parentId":"81e2d811-0bc9-42cd-9d92-33bd238f077d","requestMessageId":"81e2d811-0bc9-42cd-9d92-33bd238f077d","role":"bot","text":"The fixture read the release note.","turnId":"af23a585-3bce-46ca-b0ee-ded9b3ae8f6e"}]}
+ℹ {"reopenedRows":[{"at":1797537705277,"id":"81e2d811-0bc9-42cd-9d92-33bd238f077d","kind":"text","parentId":"7309cc21-7346-4c6c-86e7-1985a989135f","requestPending":true,"role":"user","sendId":"8edc5bbf-c7c3-4523-96e6-5eeb03210889","text":"Read the short release note."},{"at":1797537716437,"id":"276caee8-3278-408f-85f4-5b7c1dd74e41","itemId":"text-33b8adc1-33f3-4f3e-966e-deac6c9b2f82","kind":"text","parentId":"81e2d811-0bc9-42cd-9d92-33bd238f077d","requestMessageId":"81e2d811-0bc9-42cd-9d92-33bd238f077d","role":"bot","text":"The fixture read the release note.","turnId":"af23a585-3bce-46ca-b0ee-ded9b3ae8f6e"}]}
+ℹ {"shutdownRows":[{"id":"1a2d2abf-8520-4ddb-83af-ec975852aa22","at":1797537705584,"parentId":"7309cc21-7346-4c6c-86e7-1985a989135f","role":"user","kind":"text","text":"Read the short release note.","sendId":"db2f2d41-4429-4790-9adf-41a5efc8aef9","requestPending":true},{"id":"2b943a36-347d-47d6-afb4-3497f62f3d8f","at":1797537720291,"parentId":"1a2d2abf-8520-4ddb-83af-ec975852aa22","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"42172176-2139-4b0d-af32-d09c1cb32261","itemId":"text-b9d010e2-3f7e-41f1-b306-e0dbf37ffed9","requestMessageId":"1a2d2abf-8520-4ddb-83af-ec975852aa22"}]}
+ℹ {"reopenedRows":[{"id":"1a2d2abf-8520-4ddb-83af-ec975852aa22","at":1797537705584,"parentId":"7309cc21-7346-4c6c-86e7-1985a989135f","role":"user","kind":"text","text":"Read the short release note.","sendId":"db2f2d41-4429-4790-9adf-41a5efc8aef9","requestPending":true},{"id":"2b943a36-347d-47d6-afb4-3497f62f3d8f","at":1797537720291,"parentId":"1a2d2abf-8520-4ddb-83af-ec975852aa22","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"42172176-2139-4b0d-af32-d09c1cb32261","itemId":"text-b9d010e2-3f7e-41f1-b306-e0dbf37ffed9","requestMessageId":"1a2d2abf-8520-4ddb-83af-ec975852aa22"}]}
+RUST-AT http://127.0.0.1:53533
+STALL http://127.0.0.1:53533/api/events?frames=thread [{"bot":{"activity":"working","approvalMode":"ask","autoApprove":false,"avatarUrl":null,"busy":true,"color":"green","createdAt":1797537831580,"defaultBot":{},"description":"","id":"02c9df65-3ed6-4a3d-bf27-787620cd0075","mainThreadId":"00381f01-a14a-4047-9a57-46a28b3a477d","modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"name":"Fixture Starter","notifications":true,"soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","tasks":[{"activity":"idle","alwaysAllow":[],"approvalMode":"ask","autoApprove":false,"busy":false,"createdAt":1797537832772,"followsBotModel":true,"lastThreadOrderAt":1797537832778,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"threadId":"5d2b9c01-a3b6-4eaa-9567-cc319d58b6cf","title":"Unread conversation","unread":true,"updatedAt":1797537832778,"waitingForTeammates":false},{"activity":"idle","alwaysAllow":[],"approvalMode":"ask","autoApprove":false,"busy":false,"createdAt":1797537832652,"followsBotModel":true,"heldUnread":"f7dad6dd-c17b-41b1-b28b-0a4b08e28ea6","lastThreadOrderAt":1797537832759,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"threadId":"72c1dacf-c620-4886-9622-799be91a4dbf","title":"Held conversation","unread":true,"updatedAt":1797537832759,"waitingForTeammates":false},{"activity":"idle","alwaysAllow":[],"approvalMode":"ask","autoApprove":false,"busy":false,"createdAt":1797537831593,"creationKey":"1hTpoU5EZ9rLPoVUIQvek8Ko_0R1fUV8J3OPZzEF3fw","followsBotMo
+✖ Claude Stop persists cancellation even when terminal settlement fails (144667.712209ms)
+RUST-AT http://127.0.0.1:53540
+STALL http://127.0.0.1:53540/api/events?frames=thread [{"bot":{"activity":"working","approvalMode":"ask","autoApprove":false,"avatarUrl":null,"busy":true,"color":"green","createdAt":1797537971904,"defaultBot":{},"description":"","id":"f68a6461-5244-4215-b97e-5bbee37ba6a3","mainThreadId":"0da68b6c-dd78-44cd-a9b3-31bfabcdc874","modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"name":"Fixture Starter","notifications":true,"soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","tasks":[{"activity":"idle","alwaysAllow":[],"approvalMode":"ask","autoApprove":false,"busy":false,"createdAt":1797537972561,"followsBotModel":true,"lastThreadOrderAt":1797537972567,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"threadId":"76bb1629-1e0b-4938-a7bf-733f12145dff","title":"Unread conversation","unread":true,"updatedAt":1797537972567,"waitingForTeammates":false},{"activity":"idle","alwaysAllow":[],"approvalMode":"ask","autoApprove":false,"busy":false,"createdAt":1797537972552,"followsBotModel":true,"heldUnread":"fa455e09-69b3-4d85-8b5d-dc833a427585","lastThreadOrderAt":1797537972556,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"threadId":"dab5be90-91f6-4e9e-973e-680636347d4c","title":"Held conversation","unread":true,"updatedAt":1797537972556,"waitingForTeammates":false},{"activity":"idle","alwaysAllow":[],"approvalMode":"ask","autoApprove":false,"busy":false,"createdAt":1797537972215,"creationKey":"1QBM-HCM99AyGYq4Vbirr1Owi13LPH_D9B2vcdt3kpg","followsBotMo
+✖ Claude Stop retries unfinished settlement after a backend crash (138422.091209ms)
+RUST-AT http://127.0.0.1:53546
+STALL http://127.0.0.1:53546/api/events?frames=thread [{"bot":{"activity":"working","approvalMode":"ask","autoApprove":false,"avatarUrl":null,"busy":true,"color":"green","createdAt":1797538115371,"defaultBot":{},"description":"","id":"5957ada2-9b45-4c29-8ee3-e79c6ec55971","mainThreadId":"0120c352-ecdb-41a6-b26c-85fa831640d0","modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"name":"Fixture Starter","notifications":true,"soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","tasks":[{"activity":"idle","alwaysAllow":[],"approvalMode":"ask","autoApprove":false,"busy":false,"createdAt":1797538115424,"followsBotModel":true,"lastThreadOrderAt":1797538115428,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"threadId":"66dc2e9b-9b9a-4863-a0fd-032a5e7b3ece","title":"Unread conversation","unread":true,"updatedAt":1797538115428,"waitingForTeammates":false},{"activity":"idle","alwaysAllow":[],"approvalMode":"ask","autoApprove":false,"busy":false,"createdAt":1797538115415,"followsBotModel":true,"heldUnread":"6c125140-fe21-4b6c-8958-df9f980d0241","lastThreadOrderAt":1797538115420,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"threadId":"9ffb86f9-422d-4c44-9243-d7e91e50d665","title":"Held conversation","unread":true,"updatedAt":1797538115420,"waitingForTeammates":false},{"activity":"idle","alwaysAllow":[],"approvalMode":"ask","autoApprove":false,"busy":false,"createdAt":1797538115385,"creationKey":"5whGyJkhEWPYCVamnVswCstzcjiyNRHikgCWQEFUbpY","followsBotMo
+✖ Claude Stop leaves newer pinned Node writes intact after switchback (142623.96925ms)
+RUST-AT http://127.0.0.1:53552
+STALL http://127.0.0.1:53552/api/events?frames=thread [{"bot":{"activity":"working","approvalMode":"ask","autoApprove":false,"avatarUrl":null,"busy":true,"color":"green","createdAt":1797538265727,"defaultBot":{},"description":"","id":"9a6f758d-860c-4188-a167-a2dd817914f4","mainThreadId":"5f32898b-a6da-465b-9188-49535aa43a21","modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"name":"Fixture Starter","notifications":true,"soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","tasks":[{"activity":"idle","alwaysAllow":[],"approvalMode":"ask","autoApprove":false,"busy":false,"createdAt":1797538266209,"followsBotModel":true,"lastThreadOrderAt":1797538266214,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"threadId":"be06eb97-9c5d-4f74-85c5-95e47866d545","title":"Unread conversation","unread":true,"updatedAt":1797538266214,"waitingForTeammates":false},{"activity":"idle","alwaysAllow":[],"approvalMode":"ask","autoApprove":false,"busy":false,"createdAt":1797538266198,"followsBotModel":true,"heldUnread":"6c32ec2e-3b38-4d97-83e2-2f08091bc553","lastThreadOrderAt":1797538266205,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"threadId":"6f8eff5a-7198-463b-aef6-0e7cfb321304","title":"Held conversation","unread":true,"updatedAt":1797538266205,"waitingForTeammates":false},{"activity":"idle","alwaysAllow":[],"approvalMode":"ask","autoApprove":false,"busy":false,"createdAt":1797538265925,"creationKey":"pC8xA_TA5skQMbdqE1xxjqwtfTARruAEN1rHAZWo8M8","followsBotMo
+✖ running Claude failure after committed reply when SQLite rejects its digest (151676.37375ms)
+RUST-AT http://127.0.0.1:53565
+✖ paired Claude text keeps its item identity before and after settlement (27243.431666ms)
+RUST-AT http://127.0.0.1:53570
+✖ Claude discovery allows another thread to confirm its cursor (27677.950459ms)
+RUST-AT http://127.0.0.1:53576
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+DONE http://127.0.0.1:20203/api/events?frames=thread 14791
+title generation: provider-error Error
+STALL http://127.0.0.1:53576/api/events?frames=thread [{"bot":{"activity":"working","approvalMode":"ask","autoApprove":false,"avatarUrl":null,"busy":true,"color":"green","createdAt":1797538475044,"defaultBot":{},"description":"","id":"1f9ac846-1ecd-4e3a-8958-d6f86598f912","mainThreadId":"ea40ba20-d6fc-45f6-84de-2feb2052fca7","modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"name":"Fixture Starter","notifications":true,"soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","tasks":[{"activity":"idle","alwaysAllow":[],"approvalMode":"ask","autoApprove":false,"busy":false,"createdAt":1797538475573,"creationKey":"Y5g2AtzQjbhAUqkRtuF0KnSJ_bGuloRLtwQwGijMJ0k","followsBotModel":true,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"threadId":"db58f572-1799-4a72-9edf-df76a1f7e5e6","title":"First Node task","unread":false,"updatedAt":1797538475573,"waitingForTeammates":false},{"activity":"working","busy":true,"createdAt":1797538475044,"followsBotModel":true,"lastThreadOrderAt":1797538476565,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"threadId":"ea40ba20-d6fc-45f6-84de-2feb2052fca7","title":"Main","turnStartedAt":1797538480408,"unread":false,"updatedAt":1797538476565,"waitingForTeammates":false}],"threadId":"ea40ba20-d6fc-45f6-84de-2feb2052fca7","title":"","unread":false,"waitingForTeammates":false},"kind":"bot","seq":1},{"kind":"message","message":{"at":1797538480408,"id":"b097e175-27e1-4ba7-a43c-270d61caa2de","kind":"text","parentId":"5f685ecb-4
+✖ Claude completes a reply that starts after 33 seconds like pinned Node (676853.353542ms)
+RUST-AT http://127.0.0.1:54151
+STALL http://127.0.0.1:54151/api/events?frames=thread [{"bot":{"activity":"working","approvalMode":"ask","autoApprove":false,"avatarUrl":null,"busy":true,"color":"green","createdAt":1797539147765,"defaultBot":{},"description":"","id":"155616b6-6546-4238-9e56-29ff2592a92d","mainThreadId":"97e31afa-c846-4dbd-bb87-08fb560a4f97","modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"name":"Fixture Starter","notifications":true,"soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","tasks":[{"activity":"idle","alwaysAllow":[],"approvalMode":"ask","autoApprove":false,"busy":false,"createdAt":1797539148378,"creationKey":"AG2GKsFxK5MlDmEh_n7GhVHkB_Jl6M_MkOw3bo9azIo","followsBotModel":true,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"threadId":"6967bf3a-cd64-4446-bcd8-abba84061132","title":"First Node task","unread":false,"updatedAt":1797539148378,"waitingForTeammates":false},{"activity":"working","busy":true,"createdAt":1797539147765,"followsBotModel":true,"lastThreadOrderAt":1797539148804,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"threadId":"97e31afa-c846-4dbd-bb87-08fb560a4f97","title":"Main","turnStartedAt":1797539153597,"unread":false,"updatedAt":1797539148804,"waitingForTeammates":false}],"threadId":"97e31afa-c846-4dbd-bb87-08fb560a4f97","title":"","unread":false,"waitingForTeammates":false},"kind":"bot","seq":1},{"kind":"message","message":{"at":1797539153597,"id":"86949b99-a8c9-4fef-a49d-8d86369a8199","kind":"text","parentId":"f00576d8-8
+✖ Claude ends the engine a crashed backend left, like pinned Node, then takes a send (152565.883459ms)
+RUST-AT http://127.0.0.1:54158
+STALL http://127.0.0.1:54158/api/events?frames=thread [{"bot":{"activity":"working","approvalMode":"ask","autoApprove":false,"avatarUrl":null,"busy":true,"color":"green","createdAt":1797539302106,"defaultBot":{},"description":"","id":"5f4e1851-16b7-4eec-8624-61f969a40f84","mainThreadId":"3edff78b-66f5-46d9-a7e7-43a017868ace","modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"name":"Fixture Starter","notifications":true,"soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","tasks":[{"activity":"idle","alwaysAllow":[],"approvalMode":"ask","autoApprove":false,"busy":false,"createdAt":1797539302229,"creationKey":"YyZ8kUSzvLKuze-fFahzeEvrBD5fJyl1d0pyv7Dyuhg","followsBotModel":true,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"threadId":"6616bd7c-e8c3-45cc-a8f9-c82402a0be4e","title":"First Node task","unread":false,"updatedAt":1797539302229,"waitingForTeammates":false},{"activity":"working","busy":true,"createdAt":1797539302106,"followsBotModel":true,"lastThreadOrderAt":1797539302862,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"threadId":"3edff78b-66f5-46d9-a7e7-43a017868ace","title":"Main","turnStartedAt":1797539310703,"unread":false,"updatedAt":1797539302862,"waitingForTeammates":false}],"threadId":"3edff78b-66f5-46d9-a7e7-43a017868ace","title":"","unread":false,"waitingForTeammates":false},"kind":"bot","seq":1},{"kind":"message","message":{"at":1797539310703,"id":"199a128b-8709-47d5-8006-42e931d7470a","kind":"text","parentId":"81d8d0c8-3
+✖ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (156432.318166ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+DONE http://127.0.0.1:20746/api/events?frames=thread 33106
+DONE http://127.0.0.1:20746/api/events?frames=thread 37298
+title generation: provider-error Error
+RUST-AT http://127.0.0.1:55775
+STALL http://127.0.0.1:55775/api/events?frames=thread [{"bot":{"activity":"working","approvalMode":"ask","autoApprove":false,"avatarUrl":null,"busy":true,"color":"green","createdAt":1797539629273,"defaultBot":{},"description":"","id":"e92d0a1a-e940-4c7a-bbb1-8dc902a44c6d","mainThreadId":"c13fa122-98d7-4ad2-b3ee-74d92d2049d8","modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"name":"Fixture Starter","notifications":true,"soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","tasks":[{"activity":"idle","alwaysAllow":[],"approvalMode":"ask","autoApprove":false,"busy":false,"createdAt":1797539629368,"creationKey":"X-wa1UzvgreRiWDt1cUzZ18kmbHvTsX-URHXnc8L3C4","followsBotModel":true,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"threadId":"5ae06d0a-d5ae-48ef-8397-4cec2ca1e647","title":"First Node task","unread":false,"updatedAt":1797539629368,"waitingForTeammates":false},{"activity":"working","busy":true,"createdAt":1797539629273,"followsBotModel":true,"lastThreadOrderAt":1797539629564,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"threadId":"c13fa122-98d7-4ad2-b3ee-74d92d2049d8","title":"Main","turnStartedAt":1797539634504,"unread":false,"updatedAt":1797539629564,"waitingForTeammates":false}],"threadId":"c13fa122-98d7-4ad2-b3ee-74d92d2049d8","title":"","unread":false,"waitingForTeammates":false},"kind":"bot","seq":1},{"kind":"message","message":{"at":1797539634504,"id":"86363165-8222-4769-a94d-c0ceb6a44bdd","kind":"text","parentId":"1c9215ae-6
+✖ Claude Ask-mode permission cards match pinned Node (328976.906583ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 1
+ℹ fail 11
+ℹ cancelled 2
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2354510.2175
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1495:1
+✖ desktop HTTP exact and stale Stop preserve Claude turn ownership and failure settlement (118358.913334ms)
+  AssertionError [ERR_ASSERTION]: Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async stopAndFail (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/tmp-slow-host.test.mjs:1293:5)
+      at async Promise.allSettled (index 0)
+      at async verifyClaudeDispatch (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/tmp-slow-host.test.mjs:851:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async stopAndFail (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/tmp-slow-host.test.mjs:1293:5)
+      at async Promise.allSettled (index 1)
+      at async verifyClaudeDispatch (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/tmp-slow-host.test.mjs:851:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  + actual - expected
+  
+    [
+  +   'rejected',
+  +   'rejected'
+  -   'fulfilled',
+  -   'fulfilled'
+    ]
+  
+      at verifyClaudeDispatch (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/tmp-slow-host.test.mjs:857:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'rejected', 'rejected' ],
+    expected: [ 'fulfilled', 'fulfilled' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1504:3
+✖ Claude discovery race preserves launch validation (read-ack) (30765.100583ms)
+  'test timed out after 30000ms'
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1504:3
+✖ Claude discovery race preserves launch validation (config-change) (31363.832375ms)
+  'test timed out after 30000ms'
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1513:1
+✖ Claude Stop persists cancellation even when terminal settlement fails (144667.712209ms)
+  Error: no matching frame within 120000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1517:1
+✖ Claude Stop retries unfinished settlement after a backend crash (138422.091209ms)
+  Error: no matching frame within 120000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1521:1
+✖ Claude Stop leaves newer pinned Node writes intact after switchback (142623.96925ms)
+  Error: no matching frame within 120000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1542:1
+✖ running Claude failure after committed reply when SQLite rejects its digest (151676.37375ms)
+  Error: no matching frame within 120000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1546:1
+✖ paired Claude text keeps its item identity before and after settlement (27243.431666ms)
+  Error: aborted
+      at MuxStream.socketCloseListener (node:_http_client:753:19)
+      at MuxStream.emit (node:events:514:20)
+      at emitCloseNT (node:internal/streams/destroy:148:10)
+      at emitErrorCloseNT (node:internal/streams/destroy:130:3)
+      at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+    code: 'ECONNRESET',
+    [cause]: Error [AbortError]: The operation was aborted
+        at stream.<computed>.AbortError.cause (node:internal/streams/add-abort-signal:47:22)
+        at [nodejs.internal.kHybridDispatch] (node:internal/event_target:872:20)
+        at AbortSignal.dispatchEvent (node:internal/event_target:813:26)
+        at runAbort (node:internal/abort_controller:563:10)
+        at abortSignal (node:internal/abort_controller:527:3)
+        at Timeout._onTimeout (node:internal/abort_controller:210:7)
+        at listOnTimeout (node:internal/timers:685:17)
+        at process.processTimers (node:internal/timers:618:7) {
+      code: 'ABORT_ERR',
+      [cause]: TimeoutError: The operation was aborted due to timeout
+          at new DOMException (node:internal/per_context/domexception:79:18)
+          at Timeout._onTimeout (node:internal/abort_controller:212:9)
+          at listOnTimeout (node:internal/timers:685:17)
+          at process.processTimers (node:internal/timers:618:7)
+    }
+  }
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1554:1
+✖ Claude discovery allows another thread to confirm its cursor (27677.950459ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/tmp-slow-host.test.mjs:1597:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1859:3
+✖ Claude completes a reply that starts after 33 seconds like pinned Node (676853.353542ms)
+  Error: no matching frame within 636000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:2010:3
+✖ Claude ends the engine a crashed backend left, like pinned Node, then takes a send (152565.883459ms)
+  Error: no matching frame within 120000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:2010:3
+✖ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (156432.318166ms)
+  Error: no matching frame within 120000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:2018:1
+✖ Claude Ask-mode permission cards match pinned Node (328976.906583ms)
+  Error: no matching frame within 120000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)

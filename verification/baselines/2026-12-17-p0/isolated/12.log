@@ -1,0 +1,23 @@
+RUST-AT http://127.0.0.1:63439
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+DONE http://127.0.0.1:21794/api/events?frames=thread 21728
+title generation: provider-error Error
+STALL http://127.0.0.1:63439/api/events?frames=thread (frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed" ["hello","bot","message:user:text:\"Write at length.\"","bot","message:bot:activity:{\"name\":\"error: Could not start Claude.\",\"ok\":false}"]
+✖ Claude completes a reply that starts after 33 seconds like pinned Node (664561.274458ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 683347.00675
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:1860:3
+✖ Claude completes a reply that starts after 33 seconds like pinned Node (664561.274458ms)
+  Error: no matching frame within 636000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)

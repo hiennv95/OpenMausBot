@@ -1,0 +1,15 @@
+RUST-AT http://127.0.0.1:58359
+Claude dispatch: could not settle the request: fixture rejected stop digest
+DONE http://127.0.0.1:58359/api/events?frames=thread 14982
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+RUST-AT http://127.0.0.1:59871
+✔ Claude Stop leaves newer pinned Node writes intact after switchback (123379.743375ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 143841.874041

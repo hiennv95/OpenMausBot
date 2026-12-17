@@ -1,0 +1,13 @@
+diff --git a/backend/rust/src/workspace/history.rs b/backend/rust/src/workspace/history.rs
+index 69785fea..8cfddf2c 100644
+--- a/backend/rust/src/workspace/history.rs
++++ b/backend/rust/src/workspace/history.rs
+@@ -1428,7 +1428,7 @@ pub(super) fn settle_turn(
+         .transpose()?;
+     let stopped = match outcome {
+         LiveOutcome::Answered(_) => {
+-            user["requestPending"] = json!(false);
++            user["requestPending"] = json!(true);
+             None
+         }
+         LiveOutcome::Stopped => {

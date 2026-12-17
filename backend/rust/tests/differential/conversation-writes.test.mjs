@@ -1861,6 +1861,70 @@ for (const [name, options] of [
   });
 }
 
+test("Claude plain send persists the transcript rows pinned Node writes", {
+  skip: process.platform === "win32", timeout: 90_000,
+}, async (t) => {
+  const reply = "Persisted reply, written to the transcript.";
+  const trace = async (side) => {
+    const { root, children, streams } = await fixture(t, `omb-claude-persist-${side}-`);
+    const dir = join(root, "workspace");
+    await mkdir(dir);
+    const { bot, active: thread } = await seedWorkspace(dir, "seed-http");
+    const owner = randomBytes(32).toString("base64url");
+    const cli = join(root, "claude");
+    const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+    const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
+    await writeFile(cli, [
+      "#!/bin/sh",
+      `export FAKE_CLAUDE_STREAM_CADENCE=8:1 FAKE_CLAUDE_TOOL_CALLS='[]'`,
+      `export FAKE_CLAUDE_REPLIES=${quote(JSON.stringify([reply]))}`,
+      `exec ${executable} "$@"`,
+      "",
+    ].join("\n"), { mode: 0o700 });
+    await writeFile(join(dir, "config.json"), JSON.stringify({
+      instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+    }));
+    await mkdir(join(dir, "tmp"), { recursive: true });
+    const server = side === "node"
+      ? await startNode(children, dir, owner)
+      : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+    const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
+    streams.push(stream);
+    await stream.until((frame) => frame.kind === "hello");
+    const sent = await call({ ...server, owner }, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Persist this.", sendId: randomUUID() });
+    assert.equal(sent.status, 202, JSON.stringify(sent.body));
+    await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread
+      && frame.event.type === "turn.completed", 20_000);
+    stream.close();
+    await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+    assert.equal(server.child.exitCode, 0, String(server.child.signalCode));
+    const database = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
+    let rows;
+    try {
+      rows = database.prepare("SELECT json FROM messages WHERE thread_id = ? ORDER BY rowid")
+        .all(thread).map(({ json }) => JSON.parse(json));
+    } finally {
+      database.close();
+    }
+    const label = new Map(rows.map((row, index) => [row.id, `row ${index}`]));
+    return rows.map((row) => ({
+      role: row.role,
+      kind: row.kind,
+      text: row.text,
+      requestPending: row.requestPending,
+      requestCancelled: row.requestCancelled,
+      turnTerminal: row.turnTerminal,
+      turnSucceeded: row.turnSucceeded,
+      sendId: typeof row.sendId,
+      parent: label.get(row.parentId) ?? null,
+      requestOf: label.get(row.requestMessageId) ?? null,
+    }));
+  };
+  const [node, rust] = await Promise.all(["node", "rust"].map((side) => trace(side)));
+  assert.ok(node.some((row) => row.text === reply), JSON.stringify(node));
+  assert.deepEqual(rust, node);
+});
+
 async function claudeHardKill(t, side, next) {
   const { root, children, streams } = await fixture(t, `omb-claude-orphan-${side}-`);
   const dir = join(root, "workspace");
