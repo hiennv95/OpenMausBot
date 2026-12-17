@@ -1882,10 +1882,10 @@ async function claudeHardKill(t, side, next) {
     instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
   }));
   await mkdir(join(dir, "tmp"), { recursive: true });
-  const start = async () => {
+  const start = async (dispatch = "1") => {
     const server = side === "node"
       ? await startNode(children, dir, owner)
-      : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+      : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: dispatch, HOME: root, PATH: process.env.PATH }, dispatchBinary);
     const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
     streams.push(stream);
     await stream.until((frame) => frame.kind === "hello");
@@ -1917,10 +1917,11 @@ async function claudeHardKill(t, side, next) {
   await waitForExit(first.server.child, { signal: "SIGKILL" });
   assert.equal(alive(orphan), true, "the engine outlives its killed backend");
 
-  const second = await start();
+  const second = await start(next === "off" ? "0" : "1");
   // Pinned Node sweeps leftovers beside its start, Rust before it serves.
   if (side === "node") await waitFor(() => !alive(orphan), 15_000);
   else assert.equal(alive(orphan), false, "Rust ends leftovers before it serves");
+  if (next === "off") return;
   if (next === "stop") {
     const stopped = await call(second.server, "POST", `/api/bots/${bot}/interrupt`, { threadId: thread });
     assert.equal(stopped.status, 200, JSON.stringify(stopped.body));
@@ -1948,6 +1949,12 @@ for (const next of ["send", "stop"]) {
     await claudeHardKill(t, "node", next);
   });
 }
+
+test("Claude ends the engine a crashed backend left when the dispatch switch is off", {
+  skip: process.platform === "win32", timeout: 60_000,
+}, async (t) => {
+  await claudeHardKill(t, "rust", "off");
+});
 
 test("Claude Ask-mode permission cards match pinned Node", {
   skip: process.platform === "win32", timeout: 90_000,
