@@ -14,14 +14,14 @@ failures:
 
 ---- workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published stdout ----
 
-thread 'workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published' (1847787) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
-Test failed: AAaAa0aA0000•••••• end at src/workspace/claude_dispatch/reply/properties.rs:139.
-minimal failing input: secret = "AAaAa0aA0000aAA000AAAa0aA0a0Aa0Aa00aa000", other = "00a0AAA0Aa0aa00AAAaaAa0a00aaAaa0a0Aaaaaa", overlap = 0, before = "", cuts = [
+thread 'workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published' (2165068) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: 00a0aa00aAa0•••••• end at src/workspace/claude_dispatch/reply/properties.rs:139.
+minimal failing input: secret = "00a0aa00aAa0aaaaAAAaAAaA0aa0aAaAAaaaA0A0", other = "a0a0AaA0aAaAa0aAAA0Aaa0Aa000AAAaaaAAAaaA", overlap = 0, before = "", cuts = [
     Index(
         2635249153387078803,
     ),
 ]
-	successes: 0
+	successes: 1
 	local rejects: 0
 	global rejects: 0
 
@@ -30,11 +30,11 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 ---- workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published stdout ----
 proptest: Aborting shrinking after the PROPTEST_MAX_SHRINK_ITERS environment variable or ProptestConfig.max_shrink_iters iterations (set 12000 to a large(r) value to shrink more; current configuration: 12000 iterations)
 
-thread 'workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published' (1847792) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+thread 'workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published' (2165073) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
 Test failed: assertion failed: `(left == right)` 
-  left: `"a •••••• b aa0AA0a0a0aa0AaAaa0a0Aa0AA000A•••••• c  d "`,
+  left: `"a •••••• b aAaaaa•••••• c  d "`,
  right: `"a •••••• b •••••• c  d "` at src/workspace/claude_dispatch/reply/properties.rs:168.
-minimal failing input: key = "sk-00AAAA0Aa0a0a000aA0a0Aa0AAA0Aa0aAAAaAAaA", held = "aa0AA0a0a0aa0AaAaa0a0Aa0AA000Aa0A0a0aA0a", cuts = [
+minimal failing input: key = "sk-aA0A0AaaAaaAAA0a00a00AAA0AAaaA0AaaA00aA0", held = "aAaaaaAAAAaAAAAAAAa0a0A0AA0AaAaaA0AA0Aaa", cuts = [
     Index(
         0,
     ),
@@ -546,97 +546,97 @@ minimal failing input: key = "sk-00AAAA0Aa0a0a000aA0a0Aa0AAA0Aa0aAAAaAAaA", held
         0,
     ),
     Index(
-        2200299391,
+        0,
     ),
     Index(
-        11418747186902526271,
+        0,
     ),
     Index(
-        3732850551183134685,
+        0,
     ),
     Index(
-        7820143406721115713,
+        0,
     ),
     Index(
-        8103014509518598121,
+        0,
     ),
     Index(
-        36926069666629693,
+        0,
     ),
     Index(
-        7019511656847093162,
+        0,
     ),
     Index(
-        4636744069580731325,
+        0,
     ),
     Index(
-        1736123500675981268,
+        0,
     ),
     Index(
-        5089145159769795524,
+        0,
     ),
     Index(
-        12093972954738603676,
+        77043714,
     ),
     Index(
-        12145969573432899137,
+        4754738236068705166,
     ),
     Index(
-        6119504117682136684,
+        10469627312889242954,
     ),
     Index(
-        14432310605212931031,
+        3762685985862676790,
     ),
     Index(
-        231190833725887781,
+        830444051870125372,
     ),
     Index(
-        7369684276078016597,
+        4814298899588496131,
     ),
     Index(
-        17453412368025194768,
+        4611482065583214760,
     ),
     Index(
-        17379509323613072958,
+        10915839366475305040,
     ),
     Index(
-        1276431832146352529,
+        267623945739478860,
     ),
     Index(
-        7116314856695033831,
+        15817897951536464916,
     ),
     Index(
-        13422850501072533717,
+        17585533400441340870,
     ),
     Index(
-        8767965094677886191,
+        2775299348869379482,
     ),
     Index(
-        4528431464336363096,
+        2004225275564190091,
     ),
     Index(
-        12295949373466869154,
+        6093046369630441049,
     ),
     Index(
-        6122066564229191466,
+        5431260184616413894,
     ),
     Index(
-        7881845868652401623,
+        16175615564110897446,
     ),
     Index(
-        17304912098276598333,
+        1527403200685016626,
     ),
     Index(
-        10581258122925230633,
+        2116365962078245040,
     ),
     Index(
-        1255941861166967001,
+        11808121122477938853,
     ),
     Index(
-        10152695302389181802,
+        3437115484449737100,
     ),
 ]
-	successes: 3
+	successes: 0
 	local rejects: 0
 	global rejects: 0
 
@@ -646,9 +646,9 @@ failures:
     workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published
     workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published
 
-test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 296 filtered out; finished in 4.23s
+test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 309 filtered out; finished in 4.18s
 
-   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.62s
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.54s
      Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
 error: test failed, to rerun pass `--bin omb-backend`

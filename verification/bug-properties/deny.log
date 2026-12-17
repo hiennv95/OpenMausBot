@@ -1,6 +1,6 @@
 $ cargo deny --offline --manifest-path backend/rust/Cargo.toml check
 warning[duplicate]: found 2 duplicate entries for crate 'block-buffer'
-   ┌─ /Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust/Cargo.lock:11:1
+   ┌─ /Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust/Cargo.lock:11:1
    │  
 11 │ ╭ block-buffer 0.10.4 registry+https://github.com/rust-lang/crates.io-index
 12 │ │ block-buffer 0.12.2 registry+https://github.com/rust-lang/crates.io-index
@@ -32,7 +32,7 @@ warning[duplicate]: found 2 duplicate entries for crate 'block-buffer'
                  └── elliptic-curve v0.14.3 (*)
 
 warning[duplicate]: found 2 duplicate entries for crate 'crypto-common'
-   ┌─ /Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust/Cargo.lock:22:1
+   ┌─ /Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust/Cargo.lock:22:1
    │  
 22 │ ╭ crypto-common 0.1.7 registry+https://github.com/rust-lang/crates.io-index
 23 │ │ crypto-common 0.2.2 registry+https://github.com/rust-lang/crates.io-index
@@ -70,7 +70,7 @@ warning[duplicate]: found 2 duplicate entries for crate 'crypto-common'
              └── primeorder v0.14.0 (*)
 
 warning[duplicate]: found 2 duplicate entries for crate 'digest'
-   ┌─ /Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust/Cargo.lock:27:1
+   ┌─ /Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust/Cargo.lock:27:1
    │  
 27 │ ╭ digest 0.10.7 registry+https://github.com/rust-lang/crates.io-index
 28 │ │ digest 0.11.3 registry+https://github.com/rust-lang/crates.io-index
@@ -100,7 +100,7 @@ warning[duplicate]: found 2 duplicate entries for crate 'digest'
              └── elliptic-curve v0.14.3 (*)
 
 warning[duplicate]: found 3 duplicate entries for crate 'getrandom'
-   ┌─ /Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust/Cargo.lock:44:1
+   ┌─ /Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust/Cargo.lock:44:1
    │  
 44 │ ╭ getrandom 0.2.17 registry+https://github.com/rust-lang/crates.io-index
 45 │ │ getrandom 0.3.4 registry+https://github.com/rust-lang/crates.io-index
@@ -154,7 +154,7 @@ warning[duplicate]: found 3 duplicate entries for crate 'getrandom'
          └── omb-backend v0.1.0 (*)
 
 warning[duplicate]: found 2 duplicate entries for crate 'hmac'
-   ┌─ /Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust/Cargo.lock:51:1
+   ┌─ /Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust/Cargo.lock:51:1
    │  
 51 │ ╭ hmac 0.12.1 registry+https://github.com/rust-lang/crates.io-index
 52 │ │ hmac 0.13.0 registry+https://github.com/rust-lang/crates.io-index
@@ -173,7 +173,7 @@ warning[duplicate]: found 2 duplicate entries for crate 'hmac'
                  └── p256 v0.14.0 (*)
 
 warning[duplicate]: found 2 duplicate entries for crate 'r-efi'
-    ┌─ /Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust/Cargo.lock:99:1
+    ┌─ /Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust/Cargo.lock:99:1
     │  
  99 │ ╭ r-efi 5.3.0 registry+https://github.com/rust-lang/crates.io-index
 100 │ │ r-efi 6.0.0 registry+https://github.com/rust-lang/crates.io-index
@@ -224,7 +224,7 @@ warning[duplicate]: found 2 duplicate entries for crate 'r-efi'
               └── omb-backend v0.1.0 (*)
 
 warning[duplicate]: found 2 duplicate entries for crate 'rand_core'
-    ┌─ /Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust/Cargo.lock:103:1
+    ┌─ /Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust/Cargo.lock:103:1
     │  
 103 │ ╭ rand_core 0.9.5 registry+https://github.com/rust-lang/crates.io-index
 104 │ │ rand_core 0.10.1 registry+https://github.com/rust-lang/crates.io-index
@@ -285,7 +285,7 @@ warning[duplicate]: found 2 duplicate entries for crate 'rand_core'
       └── primefield v0.14.0 (*)
 
 warning[duplicate]: found 2 duplicate entries for crate 'syn'
-    ┌─ /Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust/Cargo.lock:133:1
+    ┌─ /Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust/Cargo.lock:133:1
     │  
 133 │ ╭ syn 2.0.119 registry+https://github.com/rust-lang/crates.io-index
 134 │ │ syn 3.0.9 registry+https://github.com/rust-lang/crates.io-index
@@ -371,7 +371,7 @@ warning[duplicate]: found 2 duplicate entries for crate 'syn'
                       └── axum v0.8.9 (*)
 
 warning[duplicate]: found 2 duplicate entries for crate 'windows-sys'
-    ┌─ /Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust/Cargo.lock:165:1
+    ┌─ /Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust/Cargo.lock:165:1
     │  
 165 │ ╭ windows-sys 0.52.0 registry+https://github.com/rust-lang/crates.io-index
 166 │ │ windows-sys 0.61.2 registry+https://github.com/rust-lang/crates.io-index

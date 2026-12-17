@@ -1,6 +1,6 @@
 $ (cd backend/rust && OMB_MODEL_SEQUENCES=3000 cargo test --locked --features contract-fixture --bin omb-backend model_tests)
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
-     Running unittests src/main.rs (target/debug/deps/omb_backend-28295df6a7c9330f)
+     Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
 
 running 5 tests
 test workspace::history::model_tests::settlement_eligibility_matches_the_smt_model ... ignored, needs z3
@@ -11,5 +11,5 @@ test workspace::history::model_tests::random_turn_sequences_keep_every_message_a
 test workspace::history::model_tests::random_turn_sequences_keep_every_message_and_settle_once ... ok
 test workspace::history::model_tests::random_queue_sequences_keep_each_send_exactly_once ... ok
 
-test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 292 filtered out; finished in 172.03s
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 311 filtered out; finished in 170.64s
 

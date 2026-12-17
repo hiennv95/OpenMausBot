@@ -4,52 +4,52 @@ exit=101
 running 5 tests
 test a_bearer_token_holding_a_key_is_one_mask ... ok
 test a_secret_that_starts_inside_a_bearer_token_is_masked_whole ... FAILED
-test no_key_survives_inside_a_dotted_run_of_keys ... FAILED
 test a_provider_key_never_survives_redaction ... FAILED
+test no_key_survives_inside_a_dotted_run_of_keys ... FAILED
 test redaction_matches_pinned_node_on_arbitrary_transcripts ... FAILED
 
 failures:
 
 ---- a_secret_that_starts_inside_a_bearer_token_is_masked_whole stdout ----
 
-thread 'a_secret_that_starts_inside_a_bearer_token_is_masked_whole' (1845936) panicked at tests/secret_properties.rs:121:1:
-Test failed: Bearer «redacted 12 chars»|123456|a00A0AAa0aaAaaAaaaaa at tests/secret_properties.rs:149.
-minimal failing input: token = "aaaaaaaa-", secret = "a00A0AAa0aaAaaAaaaaa"
+thread 'a_secret_that_starts_inside_a_bearer_token_is_masked_whole' (2162837) panicked at tests/secret_properties.rs:121:1:
+Test failed: Bearer «redacted 12 chars»|123456|Aa00AaaAaAAaaA00AaA0 at tests/secret_properties.rs:149.
+minimal failing input: token = "aaaaaaaa-", secret = "Aa00AaaAaAAaaA00AaA0"
 	successes: 0
 	local rejects: 0
 	global rejects: 0
 
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
+---- a_provider_key_never_survives_redaction stdout ----
+
+thread 'a_provider_key_never_survives_redaction' (2162836) panicked at tests/secret_properties.rs:121:1:
+Test failed: 
+sk-aaAA0A0A00AaaAa0
+ at tests/secret_properties.rs:132.
+minimal failing input: before = "", key = "sk-aaAA0A0A00AaaAa0", after = ""
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+
 ---- no_key_survives_inside_a_dotted_run_of_keys stdout ----
 
-thread 'no_key_survives_inside_a_dotted_run_of_keys' (1845937) panicked at tests/secret_properties.rs:121:1:
-Test failed: sk-a000a00aaA0AA0Aa.sk-a0AAaaA0Aaa00aA0 at tests/secret_properties.rs:157.
+thread 'no_key_survives_inside_a_dotted_run_of_keys' (2162838) panicked at tests/secret_properties.rs:121:1:
+Test failed: sk-AaA0aa00AA00AA0A.sk-aaaa0a0AaAa0AAA0 at tests/secret_properties.rs:157.
 minimal failing input: keys = [
-    "sk-a000a00aaA0AA0Aa",
-    "sk-a0AAaaA0Aaa00aA0",
+    "sk-AaA0aa00AA00AA0A",
+    "sk-aaaa0a0AaAa0AAA0",
 ]
 	successes: 0
 	local rejects: 0
 	global rejects: 0
 
 
----- a_provider_key_never_survives_redaction stdout ----
-
-thread 'a_provider_key_never_survives_redaction' (1845935) panicked at tests/secret_properties.rs:121:1:
-Test failed: 
-sk-Aa000AaAAa00AAaa
- at tests/secret_properties.rs:132.
-minimal failing input: before = "", key = "sk-Aa000AaAAa00AAaa", after = ""
-	successes: 1
-	local rejects: 0
-	global rejects: 0
-
-
 ---- redaction_matches_pinned_node_on_arbitrary_transcripts stdout ----
 
-thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (1845938) panicked at tests/secret_properties.rs:110:10:
-called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"sk-a0aA00aaAa0aaaaA\"`,\n right: `\"«redacted 19 chars»\"` at tests/secret_properties.rs:107"), "sk-a0aA00aaAa0aaaaA")
+thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (2162839) panicked at tests/secret_properties.rs:110:10:
+called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"sk-a0Aa0aaa00aaA0AA\"`,\n right: `\"«redacted 19 chars»\"` at tests/secret_properties.rs:107"), "sk-a0Aa0aaa00aaA0AA")
 
 
 failures:
@@ -58,9 +58,9 @@ failures:
     no_key_survives_inside_a_dotted_run_of_keys
     redaction_matches_pinned_node_on_arbitrary_transcripts
 
-test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
 
-   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.96s
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.99s
      Running tests/secret_properties.rs (target/debug/deps/secret_properties-70863cc871c070be)
 error: test failed, to rerun pass `--test secret_properties`

@@ -12,7 +12,7 @@ failures:
 
 ---- a_google_access_token_holding_another_key_is_masked_whole stdout ----
 
-thread 'a_google_access_token_holding_another_key_is_masked_whole' (1861266) panicked at tests/upstream_redaction_gaps.rs:119:1:
+thread 'a_google_access_token_holding_another_key_is_masked_whole' (2180369) panicked at tests/upstream_redaction_gaps.rs:119:1:
 Test failed: assertion failed: `(left == right)` 
   left: `"got ya29.A/«redacted 23 chars»@h"`,
  right: `"got «redacted 30 chars»@h"` at tests/upstream_redaction_gaps.rs:137.
@@ -25,9 +25,9 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- a_google_access_token_behind_another_key_is_masked stdout ----
 
-thread 'a_google_access_token_behind_another_key_is_masked' (1861265) panicked at tests/upstream_redaction_gaps.rs:119:1:
-Test failed: «redacted 35 chars»./aA0aAaaAaaaa0AAAaAAa at tests/upstream_redaction_gaps.rs:152.
-minimal failing input: behind = "glpat-abcdefghijklmnopqrstuvwx", join = ".", secret = "aA0aAaaAaaaa0AAAaAAa", punctuation = "/"
+thread 'a_google_access_token_behind_another_key_is_masked' (2180368) panicked at tests/upstream_redaction_gaps.rs:119:1:
+Test failed: «redacted 35 chars»./0AaaA000aaa0aa0Aa0aA at tests/upstream_redaction_gaps.rs:152.
+minimal failing input: behind = "glpat-abcdefghijklmnopqrstuvwx", join = ".", secret = "0AaaA000aaa0aa0Aa0aA", punctuation = "/"
 	successes: 0
 	local rejects: 0
 	global rejects: 0
@@ -35,8 +35,8 @@ minimal failing input: behind = "glpat-abcdefghijklmnopqrstuvwx", join = ".", se
 
 ---- a_google_access_token_is_masked_where_pinned_node_keeps_it stdout ----
 
-thread 'a_google_access_token_is_masked_where_pinned_node_keeps_it' (1861268) panicked at tests/upstream_redaction_gaps.rs:37:10:
-called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"got ya29.a-aA--a+a0-AA+a__0A_ ok\"`,\n right: `\"got «redacted 25 chars» ok\"` at tests/upstream_redaction_gaps.rs:31"), "ya29.a-aA--a+a0-AA+a__0A_")
+thread 'a_google_access_token_is_masked_where_pinned_node_keeps_it' (2180371) panicked at tests/upstream_redaction_gaps.rs:37:10:
+called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"got ya29.A_A+a+aA00aaA+A-+a+_ ok\"`,\n right: `\"got «redacted 25 chars» ok\"` at tests/upstream_redaction_gaps.rs:31"), "ya29.A_A+a+aA00aaA+A-+a+_")
 
 
 failures:
@@ -46,7 +46,7 @@ failures:
 
 test result: FAILED. 2 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
 
-   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.32s
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.65s
      Running tests/upstream_redaction_gaps.rs (target/debug/deps/upstream_redaction_gaps-00a07f676feafcfb)
 error: test failed, to rerun pass `--test upstream_redaction_gaps`

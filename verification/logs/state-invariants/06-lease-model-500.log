@@ -1,11 +1,12 @@
 $ (cd backend/rust && OMB_MODEL_SEQUENCES=500 cargo test --locked --test lease_model)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
-     Running tests/lease_model.rs (target/debug/deps/lease_model-e1c1b0d609c1534f)
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.64s
+     Running tests/lease_model.rs (target/debug/deps/lease_model-1c7903f72fb59bd4)
 
 running 2 tests
 test model_lease_worker ... ignored, fixture subprocess
 test random_owner_sequences_keep_one_holder_and_stay_recoverable has been running for over 60 seconds
 test random_owner_sequences_keep_one_holder_and_stay_recoverable ... ok
 
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 93.32s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 100.46s
 

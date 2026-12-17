@@ -14,9 +14,9 @@ failures:
 
 ---- workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published stdout ----
 
-thread 'workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published' (1848577) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
-Test failed: before <openmaus-goal>aAAA000AaAaaA0AaAa0a0000aA0aAAaa0Aa0A0aa at src/workspace/claude_dispatch/reply/properties.rs:156.
-minimal failing input: private = "aAAA000AaAaaA0AaAa0a0000aA0aAAaa0Aa0A0aa", nested = false, escaped = false, closed = false, cuts = []
+thread 'workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published' (2166058) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: before <openmaus-goal>A0000Aa0AaaaAaAaAaa00AAAaAAAaaAa0AaA0aAa at src/workspace/claude_dispatch/reply/properties.rs:156.
+minimal failing input: private = "A0000Aa0AaaaAaAaAaa00AAAaAAAaaAa0AaA0aAa", nested = false, escaped = false, closed = false, cuts = []
 	successes: 0
 	local rejects: 0
 	global rejects: 0
@@ -27,9 +27,9 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published
 
-test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 296 filtered out; finished in 4.29s
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 309 filtered out; finished in 4.30s
 
-   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust)
 warning: fields `depth` and `suffix` are never read
    --> src/workspace/claude_dispatch/reply.rs:300:5
     |
@@ -51,6 +51,6 @@ warning: method `visible` is never used
     |        ^^^^^^^
 
 warning: `omb-backend` (bin "omb-backend" test) generated 2 warnings
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.99s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.08s
      Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
 error: test failed, to rerun pass `--bin omb-backend`
