@@ -1,0 +1,41 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ Claude Ask-mode stays stricter than pinned Node where Node is wrong (6095.229458ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6591.232125
+
+✖ failing tests:
+
+test at tests/differential/conversation-writes.test.mjs:203:1
+✖ Claude Ask-mode stays stricter than pinned Node where Node is wrong (6095.229458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+        behavior: 'allow',
+  +     destination: 'localSettings',
+  -     destination: 'session',
+        rules: [
+          {
+            ruleContent: 'echo:*',
+            toolName: 'Bash'
+          }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-ask-grants-b5bd4e/backend/rust/tests/differential/conversation-writes.test.mjs:211:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { behavior: 'allow', destination: 'localSettings', rules: [Array], type: 'addRules' } ],
+    expected: [ { type: 'addRules', rules: [Array], behavior: 'allow', destination: 'session' } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

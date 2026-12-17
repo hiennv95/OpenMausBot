@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { connect } from "node:net";
-import { cp, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -29,6 +29,240 @@ const LEASE_FILE = "openmausbot-server.lease";
 const INBOX_FILE = "place-inbox.json";
 const SNAPSHOT = "/api/bots?messages=50";
 const DAY = 24 * 60 * 60_000;
+const AUTO_ASKS = [
+  // A saved command grant: offered on the card, saved by the answer, used by the next identical request.
+  { id: "save", tool: "Bash", input: { command: "echo saved fixture" }, respond: { behavior: "allow", rememberCommand: true } },
+  { id: "saved", tool: "Bash", input: { command: "echo saved fixture" } },
+  { id: "unsaved", tool: "Bash", input: { command: "echo saved  fixture" }, respond: { behavior: "deny", rememberCommand: true }, then: { behavior: "deny" } },
+  { id: "sandbox", tool: "Bash", input: { command: "echo saved fixture", dangerouslyDisableSandbox: true }, respond: { behavior: "allow", rememberCommand: true }, then: { behavior: "deny" } },
+  // A card that needs explicit approval offers no session grant, whatever the answer asks for.
+  { id: "sandbox-always", tool: "Bash", input: { command: "echo saved fixture", dangerouslyDisableSandbox: true }, respond: { behavior: "allow", always: true } },
+  // The safety floor, met by commands the person saved.
+  { id: "save-floor", tool: "Bash", input: { command: "rm -rf /" }, respond: { behavior: "allow", rememberCommand: true } },
+  { id: "floor", tool: "Bash", input: { command: "rm -rf /" } },
+  { id: "save-unread", tool: "Bash", input: { command: "echo 'unterminated" }, respond: { behavior: "allow", rememberCommand: true } },
+  { id: "unread", tool: "Bash", input: { command: "echo 'unterminated" }, respond: { behavior: "deny" } },
+  // A saved tool grant, and the tools it does not reach.
+  { id: "tool", tool: "mcp__data__list_tables", input: {} },
+  { id: "tool-other", tool: "mcp__data__describe_table", input: { name: "a" }, respond: { behavior: "deny" } },
+  { id: "outbound", tool: "mcp__data__send_message", input: { text: "hello" }, respond: { behavior: "deny" } },
+  // The bot's own files.
+  { id: "own-cat", tool: "Bash", input: { command: "cat note.md" } },
+  { id: "own-read", tool: "Read", input: (dir, bot) => ({ file_path: join(dir, "workspaces", bot, "note.md") }) },
+  { id: "other-read", tool: "Read", input: (dir) => ({ file_path: join(dir, "config.json") }), respond: { behavior: "deny" } },
+  // Names that look like the bot's own file and are not.
+  { id: "dot-name", tool: "Read", input: (dir, bot) => ({ file_path: join(dir, "workspaces", bot, "..notes.md") }), respond: { behavior: "deny" } },
+  { id: "next-line", tool: "Bash", input: { command: "cat note.md\u0085" }, respond: { behavior: "deny" } },
+  { id: "own-write", tool: "Bash", input: { command: "cat note.md > copy.md" }, respond: { behavior: "deny" } },
+];
+const dataGrant = `provider-tool:claude:data:list_tables:${createHash("sha256").update('{"builtin":"data"}').digest("hex").slice(0, 16)}`;
+
+async function claudeAutoVerdictTrace(t, side) {
+  const rig = await claudeAskRig(t, side, {
+    config: { safetyFloor: { enabled: true } },
+    prepare: async ({ children, dir, owner, bot, thread }) => {
+      for (const folder of [join(dir, "workspaces", bot), join(dir, "task-workspaces", bot, thread)]) {
+        await mkdir(folder, { recursive: true });
+        await writeFile(join(folder, "note.md"), "fixture note\n");
+        await writeFile(join(folder, "..notes.md"), "fixture note\n");
+        await symlink(join(dir, "config.json"), join(folder, "note.md\u0085"));
+      }
+      const seeding = await startNode(children, dir, owner);
+      const saved = await call({ ...seeding, owner }, "PATCH", `/api/bots/${bot}`, { alwaysAllow: [dataGrant] });
+      assert.equal(saved.status, 200, JSON.stringify(saved.body));
+      await waitForExit(seeding.child, { signal: "SIGTERM" });
+    },
+  });
+  const { dir, bot, thread, api, stream, finish, turnLaunch, askSocket, taskActivity, shape, runtimeShape } = rig;
+  const roots = [await realpath(dir), dir];
+  const local = (value) => JSON.parse([...roots.map((root) => [root, "<workspace>"]), [bot, "<bot>"], [thread, "<thread>"]]
+    .reduce((text, [from, to]) => text.replaceAll(from, to), JSON.stringify(value))
+    // A chip cuts its summary, which can leave part of an ID.
+    .replace(/<workspace>\/workspaces\/[0-9a-f-]+/g, "<workspace>/workspaces/<bot>"));
+
+  const sent = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Use the fixture tools.", sendId: randomUUID() });
+  assert.equal(sent.status, 202, JSON.stringify(sent.body));
+  const { event: started } = await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.started" && frame.event.threadId === thread);
+  const engine = await askSocket((await turnLaunch(new Set())).pid);
+  const used = new Set();
+  const next = async (matches) => {
+    const frame = await stream.until((candidate) => !used.has(candidate) && matches(candidate));
+    used.add(frame);
+    return frame;
+  };
+  const asks = {};
+  for (const ask of AUTO_ASKS) {
+    t.diagnostic(`${side} ${ask.id}`);
+    engine.ask(ask.id, ask.tool, typeof ask.input === "function" ? ask.input(dir, bot) : ask.input);
+    const resolved = () => next((frame) => frame.kind === "runtime" && frame.event.type === "request.resolved" && frame.event.requestId === ask.id);
+    const { event: opened } = await next((frame) => frame.kind === "runtime" && frame.event.type === "request.opened" && frame.event.requestId === ask.id);
+    const entry = asks[ask.id] = { opened: runtimeShape(opened) };
+    if (ask.respond) {
+      const { message: card } = await next((frame) => frame.kind === "message" && frame.message.card?.requestId === ask.id);
+      entry.card = shape(card);
+      entry.waiting = await taskActivity();
+      const respond = (answer) => call(api, "POST", `/api/bots/${bot}/respond`, { threadId: thread, requestId: ask.id, ...answer });
+      entry.responded = await respond(ask.respond);
+      if (ask.then) entry.then = await respond(ask.then);
+      entry.answer = await engine.answer(ask.id);
+      entry.resolved = runtimeShape((await resolved()).event);
+    } else {
+      entry.answer = await engine.answer(ask.id);
+      entry.resolved = runtimeShape((await resolved()).event);
+      const { message: chip } = await next((frame) => frame.kind === "message" && frame.threadId === thread
+        && /^(approved |notice: )/.test(frame.message.tool?.name ?? ""));
+      entry.chip = shape(chip);
+      entry.after = await taskActivity();
+    }
+  }
+  await writeFile(finish, "finish");
+  const { event: completed } = await next((frame) => frame.kind === "runtime" && frame.event.type === "turn.completed" && frame.event.turnId === started.turnId);
+  const history = await call(api, "GET", `/api/threads/${thread}/messages`);
+  const cardIds = history.body.messages.flatMap((message) => message.card?.requestId ?? []);
+  const journal = join(dir, "decisions");
+  let decisions;
+  await waitFor(async () => {
+    const files = (await readdir(journal)).sort();
+    const rows = (await Promise.all(files.map((file) => readFile(join(journal, file), "utf8")))).join("").trim().split("\n");
+    decisions = rows.map(JSON.parse).map(({ at: _at, threadId: _thread, botId: _bot, ...row }) => row);
+    return decisions.some((row) => row.requestId === "own-write" && row.decision === "user-denied");
+  }, 5_000);
+  const rules = JSON.parse(await readFile(join(dir, "command-allowlist.json"), "utf8"));
+  return local({
+    asks, completed: completed.ok, cardIds, decisions,
+    rules: rules.rules.map(({ command, cwd, providerInstanceId }) => ({ command, cwd, providerInstanceId })),
+  });
+}
+
+test("Claude Ask-mode auto verdicts match pinned Node", {
+  skip: process.platform === "win32", timeout: 90_000,
+}, async (t) => {
+  const node = await claudeAutoVerdictTrace(t, "node");
+  const rust = await claudeAutoVerdictTrace(t, "rust");
+  const carded = AUTO_ASKS.filter((ask) => ask.respond).map((ask) => ask.id);
+  assert.deepEqual(node.cardIds, carded);
+  assert.deepEqual(node.rules.map((rule) => rule.command), ["echo saved fixture", "rm -rf /", "echo 'unterminated"]);
+  assert.deepEqual(node.decisions.filter((row) => row.decision.startsWith("auto-")).map((row) => [row.requestId, row.decision, row.source]), [
+    ["saved", "auto-approved", "command-allowlist"],
+    ["floor", "auto-denied", "safety-floor"],
+    ["tool", "auto-approved", "tool-allowlist"],
+    ["own-cat", "auto-approved", "own-files"],
+    ["own-read", "auto-approved", "own-files"],
+  ]);
+  assert.equal(node.asks.floor.answer.behavior, "deny");
+  assert.equal(node.asks.unsaved.responded.status, 403);
+  assert.equal(node.asks.sandbox.responded.status, 403);
+  assert.equal(node.asks["sandbox-always"].answer.behavior, "allow");
+  assert.equal(node.asks["sandbox-always"].answer.updatedPermissions, undefined);
+  assert.equal(node.asks.outbound.card.card.heldCode, "approval.held.outbound");
+  for (const id of Object.keys(node.asks)) assert.deepEqual(rust.asks[id], node.asks[id], id);
+  assert.deepEqual(rust, node);
+});
+
+// Where the dispatch is deliberately stricter than the pinned source. Each case pins what Node does, then what differs.
+const GOOGLE_TOKEN = `ya29.${"a".repeat(32)}`;
+
+async function claudeHardeningTrace(t, side) {
+  const rig = await claudeAskRig(t, side, {
+    env: {
+      FAKE_CLAUDE_PERMISSION_LOG: (root) => join(root, "permissions.jsonl"),
+      FAKE_CLAUDE_PERMISSION_ASKS: () => JSON.stringify([{ tool_name: "Bash", input: { command: "echo bare" } }, {
+        tool_name: "Bash", input: { command: "echo suggestion" },
+        permission_suggestions: [{ type: "addRules", rules: [{ toolName: "Bash", ruleContent: "echo:*" }], behavior: "allow", destination: "localSettings" }],
+      }]),
+    },
+    prepare: async ({ dir, bot, thread }) => {
+      await mkdir(join(dir, "outside", "deep"), { recursive: true });
+      await writeFile(join(dir, "outside", "note.md"), "not the bot's\n");
+      for (const folder of [join(dir, "workspaces", bot), join(dir, "task-workspaces", bot, thread)]) {
+        await mkdir(folder, { recursive: true });
+        await writeFile(join(folder, "note.md"), "fixture note\n");
+        await symlink(join(dir, "outside", "deep"), join(folder, "away"));
+        await symlink(join(dir, "outside", "note.md"), join(folder, "note.md\u00a0"));
+      }
+    },
+  });
+  const { root, dir, bot, thread, api, stream, finish, turnLaunch, askSocket, cardFrame, shape } = rig;
+  const respond = (requestId, answer) => call(api, "POST", `/api/bots/${bot}/respond`, { threadId: thread, requestId, ...answer });
+  const sent = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Use the fixture tools.", sendId: randomUUID() });
+  assert.equal(sent.status, 202, JSON.stringify(sent.body));
+  const trace = {};
+
+  const carded = (command) => stream.until((frame) => frame.kind === "message" && frame.threadId === thread && frame.message.card?.subtitle === command);
+  for (const command of ["echo bare", "echo suggestion"]) {
+    const { message } = await carded(command);
+    await respond(message.card.requestId, { behavior: "allow", always: true });
+  }
+  const answers = await waitFor(async () => {
+    const rows = (await readFile(join(root, "permissions.jsonl"), "utf8").catch(() => "")).split("\n").filter(Boolean).map(JSON.parse);
+    return rows.some((row) => row.answer.updatedPermissions) && rows.filter((row) => "toolUseID" in row.answer);
+  }, 5_000);
+  assert.equal(answers.length, 2, JSON.stringify(answers));
+  trace.bare = answers[0].answer.updatedPermissions ?? null;
+  trace.permissions = answers[1].answer.updatedPermissions;
+
+  const engine = await askSocket((await turnLaunch(new Set())).pid);
+  engine.ask("token", "Bash", { command: `echo ${GOOGLE_TOKEN}` });
+  const { message: tokenCard } = await cardFrame("token");
+  trace.token = { card: shape(tokenCard).card, remembered: (await respond("token", { behavior: "allow", rememberCommand: true })).status };
+  if (trace.token.remembered !== 200) await respond("token", { behavior: "allow" });
+  await engine.answer("token");
+  trace.token.saved = await readFile(join(dir, "command-allowlist.json"), "utf8").catch(() => "");
+
+  engine.ask("climb", "Bash", { command: "cat away/../note.md" });
+  const climbed = await stream.until((frame) => frame.kind === "message" && frame.threadId === thread
+    && (frame.message.card?.requestId === "climb" || /^approved .*away/.test(frame.message.tool?.name ?? "")));
+  trace.climb = climbed.message.card ? "card" : climbed.message.tool.name;
+  if (climbed.message.card) await respond("climb", { behavior: "deny" });
+  await engine.answer("climb");
+
+  engine.ask("space", "Bash", { command: "cat note.md\u00a0" });
+  const spaced = await stream.until((frame) => frame.kind === "message" && frame.threadId === thread
+    && (frame.message.card?.requestId === "space" || /^approved .*cat note\.md/.test(frame.message.tool?.name ?? "")));
+  trace.space = spaced.message.card ? "card" : "approved";
+  if (spaced.message.card) await respond("space", { behavior: "deny" });
+  await engine.answer("space");
+  await writeFile(finish, "finish");
+  await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.completed");
+  return trace;
+}
+
+test("Claude Ask-mode stays stricter than pinned Node where Node is wrong", {
+  skip: process.platform === "win32", timeout: 90_000,
+}, async (t) => {
+  const node = await claudeHardeningTrace(t, "node");
+  const rust = await claudeHardeningTrace(t, "rust");
+
+  // A shell the CLI suggests nothing for gets no rule: "for this session" never widens to every command.
+  assert.equal(node.bare, null);
+  assert.equal(rust.bare, null);
+
+  // OpenMausBot#9564: "for this session" must not write a settings file.
+  assert.deepEqual(node.permissions.map((rule) => rule.destination), ["localSettings"]);
+  assert.deepEqual(rust.permissions, node.permissions.map((rule) => ({ ...rule, destination: "session" })));
+
+  // OpenMausBot#9706: a Google access token is a credential, so it is masked and never saved.
+  assert.equal(node.token.card.subtitle, `echo ${GOOGLE_TOKEN}`);
+  assert.equal(node.token.card.commandAllowlist.command, `echo ${GOOGLE_TOKEN}`);
+  assert.equal(node.token.remembered, 200);
+  assert.ok(node.token.saved.includes(GOOGLE_TOKEN));
+  assert.ok(!JSON.stringify(rust.token).includes(GOOGLE_TOKEN), JSON.stringify(rust.token));
+  assert.equal(rust.token.card.commandAllowlist, undefined);
+  assert.equal(rust.token.remembered, 403);
+  const { commandAllowlist: _scope, subtitle: _node, ...nodeCard } = node.token.card;
+  const { subtitle, ...rustCard } = rust.token.card;
+  assert.equal(subtitle, `echo «redacted ${GOOGLE_TOKEN.length} chars»`);
+  assert.deepEqual(rustCard, nodeCard);
+
+  // `..` after a link: the shell reads outside the bot's folder, Node resolves it by spelling.
+  assert.equal(node.climb, "approved Bash (its own files): cat away/../note.md");
+  assert.equal(rust.climb, "card");
+
+  // Node trims a no-break space off the command; the shell opens the name that ends in it.
+  assert.equal(node.space, "approved");
+  assert.equal(rust.space, "card");
+});
+
 const run = promisify(execFile);
 
 async function seedWorkspace(root, mode) {
@@ -1385,7 +1619,7 @@ test("Claude discovery allows another thread to confirm its cursor", {
   }
 });
 
-async function claudeApprovalTrace(t, side) {
+async function claudeAskRig(t, side, { config = {}, env = {}, prepare } = {}) {
   const { root, children, streams } = await fixture(t, `omb-claude-ask-${side}-`);
   const dir = join(root, "workspace");
   await mkdir(dir);
@@ -1402,13 +1636,15 @@ async function claudeApprovalTrace(t, side) {
     `export FAKE_CLAUDE_SLOW_FINISH_GATE=${quote(finish)}`,
     `export FAKE_CLAUDE_LAUNCHES=${quote(launches)}`,
     `export FAKE_CLAUDE_DUMP=${quote(join(root, "dump.json"))}`,
+    ...Object.entries(env).map(([name, value]) => `export ${name}=${quote(value(root))}`),
     `exec ${executable} "$@"`,
     "",
   ].join("\n"), { mode: 0o700 });
   await writeFile(join(dir, "config.json"), JSON.stringify({
-    instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+    ...config, instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
   }));
   await mkdir(join(dir, "tmp"), { recursive: true });
+  await prepare?.({ children, dir, owner, bot, thread });
   const server = side === "node"
     ? await startNode(children, dir, owner)
     : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
@@ -1455,6 +1691,15 @@ async function claudeApprovalTrace(t, side) {
     assert.equal(threadId, thread);
     return event;
   };
+  return {
+    root, dir, bot, thread, api, stream, finish, launches, turnLaunch, askSocket, cardFrame, patchFrame, taskActivity, shape, runtimeShape,
+  };
+}
+
+async function claudeApprovalTrace(t, side) {
+  const {
+    bot, thread, api, stream, finish, turnLaunch, askSocket, cardFrame, patchFrame, taskActivity, shape, runtimeShape,
+  } = await claudeAskRig(t, side);
   const trace = {};
 
   const launched = new Set();
@@ -1712,10 +1957,15 @@ test("Claude Ask-mode permission cards match pinned Node", {
   assert.equal(node.asks[0].answer.behavior, "allow");
   assert.ok(node.asks[0].answer.updatedPermissions?.length, JSON.stringify(node.asks[0].answer));
   assert.equal(node.asks[1].answer.behavior, "deny");
-  for (const { card, settled } of node.asks) {
-    assert.equal(card.card.commandAllowlist?.command, card.card.tool === "Bash" ? "echo fixture approval" : undefined);
-    delete card.card.commandAllowlist;
-    delete settled.card.commandAllowlist;
+  assert.equal(node.asks[0].card.card.commandAllowlist?.command, "echo fixture approval");
+  // The two sides run in separate folders.
+  for (const [side, trace] of [["node", node], ["rust", rust]]) {
+    for (const { card, settled } of trace.asks) {
+      for (const scope of [card.card.commandAllowlist, settled.card.commandAllowlist].filter(Boolean)) {
+        assert.match(scope.cwd, new RegExp(`omb-claude-ask-${side}-[^/]+/workspace/`));
+        scope.cwd = scope.cwd.replace(/^.*?\/workspace\//, "<workspace>/").replace(/[0-9a-f-]{36}/g, "<id>");
+      }
+    }
   }
   assert.equal(node.stop.completed.cost, 0);
   assert.equal(rust.stop.completed.cost, null);

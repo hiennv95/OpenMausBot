@@ -291,24 +291,26 @@ impl MessageWriter {
         })
     }
 
-    pub(super) fn open_permission_card(
+    pub(super) fn append_turn_row(
         &self,
         held: &WorkspaceLease,
         target: &super::turn_target::TurnTarget,
         turn: &str,
         user_id: &str,
-        card: Value,
+        body: Value,
     ) -> io::Result<Value> {
         held.ensure_current()?;
         self.write(held, |tx| {
             let thread = &target.thread;
             pending_turn(tx, thread, turn, user_id, false)?;
             let id = uuid::Uuid::new_v4().to_string();
-            let row = json!({
+            let mut row = json!({
                 "id": id, "at": now_ms()?, "parentId": active_leaf(tx, thread)?,
-                "role": "bot", "kind": "options", "turnId": turn, "requestMessageId": user_id,
-                "card": card,
+                "role": "bot", "turnId": turn, "requestMessageId": user_id,
             });
+            if let (Some(row), Value::Object(body)) = (row.as_object_mut(), body) {
+                row.extend(body);
+            }
             insert_live_summary(tx, thread, &row)?;
             set_leaf(tx, thread, &id)?;
             Ok(row)
@@ -1124,6 +1126,7 @@ fn pending_turn(
     match reply["kind"].as_str() {
         Some("text") => Ok((user, Some(reply))),
         Some("options") if reply["card"]["requestType"] == "permission" => Ok((user, None)),
+        Some("activity") => Ok((user, None)),
         _ => Err(io::Error::other("lost live reply ownership")),
     }
 }

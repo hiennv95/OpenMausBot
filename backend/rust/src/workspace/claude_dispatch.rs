@@ -1,5 +1,7 @@
 pub(super) mod asks;
 mod control;
+mod floor;
+mod grants;
 mod prepare;
 mod reply;
 
@@ -357,6 +359,8 @@ struct Respond {
     message: Option<String>,
     #[serde(default)]
     always: bool,
+    #[serde(default, rename = "rememberCommand")]
+    remember_command: Value,
 }
 
 fn present_value<'de, D: Deserializer<'de>>(value: D) -> Result<Option<Value>, D::Error> {
@@ -395,9 +399,9 @@ async fn answer(
         return error(StatusCode::BAD_REQUEST, "invalid approval response");
     };
     let allow = match body.behavior.as_deref() {
-        Some("allow") => true,
-        Some("deny") => false,
-        Some("answer") => return answered("unavailable"),
+        Some("allow") => Some(true),
+        Some("deny") => Some(false),
+        Some("answer") => None,
         _ => {
             return error(
                 StatusCode::BAD_REQUEST,
@@ -446,11 +450,23 @@ async fn answer(
             (None, None) => unreachable!("respond routes name a bot or a thread"),
         }
     };
+    let remember = body.remember_command == true;
+    if remember && !(allow == Some(true) && dispatch.active.rememberable(&thread, &body.request_id))
+    {
+        return error(
+            StatusCode::FORBIDDEN,
+            "This live request does not contain a command that can be saved. Allow it once instead.",
+        );
+    }
+    let Some(allow) = allow else {
+        return answered("unavailable");
+    };
     let (delivered, ack) = oneshot::channel();
     let vote = asks::Vote {
         allow,
         message: body.message,
         always: body.always,
+        remember,
         delivered,
     };
     if matches!(
@@ -587,6 +603,9 @@ impl RunningTurn {
             audit,
             provider: provider.to_owned(),
             held: session_credentials.clone(),
+            cwd: std::fs::canonicalize(&launch.invocation.cwd)
+                .ok()
+                .and_then(|cwd| cwd.into_os_string().into_string().ok()),
         };
         let mut ran = false;
         let mut active_item = None;
