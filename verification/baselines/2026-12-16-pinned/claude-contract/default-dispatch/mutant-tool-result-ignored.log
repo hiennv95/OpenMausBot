@@ -1,0 +1,64 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 58, downloaded 0, added 0
+Progress: resolved 606, reused 606, downloaded 0, added 3
+Progress: resolved 606, reused 606, downloaded 0, added 4
+Progress: resolved 606, reused 606, downloaded 0, added 11
+Progress: resolved 606, reused 606, downloaded 0, added 12
+Progress: resolved 606, reused 606, downloaded 0, added 119
+Progress: resolved 606, reused 606, downloaded 0, added 129
+Progress: resolved 606, reused 606, downloaded 0, added 138
+Progress: resolved 606, reused 606, downloaded 0, added 177
+Progress: resolved 606, reused 606, downloaded 0, added 203
+Progress: resolved 606, reused 606, downloaded 0, added 210
+Progress: resolved 606, reused 606, downloaded 0, added 215
+Progress: resolved 606, reused 606, downloaded 0, added 278
+Progress: resolved 606, reused 606, downloaded 0, added 337
+Progress: resolved 606, reused 606, downloaded 0, added 365
+Progress: resolved 606, reused 606, downloaded 0, added 366
+Progress: resolved 606, reused 606, downloaded 0, added 388
+Progress: resolved 606, reused 606, downloaded 0, added 393
+Progress: resolved 606, reused 606, downloaded 0, added 396
+Progress: resolved 606, reused 606, downloaded 0, added 399
+Progress: resolved 606, reused 606, downloaded 0, added 400
+Progress: resolved 606, reused 606, downloaded 0, added 402
+Progress: resolved 606, reused 606, downloaded 0, added 408
+Progress: resolved 606, reused 606, downloaded 0, added 448
+Progress: resolved 606, reused 606, downloaded 0, added 477
+Progress: resolved 606, reused 606, downloaded 0, added 499
+Progress: resolved 606, reused 606, downloaded 0, added 530
+Progress: resolved 606, reused 606, downloaded 0, added 535
+Progress: resolved 606, reused 606, downloaded 0, added 536
+Progress: resolved 606, reused 606, downloaded 0, added 561
+Progress: resolved 606, reused 606, downloaded 0, added 577
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 45.1s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 59.63s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-9dace4a220739f02)
+
+running 1 test
+test workspace::claude_turn::tests::claude_runner_renews_on_every_engine_event_and_waits_longer_for_a_running_tool ... FAILED
+
+failures:
+
+---- workspace::claude_turn::tests::claude_runner_renews_on_every_engine_event_and_waits_longer_for_a_running_tool stdout ----
+
+thread 'workspace::claude_turn::tests::claude_runner_renews_on_every_engine_event_and_waits_longer_for_a_running_tool' (2954602) panicked at src/workspace/claude_turn.rs:922:9:
+assertion `left == right` failed
+  left: ["silence after the tool ended"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace::claude_turn::tests::claude_runner_renews_on_every_engine_event_and_waits_longer_for_a_running_tool
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 209 filtered out; finished in 31.97s
+
+error: test failed, to rerun pass `--bin omb-backend`
