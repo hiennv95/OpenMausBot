@@ -300,6 +300,7 @@ async fn stop(
                     request_id,
                     turn_id: String::new(),
                     created_at: String::new(),
+                    left_question: AtomicBool::new(false),
                 };
                 let mut state = conversations
                     .app
