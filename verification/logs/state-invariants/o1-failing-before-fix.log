@@ -1,0 +1,35 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.29s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-28295df6a7c9330f)
+
+running 1 test
+test workspace::history::model_tests::random_queue_sequences_keep_each_send_exactly_once ... FAILED
+
+failures:
+
+---- workspace::history::model_tests::random_queue_sequences_keep_each_send_exactly_once stdout ----
+
+thread 'workspace::history::model_tests::random_queue_sequences_keep_each_send_exactly_once' (841121) panicked at src/workspace/history/../../test_model.rs:49:9:
+seed 63: step 4 Settle: lost live reply ownership
+shrunk sequence: [
+    Send,
+    Enqueue(
+        2,
+    ),
+    ClaimSteer(
+        2,
+    ),
+    FinishSteer(
+        true,
+    ),
+    Settle,
+]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace::history::model_tests::random_queue_sequences_keep_each_send_exactly_once
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 294 filtered out; finished in 3.12s
+
+error: test failed, to rerun pass `--bin omb-backend`

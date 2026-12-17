@@ -1,0 +1,3 @@
+$ (cd backend/rust && cargo build --release --locked --features contract-fixture --target-dir target/contract-fixture)
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust)
+    Finished `release` profile [optimized] target(s) in 18.90s

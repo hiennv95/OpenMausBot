@@ -1,0 +1,2 @@
+$ (cd backend/rust && cargo clippy --locked --all-targets --features contract-fixture -- -D warnings)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
