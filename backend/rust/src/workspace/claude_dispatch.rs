@@ -71,10 +71,7 @@ impl Dispatch {
 
     pub(super) fn stop_router(self, conversations: ConversationWrites) -> Router {
         // Held before anything is served, so no new runner can be mistaken for a leftover.
-        match conversations.writable.lease.try_lock() {
-            Ok(held) => end_leftover_runners(&conversations, &held),
-            Err(_) => eprintln!("Claude dispatch: could not check for leftover engines"),
-        }
+        end_leftover_engines(&conversations);
         Router::new()
             .route("/api/bots/{id}/interrupt", post(stop))
             .route(
@@ -316,6 +313,13 @@ async fn stop(
         }
     }
     Json(json!({ "ok": true })).into_response()
+}
+
+pub(super) fn end_leftover_engines(conversations: &ConversationWrites) {
+    match conversations.writable.lease.try_lock() {
+        Ok(held) => end_leftover_runners(conversations, &held),
+        Err(_) => eprintln!("Claude dispatch: could not check for leftover engines"),
+    }
 }
 
 fn end_leftover_runners(conversations: &ConversationWrites, held: &WorkspaceLease) {
