@@ -1,0 +1,81 @@
+template installation failed: fixture import rejected
+template installation failed: fixture department second row
+✔ a personal BotMRR package runs in Rust, downloads for Node reimport, and survives Node switchback (4771.309792ms)
+✔ a BotMRR team with skills and paused routines installs on Rust and reads back on Node (4378.305042ms)
+template installation failed: fixture room rejected
+fixture room task write failed: fixture task rejected
+✔ a BotMRR team installs its rooms atomically and Node can resume them (4113.502ms)
+fixture room selection failed: fixture selection rejected
+✔ switching room threads reads the chosen branch and survives a Node rollback (3186.604209ms)
+✔ a mentions-only room records unaddressed text without starting a turn (4658.648417ms)
+✔ room mentions select the longest Unicode bot name and keep the receipt (4644.479209ms)
+✔ a room streams its configured lead's answer on the requested thread and keeps its receipt (4470.455459ms)
+✔ a room Stop retry cannot interrupt a replacement turn (3408.113125ms)
+✔ room follow-ups keep durable receipts, cancel, and drain consecutive lines once (4987.016333ms)
+✔ room queue dispatch rolls back together and a restart drains the pending batch (3077.528833ms)
+✔ a room steers its queue head through the live engine exactly once (6448.808084ms)
+✔ pinned Node exposes the order, context and cancellation of a room round (2891.672792ms)
+✔ room steer resolves the addressed bot across the queued lines (2715.893042ms)
+✔ room Stop settles the committed reply behind steered lines (4271.309417ms)
+✔ room steer recovery preserves uncertain words and never resends them to the engine (2252.345709ms)
+✔ paired phones can answer a one-time tool card through either Companion (4858.900209ms)
+fixture task write failed: fixture rejected insert
+HTTP shutdown deadline reached
+✔ owned SQLite snapshot, task POST, SSE and restart match Node (12794.665042ms)
+✔ paired phones rename, pin and archive an existing conversation through either Companion (4443.821042ms)
+conversation edit failed: fixture rejected clearing pin
+✔ message pins belong to their conversation and follow its selection through Node rollback (3888.515459ms)
+conversation edit failed: fixture rejected metadata
+✔ desktop renames and pins a saved conversation without moving it (3488.449292ms)
+✔ Rust opens an archived Node conversation without making it main or unread (3400.626334ms)
+conversation edit failed: fixture rejected archive journal
+✔ desktop archives and restores the main conversation across Rust restart and Node switchback (3536.338084ms)
+✔ conversation links follow successful replies until the person sets or clears one (4671.252292ms)
+✔ conversation snoozes expire in cached snapshots and wake on unread activity (5525.506167ms)
+fixture main conversation save failed: fixture rejected main choice journal
+✔ desktop chooses and clears main without switching the active conversation (3699.488834ms)
+thread selection failed: fixture rejected selection
+✔ desktop switches a saved conversation and Node reopens the Rust selection (4158.142ms)
+✔ desktop presence activation matches Node through either Companion and leaves state untouched (3958.045959ms)
+✔ desktop notification actions match Node and leave imported private notifications untouched (3501.503791ms)
+✔ bot read uses the active branch, preserves a held mark on seen, and survives Node switchback (3555.037666ms)
+fixture branch selection failed: fixture rejected rewind
+✔ choosing a conversation version persists its leaf and protects a busy thread (4689.662375ms)
+✔ editing a request reruns a sibling once and Node can retry the Rust receipt (4005.200459ms)
+Could not append Bot API settings activity
+✔ desktop Bot API key changes remain private and Node can use or revoke the same keys (2134.3ms)
+✔ Bot API transcripts remain readable without admitting execution or consuming their queues (2172.683542ms)
+✔ retry keeps an automation line and its wait identity only when the words match (5131.297292ms)
+✔ a persisted global pause refuses new direct chat before writing the transcript (2069.508625ms)
+✔ Data drafts reach the engine as context and survive send, edit, retry and rollback (5354.001541ms)
+✔ desktop holds unread on the active branch and a live reply releases it (4459.884166ms)
+✔ desktop startup opens a Node workspace with a selected conversation separate from main (2504.228709ms)
+✔ desktop startup opens the last bot at full depth and keeps the default snapshot cached (3554.524083ms)
+✔ Rust pages real Node chat history with older branches and a fake engine reply (2588.924583ms)
+✔ Rust refuses Claude permission requests before interactive approval is available (2702.813542ms)
+✔ decision history reads Node journals, keeps the newest rows in storage order, and denies remote readers (2321.295ms)
+✔ journal retention expires whole UTC months and old legacy files on fixture startup (1918.156709ms)
+Could not append Claude approval decision
+Could not append Claude approval decision
+✔ owner approval reaches the exact Claude turn once, and Stop closes its card (5224.571833ms)
+✔ Rust persists a multipart desktop reply and Node can replay its receipt (4333.09675ms)
+✔ a pinned Stop settles only the named live turn (4737.14925ms)
+✔ Stop preserves committed text and its digest (4800.33025ms)
+✔ a committed live reply survives abrupt backend exit and receipt retry (1094.68175ms)
+✔ Rust restores and cancels a durable Node follow-up (3962.745958ms)
+✔ explicit desktop follow-ups queue, cancel and drain together (4828.415875ms)
+✔ boot settles a queued message for a paused bot without launching the engine (1948.409625ms)
+✔ boot recovers an uncertain queue claim and runs each still-pending send once (3410.237167ms)
+✔ steering a queued message delivers its whole queue to the current native turn (6411.218417ms)
+✔ steering a queued message waits for a separate native continuation (4143.135875ms)
+✔ desktop Steer now sends one live message and leaves the queue intact (6262.548875ms)
+✔ desktop Restart turn queues once, interrupts the old turn and leaves its successor running (4426.434334ms)
+✔ desktop and paired phones record presence arrivals without opening the brief (3996.87425ms)
+ℹ tests 57
+ℹ suites 0
+ℹ pass 57
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 231441.42675
