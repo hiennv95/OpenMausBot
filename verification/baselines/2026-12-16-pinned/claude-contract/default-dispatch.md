@@ -166,6 +166,16 @@ Pinned Node for the same cases:
 
 Mutants: [mutant-identity-optional.log](default-dispatch/mutant-identity-optional.log), [mutant-eperm-retried.log](default-dispatch/mutant-eperm-retried.log), [mutant-unknown-boot-kills.log](default-dispatch/mutant-unknown-boot-kills.log), [mutant-pgid-one-signalled.log](default-dispatch/mutant-pgid-one-signalled.log). Each fails one new unit test. No mutant or test signals group 1 or another user's group: the checks are tested as pure functions.
 
-No test drives dispatch with an unreadable identity. If `ps` itself fails for a live leader whose pid was reused within this boot, the group is still killed.
+No test drives dispatch with an unreadable identity.
 
 Run on 535b2dbd: [status-runner-group.txt](default-dispatch/status-runner-group.txt), raw logs in the `a-*.log` files. The first release builds there failed without `CARGO_PROFILE_RELEASE_STRIP=false` and were rerun with it.
+
+### `ps` that cannot answer
+
+`ps` not starting, or giving anything but a start time or silence with exit 0 or 1, is now an error: nothing is signalled and the next attempt retries. `/bin/ps` reports a missing process as exit 1 with no output, which counts as gone. A program that exits 1 silently for another reason cannot be told apart from that.
+
+Commit 0f3fbc70: [status-ps-error.txt](default-dispatch/status-ps-error.txt), raw logs in the `c-*.log` files, unit tests in [b-probe-process.log](default-dispatch/b-probe-process.log). Mutants: [mutant-ps-error-is-gone.log](default-dispatch/mutant-ps-error-is-gone.log), [mutant-ps-spawn-failure-is-gone.log](default-dispatch/mutant-ps-spawn-failure-is-gone.log).
+
+### Open: flaky crash test
+
+`a_recorded_group_is_ended_only_while_its_leader_is_the_same_process` fails with `EPERM` in about 2 % of `probe_process` runs on macOS: 7 of 300 on f4ff2f04, which added it, and 6 of 300 on 535b2dbd. The test kills the group while its owner cleans it up. `ProbeProcess::stop_group` then gets `EPERM` for a group holding only zombies, one more than the leader it allows for. A temporary trace, not committed, showed this. Neither the test nor `stop_group` was changed. Earlier runs of the suite here passed with this flake present.
