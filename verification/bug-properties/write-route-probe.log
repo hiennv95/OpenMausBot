@@ -1,0 +1,17 @@
+# Node (pinned 0674580e) vs Rust (rust/candidate e0e74976 release build) on the write routes the allowlist test did not list.
+# Each line: caller, request, Rust status+body, Node status+body. The 401 bodies are cut at 500 characters by the grep that kept them.
+# The probe test itself is not committed; it posted these requests to both servers on isolated fixtures.
+PROBE owner POST /api/push/activity {} | rust 403 {"error":"Only a paired phone can register for alerts, and only for itself."} | node 403 {"error":"Only a paired phone can register for alerts, and only for itself."}
+PROBE owner PUT /api/push/activity {} | rust 403 {"error":"Only a paired phone can register for alerts, and only for itself."} | node 403 {"error":"Only a paired phone can register for alerts, and only for itself."}
+PROBE owner PATCH /api/push/activity {} | rust 403 {"error":"Only a paired phone can register for alerts, and only for itself."} | node 403 {"error":"Only a paired phone can register for alerts, and only for itself."}
+PROBE owner DELETE /api/push/activity {} | rust 403 {"error":"Only a paired phone can register for alerts, and only for itself."} | node 403 {"error":"Only a paired phone can register for alerts, and only for itself."}
+PROBE owner POST /api/bots/route-probe/messages {} | rust 400 {"error":"text required"} | node 400 {"error":"text required"}
+PROBE owner POST /api/bots/route-probe/messages {"text":"hi"} | rust 404 {"error":"no such bot"} | node 404 {"error":"no such bot"}
+PROBE owner POST /api/bots/{real}/messages {} | rust 400 {"error":"text required"} | node 400 {"error":"text required"}
+PROBE no-proof POST /api/push/activity {} | rust 401 {"error":"unauthorized: this browser is not signed in. Open the sign-in link that openmaus | node 401 {"error":"unauthorized: this browser is not signed in. Open the sign-in link that openmaus
+PROBE no-proof PUT /api/push/activity {} | rust 401 {"error":"unauthorized: this browser is not signed in. Open the sign-in link that openmaus | node 401 {"error":"unauthorized: this browser is not signed in. Open the sign-in link that openmaus
+PROBE no-proof PATCH /api/push/activity {} | rust 401 {"error":"unauthorized: this browser is not signed in. Open the sign-in link that openmaus | node 401 {"error":"unauthorized: this browser is not signed in. Open the sign-in link that openmaus
+PROBE no-proof DELETE /api/push/activity {} | rust 401 {"error":"unauthorized: this browser is not signed in. Open the sign-in link that openmaus | node 401 {"error":"unauthorized: this browser is not signed in. Open the sign-in link that openmaus
+PROBE no-proof POST /api/bots/route-probe/messages {} | rust 401 {"error":"unauthorized: this browser is not signed in. Open the sign-in link that openmaus | node 401 {"error":"unauthorized: this browser is not signed in. Open the sign-in link that openmaus
+PROBE no-proof POST /api/bots/route-probe/messages {"text":"hi"} | rust 401 {"error":"unauthorized: this browser is not signed in. Open the sign-in link that openmaus | node 401 {"error":"unauthorized: this browser is not signed in. Open the sign-in link that openmaus
+PROBE no-proof POST /api/bots/{real}/messages {} | rust 401 {"error":"unauthorized: this browser is not signed in. Open the sign-in link that openmaus | node 401 {"error":"unauthorized: this browser is not signed in. Open the sign-in link that openmaus

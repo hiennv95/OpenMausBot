@@ -31,6 +31,7 @@ it discarded every input pinned Node changed, and the leak probes look for 12 by
 |---|---|---|---|---|
 | 6 | Another shape could take the `ya29` lead or sit inside the token, saved and live | `glpat-abcdefghijklmnopqrstuvwx.ya29./…` | part of the Google token stayed | where a shape touches a token, one mask takes both and the value in front; a live run holding `ya29.` also takes `+ = /` |
 | 7 | Found in review of this branch: the `ya29` pass ran before the passes that mask a whole value | `token=abc.ya29.…`, `Bearer abcd.ya29.…`, `https://user:pw.ya29.…@host` | the 3–7 bytes (any length) in front of the token stayed, where pinned Node masks the whole value | the pass runs last |
+| 8 | The last two #9950 shapes in Rust | `Authorization: Basic abc.ya29.…`, `https://user:pw.ya29.a/b@host`, `token=pre-sk-proj-….suffix` | the prefix or suffix of the value stayed beside a mask | a last pass (`mask_values_whole`) replaces a Bearer, Basic, `key=value`, flag or URL-password value that holds a mask with one mask of the summed length |
 
 ## Upstream issues and later commits
 
@@ -42,15 +43,15 @@ replies, hook JSON order and `ya29`, plus commits after the pinned revision to t
 |---|---|---|
 | [40ce3988](https://github.com/milind-soni/OpenMausBot/commit/40ce3988) masks Google `ya29.` tokens, after the pin | was missing in Rust; **ported (deviation from pinned Node)** | `a_google_access_token_is_masked_where_pinned_node_keeps_it`, `…_inside_a_value_takes_its_prefix_with_it`, `…_holding_another_key_is_masked_whole`, `…_behind_another_key_is_masked`, `…_split_across_deltas_is_never_published` |
 | Same commit, pattern order | upstream lists `ya29` among the provider passes, after GitLab, so by reading it findings 6 and 7 apply there too; not run against upstream `main` | — |
-| [#9950](https://github.com/milind-soni/OpenMausBot/issues/9950) (open): nested credentials leave fragments, and a second pass can mask more | **live in Rust, not fixed** | the `GAPS` rows of `a_gap_shared_with_pinned_node_still_masks_its_secret` |
+| [#9950](https://github.com/milind-soni/OpenMausBot/issues/9950) (open): nested credentials leave fragments, and a second pass can mask more | **closed in Rust, deviation from pinned Node** (`value-whole-mask`). Upstream PR 9985 (open) takes another design and leaves the Basic and slashed-password shapes | the `GAPS` rows of `a_secret_pinned_node_leaves_in_fragments_is_masked_whole`, `a_prefix_in_a_basic_value_or_a_slashed_password_goes_with_its_token`, and the differential `rust == values_whole(node)` |
 | [#9949](https://github.com/milind-soni/OpenMausBot/issues/9949) (open): CJK live text stalls | frontend `src/`, not ported | — |
 | [#9168](https://github.com/milind-soni/OpenMausBot/commit/4e5840d0) trace titles, [#8718](https://github.com/milind-soni/OpenMausBot/commit/6a5d8a13) per-bot vault masks | features not ported to Rust | — |
 
-#9950 is not fixed because a fix changes which spans every pass sees, which is a rewrite of the
-redactor; the issue's author says a PR will follow. Each `Gap` row asserts Node's known defective
-value exactly, for example `token=pre-sk-proj-abc123def456ghij789.suffix` →
-`token=pre-«redacted 27 chars».suffix`, and asserts of Rust only that the inner secret is masked, so
-a fix passes. Rust currently gives the same output as Node for all five rows.
+Rust now masks what #9950 describes. Pinned Node still leaves the fragments, so each `Gap` row
+asserts Node's known value exactly (`token=pre-sk-proj-abc123def456ghij789.suffix` →
+`token=pre-«redacted 27 chars».suffix`) and Rust's exact output (`token=«redacted 38 chars»`). The
+differential asserts `rust == values_whole(node)`, a copy of the production pass applied to Node's
+output, so Rust may differ from Node only where a value holds a mask, and by that one rewrite.
 
 ## Normalised, narrowed or left open
 
@@ -70,19 +71,24 @@ valid `mbx_` ids, so reopening failed before the property saw the defect. The id
   keys), so a shorter fragment would pass. Held secrets are 40–64 ASCII letters and digits.
 - **The redaction differential** builds its inputs from the fragment list in
   `secret_properties.rs`; it does not generate `ya29`, the one deliberate difference.
-- **The differential accepts one divergence:** where Node's value shows a fragment beside a mask
-  (the #9950 signature), Rust may show strictly less. Over-masking in exactly those inputs would pass.
+- **The differential's expected value reuses the production rule** (`values_whole` mirrors
+  `mask_values_whole`), so it proves Rust equals Node plus that one rewrite, not that the rewrite is
+  right; `GAPS` and `no_key_survives_…` pin it with fixed strings and a leak probe.
 - **An idempotence property was dropped** after it failed on Node's own behaviour; the case is a
   `GAPS` row.
 - **Generated `ya29` tokens** have `=` only at the end. A `key=` inside a token reads as an
   assignment to the contextual passes, which then split it.
-- **A prefix stays in two places** where no pass reads the value, and pinned Node leaves the token too:
-  `Authorization: Basic abc.ya29.…` (a dot is not base64) and `https://user:pw.ya29.a/b@host`
-  (a slash in a URL password).
 - **WAL property** covers the registry; `messages.db` keeps its one example test.
 - **Random seeds** differ per run and failures are not persisted.
 
 ## Test runs that did not pass
+
+Not re-run on the `value-whole-mask` commit (the full suite was paused): the `*.log` files in
+`bug-properties/` other than `write-route-probe.log` are from `fb1622f2`. Run on this commit:
+`secret_properties` and `upstream_redaction_gaps` (11 passed; the Node differential took 552 s at
+load 55), and under `OMB_VITEST_WORKERS=2` the format-3 snapshot and allowlisted-write differential
+tests (pass). The `url-password-whole-mask-removed` kill and the changed `bearer-whole-mask-removed`
+kill have not been run.
 
 - `differential`: 105 of 107. `the default backend matches Node's snapshot of a settled format-3
   workspace without writing it` and `the default backend accepts only its allowlisted write routes`
