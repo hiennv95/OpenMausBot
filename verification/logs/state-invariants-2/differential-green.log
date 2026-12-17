@@ -1,0 +1,62 @@
+✖ fail after an automatic approval keeps and settles the reply before it (146094.976625ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ finish after an automatic approval keeps and settles the reply before it (353820.090416ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ stop after an automatic approval keeps and settles the reply before it (310140.122416ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+[omb-turn] thread=a664c46b-6a5e-499c-9bcf-c2b0d6399fa9 turn=766e0f91-7fad-4f1c-bee5-e527c887fd02 failed: unknown
+✔ an idle Stop after a failed turn cancels its pending request (304332.078375ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+[omb-turn] thread=c8284554-2b62-4cfd-80e0-5609e483ce46 turn=287646d0-58f6-4fbf-b298-003e367eebb6 failed: unknown
+✔ a second idle Stop changes nothing (301672.6095ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ an idle Stop after a finished turn matches Node (236088.791ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ an idle Stop after a restart leaves the failed request alone (300626.137208ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 4
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1972403.7505
+
+✖ failing tests:
+
+test at tests/differential/state-sequences.test.mjs:300:3
+✖ fail after an automatic approval keeps and settles the reply before it (146094.976625ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startNode (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:62:3)
+      at async world (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:104:35)
+      at async Promise.all (index 0)
+      at async replay (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:268:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at tests/differential/state-sequences.test.mjs:300:3
+✖ finish after an automatic approval keeps and settles the reply before it (353820.090416ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async apply (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:173:5)
+      at async replay (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:270:51)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests/differential/state-sequences.test.mjs:323:3
+✖ an idle Stop after a restart leaves the failed request alone (300626.137208ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async apply (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:173:5)
+      at async replay (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:270:51)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

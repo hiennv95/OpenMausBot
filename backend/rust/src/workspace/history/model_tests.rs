@@ -19,6 +19,8 @@ enum Op {
     Send(usize),
     Reply,
     Card,
+    /// The chip an automatic permission verdict writes.
+    Activity,
     Complete,
     Fail,
     FailStart,
@@ -144,7 +146,7 @@ impl World {
                     _ => return Err("a send or retry answered against the model".into()),
                 }
             }
-            Op::Reply | Op::Card => {
+            Op::Reply | Op::Card | Op::Activity => {
                 let Some(at) = self.live else { return Ok(()) };
                 let turn = &self.turns[at];
                 let user = turn.user["id"].as_str().expect("request ID");
@@ -159,13 +161,13 @@ impl World {
                         &item,
                     )
                 } else {
-                    self.writer.append_turn_row(
-                        &self.lease,
-                        &self.target,
-                        &turn.id,
-                        user,
-                        json!({ "kind": "options", "card": { "requestType": "permission", "title": "Bash" } }),
-                    )
+                    let body = if matches!(op, Op::Card) {
+                        json!({ "kind": "options", "card": { "requestType": "permission", "title": "Bash" } })
+                    } else {
+                        verdict_chip()
+                    };
+                    self.writer
+                        .append_turn_row(&self.lease, &self.target, &turn.id, user, body)
                 };
                 if saved.is_ok() != (turn.stop == StopState::None) {
                     return Err(format!("output after Stop={:?}: {saved:?}", turn.stop));
@@ -371,7 +373,10 @@ impl World {
                 .iter()
                 .filter(|row| row["turnTerminal"] == true)
                 .count();
-            let stopped = of_turn("activity").len();
+            let stopped = of_turn("activity")
+                .iter()
+                .filter(|row| row["tool"]["name"] == "stopped: You stopped this.")
+                .count();
             let digests = of_turn("digest").len();
             if turn.end != End::Open && terminals != usize::from(turn.replied) {
                 return Err(format!("{}: {terminals} terminal replies", turn.id));
@@ -461,8 +466,12 @@ fn branch_is_whole(
     Ok(())
 }
 
+fn verdict_chip() -> Value {
+    json!({ "kind": "activity", "tool": { "name": "approved Read (its own files)", "ok": true } })
+}
+
 fn turn_op(rng: &mut Rng) -> Op {
-    match rng.below(20) {
+    match rng.below(22) {
         0..=3 => Op::Send(rng.below(4)),
         4..=5 => Op::Reply,
         6 => Op::Card,
@@ -473,6 +482,7 @@ fn turn_op(rng: &mut Rng) -> Op {
         14..=15 => Op::RunnerExit,
         16 => Op::SettleStop,
         17 => Op::SettleAgain,
+        18..=19 => Op::Activity,
         _ => Op::Crash,
     }
 }
@@ -507,6 +517,21 @@ fn a_permission_card_as_the_newest_row_keeps_the_turn_whole() {
     }
 }
 
+/// Rows written after the reply must not take its terminal mark or a saved Stop with them.
+#[test]
+fn a_verdict_chip_as_the_newest_row_keeps_the_turn_whole() {
+    use Op::*;
+    for ops in [
+        &[Send(0), Reply, Activity, Complete][..],
+        &[Send(0), Reply, Activity, Fail],
+        &[Send(0), Reply, Card, Activity, SettleStop],
+        &[Send(0), Activity, Stop, RunnerExit, Crash, Send(1)],
+        &[Send(0), Reply, Activity, Stop, RunnerExit, Stop],
+    ] {
+        assert_eq!(run_turns(ops), Ok(()), "{ops:?}");
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 enum QueueOp {
     Enqueue(usize),
@@ -517,6 +542,7 @@ enum QueueOp {
     Send,
     Drain { refused: bool },
     Reply,
+    Activity,
     Settle,
     Crash,
 }
@@ -541,6 +567,8 @@ struct QueueWorld {
     started: usize,
     /// The running turn has a committed reply.
     replied: bool,
+    /// The running turn has accepted a steer.
+    steered: bool,
 }
 
 impl QueueWorld {
@@ -554,6 +582,7 @@ impl QueueWorld {
             running: None,
             started: 0,
             replied: false,
+            steered: false,
         })
     }
 
@@ -676,6 +705,7 @@ impl QueueWorld {
                     return Ok(());
                 };
                 History::finish_steering(&self.turns.lease, THREAD, &batch, sent).map_err(told)?;
+                self.steered |= sent;
                 let to = if sent { Fate::Delivered } else { Fate::Pending };
                 self.set(&Self::batch_ids(&batch), Fate::Claimed, to);
             }
@@ -711,6 +741,7 @@ impl QueueWorld {
                         .map_err(told)?;
                 self.started += 1;
                 self.replied = false;
+                self.steered = false;
                 self.running = Some((format!("turn-{}", self.started), user, Vec::new()));
             }
             QueueOp::Drain { refused } => {
@@ -741,6 +772,7 @@ impl QueueWorld {
                     self.started += 1;
                     let user = start.rows.last().expect("drained request").clone();
                     self.replied = false;
+                    self.steered = false;
                     self.running = Some((format!("turn-{}", self.started), user, waiting));
                 }
             }
@@ -757,6 +789,25 @@ impl QueueWorld {
                 )
                 .map_err(told)?;
                 self.replied = true;
+            }
+            QueueOp::Activity => {
+                // Only the Claude dispatch writes these rows, and it never steers.
+                let Some((turn, user, _)) = self.running.as_ref().filter(|_| !self.steered) else {
+                    return Ok(());
+                };
+                let target = TurnTarget {
+                    bot_id: BOT.into(),
+                    thread: THREAD.into(),
+                };
+                writer(&self.turns.lease)
+                    .append_turn_row(
+                        &self.turns.lease,
+                        &target,
+                        turn,
+                        user["id"].as_str().expect("request ID"),
+                        verdict_chip(),
+                    )
+                    .map_err(told)?;
             }
             QueueOp::Settle => {
                 if self.batch.is_some() {
@@ -844,7 +895,7 @@ impl QueueWorld {
 }
 
 fn queue_op(rng: &mut Rng) -> QueueOp {
-    match rng.below(20) {
+    match rng.below(22) {
         0..=3 => QueueOp::Enqueue(rng.below(4)),
         4 => QueueOp::DirectSteer(rng.below(4)),
         5..=6 => QueueOp::ClaimSteer(rng.below(4)),
@@ -856,6 +907,7 @@ fn queue_op(rng: &mut Rng) -> QueueOp {
         },
         14..=15 => QueueOp::Reply,
         16..=17 => QueueOp::Settle,
+        18..=19 => QueueOp::Activity,
         _ => QueueOp::Crash,
     }
 }
@@ -888,7 +940,7 @@ fn settlement_eligibility_matches_the_smt_model() -> io::Result<()> {
     let mut cases = Vec::new();
     // Bits: pending, cancelled, leaf is the request, bot, own turn, own request, permission, terminal.
     for bits in 0..1u32 << 8 {
-        for kind in ["text", "options", "digest"] {
+        for kind in ["text", "options", "activity", "digest"] {
             let [
                 pending,
                 cancelled,
@@ -929,9 +981,10 @@ fn settlement_eligibility_matches_the_smt_model() -> io::Result<()> {
             let eligible = pending_turn(&db, THREAD, "turn", "request", true).is_ok();
             let recoverable = stop::has_pending(&db, BOT, THREAD)?;
             let arguments = format!(
-                "{pending} {cancelled} {is_request} {bot} {turn} {request} {} {} {permission} {terminal}",
+                "{pending} {cancelled} {is_request} {bot} {turn} {request} {} {} {permission} {terminal} {}",
                 kind == "text",
                 kind == "options",
+                kind == "activity",
             );
             script.push_str(&format!(
                 "(push)(assert (not (and (= (eligible {arguments}) {eligible}) (= (recoverable {arguments}) {recoverable}))))(check-sat)(pop)\n"

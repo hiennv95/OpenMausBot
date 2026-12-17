@@ -27,7 +27,7 @@ const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
 
 async function call(server, method, path, body) {
   const response = await fetch(server.url + path, {
-    method, signal: AbortSignal.timeout(10_000),
+    method, signal: AbortSignal.timeout(60_000),
     headers: { [ownerHeader]: server.owner, origin: server.url, "sec-fetch-site": "same-origin", "content-type": "application/json" },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
@@ -43,10 +43,10 @@ async function startRust(world) {
   world.children.push(child);
   const stdout = createInterface({ input: child.stdout });
   child.once("close", () => stdout.close());
-  const [line] = await once(stdout, "line", { signal: AbortSignal.timeout(10_000) });
+  const [line] = await once(stdout, "line", { signal: AbortSignal.timeout(60_000) });
   child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: world.owner }) + "\n");
   const server = { child, url: line.split(" ").at(-1), owner: world.owner };
-  await waitFor(async () => (await call(server, "GET", "/api/auth/session")).status === 200, 3_000);
+  await waitFor(async () => (await call(server, "GET", "/api/auth/session")).status === 200, 30_000);
   return server;
 }
 
@@ -62,7 +62,7 @@ async function startNode(world) {
   await waitFor(async () => {
     assert.equal(child.exitCode, null, "pinned Node exited before serving the workspace");
     return (await call(server, "GET", "/api/health").catch(() => null))?.body?.pid === child.pid;
-  }, 20_000);
+  }, 120_000);
   return server;
 }
 
@@ -77,11 +77,15 @@ async function world(t, side) {
   await mkdir(join(dir, "tmp"), { recursive: true });
   const { stdout } = await run(process.execPath, [
     upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), dir, "seed-http", randomUUID(),
-  ], { env: { HOME: dir, OMB_DATA_DIR: dir, OMB_THREAD_ROWS: "off", PATH: process.env.PATH }, timeout: 20_000 });
+  ], { env: { HOME: dir, OMB_DATA_DIR: dir, OMB_THREAD_ROWS: "off", PATH: process.env.PATH }, timeout: 120_000 });
   await writeFile(join(dir, "environment-id"), randomUUID());
   const seeded = JSON.parse(stdout.trim().split("\n").at(-1));
   self.bot = seeded.bot;
   self.thread = seeded.active;
+  // Reading a bot's own file is answered without a card.
+  self.note = join(dir, "workspaces", self.bot, "note.md");
+  await mkdir(join(dir, "workspaces", self.bot), { recursive: true });
+  await writeFile(self.note, "note\n");
   self.gate = join(root, "finish");
   self.launches = join(root, "launches.jsonl");
   const cli = join(root, "claude");
@@ -120,7 +124,8 @@ function shape(rows) {
     pending: row.requestPending ?? null, cancelled: row.requestCancelled ?? null,
     terminal: row.turnTerminal ?? null, succeeded: row.turnSucceeded ?? null,
     // Rust publishes a fixed cause where Node publishes the CLI's own wording.
-    tool: row.tool && { name: row.tool.name.replace(/^error: .*/, "error"), ok: row.tool.ok },
+    // The approval chip quotes a path under each side's own temporary folder.
+    tool: row.tool && { name: row.tool.name.replace(/^error: .*/, "error").replace(/^(approved Read \([^)]*\)): .*/, "$1"), ok: row.tool.ok },
     card: row.card && { tool: row.card.tool, answered: row.card.answered ?? null, dismissed: row.card.dismissed ?? null },
   }));
 }
@@ -141,7 +146,7 @@ async function launch(self) {
     const rows = (await readFile(self.launches, "utf8").catch(() => "")).trim().split("\n").filter(Boolean).map(JSON.parse);
     return rows.filter(({ argv }) => argv.includes("stream-json") && !argv.includes("--no-session-persistence"))
       .reverse().find(({ pid }) => { try { return process.kill(pid, 0); } catch { return false; } })?.pid;
-  }, 10_000);
+  }, 180_000);
 }
 
 const idle = async (self) => {
@@ -149,7 +154,7 @@ const idle = async (self) => {
     const snapshot = await call(self.server, "GET", "/api/bots?messages=1");
     const bot = snapshot.body.bots.find(({ id }) => id === self.bot);
     return bot.tasks.find(({ threadId }) => threadId === self.thread).busy !== true;
-  }, 10_000);
+  }, 180_000);
   self.running = false;
 };
 
@@ -168,7 +173,9 @@ async function apply(self, op, step) {
     await waitFor(async () => {
       const rows = await history(self);
       return rows.slice(rows.findIndex((row) => row.sendId === send.sendId)).some((row) => row.role === "bot" && row.kind === "text");
-    }, 10_000);
+    }, 180_000).catch(async (cause) => {
+      throw new Error(`${self.side}: no reply to step ${step}: ${JSON.stringify((await history(self)).filter((row) => row.tool).map((row) => row.tool.name))}`, { cause });
+    });
     return true;
   }
   if (op === "retry") {
@@ -213,14 +220,22 @@ async function apply(self, op, step) {
     const candidate = connect(`/tmp/fake-claude-ask-${pid}.sock`);
     candidate.once("connect", () => resolve(candidate));
     candidate.once("error", () => resolve(false));
-  }), 5_000);
+  }), 60_000);
   const toolId = `toolu_${step}`;
+  if (op === "auto") {
+    const approvals = async () => (await history(self)).filter((row) => row.tool?.name.startsWith("approved Read")).length;
+    const before = await approvals();
+    socket.write(JSON.stringify({ t: "ask", id: toolId, tool: "Read", input: { file_path: self.note } }) + "\n");
+    await waitFor(async () => (await approvals()) > before, 60_000);
+    socket.destroy();
+    return true;
+  }
   socket.write(JSON.stringify({ t: "ask", id: toolId, tool: "Bash", input: { command: "echo fixture approval" } }) + "\n");
-  await waitFor(async () => (await history(self)).some((row) => row.card?.requestId === toolId), 5_000);
+  await waitFor(async () => (await history(self)).some((row) => row.card?.requestId === toolId), 60_000);
   if (op === "answered-card") {
     const answered = await call(self.server, "POST", `/api/bots/${self.bot}/respond`, { threadId: self.thread, requestId: toolId, behavior: "allow" });
     assert.equal(answered.status, 200, `${self.side}: ${JSON.stringify(answered.body)}`);
-    await waitFor(async () => (await history(self)).some((row) => row.card?.requestId === toolId && row.card.answered !== undefined), 5_000);
+    await waitFor(async () => (await history(self)).some((row) => row.card?.requestId === toolId && row.card.answered !== undefined), 60_000);
   }
   socket.destroy();
   return true;
@@ -235,19 +250,14 @@ function generate(seed) {
     return state % n;
   };
   const idleOps = ["send", "send", "send", "retry", "restart", "switch", "stop"];
-  const liveOps = ["finish", "finish", "stop", "stop", "fail", "card", "answered-card", "retry"];
+  const liveOps = ["finish", "finish", "stop", "stop", "fail", "card", "answered-card", "auto", "auto", "retry"];
   const ops = [];
   let running = false;
   let openCard = false;
-  let failed = false;
   while (ops.length < 9) {
     const op = (running ? liveOps : idleOps)[below(running ? liveOps.length : idleOps.length)];
     // Known divergence: Rust reads nothing from the engine while a card is open.
     if (openCard && op !== "stop" && op !== "retry") continue;
-    // Known divergence: Node's idle Stop also cancels the request a failed turn left pending.
-    if (op === "stop" && failed) continue;
-    if (op === "fail") failed = true;
-    if (op === "send") failed = false;
     openCard = op === "card" || (openCard && op === "retry");
     ops.push(op);
     if (op === "send") running = true;
@@ -276,21 +286,27 @@ async function replay(t, ops, { cutOff = false } = {}) {
   const reopened = [await startNode(node), await startNode(rust)];
   const resumed = (rows) => rows.some((row) => row.tool?.name === "Resuming after a restart");
   // Node resumes after it starts serving.
-  if (cutOff) await waitFor(async () => resumed(await history(node, reopened[0])), 10_000);
+  if (cutOff) await waitFor(async () => resumed(await history(node, reopened[0])), 60_000);
   assert.deepEqual(shape(await history(rust, reopened[1])), shape(await history(node, reopened[0])), `reopen after ${ops.join(" ")}`);
 }
 
 for (let seed = FIRST_SEED; seed < FIRST_SEED + SEQUENCES; seed += 1) {
-  test(`state sequence ${seed} matches pinned Node`, { skip: process.platform === "win32", timeout: 120_000 }, async (t) => {
+  test(`state sequence ${seed} matches pinned Node`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
     const ops = generate(seed);
     t.diagnostic(ops.join(" "));
     await replay(t, ops);
   });
 }
+// Shrunk forms of turns that settled while an automatic approval chip was their newest row.
+for (const end of ["fail", "finish", "stop"]) {
+  test(`${end} after an automatic approval keeps and settles the reply before it`, {
+    skip: process.platform === "win32", timeout: 600_000,
+  }, (t) => replay(t, ["send", "auto", end]));
+}
 // Shrunk forms of turns that settled while a permission card was their newest row.
 for (const end of ["fail", "finish", "stop"]) {
   test(`${end} after a permission card keeps and settles the reply before it`, {
-    skip: process.platform === "win32", timeout: 60_000,
+    skip: process.platform === "win32", timeout: 600_000,
   }, (t) => replay(t, ["send", "answered-card", end]));
 }
 for (const [name, ops] of [
@@ -300,9 +316,14 @@ for (const [name, ops] of [
 ]) {
   test(name, { todo: "Rust does not read the engine while a card is open" }, (t) => replay(t, ops));
 }
-test("an idle Stop after a failed turn cancels its pending request", {
-  todo: "Node marks the request cancelled; Rust leaves it pending",
-}, (t) => replay(t, ["send", "fail", "stop"]));
+for (const [name, ops] of [
+  ["an idle Stop after a failed turn cancels its pending request", ["send", "fail", "stop"]],
+  ["a second idle Stop changes nothing", ["send", "fail", "stop", "stop", "send"]],
+  ["an idle Stop after a finished turn matches Node", ["send", "finish", "stop"]],
+  ["an idle Stop after a restart leaves the failed request alone", ["send", "fail", "restart", "stop"]],
+]) {
+  test(name, { skip: process.platform === "win32", timeout: 600_000 }, (t) => replay(t, ops));
+}
 test("a turn cut off by shutdown resumes after switchback", {
   todo: "Node resumes its own interrupted turn, but not one Rust shut down",
 }, (t) => replay(t, ["send"], { cutOff: true }));

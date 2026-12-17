@@ -1,0 +1,29 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ an idle Stop after a restart leaves the failed request alone (279912.572208ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 298557.026916
+
+✖ failing tests:
+
+test at tests/differential/state-sequences.test.mjs:325:3
+✖ an idle Stop after a restart leaves the failed request alone (279912.572208ms)
+  Error: rust: no reply to step 0: ["error: Could not start Claude."]
+      at file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:177:13
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      ... 3 lines matching cause stack trace ...
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    [cause]: Error: timed out waiting
+        at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/companion/test/e2e/wait.ts:7:38)
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async apply (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:173:5)
+        at async replay (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:272:51)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  }
