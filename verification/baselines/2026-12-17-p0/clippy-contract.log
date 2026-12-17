@@ -1,0 +1,6 @@
+   Compiling crc32fast v1.5.0
+    Checking jiff-tzdb v1.0.0
+    Checking jiff-core v1.1.1
+    Checking jiff v1.1.1
+    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8m 23s

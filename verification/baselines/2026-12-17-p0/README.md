@@ -83,4 +83,36 @@ was rerun alone either passed or failed on a harness or probe timeout.
 wall-clock bound at `credentials.rs:421`, outside this slice; `cargo test` stopped there, so the
 integration targets were rerun with `--no-fail-fast` (`cargo-test-default-nofailfast.log`).
 `cargo clippy --locked --all-targets -- -D warnings`: exit 0 (`clippy-default.log`).
-Results of the remaining gates are appended below by the final commit.
+`cargo clippy --locked --all-targets --features contract-fixture -- -D warnings`: exit 0.
+`cargo fmt --check`: exit 0. `cargo test --locked --features contract-fixture`: same unit binary, 101 passed,
+1 failed (the same 10 s redaction bound), `cargo-test-contract.log`. `cargo-test-default-nofailfast.log` was
+still running when this was written; it is not claimed.
+
+## Ask-mode differential on the default binary
+
+All three pass against `target/release` default features with the switch on: `Claude Ask-mode auto verdicts
+match pinned Node`, `Claude Ask-mode stays stricter than pinned Node where Node is wrong` (both in
+`differential-claude-all.log`), `Claude Ask-mode permission cards match pinned Node` (`isolated/11.log`;
+it failed once in a full run on a stream wait, and passed alone). `asks.rs` not touched.
+
+## What pinned Node does for sends the Rust default build still refuses
+
+Measured with `busy-send-probe.log` (slow fake engine; first send keeps a turn running; Node vs Rust
+default build, switch on). Normalised ids.
+
+| Request | Pinned Node | Rust default |
+| --- | --- | --- |
+| second plain send while a turn runs | 202 `{ok, steered:true, message:{..., steered:true}}`; the text is steered into the running turn (engine prompt ends `First. + steered: Second.`) | not measured (Rust never started the first turn in 4 attempts under load); by the code in `claude_dispatch.rs` `start`, `ActiveTurns::register` refuses with 409 `this task already has an active turn` |
+| `followUp: "queue"` while a turn runs | 202 `{ok, queued:true, queueId, threadId, at}`; the row joins the transcript after the turn and gets its own reply | 503 `message dispatch is unavailable`; nothing stored, message lost |
+| `followUp: "steer"` while a turn runs | same as the plain send | not measured (4 launch failures) |
+| `followUp: "restart"` while a turn runs | 202 `{ok, queued:true, ...}`; the running turn is stopped, the new row sits after the stopped turn | not measured (4 launch failures) |
+| `followUp: "queue"` on an idle bot | 202 plain row, runs as a normal turn | 503 `message dispatch is unavailable`, nothing stored |
+| `dataContext: {cardId:"c_1"}` on an idle bot | 202 row carries `dataContext`; the engine prompt gets a `<data-context>{"cardId":...,"hint":...}</data-context>` block | 503 (`turn_target.rs`: `text.context.is_none()` guard); the run did not reach it (Rust launch failure at that scenario); read from code |
+
+Also seen: Node prefixes every engine prompt with `Current time when this message was sent: ...`; Rust does
+not (already noted by state-models).
+
+Why this is more than a gate to lift: Node's busy-bot path is `admit("direct-busy")` plus steer
+(`adapter.steer`, engine stdin), a persisted queue (`chat_followups`, `steer-queue.ts`, 350 lines), restart
+via Stop, person-first ordering, and typed-text Stop. Rust's steering is fixture-only by design and has no
+persisted queue on the default build. Data context needs the prompt block and the row field only.
