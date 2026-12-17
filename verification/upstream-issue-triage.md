@@ -16,3 +16,4 @@ Source: `milind-soni/OpenMausBot`, read only. Open issues on 2026-12-16: 1229. T
 | #9957 Codex calls `select_computer(local)` and stops | provider tool routing, Codex browser surface | not in Rust scope yet | provider-specific, no owning session |
 
 Not in scope for the backend port: iOS, Android and desktop UI issues, feature requests, and provider login issues (Grok, Antigravity).
+| #9978 Routines report "Nothing new" and never run after v0.1.209 | backend-behaviour: scheduled routine runs do not invoke the agent | routines runner (`server/routine-schedules.ts`); inventory row `routines` | not ported; no owning session, reported to user |
