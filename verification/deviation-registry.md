@@ -6,7 +6,7 @@
 
 | Item | Type | Issue or link | Pinning test | Note | Reviewed by |
 | --- | --- | --- | --- | --- | --- |
-| Stop exit unknown: engine tree may survive a hard kill | Gate | | none yet, planned in the default-dispatch H1 rework | Guard kept; restart must kill the process group before settling. Node has no guard. | |
+| Stop exit unknown: engine tree may survive a hard kill | Gate | | `Claude ends the engine a crashed backend left, like pinned Node, then takes a send` and `... then takes a stop`; `a_recorded_group_is_ended_only_while_its_leader_is_the_same_process` | Closed with the switch on: startup and Stop kill the recorded group before settling. Red/green/mutant: `orphan-green.log`, `mutant-orphan-not-killed.log`. With the switch off, see the row below. Node has no guard. | |
 | ask-grants: `trim()` lets `note.md\u0085` read as an own file (grants.rs:414) | Gate, Critical | | to add with the fix | Not merged. Fix and test first. | |
 | ask-grants: `always` widens a sandbox card (asks.rs:200-213) | Gate, High | | to add with the fix | Not merged. Fix and test first. | |
 

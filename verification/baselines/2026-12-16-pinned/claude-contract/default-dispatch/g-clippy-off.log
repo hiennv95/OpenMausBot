@@ -1,0 +1,13 @@
+    Checking slab v0.4.12
+    Checking futures-task v0.3.34
+   Compiling thiserror v2.0.21
+    Checking ppv-lite86 v0.2.21
+    Checking rand v0.9.5
+    Checking futures-util v0.3.34
+    Checking rand_chacha v0.9.0
+    Checking proptest v1.11.0
+    Checking saphyr-parser v0.4.1
+    Checking tower v0.5.3
+    Checking axum v0.8.9
+    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6m 00s
