@@ -1,0 +1,24 @@
+import fs from "node:fs";
+const out = process.argv[2];
+const tabs = await (await fetch("http://127.0.0.1:9333/json")).json();
+const page = tabs.find(t => t.type === "page");
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise(r => ws.onopen = r);
+let id = 0; const pending = new Map(); const reqs = new Map(); const done = [];
+ws.onmessage = e => { const m = JSON.parse(e.data);
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result ?? m.error); pending.delete(m.id); }
+  if (m.method === "Network.requestWillBeSent") reqs.set(m.params.requestId, m.params.request.url);
+  if (m.method === "Network.responseReceived") done.push([m.params.response.status, reqs.get(m.params.requestId) ?? m.params.response.url]);
+  if (m.method === "Network.loadingFailed") done.push(["FAILED", reqs.get(m.params.requestId), m.params.errorText]);
+  if (m.method === "Runtime.consoleAPICalled" || m.method === "Runtime.exceptionThrown") done.push(["console", JSON.stringify(m.params).slice(0, 300)]);
+};
+const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+await send("Network.enable"); await send("Runtime.enable"); await send("Page.enable");
+await send("Page.reload", { ignoreCache: true });
+await new Promise(r => setTimeout(r, 8000));
+const text = await send("Runtime.evaluate", { expression: "document.body.innerText.slice(0,1500)", returnByValue: true });
+const shot = await send("Page.captureScreenshot", { format: "png" });
+fs.writeFileSync(`${out}/chat-ui.png`, Buffer.from(shot.data, "base64"));
+fs.writeFileSync(`${out}/chat-ui-requests.json`, JSON.stringify({ url: page.url, bodyText: text.result.value, requests: done }, null, 1));
+console.log(page.url); console.log(text.result.value); console.log(done.map(d => d.join(" ")).join("\n"));
+ws.close();
