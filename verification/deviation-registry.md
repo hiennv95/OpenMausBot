@@ -6,8 +6,7 @@
 
 | Item | Type | Issue or link | Pinning test | Note | Reviewed by |
 | --- | --- | --- | --- | --- | --- |
-| Stop exit unknown: engine tree may survive a hard kill | Gate | | none yet, planned in the default-dispatch H1 rework | Guard kept; restart must kill the process group before settling. Node has no guard. | |
-| Silent tool run over 20 minutes is cut | Gap | | existing test named by default-dispatch on its watchdog rework | Node extends the watchdog on any event and allows tools for 2 h. | |
+| Stop exit unknown: engine tree may survive a hard kill | Gate | | `Claude ends the engine a crashed backend left, like pinned Node, then takes a send` and `... then takes a stop`; `a_recorded_group_is_ended_only_while_its_leader_is_the_same_process` | Closed with the switch on: startup and Stop kill the recorded group before settling. Red/green/mutant: `orphan-green.log`, `mutant-orphan-not-killed.log`. With the switch off: `Claude ends the engine a crashed backend left when the dispatch switch is off`, `switch-off-red.log`, `switch-off-green.log`. Node has no guard. | |
 | ask-grants: `trim()` lets `note.md\u0085` read as an own file (grants.rs:414) | Gate, Critical | | to add with the fix | Not merged. Fix and test first. | |
 | ask-grants: `always` widens a sandbox card (asks.rs:200-213) | Gate, High | | to add with the fix | Not merged. Fix and test first. | |
 
@@ -16,8 +15,6 @@
 | ps cannot run: group kill decided on a null start time (probe_process.rs `started`) | Gate | | to add with the fix in 535b2dbd follow-up | Blocks enabling the switch until fixed. | |
 | Engine identity unreadable: dispatch refused (Node spawns with a null start) | Deliberate | | `an_engine_is_not_recorded_without_both_identity_fields` | Stricter than Node, an availability cost. | |
 | EPERM from a setuid child counts as gone | Risk | | `a_group_nobody_here_can_signal_counts_as_gone` | Node does the same (engine-records.ts:228). Parity, not a fix. | |
-| Startup refusal after SIGKILL during a registry write (`pending registry recovery`) | Gate | | none; the hard-kill test waits past the window | Blocks enabling. | |
-| Engine survives a crash when the switch is off on restart | Gap | | none | Rust does not look for leftover engines when the switch is off. | |
 | Stop on a rollback path: pinned Node cannot resume a turn Rust cut at shutdown (state-models O4) | Gate | milind-soni/OpenMausBot#8459, #7631 | state-invariants O4 test (todo) | Blocks release: the Node↔Rust↔Node rollback gate. | |
 | macOS pid reuse after reboot (z3 result sat) | Risk | milind-soni/OpenMausBot#1229 | `verification/state-invariants.md` | Known limitation. | |
 | U+00A0 in a Bash command is stricter than Node | Deliberate | | `a_reading_command_keeps_every_character_the_shell_reads` | Node auto-allows `cat note.md<U+00A0>`; Rust asks. | |
@@ -32,6 +29,8 @@
 
 | Item | Type | Issue or link | Pinning test | Note | Reviewed by |
 | --- | --- | --- | --- | --- | --- |
+| Quiet shell command past 2 h is cut even while it uses CPU | Gap | | none | Node also renews a silent turn whose command gains CPU time (`turn-watchdog.ts` `readCommandCpu`). | |
+| Rust refuses to start on a save that Node left unfinished (`pending registry recovery`) | Gap | | none | Rust replays only its own bot-append journal. Starting Node once settles it. |
 | Redaction of nested credentials (#9950) | Gap, High | milind-soni/OpenMausBot#9950 | `backend/rust/tests/upstream_redaction_gaps.rs` | Release blocker under zero critical or high. | |
 | Output buffered in memory without a cap | Risk | | none | An uncapped runaway turn could threaten the 30 MB RSS gate. | |
 | `commandAllowlist` on Bash cards | Gap | | normalisation removed in the ask-grants differential | Confirm remaining normalisation of cwd only. | |
@@ -42,6 +41,7 @@
 
 | Item | Type | Issue or link | Pinning test | Note | Reviewed by |
 | --- | --- | --- | --- | --- | --- |
+| Watchdog renews on every `system` frame | Deliberate | | none | Node renews only on frames that become runtime events. Waits longer, never less. | |
 | `bearer-whole-token`: a Bearer token holding another shape | Deliberate | milind-soni/OpenMausBot#9950 | `backend/rust/tests/secret_properties.rs` (`bearer_whole_token` in the Node differential), `template_privacy::credentials::tests::removes_secrets_outside_the_publication_patterns` | Rust output is Node's output with one mask over a Bearer token that holds a mask, applied after every other pass. | |
 | Ask-required approval vs Node `full` default | Undecided | | `prepare.rs` (hardcoded `ApprovalMode::Ask`) | Decide whether this stays. | |
 | Stricter than Node: session rule destination (#9564) | Deliberate | milind-soni/OpenMausBot#9564 | `Claude Ask-mode stays stricter than pinned Node where Node is wrong` | Rust uses `session` where Node returns `localSettings`. | |

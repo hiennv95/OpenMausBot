@@ -1,0 +1,367 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 9
+Progress: resolved 606, reused 606, downloaded 0, added 132
+Progress: resolved 606, reused 606, downloaded 0, added 183
+Progress: resolved 606, reused 606, downloaded 0, added 293
+Progress: resolved 606, reused 606, downloaded 0, added 392
+Progress: resolved 606, reused 606, downloaded 0, added 512
+Progress: resolved 606, reused 606, downloaded 0, added 542
+Progress: resolved 606, reused 606, downloaded 0, added 571
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 10.1s using pnpm v10.33.0
+   Compiling libc v0.2.191
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling subtle v2.6.1
+   Compiling typenum v1.20.1
+   Compiling version_check v0.9.5
+   Compiling rand_core v0.10.1
+   Compiling zeroize v1.9.2
+   Compiling getrandom v0.4.3
+   Compiling hybrid-array v0.4.16
+   Compiling zerocopy v0.8.48
+   Compiling syn v2.0.119
+   Compiling stable_deref_trait v1.2.1
+   Compiling itoa v1.0.18
+   Compiling cmov v0.5.4
+   Compiling generic-array v0.14.7
+   Compiling ctutils v0.4.9
+   Compiling bytes v1.12.1
+   Compiling autocfg v1.5.1
+   Compiling num-traits v0.2.19
+   Compiling getrandom v0.3.4
+   Compiling crypto-common v0.2.2
+   Compiling synstructure v0.13.2
+   Compiling syn v3.0.9
+   Compiling errno v0.3.14
+   Compiling zerofrom-derive v0.1.7
+   Compiling yoke-derive v0.8.2
+   Compiling zerovec-derive v0.11.3
+   Compiling displaydoc v0.2.5
+   Compiling zerofrom v0.1.8
+   Compiling pin-project-lite v0.2.19
+   Compiling futures-core v0.3.34
+   Compiling yoke v0.8.2
+   Compiling http v1.5.0
+   Compiling smallvec v1.16.2
+   Compiling rand_core v0.9.5
+   Compiling block-buffer v0.10.4
+   Compiling zerovec v0.11.6
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.12.2
+   Compiling ff v0.14.0
+   Compiling cpubits v0.1.1
+   Compiling serde_core v1.0.230
+   Compiling httparse v1.10.1
+   Compiling litemap v0.8.2
+   Compiling writeable v0.6.3
+   Compiling tinystr v0.8.3
+   Compiling potential_utf v0.1.5
+   Compiling crypto-bigint v0.7.12
+   Compiling digest v0.11.3
+   Compiling digest v0.10.7
+   Compiling icu_locale_core v2.2.0
+   Compiling zerotrie v0.2.4
+   Compiling ppv-lite86 v0.2.21
+   Compiling tokio-macros v2.7.0
+   Compiling signal-hook-registry v1.4.8
+   Compiling mio v1.2.4
+   Compiling socket2 v0.6.3
+   Compiling utf8_iter v1.0.4
+   Compiling const-oid v0.10.3
+   Compiling thiserror v2.0.21
+   Compiling icu_normalizer_data v2.2.0
+   Compiling shlex v2.0.1
+   Compiling icu_properties_data v2.2.0
+   Compiling find-msvc-tools v0.1.18
+   Compiling cc v1.14.0
+   Compiling der v0.8.3
+   Compiling tokio v1.54.2
+   Compiling icu_collections v2.2.0
+   Compiling icu_provider v2.2.0
+   Compiling rand_chacha v0.9.0
+   Compiling hmac v0.13.0
+   Compiling group v0.14.0
+   Compiling http-body v1.0.1
+   Compiling thiserror-impl v2.0.21
+   Compiling cpufeatures v0.2.17
+   Compiling ahash v0.8.12
+   Compiling base16ct v1.0.0
+   Compiling once_cell v1.21.4
+   Compiling memchr v2.8.3
+   Compiling sec1 v0.8.1
+   Compiling hkdf v0.13.0
+   Compiling ring v0.17.14
+   Compiling rand v0.9.5
+   Compiling primefield v0.14.0
+   Compiling try-lock v0.2.5
+   Compiling bitflags v2.13.2
+   Compiling semver v1.0.28
+   Compiling futures-sink v0.3.34
+   Compiling pkg-config v0.3.33
+   Compiling tower-service v0.3.3
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.230
+   Compiling slab v0.4.12
+   Compiling percent-encoding v2.3.2
+   Compiling vcpkg v0.2.15
+   Compiling futures-task v0.3.34
+   Compiling form_urlencoded v1.2.3
+   Compiling futures-util v0.3.34
+   Compiling rustc_version v0.4.1
+   Compiling libsqlite3-sys v0.30.1
+   Compiling want v0.3.1
+   Compiling wnaf v0.14.1
+   Compiling icu_normalizer v2.2.0
+   Compiling icu_properties v2.2.0
+   Compiling elliptic-curve v0.14.3
+   Compiling sha1 v0.10.7
+   Compiling serde_derive v1.0.230
+   Compiling futures-channel v0.3.34
+   Compiling atomic-waker v1.1.2
+   Compiling serde_json v1.0.157
+   Compiling regex-syntax v0.8.11
+   Compiling httpdate v1.0.3
+   Compiling data-encoding v2.11.1
+   Compiling tower-layer v0.3.3
+   Compiling log v0.4.35
+   Compiling sync_wrapper v1.0.2
+   Compiling rustix v1.1.6
+   Compiling tungstenite v0.29.0
+   Compiling hyper v1.9.0
+   Compiling hashbrown v0.14.5
+   Compiling idna_adapter v1.2.2
+   Compiling primeorder v0.14.0
+   Compiling snow v0.10.3
+   Compiling aho-corasick v1.1.5
+   Compiling http-body-util v0.1.3
+   Compiling getrandom v0.2.17
+   Compiling ryu v1.0.23
+   Compiling mime v0.3.17
+   Compiling tinyvec_macros v0.1.1
+   Compiling untrusted v0.9.0
+   Compiling tinyvec v1.11.0
+   Compiling axum-core v0.5.6
+   Compiling regex-automata v0.4.18
+   Compiling serde_urlencoded v0.7.1
+   Compiling p256 v0.14.0
+   Compiling hashlink v0.9.1
+   Compiling idna v1.1.0
+   Compiling hyper-util v0.1.20
+   Compiling tokio-tungstenite v0.29.0
+   Compiling tower v0.5.3
+   Compiling serde_path_to_error v0.1.20
+   Compiling arraydeque v0.5.1
+   Compiling fastrand v2.5.0
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling base64 v0.22.1
+   Compiling fallible-iterator v0.3.0
+   Compiling matchit v0.8.4
+   Compiling tempfile v3.27.0
+   Compiling axum v0.8.9
+   Compiling rusqlite v0.32.1
+   Compiling saphyr-parser v0.4.1
+   Compiling url v2.5.9
+   Compiling regex v1.13.1
+   Compiling unicode-normalization v0.1.25
+   Compiling sha2 v0.10.9
+   Compiling hmac v0.12.1
+   Compiling uuid v1.28.0
+   Compiling rand_xorshift v0.4.0
+   Compiling unarray v0.1.4
+   Compiling proptest v1.11.0
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 52s
+     Running unittests src/lib.rs (target/debug/deps/omb_backend-68105bd9d3bcb6b8)
+
+running 1 test
+test template_privacy::credentials::tests::scales_on_the_inputs_that_used_to_stall_the_node_server ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 2.56s
+
+     Running unittests src/main.rs (target/debug/deps/omb_backend-9dace4a220739f02)
+
+running 2 tests
+test workspace::projection::tests::reads_a_pinned_inline_workspace_with_the_same_phone_snapshot ... ok
+test workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 209 filtered out; finished in 26.12s
+
+     Running tests/claude_hook.rs (target/debug/deps/claude_hook-005c589dea84b65d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/claude_invocation.rs (target/debug/deps/claude_invocation-9e90de42206f9ca0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+     Running tests/codex_catalog.rs (target/debug/deps/codex_catalog-4ca088aee74d4cdb)
+
+running 1 test
+test exhausted_read_and_output_budgets_stop_the_probe ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.07s
+
+     Running tests/codex_login.rs (target/debug/deps/codex_login-a4bc3a34635470c9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/companion_direct.rs (target/debug/deps/companion_direct-7e317e3cb155cb6f)
+
+running 1 test
+test default_binary_admits_only_paired_phones_and_owner_pairing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.84s
+
+     Running tests/companion_noise.rs (target/debug/deps/companion_noise-63b67c06b2e3a57b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/device_store.rs (target/debug/deps/device_store-93da2ffabfb0a940)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests/engine_member_view.rs (target/debug/deps/engine_member_view-66cde2fbc2b59f08)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/engine_status.rs (target/debug/deps/engine_status-28534908f40483fe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/harness_mcp.rs (target/debug/deps/harness_mcp-efa6017c67bc2eeb)
+
+running 1 test
+test mounted_servers_and_internal_routes_match_pinned_node ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 33.43s
+
+     Running tests/lease_model.rs (target/debug/deps/lease_model-1c7903f72fb59bd4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/prompt.rs (target/debug/deps/prompt-2ec536c84879ce0e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/provider_fleet.rs (target/debug/deps/provider_fleet-f2c809e34c16fde7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/registry.rs (target/debug/deps/registry-6bafaf8b64e5c3b2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/secret_properties.rs (target/debug/deps/secret_properties-70863cc871c070be)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running tests/settings_credentials.rs (target/debug/deps/settings_credentials-64391d786fe39f40)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/settings_status.rs (target/debug/deps/settings_status-e1caf68a70f102ab)
+
+running 1 test
+test workspace_settings_fields_match_the_pinned_owner_endpoint ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 58.99s
+
+     Running tests/sqlite_version.rs (target/debug/deps/sqlite_version-1b11d08893781e41)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/sse_replay.rs (target/debug/deps/sse_replay-863647081367c8a0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/startup_catalog.rs (target/debug/deps/startup_catalog-6f8a5c360040dbf4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/task_rollback.rs (target/debug/deps/task_rollback-ca849cb993c73567)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests/template_privacy.rs (target/debug/deps/template_privacy-dc5fbe0e26152d09)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/unsafe_sites.rs (target/debug/deps/unsafe_sites-d9ce4ea5faf5a44d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/upstream_redaction_gaps.rs (target/debug/deps/upstream_redaction_gaps-00a07f676feafcfb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running tests/wal_properties.rs (target/debug/deps/wal_properties-c90f478b1324a8e9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/wire_properties.rs (target/debug/deps/wire_properties-f74447652add5fac)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/workspace_lease.rs (target/debug/deps/workspace_lease-d2611e1151a6590f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+   Doc-tests omb_backend
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

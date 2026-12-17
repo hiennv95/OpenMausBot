@@ -1,0 +1,19 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.84s
+     Running unittests src/lib.rs (target/debug/deps/omb_backend-d9598adfa7f85fba)
+
+running 1 test
+test engine::probe_process::tests::cleanup_waits_for_the_zombies_of_its_group_to_be_reaped ... FAILED
+
+failures:
+
+---- engine::probe_process::tests::cleanup_waits_for_the_zombies_of_its_group_to_be_reaped stdout ----
+Error: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+
+failures:
+    engine::probe_process::tests::cleanup_waits_for_the_zombies_of_its_group_to_be_reaped
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 102 filtered out; finished in 0.11s
+
+error: test failed, to rerun pass `--lib`

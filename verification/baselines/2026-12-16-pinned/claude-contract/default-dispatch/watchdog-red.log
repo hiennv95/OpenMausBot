@@ -1,0 +1,117 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 16, downloaded 0, added 0
+Progress: resolved 606, reused 355, downloaded 0, added 0
+Progress: resolved 606, reused 606, downloaded 0, added 8
+Progress: resolved 606, reused 606, downloaded 0, added 11
+Progress: resolved 606, reused 606, downloaded 0, added 12
+Progress: resolved 606, reused 606, downloaded 0, added 49
+Progress: resolved 606, reused 606, downloaded 0, added 83
+Progress: resolved 606, reused 606, downloaded 0, added 124
+Progress: resolved 606, reused 606, downloaded 0, added 131
+Progress: resolved 606, reused 606, downloaded 0, added 132
+Progress: resolved 606, reused 606, downloaded 0, added 145
+Progress: resolved 606, reused 606, downloaded 0, added 175
+Progress: resolved 606, reused 606, downloaded 0, added 222
+Progress: resolved 606, reused 606, downloaded 0, added 241
+Progress: resolved 606, reused 606, downloaded 0, added 297
+Progress: resolved 606, reused 606, downloaded 0, added 340
+Progress: resolved 606, reused 606, downloaded 0, added 378
+Progress: resolved 606, reused 606, downloaded 0, added 394
+Progress: resolved 606, reused 606, downloaded 0, added 399
+Progress: resolved 606, reused 606, downloaded 0, added 404
+Progress: resolved 606, reused 606, downloaded 0, added 407
+Progress: resolved 606, reused 606, downloaded 0, added 483
+Progress: resolved 606, reused 606, downloaded 0, added 492
+Progress: resolved 606, reused 606, downloaded 0, added 520
+Progress: resolved 606, reused 606, downloaded 0, added 522
+Progress: resolved 606, reused 606, downloaded 0, added 529
+Progress: resolved 606, reused 606, downloaded 0, added 547
+Progress: resolved 606, reused 606, downloaded 0, added 554
+Progress: resolved 606, reused 606, downloaded 0, added 568
+Progress: resolved 606, reused 606, downloaded 0, added 584
+Progress: resolved 606, reused 606, downloaded 0, added 600
+Progress: resolved 606, reused 606, downloaded 0, added 601
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 49.6s using pnpm v10.33.0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.67s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-9dace4a220739f02)
+
+running 43 tests
+test workspace::claude_dispatch::asks::tests::reply_carries_only_a_valid_tool_use_id ... ok
+test workspace::claude_dispatch::asks::tests::duplicate_keys_keep_first_position_and_last_value ... ok
+test workspace::claude_dispatch::control::tests::dropped_guard_reports_failed_settlement_and_releases_thread ... ok
+test workspace::claude_dispatch::control::tests::stop_waits_for_exact_turn_and_leaves_other_threads_running ... ok
+test workspace::claude_dispatch::grants::tests::a_reading_command_keeps_every_character_the_shell_reads ... ok
+test workspace::claude_dispatch::grants::tests::a_name_beginning_with_two_dots_is_outside_as_node_reads_it ... ok
+test workspace::claude_dispatch::grants::tests::only_built_in_tools_that_send_nothing_have_a_grant_key ... ok
+test workspace::claude_dispatch::prepare::tests::only_the_requested_threads_cursor_can_invalidate_preparation ... ok
+test workspace::claude_dispatch::grants::tests::outbound_names_ask_and_reads_do_not ... ok
+test workspace::claude_dispatch::prepare::tests::phone_read_ack_preserves_launch_roster ... ok
+
+running 1 test
+test workspace::claude_dispatch::grants::tests::own_file_reads_stay_inside_the_bot_folders ... ok
+test workspace::claude_dispatch::asks::tests::the_floor_knows_the_home_directory_without_the_variable ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 209 filtered out; finished in 0.04s
+
+test workspace::claude_dispatch::asks::tests::the_floor_knows_the_home_directory_without_the_variable ... ok
+test workspace::claude_dispatch::grants::tests::a_saved_command_scope_is_exact_and_holds_no_credential ... ok
+test workspace::claude_dispatch::asks::tests::summary_follows_node_field_order_and_limits ... ok
+test workspace::claude_dispatch::reply::tests::a_long_provider_candidate_stays_masked_until_its_delimiter ... ok
+test workspace::claude_dispatch::reply::tests::ambiguous_suffix_is_released_on_mismatch_and_discarded_at_item_boundary ... ok
+test workspace::claude_dispatch::reply::tests::finished_replies_hide_private_envelopes_and_credentials ... ok
+test workspace::claude_dispatch::reply::tests::fragments_and_overlaps_do_not_reach_live_replies ... ok
+test workspace::claude_dispatch::reply::tests::a_valid_fixed_key_does_not_hide_adjacent_long_prose ... ok
+test workspace::claude_dispatch::reply::tests::live_replies_skip_split_envelopes_and_keep_surrounding_text ... ok
+test workspace::claude_dispatch::reply::tests::independent_live_keys_receive_independent_masks ... ok
+test workspace::claude_dispatch::reply::tests::overlapping_held_and_provider_credentials_are_masked_together ... ok
+test workspace::claude_dispatch::reply::tests::ordinary_words_and_near_misses_remain_visible ... ok
+test workspace::claude_dispatch::reply::tests::oversized_gitlab_key_with_a_dot_at_the_cap_stays_masked ... ok
+test workspace::claude_dispatch::reply::tests::overlong_impossible_exact_tokens_stay_visible ... ok
+test workspace::claude_dispatch::reply::tests::repeated_prefix_retains_a_bounded_suffix ... ok
+test workspace::claude_turn::tests::claude_production_limits_match_the_pinned_node_watchdog ... ok
+test workspace::claude_dispatch::reply::tests::provider_keys_and_jwts_are_redacted_across_every_split ... ok
+test workspace::claude_turn::tests::claude_runner_closes_input_after_the_final_result ... ok
+test workspace::claude_turn::tests::claude_runner_classifies_signed_out_only_before_model_activity ... ok
+test workspace::claude_dispatch::floor::tests::readings_match_the_recorded_pinned_node_corpus ... ok
+test workspace::claude_turn::tests::claude_runner_stops_while_a_delta_observer_is_pending ... ok
+test workspace::claude_turn::tests::claude_runner_stops_while_waiting_for_the_workspace_lock ... ok
+test workspace::claude_turn::tests::claude_runner_withholds_reply_on_session_persistence_failure ... ok
+test workspace::claude_turn::tests::claude_runner_renews_on_every_engine_event_and_waits_longer_for_a_running_tool ... FAILED
+test workspace::claude_dispatch::reply::properties::a_saved_reply_shows_no_part_of_overlapping_held_credentials ... ok
+test workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published ... ok
+test workspace::claude_turn::tests::claude_runner_persists_session_before_reply_and_node_reopens_it ... ok
+test workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published ... ok
+test workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published has been running for over 60 seconds
+test workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published has been running for over 60 seconds
+test workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published has been running for over 60 seconds
+test workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published has been running for over 60 seconds
+test workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published ... ok
+test workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published ... ok
+test workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published ... ok
+test workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published ... ok
+
+failures:
+
+---- workspace::claude_turn::tests::claude_runner_renews_on_every_engine_event_and_waits_longer_for_a_running_tool stdout ----
+
+thread 'workspace::claude_turn::tests::claude_runner_renews_on_every_engine_event_and_waits_longer_for_a_running_tool' (2870997) panicked at src/workspace/claude_turn.rs:878:9:
+assertion `left == right` failed
+  left: ["events without reply text", "silent running tool"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace::claude_turn::tests::claude_runner_renews_on_every_engine_event_and_waits_longer_for_a_running_tool
+
+test result: FAILED. 42 passed; 1 failed; 0 ignored; 0 measured; 167 filtered out; finished in 182.18s
+
+error: test failed, to rerun pass `--bin omb-backend`

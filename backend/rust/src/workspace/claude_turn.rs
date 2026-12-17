@@ -4,7 +4,11 @@ use super::history::{Completion, TurnUsage};
 use omb_backend::engine::claude_stream::EngineControl;
 use omb_backend::engine::claude_stream::{ClaudeUsage, Content, Delta, EngineFrame, StreamEvent};
 use serde_json::{Value, json};
-use std::{collections::HashMap, io, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    io,
+    time::Duration,
+};
 #[cfg(any(test, feature = "contract-fixture"))]
 use tokio::process::Command;
 use tokio::{
@@ -186,7 +190,48 @@ pub(super) struct PreparedTurnLimits {
 
 struct ClaudeWatchdog {
     inactivity: Duration,
+    tool: Duration,
     exit: Duration,
+}
+
+impl ClaudeWatchdog {
+    fn silence(&self, running_tools: &HashSet<String>) -> Duration {
+        if running_tools.is_empty() {
+            self.inactivity
+        } else {
+            self.tool
+        }
+    }
+}
+
+fn track_tools(frame: &EngineFrame, running: &mut HashSet<String>) {
+    match frame {
+        EngineFrame::Assistant {
+            message,
+            parent_tool_use_id: None,
+            ..
+        } => {
+            for block in &message.content {
+                if let Content::ToolUse { id } = block {
+                    running.insert(id.clone());
+                }
+            }
+        }
+        EngineFrame::User {
+            is_replay: false,
+            message: Some(message),
+            ..
+        } => {
+            for block in message["content"].as_array().into_iter().flatten() {
+                if block["type"] == "tool_result"
+                    && let Some(id) = block["tool_use_id"].as_str()
+                {
+                    running.remove(id);
+                }
+            }
+        }
+        _ => {}
+    }
 }
 
 impl PreparedTurnLimits {
@@ -195,6 +240,7 @@ impl PreparedTurnLimits {
         output_max: usize::MAX,
         watchdog: Some(ClaudeWatchdog {
             inactivity: Duration::from_secs(20 * 60),
+            tool: Duration::from_secs(2 * 60 * 60),
             exit: Duration::from_secs(2 * 60),
         }),
     };
@@ -329,6 +375,7 @@ where
             let mut line = Vec::new();
             let mut consumed = 0;
             let mut saw_delta = false;
+            let mut running_tools = HashSet::new();
             let mut reply_result = ReplyResult::Pending;
             let mut unacknowledged = HashMap::<Uuid, usize>::new();
             let mut saw_reply = false;
@@ -379,7 +426,7 @@ where
                         #[cfg(feature = "contract-fixture")]
                         {
                         let outcome = match request {
-                            Some(request) => request.apply(stdin.as_mut().expect("steering input"), expires).await,
+                            Some(request) => request.apply(stdin.as_mut().expect("steering input"), deadline.deadline()).await,
                             None => live::SteerWrite::CloseInput,
                         };
                         match outcome {
@@ -417,7 +464,7 @@ where
                     serde_json::from_slice::<EngineFrame>(&line)?
                 };
                 let replay_allowance = match &frame {
-                    EngineFrame::User { uuid: Some(id), is_replay: true } => {
+                    EngineFrame::User { uuid: Some(id), is_replay: true, .. } => {
                         Uuid::parse_str(id).ok().and_then(|id| {
                             if Some(id) == initial_id {
                                 initial_replay.take()
@@ -449,6 +496,17 @@ where
                     auth_refusal = !model_active;
                     line.clear();
                     continue;
+                }
+                if let Some(watchdog) = &watchdog
+                    && !matches!(
+                        frame,
+                        EngineFrame::Other
+                            | EngineFrame::RateLimitEvent
+                            | EngineFrame::User { is_replay: true, .. }
+                    )
+                {
+                    track_tools(&frame, &mut running_tools);
+                    deadline.as_mut().reset(Instant::now() + watchdog.silence(&running_tools));
                 }
                 match &frame {
                     EngineFrame::System { subtype, .. } if subtype == "init" || subtype == "status" => {}
@@ -483,7 +541,7 @@ where
                                 return Ok(EngineEnd::Stopped);
                             }
                             if let Some(watchdog) = &watchdog {
-                                deadline.as_mut().reset(Instant::now() + watchdog.inactivity);
+                                deadline.as_mut().reset(Instant::now() + watchdog.silence(&running_tools));
                             }
                             line.clear();
                             continue;
@@ -550,9 +608,6 @@ where
                             if text.trim().is_empty() {
                                 continue;
                             }
-                            if let Some(watchdog) = &watchdog {
-                                deadline.as_mut().reset(Instant::now() + watchdog.inactivity);
-                            }
                             if !saw_delta {
                                 tokio::select! {
                                     biased;
@@ -575,9 +630,6 @@ where
                         parent_tool_use_id: None,
                     } if !text.is_empty() => {
                         saw_delta = true;
-                        if let Some(watchdog) = &watchdog {
-                            deadline.as_mut().reset(Instant::now() + watchdog.inactivity);
-                        }
                         tokio::select! {
                             biased;
                             _ = &mut stop => return Ok(EngineEnd::Stopped),
@@ -597,9 +649,6 @@ where
                             cost: total_cost_usd,
                         });
                         reply_result = if !unacknowledged.is_empty() || queued_turn_count.unwrap_or(0) > 0 {
-                            if let Some(watchdog) = &watchdog {
-                                deadline.as_mut().reset(Instant::now() + watchdog.inactivity);
-                            }
                             ReplyResult::Held { result, start_by: Some(Instant::now() + STEER_START_GRACE) }
                         } else {
                             if let Some(watchdog) = &watchdog {
@@ -622,9 +671,6 @@ where
                                 result = persist_session(expected_session, model) => result?,
                             }
                             initialized = true;
-                            if let Some(watchdog) = &watchdog {
-                                deadline.as_mut().reset(Instant::now() + watchdog.inactivity);
-                            }
                         }
                         if let ReplyResult::Held { start_by, .. } = &mut reply_result {
                             *start_by = None;
@@ -781,23 +827,55 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn claude_runner_renews_only_on_reply_activity_and_bounds_exit() {
-        let init = r#"{"type":"system","subtype":"init","session_id":"expected"}"#;
-        let delta = r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"reply"}}}"#;
-        let reply =
-            r#"{"type":"assistant","message":{"content":[{"type":"text","text":"reply"}]}}"#;
-        let result = r#"{"type":"result","is_error":false}"#;
-        let replay = r#"{"type":"user","isReplay":true}"#;
-        for (script, completes) in [
+    async fn claude_runner_renews_on_every_engine_event_and_waits_longer_for_a_running_tool() {
+        let frames = [
+            r#"{"type":"system","subtype":"init","session_id":"expected"}"#,
+            r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"reply"}}}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"text","text":"reply"}]}}"#,
+            r#"{"type":"result","is_error":false}"#,
+            r#"{"type":"user","isReplay":true}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{}}]}}"#,
+            r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tool-1","content":"ok"}]}}"#,
+            r#"{"type":"tool_progress","tool_use_id":"tool-1"}"#,
+            r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"hmm"}}}"#,
+        ];
+        let mut wrong = Vec::new();
+        for (name, script, completes) in [
             (
-                r#"sleep .3; printf '%s\n' "$2"; sleep .3; printf '%s\n' "$3" "$4"; sleep .7"#,
+                "reply activity",
+                r#"sleep 1; printf '%s\n' "$2"; sleep 1; printf '%s\n' "$3" "$4"; sleep 1.5"#,
                 true,
             ),
             (
-                r#"for n in 1 2 3 4 5 6 7; do sleep .1; printf '%s\n\n' "$5" '{"type":"ignored"}'; done; printf '%s\n' "$3" "$4""#,
+                "blank, unknown and replayed lines",
+                r#"for n in 1 2 3 4 5 6 7 8 9 10; do sleep .3; printf '%s\n\n' "$5" '{"type":"ignored"}'; done; printf '%s\n' "$3" "$4""#,
                 false,
             ),
-            (r#"printf '%s\n' "$3" "$4"; sleep 2"#, false),
+            (
+                "exit after the result",
+                r#"printf '%s\n' "$3" "$4"; sleep 6"#,
+                false,
+            ),
+            (
+                "events without reply text",
+                r#"for f in "$9" "$6" "$8" "$7"; do sleep .8; printf '%s\n' "$f"; done; printf '%s\n' "$3" "$4""#,
+                true,
+            ),
+            (
+                "silent running tool",
+                r#"printf '%s\n' "$6"; sleep 3.5; printf '%s\n' "$7" "$3" "$4""#,
+                true,
+            ),
+            (
+                "tool silent past its limit",
+                r#"printf '%s\n' "$6"; sleep 8; printf '%s\n' "$7" "$3" "$4""#,
+                false,
+            ),
+            (
+                "silence after the tool ended",
+                r#"printf '%s\n' "$6" "$7"; sleep 3.5; printf '%s\n' "$3" "$4""#,
+                false,
+            ),
         ] {
             let mut command = Command::new("/bin/sh");
             command
@@ -805,7 +883,8 @@ mod tests {
                 .arg(format!(
                     r#"IFS= read -r input; printf '%s\n' "$1"; {script}"#
                 ))
-                .args(["claude-test", init, delta, reply, result, replay])
+                .arg("claude-test")
+                .args(frames)
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::piped());
             let process =
@@ -813,13 +892,14 @@ mod tests {
             let startup = EngineInput {
                 bytes: b"start\n".to_vec(),
                 message_id: None,
-                timeout: Duration::from_secs(1),
+                timeout: Duration::from_secs(10),
                 output_max: 64 * 1024,
                 persist_session: |_: &str, _| std::future::ready(Ok(())),
             };
             let watchdog = ClaudeWatchdog {
-                inactivity: Duration::from_millis(500),
-                exit: Duration::from_secs(1),
+                inactivity: Duration::from_secs(2),
+                tool: Duration::from_secs(6),
+                exit: Duration::from_secs(3),
             };
             let end = read_spawned_claude_reply(
                 process,
@@ -830,12 +910,23 @@ mod tests {
                 |_| std::future::ready(Ok(())),
             )
             .await;
-            if completes {
-                assert!(matches!(end, Ok(EngineEnd::Completed(_))));
-            } else {
-                assert_eq!(end.err().unwrap().kind(), io::ErrorKind::TimedOut);
+            let completed = match end {
+                Ok(EngineEnd::Completed(_)) => true,
+                Err(error) if error.kind() == io::ErrorKind::TimedOut => false,
+                other => panic!("{name}: {:?}", other.err()),
+            };
+            if completed != completes {
+                wrong.push(name);
             }
         }
+        assert_eq!(wrong, Vec::<&str>::new());
+    }
+
+    #[test]
+    fn claude_production_limits_match_the_pinned_node_watchdog() {
+        let watchdog = PreparedTurnLimits::PRODUCTION.watchdog.unwrap();
+        assert_eq!(watchdog.inactivity, Duration::from_secs(20 * 60));
+        assert_eq!(watchdog.tool, Duration::from_secs(2 * 60 * 60));
     }
 
     #[tokio::test]

@@ -32,12 +32,15 @@ pub enum EngineFrame {
         uuid: Option<String>,
         #[serde(default, rename = "isReplay")]
         is_replay: bool,
+        message: Option<Value>,
     },
     ControlRequest {
         request_id: String,
         request: EngineControl,
     },
     RateLimitEvent,
+    // Claude Code 2.1.306 sends one every 30 s while a tool runs.
+    ToolProgress,
     #[serde(other)]
     Other,
 }
@@ -75,6 +78,10 @@ pub struct AssistantMessage {
 pub enum Content {
     Text {
         text: String,
+    },
+    ToolUse {
+        #[serde(default)]
+        id: String,
     },
     #[serde(other)]
     Other,
