@@ -22,8 +22,7 @@
 | macOS pid reuse after reboot (z3 result sat) | Risk | milind-soni/OpenMausBot#1229 | `verification/state-invariants.md` | Known limitation. | |
 | U+00A0 in a Bash command is stricter than Node | Deliberate | | `a_reading_command_keeps_every_character_the_shell_reads` | Node auto-allows `cat note.md<U+00A0>`; Rust asks. | |
 | A `ya29.` saved rule makes command-allowlist.json read as corrupt | Gap | | none | Fails closed; Node keeps working. | |
-| Leftover #9950 shapes: `Basic …ya29` and URL passwords containing `/` keep a prefix | Gap, High | milind-soni/OpenMausBot#9950 | none | Release blocker under zero critical or high. | |
-| `rust/bearer-redaction` superseded by `bearer-whole-token` | Deliberate | milind-soni/OpenMausBot#9950 | `a_bearer_token_holding_a_key_is_one_mask` | Do not merge the old branch on its own. | |
+| `rust/bearer-redaction` superseded by `value-whole-mask` | Deliberate | milind-soni/OpenMausBot#9950 | `a_bearer_token_holding_a_key_is_one_mask` | Do not merge the old branch on its own. | |
 | ask-grants alone carried the ya29 prefix leak (f94bf58d), fixed in the candidate | Gate, Critical | | `upstream_redaction_gaps` | Fixed by removing the early provider pattern. | |
 
 | Stream hold-back also holds back `ya29.` (Rust `PROVIDER_PREFIXES`) | Deliberate | | `reply.rs` tests | Node `shared/redact.ts` has no `ya29` rule, so Node streams text Rust holds back. Holds more, never less. |
@@ -32,7 +31,6 @@
 
 | Item | Type | Issue or link | Pinning test | Note | Reviewed by |
 | --- | --- | --- | --- | --- | --- |
-| Redaction of nested credentials (#9950) | Gap, High | milind-soni/OpenMausBot#9950 | `backend/rust/tests/upstream_redaction_gaps.rs` | Release blocker under zero critical or high. | |
 | Output buffered in memory without a cap | Risk | | none | An uncapped runaway turn could threaten the 30 MB RSS gate. | |
 | `commandAllowlist` on Bash cards | Gap | | normalisation removed in the ask-grants differential | Confirm remaining normalisation of cwd only. | |
 | Question cards (`AskUserQuestion`, `ask_user`) | Gap | | Rust denies with Node's fallback text | Node shows a question card; Rust does not. | |
@@ -42,7 +40,7 @@
 
 | Item | Type | Issue or link | Pinning test | Note | Reviewed by |
 | --- | --- | --- | --- | --- | --- |
-| `bearer-whole-token`: a Bearer token holding another shape | Deliberate | milind-soni/OpenMausBot#9950 | `backend/rust/tests/secret_properties.rs` (`bearer_whole_token` in the Node differential), `template_privacy::credentials::tests::removes_secrets_outside_the_publication_patterns` | Rust output is Node's output with one mask over a Bearer token that holds a mask, applied after every other pass. | |
+| `value-whole-mask`: a Bearer, Basic, key=value, flag or URL-password value holding another shape | Deliberate | milind-soni/OpenMausBot#9950 | `backend/rust/tests/secret_properties.rs` (`values_whole` in the Node differential), `backend/rust/tests/upstream_redaction_gaps.rs` (`GAPS`, Basic and slashed-password prefixes) | Rust output is Node's output with one mask over a value that holds a mask, applied after every other pass. Upstream PR 9985 (open) fixes #9950 by another design and leaves the Basic and slashed-password shapes; compare on re-pin. | |
 | Ask-required approval vs Node `full` default | Undecided | | `prepare.rs` (hardcoded `ApprovalMode::Ask`) | Decide whether this stays. | |
 | Stricter than Node: session rule destination (#9564) | Deliberate | milind-soni/OpenMausBot#9564 | `Claude Ask-mode stays stricter than pinned Node where Node is wrong` | Rust uses `session` where Node returns `localSettings`. | |
 | Stricter than Node: `ya29.` token (#9706) | Deliberate | milind-soni/OpenMausBot#9706 | same test (`google-token`) | Rust masks and refuses to save the token; Node shows it. | |
