@@ -15,7 +15,6 @@
 | ps cannot run: group kill decided on a null start time (probe_process.rs `started`) | Gate | | to add with the fix in 535b2dbd follow-up | Blocks enabling the switch until fixed. | |
 | Engine identity unreadable: dispatch refused (Node spawns with a null start) | Deliberate | | `an_engine_is_not_recorded_without_both_identity_fields` | Stricter than Node, an availability cost. | |
 | EPERM from a setuid child counts as gone | Risk | | `a_group_nobody_here_can_signal_counts_as_gone` | Node does the same (engine-records.ts:228). Parity, not a fix. | |
-| Startup refusal after SIGKILL during a registry write (`pending registry recovery`) | Gate | | none; the hard-kill test waits past the window | Blocks enabling. | |
 | Engine survives a crash when the switch is off on restart | Gap | | none | Rust does not look for leftover engines when the switch is off. | |
 | Stop on a rollback path: pinned Node cannot resume a turn Rust cut at shutdown (state-models O4) | Gate | milind-soni/OpenMausBot#8459, #7631 | state-invariants O4 test (todo) | Blocks release: the Node↔Rust↔Node rollback gate. | |
 | macOS pid reuse after reboot (z3 result sat) | Risk | milind-soni/OpenMausBot#1229 | `verification/state-invariants.md` | Known limitation. | |
@@ -32,6 +31,7 @@
 | Item | Type | Issue or link | Pinning test | Note | Reviewed by |
 | --- | --- | --- | --- | --- | --- |
 | Quiet shell command past 2 h is cut even while it uses CPU | Gap | | none | Node also renews a silent turn whose command gains CPU time (`turn-watchdog.ts` `readCommandCpu`). | |
+| Rust refuses to start on a save that Node left unfinished (`pending registry recovery`) | Gap | | none | Rust replays only its own bot-append journal. Starting Node once settles it. |
 | Redaction of nested credentials (#9950) | Gap, High | milind-soni/OpenMausBot#9950 | `backend/rust/tests/upstream_redaction_gaps.rs` | Release blocker under zero critical or high. | |
 | Output buffered in memory without a cap | Risk | | none | An uncapped runaway turn could threaten the 30 MB RSS gate. | |
 | `commandAllowlist` on Bash cards | Gap | | normalisation removed in the ask-grants differential | Confirm remaining normalisation of cwd only. | |
