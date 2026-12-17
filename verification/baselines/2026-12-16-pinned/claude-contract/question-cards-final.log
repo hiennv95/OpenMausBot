@@ -1,0 +1,22 @@
+$ cargo fmt --check
+exit 0
+$ cargo clippy --locked --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4m 14s
+exit 0
+$ cargo clippy --locked --all-targets --features contract-fixture -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7m 09s
+exit 0
+$ cargo test --locked --bin omb-backend questions
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.80s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 208 filtered out; finished in 0.22s
+exit 0
+$ cargo test --locked --bin omb-backend claude_dispatch
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.71s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 209 filtered out; finished in 0.05s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 171.21s
+exit 0
+$ cargo test --locked --features contract-fixture --bin omb-backend claude_dispatch
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.49s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 316 filtered out; finished in 0.03s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 281 filtered out; finished in 146.42s
+exit 0

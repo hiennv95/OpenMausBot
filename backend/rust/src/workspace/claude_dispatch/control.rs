@@ -24,6 +24,8 @@ struct OpenAsk {
     request_id: String,
     /// The request carries a command the answer may save.
     rememberable: bool,
+    /// Takes an answer in words, and no allow or deny.
+    question: bool,
     vote: oneshot::Sender<Vote>,
 }
 
@@ -81,6 +83,7 @@ impl ActiveTurns {
         thread: &str,
         request_id: &str,
         rememberable: bool,
+        question: bool,
     ) -> Option<oneshot::Receiver<Vote>> {
         let mut turns = self.turns.lock().expect("active Claude turns lock");
         let active = turns.get_mut(thread)?;
@@ -89,6 +92,7 @@ impl ActiveTurns {
         active.ask = Some(OpenAsk {
             request_id: request_id.to_owned(),
             rememberable,
+            question,
             vote,
         });
         Some(votes)
@@ -114,6 +118,14 @@ impl ActiveTurns {
             .is_some_and(|ask| ask.request_id == request_id && ask.rememberable)
     }
 
+    pub(super) fn asks_question(&self, thread: &str, request_id: &str) -> bool {
+        let turns = self.turns.lock().expect("active Claude turns lock");
+        turns
+            .get(thread)
+            .and_then(|active| active.ask.as_ref())
+            .is_some_and(|ask| ask.request_id == request_id && ask.question)
+    }
+
     pub(super) fn answer(&self, bot: &str, thread: &str, request_id: &str, vote: Vote) -> Answered {
         let mut turns = self.turns.lock().expect("active Claude turns lock");
         let Some(active) = turns.get_mut(thread).filter(|active| {
@@ -122,7 +134,7 @@ impl ActiveTurns {
                 && active
                     .ask
                     .as_ref()
-                    .is_some_and(|ask| ask.request_id == request_id)
+                    .is_some_and(|ask| ask.request_id == request_id && ask.question == vote.words)
         }) else {
             return Answered::NotOpen;
         };
