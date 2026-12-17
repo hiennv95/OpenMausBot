@@ -921,3 +921,104 @@ fn task_folder_pins_preserve_legacy_cursor_context() {
         );
     }
 }
+
+#[test]
+fn matches_the_pinned_invocation_summary_field_by_field() {
+    let summary: Value = serde_json::from_str(
+        &std::fs::read_to_string(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../verification/baselines/2026-12-14-pinned/claude-invocation.json"),
+        )
+        .expect("summary golden"),
+    )
+    .expect("summary golden JSON");
+    let golden = golden("new-thread");
+    let inputs = &golden["inputs"];
+    let built = build(&scenario(inputs)).expect("invocation");
+    let node = &summary["node"];
+
+    let mut flags: BTreeMap<&str, Option<&str>> = BTreeMap::new();
+    let mut args = built.args.iter().peekable();
+    while let Some(arg) = args.next() {
+        assert!(arg.starts_with("--"), "stray argument {arg}");
+        let value = args.next_if(|next| !next.starts_with("--"));
+        assert!(
+            flags.insert(arg, value.map(String::as_str)).is_none(),
+            "{arg} is passed twice"
+        );
+    }
+    assert_eq!(
+        flags
+            .keys()
+            .map(|key| (*key).to_owned())
+            .collect::<Vec<_>>(),
+        strings(&node["flags"]),
+        "flag set"
+    );
+    for (flag, want) in node["flagValues"].as_object().expect("flagValues") {
+        let got = flags[flag.as_str()];
+        match flag.as_str() {
+            _ if want == &json!(true) => assert_eq!(got, None, "{flag}"),
+            "--session-id" => assert_eq!(got, inputs["session"]["new"].as_str(), "{flag}"),
+            "--mcp-config" | "--settings" => {
+                let path = got.unwrap_or_else(|| panic!("{flag} has no path"));
+                assert!(
+                    path.starts_with(inputs["dataDir"].as_str().expect("data dir")),
+                    "{flag}"
+                );
+                assert!(built.files.iter().any(|file| file.path == path), "{flag}");
+            }
+            _ => assert_eq!(got, want.as_str(), "{flag}"),
+        }
+    }
+
+    let env_keys: Vec<&str> = built
+        .env
+        .keys()
+        .map(String::as_str)
+        .filter(|key| !key.starts_with("FAKE_CLAUDE"))
+        .collect();
+    assert_eq!(env_keys, strings(&node["envKeys"]), "environment names");
+
+    let launch_file = |name: &str| -> Value {
+        let file = built
+            .files
+            .iter()
+            .find(|file| file.path.ends_with(name))
+            .unwrap_or_else(|| panic!("no {name}"));
+        serde_json::from_str(&file.contents).expect("launch file JSON")
+    };
+    let mcp = launch_file("/mcp.json");
+    let mut servers: Vec<&String> = mcp["mcpServers"]
+        .as_object()
+        .expect("mcpServers")
+        .keys()
+        .collect();
+    servers.sort();
+    assert_eq!(json!(servers), node["mcpServers"], "MCP servers");
+
+    let hooks = launch_file("/settings.json")["hooks"].clone();
+    for (event, matcher, timeout) in [
+        ("PostToolUse", "", 60),
+        ("PostToolUseFailure", "Bash", 5),
+        ("PreCompact", "", 5),
+        ("SessionStart", "compact", 5),
+    ] {
+        assert_eq!(hooks[event][0]["matcher"], matcher, "{event}");
+        assert_eq!(hooks[event][0]["hooks"][0]["timeout"], timeout, "{event}");
+    }
+
+    let initialize: Value = serde_json::from_str(&built.stdin[0]).expect("initialize frame");
+    assert_eq!(
+        initialize["request"]["appendSystemPrompt"], inputs["systemStable"],
+        "system prompt"
+    );
+    let first: Value = serde_json::from_str(&built.stdin[1]).expect("user frame");
+    assert!(
+        first["message"]["content"]
+            .as_str()
+            .expect("content")
+            .contains(inputs["systemVolatile"].as_str().expect("volatile").trim()),
+        "volatile half of the system prompt"
+    );
+}
