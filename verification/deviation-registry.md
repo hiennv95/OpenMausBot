@@ -43,6 +43,7 @@
 
 | Item | Type | Issue or link | Pinning test | Note | Reviewed by |
 | --- | --- | --- | --- | --- | --- |
+| Stricter than Node: Companion headers without the token, or with an Origin | Deliberate | | `the default build honours the desktop Companion token like pinned Node` | Node serves the read as an ordinary loopback request (200); Rust answers 403. A paired phone sends the token and no Origin. | |
 | Watchdog renews on every `system` frame | Deliberate | | none | Node renews only on frames that become runtime events. Waits longer, never less. | |
 | `value-whole-mask`: a Bearer, Basic, key=value, flag or URL-password value holding another shape | Deliberate | milind-soni/OpenMausBot#9950 | `backend/rust/tests/secret_properties.rs` (`values_whole` in the Node differential), `backend/rust/tests/upstream_redaction_gaps.rs` (`GAPS`, Basic and slashed-password prefixes) | Rust output is Node's output with one mask over a value that holds a mask, applied after every other pass. Upstream PR 9985 (open) fixes #9950 by another design and leaves the Basic and slashed-password shapes; compare on re-pin. | |
 | Ask-required approval vs Node `full` default | Undecided | | `prepare.rs` (hardcoded `ApprovalMode::Ask`) | Decide whether this stays. | |

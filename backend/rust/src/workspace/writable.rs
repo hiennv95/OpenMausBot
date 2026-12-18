@@ -152,19 +152,10 @@ impl ConversationWrites {
     }
 
     fn peer(&self, headers: &HeaderMap, companion: bool) -> Result<FixturePeer, Refusal> {
-        #[cfg(feature = "contract-fixture")]
-        return if companion {
+        if companion {
             Ok(FixturePeer::Companion)
         } else {
             self.app.desktop.authorize_fixture_mutation(headers)
-        };
-        #[cfg(not(feature = "contract-fixture"))]
-        {
-            let _ = companion;
-            self.app
-                .desktop
-                .authorize_write(headers)
-                .map(|()| FixturePeer::Local)
         }
     }
 

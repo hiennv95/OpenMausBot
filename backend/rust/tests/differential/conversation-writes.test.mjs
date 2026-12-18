@@ -431,7 +431,7 @@ async function fixture(t, prefix) {
   return { root, children, streams };
 }
 
-async function startRust(children, dir, owner, env = {}, executable = binary) {
+async function startRust(children, dir, owner, env = {}, executable = binary, companionToken) {
   const child = spawn(executable, [], { stdio: ["pipe", "pipe", "inherit"], env: { OMB_DATA_DIR: dir, OMB_DESKTOP_PARENT: "1", ...env } });
   children.push(child);
   const stdout = createInterface({ input: child.stdout });
@@ -441,17 +441,18 @@ async function startRust(children, dir, owner, env = {}, executable = binary) {
     once(child, "exit").then(([code, signal]) => assert.fail(`Rust exited before listening: ${code ?? signal}`)),
   ]);
   const url = line.split(" ").at(-1);
-  child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
+  child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner, companionToken }) + "\n");
   await waitFor(async () => (await call({ url }, "GET", "/api/auth/session", undefined, {
     origin: url, "sec-fetch-site": "same-origin", [ownerHeader]: owner,
   })).status === 200, 3_000);
   return { child, url };
 }
 
-async function startNode(children, dir, owner) {
+async function startNode(children, dir, owner, companionToken) {
   const port = await freePortBlock([0, 1]);
   const env = verificationServerEnvironment({
     OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", OMB_VERIFY_LOOPBACK_ONLY: "1",
+    ...(companionToken ? { OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken } : {}),
   }, dir, port);
   const source = upstreamPath(".");
   const child = spawn(process.execPath, verificationServerArgs(env, source), { cwd: source, env, stdio: ["ignore", "ignore", "inherit"] });
@@ -2133,6 +2134,46 @@ test("Claude release dispatch registers the hook endpoint like pinned Node", {
   assert.deepEqual(node.events, ["PostToolUse", "PostToolUseFailure", "PreCompact", "SessionStart"]);
   assert.equal(node.withToken.status, 200, JSON.stringify(node));
   assert.deepEqual(rust, node);
+});
+
+test("the default build honours the desktop Companion token like pinned Node", {
+  skip: process.platform === "win32", timeout: 90_000,
+}, async (t) => {
+  const trace = async (side) => {
+    const { root, children } = await fixture(t, `omb-companion-token-${side}-`);
+    const dir = join(root, "workspace");
+    await mkdir(dir);
+    await seedWorkspace(dir, "seed-http");
+    const owner = randomBytes(32).toString("base64url");
+    const token = randomBytes(32).toString("base64url");
+    const server = side === "node"
+      ? await startNode(children, dir, owner, token)
+      : await startRust(children, dir, owner, { HOME: root, PATH: process.env.PATH }, dispatchBinary, token);
+    const companion = (auth, device = "phone-1") => ({
+      "x-openmausbot-companion": "1", "x-openmausbot-companion-device": device,
+      ...(auth === undefined ? {} : { "x-openmausbot-companion-auth": auth }),
+    });
+    const read = async (headers) => {
+      const { status, body } = await call(server, "GET", SNAPSHOT, undefined, headers);
+      return { status, bots: status === 200 ? body.bots?.length : null };
+    };
+    return {
+      companion: await read(companion(token)),
+      wrongToken: (await read(companion("x".repeat(43)))).status,
+      noToken: (await read(companion(undefined))).status,
+      ownerAsCompanion: (await read(companion(owner))).status,
+      badDevice: (await read(companion(token, "bad device!"))).status,
+      withOrigin: (await read({ ...companion(token), origin: server.url })).status,
+      tokenWithoutMarker: (await read({ "x-openmausbot-companion-auth": token })).status,
+    };
+  };
+  const [node, rust] = await Promise.all(["node", "rust"].map((side) => trace(side)));
+  assert.equal(node.companion.status, 200, JSON.stringify(node));
+  const { noToken: nodeNoToken, withOrigin: nodeWithOrigin, ...nodeRest } = node;
+  const { noToken: rustNoToken, withOrigin: rustWithOrigin, ...rustRest } = rust;
+  assert.deepEqual(rustRest, nodeRest);
+  assert.deepEqual([nodeNoToken, nodeWithOrigin], [200, 200]);
+  assert.deepEqual([rustNoToken, rustWithOrigin], [403, 403]);
 });
 
 async function claudeHardKill(t, side, next) {

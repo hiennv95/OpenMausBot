@@ -467,10 +467,7 @@ fn fixture_reader(
     if companion.is_some() {
         return Ok(FixturePeer::Companion);
     }
-    #[cfg(feature = "contract-fixture")]
-    return desktop.authorize_fixture_read(headers);
-    #[cfg(not(feature = "contract-fixture"))]
-    desktop.authorize_read(headers).map(|_| FixturePeer::Local)
+    desktop.authorize_fixture_read(headers)
 }
 
 fn workspace_reader(
