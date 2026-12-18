@@ -315,7 +315,32 @@ impl Workspace {
         self.publish_event(state, kind, payload, None, None, None)
     }
 
-    #[cfg(feature = "contract-fixture")]
+    #[cfg(unix)]
+    fn change_queue(&self, thread: &str, change: impl FnOnce(&mut Vec<Value>)) {
+        let mut state = self.state.lock().expect("workspace lock");
+        let queues = state
+            .snapshot
+            .get_mut("botQueuedMessages")
+            .expect("validated queues");
+        let before = companion_queues(queues);
+        let map = queues.as_object_mut().expect("validated queues");
+        let entry = map.entry(thread).or_insert_with(|| json!([]));
+        let items = entry.as_array_mut().expect("validated queue");
+        change(items);
+        if items.is_empty() {
+            map.remove(thread);
+        }
+        let desktop = json!({ "queues": queues });
+        let companion = companion_queues(queues);
+        self.publish_frame_to(
+            &mut state,
+            "bot.queued",
+            desktop,
+            (before != companion).then(|| json!({ "queues": companion })),
+        );
+    }
+
+    #[cfg(unix)]
     fn publish_frame_to(
         &self,
         state: &mut OrderedState,

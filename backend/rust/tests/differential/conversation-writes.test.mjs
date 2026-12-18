@@ -2114,7 +2114,7 @@ test("Claude sends with an idle follow-up flag or Data context match pinned Node
   assert.deepEqual(rust, node);
 });
 
-async function claudeBusyTrace(t, side, { second, settle }) {
+async function claudeBusyTrace(t, side, { second, settle, tailOnly = false }) {
   const { root, children, streams } = await fixture(t, `omb-claude-busy-${side}-`);
   const dir = join(root, "workspace");
   await mkdir(dir);
@@ -2160,8 +2160,19 @@ async function claudeBusyTrace(t, side, { second, settle }) {
   await settle(context);
   stream.close();
   await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
-  const normalize = (text) => text.replaceAll(`/private${root}`, root).replace(/Current time when this message was sent:[^\n]*\n\n/g, "").replaceAll(root, "<root>").replaceAll(bot, "<bot>").replaceAll(thread, "<thread>");
+  const normalize = (text) => {
+    const plain = text.replaceAll(`/private${root}`, root).replace(/Current time when this message was sent:[^\n]*\n\n/g, "").replaceAll(root, "<root>").replaceAll(bot, "<bot>").replaceAll(thread, "<thread>");
+    return tailOnly ? plain.split("\n\n").at(-1) : plain;
+  };
   const lines = async (file) => existsSync(file) ? (await readFile(file, "utf8")).trim().split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
+  const followups = () => {
+    const reading = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
+    try {
+      return reading.prepare("SELECT kind, status FROM chat_followups ORDER BY rowid").all().map((row) => ({ ...row }));
+    } finally {
+      reading.close();
+    }
+  };
   const stored = rows();
   const label = new Map(stored.map((row, index) => [row.id, `row ${index}`]));
   return {
@@ -2184,6 +2195,7 @@ async function claudeBusyTrace(t, side, { second, settle }) {
     })),
     steers: (await lines(steers)).map((line) => normalize(typeof line === "string" ? line : JSON.stringify(line))),
     prompts: (await lines(prompts)).map((prompt) => normalize(prompt.message.content)),
+    followups: followups(),
   };
 }
 
@@ -2203,6 +2215,21 @@ for (const [name, second] of [["a plain send", { text: "Second." }], ["followUp 
     assert.deepEqual(rust, node);
   });
 }
+
+test("Claude queues a send while a turn runs and drains it afterwards like pinned Node", {
+  skip: process.platform === "win32", timeout: 180_000,
+}, async (t) => {
+  const settle = async ({ finish, rows }) => {
+    await writeFile(finish, "ok");
+    await waitFor(() => rows().filter((row) => row.role === "bot" && row.turnTerminal === true).length === 2, 60_000);
+  };
+  const [node, rust] = await Promise.all(["node", "rust"].map((side) => claudeBusyTrace(t, side, { second: { text: "Second.", followUp: "queue" }, settle, tailOnly: true })));
+  assert.equal(node.answer.status, 202, JSON.stringify(node));
+  assert.equal(node.answer.queued, true, JSON.stringify(node));
+  assert.equal(node.answer.queueId, "string", JSON.stringify(node));
+  assert.deepEqual(node.rows.filter((row) => row.role === "user").map((row) => row.text), ["Persisted request", "First.", "Second."]);
+  assert.deepEqual(rust, node);
+});
 
 test("Claude release dispatch registers the hook endpoint like pinned Node", {
   skip: process.platform === "win32", timeout: 90_000,

@@ -146,7 +146,17 @@ async fn replay_receipt(
                 }
                 dispatch_unavailable()
             }
-            Ok(StoredReceipt::Followup(..)) => dispatch_unavailable(),
+            Ok(StoredReceipt::Followup(..)) => send_id
+                .as_ref()
+                .and_then(|id| {
+                    conversations
+                        .history
+                        .receipt(&bot, &thread, id.as_str())
+                        .ok()
+                })
+                .map_or_else(dispatch_unavailable, |receipt| {
+                    super::claude_dispatch::steer::replay(receipt, &thread, &text)
+                }),
             Err(_) => error(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "message receipt could not be read",

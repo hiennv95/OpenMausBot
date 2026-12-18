@@ -1,0 +1,11 @@
+--- a/backend/rust/src/workspace/claude_dispatch.rs
++++ b/backend/rust/src/workspace/claude_dispatch.rs
+@@ -1160,7 +1160,7 @@
+                     turn.publish_runtime(&mut state, provider, &turn.created_at, stopped_event());
+                 }
+             }
+-            if let Err(cause) = History::release_dispatched(&held, &turn.queue_ids) {
++            if let Err(cause) = History::release_dispatched(&held, &[]) {
+                 eprintln!("Claude dispatch: could not release the queued sends: {cause}");
+             }
+             active.finish(result.is_ok());

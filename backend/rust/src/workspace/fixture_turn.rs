@@ -14,7 +14,7 @@ use super::claude_turn::{
 use super::{
     FixtureRouter,
     audit::Audit,
-    companion_queue_id, companion_queues,
+    companion_queue_id,
     history::{EditSource, FIXTURE_APPROVAL_COMMAND, History, QueueCancellation, SendReceipt},
     turn_target::{
         ResolvedSend, TurnTarget, hold_message, interrupt_body, interrupt_selection, pause_refusal,
@@ -788,28 +788,7 @@ fn cancel_followup(
 }
 
 fn change_queue(app: &TurnRouter, thread: &str, change: impl FnOnce(&mut Vec<Value>)) {
-    let workspace = &app.app.workspace;
-    let mut state = workspace.state.lock().expect("workspace lock");
-    let queues = state
-        .snapshot
-        .get_mut("botQueuedMessages")
-        .expect("validated queues");
-    let before = companion_queues(queues);
-    let map = queues.as_object_mut().expect("validated queues");
-    let entry = map.entry(thread).or_insert_with(|| json!([]));
-    let items = entry.as_array_mut().expect("validated queue");
-    change(items);
-    if items.is_empty() {
-        map.remove(thread);
-    }
-    let desktop = json!({ "queues": queues });
-    let companion = companion_queues(queues);
-    workspace.publish_frame_to(
-        &mut state,
-        "bot.queued",
-        desktop,
-        (before != companion).then(|| json!({ "queues": companion })),
-    );
+    app.app.workspace.change_queue(thread, change);
 }
 
 async fn steer_queued(

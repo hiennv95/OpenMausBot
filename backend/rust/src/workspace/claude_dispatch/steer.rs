@@ -117,7 +117,7 @@ impl Steering {
     }
 }
 
-fn queued(thread: &str, item: &QueuedSend) -> Response {
+pub(super) fn queued(thread: &str, item: &QueuedSend) -> Response {
     (
         StatusCode::ACCEPTED,
         Json(json!({
@@ -127,7 +127,11 @@ fn queued(thread: &str, item: &QueuedSend) -> Response {
         .into_response()
 }
 
-fn replay(receipt: SendReceipt, thread: &str, text: &TurnText) -> Response {
+pub(in crate::workspace) fn replay(
+    receipt: SendReceipt,
+    thread: &str,
+    text: &TurnText,
+) -> Response {
     match receipt {
         SendReceipt::Accepted(row) if text.matches_receipt(&row) => accepted(thread, row),
         SendReceipt::Accepted(_) => error(

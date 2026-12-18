@@ -501,6 +501,21 @@ impl History {
         })
     }
 
+    pub(in crate::workspace) fn release_dispatched(
+        lease: &WorkspaceLease,
+        ids: &[String],
+    ) -> io::Result<()> {
+        write_messages(lease, |tx| {
+            for id in ids {
+                sql(tx.execute(
+                    "DELETE FROM chat_followups WHERE id = ?1 AND status = 'dispatching'",
+                    [id],
+                ))?;
+            }
+            Ok(())
+        })
+    }
+
     pub(in crate::workspace) fn cancel_followup(
         lease: &WorkspaceLease,
         bot: &str,
