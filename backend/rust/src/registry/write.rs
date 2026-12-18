@@ -19,9 +19,9 @@ pub(crate) use bots::confirm_bot_turn_cursor;
 pub use bots::{
     ApprovalSuggestion, BotDraft, CreatedBot, FilePackage, ModelChoice, RequiredApp, RoomDraft,
     RoomResponder, RoomTaskSave, TeamBatch, add_personal_bots, add_team,
-    apply_bot_thread_selection, create_room_task, note_bot_thread_asked, pin_bot_turn_folder,
-    read_bot_turn_records, recover_pending_bot_append, save_bot_resume_cursor, select_bot_thread,
-    select_room_task, set_bot_main_thread,
+    apply_bot_thread_selection, bots_without_model, create_room_task, give_bots_a_model,
+    note_bot_thread_asked, pin_bot_turn_folder, read_bot_turn_records, recover_pending_bot_append,
+    save_bot_resume_cursor, select_bot_thread, select_room_task, set_bot_main_thread,
 };
 pub use departments::department_names;
 

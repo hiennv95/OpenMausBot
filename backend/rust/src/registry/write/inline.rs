@@ -68,12 +68,53 @@ pub(super) fn update_turn_record(
     tasks[at] = task;
     replacement["tasks"] = tasks;
     *record = replacement;
+    write(lease, &bots)
+}
+
+fn write(lease: &WorkspaceLease, bots: &[Value]) -> io::Result<()> {
+    let directory = lease.directory();
     let mut staged = NamedTempFile::new_in(directory)?;
-    staged.write_all(&serde_json::to_vec(&bots)?)?;
+    staged.write_all(&serde_json::to_vec(bots)?)?;
     staged.as_file().sync_all()?;
     lease.ensure_current()?;
     staged
         .persist(directory.join(FILE))
         .map_err(|error| error.error)?;
     File::open(directory)?.sync_all()
+}
+
+fn unset(record: &Value) -> bool {
+    let model = &record["modelSelection"];
+    ["instanceId", "model"]
+        .iter()
+        .all(|key| model[key].as_str().is_none_or(str::is_empty))
+}
+
+/// The bots whose model Node fills from its engines. Empty on a settled (format 3) folder, which this does not write.
+pub(super) fn bots_without_model(lease: &WorkspaceLease) -> io::Result<Vec<String>> {
+    lease.ensure_current()?;
+    let directory = lease.directory();
+    if !is_inline(directory)? {
+        return Ok(Vec::new());
+    }
+    Ok(read(directory)?
+        .iter()
+        .filter(|record| unset(record))
+        .filter_map(|record| record["id"].as_str().map(str::to_owned))
+        .collect())
+}
+
+pub(super) fn give_bots_a_model(lease: &WorkspaceLease, selection: &Value) -> io::Result<usize> {
+    lease.ensure_current()?;
+    let directory = lease.directory();
+    let mut bots = read(directory)?;
+    let mut filled = 0;
+    for record in bots.iter_mut().filter(|record| unset(record)) {
+        record["modelSelection"] = selection.clone();
+        filled += 1;
+    }
+    if filled > 0 {
+        write(lease, &bots)?;
+    }
+    Ok(filled)
 }

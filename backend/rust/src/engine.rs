@@ -4,6 +4,7 @@ pub mod claude_stream;
 pub mod codex_catalog;
 #[cfg(unix)]
 pub mod codex_login;
+pub mod default_selection;
 #[cfg(unix)]
 pub mod engine_status;
 #[cfg(unix)]

@@ -91,6 +91,12 @@ pub struct ProviderInstance {
     codex_home: Option<String>,
 }
 
+impl ProviderInstance {
+    pub fn cli_path(&self) -> Option<&str> {
+        self.cli.as_deref()
+    }
+}
+
 pub struct ProviderFleet {
     pub instances: Vec<ProviderInstance>,
     can_probe: bool,

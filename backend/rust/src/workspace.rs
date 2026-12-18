@@ -36,6 +36,8 @@ mod read_grant;
 mod snapshot_cache;
 use read_grant::ReadGrant;
 #[cfg(unix)]
+mod engine_fill;
+#[cfg(unix)]
 mod first_bot;
 #[cfg(unix)]
 mod shell_reads;
@@ -1183,6 +1185,9 @@ pub(super) async fn owned_reads(
         .is_some_and(|marker| marker["format"] == 3);
     if row_backed {
         omb_backend::registry::recover_pending_bot_append(&mut held)?;
+    }
+    if dispatching && let Err(cause) = engine_fill::fill_unset_models(&held).await {
+        eprintln!("engines: could not give the new bots a model: {cause}");
     }
     let history = Arc::new(history::History::open(&held)?);
     let (mut fixture, mut roster, mut owners, mut layout) =

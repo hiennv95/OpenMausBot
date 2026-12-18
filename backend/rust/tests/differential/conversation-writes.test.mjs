@@ -6,7 +6,7 @@ import { connect } from "node:net";
 import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile, symlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
@@ -2373,7 +2373,7 @@ async function freshBots(t, side, reuse) {
   const owner = randomBytes(32).toString("base64url");
   if (side === "rust") await writeFile(join(dir, "environment-id"), randomUUID() + "\n", { flag: "wx" }).catch(() => {});
   const server = side === "node" ? await startNode(children, dir, owner)
-    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: dirname(process.execPath) }, dispatchBinary);
   const api = { ...server, owner };
   const bots = await waitFor(async () => {
     const { status, body } = await call(api, "GET", "/api/bots");
@@ -2389,6 +2389,43 @@ async function freshBots(t, side, reuse) {
 const shape = (value) => JSON.parse(JSON.stringify(value, (key, item) =>
   typeof item === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(item) ? "<uuid>"
   : ["at", "createdAt", "updatedAt", "cursor", "writtenAt", "turnCompletedAt"].includes(key) ? "<time>" : item));
+
+async function freshModel(t, side, engine) {
+  const { root, children } = await fixture(t, `omb-model-${side}-`);
+  const dir = join(root, "workspace");
+  await mkdir(join(dir, "tmp"), { recursive: true });
+  if (engine) {
+    await writeFile(join(dir, "config.json"), JSON.stringify({
+      features: { smartSetupChoices: false },
+      instances: { claude: { driver: "claudeAgent", displayName: "Verification fixture", config: { cli: upstreamPath("server/testing/fake-claude-cli.ts") } } },
+    }));
+  }
+  const owner = randomBytes(32).toString("base64url");
+  if (side === "rust") await writeFile(join(dir, "environment-id"), randomUUID() + "\n");
+  const server = side === "node" ? await startNode(children, dir, owner)
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: dirname(process.execPath) }, dispatchBinary);
+  const bots = await waitFor(async () => {
+    const { status, body } = await call({ ...server, owner }, "GET", "/api/bots");
+    return status === 200 && body.bots?.length ? body : false;
+  }, 5_000);
+  const served = bots.bots[0].modelSelection;
+  server.child.kill("SIGTERM");
+  await once(server.child, "exit");
+  const stored = JSON.parse(await readFile(join(dir, "bots.json"), "utf8"))[0].modelSelection;
+  return { served, stored };
+}
+
+for (const [name, engine, expected] of [
+  ["a ready Claude", true, { instanceId: "claude", model: "claude-sonnet-5-5" }],
+  ["no engine", false, { instanceId: "", model: "" }],
+]) {
+  test(`a fresh data directory with ${name} gets its model like pinned Node`, { timeout: 240_000 }, async (t) => {
+    const node = await freshModel(t, "node", engine);
+    const rust = await freshModel(t, "rust", engine);
+    assert.deepEqual(node, { served: expected, stored: expected });
+    assert.deepEqual(rust, node);
+  });
+}
 
 test("a fresh data directory gets MausBot and its greeting like pinned Node", { timeout: 240_000 }, async (t) => {
   const node = await freshBots(t, "node");
@@ -2419,7 +2456,7 @@ test("pinned Node opens a data directory first created by Rust and keeps its bot
   assert.deepEqual(shape(node.messages), shape(rust.messages));
 });
 
-async function inlineSend(t, side) {
+async function inlineSend(t, side, { fresh = false } = {}) {
   const { root, children, streams } = await fixture(t, `omb-inline-${side}-`);
   const dir = join(root, "workspace");
   await mkdir(dir);
@@ -2439,14 +2476,20 @@ async function inlineSend(t, side) {
   }));
   await mkdir(join(dir, "tmp"), { recursive: true });
   const owner = randomBytes(32).toString("base64url");
-  const prepared = await startNode(children, dir, owner);
-  const first = (await call({ ...prepared, owner }, "GET", "/api/bots")).body.bots[0];
-  const set = await call({ ...prepared, owner }, "PATCH", `/api/bots/${first.id}/model`, { instanceId: "claude", model: "claude-opus-5" });
-  assert.equal(set.status, 200, JSON.stringify(set.body));
-  await waitForExit(prepared.child, { signal: "SIGTERM", graceMs: 10_000 });
+  let first;
+  if (!fresh) {
+    const prepared = await startNode(children, dir, owner);
+    first = (await call({ ...prepared, owner }, "GET", "/api/bots")).body.bots[0];
+    const set = await call({ ...prepared, owner }, "PATCH", `/api/bots/${first.id}/model`, { instanceId: "claude", model: "claude-opus-5" });
+    assert.equal(set.status, 200, JSON.stringify(set.body));
+    await waitForExit(prepared.child, { signal: "SIGTERM", graceMs: 10_000 });
+  } else if (side === "rust") {
+    await writeFile(join(dir, "environment-id"), randomUUID() + "\n");
+  }
   const server = side === "node"
     ? await startNode(children, dir, owner)
-    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: fresh ? dirname(process.execPath) : process.env.PATH }, dispatchBinary);
+  first ??= (await call({ ...server, owner }, "GET", "/api/bots")).body.bots[0];
   const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
   streams.push(stream);
   await stream.until((frame) => frame.kind === "hello");
@@ -2492,6 +2535,17 @@ test("Claude send on a format 2 directory writes the rows and task fields pinned
   assert.equal(node.sent.status, 202);
   assert.equal(JSON.parse(await readFile(join(rust.dir, "data-format.json"), "utf8")).format, 2);
   assert.deepEqual(inlineShape(rust), inlineShape(node));
+});
+
+test("a send on a fresh data directory with a ready Claude matches pinned Node", {
+  skip: process.platform === "win32", timeout: 240_000,
+}, async (t) => {
+  const node = await inlineSend(t, "node", { fresh: true });
+  const rust = await inlineSend(t, "rust", { fresh: true });
+  assert.equal(node.sent.status, 202, JSON.stringify(node.sent.body));
+  const shape = (result) => ({ ...inlineShape(result), model: result.bots[0].modelSelection });
+  assert.deepEqual(shape(rust), shape(node));
+  assert.equal(shape(node).model.instanceId, "claude");
 });
 
 test("pinned Node opens a format 2 directory after Rust sent in it and its mirror verifies", {

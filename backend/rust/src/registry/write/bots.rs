@@ -504,8 +504,12 @@ pub fn note_bot_thread_asked(
         bot,
         thread,
         |_| {},
-        |task, _| {
+        |task, replacement| {
             let mut changed = false;
+            if replacement["threadId"] == thread && replacement.get("mainThreadKept").is_none() {
+                replacement["mainThreadKept"] = json!({ "id": thread });
+                changed = true;
+            }
             if task["askedAt"].as_u64().is_none_or(|asked| asked < at) {
                 task["askedAt"] = json!(at);
                 changed = true;
@@ -542,6 +546,16 @@ fn first_message_title(text: &str) -> Option<String> {
     }
     let kept: Vec<u16> = units.by_ref().take(47).collect();
     Some(format!("{}…", String::from_utf16_lossy(&kept)))
+}
+
+/// Pinned Node's `refreshUnsetModelSelections` write: every bot with no model gets the engine default.
+/// Format 2 only; a settled folder is left as it is.
+pub fn bots_without_model(lease: &WorkspaceLease) -> io::Result<Vec<String>> {
+    super::inline::bots_without_model(lease)
+}
+
+pub fn give_bots_a_model(lease: &WorkspaceLease, instance: &str, model: &str) -> io::Result<usize> {
+    super::inline::give_bots_a_model(lease, &json!({ "instanceId": instance, "model": model }))
 }
 
 pub fn apply_bot_thread_selection(
