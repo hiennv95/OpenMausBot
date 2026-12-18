@@ -30,6 +30,16 @@ def replace(old, new):
         return text.replace(old, new)
     return apply
 
+# GitHub push protection reads the shrunk proptest inputs in a kill log as real credentials.
+PREFIXES = (r"omd_|omg_|sk-|sk_live_|sk_test_|rk_live_|rk_test_|xai-|gsk_|csk-|LLM\||hf_|pypi-AgE|ghp_|gho_|ghu_|ghs_"
+            r"|ghr_|github_pat_|glpat-|gldt-|glrt-|glrtr-|xox[abopsr]-|xapp-|AKIA|ASIA|AIza|npm_|ntn_|pplx-|whsec_|SG\.|bak_|ya29\.")
+TOKEN = re.compile(rf"(?<![A-Za-z0-9])({PREFIXES})([A-Za-z0-9_.+=/|-]{{8,}})")
+STILL_TOKEN = re.compile(rf"(?:{PREFIXES})[A-Za-z0-9_.+=/|-]{{16,}}")
+
+def mask_tokens(log):
+    """Keeps the prefix and the length of every token-shaped value, so the test name, the verdict and the panic location stay."""
+    return TOKEN.sub(lambda m: f"{m[1]}«{len(m[2])} chars»", log)
+
 def caught(log, test):
     """The named test failed on its own assertion, not on a fixture that could not be built."""
     lines = log.splitlines()
@@ -106,9 +116,13 @@ KILLS = [
     ("read-queue-fails-fast", "src/workspace/history.rs",
      replace("        let _waiting = self.waiting", "        if true {\n            return None;\n        }\n        let _waiting = self.waiting"),
      binary("history::properties"), ["concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused"]),
-    ("bearer-whole-mask-removed", CREDENTIALS, replace("    mask_bearer_whole(output)\n", "    output\n"),
+    ("bearer-whole-mask-removed", CREDENTIALS, replace("    mask_values_whole(output)\n", "    output\n"),
      lib("secret_properties"),
      ["a_bearer_token_holding_a_key_is_one_mask", "redaction_matches_pinned_node_on_arbitrary_transcripts"]),
+    ("url-password-whole-mask-removed", CREDENTIALS,
+     replace('whole(&m[2]).map(', 'None::<usize>.map('), lib("upstream_redaction_gaps"),
+     ["a_secret_pinned_node_leaves_in_fragments_is_masked_whole",
+      "a_prefix_in_a_basic_value_or_a_slashed_password_goes_with_its_token"]),
     ("bearer-before-other-passes", CREDENTIALS, bearer_first, lib("secret_properties"),
      ["a_secret_that_starts_inside_a_bearer_token_is_masked_whole"]),
     ("google-shape-removed", CREDENTIALS, replace(r"ya29\.[A-Za-z0-9_.+=/-]{20,}", r"zz29\.[A-Za-z0-9_.+=/-]{20,}"), lib("upstream_redaction_gaps"),
@@ -141,7 +155,10 @@ for name, path, inject, args, expected in KILLS:
         file.write_bytes(saved)
     log = run.stdout + run.stderr
     missing = [test for test in expected if not caught(log, test)]
-    (LOGS / f"{name}.log").write_text(f"$ {' '.join(command)}\nexit={run.returncode}\n{log}")
+    written = mask_tokens(f"$ {' '.join(command)}\nexit={run.returncode}\n{log}")
+    (LOGS / f"{name}.log").write_text(written)
+    leak = STILL_TOKEN.search(written)
+    assert not leak, f"{name}: the written log still holds a token-shaped value starting {leak[0][:12]!r}"
     print(f"{name}: exit={run.returncode} {'KILLED by ' + ', '.join(expected) if not missing else 'SURVIVED: ' + ', '.join(missing)}", flush=True)
     survived += [name] if missing else []
 sys.exit(1 if survived else 0)

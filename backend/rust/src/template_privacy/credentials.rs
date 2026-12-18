@@ -36,21 +36,46 @@ fn pem_begin() -> &'static Regex {
     pattern!(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
 }
 
-/// Security invariant: a Bearer token holding another shape is one secret, so it gets one mask.
-/// It runs after every other pass: masking the token earlier hides a flag name or a key's lead
-/// inside it, and what that named stays in the text.
-fn mask_bearer_whole(input: String) -> String {
+/// Security invariant: a value holding a masked shape is one secret, so it gets one mask. It runs
+/// after every other pass: masking a value earlier hides a flag name or a key's lead inside it, and
+/// what that named stays in the text.
+fn mask_values_whole(input: String) -> String {
     let marker = pattern!(r"«redacted ([0-9]+) chars»");
-    replace(
+    let whole = |value: &str| {
+        let hidden = marker.captures_iter(value).fold(0usize, |sum, inner| {
+            sum.saturating_add(inner[1].parse().unwrap_or(0))
+        });
+        let shown = marker.replace_all(value, "").encode_utf16().count();
+        marker.is_match(value).then(|| hidden.saturating_add(shown))
+    };
+    let output = replace(
         input,
-        pattern!(r"((?-u:\b)Bearer\s+)((?:[A-Za-z0-9._~+/=-]|«redacted [0-9]+ chars»)+)"),
+        pattern!(
+            r#"(?x)(
+    (?-u:\b)Bearer\s+
+    |(?i:Authorization["']?\s*[:=]\s*["']?Basic\s+)
+    |(?i:(?:api[_-]?key|apikey|secret|token|password|passwd|authorization|auth[_-]?token|access[_-]?key|private[_-]?key)s?["']?\s*[=:]\s*["']?)
+    |(?i:[_-]keys?=["']?)
+    |(?i:--(?:token|password|passwd|api-key|apikey|secret|access-key|auth-token)(?:=|\s+)["']?)
+)((?:[A-Za-z0-9._~+/=-]|«redacted\ [0-9]+\ chars»)+)"#
+        ),
         |m, _, _| {
-            let hidden = marker.captures_iter(&m[2]).fold(0usize, |sum, inner| {
-                sum.saturating_add(inner[1].parse().unwrap_or(0))
-            });
-            let length = hidden.saturating_add(marker.replace_all(&m[2], "").len());
-            (marker.is_match(&m[2]) && length >= 12)
-                .then(|| format!("{}«redacted {length} chars»", &m[1]))
+            // A shorter word after "Bearer" is prose.
+            whole(&m[2])
+                .filter(|length| *length >= 12 || !m[1].starts_with("Bearer"))
+                .map(|length| format!("{}«redacted {length} chars»", &m[1]))
+        },
+    );
+    replace(
+        output,
+        pattern!(
+            r#"(?i)([a-z][a-z0-9+.-]{0,31}://[^\s/:@'"]+:)((?:[^\s@'"«»]|«redacted [0-9]+ chars»)+)@"#
+        ),
+        |m, _, _| {
+            // "//" opens the next URL's authority, not a password.
+            whole(&m[2])
+                .filter(|_| !m[2].starts_with("//"))
+                .map(|length| format!("{}«redacted {length} chars»@", &m[1]))
         },
     )
 }
@@ -369,7 +394,7 @@ pub fn redact(input: &str, held_credentials: &[&str]) -> String {
     );
     // Last, so that a token inside a value is masked with the whole value.
     output = replace(output, google(), |m, _, _| Some(mask(&m[0])));
-    mask_bearer_whole(output)
+    mask_values_whole(output)
 }
 
 #[cfg(test)]
@@ -394,6 +419,7 @@ mod tests {
             ("Authorization: Basic YOUR_CREDENTIALS".into(), "Authorization: Basic YOUR_CREDENTIALS".into()),
             ("--token oops --passwd='short' --password --other-flag".into(), "--token «redacted 4 chars» --passwd='«redacted 5 chars»' --password --other-flag".into()),
             ("postgres://admin:hunter2pass@db.example.test/app".into(), "postgres://admin:«redacted 11 chars»@db.example.test/app".into()),
+            ("https://acme.orgpostgres://admin:hunter2pass@db.example.test/app".into(), "https://acme.orgpostgres://admin:«redacted 11 chars»@db.example.test/app".into()),
             ("-----BEGIN RSA PRIVATE KEY-----\nMIIEsecret22\n-----END RSA PRIVATE KEY-----".into(), "-----BEGIN RSA PRIVATE KEY-----\n«redacted 12 chars»\n-----END RSA PRIVATE KEY-----".into()),
             ("-----BEGIN PRIVATE KEY-----\nMIIEnoend".into(), "-----BEGIN PRIVATE KEY-----\nMIIEnoend".into()),
             ("Bearer pre.sk-proj-abc123def456ghi789.post".into(), format!("Bearer {}", mask("pre.sk-proj-abc123def456ghi789.post"))),
