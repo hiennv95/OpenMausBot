@@ -181,7 +181,7 @@ fn build(
         Err(error) => return Err(error),
     };
     let workspace = PromptWorkspace {
-        data_dir: lease.directory().to_owned(),
+        data_dir: lease.configured_directory().to_owned(),
         bots: bots.iter().map(PromptBot::from_record).collect(),
         config: PromptConfig::from_record(&config),
         departments,
@@ -207,7 +207,7 @@ fn build(
         } else {
             HostPlatform::Linux
         },
-        clock: None,
+        clock: Some(crate::time_zone::turn_clock()),
         text: &prompt,
         history,
         busy_teammates: Vec::new(),

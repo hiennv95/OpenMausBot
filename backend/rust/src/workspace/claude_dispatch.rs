@@ -1020,7 +1020,7 @@ impl RunningTurn {
         };
         let launched = tokio::select! {
             biased;
-            _ = &mut stop => return self.settle(active, None, Ok(EngineEnd::Stopped)).await,
+            _ = &mut stop => return self.settle(active, None, Ok(EngineEnd::Stopped(None))).await,
             prepared = launched => prepared,
         };
         let launch = match launched {
@@ -1187,7 +1187,7 @@ impl RunningTurn {
                 eprintln!("Claude dispatch: could not forget the runner: {cause}");
             }
             let end = if !stop_requested
-                && matches!(end, Ok(EngineEnd::Stopped))
+                && matches!(end, Ok(EngineEnd::Stopped(_)))
                 && turn
                     .conversations
                     .app
@@ -1199,12 +1199,20 @@ impl RunningTurn {
             } else {
                 end
             };
+            let cost = match &end {
+                Ok(EngineEnd::Stopped(cost)) => *cost,
+                Ok(EngineEnd::Completed(completion)) => completion.cost,
+                Err(cause) => cause
+                    .get_ref()
+                    .and_then(|cause| cause.downcast_ref::<ClaudeResultFailure>())
+                    .and_then(|failure| failure.completion.cost),
+            };
             let result = if stop_requested && !cleanup_failed {
                 turn.conversations
                     .writable
                     .messages
                     .confirm_stop_runner_exit(&held, &turn.target, &turn.turn_id, &turn.request_id)
-                    .and_then(|()| turn.finish(&held, provider.as_deref(), Ok(EngineEnd::Stopped)))
+                    .and_then(|()| turn.finish(&held, provider.as_deref(), Ok(EngineEnd::Stopped(cost))))
             } else if stop_requested {
                 end.map(drop)
             } else {
@@ -1223,7 +1231,7 @@ impl RunningTurn {
                     BotReadChange::ActivityEnded,
                 );
                 if let Some(provider) = &provider {
-                    turn.publish_runtime(&mut state, provider, &turn.created_at, stopped_event());
+                    turn.publish_runtime(&mut state, provider, &turn.created_at, stopped_event(cost));
                 }
             }
             if let Err(cause) = History::release_dispatched(&held, &turn.queue_ids) {
@@ -1264,7 +1272,7 @@ impl RunningTurn {
                 }
                 (Some(LiveOutcome::Answered(completion)), event)
             }
-            Ok(EngineEnd::Stopped) => (Some(LiveOutcome::Stopped), stopped_event()),
+            Ok(EngineEnd::Stopped(cost)) => (Some(LiveOutcome::Stopped), stopped_event(cost)),
             Err(cause) => {
                 failed_result = cause
                     .into_inner()
@@ -1505,6 +1513,6 @@ impl RunningTurn {
     }
 }
 
-fn stopped_event() -> Value {
-    json!({"type": "turn.completed", "ok": false, "stopReason": "interrupted", "cost": null})
+fn stopped_event(cost: Option<f64>) -> Value {
+    json!({"type": "turn.completed", "ok": false, "stopReason": "interrupted", "cost": cost})
 }
