@@ -71,6 +71,80 @@ pub(super) fn update_turn_record(
     write(lease, &bots)
 }
 
+pub(super) fn edit_task<T>(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    edit: impl FnOnce(&mut serde_json::Map<String, Value>) -> (bool, T),
+) -> io::Result<T> {
+    let mut result = None;
+    update_turn_record(lease, bot, thread, |task, _| {
+        let row = task.as_object_mut().expect("task record");
+        let (changed, value) = edit(row);
+        result = Some(value);
+        Ok(changed)
+    })?;
+    Ok(result.expect("edit ran"))
+}
+
+pub(super) fn select_task(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    main: &str,
+) -> io::Result<()> {
+    let mut bots = read(lease.directory())?;
+    let at = bots
+        .iter()
+        .position(|record| record["id"] == bot)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such bot"))?;
+    let tasks = bots[at]["tasks"].as_array().cloned().unwrap_or_default();
+    let find = |id: &str| tasks.iter().find(|task| task["threadId"] == id);
+    let task =
+        find(thread).ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such task"))?;
+    if find(main).is_none() {
+        return Err(invalid("main thread must belong to the bot"));
+    }
+    let mut replacement = bots[at].clone();
+    apply_bot_thread_selection(
+        replacement.as_object_mut().expect("bot record"),
+        task,
+        thread,
+        main,
+    );
+    if replacement == bots[at] {
+        return Ok(());
+    }
+    bots[at] = replacement;
+    write(lease, &bots)
+}
+
+pub(super) fn edit_task_and_main(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    edit: &super::BotThreadMetadata,
+    main: &str,
+) -> io::Result<Option<Value>> {
+    update_turn_record(lease, bot, thread, |task, record| {
+        let row = task.as_object_mut().expect("task record");
+        edit.apply(row);
+        let mut kept = json!({ "id": main });
+        if let Some(choice) = record.get("mainThreadChoice") {
+            kept["under"] = choice.clone();
+        }
+        record["mainThreadKept"] = kept;
+        Ok(true)
+    })?;
+    let bots = read(lease.directory())?;
+    Ok(bots
+        .iter()
+        .find(|record| record["id"] == bot)
+        .and_then(|record| record["tasks"].as_array())
+        .and_then(|tasks| tasks.iter().find(|task| task["threadId"] == thread))
+        .and_then(|task| task.get("title").cloned()))
+}
+
 fn write(lease: &WorkspaceLease, bots: &[Value]) -> io::Result<()> {
     let directory = lease.directory();
     let mut staged = NamedTempFile::new_in(directory)?;

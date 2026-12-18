@@ -467,6 +467,9 @@ fn edit_bot_thread<T>(
     edit: impl FnOnce(&mut serde_json::Map<String, Value>) -> (bool, T),
 ) -> io::Result<T> {
     let directory = lease.directory();
+    if inline::is_inline(directory)? {
+        return inline::edit_task(lease, bot, thread, edit);
+    }
     let mut db = open_settled_registry(directory)?;
     sql(db.pragma_update(None, "synchronous", "FULL"))?;
     let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
