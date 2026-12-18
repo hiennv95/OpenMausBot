@@ -2344,6 +2344,182 @@ test("a queued follow-up survives a backend crash and runs once after boot like 
   assert.deepEqual(rust, node);
 });
 
+async function claudeQueueTrace(t, side, format, operate) {
+  const { root, children, streams } = await fixture(t, `omb-claude-chip-${format}-${side}-`);
+  const dir = join(root, "workspace");
+  await mkdir(dir);
+  const owner = randomBytes(32).toString("base64url");
+  const cli = join(root, "claude");
+  const finish = join(root, "finish");
+  const prompts = join(root, "prompts");
+  const steers = join(root, "steers");
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
+  await writeFile(cli, [
+    "#!/bin/sh",
+    "export FAKE_CLAUDE_MODE=slow FAKE_CLAUDE_TOOL_CALLS='[]' FAKE_CLAUDE_STREAM_CADENCE=8:1",
+    `export FAKE_CLAUDE_SLOW_FINISH_GATE=${quote(finish)} FAKE_CLAUDE_PROMPTS=${quote(prompts)} FAKE_CLAUDE_STEER_LOG=${quote(steers)}`,
+    `exec ${executable} "$@"`,
+    "",
+  ].join("\n"), { mode: 0o700 });
+  await writeFile(join(dir, "config.json"), JSON.stringify({
+    features: { smartSetupChoices: false },
+    instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+  }));
+  await mkdir(join(dir, "tmp"), { recursive: true });
+  let bot;
+  let thread;
+  if (format === 3) {
+    ({ bot, active: thread } = await seedWorkspace(dir, "seed-http"));
+  } else {
+    const prepared = await startNode(children, dir, owner);
+    const first = (await call({ ...prepared, owner }, "GET", "/api/bots")).body.bots[0];
+    const set = await call({ ...prepared, owner }, "PATCH", `/api/bots/${first.id}/model`, { instanceId: "claude", model: "claude-opus-5" });
+    assert.equal(set.status, 200, JSON.stringify(set.body));
+    await waitForExit(prepared.child, { signal: "SIGTERM", graceMs: 10_000 });
+    ({ id: bot, threadId: thread } = first);
+  }
+  assert.equal(JSON.parse(await readFile(join(dir, "data-format.json"), "utf8")).format, format);
+  const server = side === "node"
+    ? await startNode(children, dir, owner)
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+  const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
+  streams.push(stream);
+  await stream.until((frame) => frame.kind === "hello");
+  const api = { ...server, owner };
+  const firstSend = randomUUID();
+  const first = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "First.", sendId: firstSend });
+  assert.equal(first.status, 202, JSON.stringify(first.body));
+  await waitFor(() => existsSync(prompts), 60_000);
+  const labels = new Map([[thread, "<thread>"], [bot, "<bot>"], [firstSend, "<send First.>"]]);
+  const chips = [];
+  for (const text of ["Second.", "Third."]) {
+    const sendId = randomUUID();
+    const queued = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text, sendId, followUp: "queue" });
+    assert.equal(queued.body?.queued, true, JSON.stringify(queued.body));
+    labels.set(queued.body.queueId, `<queue ${text}>`);
+    labels.set(sendId, `<send ${text}>`);
+    chips.push(queued.body.queueId);
+  }
+  await stream.until((frame) => frame.kind === "bot.queued" && frame.queues[thread]?.length === 2);
+  const from = stream.frames.length;
+  const rows = () => {
+    const reading = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
+    try {
+      return reading.prepare("SELECT json FROM messages WHERE thread_id = ? ORDER BY rowid").all(thread).map(({ json }) => JSON.parse(json));
+    } finally {
+      reading.close();
+    }
+  };
+  const ask = async (method, path, body, headers) => {
+    const { status, body: answer } = await call(api, method, path, body, headers);
+    return { request: `${method} ${path.replaceAll(bot, "<bot>").replace(/[\w-]+$|[\w-]+(?=\/steer$)/, (id) => labels.get(id) ?? "<other>")}`, status, body: answer };
+  };
+  const answers = await operate({ api, bot, thread, chips, ask, owner, finish, steers, stream, rows });
+  stream.close();
+  await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+  const relabel = (value) => JSON.parse(JSON.stringify(value), (key, entry) => {
+    if (typeof entry === "string" && labels.has(entry)) return labels.get(entry);
+    if (key === "queues" && entry && typeof entry === "object") {
+      return Object.fromEntries(Object.entries(entry).map(([name, items]) => [labels.get(name) ?? name, items]));
+    }
+    return entry;
+  });
+  const rowShape = ({ id: _id, at: _at, parentId: _parent, ...row }) => row;
+  const normalize = (text) => text.replaceAll(`/private${root}`, root).replace(/Current time when this message was sent:[^\n]*\n\n/g, "")
+    .replaceAll(root, "<root>").replaceAll(bot, "<bot>").replaceAll(thread, "<thread>").split("\n\n").at(-1);
+  const lines = async (file) => existsSync(file) ? (await readFile(file, "utf8")).trim().split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
+  const reading = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
+  let followups;
+  try {
+    followups = reading.prepare("SELECT id, kind, owner_id, thread_id, send_id, status, payload FROM chat_followups ORDER BY rowid").all()
+      .map(({ status, payload, ...row }) => ({ ...row, status, payload: status === "cancelled" ? payload : typeof payload }));
+  } finally {
+    reading.close();
+  }
+  const stored = rows();
+  const index = new Map(stored.map((row, position) => [row.id, `row ${position}`]));
+  return relabel({
+    answers: answers.map(({ body, ...answer }) => ({
+      ...answer,
+      body: body?.messages ? { ...body, messages: body.messages.map(rowShape) } : body,
+    })),
+    frames: stream.frames.slice(from)
+      .filter((frame) => frame.kind === "bot.queued" || (frame.kind === "message" && frame.threadId === thread && frame.message.role === "user"))
+      .map((frame) => frame.kind === "bot.queued" ? { kind: frame.kind, queues: frame.queues } : { kind: frame.kind, message: rowShape(frame.message) }),
+    rows: stored.filter((row) => row.kind === "text" || row.kind === "activity").map((row) => ({
+      ...(row.role === "user" ? rowShape(row) : { role: row.role, kind: row.kind, text: normalize(row.text ?? row.tool?.name ?? "") }),
+      parent: index.get(row.parentId) ?? null,
+    })),
+    steers: (await lines(steers)).map((line) => normalize(typeof line === "string" ? line : JSON.stringify(line))),
+    prompts: (await lines(prompts)).map((prompt) => normalize(prompt.message.content)),
+    followups,
+  });
+}
+
+const refusedQueueCalls = (ask, method, path, owner) => Promise.all([
+  ask(method, path, undefined, { "content-type": "application/json" }),
+  ask(method, path, undefined, { [ownerHeader]: "x".repeat(43), "content-type": "application/json" }),
+  ask(method, path, undefined, { [ownerHeader]: owner, origin: "https://elsewhere.example", "content-type": "application/json" }),
+]);
+
+for (const format of [2, 3]) {
+  test(`Claude cancels a queued chip on a format ${format} directory like pinned Node`, {
+    skip: process.platform === "win32", timeout: 240_000,
+  }, async (t) => {
+    const operate = async ({ bot, thread, chips: [second], ask, owner, finish, rows }) => {
+      const path = `/api/bots/${bot}/queue/${second}`;
+      const answers = [
+        ...await refusedQueueCalls(ask, "DELETE", path, owner),
+        await ask("DELETE", `/api/bots/${bot}/queue/${randomUUID()}`, { threadId: thread }),
+        await ask("DELETE", `/api/bots/missing-bot/queue/${second}`, { threadId: thread }),
+        await ask("DELETE", path, { threadId: "not a task" }),
+        await ask("DELETE", path, { threadId: "missing-thread" }),
+        await ask("DELETE", path, { threadId: thread }),
+        await ask("DELETE", path, { threadId: thread }),
+        await ask("POST", `${path}/steer`, { threadId: thread }),
+      ];
+      await writeFile(finish, "ok");
+      await waitFor(() => rows().filter((row) => row.role === "bot" && row.turnTerminal === true).length === 2, 60_000);
+      return answers;
+    };
+    const [node, rust] = await Promise.all(["node", "rust"].map((side) => claudeQueueTrace(t, side, format, operate)));
+    assert.deepEqual(node.answers.slice(-3).map(({ status }) => status), [200, 404, 404], JSON.stringify(node.answers));
+    assert.deepEqual(node.rows.filter((row) => row.role === "user").map((row) => row.text).slice(-2), ["First.", "Third."], JSON.stringify(node.rows));
+    assert.equal(node.followups.find((row) => row.id === "<queue Second.>")?.status, "cancelled", JSON.stringify(node.followups));
+    assert.deepEqual(rust, node);
+  });
+
+  test(`Claude steers a queued chip into the running turn on a format ${format} directory like pinned Node`, {
+    skip: process.platform === "win32", timeout: 240_000,
+  }, async (t) => {
+    const operate = async ({ bot, thread, chips: [, third], ask, owner, finish, steers, stream }) => {
+      const path = `/api/bots/${bot}/queue/${third}/steer`;
+      const answers = [
+        ...await refusedQueueCalls(ask, "POST", path, owner),
+        await ask("POST", `/api/bots/${bot}/queue/${randomUUID()}/steer`, { threadId: thread }),
+        await ask("POST", `/api/bots/missing-bot/queue/${third}/steer`, { threadId: thread }),
+        await ask("POST", path, { threadId: "missing-thread" }),
+        await ask("POST", path, { threadId: thread }),
+        await ask("POST", path, { threadId: thread }),
+        await ask("DELETE", `/api/bots/${bot}/queue/${third}`, { threadId: thread }),
+      ];
+      await waitFor(() => existsSync(steers), 60_000);
+      await writeFile(finish, "ok");
+      await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed", 60_000);
+      return answers;
+    };
+    const [node, rust] = await Promise.all(["node", "rust"].map((side) => claudeQueueTrace(t, side, format, operate)));
+    const steered = node.answers.at(-3);
+    assert.equal(steered.status, 200, JSON.stringify(node.answers));
+    assert.equal(steered.body.steered, true, JSON.stringify(steered));
+    assert.deepEqual(steered.body.queueIds, ["<queue Second.>", "<queue Third.>"]);
+    assert.deepEqual(node.answers.slice(-2).map(({ status }) => status), [404, 404], JSON.stringify(node.answers));
+    assert.deepEqual(node.rows.filter((row) => row.steered).map((row) => row.text), ["Second.", "Third."]);
+    assert.deepEqual(rust, node);
+  });
+}
+
 const shellRoutes = ["/api/routines", "/api/webhooks", "/api/brand", "/api/themes/active", "/api/announcements", "/api/app-triggers",
   "/api/connectors/connected", "/api/connectors/catalog", "/api/published-apps", "/api/phones", "/api/setup-import", "/api/live/call",
   "/api/auth/extension-login", "/api/auth/cli-login"];

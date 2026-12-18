@@ -2,7 +2,7 @@ use super::RunningTurn;
 use crate::desktop::FixturePeer;
 use crate::workspace::{
     claude_turn::{Delivery, SteerWrite, user_frame, write_frame},
-    history::{History, QueuedSend, SendReceipt},
+    history::{History, QueuedSend, SendReceipt, SteerClaim, SteeringBatch},
     turn_target::{accepted, dispatch_unavailable},
     turn_text::TurnText,
     writable::error,
@@ -12,14 +12,22 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use serde_json::json;
+use omb_backend::registry::note_bot_thread_asked;
+use serde_json::{Value, json};
 use std::sync::Arc;
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::Instant;
 
+pub(in crate::workspace) enum SteerSource {
+    Direct {
+        text: TurnText,
+        send_id: Option<String>,
+    },
+    Queued(String),
+}
+
 pub(in crate::workspace) struct SteerRequest {
-    pub(super) text: TurnText,
-    pub(super) send_id: Option<String>,
+    pub(super) source: SteerSource,
     pub(super) peer: FixturePeer,
     pub(super) response: oneshot::Sender<Response>,
 }
@@ -45,35 +53,54 @@ impl Steering {
         deadline: Instant,
     ) -> SteerWrite {
         let SteerRequest {
-            text,
-            send_id,
+            source,
             peer,
             response,
         } = request;
         let turn = self.turn.clone();
         let claimed = {
             let turn = turn.clone();
-            let text = text.clone();
             tokio::task::spawn_blocking(move || {
                 let held = turn.conversations.writable.lease.blocking_lock();
-                History::claim_direct_steering(
-                    &held,
-                    &turn.target.bot_id,
-                    &turn.target.thread,
-                    send_id.as_deref(),
-                    &text,
-                    peer,
-                )
+                let (bot, thread) = (&turn.target.bot_id, &turn.target.thread);
+                match source {
+                    SteerSource::Direct { text, send_id } => {
+                        match History::claim_direct_steering(
+                            &held,
+                            bot,
+                            thread,
+                            send_id.as_deref(),
+                            &text,
+                            peer,
+                        ) {
+                            Ok(Ok(batch)) => Ok(batch),
+                            Ok(Err(receipt)) => Err(Box::new(replay(receipt, thread, &text))),
+                            Err(_) => Err(Box::new(dispatch_unavailable())),
+                        }
+                    }
+                    SteerSource::Queued(id) => {
+                        match History::claim_steering(&held, bot, thread, &id, peer) {
+                            Ok(SteerClaim::Claimed(batch)) => {
+                                let workspace = &turn.conversations.app.workspace;
+                                workspace.change_queue(thread, Vec::clear);
+                                Ok(batch)
+                            }
+                            Ok(SteerClaim::Missing) => Err(Box::new(missing_queued())),
+                            Ok(SteerClaim::Unsupported) => Err(Box::new(still_queued(thread))),
+                            Err(_) => Err(Box::new(dispatch_unavailable())),
+                        }
+                    }
+                }
             })
             .await
         };
         let batch = match claimed {
-            Ok(Ok(Ok(batch))) => batch,
-            Ok(Ok(Err(receipt))) => {
-                let _ = response.send(replay(receipt, &turn.target.thread, &text));
+            Ok(Ok(batch)) => batch,
+            Ok(Err(refusal)) => {
+                let _ = response.send(*refusal);
                 return SteerWrite::NoFrame;
             }
-            _ => {
+            Err(_) => {
                 let _ = response.send(dispatch_unavailable());
                 return SteerWrite::NoFrame;
             }
@@ -91,19 +118,42 @@ impl Steering {
             let Ok(mut rows) = History::finish_steering(&held, thread, &batch, sent) else {
                 return dispatch_unavailable();
             };
+            let workspace = &turn.conversations.app.workspace;
             if !sent {
-                return queued(thread, batch.first());
+                return match &batch {
+                    SteeringBatch::Direct(item) => queued(thread, item),
+                    SteeringBatch::Queued(_) => {
+                        workspace.change_queue(thread, |items| {
+                            items.splice(..0, batch.chips());
+                        });
+                        still_queued(thread)
+                    }
+                };
             }
-            let row = rows.pop().expect("one committed direct steer");
-            let mut state = turn
-                .conversations
-                .app
-                .workspace
-                .state
-                .lock()
-                .expect("workspace lock");
-            turn.message(&mut state, "message", &row, &row);
-            accepted(thread, row)
+            if let SteeringBatch::Queued(_) = batch
+                && let Some(last) = rows.last()
+                && let (Some(at), Some(text)) = (last["at"].as_u64(), last["text"].as_str())
+                && let Err(cause) =
+                    note_bot_thread_asked(&held, &turn.target.bot_id, thread, at, text)
+            {
+                eprintln!("Claude dispatch: could not record the question on the task: {cause}");
+            }
+            let mut state = workspace.state.lock().expect("workspace lock");
+            for row in &rows {
+                turn.message(&mut state, "message", row, row);
+            }
+            match batch {
+                SteeringBatch::Direct(_) => {
+                    accepted(thread, rows.pop().expect("one committed direct steer"))
+                }
+                SteeringBatch::Queued(_) => {
+                    let ids: Vec<Value> = rows.iter().map(|row| row["queueId"].clone()).collect();
+                    Json(json!({
+                        "ok": true, "steered": true, "threadId": thread, "messages": rows, "queueIds": ids,
+                    }))
+                    .into_response()
+                }
+            }
         })
         .await;
         let _ = response.send(persisted.unwrap_or_else(|_| dispatch_unavailable()));
@@ -112,6 +162,14 @@ impl Steering {
             Delivery::Refused | Delivery::Indeterminate => SteerWrite::CloseInput,
         }
     }
+}
+
+pub(super) fn missing_queued() -> Response {
+    error(StatusCode::NOT_FOUND, "no such queued message")
+}
+
+pub(super) fn still_queued(thread: &str) -> Response {
+    Json(json!({ "ok": true, "queued": true, "threadId": thread })).into_response()
 }
 
 pub(super) fn queued(thread: &str, item: &QueuedSend) -> Response {
