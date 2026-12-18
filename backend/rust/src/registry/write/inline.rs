@@ -41,7 +41,7 @@ pub(super) fn read_turn_records(
     let mut bots = read(directory)?;
     let (record, at) = locate(&mut bots, bot, thread)?;
     let task = record["tasks"][at].take();
-    record.as_object_mut().expect("bot record").remove("tasks");
+    record.as_object_mut().expect("bot record").shift_remove("tasks");
     Ok((record.clone(), task))
 }
 
@@ -58,10 +58,6 @@ pub(super) fn update_turn_record(
     let mut tasks = record["tasks"].take();
     let mut task = tasks[at].take();
     let mut replacement = record.clone();
-    replacement
-        .as_object_mut()
-        .expect("bot record")
-        .remove("tasks");
     if !update(&mut task, &mut replacement)? {
         return Ok(());
     }
