@@ -27,8 +27,12 @@ run deny cargo deny --offline --manifest-path $manifest check
 run kills $upstream python3 $logs/kill.py
 run build-release cargo build --locked --release --manifest-path $manifest
 run build-release-contract-fixture cargo build --locked --release --manifest-path $manifest --features contract-fixture --target-dir backend/rust/target/contract-fixture
-run differential $upstream node --test --test-concurrency=1 backend/rust/tests/differential/*.test.mjs
+default_bin=${OMB_RUST_BIN:-$PWD/backend/rust/target/release/omb-backend}
+contract_bin=${OMB_RUST_CONTRACT_BIN:-$PWD/backend/rust/target/contract-fixture/release/omb-backend}
+echo "differential binaries: default=$default_bin dispatch=$default_bin contract-fixture=$contract_bin" | tee -a "$summary"
+run differential env OMB_RUST_DISPATCH_BIN="$default_bin" $upstream node --test --test-concurrency=1 backend/rust/tests/differential/*.test.mjs
 if [ -n "${OMB_BASE_BIN:-}" ]; then
+  echo "differential-desktop-readiness-base binaries: default=$OMB_BASE_BIN" | tee -a "$summary"
   run differential-desktop-readiness-base env OMB_RUST_BIN="$OMB_BASE_BIN" $upstream node --test --test-concurrency=1 backend/rust/tests/differential/desktop-readiness.test.mjs
 fi
 for name in test-default test-contract-fixture; do
