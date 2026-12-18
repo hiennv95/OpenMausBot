@@ -1,0 +1,10 @@
+#!/bin/sh
+export FAKE_CLAUDE_TOOL_CALLS='[]'
+export FAKE_CLAUDE_LAUNCHES=<run>/launches.jsonl
+if [ -f <run>/slow ]; then
+  export FAKE_CLAUDE_MODE=slow FAKE_CLAUDE_SLOW_FINISH_GATE=<run>/never
+else
+  export FAKE_CLAUDE_STREAM_CADENCE=6:400
+  export FAKE_CLAUDE_REPLIES='["Hello from the fake Claude. This reply streams in small pieces so the screen can show it arriving."]'
+fi
+exec /opt/homebrew/bin/node <worktree>/server/testing/fake-claude-cli.ts "$@"
