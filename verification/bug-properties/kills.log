@@ -20,7 +20,12 @@ url-authority-filter-removed: exit=101 KILLED by removes_secrets_outside_the_pub
 bearer-before-other-passes: exit=101 KILLED by a_secret_that_starts_inside_a_bearer_token_is_masked_whole
 google-shape-removed: exit=101 KILLED by a_google_access_token_is_masked_where_pinned_node_keeps_it
 google-overlap-step-removed: exit=101 KILLED by a_google_access_token_behind_another_key_is_masked, a_google_access_token_holding_another_key_is_masked_whole
-google-pass-before-value-passes: exit=101 KILLED by a_google_access_token_holding_another_key_is_masked_whole
+google-pass-before-value-passes: exit=101 SURVIVED: a_google_access_token_inside_a_value_takes_its_prefix_with_it
 google-punctuation-ends-live-run: exit=101 KILLED by a_google_access_token_split_across_deltas_is_never_published
-SURVIVED: none  STALE: none (the run above printed SURVIVED for google-pass-before-value-passes before its expected test was corrected from the log by kill.py caught(); that one mutant was not rerun)
-exit=1 (as run; see line above)
+SURVIVED: ['google-pass-before-value-passes']  STALE: none
+exit=1
+
+# rerun of one mutant after its expected test was corrected: python3 verification/bug-properties/kill.py google-pass-before-value-passes
+google-pass-before-value-passes: exit=101 KILLED by a_google_access_token_holding_another_key_is_masked_whole
+SURVIVED: none  STALE: none
+exit=0
