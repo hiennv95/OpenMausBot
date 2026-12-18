@@ -1,0 +1,3 @@
+invocation+prompt exit 0
+lib exit 0
+DONE

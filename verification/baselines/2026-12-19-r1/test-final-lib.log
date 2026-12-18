@@ -1,0 +1,16 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/stoic-matsumoto-9ac328/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.99s
+     Running unittests src/lib.rs (backend/rust/target/debug/deps/omb_backend-93156c551f21d62a)
+
+running 8 tests
+test engine::claude_invocation::tools::tests::deny_rules_that_may_reach_ask_user ... ok
+test engine::claude_invocation::hook_tests::windows_hook_passes_the_subcommand_without_shell_quoting ... ok
+test engine::claude_invocation::tools::tests::autocompact_windows ... ok
+test engine::claude_invocation::tools::tests::tool_search_follows_claude_code_readings ... ok
+test engine::claude_invocation::sdk::tests::values_that_start_with_a_dash_keep_the_equals_form ... ok
+test engine::claude_invocation::provider::tests::chooses_the_same_instance_as_turn_preparation ... ok
+test engine::claude_invocation::settings::tests::tool_search_reads_local_over_project_over_home_and_finds_a_worktrees_checkout ... ok
+test engine::claude_invocation::settings::tests::reads_project_home_and_managed_policy_with_conservative_errors ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 102 filtered out; finished in 0.02s
+

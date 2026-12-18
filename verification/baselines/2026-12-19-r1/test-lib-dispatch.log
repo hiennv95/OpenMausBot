@@ -1,0 +1,8 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/stoic-matsumoto-9ac328/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.27s
+     Running unittests src/lib.rs (backend/rust/target/debug/deps/omb_backend-93156c551f21d62a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 110 filtered out; finished in 0.00s
+

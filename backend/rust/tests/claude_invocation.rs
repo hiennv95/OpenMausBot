@@ -476,6 +476,7 @@ fn workspace_replay_reaches_claude_startup_input() {
             ..Default::default()
         },
         busy_teammates: Vec::new(),
+        data_tools: true,
     };
     for (previous, allow_resume, rewound, expected_resume) in [
         ("other", true, false, false),

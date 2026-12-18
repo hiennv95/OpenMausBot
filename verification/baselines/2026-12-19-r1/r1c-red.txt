@@ -1,0 +1,4 @@
+green exit 101
+mutant skills-shared-bot exit 101
+mutant deny-ignores-cwd exit 101
+DONE

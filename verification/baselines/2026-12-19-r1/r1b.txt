@@ -1,0 +1,4 @@
+test-turn-settings exit 0
+release-build exit 0
+differential exit 0
+DONE

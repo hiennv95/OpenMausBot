@@ -191,8 +191,11 @@ try {
     extraInRust: Object.keys(rustFlags).filter((flag) => !(flag in nodeFlags)).sort(),
   };
   if (defaultBinary) {
-    const lines = nodeCompared.systemPrompt.split("\n"), other = rustDump.systemPrompt.split("\n");
-    const first = lines.findIndex((text, index) => text !== other[index]);
+    const left = nodeCompared.systemPrompt, right = rustDump.systemPrompt;
+    let first = 0;
+    while (first < left.length && left[first] === right[first]) first++;
+    await writeFile(`${output}.node-prompt.txt`, left);
+    await writeFile(`${output}.rust-prompt.txt`, right);
     report.purpose = "Pinned Node's Claude invocation compared with the default Rust build's opt-in dispatch";
     delete report.rustFixture;
     report.rustDefault = {
@@ -206,7 +209,7 @@ try {
       nodeSystemPromptBytes: Buffer.byteLength(nodeCompared.systemPrompt),
       systemPromptBytes: Buffer.byteLength(rustDump.systemPrompt),
       systemPromptEqual: nodeCompared.systemPrompt === rustDump.systemPrompt,
-      systemPromptFirstDifferingLine: first < 0 ? null : { line: first + 1, node: lines[first].slice(0, 200), rust: (other[first] ?? "").slice(0, 200) },
+      systemPromptFirstDifference: left === right ? null : { offset: first, node: left.slice(Math.max(0, first - 60), first + 140), rust: right.slice(Math.max(0, first - 60), first + 140) },
     };
   }
   await writeFile(output, JSON.stringify(report, null, 2) + "\n");

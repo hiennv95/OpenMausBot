@@ -1,0 +1,11 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/stoic-matsumoto-9ac328/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.48s
+     Running unittests src/main.rs (backend/rust/target/debug/deps/omb_backend-58433f2d8ca7980c)
+
+running 3 tests
+test workspace::claude_dispatch::turn_settings::tests::disabled_native_skills_merge_the_three_switch_files_as_node_reads_them ... ok
+test workspace::claude_dispatch::turn_settings::tests::user_skills_link_the_persons_folder_leave_out_shadowed_names_and_go_when_off ... ok
+test workspace::claude_dispatch::turn_settings::tests::two_bots_keep_their_own_switched_off_skills_and_denied_tools ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 217 filtered out; finished in 0.01s
+

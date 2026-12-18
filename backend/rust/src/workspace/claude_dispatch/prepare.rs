@@ -6,7 +6,8 @@ use omb_backend::{
     engine::{
         claude_invocation::{
             ApprovalMode, BotRecord, ClaudeInstance, Host, Integrations, SystemPrompt,
-            ThreadRecord, TurnContext, TurnRequest, resolve_claude_instance,
+            ThreadRecord, TurnContext, TurnRequest, resolve_claude_instance, settings_deny,
+            tool_search_setting,
         },
         prompt::{Departments, HostPlatform, PromptBot, PromptConfig, PromptWorkspace, TurnInput},
     },
@@ -211,7 +212,17 @@ fn build(
         text: &prompt,
         history,
         busy_teammates: Vec::new(),
+        data_tools: false,
     };
+    let home = Path::new(&host.home);
+    let settings_folder = cwd.unwrap_or(home);
+    let has_usb_port = ![
+        "OMB_ADMIN_URL",
+        "OMB_ADMIN_WORKSPACE",
+        "OMB_ADMIN_MEMBERSHIP",
+    ]
+    .iter()
+    .any(|key| host.env.contains(key));
     let context = TurnContext {
         cwd: host.home.clone(),
         system: SystemPrompt::Absent,
@@ -227,14 +238,27 @@ fn build(
                 task_row,
                 &target.thread,
             )),
+            phone: has_usb_port.then(|| {
+                super::agents_mount::phone_mount(
+                    &host.backend_executable,
+                    places.hook_url,
+                    &host.env,
+                )
+            }),
             hook_url: (env::var("OMB_HOOKS").as_deref() != Ok("0"))
                 .then(|| places.hook_url.to_owned()),
             ..Integrations::default()
         },
-        user_skills_dir: None,
-        tool_search_setting: None,
-        settings_deny: Vec::new(),
-        disabled_native_skills: Vec::new(),
+        user_skills_dir: super::turn_settings::user_skills_dir(
+            &root,
+            lease.configured_directory(),
+            &config,
+            home,
+            cwd,
+        ),
+        tool_search_setting: tool_search_setting(settings_folder, home),
+        settings_deny: settings_deny(settings_folder, home),
+        disabled_native_skills: super::turn_settings::disabled_native_skills(&root, &target.bot_id),
     }
     .with_workspace_prompt(&workspace, &input, &thread, &instance)
     .map_err(io::Error::other)?;

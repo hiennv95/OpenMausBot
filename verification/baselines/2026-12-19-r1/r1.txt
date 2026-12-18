@@ -1,0 +1,4 @@
+test-invocation exit 0
+test-lib-dispatch exit 0
+clippy exit 0
+DONE

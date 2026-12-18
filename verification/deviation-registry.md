@@ -45,7 +45,7 @@
 | `commandAllowlist` on Bash cards | Gap | | normalisation removed in the ask-grants differential | Confirm remaining normalisation of cwd only. | |
 | Question cards (`AskUserQuestion`, `ask_user`): an answer given after Stop | Gap | | `Claude question cards match pinned Node` | Cards are shown as pinned Node does since 2b56ebc5 and the differential passed in the gate on a5ba5e21. Not done: an answer given after Stop is not queued as a new message. | |
 | Stop `turn.completed` cost | Gap | | Stop differential | Node reports 0, Rust reports null. | |
-| Release dispatch passes no MCP or hook integrations to Claude | Gap | | `matches_the_pinned_invocation_summary_field_by_field` (builder with integrations only) | `ClaudeInvocation::build` matches the pinned argv, env, MCP set, hook settings and prompt when given integrations; `workspace/claude_dispatch/prepare.rs` passes `Integrations::default()`, so the default binary omits the agents, data and phone servers and the hook settings. Needs shared harness `Capabilities`, an agents mount env, a `data` stdio proxy and settings readers. | |
+| `data` MCP server and its prompt sentence not mounted in release dispatch | Gap | | differential `missingMcpServers: ["data"]` in `baselines/2026-12-19-r1/differential.json`; `data_tools: false` in `claude_dispatch/prepare.rs` | Agents and phone servers, hook settings, settings deny list, tool-search setting, user skills and disabled skills now match pinned Node (`two_bots_keep_their_own_switched_off_skills_and_denied_tools`, mutants in `baselines/2026-12-19-r1`). Rust has no `data` server (tables, SQL, charts), so the prompt omits the Data tools sentence, the only remaining system-prompt difference (158 bytes). | |
 
 ## Deliberate deviations
 

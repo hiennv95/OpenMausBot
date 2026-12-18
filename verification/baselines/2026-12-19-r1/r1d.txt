@@ -1,0 +1,6 @@
+fmt exit 0
+test-final exit 0
+clippy exit 0
+release-build exit 0
+differential exit 0
+DONE
