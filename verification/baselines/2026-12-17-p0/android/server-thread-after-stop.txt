@@ -1,0 +1,8 @@
+bot options "Hey! I'm MausBot. I'm new here. I'm here to be you" None None None None
+user text 'Device check T3 1' None None None None
+bot text 'Hello from the fake Claude. This reply streams in ' True True None None
+bot digest '[digest] · no tool activity observed in this turn ' None True None None
+user text 'Device check T3 2 stop' None None True None
+bot text 'hello from fake claude' True False None None
+bot activity '' None None None None
+bot digest '[digest] · no tool activity observed in this turn ' None False None None

@@ -1,0 +1,16 @@
+import re,subprocess,sys,time
+ADB=__import__('os').path.expanduser('~/Library/Android/sdk/platform-tools/adb')
+def sh(*a): return subprocess.run([ADB,*a],capture_output=True).stdout
+def dump(path=None):
+    sh('shell','uiautomator','dump','/sdcard/u.xml'); x=sh('exec-out','cat','/sdcard/u.xml').decode('utf8','replace')
+    if path: open(path,'w').write(x)
+    return x
+import xml.etree.ElementTree as ET
+def find(x,label):
+    for n in ET.fromstring(x).iter('node'):
+        for v in (n.get('text'),n.get('content-desc')):
+            if v and (v==label or (label.endswith('*') and v.startswith(label[:-1]))):
+                a=list(map(int,re.findall(r'\d+',n.get('bounds')))); return ((a[0]+a[2])//2,(a[1]+a[3])//2)
+def tap(xy): sh('shell','input','tap',str(xy[0]),str(xy[1]))
+def shot(path): open(path,'wb').write(sh('exec-out','screencap','-p'))
+def texts(x): return [t for t in re.findall(r'(?:text|content-desc)="([^"]+)"',x) if t]
