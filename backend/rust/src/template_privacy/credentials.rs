@@ -71,7 +71,12 @@ fn mask_values_whole(input: String) -> String {
         pattern!(
             r#"(?i)([a-z][a-z0-9+.-]{0,31}://[^\s/:@'"]+:)((?:[^\s@'"«»]|«redacted [0-9]+ chars»)+)@"#
         ),
-        |m, _, _| whole(&m[2]).map(|length| format!("{}«redacted {length} chars»@", &m[1])),
+        |m, _, _| {
+            // "//" opens the next URL's authority, not a password.
+            whole(&m[2])
+                .filter(|_| !m[2].starts_with("//"))
+                .map(|length| format!("{}«redacted {length} chars»@", &m[1]))
+        },
     )
 }
 
@@ -414,6 +419,7 @@ mod tests {
             ("Authorization: Basic YOUR_CREDENTIALS".into(), "Authorization: Basic YOUR_CREDENTIALS".into()),
             ("--token oops --passwd='short' --password --other-flag".into(), "--token «redacted 4 chars» --passwd='«redacted 5 chars»' --password --other-flag".into()),
             ("postgres://admin:hunter2pass@db.example.test/app".into(), "postgres://admin:«redacted 11 chars»@db.example.test/app".into()),
+            ("https://acme.orgpostgres://admin:hunter2pass@db.example.test/app".into(), "https://acme.orgpostgres://admin:«redacted 11 chars»@db.example.test/app".into()),
             ("-----BEGIN RSA PRIVATE KEY-----\nMIIEsecret22\n-----END RSA PRIVATE KEY-----".into(), "-----BEGIN RSA PRIVATE KEY-----\n«redacted 12 chars»\n-----END RSA PRIVATE KEY-----".into()),
             ("-----BEGIN PRIVATE KEY-----\nMIIEnoend".into(), "-----BEGIN PRIVATE KEY-----\nMIIEnoend".into()),
             ("Bearer pre.sk-proj-abc123def456ghi789.post".into(), format!("Bearer {}", mask("pre.sk-proj-abc123def456ghi789.post"))),
