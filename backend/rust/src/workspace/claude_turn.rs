@@ -18,7 +18,11 @@ use tokio::{
 use uuid::Uuid;
 
 const REPLAY_ENVELOPE_ALLOWANCE: usize = 256;
-const MAX_ENGINE_LINE: usize = 16 * 1024 * 1024;
+const MAX_ENGINE_LINE: usize = 4 * 1024 * 1024;
+const RETAINED_LINE: usize = 64 * 1024;
+// Claude Code 2.1.332 writes `type` first in every stream-json frame, and its `user`
+// frames echo each tool result whole, image and file bytes included.
+const USER_FRAME: &[u8] = br#"{"type":"user","#;
 // Claude Code 2.1.282 can report zero queued turns before picking up a steer.
 const STEER_START_GRACE: Duration = Duration::from_secs(2);
 pub(super) const MAX_UNACKNOWLEDGED_STEERS: usize = 32;
@@ -416,6 +420,7 @@ where
             let mut cleanup = std::pin::pin!(async { process.cleanup_on_exit().await.map_err(cleanup_failure) });
             let mut exit = None;
             let mut line = Vec::new();
+            let mut skipping = false;
             let mut consumed = 0;
             let mut saw_delta = false;
             let mut running_tools = HashSet::new();
@@ -431,6 +436,9 @@ where
                     ReplyResult::Held { start_by, .. } => *start_by,
                     _ => None,
                 };
+                if line.is_empty() {
+                    line.shrink_to(RETAINED_LINE);
+                }
                 let remaining = startup.output_max - consumed;
                 let line_cap = unacknowledged.values().copied().chain(initial_replay)
                     .fold(remaining.min(MAX_ENGINE_LINE), usize::max);
@@ -451,7 +459,11 @@ where
                         continue;
                     }
                     result = async {
-                        let allowance = line_cap.saturating_sub(line.len()) + 1;
+                        let allowance = if skipping {
+                            RETAINED_LINE
+                        } else {
+                            line_cap.saturating_sub(line.len()) + 1
+                        };
                         (&mut output).take(allowance as u64).read_until(b'\n', &mut line).await
                     } => { result?; },
                     request = async {
@@ -526,8 +538,25 @@ where
                     break;
                 }
                 let too_large = || io::Error::other("Claude engine output exceeded limit");
-                if line.len() > line_cap {
-                    return Err(too_large());
+                if skipping || line.len() > line_cap {
+                    if line.len() > remaining {
+                        return Err(too_large());
+                    }
+                    let finished = matches!(reply_result, ReplyResult::Finished(_));
+                    if !skipping && !finished && !line.starts_with(USER_FRAME) {
+                        return Err(io::Error::other(format!("Claude engine wrote a line over {line_cap} bytes")));
+                    }
+                    if !skipping && !finished {
+                        model_active = true;
+                        auth_refusal = false;
+                        if let Some(watchdog) = &watchdog {
+                            deadline.as_mut().reset(Instant::now() + watchdog.silence(&running_tools));
+                        }
+                    }
+                    consumed += line.len();
+                    skipping = line.last() != Some(&b'\n');
+                    line.clear();
+                    continue;
                 }
                 let frame = if matches!(reply_result, ReplyResult::Finished(_)) || line.iter().all(u8::is_ascii_whitespace) {
                     EngineFrame::Other
@@ -991,6 +1020,156 @@ mod tests {
             }
         }
         assert_eq!(wrong, Vec::<&str>::new());
+    }
+
+    #[global_allocator]
+    static HEAP: TrackedHeap = TrackedHeap;
+
+    struct TrackedHeap;
+
+    thread_local! {
+        static TRACKED: std::cell::Cell<Option<(isize, isize)>> = const { std::cell::Cell::new(None) };
+    }
+
+    fn track(change: isize) {
+        let _ = TRACKED.try_with(|tracked| {
+            if let Some((live, peak)) = tracked.get() {
+                let live = live + change;
+                tracked.set(Some((live, peak.max(live))));
+            }
+        });
+    }
+
+    // SAFETY: every method forwards the caller's pointer and layout to `System` unchanged.
+    unsafe impl std::alloc::GlobalAlloc for TrackedHeap {
+        unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
+            // SAFETY: the caller upholds `GlobalAlloc::alloc` for `layout`.
+            let pointer = unsafe { std::alloc::System.alloc(layout) };
+            if !pointer.is_null() {
+                track(layout.size() as isize);
+            }
+            pointer
+        }
+
+        unsafe fn dealloc(&self, pointer: *mut u8, layout: std::alloc::Layout) {
+            // SAFETY: `pointer` was allocated by `System` with `layout`.
+            unsafe { std::alloc::System.dealloc(pointer, layout) };
+            track(-(layout.size() as isize));
+        }
+    }
+
+    async fn with_peak_heap<T>(run: impl Future<Output = T>) -> (T, usize) {
+        TRACKED.with(|tracked| tracked.set(Some((0, 0))));
+        let value = run.await;
+        let (_, peak) = TRACKED.with(|tracked| tracked.replace(None)).unwrap();
+        (value, peak.max(0) as usize)
+    }
+
+    async fn run_oversized(
+        script: &str,
+        frames: &[&str],
+    ) -> (io::Result<EngineEnd>, Vec<String>, usize) {
+        let mut command = Command::new("/bin/sh");
+        command
+            .arg("-c")
+            .arg(format!("IFS= read -r input; {script}"))
+            .arg("claude-test")
+            .args(frames)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped());
+        let mut committed = Vec::new();
+        let (end, peak) = with_peak_heap(read_claude_reply(
+            &mut command,
+            "expected",
+            EngineInput {
+                bytes: b"start\n".to_vec(),
+                message_id: None,
+                timeout: Duration::from_secs(30),
+                output_max: PreparedTurnLimits::PRODUCTION.output_max,
+                persist_session: |_: &str, _| std::future::ready(Ok(())),
+            },
+            TurnHooks::default(),
+            std::future::pending(),
+            |event| {
+                if let EngineText::Committed(text) = event {
+                    committed.push(text);
+                }
+                std::future::ready(Ok(()))
+            },
+        ))
+        .await;
+        (end, committed, peak)
+    }
+
+    const OVERSIZED_FRAMES: [&str; 7] = [
+        r#"{"type":"system","subtype":"init","session_id":"expected"}"#,
+        r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Read","input":{}}]}}"#,
+        r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tool-1","content":""#,
+        r#""}]},"tool_use_result":{}}"#,
+        r#"{"type":"assistant","message":{"content":[{"type":"text","text":"reply"}]}}"#,
+        r#"{"type":"result","is_error":false}"#,
+        r#"{"type":"assistant","message":{"content":[{"type":"text","text":""#,
+    ];
+
+    fn oversized_body(bytes: usize) -> String {
+        format!("head -c {bytes} /dev/zero | tr '\\0' x")
+    }
+
+    #[tokio::test]
+    async fn a_tool_result_echo_over_the_line_limit_is_skipped_without_being_held() {
+        let body = 3 * MAX_ENGINE_LINE;
+        let script = format!(
+            r#"printf '%s\n' "$1" "$2"; printf '%s' "$3"; {}; printf '%s\n' "$4" "$5" "$6""#,
+            oversized_body(body)
+        );
+        let (end, committed, peak) = run_oversized(&script, &OVERSIZED_FRAMES).await;
+        assert!(
+            matches!(end, Ok(EngineEnd::Completed(_))),
+            "{:?}",
+            end.err()
+        );
+        assert_eq!(committed, ["reply"]);
+        assert!(
+            peak <= 2 * MAX_ENGINE_LINE + 1024 * 1024,
+            "peak heap {peak} for a {body}-byte line"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_frame_the_runner_must_read_fails_the_turn_past_the_line_limit() {
+        let reply = format!(
+            r#"printf '%s\n' "$1"; printf '%s' "$7"; {}; printf '%s\n' '"}}]}}}}' "$6""#,
+            oversized_body(MAX_ENGINE_LINE + 1)
+        );
+        let (end, committed, peak) = run_oversized(&reply, &OVERSIZED_FRAMES).await;
+        let Err(error) = end else {
+            panic!("an oversized reply frame completed the turn")
+        };
+        assert_eq!(
+            error.to_string(),
+            format!("Claude engine wrote a line over {MAX_ENGINE_LINE} bytes")
+        );
+        assert!(committed.is_empty());
+        assert!(
+            peak <= 2 * MAX_ENGINE_LINE + 1024 * 1024,
+            "peak heap {peak}"
+        );
+
+        let trailing = format!(
+            r#"printf '%s\n' "$1" "$5" "$6"; printf '%s' "$7"; {}; printf '%s\n' '"}}]}}}}'"#,
+            oversized_body(3 * MAX_ENGINE_LINE)
+        );
+        let (end, committed, peak) = run_oversized(&trailing, &OVERSIZED_FRAMES).await;
+        assert!(
+            matches!(end, Ok(EngineEnd::Completed(_))),
+            "{:?}",
+            end.err()
+        );
+        assert_eq!(committed, ["reply"]);
+        assert!(
+            peak <= 2 * MAX_ENGINE_LINE + 1024 * 1024,
+            "peak heap {peak}"
+        );
     }
 
     #[test]
