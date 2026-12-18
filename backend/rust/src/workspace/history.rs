@@ -354,7 +354,6 @@ impl MessageWriter {
     }
 }
 
-#[cfg_attr(not(feature = "contract-fixture"), allow(dead_code))]
 pub(super) enum SendReceipt {
     Cancelled,
     Accepted(Value),
@@ -728,7 +727,6 @@ impl History {
         Ok(connection)
     }
 
-    #[cfg_attr(not(feature = "contract-fixture"), allow(dead_code))]
     pub(super) fn receipt(
         &self,
         bot: &str,
@@ -1251,14 +1249,12 @@ pub(super) struct Settlement {
     pub created_at: String,
 }
 
-#[cfg_attr(not(feature = "contract-fixture"), allow(dead_code))]
 enum ReceiptOwner<'a> {
     Bot(&'a str),
     #[cfg(feature = "contract-fixture")]
     Room(&'a str),
 }
 
-#[cfg_attr(not(feature = "contract-fixture"), allow(dead_code))]
 fn read_receipt(
     db: &Connection,
     owner: ReceiptOwner<'_>,
@@ -1294,7 +1290,6 @@ fn read_receipt(
 pub(super) enum StoredReceipt {
     Cancelled,
     Accepted(Value),
-    #[cfg_attr(not(feature = "contract-fixture"), allow(dead_code))]
     Followup(String, String, String),
     New,
 }
@@ -1338,7 +1333,6 @@ pub(super) fn read_stored_receipt(
     })
 }
 
-#[cfg_attr(not(feature = "contract-fixture"), allow(dead_code))]
 fn write_messages<T>(
     lease: &WorkspaceLease,
     write: impl FnOnce(&Connection) -> io::Result<T>,

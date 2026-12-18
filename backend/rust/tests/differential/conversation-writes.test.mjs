@@ -2183,11 +2183,13 @@ async function claudeBusyTrace(t, side, { second, settle, tailOnly = false }) {
       queueId: typeof answer.body?.queueId,
       message: answer.body?.message && { text: answer.body.message.text, steered: answer.body.message.steered, kind: answer.body.message.kind, role: answer.body.message.role },
     },
-    rows: stored.filter((row) => row.kind === "text").map((row) => ({
+    rows: stored.filter((row) => row.kind === "text" || row.kind === "activity").map((row) => ({
       role: row.role,
-      text: normalize(row.text ?? ""),
+      kind: row.kind,
+      text: normalize(row.text ?? row.tool?.name ?? ""),
       steered: row.steered,
       requestPending: row.requestPending,
+      requestCancelled: row.requestCancelled,
       turnTerminal: row.turnTerminal,
       sendId: typeof row.sendId,
       queueId: typeof row.queueId,
@@ -2228,6 +2230,21 @@ test("Claude queues a send while a turn runs and drains it afterwards like pinne
   assert.equal(node.answer.queued, true, JSON.stringify(node));
   assert.equal(node.answer.queueId, "string", JSON.stringify(node));
   assert.deepEqual(node.rows.filter((row) => row.role === "user").map((row) => row.text), ["Persisted request", "First.", "Second."]);
+  assert.deepEqual(rust, node);
+});
+
+test("Claude restarts a running turn with a follow-up like pinned Node", {
+  skip: process.platform === "win32", timeout: 180_000,
+}, async (t) => {
+  const settle = async ({ finish, rows }) => {
+    await waitFor(() => rows().some((row) => row.kind === "activity" && String(row.tool?.name).startsWith("stopped:")), 60_000);
+    await writeFile(finish, "ok");
+    await waitFor(() => rows().some((row) => row.role === "bot" && row.turnTerminal === true && row.turnSucceeded === true), 60_000);
+  };
+  const [node, rust] = await Promise.all(["node", "rust"].map((side) => claudeBusyTrace(t, side, { second: { text: "Second.", followUp: "restart" }, settle, tailOnly: true })));
+  assert.equal(node.answer.status, 202, JSON.stringify(node));
+  assert.equal(node.answer.queued, true, JSON.stringify(node));
+  assert.ok(node.rows.some((row) => row.requestCancelled === true && row.text === "First."), JSON.stringify(node.rows));
   assert.deepEqual(rust, node);
 });
 

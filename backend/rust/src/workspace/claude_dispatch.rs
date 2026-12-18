@@ -169,9 +169,14 @@ impl Dispatch {
         held: OwnedMutexGuard<WorkspaceLease>,
         target: &TurnTarget,
         text: &TurnText,
-        send_id: Option<&DesktopSendId>,
-        peer: FixturePeer,
+        origin: SendOrigin<'_>,
     ) -> Response {
+        let SendOrigin {
+            send_id,
+            follow_up,
+            peer,
+        } = origin;
+        let restart = matches!(follow_up, Some(FollowUp::Restart));
         let Ok((receipt, created)) = History::enqueue(
             &held,
             &target.bot_id,
@@ -190,7 +195,17 @@ impl Dispatch {
                 .workspace
                 .change_queue(&target.thread, |items| items.push(queued.chip()));
         }
-        drop(held);
+        if restart
+            && created
+            && let Some(stopped) = self.interrupt(conversations, &held, target)
+        {
+            drop(held);
+            if !tokio::runtime::Handle::current().block_on(control::confirmed_stop(stopped)) {
+                return dispatch_unavailable();
+            }
+        } else {
+            drop(held);
+        }
         if self
             .active
             .steer_sender(&target.bot_id, &target.thread)
@@ -200,6 +215,38 @@ impl Dispatch {
                 .start_next(conversations.clone(), &target.bot_id, &target.thread);
         }
         steer::replay(receipt, &target.thread, text)
+    }
+
+    fn interrupt(
+        &self,
+        conversations: &ConversationWrites,
+        held: &WorkspaceLease,
+        target: &TurnTarget,
+    ) -> Option<tokio::sync::watch::Receiver<Option<bool>>> {
+        let owner = self.active.owner(&target.bot_id, &target.thread)?;
+        match conversations.writable.messages.cancel_bot_turn(
+            held,
+            &owner.target,
+            &owner.turn_id,
+            &owner.request_id,
+        ) {
+            Ok(Some(row)) => {
+                let mut state = conversations
+                    .app
+                    .workspace
+                    .state
+                    .lock()
+                    .expect("workspace lock");
+                owner.message(&mut state, "message.patch", &row, &row);
+            }
+            Ok(None) => {}
+            Err(cause) => {
+                eprintln!("Claude dispatch: could not cancel the request: {cause}");
+                return None;
+            }
+        }
+        self.active
+            .stop(&target.bot_id, &target.thread, Some(&owner.turn_id))
     }
 
     /// Starts the next queued turn of a task whose turn just ended.
@@ -361,12 +408,17 @@ impl Dispatch {
         else {
             return match follow_up {
                 None | Some(FollowUp::Steer) => self.steer(held, &target, text, send_id, peer),
-                Some(FollowUp::Queue) => {
-                    self.queue(&conversations, held, &target, &text, send_id, peer)
-                }
-                Some(FollowUp::Restart) => {
-                    error(StatusCode::CONFLICT, "this task already has an active turn")
-                }
+                Some(_) => self.queue(
+                    &conversations,
+                    held,
+                    &target,
+                    &text,
+                    SendOrigin {
+                        send_id,
+                        follow_up,
+                        peer,
+                    },
+                ),
             };
         };
         if let Err(cause) = recover_stop(&conversations, &held, &target, None) {
