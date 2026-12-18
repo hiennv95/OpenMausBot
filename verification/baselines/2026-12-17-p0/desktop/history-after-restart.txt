@@ -1,0 +1,21 @@
+[{"from":"bot","kind":"options","text":"Hey! I'm MausBot. I'm new here. I'm here to be your Chief of Staff. I ","name":null,"ok":null,"keys":"at,card,helperIntro,id,kind,parentId,role,text"},{"from":"user","kind":"text","text":"Hello, fake Claude. Please reply.","name":null,"ok":null,"keys":"at,id,kind,parentId,requestPending,role,sendId,text"},{"from":"bot","kind":"text","text":"Hello from the fake Claude. This reply streams in small pieces so the ","name":null,"ok":null,"keys":"at,id,itemId,kind,parentId,requestMessageId,role,text,turnCompletedAt,turnId,turnSucceeded,turnTerminal"},{"from":"bot","kind":"digest","text":"[digest] · no tool activity observed in this turn · reply: Hello from ","name":null,"ok":null,"keys":"at,digest,id,kind,parentId,requestMessageId,role,text,turnId,turnSucceeded"},{"from":"user","kind":"text","text":"Second message: take your time.","name":null,"ok":null,"keys":"at,id,kind,parentId,requestCancelled,requestPending,role,sendId,text"},{"from":"bot","kind":"text","text":"hello from fake claude","name":null,"ok":null,"keys":"at,id,itemId,kind,parentId,requestMessageId,role,text,turnCompletedAt,turnId,turnSucceeded,turnTerminal"},{"from":"bot","kind":"activity","text":"","name":null,"ok":null,"keys":"at,id,kind,parentId,role,tool,turnId"},{"from":"bot","kind":"digest","text":"[digest] · no tool activity observed in this turn · reply: hello from ","name":null,"ok":null,"keys":"at,digest,id,kind,parentId,requestMessageId,role,text,turnId,turnSucceeded"}]
+und. Before I can do real work, I need an AI to think with. Sign in with an account you already have, like Claude or ChatGPT, and I'll take it from there.
+Today 2:40 PM
+Hello, fake Claude. Please reply.
+2:40 PM
+
+Hello from the fake Claude. This reply streams in small pieces so the screen can show it arriving.
+
+2:40 PM
+Second message: take your time.
+2:41 PM
+
+hello from fake claude
+
+2:41 PM
+You stopped this.
+Retry
+
+
+
+
