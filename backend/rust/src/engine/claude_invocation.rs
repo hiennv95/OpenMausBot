@@ -335,6 +335,18 @@ impl TurnRequest {
     }
 }
 
+/// A mount's environment carries one of these where the turn's bearer goes; `prepare_launch` swaps in the bearer it mints.
+pub const AGENTS_TOKEN_PLACEHOLDER: &str = "@@omb-turn-token:agents@@";
+pub const PHONE_TOKEN_PLACEHOLDER: &str = "@@omb-turn-token:phone@@";
+pub const DATA_TOKEN_PLACEHOLDER: &str = "@@omb-turn-token:data@@";
+
+#[cfg(unix)]
+const MOUNT_TOKEN_PLACEHOLDERS: [(&str, crate::harness_mcp::Kind); 3] = [
+    (AGENTS_TOKEN_PLACEHOLDER, crate::harness_mcp::Kind::Agents),
+    (PHONE_TOKEN_PLACEHOLDER, crate::harness_mcp::Kind::Phone),
+    (DATA_TOKEN_PLACEHOLDER, crate::harness_mcp::Kind::Data),
+];
+
 /// Paths and ids the caller makes for one launch: a new private `0700` folder and the initialize request's id.
 #[derive(Debug, Clone)]
 pub struct LaunchIds {
@@ -702,8 +714,30 @@ impl ClaudeInvocation {
     }
 
     #[cfg(unix)]
+    fn issue_mount_tokens(
+        &mut self,
+        capabilities: &crate::harness_mcp::Capabilities,
+        request: &TurnRequest,
+        generation: &str,
+    ) -> std::io::Result<()> {
+        for file in &mut self.files {
+            for (placeholder, kind) in MOUNT_TOKEN_PLACEHOLDERS {
+                if file.contents.contains(placeholder) {
+                    let token = capabilities
+                        .mint(&request.bot_id, &request.thread_id, generation, kind)
+                        .map_err(|_| {
+                            std::io::Error::other("could not issue a Claude MCP capability")
+                        })?;
+                    file.contents = file.contents.replace(placeholder, &token);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[cfg(unix)]
     pub fn prepare_launch<'a>(
-        self,
+        mut self,
         directory: tempfile::TempDir,
         capabilities: &'a crate::harness_mcp::Capabilities,
         request: &'a TurnRequest,
@@ -717,12 +751,17 @@ impl ClaudeInvocation {
                 "Claude launch session does not match the turn request",
             ));
         }
-        self.write_launch_files(&directory)?;
+        let generation = capabilities.begin_turn(&request.thread_id);
+        let issued = self.issue_mount_tokens(capabilities, request, &generation);
+        if let Err(error) = issued.and_then(|()| self.write_launch_files(&directory)) {
+            capabilities.end_turn(&request.thread_id, &generation);
+            return Err(error);
+        }
         let mut launch = PreparedLaunch {
             invocation: self,
             capabilities,
             request,
-            generation: capabilities.begin_turn(&request.thread_id),
+            generation,
             directory,
             executable: None,
         };

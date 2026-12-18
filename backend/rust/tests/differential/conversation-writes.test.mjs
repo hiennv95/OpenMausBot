@@ -2060,10 +2060,12 @@ test("Claude release dispatch registers the hook endpoint like pinned Node", {
     await writeFile(cli, [
       "#!/bin/sh",
       `settings=$(printf '%s\\n' "$@" | /usr/bin/awk 'seen{print;exit} /^--settings$/{seen=1}')`,
+      `mcp=$(printf '%s\\n' "$@" | /usr/bin/awk 'seen{print;exit} /^--mcp-config$/{seen=1}')`,
       'case "$*" in *stream-json*)',
       '  if [ -n "$settings" ]; then',
       `  printf '%s\\n' "$@" > ${quote(join(capture, "args"))}`,
       `  /bin/cp "$settings" ${quote(join(capture, "settings.json"))} 2> ${quote(join(capture, "cp-error"))}`,
+      `  /bin/cp "$mcp" ${quote(join(capture, "mcp.json"))}`,
       '  waited=0',
       '  while [ -n "$OMB_HOOK_TOKEN_FILE" ] && [ ! -s "$OMB_HOOK_TOKEN_FILE" ] && [ "$waited" -lt 100 ]; do /bin/sleep 0.05; waited=$((waited + 1)); done',
       `  [ -n "$OMB_HOOK_TOKEN_FILE" ] && /bin/cp "$OMB_HOOK_TOKEN_FILE" ${quote(join(capture, "token"))}`,
@@ -2093,6 +2095,8 @@ test("Claude release dispatch registers the hook endpoint like pinned Node", {
     const settings = JSON.parse(await readFile(join(capture, "settings.json"), "utf8").catch(async () => {
       throw new Error("no settings file captured: " + await readFile(join(capture, "cp-error"), "utf8").catch(() => "(no cp error file)"));
     }));
+    const mcp = JSON.parse(await readFile(join(capture, "mcp.json"), "utf8")).mcpServers;
+    const agentsEnv = mcp.agents.env;
     const url = (await readFile(join(capture, "url"), "utf8")).trim();
     const token = (await readFile(join(capture, "token"), "utf8")).trim();
     const post = (authorization, body) => fetch(`${server.url}/api/internal/hook`, {
@@ -2104,7 +2108,15 @@ test("Claude release dispatch registers the hook endpoint like pinned Node", {
       hook_event_name: "PostToolUseFailure", tool_name: "Bash", tool_input: { command: "npm run build" },
       error: "Command timed out after 2m 0s",
     } };
+    const agentsStatus = (authorization) => fetch(`${server.url}/api/internal/agents`, {
+      signal: AbortSignal.timeout(10_000), headers: authorization ? { authorization } : {},
+    }).then((response) => response.status);
+    const identity = new Set(["ELECTRON_RUN_AS_NODE", "OMB_HARNESS_URL", "OMB_COMMS_TOKEN"]);
     const result = {
+      agentsFlags: Object.fromEntries(Object.entries(agentsEnv).filter(([key]) => !identity.has(key)).map(([key, value]) => [key, key === "OMB_BOT_ID" ? (value === bot ? "bot" : value) : key === "OMB_THREAD_ID" ? (value === thread ? "thread" : value) : value]).sort()),
+      agentsHarness: /^http:\/\/127\.0\.0\.1:\d+$/.test(agentsEnv.OMB_HARNESS_URL),
+      agentsTokenAccepted: (await agentsStatus(`Bearer ${agentsEnv.OMB_COMMS_TOKEN}`)) !== 401,
+      agentsTokenMissing: await agentsStatus(undefined),
       events: Object.keys(settings.hooks ?? {}).sort(),
       urlIsLoopback: /^http:\/\/127\.0\.0\.1:\d+$/.test(url),
       withToken: await post(`Bearer ${token}`, timeout),
@@ -2112,10 +2124,12 @@ test("Claude release dispatch registers the hook endpoint like pinned Node", {
       forged: (await post(`Bearer ${"ab".repeat(32)}`, timeout)).status,
     };
     await writeFile(finish, "ok");
-    return { result, ownServer: url === server.url };
+    return { result, ownServer: url === server.url, servers: Object.keys(mcp).sort() };
   };
-  const [{ result: node }, { result: rust, ownServer }] = await Promise.all(["node", "rust"].map((side) => trace(side)));
+  const [{ result: node, servers: nodeServers }, { result: rust, ownServer, servers: rustServers }] = await Promise.all(["node", "rust"].map((side) => trace(side)));
   assert.equal(ownServer, true);
+  assert.deepEqual(nodeServers, ["agents", "data", "phone"]);
+  assert.deepEqual(rustServers, ["agents"]);
   assert.deepEqual(node.events, ["PostToolUse", "PostToolUseFailure", "PreCompact", "SessionStart"]);
   assert.equal(node.withToken.status, 200, JSON.stringify(node));
   assert.deepEqual(rust, node);

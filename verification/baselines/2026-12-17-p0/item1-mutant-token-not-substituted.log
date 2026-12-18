@@ -1,0 +1,44 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ Claude release dispatch registers the hook endpoint like pinned Node (5422.687916ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6048.137167
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:2045:1
+✖ Claude release dispatch registers the hook endpoint like pinned Node (5422.687916ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      agentsFlags: {
+        OMB_AGENTS_DEFER_TOOLS: '1',
+        OMB_AGENTS_TOOL_BRIDGE: '0',
+        OMB_APP_HOSTING: '0',
+  ...
+      agentsHarness: true,
+  +   agentsTokenAccepted: false,
+  -   agentsTokenAccepted: true,
+      agentsTokenMissing: 401,
+      events: [
+        'PostToolUse',
+        'PostToolUseFailure',
+        'PreCompact',
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/conversation-writes.test.mjs:2135:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { agentsFlags: { OMB_AGENTS_DEFER_TOOLS: '1', OMB_AGENTS_TOOL_BRIDGE: '0', OMB_APP_HOSTING: '0', OMB_BOT_ID: 'bot', OMB_CHIEF_OF_STAFF: '1', OMB_CLOUD_HOME: '0', OMB_COMPUTER_SELECTION: '1', OMB_IMAGE_GENERATION: '1', OMB_LOCAL_VM: '0', OMB_MAUSBOT: '1', OMB_MEETINGS: '0', OMB_MEMORY_ENABLED: '1', OMB_RESEARCH: '0', OMB_ROOM: '0', OMB_SHARED_COMPUTERS_ENABLED: '0', OMB_SKILL_AUTHORING_ENABLED: '1', OMB_SKILL_BURGER: '1', OMB_SPEECH: '1', OMB_TEAMMATE_SKILLS: '1', OMB_TEAM_BOARD: '0', OMB_TEAM_PEOPLE: '0', OMB_THREAD_ID: 'thread', OMB_TOOLS_OFF: '', OMB_VIDEO_GENERATION: '1', OMB_VOICE_NOTES: '0', OMB_X_RESEARCH: '0' }, agentsHarness: true, agentsTokenAccepted: false, agentsTokenMissing: 401, events: [ 'PostToolUse', 'PostToolUseFailure', 'PreCompact', 'SessionStart' ], urlIsLoopback: true, withToken: { status: 200, body: [Object] }, withoutToken: 401, forged: 401 },
+    expected: { agentsFlags: { OMB_AGENTS_DEFER_TOOLS: '1', OMB_AGENTS_TOOL_BRIDGE: '0', OMB_APP_HOSTING: '0', OMB_BOT_ID: 'bot', OMB_CHIEF_OF_STAFF: '1', OMB_CLOUD_HOME: '0', OMB_COMPUTER_SELECTION: '1', OMB_IMAGE_GENERATION: '1', OMB_LOCAL_VM: '0', OMB_MAUSBOT: '1', OMB_MEETINGS: '0', OMB_MEMORY_ENABLED: '1', OMB_RESEARCH: '0', OMB_ROOM: '0', OMB_SHARED_COMPUTERS_ENABLED: '0', OMB_SKILL_AUTHORING_ENABLED: '1', OMB_SKILL_BURGER: '1', OMB_SPEECH: '1', OMB_TEAMMATE_SKILLS: '1', OMB_TEAM_BOARD: '0', OMB_TEAM_PEOPLE: '0', OMB_THREAD_ID: 'thread', OMB_TOOLS_OFF: '', OMB_VIDEO_GENERATION: '1', OMB_VOICE_NOTES: '0', OMB_X_RESEARCH: '0' }, agentsHarness: true, agentsTokenAccepted: true, agentsTokenMissing: 401, events: [ 'PostToolUse', 'PostToolUseFailure', 'PreCompact', 'SessionStart' ], urlIsLoopback: true, withToken: { status: 200, body: [Object] }, withoutToken: 401, forged: 401 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

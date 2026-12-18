@@ -219,7 +219,16 @@ fn build(
         allow_resume: true,
         has_prior_user_message: false,
         integrations: Integrations {
-            hook_url: Some(places.hook_url.to_owned()),
+            agents: Some(super::agents_mount::agents_mount(
+                &host.backend_executable,
+                places.hook_url,
+                &config,
+                bot_row,
+                task_row,
+                &target.thread,
+            )),
+            hook_url: (env::var("OMB_HOOKS").as_deref() != Ok("0"))
+                .then(|| places.hook_url.to_owned()),
             ..Integrations::default()
         },
         user_skills_dir: None,

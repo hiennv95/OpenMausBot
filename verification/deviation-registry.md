@@ -13,8 +13,6 @@
 | Bot reads another project's `.env` (#9726) | Gate | milind-soni/OpenMausBot#9726 | none yet | Required by the 34-bot isolation and credentials gate. Rust has no path boundary for bot files. |
 
 | ps cannot run: group kill decided on a null start time (probe_process.rs `started`) | Gate | | to add with the fix in 535b2dbd follow-up | Blocks enabling the switch until fixed. | |
-| Release dispatch mounts no agents, phone or data MCP server | Gap | | none (the Rust `mcp agents\|phone` servers list tools and refuse every call; no `mcp data` server exists) | The hook endpoint is wired (`Integrations.hook_url`, pinned by `Claude release dispatch registers the hook endpoint like pinned Node`). Mounting servers that always refuse would list tools Node answers. | |
-| Release dispatch passes no settings deny list, user skills dir, tool-search setting or disabled native skills | Gap | | none | `TurnContext` fields stay at their defaults in `prepare.rs`; Node reads them from settings files. | |
 | Engine identity unreadable: dispatch refused (Node spawns with a null start) | Deliberate | | `an_engine_is_not_recorded_without_both_identity_fields` | Stricter than Node, an availability cost. | |
 | EPERM from a setuid child counts as gone | Risk | | `a_group_nobody_here_can_signal_counts_as_gone` | Node does the same (engine-records.ts:228). Parity, not a fix. | |
 | Rollback after shutdown mid-turn: Node does not resume a turn Rust cut (state-models O4) | Gate | milind-soni/OpenMausBot#8459, #7631 | `a turn Rust cut off by shutdown is settled as interrupted and Node does not resume it` in `backend/rust/tests/differential/state-sequences.test.mjs` | Rust now settles the turn as failed with Node's restart notice, so Node opens the data cleanly; the lost resume is the deliberate row below. Blocks release until the user accepts that row. | |
@@ -30,6 +28,9 @@
 
 | Item | Type | Issue or link | Pinning test | Note | Reviewed by |
 | --- | --- | --- | --- | --- | --- |
+| Agents server mounted, but every agents tool call is refused as not ported | Gap | | `Claude release dispatch registers the hook endpoint like pinned Node` pins the mount's env flags and token against pinned Node | Mount, per-turn token and switches match Node on the fixture. Host facts Rust cannot read (a configured voice, research and hosting credentials, meetings, local VM runtime, cloud home, team, rooms, shared computers) are reported off. `GET /api/internal/agents` answers 501 where Node answers 200. | |
+| Phone and data MCP servers not mounted | Gap | | same test asserts Node mounts `agents`, `data`, `phone` and Rust mounts `agents` | Node mounts them on a host with a USB port and an installed data engine. Rust has neither driver, so every call would be refused. | |
+| Settings files' deny list reaches release dispatch only through the AskUserQuestion decision | Gap | | `a_deny_rule_that_may_cover_ask_user_keeps_ask_user_question` (builder); no differential on the release path | `discover_and_prepare` reads project, home and managed settings itself. `TurnContext.settings_deny`, `user_skills_dir` and `disabled_native_skills` stay defaulted. | |
 | Quiet shell command past 2 h is cut even while it uses CPU | Gap | | none | Node also renews a silent turn whose command gains CPU time (`turn-watchdog.ts` `readCommandCpu`). | |
 | Rust refuses to start on a save that Node left unfinished (`pending registry recovery`) | Gap | | none | Rust replays only its own bot-append journal. Starting Node once settles it. |
 | Output buffered in memory without a cap | Risk | | none | An uncapped runaway turn could threaten the 30 MB RSS gate. | |

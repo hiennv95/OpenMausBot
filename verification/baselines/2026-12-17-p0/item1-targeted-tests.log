@@ -1,0 +1,38 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.68s
+     Running tests/claude_hook.rs (target/debug/deps/claude_hook-005c589dea84b65d)
+
+running 1 test
+test hook_forwards_current_token_and_exits_with_open_stdin ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+
+     Running tests/claude_invocation.rs (target/debug/deps/claude_invocation-9e90de42206f9ca0)
+
+running 13 tests
+test replay_uses_a_fresh_session_even_with_a_saved_cursor ... ok
+test a_deny_rule_that_may_cover_ask_user_keeps_ask_user_question ... ok
+test a_resumed_thread_resumes_the_first_turns_session ... ok
+test matches_the_pinned_invocation_summary_field_by_field ... ok
+test engine_credentials_never_reach_the_cli ... ok
+test prior_provider_and_legacy_cursors_control_session_reuse ... ok
+test task_folder_pins_preserve_legacy_cursor_context ... ok
+test reproduces_the_pinned_node_invocations ... ok
+test invocation_delivers_the_pinned_startup_stream_to_a_child ... ok
+test workspace_replay_reaches_claude_startup_input ... ok
+test prepared_claude_launch_checks_the_discovered_executable ... ok
+test claude_probe_reads_flags_and_rejects_a_replaced_executable ... ok
+test arbitrary_records_never_panic_the_builder ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.73s
+
+     Running tests/harness_mcp.rs (target/debug/deps/harness_mcp-efa6017c67bc2eeb)
+
+running 3 tests
+test the_release_binary_serves_the_ask_turn_agents_list ... ok
+test native_claude_hook_requires_the_turns_hook_capability ... ok
+test mounted_servers_and_internal_routes_match_pinned_node ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.71s
+
+test=0
