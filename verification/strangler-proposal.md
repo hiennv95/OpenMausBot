@@ -1,5 +1,7 @@
 # Strangler proposal: Rust in front, pinned Node behind
 
+**Decision 2026-12-18: rejected.** The user chose full Rust over the strangler, because splitting routes leaves Node and Rust both writing `bots.json` and `messages.db` (risks below). Kept as the record of why.
+
 Status: design only, nothing built or run. Everything below was read from the code at
 `rust/merge-0700` (97634325) and from pinned Node `0674580efe916bd6853dcaa52ec452f4b052f10b`
 (`git cat-file`, `git grep`), plus the evidence files named in each row. "Read" means read, not run.
