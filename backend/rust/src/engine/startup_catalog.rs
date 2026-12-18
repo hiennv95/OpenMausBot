@@ -170,7 +170,7 @@ fn read_from(data: &File, source: &str, name: &str) -> io::Result<Option<CacheEn
     Ok(read_json(directory(data, source, false), name)?.and_then(CacheEntry::from_value))
 }
 
-pub(super) fn read_provider_json(data: &File, name: &str) -> io::Result<Option<Value>> {
+pub fn read_provider_json(data: &File, name: &str) -> io::Result<Option<Value>> {
     read_json(subdirectory(data, "providers", false), name)
 }
 

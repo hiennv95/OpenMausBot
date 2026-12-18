@@ -2701,6 +2701,47 @@ test("a send on a fresh data directory with a ready Claude matches pinned Node",
   assert.equal(shape(node).model.instanceId, "claude");
 });
 
+test("boot model fill ranks native engines using current tested-ai results", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const { root, children } = await fixture(t, "omb-boot-tested-ai-");
+  const instances = {
+    antigravity: { driver: "antigravityAgent" },
+    grokBuild: { driver: "grokBuild", config: { model: "fixture model", cli: "fake-grok" } },
+  };
+  const snapshot = { state: "available", authenticated: true };
+  const signIn = JSON.stringify(["available", true, null, null, null, false, false]);
+  const identity = ({ driver, config }) => createHash("sha256")
+    .update(JSON.stringify([driver, config ?? null, {}])).digest("hex").slice(0, 16);
+  const at = Date.now();
+  const passed = { key: `${signIn}|${identity(instances.grokBuild)}`, at, state: "passed", misses: 0 };
+  const cases = [
+    ["current check", passed, "grokBuild"],
+    ["expired check", { ...passed, at: at - DAY }, "antigravity"],
+    ["old config", { ...passed, key: `${signIn}|${identity({ ...instances.grokBuild, config: null })}` }, "antigravity"],
+    ["old sign-in", { ...passed, key: passed.key.replace("true", "false") }, "antigravity"],
+  ];
+  for (const [name, check, expected] of cases) {
+    const dir = join(root, name);
+    const providers = join(dir, "providers");
+    await mkdir(providers, { recursive: true });
+    await writeFile(join(dir, "environment-id"), randomUUID() + "\n");
+    await writeFile(join(dir, "config.json"), JSON.stringify({ instances }, null, 2));
+    await writeFile(join(providers, "engine-status.json"), JSON.stringify({
+      engines: Object.entries(instances).map(([instanceId, entry]) => ({
+        instanceId, driverKind: entry.driver, cli: entry.config?.cli, snapshot,
+      })),
+    }));
+    await writeFile(join(providers, "ai-checks.json"), JSON.stringify({ results: { grokBuild: check } }));
+    const owner = randomBytes(32).toString("base64url");
+    const server = await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: dirname(process.execPath) });
+    const { status, body } = await call({ ...server, owner }, "GET", "/api/bots");
+    assert.equal(status, 200, name);
+    assert.equal(body.bots[0].modelSelection.instanceId, expected, name);
+    await waitForExit(server.child, { signal: "SIGTERM" });
+  }
+});
+
 async function inlineEdits(t, side, operate) {
   const { root, dir, children, streams, owner } = await inlineDir(t, side);
   const prepared = await startNode(children, dir, owner);

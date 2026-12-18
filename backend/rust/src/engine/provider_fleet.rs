@@ -1,6 +1,7 @@
 use serde::de::{MapAccess, Visitor};
 use serde::{Deserialize, Deserializer};
 use serde_json::{Value, value::RawValue};
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 
 const DEFAULT_FLEET: &[(&str, &str)] = &[
@@ -80,6 +81,7 @@ pub struct ProviderInstance {
     pub access: Option<String>,
     pub enabled: bool,
     pub hidden: bool,
+    pub check_identity: Option<String>,
     pub(super) configured_name: bool,
     pub(super) enabled_setting: Option<bool>,
     pub(super) cli: Option<String>,
@@ -123,7 +125,8 @@ impl ProviderInstance {
         self.configured_name.then_some(self.display_name.as_str())
     }
 
-    fn new(id: String, driver: String, raw: Value) -> Self {
+    fn new(id: String, driver: String, raw: Value, stored: Option<&RawValue>) -> Self {
+        let check_identity = check_identity(&id, &driver, stored);
         let (name, builtin_access) = match (id.as_str(), driver.as_str()) {
             ("chatgpt", "codex") => (Some("ChatGPT plan"), None),
             ("openai", "openai-compat") => (Some("OpenAI"), Some("api")),
@@ -175,6 +178,7 @@ impl ProviderInstance {
             enabled_setting: raw["enabled"].as_bool(),
             enabled: raw["enabled"] != false,
             hidden: raw["hidden"] == true,
+            check_identity,
         }
     }
 
@@ -228,7 +232,7 @@ pub fn provider_fleet(document: &[u8]) -> serde_json::Result<ProviderFleet> {
         .filter_map(|(id, raw)| {
             let row: Value = serde_json::from_str(raw.get()).ok()?;
             let driver = row.get("driver")?.as_str()?.to_owned();
-            (!driver.is_empty()).then(|| ProviderInstance::new(id, driver, row))
+            (!driver.is_empty()).then(|| ProviderInstance::new(id, driver, row, Some(raw)))
         })
         .collect();
     if fleet.is_empty() {
@@ -236,7 +240,7 @@ pub fn provider_fleet(document: &[u8]) -> serde_json::Result<ProviderFleet> {
             instances: DEFAULT_FLEET
                 .iter()
                 .map(|&(id, driver)| {
-                    ProviderInstance::new(id.to_owned(), driver.to_owned(), Value::Null)
+                    ProviderInstance::new(id.to_owned(), driver.to_owned(), Value::Null, None)
                 })
                 .collect(),
             can_probe: defaults_configured,
@@ -259,6 +263,7 @@ pub fn provider_fleet(document: &[u8]) -> serde_json::Result<ProviderFleet> {
                 (*id).to_owned(),
                 (*driver).to_owned(),
                 Value::Null,
+                None,
             ));
         }
     }
@@ -266,6 +271,57 @@ pub fn provider_fleet(document: &[u8]) -> serde_json::Result<ProviderFleet> {
         instances: fleet,
         can_probe: true,
     })
+}
+
+#[derive(Default, Deserialize)]
+struct CheckConfig<'a> {
+    #[serde(borrow)]
+    config: Option<&'a RawValue>,
+    #[serde(borrow)]
+    environment: Option<&'a RawValue>,
+}
+
+// Node's instanceConfigs can inject workspace credentials or rewrite the effective routing for other drivers.
+fn check_identity(id: &str, driver: &str, stored: Option<&RawValue>) -> Option<String> {
+    if id == "chatgpt"
+        || !matches!(
+            driver,
+            "codex" | "geminiAgent" | "antigravityAgent" | "grokBuild" | "grokAgent"
+        )
+    {
+        return None;
+    }
+    let fields: CheckConfig<'_> = serde_json::from_str(stored?.get()).ok()?;
+    let config = fields.config.map_or("null", RawValue::get);
+    let environment = fields.environment.map_or("{}", RawValue::get);
+    let encoded = format!(
+        "[{},{},{}]",
+        serde_json::to_string(driver).ok()?,
+        compact(config),
+        compact(environment)
+    );
+    Some(format!("{:x}", Sha256::digest(encoded.as_bytes()))[..16].to_owned())
+}
+
+fn compact(json: &str) -> String {
+    let (mut quoted, mut escaped) = (false, false);
+    json.chars()
+        .filter(|&character| {
+            if quoted {
+                if escaped {
+                    escaped = false;
+                } else if character == '\\' {
+                    escaped = true;
+                } else if character == '"' {
+                    quoted = false;
+                }
+                true
+            } else {
+                quoted = character == '"';
+                !matches!(character, ' ' | '\t' | '\r' | '\n')
+            }
+        })
+        .collect()
 }
 
 struct InstanceOrder;

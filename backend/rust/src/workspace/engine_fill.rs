@@ -4,6 +4,7 @@ use omb_backend::engine::{
     default_selection::{Candidate, select},
     provider_fleet::provider_fleet,
     provider_view::describe_instances,
+    startup_catalog::read_provider_json,
 };
 use omb_backend::registry::{bots_without_model, give_bots_a_model};
 use omb_backend::workspace_lease::WorkspaceLease;
@@ -18,7 +19,13 @@ pub(super) async fn fill_unset_models(lease: &WorkspaceLease) -> io::Result<()> 
     }
     let root = lease.open_root()?;
     let fleet = provider_fleet(&read_config(&root)?)?;
-    let rows = describe_instances(&root, &fleet, None);
+    let official = fleet
+        .allows_anonymous_codex_catalog()
+        .then(|| super::provider_startup::official_catalog(&root, lease.directory()))
+        .flatten();
+    let rows = describe_instances(&root, &fleet, official.as_ref());
+    let checks = read_provider_json(&root, "ai-checks.json").ok().flatten();
+    let now = super::now_ms()?;
     let mut candidates = Vec::new();
     for entry in fleet
         .instances
@@ -31,37 +38,73 @@ pub(super) async fn fill_unset_models(lease: &WorkspaceLease) -> io::Result<()> 
         else {
             continue;
         };
-        let snapshot = &row["snapshot"];
-        let (available, authenticated) = if entry.driver == "claudeAgent" {
-            let snapshot = claude_snapshot(entry.cli_path().unwrap_or("claude"), false).await;
-            (
-                snapshot["state"] == "available",
-                snapshot["authenticated"].as_bool(),
-            )
+        let claude;
+        let snapshot = if entry.driver == "claudeAgent" {
+            claude = claude_snapshot(entry.cli_path().unwrap_or("claude"), false).await;
+            &claude
         } else {
-            (
-                snapshot["state"] == "available",
-                snapshot["authenticated"].as_bool(),
-            )
+            &row["snapshot"]
         };
+        let models = &row["models"];
+        let has_id = |model: &str| !omb_backend::js_data::trim(model).is_empty();
+        let default_model = models["default"]
+            .as_str()
+            .filter(|model| has_id(model))
+            .or_else(|| {
+                models["options"]
+                    .as_array()?
+                    .iter()
+                    .filter_map(|option| option["id"].as_str())
+                    .find(|model| has_id(model))
+            })
+            .unwrap_or_default();
         candidates.push(Candidate {
             id: entry.id.clone(),
             driver: entry.driver.clone(),
-            custom_access: entry.access.as_deref() == Some("custom"),
+            custom_access: row.get("access").is_some_and(|value| value == "custom"),
+            free_fallback: snapshot["freeFallback"] == true,
+            answered: entry.check_identity.as_deref().and_then(|identity| {
+                check_answer(
+                    &checks.as_ref()?["results"][&entry.id],
+                    snapshot,
+                    identity,
+                    now,
+                )
+            }),
             enabled: true,
-            available,
+            available: snapshot["state"] == "available",
             unverified: snapshot["unverified"] == true,
-            authenticated,
-            default_model: row["models"]["default"]
-                .as_str()
-                .unwrap_or_default()
-                .to_owned(),
+            authenticated: snapshot["authenticated"].as_bool(),
+            default_model: default_model.to_owned(),
         });
     }
     if let Some((instance, model)) = select(&candidates) {
         give_bots_a_model(lease, instance, model)?;
     }
     Ok(())
+}
+
+fn check_answer(check: &Value, snapshot: &Value, identity: &str, now: u64) -> Option<bool> {
+    let account = &snapshot["account"];
+    let sign_in = json!([
+        snapshot["state"],
+        snapshot["authenticated"],
+        account["email"],
+        account["organization"],
+        account["method"],
+        snapshot["chatgptPlan"] == true,
+        snapshot["freeFallback"] == true,
+    ]);
+    if now.saturating_sub(check["at"].as_u64()?) >= 24 * 60 * 60 * 1000
+        || check["key"] != format!("{sign_in}|{identity}")
+    {
+        return None;
+    }
+    match check["state"].as_str()? {
+        "passed" => Some(true),
+        "failed" if check["misses"].as_u64()? >= 2 => Some(false),
+        _ => None,
+    }
 }
 
 fn resolve(cli: &str, env: &Entries<String>) -> Option<PathBuf> {
