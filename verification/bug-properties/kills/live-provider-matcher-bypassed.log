@@ -3,8 +3,8 @@ exit=101
 
 running 7 tests
 test workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published ... FAILED
-test workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published ... FAILED
 test workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published ... FAILED
+test workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published ... FAILED
 test workspace::claude_dispatch::reply::properties::a_saved_reply_shows_no_part_of_overlapping_held_credentials ... ok
 test workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published ... ok
 test workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published ... ok
@@ -14,11 +14,11 @@ failures:
 
 ---- workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published stdout ----
 
-thread 'workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published' (2164116) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
-Test failed: got ya29./AA_AA-0AAA-0_0/aA0----0-_Aa__ ok.  at src/workspace/claude_dispatch/reply/properties.rs:120.
+thread 'workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published' (4081727) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: got ya29.«30 chars» ok.  at src/workspace/claude_dispatch/reply/properties.rs:120.
 minimal failing input: head = "", parts = [
-    "AA_AA-0AAA-0_0",
-    "aA0----0-_Aa__",
+    "aaaAa0A_aAaa_a",
+    "a000_aa_AAa-_a",
 ], joins = [
     "/",
     "/",
@@ -31,23 +31,13 @@ minimal failing input: head = "", parts = [
 
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
----- workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published stdout ----
-
-thread 'workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published' (2164118) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
-Test failed: glpat-gggggggggggggggggggg.sk-AaAAa00AaAAa0aA0000aA000aa0A000aAaa00AAa done.  at src/workspace/claude_dispatch/reply/properties.rs:95.
-minimal failing input: length = 20, key = "sk-AaAAa00AaAAa0aA0000aA000aa0A000aAaa00AAa", cuts = []
-	successes: 0
-	local rejects: 0
-	global rejects: 0
-
-
 ---- workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published stdout ----
 proptest: Aborting shrinking after the PROPTEST_MAX_SHRINK_ITERS environment variable or ProptestConfig.max_shrink_iters iterations (set 12000 to a large(r) value to shrink more; current configuration: 12000 iterations)
 
-thread 'workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published' (2164121) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
-Test failed: Key: sk-0aa00AaaAAaaa0AaAaA0aaaAaaa0A0aAaa00aaA0 done.  at src/workspace/claude_dispatch/reply/properties.rs:83.
+thread 'workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published' (4081732) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: Key: sk-«40 chars» done.  at src/workspace/claude_dispatch/reply/properties.rs:83.
 minimal failing input: keys = [
-    "sk-0aa00AaaAAaaa0AaAaA0aaaAaaa0A0aAaa00aaA0",
+    "sk-«40 chars»",
 ], joins = [
     " ",
     " ",
@@ -534,6 +524,150 @@ minimal failing input: keys = [
         0,
     ),
     Index(
+        103179622209,
+    ),
+    Index(
+        11928241031426633836,
+    ),
+    Index(
+        16359827086019993023,
+    ),
+    Index(
+        9646066508649708672,
+    ),
+    Index(
+        14625222437453338490,
+    ),
+    Index(
+        14903936043309966230,
+    ),
+    Index(
+        6484446637062160266,
+    ),
+    Index(
+        73109603739248684,
+    ),
+    Index(
+        4527214147025781058,
+    ),
+    Index(
+        17808351363122602692,
+    ),
+    Index(
+        995299768713101766,
+    ),
+    Index(
+        12444550988770589813,
+    ),
+    Index(
+        12813524783756804923,
+    ),
+    Index(
+        4612013780679972578,
+    ),
+    Index(
+        11337080879144236936,
+    ),
+    Index(
+        15398934757590654805,
+    ),
+    Index(
+        9556562954801271689,
+    ),
+    Index(
+        17103093703251058982,
+    ),
+    Index(
+        304955219482914993,
+    ),
+    Index(
+        13153383527711528166,
+    ),
+    Index(
+        11449593549040405798,
+    ),
+    Index(
+        3632034959468463943,
+    ),
+    Index(
+        1621910123192541996,
+    ),
+    Index(
+        10694715415125936566,
+    ),
+    Index(
+        3775999797050719899,
+    ),
+    Index(
+        14941466178659949995,
+    ),
+    Index(
+        430101019135134831,
+    ),
+    Index(
+        14699133703476873451,
+    ),
+    Index(
+        7509056486383547131,
+    ),
+    Index(
+        13243416316442050027,
+    ),
+    Index(
+        16358333873308488123,
+    ),
+    Index(
+        7670416348665831833,
+    ),
+    Index(
+        15049538683096485358,
+    ),
+    Index(
+        4591912473680561098,
+    ),
+    Index(
+        9979606046311978322,
+    ),
+    Index(
+        18419157059441025404,
+    ),
+    Index(
+        9054141873001617670,
+    ),
+    Index(
+        14848026954809934508,
+    ),
+    Index(
+        13456571899010403248,
+    ),
+    Index(
+        9142869418453317150,
+    ),
+]
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+
+---- workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published stdout ----
+proptest: Aborting shrinking after the PROPTEST_MAX_SHRINK_ITERS environment variable or ProptestConfig.max_shrink_iters iterations (set 12000 to a large(r) value to shrink more; current configuration: 12000 iterations)
+
+thread 'workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published' (4081729) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: glpat-«64 chars» done.  at src/workspace/claude_dispatch/reply/properties.rs:95.
+minimal failing input: length = 20, key = "sk-«40 chars»", cuts = [
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
         0,
     ),
     Index(
@@ -549,109 +683,577 @@ minimal failing input: keys = [
         0,
     ),
     Index(
-        3891711236569,
+        0,
     ),
     Index(
-        13633287864130229943,
+        0,
     ),
     Index(
-        13527997326470033378,
+        0,
     ),
     Index(
-        9291741175991020738,
+        0,
     ),
     Index(
-        17066526346848429957,
+        0,
     ),
     Index(
-        16134458889942085674,
+        0,
     ),
     Index(
-        9043264580042726522,
+        0,
     ),
     Index(
-        15737165070344183667,
+        0,
     ),
     Index(
-        5085639083377688203,
+        0,
     ),
     Index(
-        6646023570991933119,
+        0,
     ),
     Index(
-        1428778223298699736,
+        0,
     ),
     Index(
-        13102366014081254117,
+        0,
     ),
     Index(
-        2980051565502639110,
+        0,
     ),
     Index(
-        7198947488664134686,
+        0,
     ),
     Index(
-        5070785838197522564,
+        0,
     ),
     Index(
-        10844470960406735015,
+        0,
     ),
     Index(
-        6779698668107490903,
+        0,
     ),
     Index(
-        1978986303880475447,
+        0,
     ),
     Index(
-        1695237204558776349,
+        0,
     ),
     Index(
-        9487755687988587855,
+        0,
     ),
     Index(
-        16949843616983276164,
+        0,
     ),
     Index(
-        14312488557892549815,
+        0,
     ),
     Index(
-        16414494499044238808,
+        0,
     ),
     Index(
-        839993250126112011,
+        0,
     ),
     Index(
-        11677528198905640815,
+        0,
     ),
     Index(
-        2537153493202523921,
+        0,
     ),
     Index(
-        15905671922931152935,
+        0,
     ),
     Index(
-        3072032053600800769,
+        0,
     ),
     Index(
-        5741707563190679172,
+        0,
     ),
     Index(
-        6902016180527077415,
+        0,
     ),
     Index(
-        10290808311529913370,
+        0,
     ),
     Index(
-        10210227975146204431,
+        0,
     ),
     Index(
-        12718923586918219821,
+        0,
     ),
     Index(
-        14477165271473399812,
+        0,
     ),
     Index(
-        16276960045655358944,
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        0,
+    ),
+    Index(
+        32,
+    ),
+    Index(
+        3070203789554515179,
+    ),
+    Index(
+        3281301940272170805,
+    ),
+    Index(
+        6167511574481317835,
+    ),
+    Index(
+        6530688345252564617,
+    ),
+    Index(
+        5471169893843121193,
+    ),
+    Index(
+        5735907283383065390,
+    ),
+    Index(
+        8136699309056169407,
+    ),
+    Index(
+        4633416180494722758,
+    ),
+    Index(
+        4300917797553543250,
+    ),
+    Index(
+        15218484127403702548,
+    ),
+    Index(
+        12158021865360049737,
+    ),
+    Index(
+        15490884383848582192,
+    ),
+    Index(
+        7518138972380719968,
+    ),
+    Index(
+        7991140145932021620,
+    ),
+    Index(
+        7877494323901738868,
+    ),
+    Index(
+        553028551552488971,
+    ),
+    Index(
+        12488932758287415427,
+    ),
+    Index(
+        7834912689996603758,
+    ),
+    Index(
+        11062018180693714587,
+    ),
+    Index(
+        11863083019449528310,
+    ),
+    Index(
+        15978569572166850513,
+    ),
+    Index(
+        17807547030647426367,
+    ),
+    Index(
+        6988940634473673135,
+    ),
+    Index(
+        3968085805704948007,
+    ),
+    Index(
+        8981314173419266957,
+    ),
+    Index(
+        16050613051563721746,
+    ),
+    Index(
+        18070972447694195161,
+    ),
+    Index(
+        15941307363324756877,
+    ),
+    Index(
+        10944937747980729054,
+    ),
+    Index(
+        5889041326205563591,
+    ),
+    Index(
+        9862839518138652448,
+    ),
+    Index(
+        4372137890900264467,
+    ),
+    Index(
+        9634909237943640494,
+    ),
+    Index(
+        7923535802335323342,
+    ),
+    Index(
+        8081428689666462938,
+    ),
+    Index(
+        1831378103326612108,
     ),
 ]
 	successes: 0
@@ -665,9 +1267,9 @@ failures:
     workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published
     workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published
 
-test result: FAILED. 4 passed; 3 failed; 0 ignored; 0 measured; 309 filtered out; finished in 2.37s
+test result: FAILED. 4 passed; 3 failed; 0 ignored; 0 measured; 309 filtered out; finished in 3.18s
 
-   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust)
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
 warning: fields `pending`, `previous_word`, and `oversized` are never read
    --> src/workspace/claude_dispatch/reply.rs:148:5
     |
@@ -729,6 +1331,6 @@ warning: method `take` is never used
     |        ^^^^
 
 warning: `omb-backend` (bin "omb-backend" test) generated 7 warnings
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.66s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.07s
      Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
 error: test failed, to rerun pass `--bin omb-backend`

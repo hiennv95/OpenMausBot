@@ -8,7 +8,7 @@ failures:
 
 ---- workspace::properties::a_stream_yields_exactly_the_frames_its_person_may_see stdout ----
 
-thread 'workspace::properties::a_stream_yields_exactly_the_frames_its_person_may_see' (2170513) panicked at src/workspace/properties.rs:51:1:
+thread 'workspace::properties::a_stream_yields_exactly_the_frames_its_person_may_see' (4089962) panicked at src/workspace/properties.rs:51:1:
 Test failed: assertion failed: `(left == right)` 
   left: `[1]`,
  right: `[]` at src/workspace/properties.rs:105.
@@ -17,7 +17,7 @@ minimal failing input: viewer = None, replayed = [], live = [
         "p_ada",
     ),
 ]
-	successes: 0
+	successes: 1
 	local rejects: 0
 	global rejects: 0
 
@@ -29,7 +29,7 @@ failures:
 
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 315 filtered out; finished in 0.01s
 
-   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/candidate/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.08s
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.15s
      Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
 error: test failed, to rerun pass `--bin omb-backend`

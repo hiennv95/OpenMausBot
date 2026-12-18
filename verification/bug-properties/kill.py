@@ -120,9 +120,14 @@ KILLS = [
      lib("secret_properties"),
      ["a_bearer_token_holding_a_key_is_one_mask", "redaction_matches_pinned_node_on_arbitrary_transcripts"]),
     ("url-password-whole-mask-removed", CREDENTIALS,
-     replace('whole(&m[2]).map(', 'None::<usize>.map('), lib("upstream_redaction_gaps"),
+     replace('.map(|length| format!("{}«redacted {length} chars»@", &m[1]))', '.map(|_| m[0].to_string())'),
+     lib("upstream_redaction_gaps"),
      ["a_secret_pinned_node_leaves_in_fragments_is_masked_whole",
       "a_prefix_in_a_basic_value_or_a_slashed_password_goes_with_its_token"]),
+    ("url-authority-filter-removed", CREDENTIALS,
+     replace('                .filter(|_| !m[2].starts_with("//"))\n', ''),
+     ["--lib", "removes_secrets_outside_the_publication_patterns"],
+     ["removes_secrets_outside_the_publication_patterns"]),
     ("bearer-before-other-passes", CREDENTIALS, bearer_first, lib("secret_properties"),
      ["a_secret_that_starts_inside_a_bearer_token_is_masked_whole"]),
     ("google-shape-removed", CREDENTIALS, replace(r"ya29\.[A-Za-z0-9_.+=/-]{20,}", r"zz29\.[A-Za-z0-9_.+=/-]{20,}"), lib("upstream_redaction_gaps"),
@@ -134,22 +139,28 @@ KILLS = [
     ("google-pass-before-value-passes", CREDENTIALS,
      replace("output = mask_glued_google(output);",
              "output = replace(output, google(), |m, _, _| Some(mask(&m[0])));"),
-     lib("upstream_redaction_gaps"), ["a_google_access_token_inside_a_value_takes_its_prefix_with_it"]),
+     lib("upstream_redaction_gaps"), ["a_google_access_token_holding_another_key_is_masked_whole"]),
     ("google-punctuation-ends-live-run", REPLY,
      replace('self.google |= &self.tail == b"ya29.";', "self.google |= false;"), binary("reply::properties"),
      ["a_google_access_token_split_across_deltas_is_never_published"]),
 ]
 
 LOGS.mkdir(parents=True, exist_ok=True)
-survived = []
+survived, stale = [], []
 for name, path, inject, args, expected in KILLS:
     file = ROOT / path
     saved = file.read_bytes()
+    try:
+        mutated = inject(saved.decode())
+    except AssertionError as error:
+        print(f"{name}: STALE {error}", flush=True)
+        stale.append(name)
+        continue
     command = ["cargo", "test", "--locked", "--offline", *args]
     clean = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     assert clean.returncode == 0, f"{name}: fails before the injection\n{clean.stdout}{clean.stderr}"
     try:
-        file.write_text(inject(saved.decode()))
+        file.write_text(mutated)
         run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     finally:
         file.write_bytes(saved)
@@ -161,4 +172,5 @@ for name, path, inject, args, expected in KILLS:
     assert not leak, f"{name}: the written log still holds a token-shaped value starting {leak[0][:12]!r}"
     print(f"{name}: exit={run.returncode} {'KILLED by ' + ', '.join(expected) if not missing else 'SURVIVED: ' + ', '.join(missing)}", flush=True)
     survived += [name] if missing else []
-sys.exit(1 if survived else 0)
+print(f"SURVIVED: {survived or 'none'}  STALE: {stale or 'none'}", flush=True)
+sys.exit(1 if survived or stale else 0)
