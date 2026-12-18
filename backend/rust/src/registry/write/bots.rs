@@ -4,6 +4,8 @@ use base64::engine::general_purpose::STANDARD;
 use serde_json::value::RawValue;
 use std::io::BufWriter;
 
+mod node_undo;
+
 const FILE: &str = "bots.json";
 const MAX_BATCH: usize = 200;
 const MAX_ROSTER: u64 = 8 * 1024 * 1024;
@@ -1435,6 +1437,11 @@ fn recover_append(directory: &Path, db: &mut Connection) -> io::Result<()> {
     let Some(raw) = meta(db, "undo")? else {
         return Ok(());
     };
+    let journal: serde_json::Map<String, Value> = serde_json::from_str(&raw)
+        .map_err(|_| invalid("workspace has pending registry recovery"))?;
+    if !journal.contains_key("rustBotAppend") {
+        return node_undo::settle(directory, db, &raw);
+    }
     let undo: Undo = serde_json::from_str(&raw)
         .map_err(|_| invalid("workspace has pending registry recovery"))?;
     let valid_format = match (undo.rust_bot_append, undo.files.as_slice()) {
