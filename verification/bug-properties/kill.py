@@ -2,6 +2,7 @@
 """Puts each defect back, runs the property that must fail, restores the file and keeps the log.
 
 Run from the repository root with a clean backend/rust tree and OMB_VERIFY_UPSTREAM_SOURCE set.
+Name mutants as arguments to run only those.
 """
 import pathlib, re, subprocess, sys
 
@@ -148,6 +149,8 @@ KILLS = [
 LOGS.mkdir(parents=True, exist_ok=True)
 survived, stale = [], []
 for name, path, inject, args, expected in KILLS:
+    if sys.argv[1:] and name not in sys.argv[1:]:
+        continue
     file = ROOT / path
     saved = file.read_bytes()
     try:
