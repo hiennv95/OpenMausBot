@@ -331,6 +331,32 @@ async fn instances(
                 Ok(rows)
             })
     };
+    let catalog = match catalog {
+        Ok(mut rows) => {
+            for row in &mut rows {
+                let unchecked = row
+                    .get("driverKind")
+                    .is_some_and(|kind| kind == "claudeAgent")
+                    && row.get("snapshot").is_some_and(|snapshot| {
+                        snapshot["reason"] == "Engine status has not been checked"
+                    });
+                if unchecked {
+                    let cli = row
+                        .get("cli")
+                        .or(row.get("cliDefault"))
+                        .and_then(Value::as_str)
+                        .unwrap_or("claude")
+                        .to_owned();
+                    row.insert(
+                        "snapshot".into(),
+                        super::engine_fill::claude_snapshot(&cli, fresh).await,
+                    );
+                }
+            }
+            Ok(rows)
+        }
+        error => error,
+    };
     let response = match catalog {
         Ok(instances) => {
             let instances = if grant.member() {

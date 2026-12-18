@@ -9,10 +9,10 @@ deny exit=0 :: cargo deny --offline --manifest-path backend/rust/Cargo.toml chec
 kills exit=0 :: node verification/with-upstream.mjs python3 verification/bug-properties/kill.py
 build-release exit=0 :: cargo build --locked --release --manifest-path backend/rust/Cargo.toml
 build-release-contract-fixture exit=0 :: cargo build --locked --release --manifest-path backend/rust/Cargo.toml --features contract-fixture --target-dir backend/rust/target/contract-fixture
-differential exit=1 :: node verification/with-upstream.mjs node --test --test-concurrency=1 backend/rust/tests/differential/conversation-writes.test.mjs backend/rust/tests/differential/desktop-readiness.test.mjs backend/rust/tests/differential/hosted-independence.test.mjs backend/rust/tests/differential/inbox-reads.test.mjs backend/rust/tests/differential/limit-reset-authority.test.mjs backend/rust/tests/differential/move-size.test.mjs backend/rust/tests/differential/move-state.test.mjs backend/rust/tests/differential/projection-corpus.test.mjs backend/rust/tests/differential/public-health.test.mjs backend/rust/tests/differential/search-reads.test.mjs backend/rust/tests/differential/snapshot-resume.test.mjs backend/rust/tests/differential/state-sequences.test.mjs backend/rust/tests/differential/stop-line.test.mjs backend/rust/tests/differential/task-writes.test.mjs
-test-default: passed=388 failed=0 ignored=11
-test-contract-fixture: passed=494 failed=0 ignored=12
-differential: ℹ tests 127 ℹ pass 120 ℹ fail 2 ℹ skipped 0 
+differential exit=0 :: node verification/with-upstream.mjs node --test --test-concurrency=1 backend/rust/tests/differential/conversation-writes.test.mjs backend/rust/tests/differential/desktop-readiness.test.mjs backend/rust/tests/differential/hosted-independence.test.mjs backend/rust/tests/differential/inbox-reads.test.mjs backend/rust/tests/differential/limit-reset-authority.test.mjs backend/rust/tests/differential/move-size.test.mjs backend/rust/tests/differential/move-state.test.mjs backend/rust/tests/differential/projection-corpus.test.mjs backend/rust/tests/differential/public-health.test.mjs backend/rust/tests/differential/search-reads.test.mjs backend/rust/tests/differential/snapshot-resume.test.mjs backend/rust/tests/differential/state-sequences.test.mjs backend/rust/tests/differential/stop-line.test.mjs backend/rust/tests/differential/task-writes.test.mjs
+test-default: passed=401 failed=0 ignored=11
+test-contract-fixture: passed=506 failed=0 ignored=12
+differential: ℹ tests 165 ℹ pass 162 ℹ fail 0 ℹ skipped 0 
 differential-desktop-readiness-base: ℹ tests 11 ℹ pass 9 ℹ fail 2 ℹ skipped 0 
 original-provider-alternation: exit=101 KILLED by no_key_survives_inside_a_dotted_run_of_keys, redaction_matches_pinned_node_on_arbitrary_transcripts
 original-live-cap-skip: exit=101 KILLED by a_key_at_any_distance_behind_a_gitlab_token_is_never_published
@@ -31,8 +31,11 @@ json-keys-sorted: exit=101 KILLED by forwarded_json_keeps_the_bytes_pinned_node_
 registry-read-checkpoints: exit=101 KILLED by a_registry_read_sees_wal_rows_without_checkpointing_them
 read-queue-fails-fast: exit=101 KILLED by concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused
 bearer-whole-mask-removed: exit=101 KILLED by a_bearer_token_holding_a_key_is_one_mask, redaction_matches_pinned_node_on_arbitrary_transcripts
+url-password-whole-mask-removed: exit=101 KILLED by a_secret_pinned_node_leaves_in_fragments_is_masked_whole, a_prefix_in_a_basic_value_or_a_slashed_password_goes_with_its_token
+url-authority-filter-removed: exit=101 KILLED by removes_secrets_outside_the_publication_patterns
 bearer-before-other-passes: exit=101 KILLED by a_secret_that_starts_inside_a_bearer_token_is_masked_whole
 google-shape-removed: exit=101 KILLED by a_google_access_token_is_masked_where_pinned_node_keeps_it
 google-overlap-step-removed: exit=101 KILLED by a_google_access_token_behind_another_key_is_masked, a_google_access_token_holding_another_key_is_masked_whole
-google-pass-before-value-passes: exit=101 KILLED by a_google_access_token_inside_a_value_takes_its_prefix_with_it
+google-pass-before-value-passes: exit=101 KILLED by a_google_access_token_holding_another_key_is_masked_whole
 google-punctuation-ends-live-run: exit=101 KILLED by a_google_access_token_split_across_deltas_is_never_published
+SURVIVED: none  STALE: none

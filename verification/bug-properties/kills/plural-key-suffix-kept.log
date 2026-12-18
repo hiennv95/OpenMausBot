@@ -5,24 +5,24 @@ running 5 tests
 test a_bearer_token_holding_a_key_is_one_mask ... ok
 test a_secret_that_starts_inside_a_bearer_token_is_masked_whole ... ok
 test no_key_survives_inside_a_dotted_run_of_keys ... ok
-test a_provider_key_never_survives_redaction ... ok
 test redaction_matches_pinned_node_on_arbitrary_transcripts ... FAILED
+test a_provider_key_never_survives_redaction ... ok
 
 failures:
 
 ---- redaction_matches_pinned_node_on_arbitrary_transcripts stdout ----
 
-thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (4078579) panicked at tests/secret_properties.rs:128:10:
-called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"Aaccess-keys=«redacted 1 chars»\"`,\n right: `\"Aaccess-key=«redacted 1 chars»\"` at tests/secret_properties.rs:125"), "Aaccess-key=+")
+thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (4427089) panicked at tests/secret_properties.rs:128:10:
+called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"ntn_«58 chars»«redacted 1 chars»\"`,\n right: `\"ntn_«57 chars»«redacted 1 chars»\"` at tests/secret_properties.rs:125"), "ntn_«58 chars»")
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 failures:
     redaction_matches_pinned_node_on_arbitrary_transcripts
 
-test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.43s
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.97s
 
-   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.61s
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.55s
      Running tests/secret_properties.rs (target/debug/deps/secret_properties-70863cc871c070be)
 error: test failed, to rerun pass `--test secret_properties`

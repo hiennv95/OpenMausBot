@@ -12,9 +12,9 @@ failures:
 
 ---- a_secret_that_starts_inside_a_bearer_token_is_masked_whole stdout ----
 
-thread 'a_secret_that_starts_inside_a_bearer_token_is_masked_whole' (4103156) panicked at tests/secret_properties.rs:139:1:
-Test failed: Bearer «redacted 12 chars»|123456|A00a00aAAAaAaaA00aAA at tests/secret_properties.rs:167.
-minimal failing input: token = "aaaaaaaa-", secret = "A00a00aAAAaAaaA00aAA"
+thread 'a_secret_that_starts_inside_a_bearer_token_is_masked_whole' (4443395) panicked at tests/secret_properties.rs:139:1:
+Test failed: Bearer «redacted 12 chars»|123456|a0A000aAAAAAaaaaA0A0 at tests/secret_properties.rs:167.
+minimal failing input: token = "aaaaaaaa-", secret = "a0A000aAAAAAaaaaA0A0"
 	successes: 0
 	local rejects: 0
 	global rejects: 0
@@ -23,17 +23,17 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- redaction_matches_pinned_node_on_arbitrary_transcripts stdout ----
 
-thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (4103158) panicked at tests/secret_properties.rs:128:10:
-called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"Bearer «redacted 37 chars»|000000|aAaAAAaAaAa00A0A\"`,\n right: `\"Bearer «redacted 61 chars»\"` at tests/secret_properties.rs:125"), "Bearer hf_«58 chars»")
+thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (4443397) panicked at tests/secret_properties.rs:128:10:
+called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"--token «redacted 6 chars» «redacted 20 chars»\"`,\n right: `\"--token «redacted 6 chars» «redacted 19 chars».\"` at tests/secret_properties.rs:125"), "--token Bearer sk-«17 chars»")
 
 
 failures:
     a_secret_that_starts_inside_a_bearer_token_is_masked_whole
     redaction_matches_pinned_node_on_arbitrary_transcripts
 
-test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.58s
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.79s
 
-   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.88s
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.47s
      Running tests/secret_properties.rs (target/debug/deps/secret_properties-70863cc871c070be)
 error: test failed, to rerun pass `--test secret_properties`

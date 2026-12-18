@@ -9,17 +9,17 @@ failures:
 
 ---- standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields stdout ----
 
-thread 'standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields' (4076618) panicked at src/standalone_sessions/properties.rs:51:10:
-called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `None`,\n right: `Some(\"\\\"\")` at src/standalone_sessions/properties.rs:48"), ["é;omb=\""])
+thread 'standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields' (4425620) panicked at src/standalone_sessions/properties.rs:51:10:
+called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `None`,\n right: `Some(\"omb\")` at src/standalone_sessions/properties.rs:48"), ["omb=omb;é"])
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 failures:
     standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields
 
-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 207 filtered out; finished in 8.01s
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 213 filtered out; finished in 8.16s
 
-   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.19s
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.08s
      Running unittests src/main.rs (target/debug/deps/omb_backend-9dace4a220739f02)
 error: test failed, to rerun pass `--bin omb-backend`

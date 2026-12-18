@@ -2,41 +2,41 @@ $ cargo test --locked --offline --features contract-fixture --bin omb-backend re
 exit=101
 
 running 7 tests
+test workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published ... FAILED
 test workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published ... FAILED
 test workspace::claude_dispatch::reply::properties::a_saved_reply_shows_no_part_of_overlapping_held_credentials ... ok
 test workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published ... ok
 test workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published ... ok
 test workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published ... ok
-test workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published ... FAILED
 test workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published ... ok
 
 failures:
 
----- workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published stdout ----
+---- workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published stdout ----
 
-thread 'workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published' (4072632) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
-Test failed: got ya29.«30 chars» ok.  at src/workspace/claude_dispatch/reply/properties.rs:120.
-minimal failing input: head = "", parts = [
-    "aaaAA00AA_a0A_",
-    "a0aA0A-0Aa0a_a",
-], joins = [
-    "/",
-    "/",
-    "/",
-    "/",
-], behind = "", cuts = []
-	successes: 0
+thread 'workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published' (4422714) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: ••••••|0000000|a0AaA0aA00000A0A done.  at src/workspace/claude_dispatch/reply/properties.rs:95.
+minimal failing input: length = 127, key = "LLM|«24 chars»", cuts = []
+	successes: 68
 	local rejects: 0
 	global rejects: 0
 
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
----- workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published stdout ----
+---- workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published stdout ----
 proptest: Aborting shrinking after the PROPTEST_MAX_SHRINK_ITERS environment variable or ProptestConfig.max_shrink_iters iterations (set 12000 to a large(r) value to shrink more; current configuration: 12000 iterations)
 
-thread 'workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published' (4072634) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
-Test failed: ••••••|000000000|aaa00AA0a0aaAa0a done.  at src/workspace/claude_dispatch/reply/properties.rs:95.
-minimal failing input: length = 125, key = "LLM|«26 chars»", cuts = [
+thread 'workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published' (4422712) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: got ya29.«30 chars» ok.  at src/workspace/claude_dispatch/reply/properties.rs:120.
+minimal failing input: head = "", parts = [
+    "AA0aAa_A0a0---",
+    "__0AAAAaAaa0-0",
+], joins = [
+    "/",
+    "/",
+    "/",
+    "/",
+], behind = "", cuts = [
     Index(
         0,
     ),
@@ -581,64 +581,64 @@ minimal failing input: length = 125, key = "LLM|«26 chars»", cuts = [
         0,
     ),
     Index(
-        0,
+        13089755929126293570,
     ),
     Index(
-        0,
+        15438865329480953299,
     ),
     Index(
-        136246351914470886,
+        9845560916623213770,
     ),
     Index(
-        2838198404289159911,
+        8903689159362905080,
     ),
     Index(
-        4167081046443434713,
+        12411234701659042900,
     ),
     Index(
-        9786543604279744116,
+        13344762323689941159,
     ),
     Index(
-        15972245693595457528,
+        1942099346349170152,
     ),
     Index(
-        5425214649580944453,
+        16512136988552708110,
     ),
     Index(
-        1612806816910026214,
+        487646871427122638,
     ),
     Index(
-        11414739983379828755,
+        11251607043367210493,
     ),
     Index(
-        10481144018157511412,
+        2385867476647168525,
     ),
     Index(
-        12015320145135423700,
+        5255690048312612582,
     ),
     Index(
-        4546425492714356497,
+        7628468589295122986,
     ),
     Index(
-        12427550917494971712,
+        1338315110579939295,
     ),
     Index(
-        1262560485348492474,
+        576058836072774372,
     ),
     Index(
-        18311308648806222885,
+        3710007441144975529,
     ),
     Index(
-        4421261062806495195,
+        8139190247900255504,
     ),
     Index(
-        8948573390100693828,
+        17265085272503117174,
     ),
     Index(
-        1496707255658426683,
+        6798712519600020340,
     ),
 ]
-	successes: 58
+	successes: 0
 	local rejects: 0
 	global rejects: 0
 
@@ -648,9 +648,9 @@ failures:
     workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published
     workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published
 
-test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 309 filtered out; finished in 6.44s
+test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 314 filtered out; finished in 5.32s
 
-   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.19s
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.93s
      Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
 error: test failed, to rerun pass `--bin omb-backend`

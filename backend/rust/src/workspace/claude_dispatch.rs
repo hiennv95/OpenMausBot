@@ -5,6 +5,7 @@ mod floor;
 mod grants;
 mod prepare;
 mod questions;
+mod queued;
 mod reply;
 pub(super) mod steer;
 
@@ -35,7 +36,7 @@ use axum::{
     extract::{DefaultBodyLimit, FromRequest, Path, Request, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::post,
+    routing::{delete, post},
 };
 #[cfg(feature = "companion-direct")]
 use omb_backend::companion::direct::origin::{CompanionApproval, CompanionStop};
@@ -141,6 +142,8 @@ impl Dispatch {
                 "/api/threads/{id}/respond",
                 post(respond_in_thread).layer(DefaultBodyLimit::max(8192)),
             )
+            .route("/api/bots/{id}/queue/{queue}", delete(queued::cancel))
+            .route("/api/bots/{id}/queue/{queue}/steer", post(queued::steer))
             .with_state((self, conversations))
     }
 
@@ -158,8 +161,10 @@ impl Dispatch {
         drop(held);
         let (response, answer) = oneshot::channel();
         let request = steer::SteerRequest {
-            text,
-            send_id: send_id.map(|id| id.as_str().to_owned()),
+            source: steer::SteerSource::Direct {
+                text,
+                send_id: send_id.map(|id| id.as_str().to_owned()),
+            },
             peer,
             response,
         };

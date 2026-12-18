@@ -46,7 +46,6 @@ use omb_backend::workspace_lease::WorkspaceLease;
 pub(super) use queue::QueueRecovery;
 pub(super) use queue::QueuedSend;
 pub(super) use queue::StartedTurn;
-#[cfg(feature = "contract-fixture")]
 pub(super) use queue::{QueueCancellation, SteerClaim, SteeringBatch};
 pub(super) use read_position::ReadPosition;
 use rusqlite::config::DbConfig;

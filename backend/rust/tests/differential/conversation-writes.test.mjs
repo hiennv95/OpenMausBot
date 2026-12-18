@@ -2344,6 +2344,182 @@ test("a queued follow-up survives a backend crash and runs once after boot like 
   assert.deepEqual(rust, node);
 });
 
+async function claudeQueueTrace(t, side, format, operate) {
+  const { root, children, streams } = await fixture(t, `omb-claude-chip-${format}-${side}-`);
+  const dir = join(root, "workspace");
+  await mkdir(dir);
+  const owner = randomBytes(32).toString("base64url");
+  const cli = join(root, "claude");
+  const finish = join(root, "finish");
+  const prompts = join(root, "prompts");
+  const steers = join(root, "steers");
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
+  await writeFile(cli, [
+    "#!/bin/sh",
+    "export FAKE_CLAUDE_MODE=slow FAKE_CLAUDE_TOOL_CALLS='[]' FAKE_CLAUDE_STREAM_CADENCE=8:1",
+    `export FAKE_CLAUDE_SLOW_FINISH_GATE=${quote(finish)} FAKE_CLAUDE_PROMPTS=${quote(prompts)} FAKE_CLAUDE_STEER_LOG=${quote(steers)}`,
+    `exec ${executable} "$@"`,
+    "",
+  ].join("\n"), { mode: 0o700 });
+  await writeFile(join(dir, "config.json"), JSON.stringify({
+    features: { smartSetupChoices: false },
+    instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+  }));
+  await mkdir(join(dir, "tmp"), { recursive: true });
+  let bot;
+  let thread;
+  if (format === 3) {
+    ({ bot, active: thread } = await seedWorkspace(dir, "seed-http"));
+  } else {
+    const prepared = await startNode(children, dir, owner);
+    const first = (await call({ ...prepared, owner }, "GET", "/api/bots")).body.bots[0];
+    const set = await call({ ...prepared, owner }, "PATCH", `/api/bots/${first.id}/model`, { instanceId: "claude", model: "claude-opus-5" });
+    assert.equal(set.status, 200, JSON.stringify(set.body));
+    await waitForExit(prepared.child, { signal: "SIGTERM", graceMs: 10_000 });
+    ({ id: bot, threadId: thread } = first);
+  }
+  assert.equal(JSON.parse(await readFile(join(dir, "data-format.json"), "utf8")).format, format);
+  const server = side === "node"
+    ? await startNode(children, dir, owner)
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+  const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
+  streams.push(stream);
+  await stream.until((frame) => frame.kind === "hello");
+  const api = { ...server, owner };
+  const firstSend = randomUUID();
+  const first = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "First.", sendId: firstSend });
+  assert.equal(first.status, 202, JSON.stringify(first.body));
+  await waitFor(() => existsSync(prompts), 60_000);
+  const labels = new Map([[thread, "<thread>"], [bot, "<bot>"], [firstSend, "<send First.>"]]);
+  const chips = [];
+  for (const text of ["Second.", "Third."]) {
+    const sendId = randomUUID();
+    const queued = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text, sendId, followUp: "queue" });
+    assert.equal(queued.body?.queued, true, JSON.stringify(queued.body));
+    labels.set(queued.body.queueId, `<queue ${text}>`);
+    labels.set(sendId, `<send ${text}>`);
+    chips.push(queued.body.queueId);
+  }
+  await stream.until((frame) => frame.kind === "bot.queued" && frame.queues[thread]?.length === 2);
+  const from = stream.frames.length;
+  const rows = () => {
+    const reading = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
+    try {
+      return reading.prepare("SELECT json FROM messages WHERE thread_id = ? ORDER BY rowid").all(thread).map(({ json }) => JSON.parse(json));
+    } finally {
+      reading.close();
+    }
+  };
+  const ask = async (method, path, body, headers) => {
+    const { status, body: answer } = await call(api, method, path, body, headers);
+    return { request: `${method} ${path.replaceAll(bot, "<bot>").replace(/[\w-]+$|[\w-]+(?=\/steer$)/, (id) => labels.get(id) ?? "<other>")}`, status, body: answer };
+  };
+  const answers = await operate({ api, bot, thread, chips, ask, owner, finish, steers, stream, rows });
+  stream.close();
+  await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+  const relabel = (value) => JSON.parse(JSON.stringify(value), (key, entry) => {
+    if (typeof entry === "string" && labels.has(entry)) return labels.get(entry);
+    if (key === "queues" && entry && typeof entry === "object") {
+      return Object.fromEntries(Object.entries(entry).map(([name, items]) => [labels.get(name) ?? name, items]));
+    }
+    return entry;
+  });
+  const rowShape = ({ id: _id, at: _at, parentId: _parent, ...row }) => row;
+  const normalize = (text) => text.replaceAll(`/private${root}`, root).replace(/Current time when this message was sent:[^\n]*\n\n/g, "")
+    .replaceAll(root, "<root>").replaceAll(bot, "<bot>").replaceAll(thread, "<thread>").split("\n\n").at(-1);
+  const lines = async (file) => existsSync(file) ? (await readFile(file, "utf8")).trim().split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
+  const reading = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
+  let followups;
+  try {
+    followups = reading.prepare("SELECT id, kind, owner_id, thread_id, send_id, status, payload FROM chat_followups ORDER BY rowid").all()
+      .map(({ status, payload, ...row }) => ({ ...row, status, payload: status === "cancelled" ? payload : typeof payload }));
+  } finally {
+    reading.close();
+  }
+  const stored = rows();
+  const index = new Map(stored.map((row, position) => [row.id, `row ${position}`]));
+  return relabel({
+    answers: answers.map(({ body, ...answer }) => ({
+      ...answer,
+      body: body?.messages ? { ...body, messages: body.messages.map(rowShape) } : body,
+    })),
+    frames: stream.frames.slice(from)
+      .filter((frame) => frame.kind === "bot.queued" || (frame.kind === "message" && frame.threadId === thread && frame.message.role === "user"))
+      .map((frame) => frame.kind === "bot.queued" ? { kind: frame.kind, queues: frame.queues } : { kind: frame.kind, message: rowShape(frame.message) }),
+    rows: stored.filter((row) => row.kind === "text" || row.kind === "activity").map((row) => ({
+      ...(row.role === "user" ? rowShape(row) : { role: row.role, kind: row.kind, text: normalize(row.text ?? row.tool?.name ?? "") }),
+      parent: index.get(row.parentId) ?? null,
+    })),
+    steers: (await lines(steers)).map((line) => normalize(typeof line === "string" ? line : JSON.stringify(line))),
+    prompts: (await lines(prompts)).map((prompt) => normalize(prompt.message.content)),
+    followups,
+  });
+}
+
+const refusedQueueCalls = (ask, method, path, owner) => Promise.all([
+  ask(method, path, undefined, { "content-type": "application/json" }),
+  ask(method, path, undefined, { [ownerHeader]: "x".repeat(43), "content-type": "application/json" }),
+  ask(method, path, undefined, { [ownerHeader]: owner, origin: "https://elsewhere.example", "content-type": "application/json" }),
+]);
+
+for (const format of [2, 3]) {
+  test(`Claude cancels a queued chip on a format ${format} directory like pinned Node`, {
+    skip: process.platform === "win32", timeout: 240_000,
+  }, async (t) => {
+    const operate = async ({ bot, thread, chips: [second], ask, owner, finish, rows }) => {
+      const path = `/api/bots/${bot}/queue/${second}`;
+      const answers = [
+        ...await refusedQueueCalls(ask, "DELETE", path, owner),
+        await ask("DELETE", `/api/bots/${bot}/queue/${randomUUID()}`, { threadId: thread }),
+        await ask("DELETE", `/api/bots/missing-bot/queue/${second}`, { threadId: thread }),
+        await ask("DELETE", path, { threadId: "not a task" }),
+        await ask("DELETE", path, { threadId: "missing-thread" }),
+        await ask("DELETE", path, { threadId: thread }),
+        await ask("DELETE", path, { threadId: thread }),
+        await ask("POST", `${path}/steer`, { threadId: thread }),
+      ];
+      await writeFile(finish, "ok");
+      await waitFor(() => rows().filter((row) => row.role === "bot" && row.turnTerminal === true).length === 2, 60_000);
+      return answers;
+    };
+    const [node, rust] = await Promise.all(["node", "rust"].map((side) => claudeQueueTrace(t, side, format, operate)));
+    assert.deepEqual(node.answers.slice(-3).map(({ status }) => status), [200, 404, 404], JSON.stringify(node.answers));
+    assert.deepEqual(node.rows.filter((row) => row.role === "user").map((row) => row.text).slice(-2), ["First.", "Third."], JSON.stringify(node.rows));
+    assert.equal(node.followups.find((row) => row.id === "<queue Second.>")?.status, "cancelled", JSON.stringify(node.followups));
+    assert.deepEqual(rust, node);
+  });
+
+  test(`Claude steers a queued chip into the running turn on a format ${format} directory like pinned Node`, {
+    skip: process.platform === "win32", timeout: 240_000,
+  }, async (t) => {
+    const operate = async ({ bot, thread, chips: [, third], ask, owner, finish, steers, stream }) => {
+      const path = `/api/bots/${bot}/queue/${third}/steer`;
+      const answers = [
+        ...await refusedQueueCalls(ask, "POST", path, owner),
+        await ask("POST", `/api/bots/${bot}/queue/${randomUUID()}/steer`, { threadId: thread }),
+        await ask("POST", `/api/bots/missing-bot/queue/${third}/steer`, { threadId: thread }),
+        await ask("POST", path, { threadId: "missing-thread" }),
+        await ask("POST", path, { threadId: thread }),
+        await ask("POST", path, { threadId: thread }),
+        await ask("DELETE", `/api/bots/${bot}/queue/${third}`, { threadId: thread }),
+      ];
+      await waitFor(() => existsSync(steers), 60_000);
+      await writeFile(finish, "ok");
+      await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed", 60_000);
+      return answers;
+    };
+    const [node, rust] = await Promise.all(["node", "rust"].map((side) => claudeQueueTrace(t, side, format, operate)));
+    const steered = node.answers.at(-3);
+    assert.equal(steered.status, 200, JSON.stringify(node.answers));
+    assert.equal(steered.body.steered, true, JSON.stringify(steered));
+    assert.deepEqual(steered.body.queueIds, ["<queue Second.>", "<queue Third.>"]);
+    assert.deepEqual(node.answers.slice(-2).map(({ status }) => status), [404, 404], JSON.stringify(node.answers));
+    assert.deepEqual(node.rows.filter((row) => row.steered).map((row) => row.text), ["Second.", "Third."]);
+    assert.deepEqual(rust, node);
+  });
+}
+
 const shellRoutes = ["/api/routines", "/api/webhooks", "/api/brand", "/api/themes/active", "/api/announcements", "/api/app-triggers",
   "/api/connectors/connected", "/api/connectors/catalog", "/api/published-apps", "/api/phones", "/api/setup-import", "/api/live/call",
   "/api/auth/extension-login", "/api/auth/cli-login"];
@@ -2410,9 +2586,17 @@ async function freshModel(t, side, engine) {
   const dir = join(root, "workspace");
   await mkdir(join(dir, "tmp"), { recursive: true });
   if (engine) {
+    const cli = join(root, "claude");
+    const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+    await writeFile(cli, [
+      "#!/bin/sh",
+      `export FAKE_CLAUDE_AUTH=${quote(engine === true ? "in" : engine)}`,
+      `exec ${[process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ")} "$@"`,
+      "",
+    ].join("\n"), { mode: 0o700 });
     await writeFile(join(dir, "config.json"), JSON.stringify({
       features: { smartSetupChoices: false },
-      instances: { claude: { driver: "claudeAgent", displayName: "Verification fixture", config: { cli: upstreamPath("server/testing/fake-claude-cli.ts") } } },
+      instances: { claude: { driver: "claudeAgent", displayName: "Verification fixture", config: { cli } } },
     }));
   }
   const owner = randomBytes(32).toString("base64url");
@@ -2432,6 +2616,7 @@ async function freshModel(t, side, engine) {
 
 for (const [name, engine, expected] of [
   ["a ready Claude", true, { instanceId: "claude", model: "claude-sonnet-5-5" }],
+  ["a signed-out Claude", "out", { instanceId: "", model: "" }],
   ["no engine", false, { instanceId: "", model: "" }],
 ]) {
   test(`a fresh data directory with ${name} gets its model like pinned Node`, { timeout: 240_000 }, async (t) => {
@@ -2557,6 +2742,103 @@ test("Claude send on a format 2 directory writes the rows and task fields pinned
   assert.deepEqual(inlineShape(rust), inlineShape(node));
 });
 
+async function describeClaude(t, side, auth) {
+  const { root, children } = await fixture(t, `omb-instances-${side}-`);
+  const dir = join(root, "workspace");
+  await mkdir(join(dir, "tmp"), { recursive: true });
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  const log = join(root, "version-calls");
+  if (auth !== undefined) {
+    const cli = join(root, "claude");
+    await writeFile(cli, [
+      "#!/bin/sh",
+      `if [ "$1" = "--version" ]; then echo x >> ${quote(log)}; fi`,
+      `export FAKE_CLAUDE_AUTH=${quote(auth)}`,
+      `exec ${[process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ")} "$@"`,
+      "",
+    ].join("\n"), { mode: 0o700 });
+    await writeFile(join(dir, "config.json"), JSON.stringify({
+      features: { smartSetupChoices: false },
+      instances: { claude: { driver: "claudeAgent", displayName: "Verification fixture", config: { cli } } },
+    }));
+  }
+  const owner = randomBytes(32).toString("base64url");
+  if (side === "rust") await writeFile(join(dir, "environment-id"), randomUUID() + "\n");
+  const server = side === "node" ? await startNode(children, dir, owner)
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: dirname(process.execPath) }, dispatchBinary);
+  const api = { ...server, owner };
+  await waitFor(async () => (await call(api, "GET", "/api/bots")).status === 200, 5_000);
+  const { status, body } = await call(api, "GET", "/api/instances?fresh=1");
+  const claude = body.instances?.find((row) => row.instanceId === "claude");
+  const calls = async () => (await readFile(log, "utf8").catch(() => "")).split("\n").filter(Boolean).length;
+  const beforePlain = await calls();
+  const again = [await call(api, "GET", "/api/instances"), await call(api, "GET", "/api/instances")];
+  const afterPlain = await calls() - beforePlain;
+  await call(api, "GET", "/api/instances?fresh=1");
+  const afterFresh = await calls();
+  await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+  const { state, version, billing, authenticated, account } = claude?.snapshot ?? {};
+  return {
+    shape: { status, state, version, billing, authenticated, account, models: claude?.models?.default },
+    plain: again.map(({ body: later }) => later.instances.find((row) => row.instanceId === "claude").snapshot.state),
+    afterPlain, afterFresh: afterFresh - beforePlain,
+  };
+}
+
+for (const [name, auth] of [["a signed-in fake Claude", "in"], ["a signed-out fake Claude", "out"], ["a Claude whose auth status is unsupported", "unsupported"], ["a Claude on an API key", "api-key"], ["no Claude", undefined]]) {
+  test(`/api/instances describes ${name} like pinned Node`, { timeout: 240_000 }, async (t) => {
+    const node = await describeClaude(t, "node", auth);
+    const rust = await describeClaude(t, "rust", auth);
+    assert.equal(node.shape.state, auth === undefined ? "unavailable" : "available", JSON.stringify(node.shape));
+    assert.deepEqual(rust.shape, node.shape);
+  });
+}
+
+test("/api/instances reads the Claude CLI once until a fresh read", { timeout: 120_000 }, async (t) => {
+  const rust = await describeClaude(t, "rust", "in");
+  assert.deepEqual(rust.plain, ["available", "available"]);
+  assert.equal(rust.afterPlain, 0);
+  assert.equal(rust.afterFresh, 1);
+});
+
+test("a snapshot with a tail above 20 pages each unopened bot like pinned Node", { timeout: 240_000 }, async (t) => {
+  const read = async (side) => {
+    const { root, dir, children, owner } = await inlineDir(t, side);
+    const prepared = await startNode(children, dir, owner);
+    const first = (await call({ ...prepared, owner }, "GET", "/api/bots")).body.bots[0];
+    await waitForExit(prepared.child, { signal: "SIGTERM", graceMs: 10_000 });
+    const database = new DatabaseSync(join(dir, "messages.db"));
+    try {
+      const last = database.prepare("SELECT id, at FROM messages WHERE thread_id = ? ORDER BY at DESC LIMIT 1").get(first.threadId);
+      const insert = database.prepare("INSERT INTO messages (thread_id, id, at, role, kind, text, json) VALUES (?, ?, ?, ?, 'text', ?, ?)");
+      let parent = last.id;
+      for (let index = 0; index < 120; index++) {
+        const id = `bulk-${String(index).padStart(3, "0")}`;
+        const row = { id, at: last.at + 1 + index, role: index % 3 === 2 ? "user" : "bot", kind: "text", text: `Line ${index}`, parentId: parent };
+        insert.run(first.threadId, id, row.at, row.role, row.text, JSON.stringify(row));
+        parent = id;
+      }
+      database.prepare("UPDATE thread_state SET active_leaf_id = ? WHERE thread_id = ?").run(parent, first.threadId);
+    } finally {
+      database.close();
+    }
+    if (side === "rust") await writeFile(join(dir, "environment-id"), randomUUID() + "\n");
+    const server = side === "node" ? await startNode(children, dir, owner)
+      : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: dirname(process.execPath) }, dispatchBinary);
+    const seen = {};
+    for (const query of ["messages=200&tail=50", "messages=100&tail=40", `messages=200&tail=50&open=${first.id}`, "messages=200&tail=20"]) {
+      const { status, body } = await call({ ...server, owner }, "GET", `/api/bots?${query}`);
+      seen[query.replace(first.id, "BOT")] = { status, count: body.bots?.[0]?.messages?.length, hasMore: body.bots?.[0]?.hasMore, last: body.bots?.[0]?.messages?.at(-1)?.id };
+    }
+    await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+    return seen;
+  };
+  const node = await read("node");
+  const rust = await read("rust");
+  assert.deepEqual(Object.values(node).map(({ status, count }) => [status, count]), [[200, 50], [200, 40], [200, 121], [200, 20]]);
+  assert.deepEqual(rust, node);
+});
+
 test("a send with no model answers 409 and writes nothing like pinned Node", { timeout: 240_000 }, async (t) => {
   const attempt = async (side) => {
     const { root, children } = await fixture(t, `omb-nomodel-${side}-`);
@@ -2593,6 +2875,47 @@ test("a send on a fresh data directory with a ready Claude matches pinned Node",
   const shape = (result) => ({ ...inlineShape(result), model: result.bots[0].modelSelection });
   assert.deepEqual(shape(rust), shape(node));
   assert.equal(shape(node).model.instanceId, "claude");
+});
+
+test("boot model fill ranks native engines using current tested-ai results", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const { root, children } = await fixture(t, "omb-boot-tested-ai-");
+  const instances = {
+    antigravity: { driver: "antigravityAgent" },
+    grokBuild: { driver: "grokBuild", config: { model: "fixture model", cli: "fake-grok" } },
+  };
+  const snapshot = { state: "available", authenticated: true };
+  const signIn = JSON.stringify(["available", true, null, null, null, false, false]);
+  const identity = ({ driver, config }) => createHash("sha256")
+    .update(JSON.stringify([driver, config ?? null, {}])).digest("hex").slice(0, 16);
+  const at = Date.now();
+  const passed = { key: `${signIn}|${identity(instances.grokBuild)}`, at, state: "passed", misses: 0 };
+  const cases = [
+    ["current check", passed, "grokBuild"],
+    ["expired check", { ...passed, at: at - DAY }, "antigravity"],
+    ["old config", { ...passed, key: `${signIn}|${identity({ ...instances.grokBuild, config: null })}` }, "antigravity"],
+    ["old sign-in", { ...passed, key: passed.key.replace("true", "false") }, "antigravity"],
+  ];
+  for (const [name, check, expected] of cases) {
+    const dir = join(root, name);
+    const providers = join(dir, "providers");
+    await mkdir(providers, { recursive: true });
+    await writeFile(join(dir, "environment-id"), randomUUID() + "\n");
+    await writeFile(join(dir, "config.json"), JSON.stringify({ instances }, null, 2));
+    await writeFile(join(providers, "engine-status.json"), JSON.stringify({
+      engines: Object.entries(instances).map(([instanceId, entry]) => ({
+        instanceId, driverKind: entry.driver, cli: entry.config?.cli, snapshot,
+      })),
+    }));
+    await writeFile(join(providers, "ai-checks.json"), JSON.stringify({ results: { grokBuild: check } }));
+    const owner = randomBytes(32).toString("base64url");
+    const server = await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: dirname(process.execPath) });
+    const { status, body } = await call({ ...server, owner }, "GET", "/api/bots");
+    assert.equal(status, 200, name);
+    assert.equal(body.bots[0].modelSelection.instanceId, expected, name);
+    await waitForExit(server.child, { signal: "SIGTERM" });
+  }
 });
 
 async function inlineEdits(t, side, operate) {

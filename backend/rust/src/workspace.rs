@@ -603,7 +603,30 @@ async fn snapshot(
         && query.messages.is_some()
         && let Some(source) = app.snapshot_history
     {
-        return snapshot_without_tail(app.workspace, source, reader, messages).await;
+        return snapshot_without_tail(
+            app.workspace,
+            source,
+            reader,
+            (messages, messages),
+            Default::default(),
+        )
+        .await;
+    }
+    #[cfg(unix)]
+    if query.tail.is_some()
+        && tail >= SNAPSHOT_TAIL
+        && messages >= tail
+        && (messages, tail) != (MESSAGE_PAGE_MAX, SNAPSHOT_TAIL)
+        && let Some(source) = app.snapshot_history
+    {
+        let open = query
+            .open
+            .as_deref()
+            .unwrap_or_default()
+            .split(',')
+            .map(str::to_owned)
+            .collect();
+        return snapshot_without_tail(app.workspace, source, reader, (messages, tail), open).await;
     }
     if (messages, tail) != (MESSAGE_PAGE_MAX, SNAPSHOT_TAIL) {
         return StatusCode::NOT_IMPLEMENTED.into_response();
@@ -725,25 +748,34 @@ async fn snapshot_without_tail(
     workspace: Arc<Workspace>,
     source: SnapshotHistory,
     reader: ReadGrant,
-    messages: usize,
+    (messages, tail): (usize, usize),
+    open: std::collections::HashSet<String>,
 ) -> Response {
     const CONVERSATIONS: [&str; 2] = ["bots", "groups"];
-    let needs_page = move |item: &Value| {
+    let limit_of = move |key: &str, item: &Value| {
+        let opened = item["id"].as_str().is_some_and(|id| open.contains(id));
+        if key == "bots" && !opened {
+            tail
+        } else {
+            messages
+        }
+    };
+    let page_limit = limit_of.clone();
+    let needs_page = move |key: &str, item: &Value| {
         item["hasMore"] == true
             && item["messages"]
                 .as_array()
-                .is_some_and(|rows| rows.len() < messages)
+                .is_some_and(|rows| rows.len() < page_limit(key, item))
     };
     let (mut snapshot, sequence, lease) = {
         let state = workspace.state.lock().expect("workspace lock");
         let sequence = state.sequence;
         let mut snapshot = state.snapshot.with_message_limit(messages);
-        if !CONVERSATIONS
-            .iter()
-            .filter_map(|key| snapshot[*key].as_array())
-            .flatten()
-            .any(needs_page)
-        {
+        if !CONVERSATIONS.iter().any(|key| {
+            snapshot[*key]
+                .as_array()
+                .is_some_and(|items| items.iter().any(|item| needs_page(key, item)))
+        }) {
             return snapshot_response(
                 &reader,
                 reader.encode(&mut snapshot, sequence, || workspace.cursor(sequence)),
@@ -761,11 +793,12 @@ async fn snapshot_without_tail(
             let Some(items) = snapshot.get_mut(key).and_then(Value::as_array_mut) else {
                 continue;
             };
-            for item in items.iter_mut().filter(|item| needs_page(item)) {
+            for item in items.iter_mut().filter(|item| needs_page(key, item)) {
                 let thread = item["threadId"].as_str().expect("projected thread");
+                let limit = limit_of(key, item);
                 let Ok(Some(page)) = source.history.page_with_budget(
                     thread,
-                    messages,
+                    limit,
                     history::Anchor::Latest,
                     &mut budget,
                 ) else {

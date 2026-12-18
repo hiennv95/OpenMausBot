@@ -20,7 +20,7 @@ const binary = process.env.OMB_RUST_BIN ?? fileURLToPath(new URL("../../target/r
 const generator = fileURLToPath(new URL("../fixtures/projection-corpus.mjs", import.meta.url));
 const ownerHeader = "x-openmausbot-desktop-owner";
 const LEASE_FILE = "openmausbot-server.lease";
-const SNAPSHOTS = ["/api/bots?messages=50", "/api/bots?messages=0", "/api/bots?messages=200&tail=20"];
+const SNAPSHOTS = ["/api/bots?messages=50", "/api/bots?messages=0", "/api/bots?messages=200&tail=20", "/api/bots?messages=200&tail=50", "/api/bots?messages=100&tail=40"];
 const tasksOf = (snapshot) => snapshot.bots.flatMap((bot) => bot.tasks);
 const COVERAGE = {
   profiles: (snapshot) => {

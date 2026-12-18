@@ -12,13 +12,13 @@ failures:
 
 ---- no_key_survives_inside_a_dotted_run_of_keys stdout ----
 
-thread 'no_key_survives_inside_a_dotted_run_of_keys' (4069270) panicked at tests/secret_properties.rs:139:1:
-Test failed: «redacted 30 chars»|000000|0A0aAA0aAAa0aaAA at tests/secret_properties.rs:175.
+thread 'no_key_survives_inside_a_dotted_run_of_keys' (4418282) panicked at tests/secret_properties.rs:139:1:
+Test failed: «redacted 30 chars»|000000|0AAA0A0aA0AAAaaA at tests/secret_properties.rs:175.
 minimal failing input: keys = [
     "glpat-«20 chars»",
     "LLM|«23 chars»",
 ]
-	successes: 27
+	successes: 131
 	local rejects: 0
 	global rejects: 0
 
@@ -26,17 +26,17 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- redaction_matches_pinned_node_on_arbitrary_transcripts stdout ----
 
-thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (4069271) panicked at tests/secret_properties.rs:128:10:
-called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"«redacted 19 chars»=«redacted 50 chars»sk-«16 chars»\"`,\n right: `\"«redacted 19 chars»=ntn_«65 chars»\"` at tests/secret_properties.rs:125"), "sk-«86 chars»")
+thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (4418283) panicked at tests/secret_properties.rs:128:10:
+called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"«redacted 50 chars»sk-«16 chars»\"`,\n right: `\"ntn_«65 chars»\"` at tests/secret_properties.rs:125"), "ntn_«65 chars»")
 
 
 failures:
     no_key_survives_inside_a_dotted_run_of_keys
     redaction_matches_pinned_node_on_arbitrary_transcripts
 
-test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.14s
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 40.24s
 
-   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.94s
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.38s
      Running tests/secret_properties.rs (target/debug/deps/secret_properties-70863cc871c070be)
 error: test failed, to rerun pass `--test secret_properties`

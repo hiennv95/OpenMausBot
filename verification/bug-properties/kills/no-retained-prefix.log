@@ -3,9 +3,9 @@ exit=101
 
 running 7 tests
 test workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published ... FAILED
+test workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published ... FAILED
 test workspace::claude_dispatch::reply::properties::a_saved_reply_shows_no_part_of_overlapping_held_credentials ... ok
 test workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published ... ok
-test workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published ... FAILED
 test workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published ... ok
 test workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published ... ok
 test workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published ... ok
@@ -14,9 +14,9 @@ failures:
 
 ---- workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published stdout ----
 
-thread 'workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published' (4082655) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
-Test failed: AAaAaA00Aaa0•••••• end at src/workspace/claude_dispatch/reply/properties.rs:139.
-minimal failing input: secret = "AAaAaA00Aaa00AaAa0A00aAaaAA0AaAAA00A0aaa", other = "a0aA0A0a00AaaA0AAAaaAA0AaaAAaAa0aaA0aaAa", overlap = 0, before = "", cuts = [
+thread 'workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published' (4430604) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: Aa0aAAaaaaaa•••••• end at src/workspace/claude_dispatch/reply/properties.rs:139.
+minimal failing input: secret = "Aa0aAAaaaaaaA0AAA0a00aaaaAAaa0A0aaaA0Aaa", other = "0aAAa0aaAaaA0aAa00aA0Aa0a00AAaAa0aA000a0", overlap = 0, before = "", cuts = [
     Index(
         2635249153387078803,
     ),
@@ -29,11 +29,11 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published stdout ----
 
-thread 'workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published' (4082660) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+thread 'workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published' (4430609) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
 Test failed: assertion failed: `(left == right)` 
-  left: `"a •••••• b 0•••••• c  d "`,
+  left: `"a •••••• b a•••••• c  d "`,
  right: `"a •••••• b •••••• c  d "` at src/workspace/claude_dispatch/reply/properties.rs:168.
-minimal failing input: key = "sk-«40 chars»", held = "0AAA0AAaAa0a0aa0aAaaaa0AAaAA0AAaAAa0AA00", cuts = [
+minimal failing input: key = "sk-«40 chars»", held = "aaAAaAAaaAAaa0A0A0aaaaAAA0AaaaAAa0aa0A00", cuts = [
     Index(
         5478123997647078965,
     ),
@@ -48,9 +48,9 @@ failures:
     workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published
     workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published
 
-test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 309 filtered out; finished in 5.91s
+test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 314 filtered out; finished in 5.93s
 
-   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.82s
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.77s
      Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
 error: test failed, to rerun pass `--bin omb-backend`
