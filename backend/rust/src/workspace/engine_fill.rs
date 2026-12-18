@@ -1,8 +1,6 @@
 use super::provider_settings::read_config;
 use omb_backend::engine::{
-    claude_invocation::{
-        CliProbe, CliVersion, Entries, auth_status, executable_identity, version_line,
-    },
+    claude_invocation::{Entries, auth_status, executable_identity, version_line},
     default_selection::{Candidate, select},
     provider_fleet::provider_fleet,
     provider_view::describe_instances,
@@ -21,7 +19,6 @@ pub(super) async fn fill_unset_models(lease: &WorkspaceLease) -> io::Result<()> 
     let root = lease.open_root()?;
     let fleet = provider_fleet(&read_config(&root)?)?;
     let rows = describe_instances(&root, &fleet, None);
-    let env: Entries<String> = std::env::vars().collect();
     let mut candidates = Vec::new();
     for entry in fleet
         .instances
@@ -36,9 +33,10 @@ pub(super) async fn fill_unset_models(lease: &WorkspaceLease) -> io::Result<()> 
         };
         let snapshot = &row["snapshot"];
         let (available, authenticated) = if entry.driver == "claudeAgent" {
+            let snapshot = claude_snapshot(entry.cli_path().unwrap_or("claude"), false).await;
             (
-                claude_runs(entry.cli_path().unwrap_or("claude"), &env).await,
-                None,
+                snapshot["state"] == "available",
+                snapshot["authenticated"].as_bool(),
             )
         } else {
             (
@@ -64,15 +62,6 @@ pub(super) async fn fill_unset_models(lease: &WorkspaceLease) -> io::Result<()> 
         give_bots_a_model(lease, instance, model)?;
     }
     Ok(())
-}
-
-async fn claude_runs(cli: &str, env: &Entries<String>) -> bool {
-    let Some(path) = resolve(cli, env) else {
-        return false;
-    };
-    CliProbe::read(&path, env)
-        .await
-        .is_ok_and(|probe| probe.version != CliVersion::Unread)
 }
 
 fn resolve(cli: &str, env: &Entries<String>) -> Option<PathBuf> {

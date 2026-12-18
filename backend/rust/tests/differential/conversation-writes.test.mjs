@@ -2410,9 +2410,17 @@ async function freshModel(t, side, engine) {
   const dir = join(root, "workspace");
   await mkdir(join(dir, "tmp"), { recursive: true });
   if (engine) {
+    const cli = join(root, "claude");
+    const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+    await writeFile(cli, [
+      "#!/bin/sh",
+      `export FAKE_CLAUDE_AUTH=${quote(engine === true ? "in" : engine)}`,
+      `exec ${[process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ")} "$@"`,
+      "",
+    ].join("\n"), { mode: 0o700 });
     await writeFile(join(dir, "config.json"), JSON.stringify({
       features: { smartSetupChoices: false },
-      instances: { claude: { driver: "claudeAgent", displayName: "Verification fixture", config: { cli: upstreamPath("server/testing/fake-claude-cli.ts") } } },
+      instances: { claude: { driver: "claudeAgent", displayName: "Verification fixture", config: { cli } } },
     }));
   }
   const owner = randomBytes(32).toString("base64url");
@@ -2432,6 +2440,7 @@ async function freshModel(t, side, engine) {
 
 for (const [name, engine, expected] of [
   ["a ready Claude", true, { instanceId: "claude", model: "claude-sonnet-5-5" }],
+  ["a signed-out Claude", "out", { instanceId: "", model: "" }],
   ["no engine", false, { instanceId: "", model: "" }],
 ]) {
   test(`a fresh data directory with ${name} gets its model like pinned Node`, { timeout: 240_000 }, async (t) => {
