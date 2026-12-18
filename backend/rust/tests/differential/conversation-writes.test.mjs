@@ -2557,6 +2557,44 @@ test("Claude send on a format 2 directory writes the rows and task fields pinned
   assert.deepEqual(inlineShape(rust), inlineShape(node));
 });
 
+test("a snapshot with a tail above 20 pages each unopened bot like pinned Node", { timeout: 240_000 }, async (t) => {
+  const read = async (side) => {
+    const { root, dir, children, owner } = await inlineDir(t, side);
+    const prepared = await startNode(children, dir, owner);
+    const first = (await call({ ...prepared, owner }, "GET", "/api/bots")).body.bots[0];
+    await waitForExit(prepared.child, { signal: "SIGTERM", graceMs: 10_000 });
+    const database = new DatabaseSync(join(dir, "messages.db"));
+    try {
+      const last = database.prepare("SELECT id, at FROM messages WHERE thread_id = ? ORDER BY at DESC LIMIT 1").get(first.threadId);
+      const insert = database.prepare("INSERT INTO messages (thread_id, id, at, role, kind, text, json) VALUES (?, ?, ?, ?, 'text', ?, ?)");
+      let parent = last.id;
+      for (let index = 0; index < 120; index++) {
+        const id = `bulk-${String(index).padStart(3, "0")}`;
+        const row = { id, at: last.at + 1 + index, role: index % 3 === 2 ? "user" : "bot", kind: "text", text: `Line ${index}`, parentId: parent };
+        insert.run(first.threadId, id, row.at, row.role, row.text, JSON.stringify(row));
+        parent = id;
+      }
+      database.prepare("UPDATE thread_state SET active_leaf_id = ? WHERE thread_id = ?").run(parent, first.threadId);
+    } finally {
+      database.close();
+    }
+    if (side === "rust") await writeFile(join(dir, "environment-id"), randomUUID() + "\n");
+    const server = side === "node" ? await startNode(children, dir, owner)
+      : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: dirname(process.execPath) }, dispatchBinary);
+    const seen = {};
+    for (const query of ["messages=200&tail=50", "messages=100&tail=40", `messages=200&tail=50&open=${first.id}`, "messages=200&tail=20"]) {
+      const { status, body } = await call({ ...server, owner }, "GET", `/api/bots?${query}`);
+      seen[query.replace(first.id, "BOT")] = { status, count: body.bots?.[0]?.messages?.length, hasMore: body.bots?.[0]?.hasMore, last: body.bots?.[0]?.messages?.at(-1)?.id };
+    }
+    await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+    return seen;
+  };
+  const node = await read("node");
+  const rust = await read("rust");
+  assert.deepEqual(Object.values(node).map(({ status, count }) => [status, count]), [[200, 50], [200, 40], [200, 121], [200, 20]]);
+  assert.deepEqual(rust, node);
+});
+
 test("a send with no model answers 409 and writes nothing like pinned Node", { timeout: 240_000 }, async (t) => {
   const attempt = async (side) => {
     const { root, children } = await fixture(t, `omb-nomodel-${side}-`);
