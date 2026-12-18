@@ -63,51 +63,34 @@ fn config(cases: u32) -> ProptestConfig {
     }
 }
 
-/// Deliberate deviation `value-whole-mask` (verification/deviation-registry.md): a value that holds
-/// another shape gets one mask over its whole length, where Node's value leaves the text around the
-/// inner mask. https://github.com/milind-soni/OpenMausBot/issues/9950
-fn values_whole(node: &str) -> String {
-    let values = Regex::new(
-        r#"(?x)(
-    (?-u:\b)Bearer\s+
-    |(?i:Authorization["']?\s*[:=]\s*["']?Basic\s+)
-    |(?i:(?:api[_-]?key|apikey|secret|token|password|passwd|authorization|auth[_-]?token|access[_-]?key|private[_-]?key)s?["']?\s*[=:]\s*["']?)
-    |(?i:[_-]keys?=["']?)
-    |(?i:--(?:token|password|passwd|api-key|apikey|secret|access-key|auth-token)(?:=|\s+)["']?)
-)((?:[A-Za-z0-9._~+/=-]|«redacted\ [0-9]+\ chars»)+)"#,
-    )
-    .unwrap();
-    let url = Regex::new(
-        r#"(?i)([a-z][a-z0-9+.-]{0,31}://[^\s/:@'"]+:)((?:[^\s@'"«»]|«redacted [0-9]+ chars»)+)@"#,
-    )
-    .unwrap();
-    one_mask_per_value(&one_mask_per_value(node, &values, ""), &url, "@")
-}
-
-fn one_mask_per_value(text: &str, values: &Regex, after: &str) -> String {
+/// Deliberate deviation `bearer-whole-token` (verification/deviation-registry.md): a Bearer token
+/// that holds another shape gets one mask over its whole length, where Node's value leaves the text
+/// around the inner mask. https://github.com/milind-soni/OpenMausBot/issues/9950
+fn bearer_whole_token(node: &str) -> String {
+    let run = Regex::new(r"((?-u:\b)Bearer\s+)((?:[A-Za-z0-9._~+/=-]|«redacted [0-9]+ chars»)+)")
+        .unwrap();
     let marker = Regex::new("«redacted ([0-9]+) chars»").unwrap();
     let mut output = String::new();
     let (mut carried, mut from) = (0, 0);
-    while let Some(found) = values.captures_at(text, from) {
+    while let Some(found) = run.captures_at(node, from) {
         let whole = found.get(0).unwrap();
-        let value = &found[2];
+        let token = &found[2];
         let hidden: usize = marker
-            .captures_iter(value)
+            .captures_iter(token)
             .map(|inner| inner[1].parse::<usize>().unwrap())
             .sum();
-        let length = hidden + marker.replace_all(value, "").encode_utf16().count();
-        let prose = found[1].starts_with("Bearer") && length < 12;
-        if marker.is_match(value) && !prose {
-            output.push_str(&text[carried..whole.start()]);
-            output.push_str(&format!("{}«redacted {length} chars»{after}", &found[1]));
+        let length = hidden + marker.replace_all(token, "").len();
+        if marker.is_match(token) && length >= 12 {
+            output.push_str(&node[carried..whole.start()]);
+            output.push_str(&format!("{}«redacted {length} chars»", &found[1]));
             carried = whole.end();
             from = whole.end();
         } else {
-            // A value can end in a lead, so the next one may start inside this match.
-            from = whole.start() + text[whole.start()..].chars().next().unwrap().len_utf8();
+            // A token can end in `Bearer`, so the next lead may start inside this one.
+            from = whole.start() + 1;
         }
     }
-    output.push_str(&text[carried..]);
+    output.push_str(&node[carried..]);
     output
 }
 
@@ -121,7 +104,7 @@ fn redaction_matches_pinned_node_on_arbitrary_transcripts() {
                 .ask(&json!({"op": "redact", "text": text}));
             let node = node.as_str().unwrap();
             let rust = redact_credentials(&text, &[]);
-            prop_assert_eq!(rust, values_whole(node));
+            prop_assert_eq!(rust, bearer_whole_token(node));
             Ok(())
         })
         .unwrap();
