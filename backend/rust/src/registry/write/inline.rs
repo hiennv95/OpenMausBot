@@ -1,0 +1,194 @@
+use super::*;
+
+const FILE: &str = "bots.json";
+
+pub(super) fn is_inline(directory: &Path) -> io::Result<bool> {
+    let marker = fs::read_to_string(directory.join("data-format.json"))?;
+    let marker: Value = serde_json::from_str(marker.trim_start_matches('\u{feff}'))?;
+    Ok(marker["format"] == 2)
+}
+
+fn read(directory: &Path) -> io::Result<Vec<Value>> {
+    match fs::symlink_metadata(directory.join("registry-stop.json")) {
+        Ok(_) => return Err(invalid("workspace requires registry recovery")),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+    Ok(serde_json::from_slice(&fs::read(directory.join(FILE))?)?)
+}
+
+fn locate<'a>(
+    bots: &'a mut [Value],
+    bot: &str,
+    thread: &str,
+) -> io::Result<(&'a mut Value, usize)> {
+    let record = bots
+        .iter_mut()
+        .find(|record| record["id"] == bot)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such bot"))?;
+    let at = record["tasks"]
+        .as_array()
+        .and_then(|tasks| tasks.iter().position(|task| task["threadId"] == thread))
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such task"))?;
+    Ok((record, at))
+}
+
+pub(super) fn read_turn_records(
+    directory: &Path,
+    bot: &str,
+    thread: &str,
+) -> io::Result<(Value, Value)> {
+    let mut bots = read(directory)?;
+    let (record, at) = locate(&mut bots, bot, thread)?;
+    let task = record["tasks"][at].take();
+    record.as_object_mut().expect("bot record").remove("tasks");
+    Ok((record.clone(), task))
+}
+
+pub(super) fn update_turn_record(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    update: impl FnOnce(&mut Value, &mut Value) -> io::Result<bool>,
+) -> io::Result<()> {
+    lease.ensure_current()?;
+    let directory = lease.directory();
+    let mut bots = read(directory)?;
+    let (record, at) = locate(&mut bots, bot, thread)?;
+    let mut tasks = record["tasks"].take();
+    let mut task = tasks[at].take();
+    let mut replacement = record.clone();
+    replacement
+        .as_object_mut()
+        .expect("bot record")
+        .remove("tasks");
+    if !update(&mut task, &mut replacement)? {
+        return Ok(());
+    }
+    tasks[at] = task;
+    replacement["tasks"] = tasks;
+    *record = replacement;
+    write(lease, &bots)
+}
+
+pub(super) fn edit_task<T>(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    edit: impl FnOnce(&mut serde_json::Map<String, Value>) -> (bool, T),
+) -> io::Result<T> {
+    let mut result = None;
+    update_turn_record(lease, bot, thread, |task, _| {
+        let row = task.as_object_mut().expect("task record");
+        let (changed, value) = edit(row);
+        result = Some(value);
+        Ok(changed)
+    })?;
+    Ok(result.expect("edit ran"))
+}
+
+pub(super) fn select_task(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    main: &str,
+) -> io::Result<()> {
+    let mut bots = read(lease.directory())?;
+    let at = bots
+        .iter()
+        .position(|record| record["id"] == bot)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such bot"))?;
+    let tasks = bots[at]["tasks"].as_array().cloned().unwrap_or_default();
+    let find = |id: &str| tasks.iter().find(|task| task["threadId"] == id);
+    let task =
+        find(thread).ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such task"))?;
+    if find(main).is_none() {
+        return Err(invalid("main thread must belong to the bot"));
+    }
+    let mut replacement = bots[at].clone();
+    apply_bot_thread_selection(
+        replacement.as_object_mut().expect("bot record"),
+        task,
+        thread,
+        main,
+    );
+    if replacement == bots[at] {
+        return Ok(());
+    }
+    bots[at] = replacement;
+    write(lease, &bots)
+}
+
+pub(super) fn edit_task_and_main(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    edit: &super::BotThreadMetadata,
+    main: &str,
+) -> io::Result<Option<Value>> {
+    update_turn_record(lease, bot, thread, |task, record| {
+        let row = task.as_object_mut().expect("task record");
+        edit.apply(row);
+        let mut kept = json!({ "id": main });
+        if let Some(choice) = record.get("mainThreadChoice") {
+            kept["under"] = choice.clone();
+        }
+        record["mainThreadKept"] = kept;
+        Ok(true)
+    })?;
+    let bots = read(lease.directory())?;
+    Ok(bots
+        .iter()
+        .find(|record| record["id"] == bot)
+        .and_then(|record| record["tasks"].as_array())
+        .and_then(|tasks| tasks.iter().find(|task| task["threadId"] == thread))
+        .and_then(|task| task.get("title").cloned()))
+}
+
+fn write(lease: &WorkspaceLease, bots: &[Value]) -> io::Result<()> {
+    let directory = lease.directory();
+    let mut staged = NamedTempFile::new_in(directory)?;
+    staged.write_all(&serde_json::to_vec(bots)?)?;
+    staged.as_file().sync_all()?;
+    lease.ensure_current()?;
+    staged
+        .persist(directory.join(FILE))
+        .map_err(|error| error.error)?;
+    File::open(directory)?.sync_all()
+}
+
+fn unset(record: &Value) -> bool {
+    let model = &record["modelSelection"];
+    ["instanceId", "model"]
+        .iter()
+        .all(|key| model[key].as_str().is_none_or(str::is_empty))
+}
+
+/// The bots whose model Node fills from its engines. Empty on a settled (format 3) folder, which this does not write.
+pub(super) fn bots_without_model(lease: &WorkspaceLease) -> io::Result<Vec<String>> {
+    lease.ensure_current()?;
+    let directory = lease.directory();
+    if !is_inline(directory)? {
+        return Ok(Vec::new());
+    }
+    Ok(read(directory)?
+        .iter()
+        .filter(|record| unset(record))
+        .filter_map(|record| record["id"].as_str().map(str::to_owned))
+        .collect())
+}
+
+pub(super) fn give_bots_a_model(lease: &WorkspaceLease, selection: &Value) -> io::Result<usize> {
+    lease.ensure_current()?;
+    let directory = lease.directory();
+    let mut bots = read(directory)?;
+    let mut filled = 0;
+    for record in bots.iter_mut().filter(|record| unset(record)) {
+        record["modelSelection"] = selection.clone();
+        filled += 1;
+    }
+    if filled > 0 {
+        write(lease, &bots)?;
+    }
+    Ok(filled)
+}

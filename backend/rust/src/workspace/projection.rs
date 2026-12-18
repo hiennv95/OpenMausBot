@@ -8,8 +8,9 @@ use serde::Deserialize;
 #[cfg(feature = "contract-fixture")]
 use serde::Serialize;
 use serde_json::{Map, Value, json};
+use std::collections::HashMap;
 #[cfg(feature = "contract-fixture")]
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::io;
 
 use super::{
@@ -85,6 +86,10 @@ const TASK_FIELDS: &[&str] = &[
 pub(super) struct SettledRows(Option<StoredBots>);
 
 impl SettledRows {
+    pub(super) fn inline() -> Self {
+        Self(None)
+    }
+
     pub(super) fn into_stored(self) -> Option<StoredBots> {
         self.0
     }
@@ -258,7 +263,6 @@ pub(super) fn project_empty_bot(bot: Value) -> io::Result<Value> {
     })
 }
 
-#[cfg(feature = "contract-fixture")]
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct KeptMain {
@@ -286,7 +290,6 @@ fn main_thread(
     Ok(main)
 }
 
-#[cfg(feature = "contract-fixture")]
 fn archive_main(
     record: &Map<String, Value>,
     tasks: &[Value],
@@ -359,14 +362,12 @@ fn visible_task_title(task: &Map<String, Value>, main: bool) -> Option<Value> {
     }
 }
 
-#[cfg(feature = "contract-fixture")]
 pub(super) struct MainProjection {
     main: String,
     pub(super) kept: Option<String>,
     titles: HashMap<String, Value>,
 }
 
-#[cfg(feature = "contract-fixture")]
 impl MainProjection {
     pub(super) fn read(
         lease: &WorkspaceLease,
@@ -760,7 +761,6 @@ fn fields(record: &mut Map<String, Value>, public: &[&str], private: &[&str]) ->
     Ok(())
 }
 
-#[cfg(feature = "contract-fixture")]
 fn fixture_id(value: &Value) -> io::Result<&str> {
     value
         .as_str()
@@ -811,7 +811,6 @@ enum PackageSource {
     File,
 }
 
-#[cfg(feature = "contract-fixture")]
 fn outside_scope() -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidData,

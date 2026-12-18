@@ -41,7 +41,7 @@ use axum::{
 use omb_backend::companion::direct::origin::{CompanionApproval, CompanionStop};
 use omb_backend::{
     engine::claude_invocation::{ClaudeCliUnavailable, ClaudeInvocation, LaunchIds},
-    registry::{BotReadChange, DesktopSendId},
+    registry::{BotReadChange, DesktopSendId, note_bot_thread_asked},
     workspace_lease::WorkspaceLease,
 };
 use serde::{Deserialize, Deserializer};
@@ -337,6 +337,12 @@ impl Dispatch {
             turn_id,
         } = launch;
         let request_id = user["id"].as_str().expect("user row ID").to_owned();
+        if let (Some(at), Some(text)) = (user["at"].as_u64(), user["text"].as_str())
+            && let Err(cause) =
+                note_bot_thread_asked(&held, &target.bot_id, &target.thread, at, text)
+        {
+            eprintln!("Claude dispatch: could not record the question on the task: {cause}");
+        }
         self.latest
             .lock()
             .expect("latest requests lock")

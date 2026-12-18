@@ -130,6 +130,10 @@ async fn replay_receipt(
                     {
                         return refusal;
                     }
+                    if let Some(refusal) = no_engine_refusal(&conversations.app.workspace, &target)
+                    {
+                        return refusal;
+                    }
                     if let Some(dispatch) = state.dispatch {
                         return dispatch.start(
                             conversations,
@@ -171,6 +175,20 @@ async fn replay_receipt(
         )
     });
     Ok(response)
+}
+
+fn no_engine_refusal(workspace: &Workspace, target: &TurnTarget) -> Option<Response> {
+    let state = workspace.state.lock().expect("workspace lock");
+    let bot = state.snapshot["bots"]
+        .as_array()?
+        .iter()
+        .find(|bot| bot["id"] == target.bot_id)?;
+    (bot["modelSelection"]["instanceId"].as_str() == Some("")).then(|| {
+        error(
+            StatusCode::CONFLICT,
+            "provider instance \"\" is unavailable — pick another model in settings",
+        )
+    })
 }
 
 pub(super) fn accepted(thread: &str, row: Value) -> Response {

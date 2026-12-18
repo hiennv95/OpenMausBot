@@ -232,6 +232,9 @@ fn select_thread(
 ) -> io::Result<()> {
     lease.ensure_current()?;
     let directory = lease.directory();
+    if super::inline::is_inline(directory)? {
+        return super::inline::select_task(lease, bot, thread, main);
+    }
     let mut db = open_settled_registry(directory)?;
     sql(db.pragma_update(None, "synchronous", "FULL"))?;
     sql(db.pragma_update(None, "fullfsync", true))?;
@@ -283,6 +286,13 @@ pub fn read_bot_turn_records(
 )> {
     lease.ensure_current()?;
     let directory = lease.directory();
+    if super::inline::is_inline(directory)? {
+        let (bot_record, task) = super::inline::read_turn_records(directory, bot, thread)?;
+        return Ok((
+            serde_json::from_value(bot_record)?,
+            serde_json::from_value(task)?,
+        ));
+    }
     let mut db = open_settled_registry_with(directory, crate::registry::open_owned_registry_read)?;
     let tx = sql(db.transaction_with_behavior(TransactionBehavior::Deferred))?;
     let generation = checked_generation(directory, &tx)?;
@@ -432,6 +442,9 @@ fn update_bot_turn_record(
 ) -> io::Result<()> {
     lease.ensure_current()?;
     let directory = lease.directory();
+    if super::inline::is_inline(directory)? {
+        return super::inline::update_turn_record(lease, bot, thread, update);
+    }
     let mut db = open_settled_registry(directory)?;
     sql(db.pragma_update(None, "synchronous", "FULL"))?;
     sql(db.pragma_update(None, "fullfsync", true))?;
@@ -478,6 +491,74 @@ fn update_bot_turn_record(
     lease.ensure_current()?;
     sql(tx.commit())?;
     staged.finish(directory, &mut db, checkpoint)
+}
+
+/// What Node persists when a person's message starts a turn: when the thread was last asked, and, on the first
+/// message of a thread still named "New thread", its title.
+pub fn note_bot_thread_asked(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    at: u64,
+    text: &str,
+) -> io::Result<()> {
+    update_bot_turn_record(
+        lease,
+        bot,
+        thread,
+        |_| {},
+        |task, replacement| {
+            let mut changed = false;
+            if replacement["threadId"] == thread && replacement.get("mainThreadKept").is_none() {
+                replacement["mainThreadKept"] = json!({ "id": thread });
+                changed = true;
+            }
+            if task["askedAt"].as_u64().is_none_or(|asked| asked < at) {
+                task["askedAt"] = json!(at);
+                changed = true;
+            }
+            let untitled = matches!(task["title"].as_str(), Some("New thread" | "New task"));
+            if untitled
+                && task["titleMode"] != "manual"
+                && task["titleFromFirstMessage"] != true
+                && let Some(title) = first_message_title(text)
+            {
+                task["title"] = json!(title);
+                task["titleFromFirstMessage"] = json!(true);
+                task["titleMode"] = json!("automatic");
+                changed = true;
+            }
+            Ok(changed)
+        },
+    )
+}
+
+/// Node's `titleFromMessage` for a plain message; one that opens with a delivery note or a paste wrapper is left untitled.
+fn first_message_title(text: &str) -> Option<String> {
+    let text = text.trim();
+    if text.starts_with("[From ") || text.to_ascii_lowercase().contains("<pasted-text") {
+        return None;
+    }
+    let line = text.lines().next()?.trim();
+    if line.is_empty() || line == "New task" {
+        return None;
+    }
+    let mut units = line.encode_utf16();
+    if units.clone().count() <= 48 {
+        return Some(line.to_owned());
+    }
+    let kept: Vec<u16> = units.by_ref().take(47).collect();
+    Some(format!("{}…", String::from_utf16_lossy(&kept)))
+}
+
+/// Pinned Node's `refreshUnsetModelSelections` write: every bot with no model gets the engine default.
+/// Format 2 only; a settled folder is left as it is.
+pub fn bots_without_model(lease: &WorkspaceLease) -> io::Result<Vec<String>> {
+    super::inline::bots_without_model(lease)
+}
+
+pub fn give_bots_a_model(lease: &WorkspaceLease, instance: &str, model: &str) -> io::Result<usize> {
+    super::inline::give_bots_a_model(lease, &json!({ "instanceId": instance, "model": model }))
 }
 
 pub fn apply_bot_thread_selection(
@@ -568,6 +649,9 @@ pub(super) fn save_metadata_and_main(
     checkpoint: impl Fn(Phase),
 ) -> io::Result<Option<Value>> {
     let directory = lease.directory();
+    if super::inline::is_inline(directory)? {
+        return super::inline::edit_task_and_main(lease, bot, thread, edit, main);
+    }
     let mut db = open_settled_registry(directory)?;
     sql(db.pragma_update(None, "synchronous", "FULL"))?;
     sql(db.pragma_update(None, "fullfsync", true))?;

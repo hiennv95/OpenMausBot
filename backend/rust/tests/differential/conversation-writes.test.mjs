@@ -6,7 +6,7 @@ import { connect } from "node:net";
 import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile, symlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
@@ -2327,6 +2327,386 @@ test("a queued follow-up survives a backend crash and runs once after boot like 
   const [node, rust] = await Promise.all(["node", "rust"].map((side) => trace(side)));
   assert.deepEqual(node.users.map((row) => row.text), ["Persisted request", "First.", "Second."], JSON.stringify(node));
   assert.deepEqual(rust, node);
+});
+
+const shellRoutes = ["/api/routines", "/api/webhooks", "/api/brand", "/api/themes/active", "/api/announcements", "/api/app-triggers",
+  "/api/connectors/connected", "/api/connectors/catalog", "/api/published-apps", "/api/phones", "/api/setup-import", "/api/live/call",
+  "/api/auth/extension-login", "/api/auth/cli-login"];
+
+async function shellReads(t, side, prepare) {
+  const { root, children } = await fixture(t, `omb-shell-${side}-`);
+  const dir = join(root, "workspace");
+  await mkdir(dir);
+  await prepare(dir);
+  if (side === "rust") await writeFile(join(dir, "environment-id"), randomUUID() + "\n", { flag: "wx" }).catch(() => {});
+  const owner = randomBytes(32).toString("base64url");
+  const server = side === "node" ? await startNode(children, dir, owner)
+    : await startRust(children, dir, owner, { HOME: root, PATH: process.env.PATH }, dispatchBinary);
+  const seen = {};
+  for (const path of shellRoutes) {
+    const { status, body } = await call({ ...server, owner }, "GET", path);
+    seen[path] = { status, body };
+  }
+  return seen;
+}
+
+for (const [name, prepare] of [["a seeded workspace", async (dir) => { await seedWorkspace(dir, "seed-http"); }]]) {
+  test(`the chat UI's shell reads answer like pinned Node on ${name}`, { timeout: 180_000 }, async (t) => {
+    const [node, rust] = await Promise.all(["node", "rust"].map((side) => shellReads(t, side, prepare)));
+    for (const path of shellRoutes) assert.equal(node[path].status, 200, path);
+    assert.equal(node["/api/webhooks"].body.ingress.available, true);
+    assert.equal(rust["/api/webhooks"].body.ingress.available, false);
+    const same = (seen) => {
+      const copy = structuredClone(seen);
+      delete copy["/api/webhooks"].body.ingress;
+      delete copy["/api/brand"].body.file;
+      return copy;
+    };
+    assert.deepEqual(same(rust), same(node));
+  });
+}
+
+async function freshBots(t, side, reuse) {
+  const { root, children } = await fixture(t, `omb-fresh-${side}-`);
+  const dir = reuse ?? join(root, "workspace");
+  if (!reuse) await mkdir(dir);
+  const owner = randomBytes(32).toString("base64url");
+  if (side === "rust") await writeFile(join(dir, "environment-id"), randomUUID() + "\n", { flag: "wx" }).catch(() => {});
+  const server = side === "node" ? await startNode(children, dir, owner)
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: dirname(process.execPath) }, dispatchBinary);
+  const api = { ...server, owner };
+  const bots = await waitFor(async () => {
+    const { status, body } = await call(api, "GET", "/api/bots");
+    return status === 200 && body.bots?.length ? body : false;
+  }, 5_000);
+  const thread = bots.bots[0].threadId;
+  const messages = bots.bots[0].messages;
+  server.child.kill("SIGTERM");
+  await once(server.child, "exit");
+  return { dir, bots, messages, thread };
+}
+
+const shape = (value) => JSON.parse(JSON.stringify(value, (key, item) =>
+  typeof item === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(item) ? "<uuid>"
+  : ["at", "createdAt", "updatedAt", "cursor", "writtenAt", "turnCompletedAt"].includes(key) ? "<time>" : item));
+
+async function freshModel(t, side, engine) {
+  const { root, children } = await fixture(t, `omb-model-${side}-`);
+  const dir = join(root, "workspace");
+  await mkdir(join(dir, "tmp"), { recursive: true });
+  if (engine) {
+    await writeFile(join(dir, "config.json"), JSON.stringify({
+      features: { smartSetupChoices: false },
+      instances: { claude: { driver: "claudeAgent", displayName: "Verification fixture", config: { cli: upstreamPath("server/testing/fake-claude-cli.ts") } } },
+    }));
+  }
+  const owner = randomBytes(32).toString("base64url");
+  if (side === "rust") await writeFile(join(dir, "environment-id"), randomUUID() + "\n");
+  const server = side === "node" ? await startNode(children, dir, owner)
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: dirname(process.execPath) }, dispatchBinary);
+  const bots = await waitFor(async () => {
+    const { status, body } = await call({ ...server, owner }, "GET", "/api/bots");
+    return status === 200 && body.bots?.length ? body : false;
+  }, 5_000);
+  const served = bots.bots[0].modelSelection;
+  server.child.kill("SIGTERM");
+  await once(server.child, "exit");
+  const stored = JSON.parse(await readFile(join(dir, "bots.json"), "utf8"))[0].modelSelection;
+  return { served, stored };
+}
+
+for (const [name, engine, expected] of [
+  ["a ready Claude", true, { instanceId: "claude", model: "claude-sonnet-5-5" }],
+  ["no engine", false, { instanceId: "", model: "" }],
+]) {
+  test(`a fresh data directory with ${name} gets its model like pinned Node`, { timeout: 240_000 }, async (t) => {
+    const node = await freshModel(t, "node", engine);
+    const rust = await freshModel(t, "rust", engine);
+    assert.deepEqual(node, { served: expected, stored: expected });
+    assert.deepEqual(rust, node);
+  });
+}
+
+test("a fresh data directory gets MausBot and its greeting like pinned Node", { timeout: 240_000 }, async (t) => {
+  const node = await freshBots(t, "node");
+  const rust = await freshBots(t, "rust");
+  assert.equal(rust.bots.bots.length, 1);
+  assert.equal(rust.bots.bots[0].name, "MausBot");
+  const { busy, activity, ...served } = rust.bots.bots[0];
+  assert.deepEqual([busy, activity], [false, "idle"]);
+  assert.deepEqual(shape([served]), shape(node.bots.bots));
+  assert.deepEqual(shape(rust.messages), shape(node.messages));
+  for (const name of ["bots.json", "default-bot.json", "data-format.json"]) {
+    assert.deepEqual(shape(JSON.parse(await readFile(join(rust.dir, name), "utf8"))), shape(JSON.parse(await readFile(join(node.dir, name), "utf8"))), name);
+  }
+});
+
+test("Rust restarts on its own fresh data directory and keeps its bot", { timeout: 240_000 }, async (t) => {
+  const first = await freshBots(t, "rust");
+  const again = await freshBots(t, "rust", first.dir);
+  assert.deepEqual(again.bots.bots.map(({ id, threadId }) => [id, threadId]), first.bots.bots.map(({ id, threadId }) => [id, threadId]));
+  assert.deepEqual(shape(again.messages), shape(first.messages));
+});
+
+test("pinned Node opens a data directory first created by Rust and keeps its bot", { timeout: 240_000 }, async (t) => {
+  const rust = await freshBots(t, "rust");
+  const node = await freshBots(t, "node", rust.dir);
+  assert.equal(node.bots.bots.length, 1);
+  assert.equal(node.bots.bots[0].id, rust.bots.bots[0].id);
+  assert.deepEqual(shape(node.messages), shape(rust.messages));
+});
+
+async function inlineDir(t, side) {
+  const { root, children, streams } = await fixture(t, `omb-inline-${side}-`);
+  const dir = join(root, "workspace");
+  await mkdir(dir);
+  const cli = join(root, "claude");
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
+  await writeFile(cli, [
+    "#!/bin/sh",
+    "export FAKE_CLAUDE_STREAM_CADENCE=8:1 FAKE_CLAUDE_TOOL_CALLS='[]'",
+    `export FAKE_CLAUDE_REPLIES=${quote(JSON.stringify(["Persisted reply."]))}`,
+    `exec ${executable} "$@"`,
+    "",
+  ].join("\n"), { mode: 0o700 });
+  await writeFile(join(dir, "config.json"), JSON.stringify({
+    features: { smartSetupChoices: false },
+    instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+  }));
+  await mkdir(join(dir, "tmp"), { recursive: true });
+  const owner = randomBytes(32).toString("base64url");
+  return { root, dir, children, streams, owner };
+}
+
+async function inlineSend(t, side, { fresh = false } = {}) {
+  const { root, dir, children, streams, owner } = await inlineDir(t, side);
+  let first;
+  if (!fresh) {
+    const prepared = await startNode(children, dir, owner);
+    first = (await call({ ...prepared, owner }, "GET", "/api/bots")).body.bots[0];
+    const set = await call({ ...prepared, owner }, "PATCH", `/api/bots/${first.id}/model`, { instanceId: "claude", model: "claude-opus-5" });
+    assert.equal(set.status, 200, JSON.stringify(set.body));
+    await waitForExit(prepared.child, { signal: "SIGTERM", graceMs: 10_000 });
+  } else if (side === "rust") {
+    await writeFile(join(dir, "environment-id"), randomUUID() + "\n");
+  }
+  const server = side === "node"
+    ? await startNode(children, dir, owner)
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: fresh ? dirname(process.execPath) : process.env.PATH }, dispatchBinary);
+  first ??= (await call({ ...server, owner }, "GET", "/api/bots")).body.bots[0];
+  const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
+  streams.push(stream);
+  await stream.until((frame) => frame.kind === "hello");
+  const { id: bot, threadId: thread } = first;
+  const sent = await call({ ...server, owner }, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Persist this.", sendId: randomUUID() });
+  await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed", 20_000).catch(() => {});
+  stream.close();
+  await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+  const database = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
+  let rows;
+  try {
+    rows = database.prepare("SELECT json FROM messages WHERE thread_id = ? ORDER BY rowid").all(thread).map(({ json }) => JSON.parse(json));
+  } finally {
+    database.close();
+  }
+  const bots = JSON.parse(await readFile(join(dir, "bots.json"), "utf8"));
+  return { dir, bot, thread, sent, rows, bots, files: (await readdir(dir)).sort() };
+}
+
+const inlineShape = (result) => {
+  const { tasks, ...bot } = result.bots[0];
+  const [task] = tasks;
+  const at = new Map(result.rows.map((row) => [row.id, row.at]));
+  const user = result.rows.find((row) => row.role === "user");
+  return {
+    status: result.sent.status,
+    rows: result.rows.map((row) => ({ role: row.role, kind: row.kind, text: row.text, turnSucceeded: row.turnSucceeded })),
+    bot: { name: bot.name, model: bot.modelSelection, mainThreadKept: bot.mainThreadKept?.id === bot.threadId },
+    task: {
+      title: task.title, titleFromFirstMessage: task.titleFromFirstMessage, titleMode: task.titleMode,
+      askedAt: task.askedAt === user.at, cwd: task.cwd?.endsWith(`/task-workspaces/${bot.id}/${task.threadId}`),
+      lastInstanceId: task.lastInstanceId, cursors: Object.keys(task.resumeCursors ?? {}),
+    },
+    at: at.size,
+  };
+};
+
+test("Claude send on a format 2 directory writes the rows and task fields pinned Node writes", {
+  skip: process.platform === "win32", timeout: 240_000,
+}, async (t) => {
+  const node = await inlineSend(t, "node");
+  const rust = await inlineSend(t, "rust");
+  assert.equal(node.sent.status, 202);
+  assert.equal(JSON.parse(await readFile(join(rust.dir, "data-format.json"), "utf8")).format, 2);
+  assert.deepEqual(inlineShape(rust), inlineShape(node));
+});
+
+test("a send with no model answers 409 and writes nothing like pinned Node", { timeout: 240_000 }, async (t) => {
+  const attempt = async (side) => {
+    const { root, children } = await fixture(t, `omb-nomodel-${side}-`);
+    const dir = join(root, "workspace");
+    await mkdir(join(dir, "tmp"), { recursive: true });
+    const owner = randomBytes(32).toString("base64url");
+    if (side === "rust") await writeFile(join(dir, "environment-id"), randomUUID() + "\n");
+    const server = side === "node" ? await startNode(children, dir, owner)
+      : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: dirname(process.execPath) }, dispatchBinary);
+    const api = { ...server, owner };
+    const bot = await waitFor(async () => {
+      const { status, body } = await call(api, "GET", "/api/bots");
+      return status === 200 && body.bots?.length ? body.bots[0] : false;
+    }, 5_000);
+    const sent = await call(api, "POST", `/api/bots/${bot.id}/messages`, { threadId: bot.threadId, text: "Hello?", sendId: randomUUID() });
+    const after = (await call(api, "GET", "/api/bots")).body.bots[0].messages.length;
+    server.child.kill("SIGTERM");
+    await once(server.child, "exit");
+    return { status: sent.status, body: sent.body, unchanged: after === bot.messages.length };
+  };
+  const node = await attempt("node");
+  const rust = await attempt("rust");
+  assert.equal(node.status, 409, JSON.stringify(node.body));
+  assert.equal(node.unchanged, true);
+  assert.deepEqual(rust, node);
+});
+
+test("a send on a fresh data directory with a ready Claude matches pinned Node", {
+  skip: process.platform === "win32", timeout: 240_000,
+}, async (t) => {
+  const node = await inlineSend(t, "node", { fresh: true });
+  const rust = await inlineSend(t, "rust", { fresh: true });
+  assert.equal(node.sent.status, 202, JSON.stringify(node.sent.body));
+  const shape = (result) => ({ ...inlineShape(result), model: result.bots[0].modelSelection });
+  assert.deepEqual(shape(rust), shape(node));
+  assert.equal(shape(node).model.instanceId, "claude");
+});
+
+async function inlineEdits(t, side, operate) {
+  const { root, dir, children, streams, owner } = await inlineDir(t, side);
+  const prepared = await startNode(children, dir, owner);
+  const node = { ...prepared, owner };
+  const main = (await call(node, "GET", "/api/bots")).body.bots[0];
+  const bot = main.id;
+  const set = await call(node, "PATCH", `/api/bots/${bot}/model`, { instanceId: "claude", model: "claude-opus-5" });
+  assert.equal(set.status, 200, JSON.stringify(set.body));
+  const created = await call(node, "POST", `/api/bots/${bot}/tasks`, {});
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const second = created.body.bot.threadId;
+  const stream = await openSse(prepared.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
+  streams.push(stream);
+  await stream.until((frame) => frame.kind === "hello");
+  const sent = await call(node, "POST", `/api/bots/${bot}/messages`, { threadId: second, text: "Second one.", sendId: randomUUID() });
+  assert.equal(sent.status, 202, JSON.stringify(sent.body));
+  await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === second && frame.event.type === "turn.completed", 20_000);
+  stream.close();
+  const back = await call(node, "POST", `/api/bots/${bot}/tasks/${main.threadId}?messages=0`);
+  assert.equal(back.status, 200, JSON.stringify(back.body));
+  await waitForExit(prepared.child, { signal: "SIGTERM", graceMs: 10_000 });
+  if (side === "rust") await writeFile(join(dir, "environment-id"), randomUUID() + "\n");
+  const server = side === "node"
+    ? await startNode(children, dir, owner)
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+  const api = { ...server, owner };
+  const done = await operate(api, { bot, main: main.threadId, second });
+  await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+  const bots = JSON.parse(await readFile(join(dir, "bots.json"), "utf8"));
+  const record = bots.find((row) => row.id === bot);
+  const pick = (task) => ({ title: task.title, pinned: task.pinned, unread: task.unread, read: task.lastReadMessageId !== undefined });
+  return {
+    done,
+    selected: record.threadId === second ? "second" : record.threadId === main.threadId ? "main" : "other",
+    kept: record.mainThreadKept?.id === main.threadId ? "main" : record.mainThreadKept?.id === second ? "second" : null,
+    tasks: Object.fromEntries(record.tasks.map((task) => [task.threadId === second ? "second" : "main", pick(task)])),
+  };
+}
+
+const edited = async (api, ids, method, path, body) => {
+  const { status, body: answer } = await call(api, method, path, body);
+  const name = (id) => (id === ids.main ? "main" : id === ids.second ? "second" : id);
+  return { status, thread: name(answer.bot?.threadId), error: answer.error, task: answer.task && { title: answer.task.title, pinned: answer.task.pinned } };
+};
+
+test("marking a conversation read on a format 2 directory matches pinned Node", {
+  skip: process.platform === "win32", timeout: 240_000,
+}, async (t) => {
+  const operate = async (api, ids) => {
+    const { bot, second } = ids;
+    const before = (await call(api, "GET", "/api/bots")).body.bots[0].tasks.find((task) => task.threadId === second).unread;
+    const result = await edited(api, ids, "POST", `/api/bots/${bot}/read`, { threadId: second });
+    const after = (await call(api, "GET", "/api/bots")).body.bots[0].tasks.find((task) => task.threadId === second).unread;
+    return { before, result, after };
+  };
+  const node = await inlineEdits(t, "node", operate);
+  const rust = await inlineEdits(t, "rust", operate);
+  assert.equal(node.done.before, true);
+  assert.equal(node.done.after, false);
+  assert.deepEqual(rust, node);
+});
+
+test("changing a conversation on a format 2 directory matches pinned Node", {
+  skip: process.platform === "win32", timeout: 240_000,
+}, async (t) => {
+  const operate = async (api, ids) => {
+    const { bot, second } = ids;
+    return {
+    rename: await edited(api, ids, "PATCH", `/api/bots/${bot}/tasks/${second}`, { title: "Renamed", pinned: true }),
+    unknown: await edited(api, ids, "PATCH", `/api/bots/${bot}/tasks/${second}`, { colour: "red" }),
+    missing: await edited(api, ids, "PATCH", `/api/bots/${bot}/tasks/nope`, { title: "x" }),
+  };
+  };
+  const node = await inlineEdits(t, "node", operate);
+  const rust = await inlineEdits(t, "rust", operate);
+  assert.equal(node.tasks.second.title, "Renamed");
+  assert.equal(node.tasks.second.pinned, true);
+  assert.deepEqual(rust, node);
+});
+
+test("switching a conversation on a format 2 directory and back matches pinned Node", {
+  skip: process.platform === "win32", timeout: 240_000,
+}, async (t) => {
+  const operate = async (api, ids) => {
+    const { bot, main, second } = ids;
+    return {
+    toSecond: await edited(api, ids, "POST", `/api/bots/${bot}/tasks/${second}?messages=0`),
+    back: await edited(api, ids, "POST", `/api/bots/${bot}/tasks/${main}?messages=0`),
+    toSecondAgain: await edited(api, ids, "POST", `/api/bots/${bot}/tasks/${second}?messages=0`),
+    missing: await edited(api, ids, "POST", `/api/bots/${bot}/tasks/nope?messages=0`),
+  };
+  };
+  const node = await inlineEdits(t, "node", operate);
+  const rust = await inlineEdits(t, "rust", operate);
+  assert.equal(node.selected, "second");
+  assert.equal(node.done.back.thread, node.done.back.thread);
+  assert.deepEqual(rust, node);
+});
+
+test("pinned Node opens a format 2 directory after Rust sent in it and its mirror verifies", {
+  skip: process.platform === "win32", timeout: 240_000,
+}, async (t) => {
+  const rust = await inlineSend(t, "rust");
+  const { children } = await fixture(t, "omb-inline-switchback-");
+  const owner = randomBytes(32).toString("base64url");
+  const server = await startNode(children, rust.dir, owner);
+  const api = { ...server, owner };
+  const bots = (await call(api, "GET", "/api/bots")).body.bots;
+  const task = bots[0].tasks.find((entry) => entry.threadId === rust.thread);
+  assert.equal(bots[0].messages.filter((row) => row.role === "bot" && row.kind === "text").at(-1).text, "Persisted reply.");
+  assert.equal(task.threadId, rust.thread);
+  const verified = await waitFor(() => {
+    let db;
+    try {
+      db = new DatabaseSync(join(rust.dir, "registry.db"), { readOnly: true });
+      const row = db.prepare("SELECT value FROM registry_meta WHERE key = 'verify'").get();
+      const verify = row && JSON.parse(row.value);
+      return verify?.passes >= 1 ? verify : false;
+    } catch {
+      return false;
+    } finally {
+      db?.close();
+    }
+  }, 60_000);
+  assert.equal(verified.mismatches, 0);
+  const again = await call(api, "POST", `/api/bots/${bots[0].id}/messages`, { threadId: rust.thread, text: "Second.", sendId: randomUUID() });
+  assert.equal(again.status, 202, JSON.stringify(again.body));
 });
 
 test("Claude release dispatch registers the hook endpoint like pinned Node", {

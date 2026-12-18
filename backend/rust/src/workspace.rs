@@ -35,6 +35,12 @@ pub(super) async fn drain_turns() {
 mod read_grant;
 mod snapshot_cache;
 use read_grant::ReadGrant;
+#[cfg(unix)]
+mod engine_fill;
+#[cfg(unix)]
+mod first_bot;
+#[cfg(unix)]
+mod shell_reads;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod task_writes;
 #[cfg(unix)]
@@ -1140,7 +1146,11 @@ pub(super) async fn owned_reads(
     let mut held = lease.clone().lock_owned().await;
     let directory = held.directory();
     let settings = phone_activity::router(desktop.clone(), lease.clone())
-        .merge(limit_resets::router(desktop.clone(), lease.clone()));
+        .merge(limit_resets::router(desktop.clone(), lease.clone()))
+        .merge(shell_reads::router(
+            desktop.clone(),
+            directory.to_path_buf(),
+        ));
     let mut present = false;
     for name in [
         "data-format.json",
@@ -1150,7 +1160,10 @@ pub(super) async fn owned_reads(
     ] {
         present |= history::exists(&directory.join(name))?;
     }
-    if !present {
+    let dispatching = std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1");
+    if !present && dispatching {
+        first_bot::create(directory)?;
+    } else if !present {
         drop(held);
         let audit = audit::open_owned(&lease, stopping).await?;
         return Ok((
@@ -1172,6 +1185,9 @@ pub(super) async fn owned_reads(
         .is_some_and(|marker| marker["format"] == 3);
     if row_backed {
         omb_backend::registry::recover_pending_bot_append(&mut held)?;
+    }
+    if dispatching && let Err(cause) = engine_fill::fill_unset_models(&held).await {
+        eprintln!("engines: could not give the new bots a model: {cause}");
     }
     let history = Arc::new(history::History::open(&held)?);
     let (mut fixture, mut roster, mut owners, mut layout) =
@@ -1201,7 +1217,11 @@ pub(super) async fn owned_reads(
             let messages = history::MessageWriter::open(&rows, &held)?;
             Some((rows, messages))
         }
-        projection::Layout::Inline => None,
+        projection::Layout::Inline => {
+            let rows = projection::SettledRows::inline();
+            let messages = history::MessageWriter::open(&rows, &held)?;
+            Some((rows, messages))
+        }
     };
     drop(held);
     let audit = audit::open_owned(&lease, stopping.clone()).await?;
