@@ -1212,7 +1212,11 @@ pub(super) async fn owned_reads(
             let messages = history::MessageWriter::open(&rows, &held)?;
             Some((rows, messages))
         }
-        projection::Layout::Inline => None,
+        projection::Layout::Inline => {
+            let rows = projection::SettledRows::inline();
+            let messages = history::MessageWriter::open(&rows, &held)?;
+            Some((rows, messages))
+        }
     };
     drop(held);
     let audit = audit::open_owned(&lease, stopping.clone()).await?;

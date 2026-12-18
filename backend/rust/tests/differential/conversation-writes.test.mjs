@@ -2419,6 +2419,111 @@ test("pinned Node opens a data directory first created by Rust and keeps its bot
   assert.deepEqual(shape(node.messages), shape(rust.messages));
 });
 
+async function inlineSend(t, side) {
+  const { root, children, streams } = await fixture(t, `omb-inline-${side}-`);
+  const dir = join(root, "workspace");
+  await mkdir(dir);
+  const cli = join(root, "claude");
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
+  await writeFile(cli, [
+    "#!/bin/sh",
+    "export FAKE_CLAUDE_STREAM_CADENCE=8:1 FAKE_CLAUDE_TOOL_CALLS='[]'",
+    `export FAKE_CLAUDE_REPLIES=${quote(JSON.stringify(["Persisted reply."]))}`,
+    `exec ${executable} "$@"`,
+    "",
+  ].join("\n"), { mode: 0o700 });
+  await writeFile(join(dir, "config.json"), JSON.stringify({
+    features: { smartSetupChoices: false },
+    instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+  }));
+  await mkdir(join(dir, "tmp"), { recursive: true });
+  const owner = randomBytes(32).toString("base64url");
+  const prepared = await startNode(children, dir, owner);
+  const first = (await call({ ...prepared, owner }, "GET", "/api/bots")).body.bots[0];
+  const set = await call({ ...prepared, owner }, "PATCH", `/api/bots/${first.id}/model`, { instanceId: "claude", model: "claude-opus-5" });
+  assert.equal(set.status, 200, JSON.stringify(set.body));
+  await waitForExit(prepared.child, { signal: "SIGTERM", graceMs: 10_000 });
+  const server = side === "node"
+    ? await startNode(children, dir, owner)
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+  const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
+  streams.push(stream);
+  await stream.until((frame) => frame.kind === "hello");
+  const { id: bot, threadId: thread } = first;
+  const sent = await call({ ...server, owner }, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Persist this.", sendId: randomUUID() });
+  await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed", 20_000).catch(() => {});
+  stream.close();
+  await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+  const database = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
+  let rows;
+  try {
+    rows = database.prepare("SELECT json FROM messages WHERE thread_id = ? ORDER BY rowid").all(thread).map(({ json }) => JSON.parse(json));
+  } finally {
+    database.close();
+  }
+  const bots = JSON.parse(await readFile(join(dir, "bots.json"), "utf8"));
+  return { dir, bot, thread, sent, rows, bots, files: (await readdir(dir)).sort() };
+}
+
+const inlineShape = (result) => {
+  const { tasks, ...bot } = result.bots[0];
+  const [task] = tasks;
+  const at = new Map(result.rows.map((row) => [row.id, row.at]));
+  const user = result.rows.find((row) => row.role === "user");
+  return {
+    status: result.sent.status,
+    rows: result.rows.map((row) => ({ role: row.role, kind: row.kind, text: row.text, turnSucceeded: row.turnSucceeded })),
+    bot: { name: bot.name, model: bot.modelSelection, mainThreadKept: bot.mainThreadKept?.id === bot.threadId },
+    task: {
+      title: task.title, titleFromFirstMessage: task.titleFromFirstMessage, titleMode: task.titleMode,
+      askedAt: task.askedAt === user.at, cwd: task.cwd?.endsWith(`/task-workspaces/${bot.id}/${task.threadId}`),
+      lastInstanceId: task.lastInstanceId, cursors: Object.keys(task.resumeCursors ?? {}),
+    },
+    at: at.size,
+  };
+};
+
+test("Claude send on a format 2 directory writes the rows and task fields pinned Node writes", {
+  skip: process.platform === "win32", timeout: 240_000,
+}, async (t) => {
+  const node = await inlineSend(t, "node");
+  const rust = await inlineSend(t, "rust");
+  assert.equal(node.sent.status, 202);
+  assert.equal(JSON.parse(await readFile(join(rust.dir, "data-format.json"), "utf8")).format, 2);
+  assert.deepEqual(inlineShape(rust), inlineShape(node));
+});
+
+test("pinned Node opens a format 2 directory after Rust sent in it and its mirror verifies", {
+  skip: process.platform === "win32", timeout: 240_000,
+}, async (t) => {
+  const rust = await inlineSend(t, "rust");
+  const { children } = await fixture(t, "omb-inline-switchback-");
+  const owner = randomBytes(32).toString("base64url");
+  const server = await startNode(children, rust.dir, owner);
+  const api = { ...server, owner };
+  const bots = (await call(api, "GET", "/api/bots")).body.bots;
+  const task = bots[0].tasks.find((entry) => entry.threadId === rust.thread);
+  assert.equal(bots[0].messages.filter((row) => row.role === "bot" && row.kind === "text").at(-1).text, "Persisted reply.");
+  assert.equal(task.threadId, rust.thread);
+  const verified = await waitFor(() => {
+    let db;
+    try {
+      db = new DatabaseSync(join(rust.dir, "registry.db"), { readOnly: true });
+      const row = db.prepare("SELECT value FROM registry_meta WHERE key = 'verify'").get();
+      const verify = row && JSON.parse(row.value);
+      return verify?.passes >= 1 ? verify : false;
+    } catch {
+      return false;
+    } finally {
+      db?.close();
+    }
+  }, 60_000);
+  assert.equal(verified.mismatches, 0);
+  const again = await call(api, "POST", `/api/bots/${bots[0].id}/messages`, { threadId: rust.thread, text: "Second.", sendId: randomUUID() });
+  assert.equal(again.status, 202, JSON.stringify(again.body));
+});
+
 test("Claude release dispatch registers the hook endpoint like pinned Node", {
   skip: process.platform === "win32", timeout: 90_000,
 }, async (t) => {

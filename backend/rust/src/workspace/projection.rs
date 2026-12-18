@@ -85,6 +85,10 @@ const TASK_FIELDS: &[&str] = &[
 pub(super) struct SettledRows(Option<StoredBots>);
 
 impl SettledRows {
+    pub(super) fn inline() -> Self {
+        Self(None)
+    }
+
     pub(super) fn into_stored(self) -> Option<StoredBots> {
         self.0
     }
