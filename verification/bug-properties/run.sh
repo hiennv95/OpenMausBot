@@ -7,10 +7,11 @@ logs=verification/bug-properties
 summary=$logs/summary.log
 : >"$summary"
 export CARGO_PROFILE_RELEASE_STRIP=false
+slot=${OMB_CARGO_SLOT:-}
 run() {
   name=$1
   shift
-  { echo "\$ $*"; "$@"; echo "exit=$?"; } >"$logs/$name.log" 2>&1
+  { echo "\$ $*"; $slot "$@"; echo "exit=$?"; } >"$logs/$name.log" 2>&1
   echo "$name $(tail -1 "$logs/$name.log") :: $*" | tee -a "$summary"
 }
 manifest=backend/rust/Cargo.toml

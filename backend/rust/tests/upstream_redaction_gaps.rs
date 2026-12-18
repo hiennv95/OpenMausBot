@@ -69,11 +69,11 @@ fn a_google_access_token_inside_a_value_takes_its_prefix_with_it() {
     }
 }
 
-/// A defect pinned Node has and Rust does not fix yet. Only Node's value is exact, so that
-/// masking more in Rust passes. https://github.com/milind-soni/OpenMausBot/issues/9950
+/// A defect pinned Node has: its value is asserted as it is, beside what Rust writes instead. https://github.com/milind-soni/OpenMausBot/issues/9950
 struct Gap {
     text: &'static str,
     node: &'static str,
+    rust: &'static str,
     masked: &'static str,
 }
 
@@ -81,38 +81,63 @@ const GAPS: &[Gap] = &[
     Gap {
         text: "token=pre-sk-proj-abc123def456ghij789.suffix",
         node: "token=pre-«redacted 27 chars».suffix",
+        rust: "token=«redacted 38 chars»",
         masked: "sk-proj-abc123def456ghij789",
     },
     Gap {
         text: "https://user:pre-sk-proj-abc123def456ghij789@example.com",
         node: "https://user:pre-«redacted 27 chars»@example.com",
+        rust: "https://user:«redacted 31 chars»@example.com",
         masked: "sk-proj-abc123def456ghij789",
     },
     Gap {
         text: "Bearer head.sk-abcdefghij0123456789.tail",
         node: "Bearer head.«redacted 23 chars».tail",
+        rust: "Bearer «redacted 33 chars»",
         masked: "sk-abcdefghij0123456789",
     },
     // A second pass masks more than the first.
     Gap {
         text: "Authorization: Basic apikey=0a_aaA==",
         node: "Authorization: Basic apikey=«redacted 8 chars»",
+        rust: "Authorization: Basic «redacted 15 chars»",
         masked: "0a_aaA==",
     },
     Gap {
         text: "Authorization: Basic apikey=«redacted 8 chars»",
         node: "Authorization: Basic «redacted 7 chars»«redacted 8 chars»",
+        rust: "Authorization: Basic «redacted 15 chars»",
         masked: "0a_aaA==",
     },
 ];
 
 #[test]
-fn a_gap_shared_with_pinned_node_still_masks_its_secret() {
+fn a_secret_pinned_node_leaves_in_fragments_is_masked_whole() {
     let mut oracle = Oracle::start();
     for gap in GAPS {
         assert_eq!(node(&mut oracle, gap.text), json!(gap.node), "{}", gap.text);
         let output = redact_credentials(gap.text, &[]);
+        assert_eq!(output, gap.rust, "{}", gap.text);
         assert!(!output.contains(gap.masked), "{output}");
+    }
+}
+
+/// Neither pass reads these as one value: a dot is not base64 and a URL password takes no slash.
+#[test]
+fn a_prefix_in_a_basic_value_or_a_slashed_password_goes_with_its_token() {
+    let token = "ya29.a0AfH6SM/synthetic-token_value-1234567890";
+    for (before, after) in [
+        ("Authorization: Basic ", ""),
+        ("https://user:", "@example.com"),
+    ] {
+        for length in 1..=12 {
+            for separator in ['.', '-', '+', '=', '~', '/'] {
+                let value = format!("{}{separator}{token}", "p".repeat(length - 1));
+                let text = format!("{before}{value}{after}");
+                let expected = format!("{before}«redacted {} chars»{after}", value.len());
+                assert_eq!(redact_credentials(&text, &[]), expected, "{text}");
+            }
+        }
     }
 }
 
