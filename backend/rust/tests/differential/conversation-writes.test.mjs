@@ -2329,6 +2329,43 @@ test("a queued follow-up survives a backend crash and runs once after boot like 
   assert.deepEqual(rust, node);
 });
 
+const shellRoutes = ["/api/routines", "/api/webhooks", "/api/brand", "/api/themes/active", "/api/announcements", "/api/app-triggers",
+  "/api/connectors/connected", "/api/connectors/catalog", "/api/published-apps", "/api/phones", "/api/setup-import", "/api/live/call",
+  "/api/auth/extension-login", "/api/auth/cli-login"];
+
+async function shellReads(t, side, prepare) {
+  const { root, children } = await fixture(t, `omb-shell-${side}-`);
+  const dir = join(root, "workspace");
+  await mkdir(dir);
+  await prepare(dir);
+  if (side === "rust") await writeFile(join(dir, "environment-id"), randomUUID() + "\n", { flag: "wx" }).catch(() => {});
+  const owner = randomBytes(32).toString("base64url");
+  const server = side === "node" ? await startNode(children, dir, owner)
+    : await startRust(children, dir, owner, { HOME: root, PATH: process.env.PATH }, dispatchBinary);
+  const seen = {};
+  for (const path of shellRoutes) {
+    const { status, body } = await call({ ...server, owner }, "GET", path);
+    seen[path] = { status, body };
+  }
+  return seen;
+}
+
+for (const [name, prepare] of [["a seeded workspace", async (dir) => { await seedWorkspace(dir, "seed-http"); }]]) {
+  test(`the chat UI's shell reads answer like pinned Node on ${name}`, { timeout: 180_000 }, async (t) => {
+    const [node, rust] = await Promise.all(["node", "rust"].map((side) => shellReads(t, side, prepare)));
+    for (const path of shellRoutes) assert.equal(node[path].status, 200, path);
+    assert.equal(node["/api/webhooks"].body.ingress.available, true);
+    assert.equal(rust["/api/webhooks"].body.ingress.available, false);
+    const same = (seen) => {
+      const copy = structuredClone(seen);
+      delete copy["/api/webhooks"].body.ingress;
+      delete copy["/api/brand"].body.file;
+      return copy;
+    };
+    assert.deepEqual(same(rust), same(node));
+  });
+}
+
 test("Claude release dispatch registers the hook endpoint like pinned Node", {
   skip: process.platform === "win32", timeout: 90_000,
 }, async (t) => {

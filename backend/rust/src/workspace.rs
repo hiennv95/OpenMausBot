@@ -35,6 +35,8 @@ pub(super) async fn drain_turns() {
 mod read_grant;
 mod snapshot_cache;
 use read_grant::ReadGrant;
+#[cfg(unix)]
+mod shell_reads;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod task_writes;
 #[cfg(unix)]
@@ -1140,7 +1142,11 @@ pub(super) async fn owned_reads(
     let mut held = lease.clone().lock_owned().await;
     let directory = held.directory();
     let settings = phone_activity::router(desktop.clone(), lease.clone())
-        .merge(limit_resets::router(desktop.clone(), lease.clone()));
+        .merge(limit_resets::router(desktop.clone(), lease.clone()))
+        .merge(shell_reads::router(
+            desktop.clone(),
+            directory.to_path_buf(),
+        ));
     let mut present = false;
     for name in [
         "data-format.json",
