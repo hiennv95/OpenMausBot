@@ -1217,11 +1217,14 @@ pub(super) async fn owned_reads(
             let messages = history::MessageWriter::open(&rows, &held)?;
             Some((rows, messages))
         }
-        projection::Layout::Inline => {
+        projection::Layout::Inline
+            if std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1") =>
+        {
             let rows = projection::SettledRows::inline();
             let messages = history::MessageWriter::open(&rows, &held)?;
             Some((rows, messages))
         }
+        projection::Layout::Inline => None,
     };
     drop(held);
     let audit = audit::open_owned(&lease, stopping.clone()).await?;
