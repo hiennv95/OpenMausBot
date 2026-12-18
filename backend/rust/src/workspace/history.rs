@@ -8,7 +8,7 @@ mod move_size;
 mod move_state;
 mod newest;
 mod notifications;
-#[cfg(feature = "contract-fixture")]
+#[cfg_attr(not(feature = "contract-fixture"), allow(dead_code))]
 mod queue;
 mod queued;
 mod read_position;
@@ -44,9 +44,8 @@ pub(super) use edits::EditSource;
 pub(super) use notifications::NotificationEdit;
 use omb_backend::engine::prompt::{Role, TranscriptLine, TurnHistory};
 use omb_backend::workspace_lease::WorkspaceLease;
-#[cfg(feature = "contract-fixture")]
 use queue::QueuedSend;
-#[cfg(feature = "contract-fixture")]
+#[cfg_attr(not(feature = "contract-fixture"), allow(unused_imports))]
 pub(super) use queue::{QueueCancellation, QueueRecovery, StartedTurn, SteerClaim, SteeringBatch};
 pub(super) use read_position::ReadPosition;
 use rusqlite::config::DbConfig;
@@ -355,11 +354,12 @@ impl MessageWriter {
     }
 }
 
-#[cfg(feature = "contract-fixture")]
+#[cfg_attr(not(feature = "contract-fixture"), allow(dead_code))]
 pub(super) enum SendReceipt {
     Cancelled,
     Accepted(Value),
     Queued(QueuedSend),
+    #[cfg(feature = "contract-fixture")]
     RoomQueued(RoomQueued),
     Unavailable,
     New,
@@ -728,7 +728,7 @@ impl History {
         Ok(connection)
     }
 
-    #[cfg(feature = "contract-fixture")]
+    #[cfg_attr(not(feature = "contract-fixture"), allow(dead_code))]
     pub(super) fn receipt(
         &self,
         bot: &str,
@@ -1228,13 +1228,14 @@ pub(super) struct Settlement {
     pub created_at: String,
 }
 
-#[cfg(feature = "contract-fixture")]
+#[cfg_attr(not(feature = "contract-fixture"), allow(dead_code))]
 enum ReceiptOwner<'a> {
     Bot(&'a str),
+    #[cfg(feature = "contract-fixture")]
     Room(&'a str),
 }
 
-#[cfg(feature = "contract-fixture")]
+#[cfg_attr(not(feature = "contract-fixture"), allow(dead_code))]
 fn read_receipt(
     db: &Connection,
     owner: ReceiptOwner<'_>,
@@ -1243,6 +1244,7 @@ fn read_receipt(
 ) -> io::Result<SendReceipt> {
     let (kind, id) = match owner {
         ReceiptOwner::Bot(id) => ("bot", id),
+        #[cfg(feature = "contract-fixture")]
         ReceiptOwner::Room(id) => ("channel", id),
     };
     Ok(match read_stored_receipt(db, kind, id, thread, send_id)? {
@@ -1256,6 +1258,7 @@ fn read_receipt(
                 None => SendReceipt::Unavailable,
             }
         }
+        #[cfg(feature = "contract-fixture")]
         StoredReceipt::Followup(id, status, payload) if status == "pending" => {
             RoomQueued::decode(&id, &payload)
                 .map_or(SendReceipt::Unavailable, SendReceipt::RoomQueued)
@@ -1268,11 +1271,8 @@ fn read_receipt(
 pub(super) enum StoredReceipt {
     Cancelled,
     Accepted(Value),
-    Followup(
-        #[cfg(feature = "contract-fixture")] String,
-        #[cfg(feature = "contract-fixture")] String,
-        #[cfg(feature = "contract-fixture")] String,
-    ),
+    #[cfg_attr(not(feature = "contract-fixture"), allow(dead_code))]
+    Followup(String, String, String),
     New,
 }
 
@@ -1310,15 +1310,12 @@ pub(super) fn read_stored_receipt(
         return Ok(StoredReceipt::Accepted(serde_json::from_str(&record)?));
     }
     Ok(match queued {
-        #[cfg(feature = "contract-fixture")]
         Some((id, status, payload)) => StoredReceipt::Followup(id, status, payload),
-        #[cfg(not(feature = "contract-fixture"))]
-        Some(_) => StoredReceipt::Followup(),
         None => StoredReceipt::New,
     })
 }
 
-#[cfg(feature = "contract-fixture")]
+#[cfg_attr(not(feature = "contract-fixture"), allow(dead_code))]
 fn write_messages<T>(
     lease: &WorkspaceLease,
     write: impl FnOnce(&Connection) -> io::Result<T>,

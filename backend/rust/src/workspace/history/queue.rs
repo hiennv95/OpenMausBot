@@ -262,7 +262,10 @@ impl History {
             return Ok(false);
         }
         write_messages(lease, |tx| {
+            #[cfg(feature = "contract-fixture")]
             let mut changed = super::recover_fixture_approvals(tx)?;
+            #[cfg(not(feature = "contract-fixture"))]
+            let mut changed = false;
             let mut stmt = sql(tx.prepare(
                 "SELECT id, owner_id, thread_id, payload FROM chat_followups
                  WHERE kind = 'bot' AND status IN ('dispatching', 'interrupted') ORDER BY rowid",

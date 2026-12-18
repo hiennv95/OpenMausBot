@@ -4,7 +4,6 @@ use std::io;
 
 pub(super) struct QueueRow<'a> {
     pub text: &'a str,
-    #[cfg(feature = "contract-fixture")]
     pub context: Option<DataContext>,
     pub at: u64,
     pub first: bool,
@@ -30,17 +29,11 @@ impl<'a> QueueRow<'a> {
         let Some(text) = payload["text"].as_str() else {
             return Err(io::Error::other("queued text is absent"));
         };
-        #[cfg(feature = "contract-fixture")]
         let Ok(context) = DataContext::parse(payload.get("dataContext")) else {
             return Ok(None);
         };
-        #[cfg(not(feature = "contract-fixture"))]
-        if DataContext::parse(payload.get("dataContext")).is_err() {
-            return Ok(None);
-        }
         Ok(Some(Self {
             text,
-            #[cfg(feature = "contract-fixture")]
             context,
             at: payload["queuedAt"].as_u64().unwrap_or(0),
             first: payload["first"] == true,
