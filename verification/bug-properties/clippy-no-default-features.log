@@ -1,4 +1,3 @@
 $ cargo clippy --locked --manifest-path backend/rust/Cargo.toml --all-targets --no-default-features -- -D warnings
-    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.11s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
 exit=0

@@ -6,17 +6,17 @@ test workspace::claude_dispatch::reply::properties::a_private_goal_envelope_spli
 test workspace::claude_dispatch::reply::properties::a_saved_reply_shows_no_part_of_overlapping_held_credentials ... ok
 test workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published ... ok
 test workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published ... ok
-test workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published ... ok
 test workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published ... ok
+test workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published ... ok
 test workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published ... ok
 
 failures:
 
 ---- workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published stdout ----
 
-thread 'workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published' (4265040) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
-Test failed: before <openmaus-goal>A0A0aA00Aaa0Aa00aA0A0aa0AaA0AaaaaA00aa00 at src/workspace/claude_dispatch/reply/properties.rs:156.
-minimal failing input: private = "A0A0aA00Aaa0Aa00aA0A0aa0AaA0AaaaaA00aa00", nested = false, escaped = false, closed = false, cuts = []
+thread 'workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published' (4431325) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: before <openmaus-goal>a0Aa0aAaaAaaAAAAAaAaA0AAa00Aaaa0aAaa0aaa at src/workspace/claude_dispatch/reply/properties.rs:156.
+minimal failing input: private = "a0Aa0aAaaAaaAAAAAaAaA0AAa00Aaaa0aAaa0aaa", nested = false, escaped = false, closed = false, cuts = []
 	successes: 0
 	local rejects: 0
 	global rejects: 0
@@ -27,7 +27,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published
 
-test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 314 filtered out; finished in 6.54s
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 314 filtered out; finished in 6.25s
 
    Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
 warning: fields `depth` and `suffix` are never read
@@ -51,6 +51,6 @@ warning: method `visible` is never used
     |        ^^^^^^^
 
 warning: `omb-backend` (bin "omb-backend" test) generated 2 warnings
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.22s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.23s
      Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
 error: test failed, to rerun pass `--bin omb-backend`

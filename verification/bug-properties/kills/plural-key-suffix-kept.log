@@ -12,17 +12,17 @@ failures:
 
 ---- redaction_matches_pinned_node_on_arbitrary_transcripts stdout ----
 
-thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (4259518) panicked at tests/secret_properties.rs:128:10:
-called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"authorizationaccess-keys=«redacted 1 chars»\"`,\n right: `\"authorizationaccess-key=«redacted 1 chars»\"` at tests/secret_properties.rs:125"), "authorizationaccess-key=A")
+thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (4427089) panicked at tests/secret_properties.rs:128:10:
+called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"ntn_«58 chars»«redacted 1 chars»\"`,\n right: `\"ntn_«57 chars»«redacted 1 chars»\"` at tests/secret_properties.rs:125"), "ntn_«58 chars»")
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 failures:
     redaction_matches_pinned_node_on_arbitrary_transcripts
 
-test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.02s
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.97s
 
    Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.40s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.55s
      Running tests/secret_properties.rs (target/debug/deps/secret_properties-70863cc871c070be)
 error: test failed, to rerun pass `--test secret_properties`

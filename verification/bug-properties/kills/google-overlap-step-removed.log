@@ -6,14 +6,14 @@ test a_google_access_token_holding_another_key_is_masked_whole ... FAILED
 test a_google_access_token_behind_another_key_is_masked ... FAILED
 test a_prefix_in_a_basic_value_or_a_slashed_password_goes_with_its_token ... ok
 test a_secret_pinned_node_leaves_in_fragments_is_masked_whole ... ok
-test a_google_access_token_is_masked_where_pinned_node_keeps_it ... ok
 test a_google_access_token_inside_a_value_takes_its_prefix_with_it ... ok
+test a_google_access_token_is_masked_where_pinned_node_keeps_it ... ok
 
 failures:
 
 ---- a_google_access_token_holding_another_key_is_masked_whole stdout ----
 
-thread 'a_google_access_token_holding_another_key_is_masked_whole' (4283116) panicked at tests/upstream_redaction_gaps.rs:144:1:
+thread 'a_google_access_token_holding_another_key_is_masked_whole' (4446324) panicked at tests/upstream_redaction_gaps.rs:144:1:
 Test failed: assertion failed: `(left == right)` 
   left: `"got ya29.A/«redacted 23 chars»@h"`,
  right: `"got «redacted 30 chars»@h"` at tests/upstream_redaction_gaps.rs:162.
@@ -26,10 +26,10 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- a_google_access_token_behind_another_key_is_masked stdout ----
 
-thread 'a_google_access_token_behind_another_key_is_masked' (4283115) panicked at tests/upstream_redaction_gaps.rs:144:1:
-Test failed: «redacted 35 chars»./aAA0AaAa0AAa0a0aaA0a at tests/upstream_redaction_gaps.rs:177.
-minimal failing input: behind = "glpat-«24 chars»", join = ".", secret = "aAA0AaAa0AAa0a0aaA0a", punctuation = "/"
-	successes: 0
+thread 'a_google_access_token_behind_another_key_is_masked' (4446323) panicked at tests/upstream_redaction_gaps.rs:144:1:
+Test failed: «redacted 35 chars»./0a0AaaAaA0a0aAa0aaaa at tests/upstream_redaction_gaps.rs:177.
+minimal failing input: behind = "glpat-«24 chars»", join = ".", secret = "0a0AaaAaA0a0aAa0aaaa", punctuation = "/"
+	successes: 8
 	local rejects: 0
 	global rejects: 0
 
@@ -39,7 +39,7 @@ failures:
     a_google_access_token_behind_another_key_is_masked
     a_google_access_token_holding_another_key_is_masked_whole
 
-test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
 
    Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
 warning: function `mask_glued_google` is never used
@@ -51,6 +51,6 @@ warning: function `mask_glued_google` is never used
     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: `omb-backend` (lib) generated 1 warning
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.27s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.29s
      Running tests/upstream_redaction_gaps.rs (target/debug/deps/upstream_redaction_gaps-00a07f676feafcfb)
 error: test failed, to rerun pass `--test upstream_redaction_gaps`

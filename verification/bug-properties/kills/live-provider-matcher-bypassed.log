@@ -14,11 +14,11 @@ failures:
 
 ---- workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published stdout ----
 
-thread 'workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published' (4263023) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+thread 'workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published' (4429900) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
 Test failed: got ya29.«30 chars» ok.  at src/workspace/claude_dispatch/reply/properties.rs:120.
 minimal failing input: head = "", parts = [
-    "AA-A00AAA-0_A-",
-    "Aaa00-_a-Aa_00",
+    "Aa0-a0AA--Aaa_",
+    "--0A0-Aaa00a--",
 ], joins = [
     "/",
     "/",
@@ -33,7 +33,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published stdout ----
 
-thread 'workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published' (4263028) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+thread 'workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published' (4429905) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
 Test failed: Key: sk-«40 chars» done.  at src/workspace/claude_dispatch/reply/properties.rs:83.
 minimal failing input: keys = [
     "sk-«40 chars»",
@@ -49,7 +49,7 @@ minimal failing input: keys = [
 
 ---- workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published stdout ----
 
-thread 'workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published' (4263025) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+thread 'workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published' (4429902) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
 Test failed: glpat-«64 chars» done.  at src/workspace/claude_dispatch/reply/properties.rs:95.
 minimal failing input: length = 20, key = "sk-«40 chars»", cuts = []
 	successes: 0
@@ -63,7 +63,7 @@ failures:
     workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published
     workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published
 
-test result: FAILED. 4 passed; 3 failed; 0 ignored; 0 measured; 314 filtered out; finished in 3.54s
+test result: FAILED. 4 passed; 3 failed; 0 ignored; 0 measured; 314 filtered out; finished in 3.14s
 
    Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
 warning: fields `pending`, `previous_word`, and `oversized` are never read
@@ -127,6 +127,6 @@ warning: method `take` is never used
     |        ^^^^
 
 warning: `omb-backend` (bin "omb-backend" test) generated 7 warnings
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.06s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.31s
      Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
 error: test failed, to rerun pass `--bin omb-backend`

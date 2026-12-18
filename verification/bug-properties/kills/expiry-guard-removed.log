@@ -9,11 +9,9 @@ failures:
 
 ---- standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each stdout ----
 
-thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (4268752) panicked at src/standalone_sessions/properties.rs:89:1:
+thread 'standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each' (4433990) panicked at src/standalone_sessions/properties.rs:89:1:
 Test failed: assertion failed: store.authenticate(&session.token).is_none() at src/standalone_sessions/properties.rs:127.
 minimal failing input: installations = [
-    None,
-    None,
     None,
 ], logouts = []
 	successes: 0
@@ -26,9 +24,9 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each
 
-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 213 filtered out; finished in 1.08s
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.41s
 
    Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.70s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.41s
      Running unittests src/main.rs (target/debug/deps/omb_backend-9dace4a220739f02)
 error: test failed, to rerun pass `--bin omb-backend`
