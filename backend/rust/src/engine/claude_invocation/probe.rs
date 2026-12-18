@@ -59,6 +59,15 @@ async fn output(path: &Path, flag: &str, env: &Entries<String>) -> io::Result<St
     result?
 }
 
+/// What `claude --version` prints, trimmed, as pinned Node reports it in an engine's snapshot.
+pub async fn version_line(path: &Path, env: &Entries<String>) -> io::Result<String> {
+    let line = output(path, "--version", env).await?.trim().to_owned();
+    if line.is_empty() {
+        return Err(io::Error::other("Claude CLI probe failed"));
+    }
+    Ok(line)
+}
+
 impl CliProbe {
     /// Reads flags from the selected absolute executable using the caller's sealed environment.
     pub async fn read(path: &Path, env: &Entries<String>) -> io::Result<Self> {

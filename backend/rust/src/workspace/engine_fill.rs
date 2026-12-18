@@ -1,12 +1,13 @@
 use super::provider_settings::read_config;
 use omb_backend::engine::{
-    claude_invocation::{CliProbe, CliVersion, Entries},
+    claude_invocation::{CliProbe, CliVersion, Entries, version_line},
     default_selection::{Candidate, select},
     provider_fleet::provider_fleet,
     provider_view::describe_instances,
 };
 use omb_backend::registry::{bots_without_model, give_bots_a_model};
 use omb_backend::workspace_lease::WorkspaceLease;
+use serde_json::{Value, json};
 use std::{io, path::PathBuf};
 
 /// Pinned Node's `refreshUnsetModelSelections` for the engines Rust can read: a bot with no model gets the default of
@@ -81,4 +82,28 @@ fn resolve(cli: &str, env: &Entries<String>) -> Option<PathBuf> {
         .split(':')
         .map(|dir| PathBuf::from(dir).join(cli))
         .find(|path| path.is_absolute() && path.is_file())
+}
+
+/// The part of pinned Node's Claude snapshot a version probe settles. Whether the account is signed in, its plan and
+/// the CLI update notice are not read, so `authenticated` is left out as Node leaves it when its read cannot finish.
+pub(super) async fn claude_snapshot(cli: &str) -> Value {
+    let env: Entries<String> = std::env::vars().collect();
+    let line = match resolve(cli, &env) {
+        Some(path) => version_line(&path, &env).await.ok(),
+        None => None,
+    };
+    match line {
+        Some(version) => {
+            let metered = env
+                .get("CLAUDE_CODE_USE_BEDROCK")
+                .is_some_and(|value| value == "1")
+                || env
+                    .get("ANTHROPIC_API_KEY")
+                    .is_some_and(|value| !value.is_empty());
+            json!({"state": "available", "version": version, "billing": if metered { "metered" } else { "subscription" }})
+        }
+        None => {
+            json!({"state": "unavailable", "reason": "Claude Code is not installed or did not answer --version"})
+        }
+    }
 }

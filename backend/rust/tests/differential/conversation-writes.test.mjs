@@ -2557,6 +2557,37 @@ test("Claude send on a format 2 directory writes the rows and task fields pinned
   assert.deepEqual(inlineShape(rust), inlineShape(node));
 });
 
+for (const [name, engine] of [["a fake Claude", true], ["no Claude", false]]) {
+  test(`/api/instances describes ${name} like pinned Node`, { timeout: 240_000 }, async (t) => {
+    const read = async (side) => {
+      const { root, children } = await fixture(t, `omb-instances-${side}-`);
+      const dir = join(root, "workspace");
+      await mkdir(join(dir, "tmp"), { recursive: true });
+      if (engine) {
+        await writeFile(join(dir, "config.json"), JSON.stringify({
+          features: { smartSetupChoices: false },
+          instances: { claude: { driver: "claudeAgent", displayName: "Verification fixture", config: { cli: upstreamPath("server/testing/fake-claude-cli.ts") } } },
+        }));
+      }
+      const owner = randomBytes(32).toString("base64url");
+      if (side === "rust") await writeFile(join(dir, "environment-id"), randomUUID() + "\n");
+      const server = side === "node" ? await startNode(children, dir, owner)
+        : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: dirname(process.execPath) }, dispatchBinary);
+      const api = { ...server, owner };
+      await waitFor(async () => (await call(api, "GET", "/api/bots")).status === 200, 5_000);
+      const { status, body } = await call(api, "GET", "/api/instances?fresh=1");
+      const claude = body.instances?.find((row) => row.instanceId === "claude");
+      await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+      const { state, version, billing } = claude?.snapshot ?? {};
+      return { status, state, version, billing, models: claude?.models?.default };
+    };
+    const node = await read("node");
+    const rust = await read("rust");
+    assert.equal(node.state, engine ? "available" : "unavailable", JSON.stringify(node));
+    assert.deepEqual(rust, node);
+  });
+}
+
 test("a snapshot with a tail above 20 pages each unopened bot like pinned Node", { timeout: 240_000 }, async (t) => {
   const read = async (side) => {
     const { root, dir, children, owner } = await inlineDir(t, side);
