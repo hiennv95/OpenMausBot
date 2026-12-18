@@ -978,6 +978,18 @@ async function verifyClaudeDispatch(t, mode, scenario = "success") {
         "turn.started", "runtime.error", "turn.completed",
       ]);
     }
+    if (scenario === "shutdown") {
+      const answer = { text: observed[0].value.answerAtExit.text, turnTerminal: undefined, turnSucceeded: undefined };
+      assert.deepEqual(observed[0].value, {
+        noticesAtExit: [], reopenedNotices: [], answerAtExit: answer, answerReopened: answer,
+      }, "pinned Node resumes a coordinator-held turn: no notice at shutdown");
+      const notice = [{ name: "error: turn interrupted — OpenMausBot restarted", nameCode: "chat.notice.restartInterrupted", ok: false }];
+      const settledAnswer = { text: answer.text, turnTerminal: true, turnSucceeded: false };
+      assert.deepEqual(observed[1].value, {
+        noticesAtExit: notice, reopenedNotices: notice, answerAtExit: settledAnswer, answerReopened: settledAnswer,
+      }, "deliberate deviation 'Node resumes a turn cut by a restart; Rust does not': Rust settles it as interrupted");
+      return;
+    }
     assert.deepEqual(observed[1].value, observed[0].value);
     return;
   }
@@ -1343,9 +1355,12 @@ async function verifyClaudeDispatch(t, mode, scenario = "success") {
     const reopened = page.body.messages.slice(page.body.messages.findIndex((row) => row.id === userId));
     t.diagnostic(JSON.stringify({ reopenedRows: reopened }));
     assert.equal(page.body.messages.find((row) => row.id === answer.id)?.text, reply);
+    const settled = (row) => ({ text: row?.text, turnTerminal: row?.turnTerminal, turnSucceeded: row?.turnSucceeded });
     return {
       noticesAtExit: notices.map(({ tool }) => tool),
       reopenedNotices: reopened.filter((row) => row.kind === "activity").map(({ tool }) => tool),
+      answerAtExit: settled(rows.find((row) => row.id === answer.id)),
+      answerReopened: settled(page.body.messages.find((row) => row.id === answer.id)),
     };
   }
 
@@ -1623,7 +1638,7 @@ for (const scenario of ["read-ack", "config-change"]) {
   }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", scenario));
 }
 
-test("graceful shutdown preserves committed Claude output and matches restart notices", {
+test("graceful shutdown keeps committed Claude output; Node resumes the turn, Rust settles it as interrupted (deliberate deviation)", {
   skip: process.platform === "win32", timeout: 45_000,
 }, (t) => verifyClaudeDispatch(t, "seed-conversation-writes", "shutdown"));
 

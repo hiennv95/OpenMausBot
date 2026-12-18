@@ -299,6 +299,9 @@ fn launch_roster(mut roster: Value, bot_id: &str, thread_id: &str) -> Value {
                     fields.remove("rewound");
                     fields.remove("lastInstanceId");
                     fields.remove("cwd");
+                    for asked in ["askedAt", "title", "titleFromFirstMessage", "titleMode"] {
+                        fields.remove(asked);
+                    }
                 }
             }
         }
@@ -345,6 +348,30 @@ fn invalid(message: &'static str) -> io::Error {
 mod tests {
     use super::launch_roster;
     use serde_json::json;
+
+    #[test]
+    fn another_threads_first_question_keeps_the_launch_roster() {
+        let roster = json!([{"id": "bot", "tasks": [
+            {"threadId": "a", "title": "New thread"}, {"threadId": "b", "title": "New thread"}]}]);
+        let mut asked = roster.clone();
+        asked[0]["tasks"][1]["title"] = json!("Hello");
+        asked[0]["tasks"][1]["askedAt"] = json!(5);
+        asked[0]["tasks"][1]["titleMode"] = json!("automatic");
+        assert_eq!(
+            launch_roster(roster, "bot", "a"),
+            launch_roster(asked.clone(), "bot", "a")
+        );
+        asked[0]["tasks"][0]["title"] = json!("Hello");
+        assert_ne!(
+            launch_roster(asked.clone(), "bot", "a"),
+            launch_roster(
+                json!([{"id": "bot", "tasks": [
+            {"threadId": "a", "title": "New thread"}, {"threadId": "b", "title": "Hello"}]}]),
+                "bot",
+                "a"
+            )
+        );
+    }
 
     #[test]
     fn phone_read_ack_preserves_launch_roster() {
