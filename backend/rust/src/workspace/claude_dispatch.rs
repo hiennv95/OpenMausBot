@@ -6,6 +6,7 @@ mod grants;
 mod prepare;
 mod questions;
 mod reply;
+pub(super) mod steer;
 
 use super::{
     OrderedState, audit,
@@ -21,7 +22,7 @@ use super::{
         TurnTarget, accepted, dispatch_unavailable, interrupt_body, interrupt_selection,
         task_thread,
     },
-    turn_text::TurnText,
+    turn_text::{FollowUp, TurnText},
     writable::{
         ConversationWrites, error, is_task_id, publish_thread_activity_read_state,
         unpinned_client_refusal,
@@ -52,7 +53,7 @@ use std::{
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
 };
-use tokio::sync::{Notify, OwnedMutexGuard, oneshot};
+use tokio::sync::{Notify, OwnedMutexGuard, mpsc, oneshot};
 use uuid::Uuid;
 
 static SETTLING: AtomicUsize = AtomicUsize::new(0);
@@ -134,19 +135,54 @@ impl Dispatch {
             .with_state((self, conversations))
     }
 
+    fn steer(
+        &self,
+        held: OwnedMutexGuard<WorkspaceLease>,
+        target: &TurnTarget,
+        text: TurnText,
+        send_id: Option<&DesktopSendId>,
+        peer: FixturePeer,
+    ) -> Response {
+        let Some(requests) = self.active.steer_sender(&target.bot_id, &target.thread) else {
+            return error(StatusCode::CONFLICT, "this task already has an active turn");
+        };
+        drop(held);
+        let (response, answer) = oneshot::channel();
+        let request = steer::SteerRequest {
+            text,
+            send_id: send_id.map(|id| id.as_str().to_owned()),
+            peer,
+            response,
+        };
+        if requests.blocking_send(request).is_err() {
+            return error(StatusCode::CONFLICT, "this task already has an active turn");
+        }
+        answer
+            .blocking_recv()
+            .unwrap_or_else(|_| error(StatusCode::CONFLICT, "this task already has an active turn"))
+    }
+
     pub(super) fn start(
         self,
         conversations: ConversationWrites,
         held: OwnedMutexGuard<WorkspaceLease>,
         target: TurnTarget,
         text: TurnText,
-        send_id: Option<&DesktopSendId>,
+        origin: SendOrigin<'_>,
     ) -> Response {
+        let SendOrigin {
+            send_id,
+            follow_up,
+            peer,
+        } = origin;
         let turn_id = Uuid::new_v4().to_string();
-        let Some((active, stopped)) =
+        let Some((active, stopped, steering)) =
             self.active
                 .register(&target.bot_id, &target.thread, &turn_id)
         else {
+            if matches!(follow_up, None | Some(FollowUp::Steer)) {
+                return self.steer(held, &target, text, send_id, peer);
+            }
             return error(StatusCode::CONFLICT, "this task already has an active turn");
         };
         if let Err(cause) = recover_stop(&conversations, &held, &target, None) {
@@ -211,7 +247,8 @@ impl Dispatch {
         let asks = (self.active.clone(), self.audit.clone());
         let settling = Settling::begin();
         tokio::spawn(async move {
-            turn.run(text, self.harness, asks, stopped, active).await;
+            turn.run(text, self.harness, asks, (stopped, steering), active)
+                .await;
             drop(settling);
         });
         response
@@ -613,6 +650,12 @@ fn answered(outcome: &str) -> Response {
     Json(json!({ "ok": true, "outcome": outcome })).into_response()
 }
 
+pub(super) struct SendOrigin<'a> {
+    pub(super) send_id: Option<&'a DesktopSendId>,
+    pub(super) follow_up: Option<FollowUp>,
+    pub(super) peer: FixturePeer,
+}
+
 struct RunningTurn {
     conversations: ConversationWrites,
     target: TurnTarget,
@@ -644,7 +687,7 @@ impl RunningTurn {
         text: TurnText,
         harness: super::HarnessLink,
         (turns, audit): (Arc<control::ActiveTurns>, Arc<audit::Audit>),
-        stopped: oneshot::Receiver<()>,
+        (stopped, steering): (oneshot::Receiver<()>, mpsc::Receiver<steer::SteerRequest>),
         active: control::ActiveTurn,
     ) {
         let lease = &self.conversations.writable.lease;
@@ -748,7 +791,7 @@ impl RunningTurn {
                     Ok(())
                 },
                 PreparedTurnLimits::PRODUCTION,
-                (stop, TurnHooks::dispatch(&asks)),
+                (stop, TurnHooks::dispatch(&asks, steer::Steering::new(self.clone(), steering))),
                 (
                     |held, runner| {
                         let runner = runner.ok_or_else(|| {

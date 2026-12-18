@@ -11,9 +11,8 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde_json::json;
 use std::sync::Arc;
-use tokio::io::{AsyncWrite, AsyncWriteExt};
 use tokio::sync::{mpsc, oneshot};
-use tokio::time::{Instant, timeout_at};
+use tokio::time::Instant;
 
 pub(in crate::workspace) struct SteerRequest {
     source: SteerSource,
@@ -29,11 +28,7 @@ enum SteerSource {
     },
 }
 
-pub(in crate::workspace) enum SteerWrite {
-    NoFrame,
-    Sent { id: uuid::Uuid, bytes: usize },
-    CloseInput,
-}
+pub(in crate::workspace) use crate::workspace::claude_turn::SteerWrite;
 
 pub(in crate::workspace) struct Steering {
     recorder: Arc<Recorder>,
@@ -267,28 +262,7 @@ fn still_queued(thread: &str) -> Response {
     Json(json!({ "ok": true, "queued": true, "threadId": thread })).into_response()
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::workspace::fixture_turn) enum Delivery {
-    Refused,
-    Sent,
-    Indeterminate,
-}
-
-pub(in crate::workspace::fixture_turn) async fn write_frame(
-    input: &mut (impl AsyncWrite + Unpin),
-    frame: &[u8],
-    deadline: Instant,
-) -> Delivery {
-    let mut sent = 0;
-    while sent < frame.len() {
-        match timeout_at(deadline, input.write(&frame[sent..])).await {
-            Ok(Ok(n)) if n != 0 => sent += n,
-            _ if sent == 0 => return Delivery::Refused,
-            _ => return Delivery::Indeterminate,
-        }
-    }
-    Delivery::Sent
-}
+pub(in crate::workspace::fixture_turn) use crate::workspace::claude_turn::{Delivery, write_frame};
 
 #[cfg(test)]
 mod tests {

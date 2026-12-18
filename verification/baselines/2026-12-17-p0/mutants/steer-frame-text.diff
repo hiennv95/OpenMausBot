@@ -1,0 +1,11 @@
+--- a/backend/rust/src/workspace/claude_dispatch/steer.rs
++++ b/backend/rust/src/workspace/claude_dispatch/steer.rs
+@@ -80,7 +80,7 @@
+         };
+ 
+         let id = uuid::Uuid::new_v4();
+-        let (delivered, bytes) = match user_frame(&batch.prompt(), id) {
++        let (delivered, bytes) = match user_frame("steer", id) {
+             Ok(frame) => (write_frame(input, &frame, deadline).await, frame.len()),
+             Err(_) => (Delivery::Refused, 0),
+         };

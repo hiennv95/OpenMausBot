@@ -44,7 +44,7 @@ pub(super) use edits::EditSource;
 pub(super) use notifications::NotificationEdit;
 use omb_backend::engine::prompt::{Role, TranscriptLine, TurnHistory};
 use omb_backend::workspace_lease::WorkspaceLease;
-use queue::QueuedSend;
+pub(super) use queue::QueuedSend;
 #[cfg_attr(not(feature = "contract-fixture"), allow(unused_imports))]
 pub(super) use queue::{QueueCancellation, QueueRecovery, StartedTurn, SteerClaim, SteeringBatch};
 pub(super) use read_position::ReadPosition;
@@ -1113,7 +1113,15 @@ fn pending_turn(
     if leaf == user_id {
         return Ok((user, None));
     }
-    let row = message_row(tx, thread, &leaf)?;
+    let mut row = message_row(tx, thread, &leaf)?;
+    if row["steered"] == true {
+        let before = before_interjections(tx, thread, row)?
+            .ok_or_else(|| io::Error::other("lost live reply ownership"))?;
+        if before["id"] == user_id {
+            return Ok((user, None));
+        }
+        row = before;
+    }
     if row["turnId"] != turn || row["requestMessageId"] != user_id {
         return Err(io::Error::other("lost live reply ownership"));
     }
@@ -1156,6 +1164,21 @@ fn before_interjections(
         row = message_row(tx, thread, parent)?;
     }
     Ok(Some(row))
+}
+
+fn steered_since(tx: &Connection, thread: &str, leaf: &str, user_id: &str) -> io::Result<bool> {
+    let mut id = leaf.to_owned();
+    while id != user_id {
+        let row = message_row(tx, thread, &id)?;
+        if row["steered"] == true {
+            return Ok(true);
+        }
+        let Some(parent) = row["parentId"].as_str() else {
+            return Ok(false);
+        };
+        id = parent.to_owned();
+    }
+    Ok(false)
 }
 
 fn is_reply_of(row: &Value, turn: &str) -> bool {
@@ -1432,7 +1455,10 @@ pub(super) fn settle_turn(
         .transpose()?;
     let stopped = match outcome {
         LiveOutcome::Answered(_) => {
-            user["requestPending"] = json!(false);
+            // Pinned Node settles only the newest request, so a steer leaves this one pending.
+            if !steered_since(tx, thread, &leaf, user_id)? {
+                user["requestPending"] = json!(false);
+            }
             None
         }
         LiveOutcome::Stopped => {

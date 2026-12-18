@@ -4,6 +4,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { connect } from "node:net";
 import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile, symlink } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -2112,6 +2113,96 @@ test("Claude sends with an idle follow-up flag or Data context match pinned Node
   assert.equal(node.sends[1].dataContext?.cardId, "c_1", JSON.stringify(node));
   assert.deepEqual(rust, node);
 });
+
+async function claudeBusyTrace(t, side, { second, settle }) {
+  const { root, children, streams } = await fixture(t, `omb-claude-busy-${side}-`);
+  const dir = join(root, "workspace");
+  await mkdir(dir);
+  const { bot, active: thread } = await seedWorkspace(dir, "seed-http");
+  const owner = randomBytes(32).toString("base64url");
+  const cli = join(root, "claude");
+  const finish = join(root, "finish");
+  const prompts = join(root, "prompts");
+  const steers = join(root, "steers");
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
+  await writeFile(cli, [
+    "#!/bin/sh",
+    "export FAKE_CLAUDE_MODE=slow FAKE_CLAUDE_TOOL_CALLS='[]' FAKE_CLAUDE_STREAM_CADENCE=8:1",
+    `export FAKE_CLAUDE_SLOW_FINISH_GATE=${quote(finish)} FAKE_CLAUDE_PROMPTS=${quote(prompts)} FAKE_CLAUDE_STEER_LOG=${quote(steers)}`,
+    `exec ${executable} "$@"`,
+    "",
+  ].join("\n"), { mode: 0o700 });
+  await writeFile(join(dir, "config.json"), JSON.stringify({
+    instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+  }));
+  await mkdir(join(dir, "tmp"), { recursive: true });
+  const server = side === "node"
+    ? await startNode(children, dir, owner)
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+  const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
+  streams.push(stream);
+  await stream.until((frame) => frame.kind === "hello");
+  const api = { ...server, owner };
+  const first = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "First.", sendId: randomUUID() });
+  assert.equal(first.status, 202, JSON.stringify(first.body));
+  await waitFor(() => existsSync(prompts), 60_000);
+  const answer = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, sendId: randomUUID(), ...second });
+  const rows = () => {
+    const reading = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
+    try {
+      return reading.prepare("SELECT json FROM messages WHERE thread_id = ? ORDER BY rowid").all(thread).map(({ json }) => JSON.parse(json));
+    } finally {
+      reading.close();
+    }
+  };
+  const context = { api, bot, thread, finish, prompts, steers, rows, stream };
+  await settle(context);
+  stream.close();
+  await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+  const normalize = (text) => text.replaceAll(`/private${root}`, root).replace(/Current time when this message was sent:[^\n]*\n\n/g, "").replaceAll(root, "<root>").replaceAll(bot, "<bot>").replaceAll(thread, "<thread>");
+  const lines = async (file) => existsSync(file) ? (await readFile(file, "utf8")).trim().split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
+  const stored = rows();
+  const label = new Map(stored.map((row, index) => [row.id, `row ${index}`]));
+  return {
+    answer: {
+      status: answer.status,
+      steered: answer.body?.steered,
+      queued: answer.body?.queued,
+      queueId: typeof answer.body?.queueId,
+      message: answer.body?.message && { text: answer.body.message.text, steered: answer.body.message.steered, kind: answer.body.message.kind, role: answer.body.message.role },
+    },
+    rows: stored.filter((row) => row.kind === "text").map((row) => ({
+      role: row.role,
+      text: normalize(row.text ?? ""),
+      steered: row.steered,
+      requestPending: row.requestPending,
+      turnTerminal: row.turnTerminal,
+      sendId: typeof row.sendId,
+      queueId: typeof row.queueId,
+      parent: label.get(row.parentId) ?? null,
+    })),
+    steers: (await lines(steers)).map((line) => normalize(typeof line === "string" ? line : JSON.stringify(line))),
+    prompts: (await lines(prompts)).map((prompt) => normalize(prompt.message.content)),
+  };
+}
+
+for (const [name, second] of [["a plain send", { text: "Second." }], ["followUp steer", { text: "Second.", followUp: "steer" }]]) {
+  test(`Claude ${name} while a turn runs steers it like pinned Node`, {
+    skip: process.platform === "win32", timeout: 180_000,
+  }, async (t) => {
+    const settle = async ({ finish, steers, stream, thread }) => {
+      await waitFor(() => existsSync(steers), 60_000);
+      await writeFile(finish, "ok");
+      await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed", 60_000);
+    };
+    const [node, rust] = await Promise.all(["node", "rust"].map((side) => claudeBusyTrace(t, side, { second, settle })));
+    assert.equal(node.answer.status, 202, JSON.stringify(node));
+    assert.equal(node.answer.steered, true, JSON.stringify(node));
+    assert.deepEqual(node.rows.filter((row) => row.steered).map((row) => row.text), ["Second."]);
+    assert.deepEqual(rust, node);
+  });
+}
 
 test("Claude release dispatch registers the hook endpoint like pinned Node", {
   skip: process.platform === "win32", timeout: 90_000,

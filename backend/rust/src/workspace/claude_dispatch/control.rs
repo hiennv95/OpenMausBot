@@ -4,7 +4,7 @@ use std::{
     collections::{HashMap, hash_map::Entry},
     sync::{Arc, Mutex},
 };
-use tokio::sync::{oneshot, watch};
+use tokio::sync::{mpsc, oneshot, watch};
 
 #[derive(Default)]
 pub(super) struct ActiveTurns {
@@ -15,6 +15,7 @@ struct Running {
     bot: String,
     turn: String,
     cancel: Option<oneshot::Sender<()>>,
+    steer: mpsc::Sender<super::steer::SteerRequest>,
     owner: Option<Arc<RunningTurn>>,
     settled: watch::Sender<Option<bool>>,
     ask: Option<OpenAsk>,
@@ -45,17 +46,23 @@ impl ActiveTurns {
         bot: &str,
         thread: &str,
         turn: &str,
-    ) -> Option<(ActiveTurn, oneshot::Receiver<()>)> {
+    ) -> Option<(
+        ActiveTurn,
+        oneshot::Receiver<()>,
+        mpsc::Receiver<super::steer::SteerRequest>,
+    )> {
         let mut turns = self.turns.lock().expect("active Claude turns lock");
         let Entry::Vacant(entry) = turns.entry(thread.to_owned()) else {
             return None;
         };
         let (cancel, stopped) = oneshot::channel();
+        let (steer, steering) = mpsc::channel(1);
         let (settled, _) = watch::channel(None);
         entry.insert(Running {
             bot: bot.to_owned(),
             turn: turn.to_owned(),
             cancel: Some(cancel),
+            steer,
             owner: None,
             settled,
             ask: None,
@@ -66,7 +73,18 @@ impl ActiveTurns {
                 thread: Some(thread.to_owned()),
             },
             stopped,
+            steering,
         ))
+    }
+
+    pub(super) fn steer_sender(
+        &self,
+        bot: &str,
+        thread: &str,
+    ) -> Option<mpsc::Sender<super::steer::SteerRequest>> {
+        let turns = self.turns.lock().expect("active Claude turns lock");
+        let active = turns.get(thread)?;
+        (active.bot == bot && active.cancel.is_some()).then(|| active.steer.clone())
     }
 
     pub(super) fn owner(&self, bot: &str, thread: &str) -> Option<Arc<RunningTurn>> {
@@ -229,8 +247,8 @@ mod tests {
     #[tokio::test]
     async fn stop_waits_for_exact_turn_and_leaves_other_threads_running() {
         let turns = Arc::new(ActiveTurns::default());
-        let (active, mut stopped) = turns.register("bot", "thread", "turn").unwrap();
-        let (other, mut other_stopped) = turns.register("bot", "other", "other-turn").unwrap();
+        let (active, mut stopped, _) = turns.register("bot", "thread", "turn").unwrap();
+        let (other, mut other_stopped, _) = turns.register("bot", "other", "other-turn").unwrap();
         assert!(turns.register("different", "thread", "duplicate").is_none());
         assert!(turns.stop("different", "thread", Some("turn")).is_none());
         assert!(turns.stop("bot", "thread", Some("stale")).is_none());
@@ -249,7 +267,7 @@ mod tests {
         assert!(confirmed_stop(first).await);
         assert!(confirmed_stop(retry).await);
 
-        let (_next, mut next_stopped) = turns.register("bot", "thread", "next").unwrap();
+        let (_next, mut next_stopped, _) = turns.register("bot", "thread", "next").unwrap();
         assert!(turns.stop("bot", "thread", Some("turn")).is_none());
         assert_eq!(
             next_stopped.try_recv(),
@@ -261,7 +279,7 @@ mod tests {
     #[tokio::test]
     async fn dropped_guard_reports_failed_settlement_and_releases_thread() {
         let turns = Arc::new(ActiveTurns::default());
-        let (active, _stopped) = turns.register("bot", "thread", "turn").unwrap();
+        let (active, _stopped, _) = turns.register("bot", "thread", "turn").unwrap();
         let settlement = turns.stop("bot", "thread", None).unwrap();
         drop(active);
         assert!(!confirmed_stop(settlement).await);

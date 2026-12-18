@@ -9,6 +9,7 @@ pub(super) use live::Slot as TurnSlot;
 
 use super::claude_turn::{
     EngineEnd, EngineInput, EngineText, MAX_UNACKNOWLEDGED_STEERS, TurnHooks, read_claude_reply,
+    user_frame,
 };
 use super::{
     FixtureRouter,
@@ -281,15 +282,6 @@ impl Engine {
         }
         command
     }
-}
-
-fn user_frame(text: &str, id: Uuid) -> io::Result<Vec<u8>> {
-    let message = json!({
-        "type": "user", "message": { "role": "user", "content": text }, "uuid": id.to_string(),
-    });
-    let mut input = serde_json::to_vec(&message)?;
-    input.push(b'\n');
-    Ok(input)
 }
 
 async fn send(

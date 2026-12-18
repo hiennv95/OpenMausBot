@@ -1,0 +1,84 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ Claude a plain send while a turn runs steers it like pinned Node (5704.243ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ Claude followUp steer while a turn runs steers it like pinned Node (5541.064ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11663.957709
+
+✖ failing tests:
+
+test at tests/differential/conversation-writes.test.mjs:2191:3
+✖ Claude a plain send while a turn runs steers it like pinned Node (5704.243ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      answer: {
+        message: {
+          kind: 'text',
+          role: 'user',
+  ...
+            '\n' +
+  +         'First. + steered: steer',
+  -         'First. + steered: Second.',
+          turnTerminal: true
+        }
+      ],
+      steers: [
+  +     'steer'
+  -     'Second.'
+      ]
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/conversation-writes.test.mjs:2203:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { answer: { status: 202, steered: true, queued: undefined, queueId: 'undefined', message: [Object] }, rows: [ [Object], [Object], [Object], [Object], [Object], [Object] ], steers: [ 'steer' ], prompts: [ `<system-reminder>\nThis part of your instructions changes from turn to turn, so it arrives here instead of in the system prompt. It replaces any earlier copy:\n\nFile locations for this bot (absolute paths): {"currentWorkingFolder":"<root>/workspace/task-workspaces/<bot>/<thread>","sharedBotFolder":"<root>/workspace/workspaces/<bot>","otherThreadFiles":"<root>/workspace/task-workspaces/<bot>"}. Different conversations can have different working folders. For an existing file, use the exact path from the conversation; if missing here, check this bot's listed folders before saying it is gone or recreating it. Follow an explicitly requested destination. Otherwise put new task output in the current working folder and report its absolute path so another thread or room can use it. Do not move old files, edit another active thread's work, or read another bot's private folders without authorization. These paths do not grant additional access. Chat links and inline images open only files in currentWorkingFolder and sharedBotFolder. When you save a file or picture for the person somewhere else, also attach it with attach_file in the same turn so it opens from chat. For many files, attach the few that matter most, such as a preview. This turn you may choose where to work with select_computer, by your rules for choosing a computer. No computer or browser tools are mounted yet; select_computer is the way to connect them before screen work, not a reason to claim you already performed it. A file or folder on the person's own computer (a path such as /Users/…, their Desktop, Documents, Downloads or OneDrive, or "my PC") is on this computer, and it is never one of the shared computers. This bot does not work on this computer this turn. To use files on this computer, switch it to This computer: say so in one line, call select_computer with surface "local", then end your turn; the request continues on this computer by itself, and the person allows it with one tap unless they gave you Full access. If select_computer refuses, ask the person to open Bot's screen in this chat and choose This computer under “Where Fixture Starter works”. When the person asks you to keep using this computer, also keep it there: app_settings set, id "bots.settings", value {"botId":"<bot>","computer":"local"}; it applies at once with Undo. No other setting or menu does this, so never name one.\n</system-reminder>\n\n[You are joining this conversation mid-thread (the user switched this bot over to you). The conversation so far:]\n\nUser: Persisted request\nAssistant: Persisted reply\n\n[Now reply to the user's latest message:]\n\nFirst.` ] },
+    expected: { answer: { status: 202, steered: true, queued: undefined, queueId: 'undefined', message: [Object] }, rows: [ [Object], [Object], [Object], [Object], [Object], [Object] ], steers: [ 'Second.' ], prompts: [ `<system-reminder>\nThis part of your instructions changes from turn to turn, so it arrives here instead of in the system prompt. It replaces any earlier copy:\n\nFile locations for this bot (absolute paths): {"currentWorkingFolder":"<root>/workspace/task-workspaces/<bot>/<thread>","sharedBotFolder":"<root>/workspace/workspaces/<bot>","otherThreadFiles":"<root>/workspace/task-workspaces/<bot>"}. Different conversations can have different working folders. For an existing file, use the exact path from the conversation; if missing here, check this bot's listed folders before saying it is gone or recreating it. Follow an explicitly requested destination. Otherwise put new task output in the current working folder and report its absolute path so another thread or room can use it. Do not move old files, edit another active thread's work, or read another bot's private folders without authorization. These paths do not grant additional access. Chat links and inline images open only files in currentWorkingFolder and sharedBotFolder. When you save a file or picture for the person somewhere else, also attach it with attach_file in the same turn so it opens from chat. For many files, attach the few that matter most, such as a preview. This turn you may choose where to work with select_computer, by your rules for choosing a computer. No computer or browser tools are mounted yet; select_computer is the way to connect them before screen work, not a reason to claim you already performed it. A file or folder on the person's own computer (a path such as /Users/…, their Desktop, Documents, Downloads or OneDrive, or "my PC") is on this computer, and it is never one of the shared computers. This bot does not work on this computer this turn. To use files on this computer, switch it to This computer: say so in one line, call select_computer with surface "local", then end your turn; the request continues on this computer by itself, and the person allows it with one tap unless they gave you Full access. If select_computer refuses, ask the person to open Bot's screen in this chat and choose This computer under “Where Fixture Starter works”. When the person asks you to keep using this computer, also keep it there: app_settings set, id "bots.settings", value {"botId":"<bot>","computer":"local"}; it applies at once with Undo. No other setting or menu does this, so never name one.\n</system-reminder>\n\n[You are joining this conversation mid-thread (the user switched this bot over to you). The conversation so far:]\n\nUser: Persisted request\nAssistant: Persisted reply\n\n[Now reply to the user's latest message:]\n\nFirst.` ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/conversation-writes.test.mjs:2191:3
+✖ Claude followUp steer while a turn runs steers it like pinned Node (5541.064ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      answer: {
+        message: {
+          kind: 'text',
+          role: 'user',
+  ...
+            '\n' +
+  +         'First. + steered: steer',
+  -         'First. + steered: Second.',
+          turnTerminal: true
+        }
+      ],
+      steers: [
+  +     'steer'
+  -     'Second.'
+      ]
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/conversation-writes.test.mjs:2203:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { answer: { status: 202, steered: true, queued: undefined, queueId: 'undefined', message: [Object] }, rows: [ [Object], [Object], [Object], [Object], [Object], [Object] ], steers: [ 'steer' ], prompts: [ `<system-reminder>\nThis part of your instructions changes from turn to turn, so it arrives here instead of in the system prompt. It replaces any earlier copy:\n\nFile locations for this bot (absolute paths): {"currentWorkingFolder":"<root>/workspace/task-workspaces/<bot>/<thread>","sharedBotFolder":"<root>/workspace/workspaces/<bot>","otherThreadFiles":"<root>/workspace/task-workspaces/<bot>"}. Different conversations can have different working folders. For an existing file, use the exact path from the conversation; if missing here, check this bot's listed folders before saying it is gone or recreating it. Follow an explicitly requested destination. Otherwise put new task output in the current working folder and report its absolute path so another thread or room can use it. Do not move old files, edit another active thread's work, or read another bot's private folders without authorization. These paths do not grant additional access. Chat links and inline images open only files in currentWorkingFolder and sharedBotFolder. When you save a file or picture for the person somewhere else, also attach it with attach_file in the same turn so it opens from chat. For many files, attach the few that matter most, such as a preview. This turn you may choose where to work with select_computer, by your rules for choosing a computer. No computer or browser tools are mounted yet; select_computer is the way to connect them before screen work, not a reason to claim you already performed it. A file or folder on the person's own computer (a path such as /Users/…, their Desktop, Documents, Downloads or OneDrive, or "my PC") is on this computer, and it is never one of the shared computers. This bot does not work on this computer this turn. To use files on this computer, switch it to This computer: say so in one line, call select_computer with surface "local", then end your turn; the request continues on this computer by itself, and the person allows it with one tap unless they gave you Full access. If select_computer refuses, ask the person to open Bot's screen in this chat and choose This computer under “Where Fixture Starter works”. When the person asks you to keep using this computer, also keep it there: app_settings set, id "bots.settings", value {"botId":"<bot>","computer":"local"}; it applies at once with Undo. No other setting or menu does this, so never name one.\n</system-reminder>\n\n[You are joining this conversation mid-thread (the user switched this bot over to you). The conversation so far:]\n\nUser: Persisted request\nAssistant: Persisted reply\n\n[Now reply to the user's latest message:]\n\nFirst.` ] },
+    expected: { answer: { status: 202, steered: true, queued: undefined, queueId: 'undefined', message: [Object] }, rows: [ [Object], [Object], [Object], [Object], [Object], [Object] ], steers: [ 'Second.' ], prompts: [ `<system-reminder>\nThis part of your instructions changes from turn to turn, so it arrives here instead of in the system prompt. It replaces any earlier copy:\n\nFile locations for this bot (absolute paths): {"currentWorkingFolder":"<root>/workspace/task-workspaces/<bot>/<thread>","sharedBotFolder":"<root>/workspace/workspaces/<bot>","otherThreadFiles":"<root>/workspace/task-workspaces/<bot>"}. Different conversations can have different working folders. For an existing file, use the exact path from the conversation; if missing here, check this bot's listed folders before saying it is gone or recreating it. Follow an explicitly requested destination. Otherwise put new task output in the current working folder and report its absolute path so another thread or room can use it. Do not move old files, edit another active thread's work, or read another bot's private folders without authorization. These paths do not grant additional access. Chat links and inline images open only files in currentWorkingFolder and sharedBotFolder. When you save a file or picture for the person somewhere else, also attach it with attach_file in the same turn so it opens from chat. For many files, attach the few that matter most, such as a preview. This turn you may choose where to work with select_computer, by your rules for choosing a computer. No computer or browser tools are mounted yet; select_computer is the way to connect them before screen work, not a reason to claim you already performed it. A file or folder on the person's own computer (a path such as /Users/…, their Desktop, Documents, Downloads or OneDrive, or "my PC") is on this computer, and it is never one of the shared computers. This bot does not work on this computer this turn. To use files on this computer, switch it to This computer: say so in one line, call select_computer with surface "local", then end your turn; the request continues on this computer by itself, and the person allows it with one tap unless they gave you Full access. If select_computer refuses, ask the person to open Bot's screen in this chat and choose This computer under “Where Fixture Starter works”. When the person asks you to keep using this computer, also keep it there: app_settings set, id "bots.settings", value {"botId":"<bot>","computer":"local"}; it applies at once with Undo. No other setting or menu does this, so never name one.\n</system-reminder>\n\n[You are joining this conversation mid-thread (the user switched this bot over to you). The conversation so far:]\n\nUser: Persisted request\nAssistant: Persisted reply\n\n[Now reply to the user's latest message:]\n\nFirst.` ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

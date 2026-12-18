@@ -1,3 +1,4 @@
+use super::claude_dispatch::SendOrigin;
 use super::{
     Workspace,
     history::StoredReceipt,
@@ -84,7 +85,7 @@ async fn replay_receipt(
     let body: Send = serde_json::from_value(chat_body(request).await?)
         .map_err(|_| error(StatusCode::BAD_REQUEST, MESSAGE_BODY_ERROR))?;
     let text = send_text(&body.text).map_err(|message| error(StatusCode::BAD_REQUEST, message))?;
-    FollowUp::parse(body.follow_up.as_ref()).map_err(|_| {
+    let follow_up = FollowUp::parse(body.follow_up.as_ref()).map_err(|_| {
         error(
             StatusCode::BAD_REQUEST,
             "followUp must be steer, queue or restart",
@@ -130,7 +131,17 @@ async fn replay_receipt(
                         return refusal;
                     }
                     if let Some(dispatch) = state.dispatch {
-                        return dispatch.start(conversations, held, target, text, send_id.as_ref());
+                        return dispatch.start(
+                            conversations,
+                            held,
+                            target,
+                            text,
+                            SendOrigin {
+                                send_id: send_id.as_ref(),
+                                follow_up,
+                                peer,
+                            },
+                        );
                     }
                 }
                 dispatch_unavailable()
