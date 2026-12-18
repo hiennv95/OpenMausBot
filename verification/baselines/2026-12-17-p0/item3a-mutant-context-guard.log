@@ -1,0 +1,22 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ Claude sends with an idle follow-up flag or Data context match pinned Node (32416.157875ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32842.215666
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:2046:1
+✖ Claude sends with an idle follow-up flag or Data context match pinned Node (32416.157875ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/companion/test/e2e/wait.ts:7:38)
+      at async trace (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/conversation-writes.test.mjs:2080:7)
+      at async Promise.all (index 1)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/conversation-writes.test.mjs:2110:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)

@@ -1,0 +1,9 @@
+diff --git a/backend/rust/src/workspace/turn_target.rs b/backend/rust/src/workspace/turn_target.rs
+index a6a8f24c..d663a617 100644
+--- a/backend/rust/src/workspace/turn_target.rs
++++ b/backend/rust/src/workspace/turn_target.rs
+@@ -87 +87 @@ async fn replay_receipt(
+-    let follow_up = FollowUp::parse(body.follow_up.as_ref()).map_err(|_| {
++    FollowUp::parse(body.follow_up.as_ref()).map_err(|_| {
+@@ -133 +132,0 @@ async fn replay_receipt(
+-                        && follow_up.is_none()

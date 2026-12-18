@@ -84,7 +84,7 @@ async fn replay_receipt(
     let body: Send = serde_json::from_value(chat_body(request).await?)
         .map_err(|_| error(StatusCode::BAD_REQUEST, MESSAGE_BODY_ERROR))?;
     let text = send_text(&body.text).map_err(|message| error(StatusCode::BAD_REQUEST, message))?;
-    let follow_up = FollowUp::parse(body.follow_up.as_ref()).map_err(|_| {
+    FollowUp::parse(body.follow_up.as_ref()).map_err(|_| {
         error(
             StatusCode::BAD_REQUEST,
             "followUp must be steer, queue or restart",
@@ -129,10 +129,7 @@ async fn replay_receipt(
                     {
                         return refusal;
                     }
-                    if let Some(dispatch) = state.dispatch
-                        && follow_up.is_none()
-                        && text.context.is_none()
-                    {
+                    if let Some(dispatch) = state.dispatch {
                         return dispatch.start(conversations, held, target, text, send_id.as_ref());
                     }
                 }

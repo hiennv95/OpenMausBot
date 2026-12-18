@@ -2043,6 +2043,76 @@ test("Claude plain send persists the transcript rows pinned Node writes", {
   assert.deepEqual(rust, node);
 });
 
+test("Claude sends with an idle follow-up flag or Data context match pinned Node", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const trace = async (side) => {
+    const { root, children, streams } = await fixture(t, `omb-claude-idle-follow-${side}-`);
+    const dir = join(root, "workspace");
+    await mkdir(dir);
+    const { bot, active: thread } = await seedWorkspace(dir, "seed-http");
+    const owner = randomBytes(32).toString("base64url");
+    const cli = join(root, "claude");
+    const prompts = join(root, "prompts");
+    const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+    const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
+    await writeFile(cli, [
+      "#!/bin/sh",
+      `export FAKE_CLAUDE_STREAM_CADENCE=8:1 FAKE_CLAUDE_TOOL_CALLS='[]' FAKE_CLAUDE_PROMPTS=${quote(prompts)}`,
+      `exec ${executable} "$@"`,
+      "",
+    ].join("\n"), { mode: 0o700 });
+    await writeFile(join(dir, "config.json"), JSON.stringify({
+      instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+    }));
+    await mkdir(join(dir, "tmp"), { recursive: true });
+    const server = side === "node"
+      ? await startNode(children, dir, owner)
+      : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+    const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
+    streams.push(stream);
+    await stream.until((frame) => frame.kind === "hello");
+    const sends = [];
+    for (const extra of [{ text: "Queued but idle.", followUp: "queue" }, { text: "About this card.", dataContext: { cardId: "c_1", draftSql: "select 1" } }]) {
+      const sent = await call({ ...server, owner }, "POST", `/api/bots/${bot}/messages`, { threadId: thread, sendId: randomUUID(), ...extra });
+      const { message } = sent.body ?? {};
+      sends.push({ status: sent.status, queued: sent.body?.queued, dataContext: message?.dataContext, kind: message?.kind });
+      await waitFor(() => {
+        const reading = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
+        try {
+          const last = reading.prepare("SELECT json FROM messages WHERE thread_id = ? AND role = 'user' ORDER BY rowid DESC LIMIT 1").get(thread);
+          return last !== undefined && JSON.parse(last.json).text === extra.text && JSON.parse(last.json).requestPending === false;
+        } finally {
+          reading.close();
+        }
+      }, 30_000);
+    }
+    stream.close();
+    await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+    const database = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
+    let rows;
+    try {
+      rows = database.prepare("SELECT json FROM messages WHERE thread_id = ? AND role = 'user' ORDER BY rowid")
+        .all(thread).map(({ json }) => JSON.parse(json));
+    } finally {
+      database.close();
+    }
+    const asked = (await readFile(prompts, "utf8")).trim().split("\n").map((line) => JSON.parse(line));
+    return {
+      sends,
+      userRows: rows.slice(-2).map((row) => ({ text: row.text, dataContext: row.dataContext, requestPending: row.requestPending })),
+      prompts: asked.slice(-2).map((prompt, index) => {
+        const content = prompt.message.content.replaceAll(`/private${root}`, root).replace(/Current time when this message was sent:[^\n]*\n\n/, "").replaceAll(root, "<root>").replaceAll(bot, "<bot>").replaceAll(thread, "<thread>");
+        return index === 0 ? content : content.slice(content.indexOf("<data-context>"));
+      }),
+    };
+  };
+  const [node, rust] = await Promise.all(["node", "rust"].map((side) => trace(side)));
+  assert.equal(node.sends[0].status, 202, JSON.stringify(node));
+  assert.equal(node.sends[1].dataContext?.cardId, "c_1", JSON.stringify(node));
+  assert.deepEqual(rust, node);
+});
+
 test("Claude release dispatch registers the hook endpoint like pinned Node", {
   skip: process.platform === "win32", timeout: 90_000,
 }, async (t) => {

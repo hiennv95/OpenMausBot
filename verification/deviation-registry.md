@@ -28,6 +28,8 @@
 
 | Item | Type | Issue or link | Pinning test | Note | Reviewed by |
 | --- | --- | --- | --- | --- | --- |
+| Rust prompt lacks the `Current time when this message was sent:` line | Gap | | `Claude sends with an idle follow-up flag or Data context match pinned Node` removes the line from Node's prompt before comparing | Node prefixes every turn with it. | |
+| Rust prompt prints `sharedBotFolder` and `otherThreadFiles` as canonical paths (`/private/var/...`) | Gap | | same test strips the `/private` prefix before comparing | Node prints the path as configured. `currentWorkingFolder` matches. | |
 | Agents server mounted, but every agents tool call is refused as not ported | Gap | | `Claude release dispatch registers the hook endpoint like pinned Node` pins the mount's env flags and token against pinned Node | Mount, per-turn token and switches match Node on the fixture. Host facts Rust cannot read (a configured voice, research and hosting credentials, meetings, local VM runtime, cloud home, team, rooms, shared computers) are reported off. `GET /api/internal/agents` answers 501 where Node answers 200. | |
 | Phone and data MCP servers not mounted | Gap | | same test asserts Node mounts `agents`, `data`, `phone` and Rust mounts `agents` | Node mounts them on a host with a USB port and an installed data engine. Rust has neither driver, so every call would be refused. | |
 | Settings files' deny list reaches release dispatch only through the AskUserQuestion decision | Gap | | `a_deny_rule_that_may_cover_ask_user_keeps_ask_user_question` (builder); no differential on the release path | `discover_and_prepare` reads project, home and managed settings itself. `TurnContext.settings_deny`, `user_skills_dir` and `disabled_native_skills` stay defaulted. | |
