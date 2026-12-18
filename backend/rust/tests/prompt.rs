@@ -95,6 +95,7 @@ fn rebuilt(
             ..TurnHistory::default()
         },
         busy_teammates: Vec::new(),
+        data_tools: true,
     };
     let prompt = match thread {
         Some(thread) => build_for_claude(&ws, &input, thread, "claude", true),

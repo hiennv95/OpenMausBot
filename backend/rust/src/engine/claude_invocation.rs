@@ -21,6 +21,8 @@ pub use ordered::Entries;
 #[cfg(unix)]
 pub use provider::{ClaudeCliUnavailable, resolve_claude_instance};
 pub use records::{ApprovalMode, BotRecord, ModelSelection, ThreadRecord, TurnFolder};
+#[cfg(unix)]
+pub use settings::{settings_deny, tool_search_setting};
 pub use tools::DenyEntry;
 
 pub const CLAUDE_AGENT_SDK_VERSION: &str = "0.3.321";

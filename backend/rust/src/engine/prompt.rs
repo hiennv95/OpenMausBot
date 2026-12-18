@@ -1,5 +1,6 @@
 //! The system prompt and first user message pinned Node builds for a person's own Ask turn on a Claude bot with the
-//! OpenMausBot agents, data and phone tools, no computer or browser mounted and computer selection allowed.
+//! OpenMausBot agents and phone tools, the data tools when mounted, no computer or browser mounted and computer selection
+//! allowed.
 
 mod clock;
 mod js;
@@ -151,6 +152,7 @@ pub struct TurnInput<'a> {
     pub history: TurnHistory,
     /// Teammates that are not free right now; every other teammate is available.
     pub busy_teammates: Vec<(String, PeerStatus)>,
+    pub data_tools: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -576,7 +578,14 @@ fn build_with_replay(
             ),
         ),
         ("computer-selection", text::COMPUTER_SELECTION.to_owned()),
-        ("data", text::DATA_TOOLS.to_owned()),
+        (
+            "data",
+            if input.data_tools {
+                text::DATA_TOOLS.to_owned()
+            } else {
+                String::new()
+            },
+        ),
         ("email", text::NO_MAILBOX.to_owned()),
         ("meetings", text::MEETINGS_UNAVAILABLE.to_owned()),
         (

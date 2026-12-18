@@ -1,4 +1,6 @@
-use omb_backend::engine::claude_invocation::{AGENTS_TOKEN_PLACEHOLDER, Entries, StdioMount};
+use omb_backend::engine::claude_invocation::{
+    AGENTS_TOKEN_PLACEHOLDER, Entries, PHONE_TOKEN_PLACEHOLDER, StdioMount,
+};
 use serde_json::Value;
 
 fn flag(on: bool) -> String {
@@ -91,6 +93,27 @@ pub(super) fn agents_mount(
     StdioMount {
         command: backend.to_owned(),
         args: vec!["mcp".to_owned(), "agents".to_owned()],
+        env,
+    }
+}
+
+/// The USB phone server pinned Node mounts on every desktop turn of an engine with `phoneMcp`.
+pub(super) fn phone_mount(backend: &str, harness_url: &str, host: &Entries<String>) -> StdioMount {
+    let mut env: Entries<String> = [
+        ("OMB_PHONE_TOKEN", PHONE_TOKEN_PLACEHOLDER.to_owned()),
+        ("OMB_HARNESS_URL", harness_url.to_owned()),
+    ]
+    .into_iter()
+    .map(|(key, value)| (key.to_owned(), value))
+    .collect();
+    for key in ["OMB_ADB_PATH", "OMB_RESOURCES_PATH", "PH_ANDROID_SERIAL"] {
+        if let Some(value) = host.get(key).filter(|value| !value.is_empty()) {
+            env.set(key, value.clone());
+        }
+    }
+    StdioMount {
+        command: backend.to_owned(),
+        args: vec!["mcp".to_owned(), "phone".to_owned()],
         env,
     }
 }
