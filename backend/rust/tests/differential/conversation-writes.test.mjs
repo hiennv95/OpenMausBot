@@ -2366,6 +2366,59 @@ for (const [name, prepare] of [["a seeded workspace", async (dir) => { await see
   });
 }
 
+async function freshBots(t, side, reuse) {
+  const { root, children } = await fixture(t, `omb-fresh-${side}-`);
+  const dir = reuse ?? join(root, "workspace");
+  if (!reuse) await mkdir(dir);
+  const owner = randomBytes(32).toString("base64url");
+  if (side === "rust") await writeFile(join(dir, "environment-id"), randomUUID() + "\n", { flag: "wx" }).catch(() => {});
+  const server = side === "node" ? await startNode(children, dir, owner)
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+  const api = { ...server, owner };
+  const bots = await waitFor(async () => {
+    const { status, body } = await call(api, "GET", "/api/bots");
+    return status === 200 && body.bots?.length ? body : false;
+  }, 5_000);
+  const thread = bots.bots[0].threadId;
+  const messages = bots.bots[0].messages;
+  server.child.kill("SIGTERM");
+  await once(server.child, "exit");
+  return { dir, bots, messages, thread };
+}
+
+const shape = (value) => JSON.parse(JSON.stringify(value, (key, item) =>
+  typeof item === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(item) ? "<uuid>"
+  : ["at", "createdAt", "updatedAt", "cursor", "writtenAt", "turnCompletedAt"].includes(key) ? "<time>" : item));
+
+test("a fresh data directory gets MausBot and its greeting like pinned Node", { timeout: 240_000 }, async (t) => {
+  const node = await freshBots(t, "node");
+  const rust = await freshBots(t, "rust");
+  assert.equal(rust.bots.bots.length, 1);
+  assert.equal(rust.bots.bots[0].name, "MausBot");
+  const { busy, activity, ...served } = rust.bots.bots[0];
+  assert.deepEqual([busy, activity], [false, "idle"]);
+  assert.deepEqual(shape([served]), shape(node.bots.bots));
+  assert.deepEqual(shape(rust.messages), shape(node.messages));
+  for (const name of ["bots.json", "default-bot.json", "data-format.json"]) {
+    assert.deepEqual(shape(JSON.parse(await readFile(join(rust.dir, name), "utf8"))), shape(JSON.parse(await readFile(join(node.dir, name), "utf8"))), name);
+  }
+});
+
+test("Rust restarts on its own fresh data directory and keeps its bot", { timeout: 240_000 }, async (t) => {
+  const first = await freshBots(t, "rust");
+  const again = await freshBots(t, "rust", first.dir);
+  assert.deepEqual(again.bots.bots.map(({ id, threadId }) => [id, threadId]), first.bots.bots.map(({ id, threadId }) => [id, threadId]));
+  assert.deepEqual(shape(again.messages), shape(first.messages));
+});
+
+test("pinned Node opens a data directory first created by Rust and keeps its bot", { timeout: 240_000 }, async (t) => {
+  const rust = await freshBots(t, "rust");
+  const node = await freshBots(t, "node", rust.dir);
+  assert.equal(node.bots.bots.length, 1);
+  assert.equal(node.bots.bots[0].id, rust.bots.bots[0].id);
+  assert.deepEqual(shape(node.messages), shape(rust.messages));
+});
+
 test("Claude release dispatch registers the hook endpoint like pinned Node", {
   skip: process.platform === "win32", timeout: 90_000,
 }, async (t) => {

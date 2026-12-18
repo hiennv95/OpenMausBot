@@ -852,11 +852,6 @@ fn settle_tasks(bot: &mut Record, clear_model_copies: bool) -> io::Result<()> {
         return Err(unsupported("a bot without a model selection"));
     }
     let model = bot["modelSelection"].clone();
-    if !truthy(model.get("instanceId")) && !truthy(model.get("model")) {
-        return Err(unsupported(
-            "a bot whose unset model Node fills from its engines",
-        ));
-    }
     if bot.get("tasks").is_none_or(Value::is_null) {
         bot.insert("tasks".into(), json!([]));
     }

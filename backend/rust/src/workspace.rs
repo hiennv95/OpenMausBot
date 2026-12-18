@@ -36,6 +36,8 @@ mod read_grant;
 mod snapshot_cache;
 use read_grant::ReadGrant;
 #[cfg(unix)]
+mod first_bot;
+#[cfg(unix)]
 mod shell_reads;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod task_writes;
@@ -1156,7 +1158,10 @@ pub(super) async fn owned_reads(
     ] {
         present |= history::exists(&directory.join(name))?;
     }
-    if !present {
+    let dispatching = std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1");
+    if !present && dispatching {
+        first_bot::create(directory)?;
+    } else if !present {
         drop(held);
         let audit = audit::open_owned(&lease, stopping).await?;
         return Ok((
