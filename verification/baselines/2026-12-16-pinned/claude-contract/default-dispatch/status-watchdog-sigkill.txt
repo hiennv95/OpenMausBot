@@ -1,0 +1,10 @@
+commit 3b2d41ff
+cargo fmt --check: 0
+cargo clippy --locked --all-targets  -- -D warnings: 0
+cargo test --locked --no-fail-fast : 101
+  passed=385 failed=7 ignored=11
+cargo clippy --locked --all-targets --no-default-features -- -D warnings: 0
+cargo test --locked --no-fail-fast --no-default-features: 0
+  passed=380 failed=0 ignored=11
+Default-feature failures in g-test-default.log (7) were timeouts under machine load (one module took 3007 s).
+Rerun alone: g-test-default-rerun.log, all 7 passed.

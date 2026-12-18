@@ -32,12 +32,15 @@ pub enum EngineFrame {
         uuid: Option<String>,
         #[serde(default, rename = "isReplay")]
         is_replay: bool,
+        message: Option<Value>,
     },
     ControlRequest {
         request_id: String,
         request: EngineControl,
     },
     RateLimitEvent,
+    // Claude Code 2.1.306 sends one every 30 s while a tool runs.
+    ToolProgress,
     #[serde(other)]
     Other,
 }
@@ -50,6 +53,11 @@ pub enum EngineControl {
         input: Option<Value>,
         tool_use_id: Option<String>,
         permission_suggestions: Option<Value>,
+    },
+    /// A JSON-RPC message for a server the client runs in-process.
+    McpMessage {
+        server_name: Option<String>,
+        message: Option<Value>,
     },
     #[serde(other)]
     Unsupported,
@@ -75,6 +83,10 @@ pub struct AssistantMessage {
 pub enum Content {
     Text {
         text: String,
+    },
+    ToolUse {
+        #[serde(default)]
+        id: String,
     },
     #[serde(other)]
     Other,

@@ -1,0 +1,13 @@
+RUST-AT http://127.0.0.1:61103
+Claude dispatch: could not settle the request: fixture rejected failure digest
+DONE http://127.0.0.1:61103/api/events?frames=thread 17918
+✔ running Claude failure after committed reply when SQLite rejects its digest (39103.625083ms)
+ℹ {"completed":{"cost":null,"createdAt":"2026-12-17T20:57:49.554Z","eventId":"b6b54027-3577-4aa3-984e-f133f1ee3661","ok":false,"provider":"claudeAgent","providerInstanceId":"claude","stopReason":"error","threadId":"941b3e41-35a5-423d-b3fe-186db64918f7","turnId":"3f23da75-3050-4a5d-94d5-8162f94c5200","type":"turn.completed","usage":{"cachedInput":2,"input":12,"output":5}},"rows":[{"at":1797541069554,"id":"17edb179-ac1d-4457-ad1e-ee71bd9fcf6d","kind":"text","parentId":"19b556b1-159e-4e15-bc8e-9552ab8b7d54","requestPending":true,"role":"user","sendId":"b822148a-689e-4c32-a68c-f6069bf2264d","text":"Read the short release note."},{"at":1797541086373,"id":"191c5ff9-ac61-4b0a-9d40-74106518159c","itemId":"text-65a4f5a5-1869-49de-bccd-3e31b7ccc261","kind":"text","parentId":"17edb179-ac1d-4457-ad1e-ee71bd9fcf6d","requestMessageId":"17edb179-ac1d-4457-ad1e-ee71bd9fcf6d","role":"bot","text":"The fixture read the release note.","turnId":"3f23da75-3050-4a5d-94d5-8162f94c5200"},{"at":1797541086869,"id":"57e7e66a-69a1-4cbb-8293-b8bc04b23a12","itemId":"text-9e3d81e0-3dc5-4cd0-8d14-6827e3c84592","kind":"text","parentId":"191c5ff9-ac61-4b0a-9d40-74106518159c","requestMessageId":"17edb179-ac1d-4457-ad1e-ee71bd9fcf6d","role":"bot","text":"reply to: [You are joining this conversation mid-thread (the user switched this bot over to you). The conversation so far:]\n\nUser: Persisted request\nAssistant: Persisted reply\n\n[Now reply to the user's latest message:]\n\nRead the short release note.","turnId":"3f23da75-3050-4a5d-94d5-8162f94c5200"}]}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 55192.5625

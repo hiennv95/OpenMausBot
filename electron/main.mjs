@@ -29,6 +29,7 @@ import { activateExistingWindow, releaseSingleInstanceLock } from "./single-inst
 import { bootFailureMessage, bootTimeoutFor, listeningSignal, pollServerIdentity, restoreWaitRanOut, SERVER_BOOT_TIMEOUT_MS, SERVER_LISTENING_GRACE_MS } from "./server-boot-probe.mjs";
 import { createServerSupervisor } from "./server-supervisor.mjs";
 import { serverChildLaunch } from "./server-child-launch.mjs"; import { postDesktopMutationToken } from "./desktop-mutation-token.mjs";
+import { desktopServerBackend, rustServerBinary, spawnRustServer } from "./rust-server-child.mjs";
 import { packageUrlFromCommandLine, packageUrlFromDeepLink } from "./package-link.mjs";
 import { chatLinkFrom, chatLinkFromCommandLine } from "./chat-link.mjs"; import { installDesktopNotifications } from "./desktop-notifications.mjs";
 import { createOrganizationEntry, isOrganizationDeepLink, takeOrganizationDeepLink, organizationRestartIntent, withOrganizationRestartIntent, withoutOrganizationRestartIntent } from "./organization-entry.mjs";
@@ -1109,10 +1110,14 @@ async function startServerOn(port, dataDir = runningDataDir ?? startupEnvironmen
   delete childEnv.OMB_SERVER_COMPILE_CACHE;
   if (compileCacheDir) childEnv.OMB_SERVER_COMPILE_CACHE = compileCacheDir;
   slog(`fork ${entry} port=${port}`); launchRecord.mark("serverForked");
-  const proc = utilityProcess.fork(entry, [], {
-    env: childEnv,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  const rustBinary = desktopServerBackend() === "rust" ? rustServerBinary({ resourcesPath: process.resourcesPath }) : null;
+  if (desktopServerBackend() === "rust" && !rustBinary) slog("omb-backend not found; starting the Node server");
+  const proc = rustBinary
+    ? spawnRustServer({ binary: rustBinary, env: childEnv, dataDir, log: slog })
+    : utilityProcess.fork(entry, [], {
+      env: childEnv,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
   registryRecovery.forked(dataDir);
   let resolveServerExit;
   utilityServerExits.set(proc, new Promise((resolve) => {

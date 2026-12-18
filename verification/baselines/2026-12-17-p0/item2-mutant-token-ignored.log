@@ -1,0 +1,41 @@
+✖ the default build honours the desktop Companion token like pinned Node (3178.631958ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3846.166875
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:2139:1
+✖ the default build honours the desktop Companion token like pinned Node (3178.631958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      badDevice: 403,
+      companion: {
+  +     bots: null,
+  +     status: 403
+  -     bots: 1,
+  -     status: 200
+      },
+      ownerAsCompanion: 403,
+      tokenWithoutMarker: 403,
+      wrongToken: 403
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/conversation-writes.test.mjs:2174:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { companion: { status: 403, bots: null }, wrongToken: 403, ownerAsCompanion: 403, badDevice: 403, tokenWithoutMarker: 403 },
+    expected: { companion: { status: 200, bots: 1 }, wrongToken: 403, ownerAsCompanion: 403, badDevice: 403, tokenWithoutMarker: 403 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

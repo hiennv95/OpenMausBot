@@ -1,0 +1,71 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ Claude queues a send while a turn runs and drains it afterwards like pinned Node (3587.989ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3999.685459
+
+✖ failing tests:
+
+test at tests/differential/conversation-writes.test.mjs:2219:1
+✖ Claude queues a send while a turn runs and drains it afterwards like pinned Node (3587.989ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      answer: {
+        message: undefined,
+        queueId: 'string',
+        queued: true,
+  ...
+      },
+  +   followups: [
+  +     {
+  +       kind: 'bot',
+  +       status: 'dispatching'
+  +     }
+  +   ],
+  -   followups: [],
+      prompts: [
+        'First.',
+        'Second.'
+      ],
+      rows: [
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/conversation-writes.test.mjs:2231:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: {
+      answer: { status: 202, steered: undefined, queued: true, queueId: 'string', message: undefined },
+      rows: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ],
+      steers: [],
+      prompts: [ 'First.', 'Second.' ],
+      followups: [ [Object] ]
+    },
+    expected: {
+      answer: { status: 202, steered: undefined, queued: true, queueId: 'string', message: undefined },
+      rows: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ],
+      steers: [],
+      prompts: [ 'First.', 'Second.' ],
+      followups: []
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

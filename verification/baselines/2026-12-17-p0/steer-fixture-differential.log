@@ -1,0 +1,15 @@
+✔ a room steers its queue head through the live engine exactly once (7216.261041ms)
+✔ room steer resolves the addressed bot across the queued lines (2890.37625ms)
+✔ room Stop settles the committed reply behind steered lines (4452.850375ms)
+✔ room steer recovery preserves uncertain words and never resends them to the engine (2375.163542ms)
+✔ explicit desktop follow-ups queue, cancel and drain together (5134.239334ms)
+✔ desktop Steer now sends one live message and leaves the queue intact (6819.275292ms)
+✔ desktop Restart turn queues once, interrupts the old turn and leaves its successor running (4952.0295ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34350.526167

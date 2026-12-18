@@ -4,7 +4,11 @@ use super::history::{Completion, TurnUsage};
 use omb_backend::engine::claude_stream::EngineControl;
 use omb_backend::engine::claude_stream::{ClaudeUsage, Content, Delta, EngineFrame, StreamEvent};
 use serde_json::{Value, json};
-use std::{collections::HashMap, io, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    io,
+    time::Duration,
+};
 #[cfg(any(test, feature = "contract-fixture"))]
 use tokio::process::Command;
 use tokio::{
@@ -17,8 +21,45 @@ const REPLAY_ENVELOPE_ALLOWANCE: usize = 256;
 const MAX_ENGINE_LINE: usize = 16 * 1024 * 1024;
 // Claude Code 2.1.282 can report zero queued turns before picking up a steer.
 const STEER_START_GRACE: Duration = Duration::from_secs(2);
-#[cfg(feature = "contract-fixture")]
 pub(super) const MAX_UNACKNOWLEDGED_STEERS: usize = 32;
+
+pub(super) enum SteerWrite {
+    NoFrame,
+    Sent { id: Uuid, bytes: usize },
+    CloseInput,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Delivery {
+    Refused,
+    Sent,
+    Indeterminate,
+}
+
+pub(super) fn user_frame(text: &str, id: Uuid) -> io::Result<Vec<u8>> {
+    let message = json!({
+        "type": "user", "message": { "role": "user", "content": text }, "uuid": id.to_string(),
+    });
+    let mut input = serde_json::to_vec(&message)?;
+    input.push(b'\n');
+    Ok(input)
+}
+
+pub(super) async fn write_frame(
+    input: &mut (impl tokio::io::AsyncWrite + Unpin),
+    frame: &[u8],
+    deadline: Instant,
+) -> Delivery {
+    let mut sent = 0;
+    while sent < frame.len() {
+        match tokio::time::timeout_at(deadline, input.write(&frame[sent..])).await {
+            Ok(Ok(n)) if n != 0 => sent += n,
+            _ if sent == 0 => return Delivery::Refused,
+            _ => return Delivery::Indeterminate,
+        }
+    }
+    Delivery::Sent
+}
 
 impl From<ClaudeUsage> for TurnUsage {
     fn from(raw: ClaudeUsage) -> Self {
@@ -107,7 +148,7 @@ fn response_frame(request: EngineControl, id: &str, reply: Option<Value>) -> io:
             }
             json!({ "subtype": "success", "request_id": id, "response": reply })
         }
-        EngineControl::Unsupported => {
+        EngineControl::McpMessage { .. } | EngineControl::Unsupported => {
             json!({ "subtype": "error", "request_id": id, "error": "unsupported engine control request" })
         }
     };
@@ -150,12 +191,17 @@ pub(super) struct TurnHooks<'a> {
     pub(super) steering: Option<EngineSteering>,
     #[cfg(feature = "contract-fixture")]
     pub(super) recorder: Option<&'a std::sync::Arc<live::Recorder>>,
+    pub(super) direct: Option<super::claude_dispatch::steer::Steering>,
     pub(super) asks: Option<&'a super::claude_dispatch::asks::Asks>,
 }
 
 impl<'a> TurnHooks<'a> {
-    pub(super) fn dispatch(asks: &'a super::claude_dispatch::asks::Asks) -> Self {
+    pub(super) fn dispatch(
+        asks: &'a super::claude_dispatch::asks::Asks,
+        direct: super::claude_dispatch::steer::Steering,
+    ) -> Self {
         Self {
+            direct: Some(direct),
             #[cfg(feature = "contract-fixture")]
             steering: None,
             #[cfg(feature = "contract-fixture")]
@@ -186,7 +232,48 @@ pub(super) struct PreparedTurnLimits {
 
 struct ClaudeWatchdog {
     inactivity: Duration,
+    tool: Duration,
     exit: Duration,
+}
+
+impl ClaudeWatchdog {
+    fn silence(&self, running_tools: &HashSet<String>) -> Duration {
+        if running_tools.is_empty() {
+            self.inactivity
+        } else {
+            self.tool
+        }
+    }
+}
+
+fn track_tools(frame: &EngineFrame, running: &mut HashSet<String>) {
+    match frame {
+        EngineFrame::Assistant {
+            message,
+            parent_tool_use_id: None,
+            ..
+        } => {
+            for block in &message.content {
+                if let Content::ToolUse { id } = block {
+                    running.insert(id.clone());
+                }
+            }
+        }
+        EngineFrame::User {
+            is_replay: false,
+            message: Some(message),
+            ..
+        } => {
+            for block in message["content"].as_array().into_iter().flatten() {
+                if block["type"] == "tool_result"
+                    && let Some(id) = block["tool_use_id"].as_str()
+                {
+                    running.remove(id);
+                }
+            }
+        }
+        _ => {}
+    }
 }
 
 impl PreparedTurnLimits {
@@ -195,6 +282,7 @@ impl PreparedTurnLimits {
         output_max: usize::MAX,
         watchdog: Some(ClaudeWatchdog {
             inactivity: Duration::from_secs(20 * 60),
+            tool: Duration::from_secs(2 * 60 * 60),
             exit: Duration::from_secs(2 * 60),
         }),
     };
@@ -303,6 +391,7 @@ where
         mut steering,
         #[cfg(feature = "contract-fixture")]
         recorder,
+        mut direct,
         asks,
     } = hooks;
     let (startup, watchdog) = input;
@@ -329,6 +418,7 @@ where
             let mut line = Vec::new();
             let mut consumed = 0;
             let mut saw_delta = false;
+            let mut running_tools = HashSet::new();
             let mut reply_result = ReplyResult::Pending;
             let mut unacknowledged = HashMap::<Uuid, usize>::new();
             let mut saw_reply = false;
@@ -365,6 +455,34 @@ where
                         (&mut output).take(allowance as u64).read_until(b'\n', &mut line).await
                     } => { result?; },
                     request = async {
+                        if let Some(direct) = direct.as_mut()
+                            && !matches!(reply_result, ReplyResult::Finished(_))
+                            && unacknowledged.len() < MAX_UNACKNOWLEDGED_STEERS
+                        {
+                            return direct.next().await;
+                        }
+                        std::future::pending().await
+                    } => {
+                        let outcome = match (request, direct.as_ref()) {
+                            (Some(request), Some(direct)) => direct.apply(request, stdin.as_mut().expect("steering input"), deadline.deadline()).await,
+                            _ => SteerWrite::CloseInput,
+                        };
+                        match outcome {
+                            SteerWrite::Sent { id, bytes } => {
+                                unacknowledged.insert(id, bytes + REPLAY_ENVELOPE_ALLOWANCE);
+                                if let ReplyResult::Held { start_by: Some(start_by), .. } = &mut reply_result {
+                                    *start_by = Instant::now() + STEER_START_GRACE;
+                                }
+                            }
+                            SteerWrite::CloseInput => {
+                                direct = None;
+                                drop(stdin.take());
+                            }
+                            SteerWrite::NoFrame => {}
+                        }
+                        continue;
+                    }
+                    request = async {
                         #[cfg(feature = "contract-fixture")]
                         if let Some(steering) = steering.as_mut()
                             && !matches!(reply_result, ReplyResult::Finished(_))
@@ -379,21 +497,21 @@ where
                         #[cfg(feature = "contract-fixture")]
                         {
                         let outcome = match request {
-                            Some(request) => request.apply(stdin.as_mut().expect("steering input"), expires).await,
-                            None => live::SteerWrite::CloseInput,
+                            Some(request) => request.apply(stdin.as_mut().expect("steering input"), deadline.deadline()).await,
+                            None => SteerWrite::CloseInput,
                         };
                         match outcome {
-                            live::SteerWrite::Sent { id, bytes } => {
+                            SteerWrite::Sent { id, bytes } => {
                                 unacknowledged.insert(id, bytes + REPLAY_ENVELOPE_ALLOWANCE);
                                 if let ReplyResult::Held { start_by: Some(start_by), .. } = &mut reply_result {
                                     *start_by = Instant::now() + STEER_START_GRACE;
                                 }
                             }
-                            live::SteerWrite::CloseInput => {
+                            SteerWrite::CloseInput => {
                                 steering = None;
                                 drop(stdin.take());
                             }
-                            live::SteerWrite::NoFrame => {}
+                            SteerWrite::NoFrame => {}
                         }
                         }
                         continue;
@@ -417,7 +535,7 @@ where
                     serde_json::from_slice::<EngineFrame>(&line)?
                 };
                 let replay_allowance = match &frame {
-                    EngineFrame::User { uuid: Some(id), is_replay: true } => {
+                    EngineFrame::User { uuid: Some(id), is_replay: true, .. } => {
                         Uuid::parse_str(id).ok().and_then(|id| {
                             if Some(id) == initial_id {
                                 initial_replay.take()
@@ -450,6 +568,17 @@ where
                     line.clear();
                     continue;
                 }
+                if let Some(watchdog) = &watchdog
+                    && !matches!(
+                        frame,
+                        EngineFrame::Other
+                            | EngineFrame::RateLimitEvent
+                            | EngineFrame::User { is_replay: true, .. }
+                    )
+                {
+                    track_tools(&frame, &mut running_tools);
+                    deadline.as_mut().reset(Instant::now() + watchdog.silence(&running_tools));
+                }
                 match &frame {
                     EngineFrame::System { subtype, .. } if subtype == "init" || subtype == "status" => {}
                     EngineFrame::User { is_replay: true, .. } | EngineFrame::RateLimitEvent => {}
@@ -473,7 +602,7 @@ where
                     EngineFrame::ControlRequest { request_id, request } => {
                         let input = stdin.as_mut().ok_or(io::ErrorKind::BrokenPipe)?;
                         if let Some(asks) = asks
-                            && matches!(request, EngineControl::CanUseTool { .. })
+                            && matches!(request, EngineControl::CanUseTool { .. } | EngineControl::McpMessage { .. })
                         {
                             let unwatched = watchdog.is_none().then_some(deadline.as_mut());
                             let asked = asks
@@ -483,7 +612,7 @@ where
                                 return Ok(EngineEnd::Stopped);
                             }
                             if let Some(watchdog) = &watchdog {
-                                deadline.as_mut().reset(Instant::now() + watchdog.inactivity);
+                                deadline.as_mut().reset(Instant::now() + watchdog.silence(&running_tools));
                             }
                             line.clear();
                             continue;
@@ -550,9 +679,6 @@ where
                             if text.trim().is_empty() {
                                 continue;
                             }
-                            if let Some(watchdog) = &watchdog {
-                                deadline.as_mut().reset(Instant::now() + watchdog.inactivity);
-                            }
                             if !saw_delta {
                                 tokio::select! {
                                     biased;
@@ -575,9 +701,6 @@ where
                         parent_tool_use_id: None,
                     } if !text.is_empty() => {
                         saw_delta = true;
-                        if let Some(watchdog) = &watchdog {
-                            deadline.as_mut().reset(Instant::now() + watchdog.inactivity);
-                        }
                         tokio::select! {
                             biased;
                             _ = &mut stop => return Ok(EngineEnd::Stopped),
@@ -597,9 +720,6 @@ where
                             cost: total_cost_usd,
                         });
                         reply_result = if !unacknowledged.is_empty() || queued_turn_count.unwrap_or(0) > 0 {
-                            if let Some(watchdog) = &watchdog {
-                                deadline.as_mut().reset(Instant::now() + watchdog.inactivity);
-                            }
                             ReplyResult::Held { result, start_by: Some(Instant::now() + STEER_START_GRACE) }
                         } else {
                             if let Some(watchdog) = &watchdog {
@@ -622,9 +742,6 @@ where
                                 result = persist_session(expected_session, model) => result?,
                             }
                             initialized = true;
-                            if let Some(watchdog) = &watchdog {
-                                deadline.as_mut().reset(Instant::now() + watchdog.inactivity);
-                            }
                         }
                         if let ReplyResult::Held { start_by, .. } = &mut reply_result {
                             *start_by = None;
@@ -781,23 +898,55 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn claude_runner_renews_only_on_reply_activity_and_bounds_exit() {
-        let init = r#"{"type":"system","subtype":"init","session_id":"expected"}"#;
-        let delta = r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"reply"}}}"#;
-        let reply =
-            r#"{"type":"assistant","message":{"content":[{"type":"text","text":"reply"}]}}"#;
-        let result = r#"{"type":"result","is_error":false}"#;
-        let replay = r#"{"type":"user","isReplay":true}"#;
-        for (script, completes) in [
+    async fn claude_runner_renews_on_every_engine_event_and_waits_longer_for_a_running_tool() {
+        let frames = [
+            r#"{"type":"system","subtype":"init","session_id":"expected"}"#,
+            r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"reply"}}}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"text","text":"reply"}]}}"#,
+            r#"{"type":"result","is_error":false}"#,
+            r#"{"type":"user","isReplay":true}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{}}]}}"#,
+            r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tool-1","content":"ok"}]}}"#,
+            r#"{"type":"tool_progress","tool_use_id":"tool-1"}"#,
+            r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"hmm"}}}"#,
+        ];
+        let mut wrong = Vec::new();
+        for (name, script, completes) in [
             (
-                r#"sleep .3; printf '%s\n' "$2"; sleep .3; printf '%s\n' "$3" "$4"; sleep .7"#,
+                "reply activity",
+                r#"sleep 1; printf '%s\n' "$2"; sleep 1; printf '%s\n' "$3" "$4"; sleep 1.5"#,
                 true,
             ),
             (
-                r#"for n in 1 2 3 4 5 6 7; do sleep .1; printf '%s\n\n' "$5" '{"type":"ignored"}'; done; printf '%s\n' "$3" "$4""#,
+                "blank, unknown and replayed lines",
+                r#"for n in 1 2 3 4 5 6 7 8 9 10; do sleep .3; printf '%s\n\n' "$5" '{"type":"ignored"}'; done; printf '%s\n' "$3" "$4""#,
                 false,
             ),
-            (r#"printf '%s\n' "$3" "$4"; sleep 2"#, false),
+            (
+                "exit after the result",
+                r#"printf '%s\n' "$3" "$4"; sleep 6"#,
+                false,
+            ),
+            (
+                "events without reply text",
+                r#"for f in "$9" "$6" "$8" "$7"; do sleep .8; printf '%s\n' "$f"; done; printf '%s\n' "$3" "$4""#,
+                true,
+            ),
+            (
+                "silent running tool",
+                r#"printf '%s\n' "$6"; sleep 3.5; printf '%s\n' "$7" "$3" "$4""#,
+                true,
+            ),
+            (
+                "tool silent past its limit",
+                r#"printf '%s\n' "$6"; sleep 8; printf '%s\n' "$7" "$3" "$4""#,
+                false,
+            ),
+            (
+                "silence after the tool ended",
+                r#"printf '%s\n' "$6" "$7"; sleep 3.5; printf '%s\n' "$3" "$4""#,
+                false,
+            ),
         ] {
             let mut command = Command::new("/bin/sh");
             command
@@ -805,7 +954,8 @@ mod tests {
                 .arg(format!(
                     r#"IFS= read -r input; printf '%s\n' "$1"; {script}"#
                 ))
-                .args(["claude-test", init, delta, reply, result, replay])
+                .arg("claude-test")
+                .args(frames)
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::piped());
             let process =
@@ -813,13 +963,14 @@ mod tests {
             let startup = EngineInput {
                 bytes: b"start\n".to_vec(),
                 message_id: None,
-                timeout: Duration::from_secs(1),
+                timeout: Duration::from_secs(10),
                 output_max: 64 * 1024,
                 persist_session: |_: &str, _| std::future::ready(Ok(())),
             };
             let watchdog = ClaudeWatchdog {
-                inactivity: Duration::from_millis(500),
-                exit: Duration::from_secs(1),
+                inactivity: Duration::from_secs(2),
+                tool: Duration::from_secs(6),
+                exit: Duration::from_secs(3),
             };
             let end = read_spawned_claude_reply(
                 process,
@@ -830,12 +981,23 @@ mod tests {
                 |_| std::future::ready(Ok(())),
             )
             .await;
-            if completes {
-                assert!(matches!(end, Ok(EngineEnd::Completed(_))));
-            } else {
-                assert_eq!(end.err().unwrap().kind(), io::ErrorKind::TimedOut);
+            let completed = match end {
+                Ok(EngineEnd::Completed(_)) => true,
+                Err(error) if error.kind() == io::ErrorKind::TimedOut => false,
+                other => panic!("{name}: {:?}", other.err()),
+            };
+            if completed != completes {
+                wrong.push(name);
             }
         }
+        assert_eq!(wrong, Vec::<&str>::new());
+    }
+
+    #[test]
+    fn claude_production_limits_match_the_pinned_node_watchdog() {
+        let watchdog = PreparedTurnLimits::PRODUCTION.watchdog.unwrap();
+        assert_eq!(watchdog.inactivity, Duration::from_secs(20 * 60));
+        assert_eq!(watchdog.tool, Duration::from_secs(2 * 60 * 60));
     }
 
     #[tokio::test]

@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "port": 54557,
+  "pid": 69701,
+  "body": {
+    "app": "openmausbot",
+    "pid": 69701,
+    "static": true
+  },
+  "root": 200,
+  "missingRoute": {
+    "status": 404,
+    "body": ""
+  },
+  "dataDirWrittenFiles": [
+    ".openmausbot-server-child",
+    "environment-id"
+  ]
+}

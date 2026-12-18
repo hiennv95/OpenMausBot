@@ -1,9 +1,12 @@
+mod agents_mount;
 pub(super) mod asks;
 mod control;
 mod floor;
 mod grants;
 mod prepare;
+mod questions;
 mod reply;
+pub(super) mod steer;
 
 use super::{
     OrderedState, audit,
@@ -11,13 +14,16 @@ use super::{
         ClaudeCleanupFailure, ClaudeResultFailure, EngineEnd, EngineText, PreparedTurnCheck,
         PreparedTurnLimits, TurnHooks, run_prepared,
     },
-    history::{LiveOutcome, Settlement, StoredReceipt, TurnStart, new_reply_item_id},
+    history::{
+        History, LiveOutcome, RESTART_INTERRUPTED, SendReceipt, Settlement, StartedTurn,
+        StoredReceipt, TurnStart, new_reply_item_id,
+    },
     projection::append_snapshot,
     turn_target::{
-        TurnTarget, accepted, dispatch_unavailable, interrupt_body, interrupt_selection,
-        task_thread,
+        TurnTarget, accepted, dispatch_unavailable, hold_message, interrupt_body,
+        interrupt_selection, task_thread,
     },
-    turn_text::TurnText,
+    turn_text::{FollowUp, TurnText},
     writable::{
         ConversationWrites, error, is_task_id, publish_thread_activity_read_state,
         unpinned_client_refusal,
@@ -35,37 +41,95 @@ use axum::{
 use omb_backend::companion::direct::origin::{CompanionApproval, CompanionStop};
 use omb_backend::{
     engine::claude_invocation::{ClaudeCliUnavailable, ClaudeInvocation, LaunchIds},
-    harness_mcp::Capabilities,
-    registry::{BotReadChange, DesktopSendId},
+    registry::{BotReadChange, DesktopSendId, note_bot_thread_asked},
     workspace_lease::WorkspaceLease,
 };
 use serde::{Deserialize, Deserializer};
 use serde_json::{Value, json};
-use std::{io, sync::Arc};
-use tokio::sync::{OwnedMutexGuard, oneshot};
+use std::{
+    collections::HashMap,
+    io,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    },
+};
+use tokio::sync::{Notify, OwnedMutexGuard, mpsc, oneshot};
 use uuid::Uuid;
+
+static SETTLING: AtomicUsize = AtomicUsize::new(0);
+static SETTLED: Notify = Notify::const_new();
+
+struct Settling;
+
+impl Settling {
+    fn begin() -> Self {
+        SETTLING.fetch_add(1, Ordering::SeqCst);
+        Self
+    }
+}
+
+impl Drop for Settling {
+    fn drop(&mut self) {
+        if SETTLING.fetch_sub(1, Ordering::SeqCst) == 1 {
+            SETTLED.notify_waiters();
+        }
+    }
+}
+
+/// Returns once every turn this process dispatched has been written down.
+pub(super) async fn drain() {
+    loop {
+        let settled = SETTLED.notified();
+        tokio::pin!(settled);
+        settled.as_mut().enable();
+        if SETTLING.load(Ordering::SeqCst) == 0 {
+            return;
+        }
+        settled.await;
+    }
+}
+
+#[derive(Debug)]
+struct ShutdownCut;
+
+impl std::fmt::Display for ShutdownCut {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(RESTART_INTERRUPTED)
+    }
+}
+
+impl std::error::Error for ShutdownCut {}
 
 #[derive(Clone)]
 pub(super) struct Dispatch {
     active: Arc<control::ActiveTurns>,
-    capabilities: Arc<Capabilities>,
+    /// Each thread's last request dispatched by this process, which an idle Stop cancels.
+    latest: Arc<Mutex<HashMap<String, String>>>,
+    harness: super::HarnessLink,
     audit: Arc<audit::Audit>,
 }
 
 impl Dispatch {
-    pub(super) fn opt_in(audit: Arc<audit::Audit>) -> Option<Self> {
+    pub(super) fn opt_in(audit: Arc<audit::Audit>, harness: super::HarnessLink) -> Option<Self> {
         (std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1")).then(|| Self {
             active: Arc::default(),
-            capabilities: Arc::default(),
+            latest: Arc::default(),
+            harness,
             audit,
         })
     }
 
     pub(super) fn stop_router(self, conversations: ConversationWrites) -> Router {
         // Held before anything is served, so no new runner can be mistaken for a leftover.
-        match conversations.writable.lease.try_lock() {
-            Ok(held) => end_leftover_runners(&conversations, &held),
-            Err(_) => eprintln!("Claude dispatch: could not check for leftover engines"),
+        end_leftover_engines(&conversations);
+        if let Ok(queues) = conversations.history.pending_queues() {
+            for (bot, thread) in queues {
+                let (dispatch, conversations) = (self.clone(), conversations.clone());
+                tokio::task::spawn_blocking(move || {
+                    dispatch.start_next(conversations, &bot, &thread)
+                });
+            }
         }
         Router::new()
             .route("/api/bots/{id}/interrupt", post(stop))
@@ -80,20 +144,296 @@ impl Dispatch {
             .with_state((self, conversations))
     }
 
+    fn steer(
+        &self,
+        held: OwnedMutexGuard<WorkspaceLease>,
+        target: &TurnTarget,
+        text: TurnText,
+        send_id: Option<&DesktopSendId>,
+        peer: FixturePeer,
+    ) -> Response {
+        let Some(requests) = self.active.steer_sender(&target.bot_id, &target.thread) else {
+            return error(StatusCode::CONFLICT, "this task already has an active turn");
+        };
+        drop(held);
+        let (response, answer) = oneshot::channel();
+        let request = steer::SteerRequest {
+            text,
+            send_id: send_id.map(|id| id.as_str().to_owned()),
+            peer,
+            response,
+        };
+        if requests.blocking_send(request).is_err() {
+            return error(StatusCode::CONFLICT, "this task already has an active turn");
+        }
+        answer
+            .blocking_recv()
+            .unwrap_or_else(|_| error(StatusCode::CONFLICT, "this task already has an active turn"))
+    }
+
+    fn queue(
+        &self,
+        conversations: &ConversationWrites,
+        held: OwnedMutexGuard<WorkspaceLease>,
+        target: &TurnTarget,
+        text: &TurnText,
+        origin: SendOrigin<'_>,
+    ) -> Response {
+        let SendOrigin {
+            send_id,
+            follow_up,
+            peer,
+        } = origin;
+        let restart = matches!(follow_up, Some(FollowUp::Restart));
+        let Ok((receipt, created)) = History::enqueue(
+            &held,
+            &target.bot_id,
+            &target.thread,
+            send_id.map(DesktopSendId::as_str),
+            text,
+            peer,
+        ) else {
+            return dispatch_unavailable();
+        };
+        if let SendReceipt::Queued(queued) = &receipt
+            && created
+        {
+            conversations
+                .app
+                .workspace
+                .change_queue(&target.thread, |items| items.push(queued.chip()));
+        }
+        if restart
+            && created
+            && let Some(stopped) = self.interrupt(conversations, &held, target)
+        {
+            drop(held);
+            if !tokio::runtime::Handle::current().block_on(control::confirmed_stop(stopped)) {
+                return dispatch_unavailable();
+            }
+        } else {
+            drop(held);
+        }
+        if self
+            .active
+            .steer_sender(&target.bot_id, &target.thread)
+            .is_none()
+        {
+            self.clone()
+                .start_next(conversations.clone(), &target.bot_id, &target.thread);
+        }
+        steer::replay(receipt, &target.thread, text)
+    }
+
+    fn interrupt(
+        &self,
+        conversations: &ConversationWrites,
+        held: &WorkspaceLease,
+        target: &TurnTarget,
+    ) -> Option<tokio::sync::watch::Receiver<Option<bool>>> {
+        let owner = self.active.owner(&target.bot_id, &target.thread)?;
+        match conversations.writable.messages.cancel_bot_turn(
+            held,
+            &owner.target,
+            &owner.turn_id,
+            &owner.request_id,
+        ) {
+            Ok(Some(row)) => {
+                let mut state = conversations
+                    .app
+                    .workspace
+                    .state
+                    .lock()
+                    .expect("workspace lock");
+                owner.message(&mut state, "message.patch", &row, &row);
+            }
+            Ok(None) => {}
+            Err(cause) => {
+                eprintln!("Claude dispatch: could not cancel the request: {cause}");
+                return None;
+            }
+        }
+        self.active
+            .stop(&target.bot_id, &target.thread, Some(&owner.turn_id))
+    }
+
+    /// Starts the next queued turn of a task whose turn just ended.
+    fn start_next(self, conversations: ConversationWrites, bot: &str, thread: &str) {
+        let held = conversations.writable.lease.clone().blocking_lock_owned();
+        let target = TurnTarget {
+            bot_id: bot.to_owned(),
+            thread: thread.to_owned(),
+        };
+        while !conversations.app.stopping.has_changed().unwrap_or(true) {
+            let turn_id = Uuid::new_v4().to_string();
+            let Some(registered) = self.active.register(bot, thread, &turn_id) else {
+                return;
+            };
+            if recover_stop(&conversations, &held, &target, None).is_err() {
+                return;
+            }
+            let Ok(refusal) = hold_message(&conversations.app.workspace, &held, bot) else {
+                return;
+            };
+            let Ok(Some(StartedTurn {
+                mut rows,
+                prompt,
+                created_at,
+            })) = History::start_queued_turn(&held, bot, thread, refusal.as_deref())
+            else {
+                return;
+            };
+            let queue_ids: Vec<String> = rows
+                .iter()
+                .filter_map(|row| row["queueId"].as_str().map(str::to_owned))
+                .collect();
+            conversations.app.workspace.change_queue(thread, |items| {
+                items.retain(|item| !queue_ids.iter().any(|id| item["queueId"] == id.as_str()));
+            });
+            if refusal.is_some() {
+                let mut state = conversations
+                    .app
+                    .workspace
+                    .state
+                    .lock()
+                    .expect("workspace lock");
+                for row in &rows {
+                    publish_row(&conversations, &target, &mut state, "message", row, row);
+                }
+                continue;
+            }
+            let user = rows.pop().expect("started turn request");
+            let text = TurnText {
+                text: prompt,
+                context: None,
+            };
+            let launch = Launch {
+                user,
+                earlier: rows,
+                created_at,
+                queue_ids,
+                registered,
+                turn_id,
+            };
+            self.launch(conversations, held, target, text, launch);
+            return;
+        }
+    }
+
+    fn launch(
+        self,
+        conversations: ConversationWrites,
+        held: OwnedMutexGuard<WorkspaceLease>,
+        target: TurnTarget,
+        text: TurnText,
+        launch: Launch,
+    ) -> Response {
+        let Launch {
+            user,
+            earlier,
+            created_at,
+            queue_ids,
+            registered: (active, stopped, steering),
+            turn_id,
+        } = launch;
+        let request_id = user["id"].as_str().expect("user row ID").to_owned();
+        if let (Some(at), Some(text)) = (user["at"].as_u64(), user["text"].as_str())
+            && let Err(cause) =
+                note_bot_thread_asked(&held, &target.bot_id, &target.thread, at, text)
+        {
+            eprintln!("Claude dispatch: could not record the question on the task: {cause}");
+        }
+        self.latest
+            .lock()
+            .expect("latest requests lock")
+            .insert(target.thread.clone(), request_id.clone());
+        let mut receipt = user.clone();
+        receipt
+            .as_object_mut()
+            .expect("user row")
+            .remove("requestPending");
+        let turn = Arc::new(RunningTurn {
+            conversations,
+            target,
+            request_id,
+            turn_id,
+            created_at,
+            queue_ids,
+            left_question: AtomicBool::new(false),
+        });
+        active.bind(turn.clone());
+        if !earlier.is_empty() {
+            let mut state = turn
+                .conversations
+                .app
+                .workspace
+                .state
+                .lock()
+                .expect("workspace lock");
+            for row in &earlier {
+                turn.message(&mut state, "message", row, row);
+            }
+        }
+        turn.started(&held, &user, &receipt);
+        let response = accepted(&turn.target.thread, receipt);
+        drop(held);
+
+        let asks = (self.active.clone(), self.audit.clone());
+        let settling = Settling::begin();
+        tokio::spawn(async move {
+            turn.clone()
+                .run(
+                    text,
+                    self.harness.clone(),
+                    asks,
+                    (stopped, steering),
+                    active,
+                )
+                .await;
+            drop(settling);
+            let next = (
+                turn.conversations.clone(),
+                turn.target.bot_id.clone(),
+                turn.target.thread.clone(),
+            );
+            let _ = tokio::task::spawn_blocking(move || self.start_next(next.0, &next.1, &next.2))
+                .await;
+        });
+        response
+    }
+
     pub(super) fn start(
         self,
         conversations: ConversationWrites,
         held: OwnedMutexGuard<WorkspaceLease>,
         target: TurnTarget,
         text: TurnText,
-        send_id: Option<&DesktopSendId>,
+        origin: SendOrigin<'_>,
     ) -> Response {
+        let SendOrigin {
+            send_id,
+            follow_up,
+            peer,
+        } = origin;
         let turn_id = Uuid::new_v4().to_string();
-        let Some((active, stopped)) =
-            self.active
-                .register(&target.bot_id, &target.thread, &turn_id)
+        let Some(registered) = self
+            .active
+            .register(&target.bot_id, &target.thread, &turn_id)
         else {
-            return error(StatusCode::CONFLICT, "this task already has an active turn");
+            return match follow_up {
+                None | Some(FollowUp::Steer) => self.steer(held, &target, text, send_id, peer),
+                Some(_) => self.queue(
+                    &conversations,
+                    held,
+                    &target,
+                    &text,
+                    SendOrigin {
+                        send_id,
+                        follow_up,
+                        peer,
+                    },
+                ),
+            };
         };
         if let Err(cause) = recover_stop(&conversations, &held, &target, None) {
             eprintln!("Claude dispatch: could not settle the stopped request: {cause}");
@@ -131,30 +471,53 @@ impl Dispatch {
                 return dispatch_unavailable();
             }
         };
-        let mut receipt = user.clone();
-        receipt
-            .as_object_mut()
-            .expect("user row")
-            .remove("requestPending");
-        let turn = Arc::new(RunningTurn {
-            conversations,
-            target,
-            request_id: user["id"].as_str().expect("user row ID").to_owned(),
-            turn_id,
+        let launch = Launch {
+            user,
+            earlier: Vec::new(),
             created_at,
-        });
-        active.bind(turn.clone());
-        turn.started(&held, &user, &receipt);
-        let response = accepted(&turn.target.thread, receipt);
-        drop(held);
-
-        let asks = (self.active.clone(), self.audit.clone());
-        tokio::spawn(async move {
-            turn.run(text, self.capabilities, asks, stopped, active)
-                .await;
-        });
-        response
+            queue_ids: Vec::new(),
+            registered,
+            turn_id,
+        };
+        self.launch(conversations, held, target, text, launch)
     }
+}
+
+struct Launch {
+    user: Value,
+    earlier: Vec<Value>,
+    created_at: String,
+    queue_ids: Vec<String>,
+    registered: (
+        control::ActiveTurn,
+        oneshot::Receiver<()>,
+        mpsc::Receiver<steer::SteerRequest>,
+    ),
+    turn_id: String,
+}
+
+fn publish_row(
+    conversations: &ConversationWrites,
+    target: &TurnTarget,
+    state: &mut OrderedState,
+    kind: &str,
+    stored: &Value,
+    event: &Value,
+) {
+    if let Some(bot) = state.snapshot["bots"]
+        .as_array_mut()
+        .expect("projected bots")
+        .iter_mut()
+        .find(|bot| bot["id"] == target.bot_id)
+        && bot["threadId"] == target.thread
+    {
+        append_snapshot(bot, stored);
+    }
+    conversations.app.workspace.publish_frame(
+        state,
+        kind,
+        json!({ "threadId": target.thread, "message": event }),
+    );
 }
 
 async fn stop(
@@ -266,7 +629,51 @@ async fn stop(
     if turn.is_some() {
         return Json(json!({ "ok": true, "outcome": "already-stopped" })).into_response();
     }
+    let latest = dispatch
+        .latest
+        .lock()
+        .expect("latest requests lock")
+        .get(&target.thread)
+        .cloned();
+    if let Some(request_id) = latest {
+        match conversations.writable.messages.cancel_idle_request(
+            &held,
+            &target.thread,
+            &request_id,
+        ) {
+            Ok(Some(row)) => {
+                let idle = RunningTurn {
+                    conversations: conversations.clone(),
+                    target,
+                    request_id,
+                    turn_id: String::new(),
+                    created_at: String::new(),
+                    queue_ids: Vec::new(),
+                    left_question: AtomicBool::new(false),
+                };
+                let mut state = conversations
+                    .app
+                    .workspace
+                    .state
+                    .lock()
+                    .expect("workspace lock");
+                idle.message(&mut state, "message.patch", &row, &row);
+            }
+            Ok(None) => {}
+            Err(cause) => {
+                eprintln!("Claude dispatch: could not cancel the request: {cause}");
+                return dispatch_unavailable();
+            }
+        }
+    }
     Json(json!({ "ok": true })).into_response()
+}
+
+pub(super) fn end_leftover_engines(conversations: &ConversationWrites) {
+    match conversations.writable.lease.try_lock() {
+        Ok(held) => end_leftover_runners(conversations, &held),
+        Err(_) => eprintln!("Claude dispatch: could not check for leftover engines"),
+    }
 }
 
 fn end_leftover_runners(conversations: &ConversationWrites, held: &WorkspaceLease) {
@@ -324,6 +731,8 @@ fn recover_stop(
         request_id: saved.user["id"].as_str().expect("user row ID").to_owned(),
         turn_id,
         created_at: saved.created_at.clone(),
+        queue_ids: Vec::new(),
+        left_question: AtomicBool::new(false),
     };
     recovered.publish_settlement(held, &saved, None);
     Ok(true)
@@ -361,11 +770,16 @@ struct Respond {
     always: bool,
     #[serde(default, rename = "rememberCommand")]
     remember_command: Value,
+    #[serde(default)]
+    dismiss: Value,
 }
 
 fn present_value<'de, D: Deserializer<'de>>(value: D) -> Result<Option<Value>, D::Error> {
     Value::deserialize(value).map(Some)
 }
+
+const DISMISSED_QUESTION: &str =
+    "The user closed this question without answering. Use your best judgment and continue.";
 
 async fn respond(
     State((dispatch, conversations)): State<(Dispatch, ConversationWrites)>,
@@ -458,15 +872,23 @@ async fn answer(
             "This live request does not contain a command that can be saved. Allow it once instead.",
         );
     }
-    let Some(allow) = allow else {
-        return answered("unavailable");
-    };
+    if dispatch.active.asks_question(&thread, &body.request_id)
+        && (body.dismiss == true || body.message.as_deref() == Some(DISMISSED_QUESTION))
+    {
+        return error(
+            StatusCode::CONFLICT,
+            "answer this question before dismissing it",
+        );
+    }
+    let words = allow.is_none();
+    let allow = allow.unwrap_or(false);
     let (delivered, ack) = oneshot::channel();
     let vote = asks::Vote {
         allow,
         message: body.message,
         always: body.always,
         remember,
+        words,
         delivered,
     };
     if matches!(
@@ -478,7 +900,11 @@ async fn answer(
         return answered("unavailable");
     }
     match ack.await {
-        Ok(true) => answered(if allow { "allowed-once" } else { "rejected" }),
+        Ok(true) => answered(match (words, allow) {
+            (true, _) => "answered",
+            (false, true) => "allowed-once",
+            (false, false) => "rejected",
+        }),
         Ok(false) => error(
             StatusCode::INTERNAL_SERVER_ERROR,
             "couldn't save that conversation",
@@ -491,12 +917,22 @@ fn answered(outcome: &str) -> Response {
     Json(json!({ "ok": true, "outcome": outcome })).into_response()
 }
 
+pub(super) struct SendOrigin<'a> {
+    pub(super) send_id: Option<&'a DesktopSendId>,
+    pub(super) follow_up: Option<FollowUp>,
+    pub(super) peer: FixturePeer,
+}
+
 struct RunningTurn {
     conversations: ConversationWrites,
     target: TurnTarget,
     request_id: String,
     turn_id: String,
     created_at: String,
+    /// The queued sends this turn took, still marked dispatching until it settles.
+    queue_ids: Vec<String>,
+    /// The turn ended with a question card still open, which the task keeps showing.
+    left_question: AtomicBool,
 }
 
 impl RunningTurn {
@@ -518,9 +954,9 @@ impl RunningTurn {
     async fn run(
         self: Arc<Self>,
         text: TurnText,
-        capabilities: Arc<Capabilities>,
+        harness: super::HarnessLink,
         (turns, audit): (Arc<control::ActiveTurns>, Arc<audit::Audit>),
-        stopped: oneshot::Receiver<()>,
+        (stopped, steering): (oneshot::Receiver<()>, mpsc::Receiver<steer::SteerRequest>),
         active: control::ActiveTurn,
     ) {
         let lease = &self.conversations.writable.lease;
@@ -533,6 +969,8 @@ impl RunningTurn {
         });
         let owner = self.clone();
         let owned_lease = lease.clone();
+        let hook_url = harness.url.clone();
+        let capabilities = harness.capabilities;
         let preparation = tokio::task::spawn_blocking(move || {
             let held = owned_lease.blocking_lock();
             owner.ensure_pending(&held)?;
@@ -542,6 +980,7 @@ impl RunningTurn {
                 &owner.target,
                 &text,
                 &owner.request_id,
+                &hook_url,
             )
         })
         .await;
@@ -621,7 +1060,7 @@ impl RunningTurn {
                     Ok(())
                 },
                 PreparedTurnLimits::PRODUCTION,
-                (stop, TurnHooks::dispatch(&asks)),
+                (stop, TurnHooks::dispatch(&asks, steer::Steering::new(self.clone(), steering))),
                 (
                     |held, runner| {
                         let runner = runner.ok_or_else(|| {
@@ -747,6 +1186,19 @@ impl RunningTurn {
             {
                 eprintln!("Claude dispatch: could not forget the runner: {cause}");
             }
+            let end = if !stop_requested
+                && matches!(end, Ok(EngineEnd::Stopped))
+                && turn
+                    .conversations
+                    .app
+                    .stopping
+                    .has_changed()
+                    .unwrap_or(true)
+            {
+                Err(io::Error::other(ShutdownCut))
+            } else {
+                end
+            };
             let result = if stop_requested && !cleanup_failed {
                 turn.conversations
                     .writable
@@ -774,6 +1226,9 @@ impl RunningTurn {
                     turn.publish_runtime(&mut state, provider, &turn.created_at, stopped_event());
                 }
             }
+            if let Err(cause) = History::release_dispatched(&held, &turn.queue_ids) {
+                eprintln!("Claude dispatch: could not release the queued sends: {cause}");
+            }
             active.finish(result.is_ok());
             if let Err(cause) = result {
                 eprintln!("Claude dispatch: could not settle the request: {cause}");
@@ -795,6 +1250,11 @@ impl RunningTurn {
             .err()
             .and_then(|cause| cause.get_ref()?.downcast_ref::<ClaudeCliUnavailable>())
             .map(|issue| (issue.instance_id.clone(), issue.to_string()));
+        let cut = end
+            .as_ref()
+            .err()
+            .and_then(io::Error::get_ref)
+            .is_some_and(|cause| cause.is::<ShutdownCut>());
         let mut failed_result = None;
         let (outcome, event) = match end {
             Ok(EngineEnd::Completed(completion)) => {
@@ -845,7 +1305,11 @@ impl RunningTurn {
                     &self.target,
                     &self.turn_id,
                     &self.request_id,
-                    "Claude turn failed.",
+                    if cut {
+                        RESTART_INTERRUPTED
+                    } else {
+                        "Claude turn failed."
+                    },
                     failed_result.as_ref().map(|result| &result.completion),
                 );
                 match stored {
@@ -872,9 +1336,14 @@ impl RunningTurn {
                         held,
                         &self.target,
                         &self.request_id,
-                        setup
-                            .as_ref()
-                            .map_or("Could not start Claude.", |(_, message)| message),
+                        setup.as_ref().map_or(
+                            if cut {
+                                RESTART_INTERRUPTED
+                            } else {
+                                "Could not start Claude."
+                            },
+                            |(_, message)| message,
+                        ),
                         setup.is_some(),
                     )?,
                     None,
@@ -956,7 +1425,9 @@ impl RunningTurn {
         let workspace = &self.conversations.app.workspace;
         let Some(bot) = self.bot(state) else { return };
         let busy = started.is_some();
-        let activity = if busy { "working" } else { "idle" };
+        let waiting = self.left_question.load(Ordering::Relaxed);
+        let resting = if waiting { "waiting-on-you" } else { "idle" };
+        let activity = if busy { "working" } else { resting };
         if let Some(task) = bot["tasks"]
             .as_array_mut()
             .expect("projected tasks")
@@ -979,7 +1450,7 @@ impl RunningTurn {
             .iter()
             .any(|task| task["busy"] == true);
         bot["busy"] = json!(bot_busy);
-        bot["activity"] = json!(if bot_busy { "working" } else { "idle" });
+        bot["activity"] = json!(if bot_busy { "working" } else { resting });
         let shown = super::writable::settings(bot);
         workspace.publish(state, shown);
     }
@@ -993,15 +1464,13 @@ impl RunningTurn {
     }
 
     fn message(&self, state: &mut OrderedState, kind: &str, stored: &Value, event: &Value) {
-        if let Some(bot) = self.bot(state)
-            && bot["threadId"] == self.target.thread
-        {
-            append_snapshot(bot, stored);
-        }
-        self.conversations.app.workspace.publish_frame(
+        publish_row(
+            &self.conversations,
+            &self.target,
             state,
             kind,
-            json!({ "threadId": self.target.thread, "message": event }),
+            stored,
+            event,
         );
     }
 

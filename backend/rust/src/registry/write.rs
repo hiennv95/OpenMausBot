@@ -14,13 +14,14 @@ use uuid::Uuid;
 
 mod bots;
 mod departments;
+mod inline;
 pub(crate) use bots::confirm_bot_turn_cursor;
 pub use bots::{
     ApprovalSuggestion, BotDraft, CreatedBot, FilePackage, ModelChoice, RequiredApp, RoomDraft,
     RoomResponder, RoomTaskSave, TeamBatch, add_personal_bots, add_team,
-    apply_bot_thread_selection, create_room_task, pin_bot_turn_folder, read_bot_turn_records,
-    recover_pending_bot_append, save_bot_resume_cursor, select_bot_thread, select_room_task,
-    set_bot_main_thread,
+    apply_bot_thread_selection, bots_without_model, create_room_task, give_bots_a_model,
+    note_bot_thread_asked, pin_bot_turn_folder, read_bot_turn_records, recover_pending_bot_append,
+    save_bot_resume_cursor, select_bot_thread, select_room_task, set_bot_main_thread,
 };
 pub use departments::department_names;
 
@@ -466,6 +467,9 @@ fn edit_bot_thread<T>(
     edit: impl FnOnce(&mut serde_json::Map<String, Value>) -> (bool, T),
 ) -> io::Result<T> {
     let directory = lease.directory();
+    if inline::is_inline(directory)? {
+        return inline::edit_task(lease, bot, thread, edit);
+    }
     let mut db = open_settled_registry(directory)?;
     sql(db.pragma_update(None, "synchronous", "FULL"))?;
     let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;

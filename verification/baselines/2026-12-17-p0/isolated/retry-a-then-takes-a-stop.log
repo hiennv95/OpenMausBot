@@ -1,0 +1,15 @@
+RUST-AT http://127.0.0.1:49454
+RUST-AT http://127.0.0.1:49570
+DONE http://127.0.0.1:49570/api/events?frames=thread 19031
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+DONE http://127.0.0.1:21099/api/events?frames=thread 21955
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (243829.962333ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 262163.693

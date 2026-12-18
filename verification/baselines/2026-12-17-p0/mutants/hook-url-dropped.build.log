@@ -1,0 +1,11 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust)
+warning: unused variable: `hook_url`
+   --> src/workspace/claude_dispatch/prepare.rs:120:5
+    |
+120 |     hook_url: &str,
+    |     ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_hook_url`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (bin "omb-backend") generated 1 warning (run `cargo fix --bin "omb-backend" -p omb-backend` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 44.65s

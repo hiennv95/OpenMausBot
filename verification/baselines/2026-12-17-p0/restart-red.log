@@ -1,0 +1,24 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ Claude restarts a running turn with a follow-up like pinned Node (61802.737959ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 62217.412625
+
+✖ failing tests:
+
+test at tests/differential/conversation-writes.test.mjs:2236:1
+✖ Claude restarts a running turn with a follow-up like pinned Node (61802.737959ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/companion/test/e2e/wait.ts:7:38)
+      at async settle (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/conversation-writes.test.mjs:2240:5)
+      at async claudeBusyTrace (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/conversation-writes.test.mjs:2160:3)
+      at async Promise.all (index 1)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/tests/differential/conversation-writes.test.mjs:2244:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)

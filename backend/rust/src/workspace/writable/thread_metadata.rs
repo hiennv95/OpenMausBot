@@ -178,7 +178,6 @@ fn persist(
     };
     let saved = match writes.writable.stored() {
         Some(mut stored) => save_stored(&mut stored, lease, bot, id, thread, &edit),
-        #[cfg(feature = "contract-fixture")]
         None => save_listed(
             lease,
             bot,
@@ -186,8 +185,6 @@ fn persist(
             &edit,
             (body.contains_key("archivedAt"), message_pin.is_some()),
         ),
-        #[cfg(not(feature = "contract-fixture"))]
-        None => Err(std::io::Error::other("no stored bots")),
     };
     let result = match saved {
         Ok(result) => result,
@@ -232,7 +229,6 @@ fn save_stored(
     Ok(result)
 }
 
-#[cfg(feature = "contract-fixture")]
 fn save_listed(
     lease: &WorkspaceLease,
     bot: &mut Value,

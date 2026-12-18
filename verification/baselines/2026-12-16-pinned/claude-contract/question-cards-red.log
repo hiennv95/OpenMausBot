@@ -1,0 +1,31 @@
+# this test against e0e74976 sources (attempt 1)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ Claude question cards match pinned Node (222291.493042ms)
+ℹ node native
+ℹ node native-lines
+ℹ node native-free
+ℹ node choices
+ℹ node several
+ℹ node pick-many
+ℹ node silent
+ℹ rust native
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 239238.345667
+
+✖ failing tests:
+
+test at tests/differential/conversation-writes.test.mjs:254:1
+✖ Claude question cards match pinned Node (222291.493042ms)
+  Error: no matching frame within 90000ms; saw: hello, bot, message, runtime, ping, runtime, runtime, runtime, message, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-ask-grants-b5bd4e/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+exit 1

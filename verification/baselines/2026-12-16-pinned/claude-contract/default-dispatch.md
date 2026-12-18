@@ -139,8 +139,8 @@ Mutants, each with its diff and build exit code:
 - No test forces a process cleanup failure, a group that survives SIGKILL, a different boot id, or the 16 MiB line cap. No test orders the group record against the prompt write.
 - Only the process group is ended. Pinned Node also ends tagged processes left in the leader's session, on Linux.
 - With the switch turned off after a crash, Rust does not look for leftover engines.
-- A backend killed during a registry write refuses to start: `workspace has pending registry recovery; inline workspace requires format 2`. Seen once when the crash test killed the backend without waiting for the turn to go quiet; the test now waits.
-- Pinned Node's watchdog is renewed by any runtime event and allows 2 h while a tool runs (`turn-watchdog.ts`). Rust renews only on reply activity, so a tool running silently for 20 min is cut off.
+- Fixed later: a kill during a bot append left a journal that production startup did not replay, so it refused with `workspace has pending registry recovery`. Red: [sigkill-registry-red.log](default-dispatch/sigkill-registry-red.log), green: [sigkill-registry-green.log](default-dispatch/sigkill-registry-green.log), mutant: [mutant-bot-append-unsettled.log](default-dispatch/mutant-bot-append-unsettled.log). The test leaves the journal with a database trigger, not a real SIGKILL.
+- Fixed later: the watchdog renews on every engine event and allows 2 h while a tool runs, as pinned Node does (`turn-watchdog.ts`). Red: [watchdog-red.log](default-dispatch/watchdog-red.log), green: [watchdog-green.log](default-dispatch/watchdog-green.log). Node's CPU-time renewal for shell commands is not ported.
 
 ## Engine group identity
 

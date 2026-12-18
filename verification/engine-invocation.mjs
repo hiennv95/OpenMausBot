@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, realpath, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -18,6 +18,8 @@ const engine = { FAKE_CLAUDE_TOOL_CALLS: "[]", FAKE_CLAUDE_REPLIES: JSON.stringi
 const ownerHeader = "x-openmausbot-desktop-owner";
 const fixtureBinary = process.env.OMB_RUST_CONTRACT_BIN
   ?? fileURLToPath(new URL("../backend/rust/target/contract-fixture/release/omb-backend", import.meta.url));
+// OMB_RUST_DEFAULT_BIN switches the Rust side to the default build's opt-in dispatch, driving the fake CLI.
+const defaultBinary = process.env.OMB_RUST_DEFAULT_BIN;
 const output = process.argv[2];
 assert.ok(output, "usage: engine-invocation.mjs <report.json>");
 
@@ -58,11 +60,39 @@ function flags(argv) {
   return parsed;
 }
 
+const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+
+async function fakeCli(root, launchLog, dump) {
+  const cli = join(root, "fake-claude");
+  await writeFile(cli, [
+    "#!/bin/sh",
+    ...Object.entries({ ...engine, FAKE_CLAUDE_LAUNCHES: launchLog, FAKE_CLAUDE_DUMP: dump })
+      .map(([key, value]) => `export ${key}=${quote(value)}`),
+    `exec ${quote(process.execPath)} ${quote(upstreamPath("server/testing/fake-claude-cli.ts"))} "$@"`,
+    "",
+  ].join("\n"), { mode: 0o700 });
+  return cli;
+}
+
+async function comparable(dump, dataDir) {
+  let text = JSON.stringify(dump);
+  for (const path of [await realpath(dataDir), dataDir]) text = text.split(path).join("<data>");
+  const { env, mcpConfig, settings, systemPrompt } = JSON.parse(text);
+  return {
+    envKeys: Object.keys(env).filter((key) => !key.startsWith("FAKE_CLAUDE")).sort(),
+    mcpServers: Object.keys(mcpConfig?.mcpServers ?? {}).sort(),
+    hookEvents: Object.keys(settings?.hooks ?? {}).sort(),
+    systemPrompt: systemPrompt ?? "",
+  };
+}
+
+const difference = (left, right) => left.filter((item) => !right.includes(item));
+
 const root = await mkdtemp(join(tmpdir(), "omb-engine-invocation-"));
 const logs = await mkdtemp(join(tmpdir(), "omb-engine-invocation-logs-"));
 try {
   await run(process.execPath, [upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), root, "seed-http", randomUUID()], {
-    env: { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", PATH: process.env.PATH }, timeout: 15_000,
+    env: { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", PATH: process.env.PATH }, timeout: 120_000,
   });
   await writeFile(join(root, "environment-id"), randomUUID());
 
@@ -71,42 +101,72 @@ try {
   const node = await launchVerificationServer({
     OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", ...engine, FAKE_CLAUDE_LAUNCHES: nodeLaunches,
   }, undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (_config, dir) => copyVerificationWorkspace(root, dir));
-  let nodeDump;
+  let nodeDump, nodeCompared;
   try {
     await sendAndAwait(node.info.url, owner);
     nodeDump = JSON.parse(await readFile(join(node.info.dataDir, "fake-claude-dump.json"), "utf8"));
+    if (defaultBinary) nodeCompared = await comparable(nodeDump, node.info.dataDir);
   } finally {
     await node.close();
   }
 
-  const rustRoot = await mkdtemp(join(tmpdir(), "omb-engine-invocation-rust-"));
-  copyVerificationWorkspace(root, rustRoot);
-  await writeFile(join(rustRoot, "environment-id"), randomUUID());
-  const rust = spawn(fixtureBinary, [], {
-    env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: rustRoot, OMB_CONTRACT_TASK_WRITES: "1", OMB_CONTRACT_ENGINE_NODE: process.execPath, ...engine },
-    stdio: ["pipe", "pipe", "inherit"],
-  });
-  rust.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
-  const lines = createInterface({ input: rust.stdout });
-  let rustArgv;
-  try {
-    const [line] = await once(lines, "line", { signal: AbortSignal.timeout(10_000) });
-    await sendAndAwait(line.split(" ").at(-1), owner);
-    const found = [];
-    const walk = async (dir) => {
-      for (const entry of await readdir(dir, { withFileTypes: true })) {
-        const path = join(dir, entry.name);
-        if (entry.isDirectory()) await walk(path);
-        else if (entry.name === "fixture-engine-launches.jsonl") found.push(path);
-      }
-    };
-    await walk(rustRoot);
-    assert.equal(found.length, 1, "the Rust fixture records one launch log");
-    rustArgv = turnProcess(launches(await readFile(found[0], "utf8")));
-  } finally {
-    lines.close();
-    await waitForExit(rust, { signal: "SIGTERM" });
-    await removeTempDir(rustRoot);
+  let rustArgv, rustDump, rustDataDir;
+  if (defaultBinary) {
+    const rustRoot = await mkdtemp(join(tmpdir(), "omb-engine-invocation-rust-"));
+    copyVerificationWorkspace(root, rustRoot);
+    rustDataDir = rustRoot;
+    await writeFile(join(rustRoot, "environment-id"), randomUUID());
+    const launchLog = join(logs, "rust-launches.jsonl"), dump = join(logs, "rust-dump.json");
+    const cli = await fakeCli(rustRoot, launchLog, dump);
+    await writeFile(join(rustRoot, "config.json"), JSON.stringify({
+      instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+    }));
+    const rust = spawn(defaultBinary, [], {
+      env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: rustRoot, OMB_CLAUDE_DISPATCH: "1", HOME: rustRoot, PATH: process.env.PATH },
+      stdio: ["pipe", "pipe", "inherit"],
+    });
+    rust.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
+    const lines = createInterface({ input: rust.stdout });
+    try {
+      const [line] = await once(lines, "line", { signal: AbortSignal.timeout(10_000) });
+      await sendAndAwait(line.split(" ").at(-1), owner);
+      rustArgv = turnProcess(launches(await readFile(launchLog, "utf8")));
+      rustDump = await comparable(JSON.parse(await readFile(dump, "utf8")), rustRoot);
+    } finally {
+      lines.close();
+      await waitForExit(rust, { signal: "SIGTERM" });
+      await removeTempDir(rustRoot);
+    }
+  } else {
+    const rustRoot = await mkdtemp(join(tmpdir(), "omb-engine-invocation-rust-"));
+    copyVerificationWorkspace(root, rustRoot);
+    await writeFile(join(rustRoot, "environment-id"), randomUUID());
+    const rust = spawn(fixtureBinary, [], {
+      env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: rustRoot, OMB_CONTRACT_TASK_WRITES: "1", OMB_CONTRACT_ENGINE_NODE: process.execPath, ...engine },
+      stdio: ["pipe", "pipe", "inherit"],
+    });
+    rust.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
+    const lines = createInterface({ input: rust.stdout });
+    try {
+      const [line] = await once(lines, "line", { signal: AbortSignal.timeout(10_000) });
+      await sendAndAwait(line.split(" ").at(-1), owner);
+      const found = [];
+      const walk = async (dir) => {
+        for (const entry of await readdir(dir, { withFileTypes: true })) {
+          const path = join(dir, entry.name);
+          if (entry.isDirectory()) await walk(path);
+          else if (entry.name === "fixture-engine-launches.jsonl") found.push(path);
+        }
+      };
+      await walk(rustRoot);
+      assert.equal(found.length, 1, "the Rust fixture records one launch log");
+      rustArgv = turnProcess(launches(await readFile(found[0], "utf8")));
+    } finally {
+      lines.close();
+      await waitForExit(rust, { signal: "SIGTERM" });
+      await removeTempDir(rustRoot);
+    }
+
   }
 
   const nodeAll = launches(await readFile(nodeLaunches, "utf8"));
@@ -130,8 +190,27 @@ try {
     missingInRust: Object.keys(nodeFlags).filter((flag) => !(flag in rustFlags)).sort(),
     extraInRust: Object.keys(rustFlags).filter((flag) => !(flag in nodeFlags)).sort(),
   };
+  if (defaultBinary) {
+    const lines = nodeCompared.systemPrompt.split("\n"), other = rustDump.systemPrompt.split("\n");
+    const first = lines.findIndex((text, index) => text !== other[index]);
+    report.purpose = "Pinned Node's Claude invocation compared with the default Rust build's opt-in dispatch";
+    delete report.rustFixture;
+    report.rustDefault = {
+      flags: Object.keys(rustFlags).sort(),
+      missingEnvKeys: difference(nodeCompared.envKeys, rustDump.envKeys),
+      extraEnvKeys: difference(rustDump.envKeys, nodeCompared.envKeys),
+      mcpServers: rustDump.mcpServers,
+      missingMcpServers: difference(nodeCompared.mcpServers, rustDump.mcpServers),
+      nodeHookEvents: nodeCompared.hookEvents,
+      hookEvents: rustDump.hookEvents,
+      nodeSystemPromptBytes: Buffer.byteLength(nodeCompared.systemPrompt),
+      systemPromptBytes: Buffer.byteLength(rustDump.systemPrompt),
+      systemPromptEqual: nodeCompared.systemPrompt === rustDump.systemPrompt,
+      systemPromptFirstDifferingLine: first < 0 ? null : { line: first + 1, node: lines[first].slice(0, 200), rust: (other[first] ?? "").slice(0, 200) },
+    };
+  }
   await writeFile(output, JSON.stringify(report, null, 2) + "\n");
-  console.log(JSON.stringify({ missingInRust: report.missingInRust, extraInRust: report.extraInRust, mcpServers: report.node.mcpServers }));
+  console.log(JSON.stringify({ missingInRust: report.missingInRust, extraInRust: report.extraInRust, mcpServers: report.node.mcpServers, rustDefault: report.rustDefault }));
 } finally {
   await removeTempDir(root);
   await removeTempDir(logs);

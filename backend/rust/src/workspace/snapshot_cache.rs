@@ -174,7 +174,7 @@ fn now_ms() -> f64 {
         .as_millis() as f64
 }
 
-#[cfg(all(unix, feature = "contract-fixture"))]
+#[cfg(unix)]
 pub(super) fn expire_snooze(task: &mut Value) {
     expire_snooze_at(task, now_ms());
 }

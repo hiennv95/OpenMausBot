@@ -1,0 +1,218 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+[omb-turn] thread=957505b4-cd93-4597-ba52-93e131f8b8b2 turn=631319c7-14bc-412d-a6fe-c97c9050b23f failed: unknown
+✖ fail after an automatic approval keeps and settles the reply before it (129739.994375ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ finish after an automatic approval keeps and settles the reply before it (147812.855ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ stop after an automatic approval keeps and settles the reply before it (163266.1845ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+[omb-turn] thread=db24d30b-8ad4-4758-8a26-e2d88c34fd3b turn=79f5620a-c643-4690-9a71-b89447b0248f failed: unknown
+✖ an idle Stop after a failed turn cancels its pending request (169739.062375ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+[omb-turn] thread=3d381056-8749-4ec7-808b-4876ff365c7c turn=32f67c81-5449-44e8-9824-a59d8b2b32d3 failed: unknown
+✖ a second idle Stop changes nothing (145934.468583ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ an idle Stop after a finished turn matches Node (174996.634084ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ an idle Stop after a restart leaves the failed request alone (189787.664792ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 0
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1145142.604291
+
+✖ failing tests:
+
+test at tests/differential/state-sequences.test.mjs:300:3
+✖ fail after an automatic approval keeps and settles the reply before it (129739.994375ms)
+  AssertionError [ERR_ASSERTION]: step 2 fail of send auto fail
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        cancelled: null,
+        card: undefined,
+        kind: 'text',
+  ...
+        role: 'bot',
+  +     succeeded: null,
+  +     terminal: null,
+  -     succeeded: false,
+  -     terminal: true,
+        text: 'hello from fake claude',
+        tool: undefined
+      },
+      {
+        cancelled: null,
+  ...
+        pending: null,
+  +     request: null,
+  -     request: 2,
+        role: 'bot',
+        succeeded: false,
+        terminal: null,
+        text: undefined,
+        tool: undefined
+  
+      at replay (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:274:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { role: 'user', kind: 'text', text: 'Persisted request', parent: null, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'Persisted reply', parent: 0, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'user', kind: 'text', text: 'request 0', parent: 1, request: null, pending: true, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'hello from fake claude', parent: 2, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'activity', text: undefined, parent: 3, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: [Object], card: undefined }, { role: 'bot', kind: 'activity', text: undefined, parent: 4, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: [Object], card: undefined }, { role: 'bot', kind: 'digest', text: undefined, parent: 5, request: null, pending: null, cancelled: null, terminal: null, succeeded: false, tool: undefined, card: undefined } ],
+    expected: [ { role: 'user', kind: 'text', text: 'Persisted request', parent: null, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'Persisted reply', parent: 0, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'user', kind: 'text', text: 'request 0', parent: 1, request: null, pending: true, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'hello from fake claude', parent: 2, request: 2, pending: null, cancelled: null, terminal: true, succeeded: false, tool: undefined, card: undefined }, { role: 'bot', kind: 'activity', text: undefined, parent: 3, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: [Object], card: undefined }, { role: 'bot', kind: 'activity', text: undefined, parent: 4, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: [Object], card: undefined }, { role: 'bot', kind: 'digest', text: undefined, parent: 5, request: 2, pending: null, cancelled: null, terminal: null, succeeded: false, tool: undefined, card: undefined } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/state-sequences.test.mjs:300:3
+✖ finish after an automatic approval keeps and settles the reply before it (147812.855ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async apply (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:173:5)
+      at async replay (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:270:51)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests/differential/state-sequences.test.mjs:300:3
+✖ stop after an automatic approval keeps and settles the reply before it (163266.1845ms)
+  AssertionError [ERR_ASSERTION]: step 2 stop of send auto stop
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        cancelled: null,
+        card: undefined,
+        kind: 'text',
+  ...
+        role: 'bot',
+  +     succeeded: null,
+  +     terminal: null,
+  -     succeeded: false,
+  -     terminal: true,
+        text: 'hello from fake claude',
+        tool: undefined
+      },
+      {
+        cancelled: null,
+  ...
+        pending: null,
+  +     request: null,
+  -     request: 2,
+        role: 'bot',
+        succeeded: false,
+        terminal: null,
+        text: undefined,
+        tool: undefined
+  
+      at replay (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:274:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { role: 'user', kind: 'text', text: 'Persisted request', parent: null, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'Persisted reply', parent: 0, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'user', kind: 'text', text: 'request 0', parent: 1, request: null, pending: true, cancelled: true, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'hello from fake claude', parent: 2, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'activity', text: undefined, parent: 3, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: [Object], card: undefined }, { role: 'bot', kind: 'activity', text: undefined, parent: 4, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: [Object], card: undefined }, { role: 'bot', kind: 'digest', text: undefined, parent: 5, request: null, pending: null, cancelled: null, terminal: null, succeeded: false, tool: undefined, card: undefined } ],
+    expected: [ { role: 'user', kind: 'text', text: 'Persisted request', parent: null, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'Persisted reply', parent: 0, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'user', kind: 'text', text: 'request 0', parent: 1, request: null, pending: true, cancelled: true, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'hello from fake claude', parent: 2, request: 2, pending: null, cancelled: null, terminal: true, succeeded: false, tool: undefined, card: undefined }, { role: 'bot', kind: 'activity', text: undefined, parent: 3, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: [Object], card: undefined }, { role: 'bot', kind: 'activity', text: undefined, parent: 4, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: [Object], card: undefined }, { role: 'bot', kind: 'digest', text: undefined, parent: 5, request: 2, pending: null, cancelled: null, terminal: null, succeeded: false, tool: undefined, card: undefined } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/state-sequences.test.mjs:323:3
+✖ an idle Stop after a failed turn cancels its pending request (169739.062375ms)
+  AssertionError [ERR_ASSERTION]: step 2 stop of send fail stop
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        cancelled: null,
+        card: undefined,
+        kind: 'text',
+  ...
+      {
+  +     cancelled: null,
+  -     cancelled: true,
+        card: undefined,
+        kind: 'text',
+        parent: 1,
+        pending: true,
+        request: null,
+  
+      at replay (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:274:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { role: 'user', kind: 'text', text: 'Persisted request', parent: null, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'Persisted reply', parent: 0, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'user', kind: 'text', text: 'request 0', parent: 1, request: null, pending: true, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'hello from fake claude', parent: 2, request: 2, pending: null, cancelled: null, terminal: true, succeeded: false, tool: undefined, card: undefined }, { role: 'bot', kind: 'activity', text: undefined, parent: 3, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: [Object], card: undefined }, { role: 'bot', kind: 'digest', text: undefined, parent: 4, request: 2, pending: null, cancelled: null, terminal: null, succeeded: false, tool: undefined, card: undefined } ],
+    expected: [ { role: 'user', kind: 'text', text: 'Persisted request', parent: null, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'Persisted reply', parent: 0, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'user', kind: 'text', text: 'request 0', parent: 1, request: null, pending: true, cancelled: true, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'hello from fake claude', parent: 2, request: 2, pending: null, cancelled: null, terminal: true, succeeded: false, tool: undefined, card: undefined }, { role: 'bot', kind: 'activity', text: undefined, parent: 3, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: [Object], card: undefined }, { role: 'bot', kind: 'digest', text: undefined, parent: 4, request: 2, pending: null, cancelled: null, terminal: null, succeeded: false, tool: undefined, card: undefined } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/state-sequences.test.mjs:323:3
+✖ a second idle Stop changes nothing (145934.468583ms)
+  AssertionError [ERR_ASSERTION]: step 2 stop of send fail stop
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        cancelled: null,
+        card: undefined,
+        kind: 'text',
+  ...
+      {
+  +     cancelled: null,
+  -     cancelled: true,
+        card: undefined,
+        kind: 'text',
+        parent: 1,
+        pending: true,
+        request: null,
+  
+      at replay (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:274:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { role: 'user', kind: 'text', text: 'Persisted request', parent: null, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'Persisted reply', parent: 0, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'user', kind: 'text', text: 'request 0', parent: 1, request: null, pending: true, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'hello from fake claude', parent: 2, request: 2, pending: null, cancelled: null, terminal: true, succeeded: false, tool: undefined, card: undefined }, { role: 'bot', kind: 'activity', text: undefined, parent: 3, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: [Object], card: undefined }, { role: 'bot', kind: 'digest', text: undefined, parent: 4, request: 2, pending: null, cancelled: null, terminal: null, succeeded: false, tool: undefined, card: undefined } ],
+    expected: [ { role: 'user', kind: 'text', text: 'Persisted request', parent: null, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'Persisted reply', parent: 0, request: null, pending: null, cancelled: null, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'user', kind: 'text', text: 'request 0', parent: 1, request: null, pending: true, cancelled: true, terminal: null, succeeded: null, tool: undefined, card: undefined }, { role: 'bot', kind: 'text', text: 'hello from fake claude', parent: 2, request: 2, pending: null, cancelled: null, terminal: true, succeeded: false, tool: undefined, card: undefined }, { role: 'bot', kind: 'activity', text: undefined, parent: 3, request: 2, pending: null, cancelled: null, terminal: null, succeeded: null, tool: [Object], card: undefined }, { role: 'bot', kind: 'digest', text: undefined, parent: 4, request: 2, pending: null, cancelled: null, terminal: null, succeeded: false, tool: undefined, card: undefined } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/state-sequences.test.mjs:323:3
+✖ an idle Stop after a finished turn matches Node (174996.634084ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async apply (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:173:5)
+      at async replay (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:270:51)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests/differential/state-sequences.test.mjs:323:3
+✖ an idle Stop after a restart leaves the failed request alone (189787.664792ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async apply (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:173:5)
+      at async replay (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/state-sequences.test.mjs:270:51)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

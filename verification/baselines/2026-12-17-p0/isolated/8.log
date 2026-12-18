@@ -1,0 +1,11 @@
+RUST-AT http://127.0.0.1:60772
+✔ Claude discovery race preserves launch validation (config-change) (41404.597625ms)
+ℹ {"scenario":"config-change","requestId":"1b025571-a06b-4a62-a8af-bc94f8a38bca","turns":0,"busy":false}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 63703.574541

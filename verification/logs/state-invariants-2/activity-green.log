@@ -1,0 +1,16 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 38s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
+
+running 6 tests
+test workspace::history::model_tests::an_earlier_turn_cannot_settle_through_another_turns_steer ... ok
+test workspace::history::model_tests::a_permission_card_as_the_newest_row_keeps_the_turn_whole ... ok
+test workspace::history::model_tests::a_verdict_chip_as_the_newest_row_keeps_the_turn_whole ... ok
+test workspace::history::model_tests::settlement_eligibility_matches_the_smt_model ... ok
+test workspace::history::model_tests::random_queue_sequences_keep_each_send_exactly_once has been running for over 60 seconds
+test workspace::history::model_tests::random_turn_sequences_keep_every_message_and_settle_once has been running for over 60 seconds
+test workspace::history::model_tests::random_turn_sequences_keep_every_message_and_settle_once ... ok
+test workspace::history::model_tests::random_queue_sequences_keep_each_send_exactly_once ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 311 filtered out; finished in 5041.10s
+

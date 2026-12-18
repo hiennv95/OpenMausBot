@@ -158,6 +158,35 @@ impl MessageWriter {
         })
     }
 
+    /// The row, if a Stop while nothing runs had not marked it yet.
+    pub(in crate::workspace) fn cancel_idle_request(
+        &self,
+        held: &WorkspaceLease,
+        thread: &str,
+        request_id: &str,
+    ) -> io::Result<Option<Value>> {
+        held.ensure_current()?;
+        self.write(held, |tx| {
+            let Some(raw) = sql(tx
+                .query_row(
+                    "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2 AND role = 'user'",
+                    params![thread, request_id],
+                    |row| row.get::<_, String>(0),
+                )
+                .optional())?
+            else {
+                return Ok(None);
+            };
+            let mut user: Value = serde_json::from_str(&raw)?;
+            if user["requestCancelled"] == true {
+                return Ok(None);
+            }
+            user["requestCancelled"] = json!(true);
+            update_message(tx, thread, &user)?;
+            Ok(Some(user))
+        })
+    }
+
     pub(in crate::workspace) fn confirm_stop_runner_exit(
         &self,
         held: &WorkspaceLease,
@@ -276,7 +305,8 @@ fn owned_request(tx: &Connection, thread: &str, intent: &StopIntent) -> io::Resu
         "SELECT EXISTS(SELECT 1 FROM messages WHERE thread_id = ?1 AND id = ?2
          AND role = 'bot' AND json_extract(json, '$.turnId') = ?3 AND json_extract(json, '$.requestMessageId') = ?4
          AND (kind = 'text' AND json_extract(json, '$.turnTerminal') IS NOT 1
-              OR kind = 'options' AND json_extract(json, '$.card.requestType') = 'permission'))",
+              OR kind = 'activity'
+              OR kind = 'options' AND json_extract(json, '$.card.requestType') IN ('permission', 'question')))",
         params![thread, leaf, intent.turn_id, intent.request_id],
         |row| row.get(0),
     ))?;

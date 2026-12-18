@@ -1,0 +1,17 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust)
+warning: function `drain_turns` is never used
+  --> src/workspace.rs:32:21
+   |
+32 | pub(super) async fn drain_turns() {
+   |                     ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `drain` is never used
+  --> src/workspace/claude_dispatch.rs:78:21
+   |
+78 | pub(super) async fn drain() {
+   |                     ^^^^^
+
+warning: `omb-backend` (bin "omb-backend") generated 2 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.81s

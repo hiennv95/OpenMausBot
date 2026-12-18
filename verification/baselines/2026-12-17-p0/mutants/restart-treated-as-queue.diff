@@ -1,0 +1,11 @@
+--- a/backend/rust/src/workspace/claude_dispatch.rs
++++ b/backend/rust/src/workspace/claude_dispatch.rs
+@@ -176,7 +176,7 @@
+             follow_up,
+             peer,
+         } = origin;
+-        let restart = matches!(follow_up, Some(FollowUp::Restart));
++        let restart = false;
+         let Ok((receipt, created)) = History::enqueue(
+             &held,
+             &target.bot_id,

@@ -1,16 +1,17 @@
 #!/bin/bash
 # Every command behind state-invariants.md. Raw output goes to verification/logs/state-invariants/.
 # Run from the repository root with OMB_VERIFY_UPSTREAM_SOURCE set and z3 on PATH.
+# CARGO_SLOT, if set, is a wrapper each command runs under.
 : "${OMB_VERIFY_UPSTREAM_SOURCE:?}"
 export CARGO_PROFILE_RELEASE_STRIP=false
 ROOT=$PWD
-LOGS=$ROOT/verification/logs/state-invariants
+LOGS=$ROOT/verification/logs/state-invariants-2
 mkdir -p "$LOGS"
 : > "$LOGS/summary.log"
 
 run() {
   local name=$1 dir=$2 command=$3
-  (cd "$ROOT/$dir" && echo "\$ (cd $dir && $command)" && eval "$command") > "$LOGS/$name.log" 2>&1
+  (cd "$ROOT/$dir" && echo "\$ (cd $dir && $command)" && ${CARGO_SLOT:-} bash -c "$command") > "$LOGS/$name.log" 2>&1
   printf '%s exit=%s :: (cd %s && %s)\n' "$name" $? "$dir" "$command" | tee -a "$LOGS/summary.log"
 }
 
@@ -26,7 +27,7 @@ run 08-smt-conformance $R "cargo test --locked --features contract-fixture --no-
 run 09-smt-theorems verification/formal/smt 'for m in lease_claim lease_delegation settlement; do echo "== $m"; cat $m.smt2 ${m}_theorems.smt2 | z3 -in; done'
 run 10-build-release $R "cargo build --release --locked"
 run 11-build-contract $R "cargo build --release --locked --features contract-fixture --target-dir target/contract-fixture"
-run 12-differential-sequences-30 $R "OMB_MODEL_SEQUENCES=30 node --test --test-timeout=90000 --test-force-exit --test-concurrency=1 tests/differential/state-sequences.test.mjs"
-run 13-differential-other $R "node --test --test-timeout=180000 --test-force-exit --test-concurrency=1 \$(ls tests/differential/*.test.mjs | grep -v state-sequences)"
+run 12-differential-sequences-30 $R "OMB_MODEL_SEQUENCES=30 node --test --test-timeout=900000 --test-force-exit --test-concurrency=1 tests/differential/state-sequences.test.mjs"
+run 13-differential-other $R "node --test --test-timeout=900000 --test-force-exit --test-concurrency=1 \$(ls tests/differential/*.test.mjs | grep -v state-sequences)"
 run 14-mutations . "python3 verification/state-mutations.py"
 echo DONE >> "$LOGS/summary.log"

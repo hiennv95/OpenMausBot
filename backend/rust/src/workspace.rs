@@ -28,9 +28,19 @@ mod projection;
 mod provider_settings;
 #[cfg(unix)]
 pub(super) mod provider_startup;
+#[cfg(unix)]
+pub(super) async fn drain_turns() {
+    claude_dispatch::drain().await;
+}
 mod read_grant;
 mod snapshot_cache;
 use read_grant::ReadGrant;
+#[cfg(unix)]
+mod engine_fill;
+#[cfg(unix)]
+mod first_bot;
+#[cfg(unix)]
+mod shell_reads;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod task_writes;
 #[cfg(unix)]
@@ -311,7 +321,32 @@ impl Workspace {
         self.publish_event(state, kind, payload, None, None, None)
     }
 
-    #[cfg(feature = "contract-fixture")]
+    #[cfg(unix)]
+    fn change_queue(&self, thread: &str, change: impl FnOnce(&mut Vec<Value>)) {
+        let mut state = self.state.lock().expect("workspace lock");
+        let queues = state
+            .snapshot
+            .get_mut("botQueuedMessages")
+            .expect("validated queues");
+        let before = companion_queues(queues);
+        let map = queues.as_object_mut().expect("validated queues");
+        let entry = map.entry(thread).or_insert_with(|| json!([]));
+        let items = entry.as_array_mut().expect("validated queue");
+        change(items);
+        if items.is_empty() {
+            map.remove(thread);
+        }
+        let desktop = json!({ "queues": queues });
+        let companion = companion_queues(queues);
+        self.publish_frame_to(
+            &mut state,
+            "bot.queued",
+            desktop,
+            (before != companion).then(|| json!({ "queues": companion })),
+        );
+    }
+
+    #[cfg(unix)]
     fn publish_frame_to(
         &self,
         state: &mut OrderedState,
@@ -463,10 +498,7 @@ fn fixture_reader(
     if companion.is_some() {
         return Ok(FixturePeer::Companion);
     }
-    #[cfg(feature = "contract-fixture")]
-    return desktop.authorize_fixture_read(headers);
-    #[cfg(not(feature = "contract-fixture"))]
-    desktop.authorize_read(headers).map(|_| FixturePeer::Local)
+    desktop.authorize_fixture_read(headers)
 }
 
 fn workspace_reader(
@@ -1097,16 +1129,28 @@ fn refuse_unsettled_databases(directory: &Path) -> io::Result<()> {
 }
 
 #[cfg(unix)]
+#[derive(Clone)]
+pub(super) struct HarnessLink {
+    pub(super) capabilities: Arc<omb_backend::harness_mcp::Capabilities>,
+    pub(super) url: String,
+}
+
+#[cfg(unix)]
 pub(super) async fn owned_reads(
     desktop: Arc<Desktop>,
     lease: Arc<tokio::sync::Mutex<omb_backend::workspace_lease::WorkspaceLease>>,
     stopping: watch::Receiver<()>,
     logins: Arc<provider_startup::CodexLogins>,
+    harness: HarnessLink,
 ) -> io::Result<(Router, Option<Arc<Workspace>>)> {
-    let held = lease.clone().lock_owned().await;
+    let mut held = lease.clone().lock_owned().await;
     let directory = held.directory();
     let settings = phone_activity::router(desktop.clone(), lease.clone())
-        .merge(limit_resets::router(desktop.clone(), lease.clone()));
+        .merge(limit_resets::router(desktop.clone(), lease.clone()))
+        .merge(shell_reads::router(
+            desktop.clone(),
+            directory.to_path_buf(),
+        ));
     let mut present = false;
     for name in [
         "data-format.json",
@@ -1116,7 +1160,10 @@ pub(super) async fn owned_reads(
     ] {
         present |= history::exists(&directory.join(name))?;
     }
-    if !present {
+    let dispatching = std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1");
+    if !present && dispatching {
+        first_bot::create(directory)?;
+    } else if !present {
         drop(held);
         let audit = audit::open_owned(&lease, stopping).await?;
         return Ok((
@@ -1132,8 +1179,33 @@ pub(super) async fn owned_reads(
         ));
     }
     refuse_unsettled_databases(directory)?;
+    let row_backed = std::fs::read_to_string(directory.join("data-format.json"))
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')).ok())
+        .is_some_and(|marker| marker["format"] == 3);
+    if row_backed {
+        omb_backend::registry::recover_pending_bot_append(&mut held)?;
+    }
+    if dispatching && let Err(cause) = engine_fill::fill_unset_models(&held).await {
+        eprintln!("engines: could not give the new bots a model: {cause}");
+    }
     let history = Arc::new(history::History::open(&held)?);
-    let (fixture, roster, owners, layout) = projection::load_read_only(&held, &history)?;
+    let (mut fixture, mut roster, mut owners, mut layout) =
+        projection::load_read_only(&held, &history)?;
+    if std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1") {
+        let bots = fixture.snapshot["bots"].as_array().expect("projected bots");
+        let recovered = history.recover_interrupted_work(&held, |owner, thread| {
+            use history::QueueRecovery;
+            match projection::owned_task(bots, owner, thread) {
+                None => QueueRecovery::MissingThread,
+                Some(task) if task["botApi"] == true => QueueRecovery::KeepForNode,
+                Some(_) => QueueRecovery::LocalTurn,
+            }
+        })?;
+        if recovered {
+            (fixture, roster, owners, layout) = projection::load_read_only(&held, &history)?;
+        }
+    }
     let inbox = Arc::new(std::sync::RwLock::new(inbox::Inbox::load(
         &held,
         inbox::Roster::new(&roster.bots, &roster.rooms),
@@ -1145,7 +1217,11 @@ pub(super) async fn owned_reads(
             let messages = history::MessageWriter::open(&rows, &held)?;
             Some((rows, messages))
         }
-        projection::Layout::Inline => None,
+        projection::Layout::Inline => {
+            let rows = projection::SettledRows::inline();
+            let messages = history::MessageWriter::open(&rows, &held)?;
+            Some((rows, messages))
+        }
     };
     drop(held);
     let audit = audit::open_owned(&lease, stopping.clone()).await?;
@@ -1189,7 +1265,11 @@ pub(super) async fn owned_reads(
             },
         );
         routes = routes
-            .merge(turn_target::receipt_router(conversations.clone(), audit))
+            .merge(turn_target::receipt_router(
+                conversations.clone(),
+                audit,
+                harness,
+            ))
             .merge(writable::router(conversations));
     }
     Ok((routes, Some(workspace)))
@@ -1420,6 +1500,10 @@ mod tests {
             lease.clone(),
             stopping,
             Arc::default(),
+            HarnessLink {
+                capabilities: Arc::default(),
+                url: "http://127.0.0.1:1".into(),
+            },
         )
         .await
         .unwrap();
@@ -1491,6 +1575,99 @@ mod tests {
         }
         drop(routes);
         WorkspaceLease::acquire(directory.path()).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn owned_reads_settle_a_bot_append_that_a_kill_interrupted() {
+        use axum::{body::Body, http::Request};
+        use omb_backend::registry::{BotDraft, ModelChoice, add_personal_bots};
+        use omb_backend::workspace_lease::WorkspaceLease;
+        use tower::ServiceExt;
+
+        let directory = tempfile::tempdir().unwrap();
+        let seeded = std::process::Command::new("node")
+            .env_clear()
+            .env("PATH", std::env::var_os("PATH").unwrap())
+            .env("HOME", directory.path())
+            .env("OMB_DATA_DIR", directory.path())
+            .env("OMB_THREAD_ROWS", "off")
+            .arg(crate::test_upstream::root().join("backend/rust/tests/fixtures/task-rollback.mjs"))
+            .arg(directory.path())
+            .args(["seed", ""])
+            .output()
+            .unwrap();
+        assert!(
+            seeded.status.success(),
+            "{}",
+            String::from_utf8_lossy(&seeded.stderr)
+        );
+        let mut lease = WorkspaceLease::acquire(directory.path()).unwrap();
+        let registry = rusqlite::Connection::open(directory.path().join("registry.db")).unwrap();
+        // Rejecting the journal's removal leaves what a kill between the roster publish and it leaves.
+        registry
+            .execute_batch(
+                "CREATE TRIGGER keep_journal BEFORE DELETE ON registry_meta WHEN OLD.key = 'undo'
+                 BEGIN SELECT RAISE(ABORT, 'interrupted'); END",
+            )
+            .unwrap();
+        let draft = BotDraft {
+            name: "Interrupted",
+            title: "Helper",
+            description: "Appended just before the kill",
+            soul: "Stay small.",
+            color: "purple",
+            mascot_expression: None,
+            mascot_body: None,
+            package: None,
+        };
+        let model = ModelChoice {
+            instance_id: "claude",
+            model: "claude-sonnet-5",
+        };
+        assert!(add_personal_bots(&mut lease, &[draft], &model, Ok).is_err());
+        registry.execute_batch("DROP TRIGGER keep_journal").unwrap();
+        let journal = || -> u64 {
+            registry
+                .query_row(
+                    "SELECT COUNT(*) FROM registry_meta WHERE key = 'undo'",
+                    [],
+                    |row| row.get(0),
+                )
+                .unwrap()
+        };
+        assert_eq!(journal(), 1);
+
+        let (_running, stopping) = watch::channel(());
+        let (routes, _) = owned_reads(
+            Arc::new(Desktop::for_fixture_test([b'a'; 43])),
+            Arc::new(tokio::sync::Mutex::new(lease)),
+            stopping,
+            Arc::default(),
+            HarnessLink {
+                capabilities: Arc::default(),
+                url: "http://127.0.0.1:1".into(),
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(journal(), 0);
+        let response = routes
+            .oneshot(
+                Request::builder()
+                    .uri("/api/bots")
+                    .header(header::HOST, "127.0.0.1")
+                    .header(header::AUTHORIZATION, format!("Bearer {}", "a".repeat(43)))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        assert!(String::from_utf8_lossy(&body).contains("Interrupted"));
     }
 
     #[test]

@@ -1,0 +1,12 @@
+
+DevTools listening on ws://127.0.0.1:9333/devtools/browser/b14c69a2-664e-4e81-a277-dea7e34484ce
+[cua] local computer grant failed: Feature not yet on the Rust backend: local computer grant.
+[cua] local computer grant failed: Feature not yet on the Rust backend: local computer grant.
+(node:22212) UnhandledPromiseRejectionWarning: Error: Error while encrypting the text provided to safeStorage.encryptStringAsync.
+    at saveSecureCredentials (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/wizardly-payne-c0df4e/electron/main.mjs:397:39)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/wizardly-payne-c0df4e/electron/secure-credential-state.mjs:65:9
+(Use `OpenMausBot --trace-warnings ...` to show where the warning was created)
+(node:22212) UnhandledPromiseRejectionWarning: Unhandled promise rejection. This error originated either by throwing inside of an async function without a catch block, or by rejecting a promise which was not handled with .catch(). To terminate the node process on unhandled promise rejection, use the CLI flag `--unhandled-rejections=strict` (see https://nodejs.org/api/cli.html#cli_unhandled_rejections_mode). (rejection id: 11)
+[22212:1218/061946.627630:ERROR:content/browser/gpu/gpu_process_host.cc:1108] GPU process exited unexpectedly: exit_code=15
+[22212:1218/061946.629036:ERROR:content/browser/network_service_instance_impl.cc:721] Network service crashed or was terminated, restarting service.

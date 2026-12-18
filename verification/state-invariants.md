@@ -13,7 +13,7 @@ verification/state-invariants-run.sh
 ```
 
 It runs the test suites, clippy, the models, the SMT checks, the differentials and the injected
-defects, and writes raw output to `verification/logs/state-invariants/`; `summary.log` lists every
+defects, and writes raw output to `verification/logs/state-invariants-2/`; `summary.log` lists every
 command with its exit status. Two steps (fmt check and the other differentials) exit 1, as recorded under "Existing failures".
 
 `OMB_MODEL_SEQUENCES=N` sets the number of random sequences; a failure is shrunk and printed (the
@@ -37,15 +37,15 @@ proof about the whole protocol.
 ## Turn settlement and durable Stop
 
 Storage-level model: send, retry, reply, permission card, complete, fail, fail before start, Stop,
-runner exit, settle, second settle, crash.
+runner exit, settle, second settle, automatic-approval chip, crash.
 
 | # | Invariant | Status |
 |---|---|---|
 | T1 | A thread is one chain: one leaf, no row leaves the branch, vanishes or moves | tested, 3000 sequences. Was **violated** (C1), fixed |
 | T2 | The person's message is stored once, unchanged; a retry returns the same row | tested, 3000 |
 | T3 | A turn settles at most once: one digest, one stop row, at most one terminal reply | tested, 3000 |
-| T4 | A settled turn that replied has exactly one terminal reply | tested, 3000. Was **violated** (C3), fixed |
-| T5 | A persisted Stop intent disappears only by settling its turn | tested, 3000. Was **violated** (C2), fixed |
+| T4 | A settled turn that replied has exactly one terminal reply | tested, 3000. Was **violated** (C3, C5), fixed |
+| T5 | A persisted Stop intent disappears only by settling its turn | tested, 3000. Was **violated** (C2, C5), fixed |
 | T6 | When `pending_turn` accepts a Stop, restart recovery accepts the same newest row | **proved** (`settlement`); false before the C2 fix. Assumes a terminal reply is never the newest row of a turn being stopped |
 | T7 | Recovery settles nothing the live turn could not; a settled turn is not eligible again | **proved** (`settlement`) |
 | T8 | A thread with an unsettled Stop takes no new turn | tested, 3000 (see K2) |
@@ -53,7 +53,7 @@ runner exit, settle, second settle, crash.
 ## Queued-send receipts
 
 Model: enqueue, direct steer, claim, finish steer (sent or refused), cancel, drain (run or refuse),
-reply, settle, crash with restart recovery.
+reply, automatic-approval chip, settle, crash with restart recovery.
 
 | # | Invariant | Status |
 |---|---|---|
@@ -67,7 +67,7 @@ reply, settle, crash with restart recovery.
 
 | # | Invariant | Status |
 |---|---|---|
-| N1 | After each send, retry, Stop, engine death, card, restart and switch, stored rows match Node's | tested, 30 HTTP sequences of 9 operations, plus 3 pinned regressions |
+| N1 | After each send, retry, Stop, engine death, card, restart and switch, stored rows match Node's | tested, 30 HTTP sequences of 9 operations, plus 10 pinned cases (3 card, 3 chip, 4 idle Stop); see the round 2 logs for what ran |
 | N2 | Node reopens what Rust wrote and shows the same rows | same sequences |
 | N3 | Rust and Node exclude and recover each other's lease | L3 |
 
@@ -84,13 +84,11 @@ the generator avoids, is listed under "Normalised, skipped and loosened".
 | C2 | send, card, Stop, runner exit, restart, send | Stop recovery did not accept a card as the newest row and deleted the intent | `model_tests`, `settlement` theorem |
 | C3 | send, reply, card, Stop or fail | The reply behind the card was not marked terminal, unlike Node | `model_tests`, differential "stop/fail after a permission card" |
 | C4 | send, enqueue, steer (accepted), settle | `settle_turn` refused a steered newest row, so the turn stayed pending. `claude_turn.rs` can end this way: it reports `Completed` when a steer does not start within its grace period | `model_tests`; failing output before the fix in `logs/state-invariants/o1-failing-before-fix.log` |
+| C5 | send, reply, approval chip, then finish, fail or Stop | An activity row as the newest row hid the reply: it was not marked terminal, and Stop recovery did not accept it. Node walks back to the turn's last text | `model_tests`, `settlement` theorem, differential "after an automatic approval"; `logs/state-invariants-2/activity-red.log` |
+| O3 | send, engine dies, Stop | An idle Stop did not mark the thread's last request cancelled, as Node does | differential "idle Stop"; `logs/state-invariants-2/differential-red.log` |
 
-On this branch all four live in `contract-fixture` code. On `feature/rust-default-dispatch-c13235`
-(`b3e92858`) that gate is removed for the Claude dispatch, so **C1, C2 and C3 are in the default
-build there**, reached when `OMB_CLAUDE_DISPATCH=1`, and unfixed until this branch is integrated.
-C4 needs steering, which is still fixture-only there. Integrating will conflict in `history.rs`,
-and `state-sequences.test.mjs` must then set `OMB_CLAUDE_DISPATCH` in place of
-`OMB_CONTRACT_CLAUDE_DISPATCH`.
+The Claude dispatch is in the default build and runs when `OMB_CLAUDE_DISPATCH=1`, so C1, C2, C3
+and C5 are reachable there. C4 needs steering, which is `contract-fixture` only.
 
 C4 has no Node
 differential: the HTTP harness has no steering. It follows Node's `markTerminalAssistantMessage`,
@@ -101,11 +99,13 @@ which marks the turn's last reply on the active branch.
 | # | Shrunk sequence | What happens | Related upstream issues |
 |---|---|---|---|
 | O2 | send, card, then engine dies, finishes, or asks again | The ask is awaited inside the engine loop, so Rust sees none of these until the card is answered, stopped or times out. Node does. | [#6500](https://github.com/milind-soni/OpenMausBot/issues/6500), [#5013](https://github.com/milind-soni/OpenMausBot/issues/5013), [#1017](https://github.com/milind-soni/OpenMausBot/issues/1017) |
-| O3 | send, engine dies, Stop | Node marks the pending request cancelled; Rust leaves it pending. | none found |
-| O4 | send, shutdown, switch to Node | Node resumes a turn it cut off itself, not one Rust cut off. | [#8459](https://github.com/milind-soni/OpenMausBot/issues/8459), [#7631](https://github.com/milind-soni/OpenMausBot/issues/7631) |
+| O4 | send, shutdown, switch to Node | Node resumes a turn it cut off itself, not one Rust cut off. Resolved as a deliberate deviation: Rust settles it as interrupted. | [#8459](https://github.com/milind-soni/OpenMausBot/issues/8459), [#7631](https://github.com/milind-soni/OpenMausBot/issues/7631) |
 
-Each has a `todo` test in `state-sequences.test.mjs` that runs and fails without failing the run.
-None of the issues reports these sequences; they are the closest in subject. O2 to O4 are Rust
+O2 has a `todo` test; O4 is pinned by `a turn Rust cut off by shutdown is settled as interrupted and Node does not resume it` in `state-sequences.test.mjs` that runs and fails without failing the run.
+O4 cause: every Node chat turn is a root assignment in its coordinator store (`beginTurn`), and
+restart reconciliation reruns it. Rust has no coordinator, so this is not a local fix.
+
+None of the issues reports these sequences; they are the closest in subject. O2 and O4 are Rust
 gaps against Node, not Node defects. The one Node defect in these machines that Rust does not copy
 is the lease race in `formal/RESULTS.md` finding 1; the models here do not reproduce it.
 
@@ -129,7 +129,11 @@ HTTP differential (`state-sequences.test.mjs`):
 - Every `error: …` tool name is compared as `error` (Rust publishes a fixed cause).
 - Node's "Current time when this message was sent" prompt header is stripped from echoed replies.
 - While a card is open the generator only draws Stop or retry (O2).
-- It draws no Stop between a failed turn and the next send (O3).
+- The path inside an automatic approval's tool name is dropped (`approved Read (its own files)`).
+- Startup and event waits are raised (up to 180 s, test timeouts to 900 s) for a loaded machine;
+  no assertion changed.
+- The queue model writes no chip after an accepted steer: only the Claude dispatch writes chips,
+  and it never steers.
 - A turn still running at the end is finished, or stopped, before the reopen comparison (O4).
 - Restart and switch happen only while idle. There are no queue or steering operations.
 - On Windows the file is skipped.
@@ -137,6 +141,7 @@ HTTP differential (`state-sequences.test.mjs`):
 Models:
 
 - An operation that does not apply in the current state is a no-op.
+- The turn model's stop-row count ignores other activity rows.
 - The turn model treats runner-exit confirmation plus settlement as one step, as the dispatcher runs
   them under one lease hold; only "exit persisted, settlement failed" is separate.
 - No edits or rooms, so "one leaf" is checked for linear threads only. No unkeyed sends, companion
@@ -172,9 +177,52 @@ Both reproduce at the base commit `e85d99c3` and were left alone.
 | C2 restored | `a_permission_card_as_the_newest_row_keeps_the_turn_whole`, `random_turn_sequences_keep_every_message_and_settle_once` |
 | C3 restored | `a_permission_card_as_the_newest_row_keeps_the_turn_whole`, `random_turn_sequences_…`, `random_queue_sequences_keep_each_send_exactly_once` |
 | C4 restored | `random_queue_sequences_keep_each_send_exactly_once` |
+| C5: an approval chip is not stepped over | not run (paused) |
+| C5: Stop recovery ignores a chip | not run (paused) |
+| O3: an idle Stop cancels nothing | not run (paused) |
+| O4: shutdown does not wait for a running turn to settle | `a turn Rust cut off by shutdown is settled as interrupted and Node does not resume it` (`logs/state-invariants-2/o4-mutant.log`) |
 | Settle through any steer without checking it leads back | `an_earlier_turn_cannot_settle_through_another_turns_steer` |
 | An answered request stays pending | `random_turn_sequences_keep_every_message_and_settle_once` |
 | Queue recovery writes a row that already exists | `random_queue_sequences_keep_each_send_exactly_once` |
 
 In the first run the C1 mutant survived: the 150 default sequences never draw it (first hit at seed
 278 of 3000). The pinned sequences were added for that.
+
+## Round 2 status (paused before completion)
+
+Done and logged under `verification/logs/state-invariants-2/`:
+
+- Model tests, 3000 sequences, with chip operations: 6 passed (`activity-green.log`); before the
+  fix 3 failed (`activity-red.log`). z3 on both SMT files: 4 unsat, non-vacuity sat.
+- Clippy `-D warnings`, default and `contract-fixture`: clean (`clippy.log`, `clippy-contract.log`).
+- Differential against the old contract binary (`differential-red.log`): the two "fail/stop after an
+  automatic approval" cases and the two idle-Stop-after-failure cases fail on assertions (Rust leaves
+  the reply unmarked, the request uncancelled). The other three timed out starting the first send.
+- Differential against the rebuilt binary (`differential-green.log`): "stop after an automatic
+  approval", "idle Stop after a failed turn", "a second idle Stop", "idle Stop after a finished turn"
+  pass. Three cases (fail/finish after an automatic approval, idle Stop after a restart) have **not**
+  passed: they timed out, and in the probe (`differential-restart-probe.log`) Rust answered
+  "Could not start Claude." (the CLI version probe, under machine load about 50). No assertion
+  failed in them.
+
+Not run: the injected-defect run for the two chip defects and for O3, the full runner, and O4.
+
+Pinned Node on idle Stop after a finished turn: the pinned case passes, so Rust matches Node there.
+
+O4 is not started. Node resumes a cut turn because each chat turn is a root assignment in its
+coordinator store (`beginTurn`, `index.ts` around line 7603), which restart reconciliation reruns
+(`runtime/runtime.ts` around line 120). Rust has no coordinator. Options: write the same assignment
+rows from Rust, or have Rust settle a shutdown-cut turn as failed with Node's restart notice so Node
+does not wait on it. Either is a design decision, not a small fix.
+
+## O4 (round 3)
+
+On SIGTERM Rust now settles a running turn as failed with Node's restart notice (`error: turn
+interrupted — OpenMausBot restarted`, `nameCode` `chat.notice.restartInterrupted`), and `main` waits
+up to 8 s for running turns to settle before it exits. Before, the settlement raced the exit and the
+turn stayed pending (`logs/state-invariants-2/o4-red.log`). The differential test compares Node's
+`fail` result with what pinned Node reads from the Rust-written data, checks the notice text, that
+no "Resuming after a restart" row appears, and that a new send then completes on Node. It ran on the
+dev-profile binary (`OMB_RUST_CONTRACT_BIN`): `o4-green.log`; the injected defect fails it:
+`o4-mutant.log`. Clippy `-D warnings`, default and `contract-fixture`: clean (`o4-clippy*.log`).
+Not run: the model tests and the rest of the differential after this change.

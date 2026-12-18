@@ -1,0 +1,16 @@
+RUST-AT http://127.0.0.1:58283
+Claude dispatch: could not settle the request: fixture rejected stop digest
+DONE http://127.0.0.1:58283/api/events?frames=thread 22256
+RUST-AT http://127.0.0.1:58290
+Claude dispatch: could not settle the request: fixture rejected stop digest
+Claude dispatch: could not settle the stopped request: fixture rejected stop digest
+✔ Claude Stop retries unfinished settlement after a backend crash (45368.536708ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 60480.715416

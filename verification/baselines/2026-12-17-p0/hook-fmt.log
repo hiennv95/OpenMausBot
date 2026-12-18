@@ -1,0 +1,23 @@
+Diff in /Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/src/workspace/claude_dispatch.rs:149:
+ 
+         let asks = (self.active.clone(), self.audit.clone());
+         tokio::spawn(async move {
+-            turn.run(text, self.harness, asks, stopped, active)
+-                .await;
++            turn.run(text, self.harness, asks, stopped, active).await;
+         });
+         response
+     }
+Diff in /Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/backend/rust/src/workspace.rs:1197:
+             },
+         );
+         routes = routes
+-            .merge(turn_target::receipt_router(conversations.clone(), audit, harness))
++            .merge(turn_target::receipt_router(
++                conversations.clone(),
++                audit,
++                harness,
++            ))
+             .merge(writable::router(conversations));
+     }
+     Ok((routes, Some(workspace)))

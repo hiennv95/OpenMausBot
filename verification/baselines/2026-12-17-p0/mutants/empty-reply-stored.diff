@@ -1,0 +1,13 @@
+diff --git a/backend/rust/src/workspace/history.rs b/backend/rust/src/workspace/history.rs
+index 69785fea..68f4c1c1 100644
+--- a/backend/rust/src/workspace/history.rs
++++ b/backend/rust/src/workspace/history.rs
+@@ -1382,7 +1382,7 @@ pub(super) fn append_live_answer(
+     let at = now_ms()?;
+     let parent =
+         active_leaf(tx, thread)?.ok_or_else(|| io::Error::other("missing live request"))?;
+-    let row = new_answer(user_id, turn, &parent, at, reply, item_id);
++    let row = new_answer(user_id, turn, &parent, at, "", item_id);
+     let id = row["id"].as_str().expect("new reply ID");
+     insert_text(tx, thread, id, at, "bot", reply, &row)?;
+     set_leaf(tx, thread, id)?;

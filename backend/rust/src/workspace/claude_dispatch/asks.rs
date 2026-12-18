@@ -3,6 +3,7 @@ use super::{
     control::ActiveTurns,
     floor,
     grants::{self, CommandScope},
+    questions,
 };
 use crate::workspace::{OrderedState, audit, provider_settings};
 use omb_backend::{
@@ -31,7 +32,8 @@ const ASK_USER_QUESTION_TOOL: &str = "AskUserQuestion";
 const DENIED: &str = "Denied from OpenMausBot";
 const REFUSED_NEXT_STEP: &str = " Tell the person in one line what you did not do, offer the simplest other way (for a file: drag it into the chat or paste its text), and say what you will deliver once you have it.";
 const DENY_TIMEOUT_NOTE: &str = "OpenMausBot: nobody answered this permission request in time. Skip this action and finish what you can without it.";
-const QUESTION_UNAVAILABLE: &str = "OpenMausBot could not show this question to the person. Ask in your reply instead: end it with the exact question and stop there until they answer.";
+const ASK_SERVER_MANIFEST: &str =
+    include_str!("../../engine/claude_invocation/ask_server_manifest.json");
 const ACTIVITY_ORDER: [&str; 4] = ["waiting-on-you", "no-signal", "working", "dead"];
 
 pub(super) struct Vote {
@@ -39,6 +41,8 @@ pub(super) struct Vote {
     pub(super) message: Option<String>,
     pub(super) always: bool,
     pub(super) remember: bool,
+    /// The person answered in words.
+    pub(super) words: bool,
     pub(super) delivered: oneshot::Sender<bool>,
 }
 
@@ -96,6 +100,15 @@ impl Asks {
         W: AsyncWrite + Unpin,
         S: Future<Output = ()>,
     {
+        if let EngineControl::McpMessage {
+            server_name,
+            message,
+        } = request
+        {
+            return self
+                .mcp(control_id, server_name, message, (engine, stop, deadline))
+                .await;
+        }
         let EngineControl::CanUseTool {
             tool_name: Some(tool),
             input,
@@ -111,9 +124,9 @@ impl Asks {
         let input = input.unwrap_or_else(|| json!({}));
         let tool_use_id = tool_use_id.filter(|id| valid_ask_id(id));
         if tool == ASK_USER_QUESTION_TOOL {
-            let reply = json!({ "behavior": "deny", "message": QUESTION_UNAVAILABLE });
-            write_reply(engine, control_id, reply, tool_use_id.as_deref()).await?;
-            return Ok(Asked::Answered);
+            return self
+                .native_questions(control_id, tool_use_id, input, (engine, stop, deadline))
+                .await;
         }
         let request_id = tool_use_id
             .clone()
@@ -158,7 +171,10 @@ impl Asks {
         let explicit = judged.explicit;
         let thread = &self.turn.target.thread;
         let rememberable = judged.command.is_some();
-        let Some(votes) = self.turns.open_ask(thread, &request_id, rememberable) else {
+        let Some(votes) = self
+            .turns
+            .open_ask(thread, &request_id, rememberable, false)
+        else {
             return Ok(Asked::Stopped);
         };
         let opened = self
@@ -358,6 +374,228 @@ impl Asks {
         .map_err(io::Error::other)?
     }
 
+    async fn native_questions<W, S>(
+        &self,
+        control_id: &str,
+        tool_use_id: Option<String>,
+        input: Value,
+        channel: Channel<'_, '_, W, S>,
+    ) -> io::Result<Asked>
+    where
+        W: AsyncWrite + Unpin,
+        S: Future<Output = ()>,
+    {
+        let Some(asked) = questions::parse(&input) else {
+            let reply = json!({ "behavior": "deny", "message": questions::UNANSWERABLE });
+            write_reply(channel.0, control_id, reply, tool_use_id.as_deref()).await?;
+            return Ok(Asked::Answered);
+        };
+        let request_id = tool_use_id
+            .clone()
+            .unwrap_or_else(|| Uuid::new_v4().to_string());
+        let shown = Shown {
+            tool: ASK_USER_QUESTION_TOOL,
+            summary: questions::summary(&asked),
+            choices: questions::option_choices(&asked),
+            questions: Some(asked.clone()),
+        };
+        let (engine, stop, deadline) = channel;
+        let Some(vote) = self.question(&request_id, shown, stop, deadline).await? else {
+            return Ok(Asked::Stopped);
+        };
+        let answers = questions::answers(vote.message.as_deref().unwrap_or_default(), &asked);
+        let mut updated = input;
+        updated["answers"] = Value::Object(answers);
+        let reply = json!({ "behavior": "allow", "updatedInput": updated });
+        let written = write_reply(engine, control_id, reply, tool_use_id.as_deref()).await;
+        let _ = vote.delivered.send(written.is_ok());
+        written.map(|()| Asked::Answered)
+    }
+
+    /// The `ogb` server, which the CLI reaches through this process.
+    async fn mcp<W, S>(
+        &self,
+        control_id: &str,
+        server: Option<String>,
+        message: Option<Value>,
+        (engine, stop, deadline): Channel<'_, '_, W, S>,
+    ) -> io::Result<Asked>
+    where
+        W: AsyncWrite + Unpin,
+        S: Future<Output = ()>,
+    {
+        let message = message.unwrap_or_default();
+        let manifest: Value = serde_json::from_str(ASK_SERVER_MANIFEST)?;
+        let manifest = &manifest["ogb"];
+        let mut vote = None;
+        let response = if server.as_deref() != Some("ogb") {
+            json!({ "error": { "code": -32601, "message": "unknown server" } })
+        } else if message.get("id").is_none() {
+            json!({ "result": {}, "id": 0 })
+        } else {
+            match message["method"].as_str() {
+                Some("initialize") => json!({ "result": manifest["initializeResult"] }),
+                Some("tools/list") => json!({ "result": manifest["toolsListResult"] }),
+                Some("tools/call") if message["params"]["name"] == questions::ASK_USER_TOOL => {
+                    let arguments = &message["params"]["arguments"];
+                    let call = if !questions::valid(arguments) {
+                        Err(questions::INVALID_ARGUMENTS)
+                    } else {
+                        questions::ask_user(arguments).ok_or(questions::NEEDS_QUESTION)
+                    };
+                    let call = match call {
+                        Ok(call) => call,
+                        Err(refusal) => {
+                            let response = json!({ "result": tool_text(refusal, true) });
+                            return write_mcp(engine, control_id, &message, response)
+                                .await
+                                .map(|()| Asked::Answered);
+                        }
+                    };
+                    let held: Vec<_> = self.held.iter().map(String::as_str).collect();
+                    let summary = match &call.several {
+                        Some(several) => questions::summary(several),
+                        None => ask_summary(
+                            questions::ASK_USER_TOOL,
+                            &json!({ "question": call.question }),
+                            None,
+                            &held,
+                        ),
+                    };
+                    let shown = Shown {
+                        tool: questions::ASK_USER_TOOL,
+                        summary,
+                        choices: call.choices,
+                        questions: call.several.clone(),
+                    };
+                    let request_id = Uuid::new_v4().to_string();
+                    let Some(answered) = self.question(&request_id, shown, stop, deadline).await?
+                    else {
+                        return Ok(Asked::Stopped);
+                    };
+                    let text =
+                        questions::reply_text(answered.message.as_deref(), call.several.as_deref());
+                    vote = Some(answered);
+                    json!({ "result": tool_text(&text, false) })
+                }
+                _ => json!({ "error": { "code": -32601, "message": "Method not found" } }),
+            }
+        };
+        let written = write_mcp(engine, control_id, &message, response).await;
+        if let Some(vote) = vote {
+            let _ = vote.delivered.send(written.is_ok());
+        }
+        written.map(|()| Asked::Answered)
+    }
+
+    /// Shows one question card and waits for the person. A question has no timeout of its own, and one
+    /// still open when the turn is stopped stays open. None when the turn was stopped.
+    async fn question<S>(
+        &self,
+        request_id: &str,
+        shown: Shown,
+        mut stop: Pin<&mut S>,
+        mut deadline: Option<Pin<&mut Sleep>>,
+    ) -> io::Result<Option<Vote>>
+    where
+        S: Future<Output = ()>,
+    {
+        let thread = &self.turn.target.thread;
+        let Some(votes) = self.turns.open_ask(thread, request_id, false, true) else {
+            return Ok(None);
+        };
+        let held: Vec<_> = self.held.iter().map(String::as_str).collect();
+        let summary = redact_credentials(&shown.summary, &held);
+        let mut card = json!({
+            "title": "Your bot has a question", "subtitle": summary,
+            "options": [], "requestId": request_id, "requestType": "question",
+        });
+        let mut opened = json!({
+            "type": "request.opened", "requestId": request_id, "requestType": "question",
+            "tool": shown.tool, "summary": summary,
+        });
+        if let Some(choices) = &shown.choices {
+            let choices = redacted(&json!(choices), &held);
+            card["options"] = choices.clone();
+            opened["choices"] = choices;
+        }
+        if let Some(asked) = &shown.questions {
+            let asked = redacted(&json!(asked), &held);
+            card["questionRequest"] = json!({ "version": 1, "questions": asked });
+            opened["questions"] = asked;
+        }
+        let row = match self.row(card, opened, "question").await {
+            Ok(row) => row,
+            Err(cause) => {
+                self.turns.close_ask(thread, request_id);
+                return Err(cause);
+            }
+        };
+        let turn_deadline = async {
+            match deadline.as_mut() {
+                Some(deadline) => deadline.as_mut().await,
+                None => std::future::pending().await,
+            }
+        };
+        let end = tokio::select! {
+            biased;
+            _ = stop.as_mut() => Ok(None),
+            _ = turn_deadline => Err(io::Error::from(io::ErrorKind::TimedOut)),
+            vote = votes => Ok(vote.ok()),
+        };
+        self.turns.close_ask(thread, request_id);
+        match end {
+            Ok(Some(vote)) => {
+                self.settle_question(row, Some(vote.message.clone()))
+                    .await?;
+                Ok(Some(vote))
+            }
+            Ok(None) => {
+                self.settle_question(row, None).await?;
+                Ok(None)
+            }
+            Err(cause) => {
+                self.settle_question(row, None).await?;
+                Err(cause)
+            }
+        }
+    }
+
+    /// `answer` is None when the turn ended first: the request resolves and the card is left as it is.
+    async fn settle_question(
+        &self,
+        mut row: Value,
+        answer: Option<Option<String>>,
+    ) -> io::Result<()> {
+        self.blocking(move |turn, _, provider, held| {
+            let request_id = row["card"]["requestId"].clone();
+            let source = if answer.is_some() { "user" } else { "system" };
+            if let Some(message) = &answer {
+                row["card"]["answered"] = json!("answer");
+                row["card"]["dismissed"] = json!(false);
+                if let Some(message) = message.as_deref().filter(|message| !message.is_empty()) {
+                    row["card"]["answeredText"] = json!(redact_credentials(message, &[]));
+                }
+                turn.conversations
+                    .writable
+                    .messages
+                    .settle_permission_card(held, &turn.target.thread, &row)?;
+            }
+            let mut state = turn.conversations.app.workspace.state.lock().expect("workspace lock");
+            turn.publish_runtime(&mut state, provider, &turn.created_at, json!({
+                "type": "request.resolved", "requestId": request_id, "behavior": "answer", "source": source,
+            }));
+            if answer.is_none() {
+                turn.left_question.store(true, std::sync::atomic::Ordering::Relaxed);
+            } else {
+                set_waiting(turn, &mut state, false);
+                turn.message(&mut state, "message.patch", &row, &row);
+            }
+            Ok(())
+        })
+        .await
+    }
+
     /// Answers a request the person already granted, or one the safety floor refuses, with no card.
     async fn alone<W, S>(
         &self,
@@ -482,12 +720,20 @@ impl Asks {
         summary: &str,
         source: &'static str,
     ) -> io::Result<Value> {
+        let mut opened = json!({
+            "type": "request.opened", "requestId": request_id, "requestType": "permission",
+            "tool": tool, "summary": summary, "allowSession": true,
+        });
+        if source == "explicit-approval-block" {
+            opened["requiresExplicitApproval"] = json!(true);
+        }
+        self.row(card, opened, source).await
+    }
+
+    async fn row(&self, card: Value, opened: Value, source: &'static str) -> io::Result<Value> {
         let turn = self.turn.clone();
         let audit = self.audit.clone();
         let provider = self.provider.clone();
-        let request_id = request_id.to_owned();
-        let tool = tool.to_owned();
-        let summary = summary.to_owned();
         tokio::task::spawn_blocking(move || {
             let held = turn.conversations.writable.lease.blocking_lock();
             let row = turn.conversations.writable.messages.append_turn_row(
@@ -497,7 +743,10 @@ impl Asks {
                 &turn.request_id,
                 json!({ "kind": "options", "card": card }),
             )?;
-            record(&turn, &audit, &row["card"], "card-shown", source, None);
+            // A question card carries no tool; its decision row still names the one that asked.
+            let mut decided = row["card"].clone();
+            decided["tool"] = opened["tool"].clone();
+            record(&turn, &audit, &decided, "card-shown", source, None);
             let mut state = turn
                 .conversations
                 .app
@@ -505,13 +754,6 @@ impl Asks {
                 .state
                 .lock()
                 .expect("workspace lock");
-            let mut opened = json!({
-                "type": "request.opened", "requestId": request_id, "requestType": "permission",
-                "tool": tool, "summary": summary, "allowSession": true,
-            });
-            if source == "explicit-approval-block" {
-                opened["requiresExplicitApproval"] = json!(true);
-            }
             turn.publish_runtime(&mut state, &provider, &turn.created_at, opened);
             set_waiting(&turn, &mut state, true);
             turn.message(&mut state, "message", &row, &row);
@@ -623,8 +865,9 @@ fn record(
         let mut entry = json!({
             "at": at, "decision": decision, "source": source,
             "threadId": turn.target.thread, "botId": turn.target.bot_id,
-            "tool": card["tool"], "summary": card["subtitle"], "requestId": card["requestId"],
+            "summary": card["subtitle"], "requestId": card["requestId"],
         });
+        entry["tool"] = card["tool"].clone();
         if let Some(name) = name {
             entry["botName"] = json!(redact_credentials(&name, &[]));
         }
@@ -682,6 +925,58 @@ async fn write_reply<W: AsyncWrite + Unpin>(
         .await
 }
 
+/// What a question card is made of, before redaction.
+struct Shown {
+    tool: &'static str,
+    summary: String,
+    choices: Option<Vec<String>>,
+    questions: Option<Vec<Value>>,
+}
+
+/// The engine's input, the turn's Stop and, where nothing watches the turn, its deadline.
+type Channel<'a, 'b, W, S> = (&'a mut W, Pin<&'b mut S>, Option<Pin<&'b mut Sleep>>);
+
+fn redacted(value: &Value, held: &[&str]) -> Value {
+    match value {
+        Value::String(text) => json!(redact_credentials(text, held)),
+        Value::Array(rows) => rows.iter().map(|row| redacted(row, held)).collect(),
+        Value::Object(fields) => Value::Object(
+            fields
+                .iter()
+                .map(|(name, value)| (name.clone(), redacted(value, held)))
+                .collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
+fn tool_text(text: &str, is_error: bool) -> Value {
+    let mut result = json!({ "content": [{ "type": "text", "text": text }] });
+    if is_error {
+        result["isError"] = json!(true);
+    }
+    result
+}
+
+async fn write_mcp<W: AsyncWrite + Unpin>(
+    engine: &mut W,
+    control_id: &str,
+    request: &Value,
+    mut response: Value,
+) -> io::Result<()> {
+    response["jsonrpc"] = json!("2.0");
+    if response.get("id").is_none() {
+        response["id"] = request["id"].clone();
+    }
+    write_reply(
+        engine,
+        control_id,
+        json!({ "mcp_response": response }),
+        None,
+    )
+    .await
+}
+
 fn reply_frame(
     control_id: &str,
     mut reply: Value,
@@ -733,12 +1028,12 @@ fn ask_summary(tool: &str, input: &Value, ordered: Option<&Ordered>, held: &[&st
     }
 }
 
-fn js_trim(text: &str) -> &str {
+pub(super) fn js_trim(text: &str) -> &str {
     // U+0085 is white space to Rust and not to JavaScript.
     text.trim_matches(|ch: char| (ch.is_whitespace() && ch != '\u{85}') || ch == '\u{feff}')
 }
 
-fn utf16_prefix(text: &str, limit: usize) -> &str {
+pub(super) fn utf16_prefix(text: &str, limit: usize) -> &str {
     let mut units = 0;
     for (index, ch) in text.char_indices() {
         units += ch.len_utf16();

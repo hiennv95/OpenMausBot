@@ -1,0 +1,20 @@
+RUST-AT http://127.0.0.1:57657
+STALL http://127.0.0.1:57657/api/events?frames=thread (frame) => frame.kind === "runtime" && frame.event.type === "turn.started" && frame.event.threadId === thread ["hello","bot","message:user:text","bot","message:bot:activity"]
+✖ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (145988.256791ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 166229.812791
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/tmp-slow-host.test.mjs:2011:3
+✖ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (145988.256791ms)
+  Error: no matching frame within 120000ms; saw: hello, bot, message, bot, message, ping, ping, ping, ping, ping, ping, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/goofy-bardeen-171148/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)

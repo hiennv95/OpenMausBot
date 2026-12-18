@@ -1,0 +1,53 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 172, downloaded 0, added 0
+Progress: resolved 606, reused 606, downloaded 0, added 0
+Progress: resolved 606, reused 606, downloaded 0, added 3
+Progress: resolved 606, reused 606, downloaded 0, added 11
+Progress: resolved 606, reused 606, downloaded 0, added 12
+Progress: resolved 606, reused 606, downloaded 0, added 48
+Progress: resolved 606, reused 606, downloaded 0, added 147
+Progress: resolved 606, reused 606, downloaded 0, added 156
+Progress: resolved 606, reused 606, downloaded 0, added 195
+Progress: resolved 606, reused 606, downloaded 0, added 213
+Progress: resolved 606, reused 606, downloaded 0, added 256
+Progress: resolved 606, reused 606, downloaded 0, added 275
+Progress: resolved 606, reused 606, downloaded 0, added 284
+Progress: resolved 606, reused 606, downloaded 0, added 292
+Progress: resolved 606, reused 606, downloaded 0, added 344
+Progress: resolved 606, reused 606, downloaded 0, added 380
+Progress: resolved 606, reused 606, downloaded 0, added 388
+Progress: resolved 606, reused 606, downloaded 0, added 389
+Progress: resolved 606, reused 606, downloaded 0, added 395
+Progress: resolved 606, reused 606, downloaded 0, added 401
+Progress: resolved 606, reused 606, downloaded 0, added 407
+Progress: resolved 606, reused 606, downloaded 0, added 452
+Progress: resolved 606, reused 606, downloaded 0, added 455
+Progress: resolved 606, reused 606, downloaded 0, added 491
+Progress: resolved 606, reused 606, downloaded 0, added 531
+Progress: resolved 606, reused 606, downloaded 0, added 532
+Progress: resolved 606, reused 606, downloaded 0, added 541
+Progress: resolved 606, reused 606, downloaded 0, added 542
+Progress: resolved 606, reused 606, downloaded 0, added 549
+Progress: resolved 606, reused 606, downloaded 0, added 560
+Progress: resolved 606, reused 606, downloaded 0, added 580
+Progress: resolved 606, reused 606, downloaded 0, added 599
+Progress: resolved 606, reused 606, downloaded 0, added 600
+Progress: resolved 606, reused 606, downloaded 0, added 602
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 56s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 15s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-9dace4a220739f02)
+
+running 3 tests
+test workspace::read_grant::tests::pinned_standalone_member_visibility_filters_every_owned_surface ... ok
+test workspace::tests::owned_read_router_holds_the_lease_and_mounts_only_reads ... ok
+test workspace::tests::owned_reads_settle_a_bot_append_that_a_kill_interrupted ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 208 filtered out; finished in 16.32s
+

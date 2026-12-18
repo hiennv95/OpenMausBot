@@ -1,3 +1,4 @@
+use super::claude_dispatch::SendOrigin;
 use super::{
     Workspace,
     history::StoredReceipt,
@@ -29,10 +30,11 @@ struct SendState {
 pub(super) fn receipt_router(
     conversations: ConversationWrites,
     audit: std::sync::Arc<super::audit::Audit>,
+    harness: super::HarnessLink,
 ) -> Router {
     let state = SendState {
         conversations,
-        dispatch: super::claude_dispatch::Dispatch::opt_in(audit),
+        dispatch: super::claude_dispatch::Dispatch::opt_in(audit, harness),
     };
     let routes = Router::new()
         .route(
@@ -43,6 +45,7 @@ pub(super) fn receipt_router(
     if let Some(dispatch) = state.dispatch {
         routes.merge(dispatch.stop_router(state.conversations))
     } else {
+        super::claude_dispatch::end_leftover_engines(&state.conversations);
         routes
     }
 }
@@ -127,16 +130,37 @@ async fn replay_receipt(
                     {
                         return refusal;
                     }
-                    if let Some(dispatch) = state.dispatch
-                        && follow_up.is_none()
-                        && text.context.is_none()
+                    if let Some(refusal) = no_engine_refusal(&conversations.app.workspace, &target)
                     {
-                        return dispatch.start(conversations, held, target, text, send_id.as_ref());
+                        return refusal;
+                    }
+                    if let Some(dispatch) = state.dispatch {
+                        return dispatch.start(
+                            conversations,
+                            held,
+                            target,
+                            text,
+                            SendOrigin {
+                                send_id: send_id.as_ref(),
+                                follow_up,
+                                peer,
+                            },
+                        );
                     }
                 }
                 dispatch_unavailable()
             }
-            Ok(StoredReceipt::Followup(..)) => dispatch_unavailable(),
+            Ok(StoredReceipt::Followup(..)) => send_id
+                .as_ref()
+                .and_then(|id| {
+                    conversations
+                        .history
+                        .receipt(&bot, &thread, id.as_str())
+                        .ok()
+                })
+                .map_or_else(dispatch_unavailable, |receipt| {
+                    super::claude_dispatch::steer::replay(receipt, &thread, &text)
+                }),
             Err(_) => error(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "message receipt could not be read",
@@ -151,6 +175,20 @@ async fn replay_receipt(
         )
     });
     Ok(response)
+}
+
+fn no_engine_refusal(workspace: &Workspace, target: &TurnTarget) -> Option<Response> {
+    let state = workspace.state.lock().expect("workspace lock");
+    let bot = state.snapshot["bots"]
+        .as_array()?
+        .iter()
+        .find(|bot| bot["id"] == target.bot_id)?;
+    (bot["modelSelection"]["instanceId"].as_str() == Some("")).then(|| {
+        error(
+            StatusCode::CONFLICT,
+            "provider instance \"\" is unavailable — pick another model in settings",
+        )
+    })
 }
 
 pub(super) fn accepted(thread: &str, row: Value) -> Response {

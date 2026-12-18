@@ -44,7 +44,10 @@ export function createManagedDesktopRelay({ timeoutMs = 15_000 } = {}) {
     const timer = setTimeout(() => settle(requestId, true), timeoutMs); timer.unref?.();
     pending.set(requestId, { proc, resolve, reject, timer });
     try { proc.postMessage({ ...message, requestId }); }
-    catch { settle(requestId, true); }
+    catch (error) {
+      if (error?.code !== "OMB_RUST_BACKEND_UNSUPPORTED") return settle(requestId, true);
+      pending.delete(requestId); clearTimeout(timer); reject(error);
+    }
   });
   return {
     send(proc, connection) {
