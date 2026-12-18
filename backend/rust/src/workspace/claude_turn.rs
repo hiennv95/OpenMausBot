@@ -7,7 +7,8 @@ use serde_json::{Value, json};
 use std::{
     collections::{HashMap, HashSet},
     io,
-    time::Duration,
+    pin::Pin,
+    time::{Duration, SystemTime},
 };
 #[cfg(any(test, feature = "contract-fixture"))]
 use tokio::process::Command;
@@ -230,14 +231,18 @@ pub(super) struct PreparedTurnLimits {
     watchdog: Option<ClaudeWatchdog>,
 }
 
+type CommandCpuRead = fn(u32, SystemTime) -> Pin<Box<dyn Future<Output = Option<u64>> + Send>>;
+
 struct ClaudeWatchdog {
     inactivity: Duration,
     tool: Duration,
     exit: Duration,
+    check: Duration,
+    command_cpu: CommandCpuRead,
 }
 
 impl ClaudeWatchdog {
-    fn silence(&self, running_tools: &HashSet<String>) -> Duration {
+    fn silence(&self, running_tools: &RunningTools) -> Duration {
         if running_tools.is_empty() {
             self.inactivity
         } else {
@@ -246,16 +251,64 @@ impl ClaudeWatchdog {
     }
 }
 
-fn track_tools(frame: &EngineFrame, running: &mut HashSet<String>) {
+fn read_command_cpu(
+    engine: u32,
+    since: SystemTime,
+) -> Pin<Box<dyn Future<Output = Option<u64>> + Send>> {
+    Box::pin(omb_backend::engine::probe_process::command_cpu_ms(
+        engine, since,
+    ))
+}
+
+type RunningTools = HashMap<String, Option<SystemTime>>;
+
+fn oldest_command(running: &RunningTools) -> Option<SystemTime> {
+    running.values().flatten().min().copied()
+}
+
+#[derive(Default)]
+struct CommandCpu(Option<(SystemTime, Option<u64>)>);
+
+impl CommandCpu {
+    fn gained(&mut self, since: SystemTime, read: Option<u64>) -> bool {
+        let previous = self
+            .0
+            .filter(|(last, _)| *last == since)
+            .and_then(|(_, ms)| ms);
+        self.0 = Some((since, read.or(previous)));
+        read.zip(previous)
+            .is_some_and(|(read, previous)| read != previous)
+    }
+}
+
+fn shell_commands(line: &[u8]) -> HashSet<String> {
+    let frame = serde_json::from_slice::<Value>(line).unwrap_or_default();
+    frame["message"]["content"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|block| {
+            block["type"] == "tool_use"
+                && block["input"]["command"]
+                    .as_str()
+                    .is_some_and(|command| !command.trim().is_empty())
+        })
+        .filter_map(|block| block["id"].as_str().map(str::to_owned))
+        .collect()
+}
+
+fn track_tools(frame: &EngineFrame, line: &[u8], running: &mut RunningTools) {
     match frame {
         EngineFrame::Assistant {
             message,
             parent_tool_use_id: None,
             ..
         } => {
+            let mut commands = None;
             for block in &message.content {
                 if let Content::ToolUse { id } = block {
-                    running.insert(id.clone());
+                    let commands = commands.get_or_insert_with(|| shell_commands(line));
+                    running.insert(id.clone(), commands.contains(id).then(SystemTime::now));
                 }
             }
         }
@@ -284,6 +337,8 @@ impl PreparedTurnLimits {
             inactivity: Duration::from_secs(20 * 60),
             tool: Duration::from_secs(2 * 60 * 60),
             exit: Duration::from_secs(2 * 60),
+            check: Duration::from_secs(60),
+            command_cpu: read_command_cpu,
         }),
     };
 }
@@ -395,6 +450,12 @@ where
         asks,
     } = hooks;
     let (startup, watchdog) = input;
+    let engine = process.id();
+    let mut sweep = watchdog.as_ref().map(|watchdog| {
+        let mut sweep = tokio::time::interval_at(Instant::now() + watchdog.check, watchdog.check);
+        sweep.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        sweep
+    });
     let mut stop = std::pin::pin!(stop);
     let expires = Instant::now() + startup.timeout;
     let mut deadline = std::pin::pin!(tokio::time::sleep_until(expires));
@@ -418,7 +479,10 @@ where
             let mut line = Vec::new();
             let mut consumed = 0;
             let mut saw_delta = false;
-            let mut running_tools = HashSet::new();
+            let mut running_tools = RunningTools::new();
+            let mut quiet_since = Instant::now();
+            let mut command_cpu = CommandCpu::default();
+            let mut cpu_read = None::<(SystemTime, Pin<Box<dyn Future<Output = Option<u64>> + Send>>)>;
             let mut reply_result = ReplyResult::Pending;
             let mut unacknowledged = HashMap::<Uuid, usize>::new();
             let mut saw_reply = false;
@@ -448,6 +512,28 @@ where
                     _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
                     result = &mut cleanup, if exit.is_none() => {
                         exit = Some(result?);
+                        continue;
+                    }
+                    _ = async { sweep.as_mut().expect("watchdog sweep").tick().await }, if sweep.is_some() => {
+                        if cpu_read.is_none()
+                            && !matches!(reply_result, ReplyResult::Finished(_))
+                            && let (Some(watchdog), Some(engine)) = (&watchdog, engine)
+                            && quiet_since.elapsed() >= watchdog.inactivity
+                            && let Some(since) = oldest_command(&running_tools)
+                        {
+                            cpu_read = Some((since, (watchdog.command_cpu)(engine, since)));
+                        }
+                        continue;
+                    }
+                    read = async { cpu_read.as_mut().expect("command CPU read").1.as_mut().await }, if cpu_read.is_some() => {
+                        let since = cpu_read.take().expect("command CPU read").0;
+                        if command_cpu.gained(since, read)
+                            && !matches!(reply_result, ReplyResult::Finished(_))
+                            && let Some(watchdog) = &watchdog
+                        {
+                            quiet_since = Instant::now();
+                            deadline.as_mut().reset(quiet_since + watchdog.silence(&running_tools));
+                        }
                         continue;
                     }
                     result = async {
@@ -576,8 +662,9 @@ where
                             | EngineFrame::User { is_replay: true, .. }
                     )
                 {
-                    track_tools(&frame, &mut running_tools);
-                    deadline.as_mut().reset(Instant::now() + watchdog.silence(&running_tools));
+                    track_tools(&frame, &line, &mut running_tools);
+                    quiet_since = Instant::now();
+                    deadline.as_mut().reset(quiet_since + watchdog.silence(&running_tools));
                 }
                 match &frame {
                     EngineFrame::System { subtype, .. } if subtype == "init" || subtype == "status" => {}
@@ -612,7 +699,8 @@ where
                                 return Ok(EngineEnd::Stopped);
                             }
                             if let Some(watchdog) = &watchdog {
-                                deadline.as_mut().reset(Instant::now() + watchdog.silence(&running_tools));
+                                quiet_since = Instant::now();
+                                deadline.as_mut().reset(quiet_since + watchdog.silence(&running_tools));
                             }
                             line.clear();
                             continue;
@@ -971,6 +1059,8 @@ mod tests {
                 inactivity: Duration::from_secs(2),
                 tool: Duration::from_secs(6),
                 exit: Duration::from_secs(3),
+                check: Duration::from_secs(60),
+                command_cpu: read_command_cpu,
             };
             let end = read_spawned_claude_reply(
                 process,
@@ -998,6 +1088,192 @@ mod tests {
         let watchdog = PreparedTurnLimits::PRODUCTION.watchdog.unwrap();
         assert_eq!(watchdog.inactivity, Duration::from_secs(20 * 60));
         assert_eq!(watchdog.tool, Duration::from_secs(2 * 60 * 60));
+        assert_eq!(watchdog.check, Duration::from_secs(60));
+    }
+
+    #[test]
+    fn a_command_cpu_read_renews_only_when_it_changed_since_the_last_read_of_that_command() {
+        let first = SystemTime::UNIX_EPOCH + Duration::from_secs(1);
+        let second = SystemTime::UNIX_EPOCH + Duration::from_secs(2);
+        let mut cpu = CommandCpu::default();
+        let renewed: Vec<_> = [
+            (first, None),
+            (first, Some(10)),
+            (first, Some(10)),
+            (first, Some(15)),
+            (first, None),
+            (first, Some(15)),
+            (first, Some(12)),
+            (second, Some(40)),
+            (first, Some(12)),
+            (first, Some(13)),
+        ]
+        .into_iter()
+        .map(|(since, read)| cpu.gained(since, read))
+        .collect();
+        assert_eq!(
+            renewed,
+            [
+                false, false, false, true, false, false, true, false, false, true
+            ]
+        );
+    }
+
+    #[test]
+    fn only_a_tool_with_a_command_is_a_running_command() {
+        let line = br#"{"type":"assistant","message":{"content":[
+            {"type":"tool_use","id":"bash","name":"Bash","input":{"command":"make"}},
+            {"type":"tool_use","id":"blank","name":"Bash","input":{"command":" \n "}},
+            {"type":"tool_use","id":"read","name":"Read","input":{"file_path":"x"}}]}}"#;
+        let frame = serde_json::from_slice::<EngineFrame>(line).unwrap();
+        let mut running = RunningTools::new();
+        track_tools(&frame, line, &mut running);
+        assert_eq!(running.len(), 3);
+        assert!(running["bash"].is_some());
+        assert_eq!((running["blank"], running["read"]), (None, None));
+        assert_eq!(oldest_command(&running), running["bash"]);
+    }
+
+    fn gaining(_: u32, _: SystemTime) -> Pin<Box<dyn Future<Output = Option<u64>> + Send>> {
+        static READS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        Box::pin(std::future::ready(Some(
+            READS.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+        )))
+    }
+
+    fn constant(_: u32, _: SystemTime) -> Pin<Box<dyn Future<Output = Option<u64>> + Send>> {
+        Box::pin(std::future::ready(Some(7)))
+    }
+
+    fn failing(_: u32, _: SystemTime) -> Pin<Box<dyn Future<Output = Option<u64>> + Send>> {
+        Box::pin(std::future::ready(None))
+    }
+
+    fn vanishing(_: u32, _: SystemTime) -> Pin<Box<dyn Future<Output = Option<u64>> + Send>> {
+        static READS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let read = READS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        Box::pin(std::future::ready(Some(read).filter(|read| *read < 2)))
+    }
+
+    #[tokio::test]
+    async fn claude_runner_renews_a_silent_command_only_while_its_processes_gain_cpu_time() {
+        let frames = [
+            r#"{"type":"system","subtype":"init","session_id":"expected"}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"make"}}]}}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Read","input":{"file_path":"x"}}]}}"#,
+            r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tool-1","content":"ok"}]}}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"text","text":"reply"}]}}"#,
+            r#"{"type":"result","is_error":false}"#,
+        ];
+        let cut_at_tool_limit = Some(Duration::from_secs(2));
+        let mut wrong = Vec::new();
+        for (name, tool, work, command_cpu, completes, cut) in [
+            (
+                "gaining command",
+                "$2",
+                "sleep 4.5",
+                gaining as CommandCpuRead,
+                true,
+                None,
+            ),
+            (
+                "constant command",
+                "$2",
+                "sleep 4.5",
+                constant,
+                false,
+                cut_at_tool_limit,
+            ),
+            (
+                "unreadable command",
+                "$2",
+                "sleep 4.5",
+                failing,
+                false,
+                cut_at_tool_limit,
+            ),
+            (
+                "gaining tool without a command",
+                "$3",
+                "sleep 4.5",
+                gaining,
+                false,
+                cut_at_tool_limit,
+            ),
+            (
+                "command whose processes vanish",
+                "$2",
+                "sleep 4.5",
+                vanishing,
+                false,
+                None,
+            ),
+            (
+                "busy process",
+                "$2",
+                "(while :; do :; done) & busy=$!; sleep 4.5; kill $busy",
+                read_command_cpu,
+                true,
+                None,
+            ),
+            (
+                "idle process",
+                "$2",
+                "sleep 4.5",
+                read_command_cpu,
+                false,
+                cut_at_tool_limit,
+            ),
+        ] {
+            let mut command = Command::new("/bin/sh");
+            command
+                .arg("-c")
+                .arg(format!(
+                    r#"IFS= read -r input; printf '%s\n' "$1" "{tool}"; {work}; printf '%s\n' "$4" "$5" "$6""#
+                ))
+                .arg("claude-test")
+                .args(frames)
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped());
+            let process =
+                omb_backend::engine::probe_process::ProbeProcess::spawn(&mut command).unwrap();
+            let startup = EngineInput {
+                bytes: b"start\n".to_vec(),
+                message_id: None,
+                timeout: Duration::from_secs(10),
+                output_max: 64 * 1024,
+                persist_session: |_: &str, _| std::future::ready(Ok(())),
+            };
+            let watchdog = ClaudeWatchdog {
+                inactivity: Duration::from_secs(1),
+                tool: Duration::from_secs(2),
+                exit: Duration::from_secs(3),
+                check: Duration::from_millis(250),
+                command_cpu,
+            };
+            let started = Instant::now();
+            let end = read_spawned_claude_reply(
+                process,
+                "expected",
+                (startup, Some(watchdog)),
+                TurnHooks::default(),
+                std::future::pending(),
+                |_| std::future::ready(Ok(())),
+            )
+            .await;
+            let elapsed = started.elapsed();
+            let completed = match end {
+                Ok(EngineEnd::Completed(_)) => true,
+                Err(error) if error.kind() == io::ErrorKind::TimedOut => false,
+                other => panic!("{name}: {:?}", other.err()),
+            };
+            let late =
+                cut.is_some_and(|cut| elapsed < cut || elapsed > cut + Duration::from_millis(700));
+            if completed != completes || late {
+                wrong.push((name, completed, elapsed));
+            }
+        }
+        assert_eq!(wrong, Vec::new());
     }
 
     #[tokio::test]
