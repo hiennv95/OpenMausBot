@@ -1,0 +1,18 @@
+✔ room queue dispatch rolls back together and a restart drains the pending batch (3811.413625ms)
+✔ a room steers its queue head through the live engine exactly once (6758.928667ms)
+✔ room steer resolves the addressed bot across the queued lines (2959.800041ms)
+✔ room Stop settles the committed reply behind steered lines (4502.170125ms)
+✔ room steer recovery preserves uncertain words and never resends them to the engine (2368.883083ms)
+✔ explicit desktop follow-ups queue, cancel and drain together (5110.624291ms)
+✔ boot settles a queued message for a paused bot without launching the engine (2160.251958ms)
+✔ boot recovers an uncertain queue claim and runs each still-pending send once (3778.719917ms)
+✔ desktop Steer now sends one live message and leaves the queue intact (6753.107375ms)
+✔ desktop Restart turn queues once, interrupts the old turn and leaves its successor running (4967.1205ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43682.186334

@@ -22,7 +22,6 @@ type Token = [u8; 43];
 
 struct Capabilities {
     owner: Token,
-    #[cfg(feature = "contract-fixture")]
     companion: Option<Token>,
 }
 
@@ -40,7 +39,6 @@ enum ParentMessage {
     #[serde(rename = "openmausbot:desktop-mutation-token")]
     Owner {
         token: String,
-        #[cfg(feature = "contract-fixture")]
         #[serde(rename = "companionToken")]
         companion_token: Option<String>,
     },
@@ -50,13 +48,11 @@ impl ParentMessage {
     fn capabilities(self) -> Option<Capabilities> {
         let Self::Owner {
             token,
-            #[cfg(feature = "contract-fixture")]
             companion_token,
         } = self;
         let owner = parse_token(token)?;
         Some(Capabilities {
             owner,
-            #[cfg(feature = "contract-fixture")]
             companion: companion_token
                 .and_then(parse_token)
                 .filter(|token| token != &owner),
@@ -87,7 +83,6 @@ impl Desktop {
             cookie_name: "omb_session_0_fixture".to_owned(),
             capabilities: Arc::new(OnceLock::from(Capabilities {
                 owner: token,
-                #[cfg(feature = "contract-fixture")]
                 companion: None,
             })),
             #[cfg(unix)]
@@ -210,12 +205,12 @@ impl Desktop {
         Ok(())
     }
 
-    #[cfg(all(feature = "contract-fixture", unix))]
+    #[cfg(unix)]
     pub fn authorize_fixture_write(&self, headers: &HeaderMap) -> Result<(), Refusal> {
         self.authorize_write(headers)
     }
 
-    #[cfg(all(feature = "contract-fixture", unix))]
+    #[cfg(unix)]
     pub fn authorize_fixture_mutation(&self, headers: &HeaderMap) -> Result<FixturePeer, Refusal> {
         let peer = self.authorize_fixture_read(headers)?;
         if matches!(peer, FixturePeer::Local) {
@@ -224,7 +219,7 @@ impl Desktop {
         Ok(peer)
     }
 
-    #[cfg(feature = "contract-fixture")]
+    #[cfg(any(unix, feature = "contract-fixture"))]
     pub fn authorize_fixture_read(&self, headers: &HeaderMap) -> Result<FixturePeer, Refusal> {
         let companion_headers = [
             "x-openmausbot-companion",
@@ -453,7 +448,6 @@ mod tests {
         if owner {
             let _ = holder.set(Capabilities {
                 owner: OWNER,
-                #[cfg(feature = "contract-fixture")]
                 companion: None,
             });
         }

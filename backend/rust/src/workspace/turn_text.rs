@@ -64,7 +64,6 @@ impl DataContext {
         }))
     }
 
-    #[cfg(feature = "contract-fixture")]
     pub(super) fn bytes(&self) -> usize {
         self.card_id.len() + self.draft_sql.as_ref().map_or(0, String::len)
     }

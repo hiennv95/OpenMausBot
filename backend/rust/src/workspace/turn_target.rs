@@ -1,3 +1,4 @@
+use super::claude_dispatch::SendOrigin;
 use super::{
     Workspace,
     history::StoredReceipt,
@@ -129,16 +130,33 @@ async fn replay_receipt(
                     {
                         return refusal;
                     }
-                    if let Some(dispatch) = state.dispatch
-                        && follow_up.is_none()
-                        && text.context.is_none()
-                    {
-                        return dispatch.start(conversations, held, target, text, send_id.as_ref());
+                    if let Some(dispatch) = state.dispatch {
+                        return dispatch.start(
+                            conversations,
+                            held,
+                            target,
+                            text,
+                            SendOrigin {
+                                send_id: send_id.as_ref(),
+                                follow_up,
+                                peer,
+                            },
+                        );
                     }
                 }
                 dispatch_unavailable()
             }
-            Ok(StoredReceipt::Followup(..)) => dispatch_unavailable(),
+            Ok(StoredReceipt::Followup(..)) => send_id
+                .as_ref()
+                .and_then(|id| {
+                    conversations
+                        .history
+                        .receipt(&bot, &thread, id.as_str())
+                        .ok()
+                })
+                .map_or_else(dispatch_unavailable, |receipt| {
+                    super::claude_dispatch::steer::replay(receipt, &thread, &text)
+                }),
             Err(_) => error(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "message receipt could not be read",

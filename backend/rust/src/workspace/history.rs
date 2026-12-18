@@ -8,7 +8,6 @@ mod move_size;
 mod move_state;
 mod newest;
 mod notifications;
-#[cfg(feature = "contract-fixture")]
 mod queue;
 mod queued;
 mod read_position;
@@ -44,10 +43,11 @@ pub(super) use edits::EditSource;
 pub(super) use notifications::NotificationEdit;
 use omb_backend::engine::prompt::{Role, TranscriptLine, TurnHistory};
 use omb_backend::workspace_lease::WorkspaceLease;
+pub(super) use queue::QueueRecovery;
+pub(super) use queue::QueuedSend;
+pub(super) use queue::StartedTurn;
 #[cfg(feature = "contract-fixture")]
-use queue::QueuedSend;
-#[cfg(feature = "contract-fixture")]
-pub(super) use queue::{QueueCancellation, QueueRecovery, StartedTurn, SteerClaim, SteeringBatch};
+pub(super) use queue::{QueueCancellation, SteerClaim, SteeringBatch};
 pub(super) use read_position::ReadPosition;
 use rusqlite::config::DbConfig;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
@@ -355,11 +355,11 @@ impl MessageWriter {
     }
 }
 
-#[cfg(feature = "contract-fixture")]
 pub(super) enum SendReceipt {
     Cancelled,
     Accepted(Value),
     Queued(QueuedSend),
+    #[cfg(feature = "contract-fixture")]
     RoomQueued(RoomQueued),
     Unavailable,
     New,
@@ -728,7 +728,6 @@ impl History {
         Ok(connection)
     }
 
-    #[cfg(feature = "contract-fixture")]
     pub(super) fn receipt(
         &self,
         bot: &str,
@@ -1113,7 +1112,15 @@ fn pending_turn(
     if leaf == user_id {
         return Ok((user, None));
     }
-    let row = message_row(tx, thread, &leaf)?;
+    let mut row = message_row(tx, thread, &leaf)?;
+    if row["steered"] == true {
+        let before = before_interjections(tx, thread, row)?
+            .ok_or_else(|| io::Error::other("lost live reply ownership"))?;
+        if before["id"] == user_id {
+            return Ok((user, None));
+        }
+        row = before;
+    }
     if row["turnId"] != turn || row["requestMessageId"] != user_id {
         return Err(io::Error::other("lost live reply ownership"));
     }
@@ -1156,6 +1163,21 @@ fn before_interjections(
         row = message_row(tx, thread, parent)?;
     }
     Ok(Some(row))
+}
+
+fn steered_since(tx: &Connection, thread: &str, leaf: &str, user_id: &str) -> io::Result<bool> {
+    let mut id = leaf.to_owned();
+    while id != user_id {
+        let row = message_row(tx, thread, &id)?;
+        if row["steered"] == true {
+            return Ok(true);
+        }
+        let Some(parent) = row["parentId"].as_str() else {
+            return Ok(false);
+        };
+        id = parent.to_owned();
+    }
+    Ok(false)
 }
 
 fn is_reply_of(row: &Value, turn: &str) -> bool {
@@ -1228,13 +1250,12 @@ pub(super) struct Settlement {
     pub created_at: String,
 }
 
-#[cfg(feature = "contract-fixture")]
 enum ReceiptOwner<'a> {
     Bot(&'a str),
+    #[cfg(feature = "contract-fixture")]
     Room(&'a str),
 }
 
-#[cfg(feature = "contract-fixture")]
 fn read_receipt(
     db: &Connection,
     owner: ReceiptOwner<'_>,
@@ -1243,6 +1264,7 @@ fn read_receipt(
 ) -> io::Result<SendReceipt> {
     let (kind, id) = match owner {
         ReceiptOwner::Bot(id) => ("bot", id),
+        #[cfg(feature = "contract-fixture")]
         ReceiptOwner::Room(id) => ("channel", id),
     };
     Ok(match read_stored_receipt(db, kind, id, thread, send_id)? {
@@ -1256,6 +1278,7 @@ fn read_receipt(
                 None => SendReceipt::Unavailable,
             }
         }
+        #[cfg(feature = "contract-fixture")]
         StoredReceipt::Followup(id, status, payload) if status == "pending" => {
             RoomQueued::decode(&id, &payload)
                 .map_or(SendReceipt::Unavailable, SendReceipt::RoomQueued)
@@ -1268,11 +1291,7 @@ fn read_receipt(
 pub(super) enum StoredReceipt {
     Cancelled,
     Accepted(Value),
-    Followup(
-        #[cfg(feature = "contract-fixture")] String,
-        #[cfg(feature = "contract-fixture")] String,
-        #[cfg(feature = "contract-fixture")] String,
-    ),
+    Followup(String, String, String),
     New,
 }
 
@@ -1310,15 +1329,11 @@ pub(super) fn read_stored_receipt(
         return Ok(StoredReceipt::Accepted(serde_json::from_str(&record)?));
     }
     Ok(match queued {
-        #[cfg(feature = "contract-fixture")]
         Some((id, status, payload)) => StoredReceipt::Followup(id, status, payload),
-        #[cfg(not(feature = "contract-fixture"))]
-        Some(_) => StoredReceipt::Followup(),
         None => StoredReceipt::New,
     })
 }
 
-#[cfg(feature = "contract-fixture")]
 fn write_messages<T>(
     lease: &WorkspaceLease,
     write: impl FnOnce(&Connection) -> io::Result<T>,
@@ -1435,7 +1450,10 @@ pub(super) fn settle_turn(
         .transpose()?;
     let stopped = match outcome {
         LiveOutcome::Answered(_) => {
-            user["requestPending"] = json!(false);
+            // Pinned Node settles only the newest request, so a steer leaves this one pending.
+            if !steered_since(tx, thread, &leaf, user_id)? {
+                user["requestPending"] = json!(false);
+            }
             None
         }
         LiveOutcome::Stopped => {

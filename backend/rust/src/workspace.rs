@@ -315,7 +315,32 @@ impl Workspace {
         self.publish_event(state, kind, payload, None, None, None)
     }
 
-    #[cfg(feature = "contract-fixture")]
+    #[cfg(unix)]
+    fn change_queue(&self, thread: &str, change: impl FnOnce(&mut Vec<Value>)) {
+        let mut state = self.state.lock().expect("workspace lock");
+        let queues = state
+            .snapshot
+            .get_mut("botQueuedMessages")
+            .expect("validated queues");
+        let before = companion_queues(queues);
+        let map = queues.as_object_mut().expect("validated queues");
+        let entry = map.entry(thread).or_insert_with(|| json!([]));
+        let items = entry.as_array_mut().expect("validated queue");
+        change(items);
+        if items.is_empty() {
+            map.remove(thread);
+        }
+        let desktop = json!({ "queues": queues });
+        let companion = companion_queues(queues);
+        self.publish_frame_to(
+            &mut state,
+            "bot.queued",
+            desktop,
+            (before != companion).then(|| json!({ "queues": companion })),
+        );
+    }
+
+    #[cfg(unix)]
     fn publish_frame_to(
         &self,
         state: &mut OrderedState,
@@ -467,10 +492,7 @@ fn fixture_reader(
     if companion.is_some() {
         return Ok(FixturePeer::Companion);
     }
-    #[cfg(feature = "contract-fixture")]
-    return desktop.authorize_fixture_read(headers);
-    #[cfg(not(feature = "contract-fixture"))]
-    desktop.authorize_read(headers).map(|_| FixturePeer::Local)
+    desktop.authorize_fixture_read(headers)
 }
 
 fn workspace_reader(
@@ -1152,7 +1174,22 @@ pub(super) async fn owned_reads(
         omb_backend::registry::recover_pending_bot_append(&mut held)?;
     }
     let history = Arc::new(history::History::open(&held)?);
-    let (fixture, roster, owners, layout) = projection::load_read_only(&held, &history)?;
+    let (mut fixture, mut roster, mut owners, mut layout) =
+        projection::load_read_only(&held, &history)?;
+    if std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1") {
+        let bots = fixture.snapshot["bots"].as_array().expect("projected bots");
+        let recovered = history.recover_interrupted_work(&held, |owner, thread| {
+            use history::QueueRecovery;
+            match projection::owned_task(bots, owner, thread) {
+                None => QueueRecovery::MissingThread,
+                Some(task) if task["botApi"] == true => QueueRecovery::KeepForNode,
+                Some(_) => QueueRecovery::LocalTurn,
+            }
+        })?;
+        if recovered {
+            (fixture, roster, owners, layout) = projection::load_read_only(&held, &history)?;
+        }
+    }
     let inbox = Arc::new(std::sync::RwLock::new(inbox::Inbox::load(
         &held,
         inbox::Roster::new(&roster.bots, &roster.rooms),

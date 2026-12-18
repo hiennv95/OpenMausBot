@@ -21,8 +21,45 @@ const REPLAY_ENVELOPE_ALLOWANCE: usize = 256;
 const MAX_ENGINE_LINE: usize = 16 * 1024 * 1024;
 // Claude Code 2.1.282 can report zero queued turns before picking up a steer.
 const STEER_START_GRACE: Duration = Duration::from_secs(2);
-#[cfg(feature = "contract-fixture")]
 pub(super) const MAX_UNACKNOWLEDGED_STEERS: usize = 32;
+
+pub(super) enum SteerWrite {
+    NoFrame,
+    Sent { id: Uuid, bytes: usize },
+    CloseInput,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Delivery {
+    Refused,
+    Sent,
+    Indeterminate,
+}
+
+pub(super) fn user_frame(text: &str, id: Uuid) -> io::Result<Vec<u8>> {
+    let message = json!({
+        "type": "user", "message": { "role": "user", "content": text }, "uuid": id.to_string(),
+    });
+    let mut input = serde_json::to_vec(&message)?;
+    input.push(b'\n');
+    Ok(input)
+}
+
+pub(super) async fn write_frame(
+    input: &mut (impl tokio::io::AsyncWrite + Unpin),
+    frame: &[u8],
+    deadline: Instant,
+) -> Delivery {
+    let mut sent = 0;
+    while sent < frame.len() {
+        match tokio::time::timeout_at(deadline, input.write(&frame[sent..])).await {
+            Ok(Ok(n)) if n != 0 => sent += n,
+            _ if sent == 0 => return Delivery::Refused,
+            _ => return Delivery::Indeterminate,
+        }
+    }
+    Delivery::Sent
+}
 
 impl From<ClaudeUsage> for TurnUsage {
     fn from(raw: ClaudeUsage) -> Self {
@@ -154,12 +191,17 @@ pub(super) struct TurnHooks<'a> {
     pub(super) steering: Option<EngineSteering>,
     #[cfg(feature = "contract-fixture")]
     pub(super) recorder: Option<&'a std::sync::Arc<live::Recorder>>,
+    pub(super) direct: Option<super::claude_dispatch::steer::Steering>,
     pub(super) asks: Option<&'a super::claude_dispatch::asks::Asks>,
 }
 
 impl<'a> TurnHooks<'a> {
-    pub(super) fn dispatch(asks: &'a super::claude_dispatch::asks::Asks) -> Self {
+    pub(super) fn dispatch(
+        asks: &'a super::claude_dispatch::asks::Asks,
+        direct: super::claude_dispatch::steer::Steering,
+    ) -> Self {
         Self {
+            direct: Some(direct),
             #[cfg(feature = "contract-fixture")]
             steering: None,
             #[cfg(feature = "contract-fixture")]
@@ -349,6 +391,7 @@ where
         mut steering,
         #[cfg(feature = "contract-fixture")]
         recorder,
+        mut direct,
         asks,
     } = hooks;
     let (startup, watchdog) = input;
@@ -412,6 +455,34 @@ where
                         (&mut output).take(allowance as u64).read_until(b'\n', &mut line).await
                     } => { result?; },
                     request = async {
+                        if let Some(direct) = direct.as_mut()
+                            && !matches!(reply_result, ReplyResult::Finished(_))
+                            && unacknowledged.len() < MAX_UNACKNOWLEDGED_STEERS
+                        {
+                            return direct.next().await;
+                        }
+                        std::future::pending().await
+                    } => {
+                        let outcome = match (request, direct.as_ref()) {
+                            (Some(request), Some(direct)) => direct.apply(request, stdin.as_mut().expect("steering input"), deadline.deadline()).await,
+                            _ => SteerWrite::CloseInput,
+                        };
+                        match outcome {
+                            SteerWrite::Sent { id, bytes } => {
+                                unacknowledged.insert(id, bytes + REPLAY_ENVELOPE_ALLOWANCE);
+                                if let ReplyResult::Held { start_by: Some(start_by), .. } = &mut reply_result {
+                                    *start_by = Instant::now() + STEER_START_GRACE;
+                                }
+                            }
+                            SteerWrite::CloseInput => {
+                                direct = None;
+                                drop(stdin.take());
+                            }
+                            SteerWrite::NoFrame => {}
+                        }
+                        continue;
+                    }
+                    request = async {
                         #[cfg(feature = "contract-fixture")]
                         if let Some(steering) = steering.as_mut()
                             && !matches!(reply_result, ReplyResult::Finished(_))
@@ -427,20 +498,20 @@ where
                         {
                         let outcome = match request {
                             Some(request) => request.apply(stdin.as_mut().expect("steering input"), deadline.deadline()).await,
-                            None => live::SteerWrite::CloseInput,
+                            None => SteerWrite::CloseInput,
                         };
                         match outcome {
-                            live::SteerWrite::Sent { id, bytes } => {
+                            SteerWrite::Sent { id, bytes } => {
                                 unacknowledged.insert(id, bytes + REPLAY_ENVELOPE_ALLOWANCE);
                                 if let ReplyResult::Held { start_by: Some(start_by), .. } = &mut reply_result {
                                     *start_by = Instant::now() + STEER_START_GRACE;
                                 }
                             }
-                            live::SteerWrite::CloseInput => {
+                            SteerWrite::CloseInput => {
                                 steering = None;
                                 drop(stdin.take());
                             }
-                            live::SteerWrite::NoFrame => {}
+                            SteerWrite::NoFrame => {}
                         }
                         }
                         continue;

@@ -1,0 +1,27 @@
+diff --git a/backend/rust/src/desktop.rs b/backend/rust/src/desktop.rs
+index 8c758dc1..b0dfd3c5 100644
+--- a/backend/rust/src/desktop.rs
++++ b/backend/rust/src/desktop.rs
+@@ -25 +24,0 @@ struct Capabilities {
+-    #[cfg(feature = "contract-fixture")]
+@@ -43 +41,0 @@ enum ParentMessage {
+-        #[cfg(feature = "contract-fixture")]
+@@ -53 +50,0 @@ impl ParentMessage {
+-            #[cfg(feature = "contract-fixture")]
+@@ -59,2 +56 @@ impl ParentMessage {
+-            #[cfg(feature = "contract-fixture")]
+-            companion: companion_token
++            companion: None::<String>
+@@ -90 +85,0 @@ impl Desktop {
+-                #[cfg(feature = "contract-fixture")]
+@@ -213 +208 @@ impl Desktop {
+-    #[cfg(all(feature = "contract-fixture", unix))]
++    #[cfg(unix)]
+@@ -218 +213 @@ impl Desktop {
+-    #[cfg(all(feature = "contract-fixture", unix))]
++    #[cfg(unix)]
+@@ -227 +222 @@ impl Desktop {
+-    #[cfg(feature = "contract-fixture")]
++    #[cfg(any(unix, feature = "contract-fixture"))]
+@@ -456 +450,0 @@ mod tests {
+-                #[cfg(feature = "contract-fixture")]
