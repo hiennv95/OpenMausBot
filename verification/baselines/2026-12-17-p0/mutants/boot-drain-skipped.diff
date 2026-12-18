@@ -1,0 +1,11 @@
+--- a/backend/rust/src/workspace/claude_dispatch.rs
++++ b/backend/rust/src/workspace/claude_dispatch.rs
+@@ -123,7 +123,7 @@
+     pub(super) fn stop_router(self, conversations: ConversationWrites) -> Router {
+         // Held before anything is served, so no new runner can be mistaken for a leftover.
+         end_leftover_engines(&conversations);
+-        if let Ok(queues) = conversations.history.pending_queues() {
++        if let Ok(queues) = Ok::<Vec<(String, String)>, io::Error>(Vec::new()) {
+             for (bot, thread) in queues {
+                 let (dispatch, conversations) = (self.clone(), conversations.clone());
+                 tokio::task::spawn_blocking(move || {

@@ -123,6 +123,14 @@ impl Dispatch {
     pub(super) fn stop_router(self, conversations: ConversationWrites) -> Router {
         // Held before anything is served, so no new runner can be mistaken for a leftover.
         end_leftover_engines(&conversations);
+        if let Ok(queues) = conversations.history.pending_queues() {
+            for (bot, thread) in queues {
+                let (dispatch, conversations) = (self.clone(), conversations.clone());
+                tokio::task::spawn_blocking(move || {
+                    dispatch.start_next(conversations, &bot, &thread)
+                });
+            }
+        }
         Router::new()
             .route("/api/bots/{id}/interrupt", post(stop))
             .route(

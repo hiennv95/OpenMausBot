@@ -1174,7 +1174,22 @@ pub(super) async fn owned_reads(
         omb_backend::registry::recover_pending_bot_append(&mut held)?;
     }
     let history = Arc::new(history::History::open(&held)?);
-    let (fixture, roster, owners, layout) = projection::load_read_only(&held, &history)?;
+    let (mut fixture, mut roster, mut owners, mut layout) =
+        projection::load_read_only(&held, &history)?;
+    if std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1") {
+        let bots = fixture.snapshot["bots"].as_array().expect("projected bots");
+        let recovered = history.recover_interrupted_work(&held, |owner, thread| {
+            use history::QueueRecovery;
+            match projection::owned_task(bots, owner, thread) {
+                None => QueueRecovery::MissingThread,
+                Some(task) if task["botApi"] == true => QueueRecovery::KeepForNode,
+                Some(_) => QueueRecovery::LocalTurn,
+            }
+        })?;
+        if recovered {
+            (fixture, roster, owners, layout) = projection::load_read_only(&held, &history)?;
+        }
+    }
     let inbox = Arc::new(std::sync::RwLock::new(inbox::Inbox::load(
         &held,
         inbox::Roster::new(&roster.bots, &roster.rooms),

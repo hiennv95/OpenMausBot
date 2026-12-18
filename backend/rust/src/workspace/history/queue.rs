@@ -154,7 +154,6 @@ fn supported_pending(
     Ok(Some(queue))
 }
 
-#[cfg(feature = "contract-fixture")]
 pub(super) fn recovered_queue_rows(
     tx: &Connection,
     thread: &str,
@@ -168,7 +167,6 @@ pub(super) fn recovered_queue_rows(
     ))
 }
 
-#[cfg(feature = "contract-fixture")]
 pub(super) fn append_interrupted_notice(
     tx: &Connection,
     thread: &str,
@@ -253,7 +251,6 @@ fn reserve_followup(
     }))
 }
 
-#[cfg(feature = "contract-fixture")]
 pub(in crate::workspace) enum QueueRecovery {
     MissingThread,
     LocalTurn,
@@ -261,7 +258,6 @@ pub(in crate::workspace) enum QueueRecovery {
 }
 
 impl History {
-    #[cfg(feature = "contract-fixture")]
     pub(in crate::workspace) fn recover_interrupted_work(
         &self,
         lease: &WorkspaceLease,
@@ -519,6 +515,19 @@ impl History {
             }
             Ok(rows)
         })
+    }
+
+    pub(in crate::workspace) fn pending_queues(&self) -> io::Result<Vec<(String, String)>> {
+        let guard = self.database.lock().expect("message database lock");
+        let Some(db) = guard.as_ref() else {
+            return Ok(Vec::new());
+        };
+        let mut stmt = sql(db.prepare(
+            "SELECT DISTINCT owner_id, thread_id FROM chat_followups
+             WHERE kind = 'bot' AND status = 'pending' ORDER BY rowid",
+        ))?;
+        let rows = sql(stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?))))?;
+        sql(rows.collect::<rusqlite::Result<Vec<_>>>())
     }
 
     pub(in crate::workspace) fn release_dispatched(
