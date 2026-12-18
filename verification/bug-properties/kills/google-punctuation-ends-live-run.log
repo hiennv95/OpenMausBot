@@ -14,11 +14,11 @@ failures:
 
 ---- workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published stdout ----
 
-thread 'workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published' (4111048) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+thread 'workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published' (4286118) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
 Test failed: got ya29.«30 chars» ok.  at src/workspace/claude_dispatch/reply/properties.rs:120.
 minimal failing input: head = "", parts = [
-    "0_0--0aA0_aa00",
-    "a_--_aAAaaa00-",
+    "AA-aAA_AAA0-AA",
+    "AaaAa_a_A-A0-A",
 ], joins = [
     "/",
     "/",
@@ -35,9 +35,9 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published
 
-test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 309 filtered out; finished in 6.15s
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 314 filtered out; finished in 6.74s
 
-   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.85s
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.69s
      Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
 error: test failed, to rerun pass `--bin omb-backend`

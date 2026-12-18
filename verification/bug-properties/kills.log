@@ -1,3 +1,12 @@
+$ node verification/with-upstream.mjs python3 verification/bug-properties/kill.py
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 316
+Progress: resolved 606, reused 606, downloaded 0, added 556
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.1s using pnpm v10.33.0
 original-provider-alternation: exit=101 KILLED by no_key_survives_inside_a_dotted_run_of_keys, redaction_matches_pinned_node_on_arbitrary_transcripts
 original-live-cap-skip: exit=101 KILLED by a_key_at_any_distance_behind_a_gitlab_token_is_never_published
 sequential-held-replace: exit=101 KILLED by a_saved_reply_shows_no_part_of_overlapping_held_credentials
@@ -20,12 +29,7 @@ url-authority-filter-removed: exit=101 KILLED by removes_secrets_outside_the_pub
 bearer-before-other-passes: exit=101 KILLED by a_secret_that_starts_inside_a_bearer_token_is_masked_whole
 google-shape-removed: exit=101 KILLED by a_google_access_token_is_masked_where_pinned_node_keeps_it
 google-overlap-step-removed: exit=101 KILLED by a_google_access_token_behind_another_key_is_masked, a_google_access_token_holding_another_key_is_masked_whole
-google-pass-before-value-passes: exit=101 SURVIVED: a_google_access_token_inside_a_value_takes_its_prefix_with_it
-google-punctuation-ends-live-run: exit=101 KILLED by a_google_access_token_split_across_deltas_is_never_published
-SURVIVED: ['google-pass-before-value-passes']  STALE: none
-exit=1
-
-# rerun of one mutant after its expected test was corrected: python3 verification/bug-properties/kill.py google-pass-before-value-passes
 google-pass-before-value-passes: exit=101 KILLED by a_google_access_token_holding_another_key_is_masked_whole
+google-punctuation-ends-live-run: exit=101 KILLED by a_google_access_token_split_across_deltas_is_never_published
 SURVIVED: none  STALE: none
 exit=0

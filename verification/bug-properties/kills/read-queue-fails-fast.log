@@ -8,7 +8,7 @@ failures:
 
 ---- workspace::history::properties::concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused stdout ----
 
-thread 'workspace::history::properties::concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused' (4094804) panicked at src/workspace/history/properties.rs:4:1:
+thread 'workspace::history::properties::concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused' (4273557) panicked at src/workspace/history/properties.rs:4:1:
 Test failed: assertion failed: `(left == right)` 
   left: `1`,
  right: `2` at src/workspace/history/properties.rs:41.
@@ -23,9 +23,9 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     workspace::history::properties::concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 315 filtered out; finished in 0.00s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 320 filtered out; finished in 0.01s
 
-   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-bug-properties-3762bb/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.92s
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.07s
      Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
 error: test failed, to rerun pass `--bin omb-backend`

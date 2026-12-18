@@ -1,4 +1,4 @@
 $ cargo clippy --locked --manifest-path backend/rust/Cargo.toml --all-targets --no-default-features -- -D warnings
-    Blocking waiting for file lock on package cache
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.11s
 exit=0
