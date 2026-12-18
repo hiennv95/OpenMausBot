@@ -34,17 +34,13 @@ impl Candidate {
     }
 }
 
-/// Node's no-saved-choice branch: a ready engine in `rankAis` order, else any selectable one. No test message has
-/// settled any engine here, which Node treats as not failed.
+/// Node's no-saved-choice branch as `refreshUnsetModelSelections` calls it: only ready engines are offered, so a signed-out
+/// engine is never picked. No test message has settled any engine here, which Node treats as not failed.
 pub fn select(candidates: &[Candidate]) -> Option<(&str, &str)> {
-    let best = |ready: bool| {
-        candidates
-            .iter()
-            .filter(|candidate| candidate.selectable() && (!ready || !candidate.signed_out()))
-            .min_by_key(|candidate| candidate.tier())
-    };
-    best(true)
-        .or_else(|| best(false))
+    candidates
+        .iter()
+        .filter(|candidate| candidate.selectable() && !candidate.signed_out())
+        .min_by_key(|candidate| candidate.tier())
         .map(|candidate| (candidate.id.as_str(), candidate.default_model.as_str()))
 }
 
@@ -76,13 +72,13 @@ mod tests {
     }
 
     #[test]
-    fn a_signed_out_engine_yields_to_a_ready_one_but_still_beats_nothing() {
+    fn a_signed_out_engine_yields_to_a_ready_one_and_is_never_picked_alone() {
         let engines = [
             engine("claude", "claudeAgent", Some(false)),
             engine("codex", "codex", Some(true)),
         ];
         assert_eq!(select(&engines), Some(("codex", "model")));
-        assert_eq!(select(&engines[..1]), Some(("claude", "model")));
+        assert_eq!(select(&engines[..1]), None);
     }
 
     #[test]

@@ -9,6 +9,7 @@ mod js;
 mod ordered;
 #[cfg(unix)]
 mod probe;
+pub use probe::{ExecutableIdentity, auth_status, executable_identity, version_line};
 #[cfg(unix)]
 mod provider;
 mod records;
