@@ -3,12 +3,11 @@ use super::{
     History, SendReceipt, TurnText, active_leaf, insert_live_summary, insert_request, now_ms,
     read_receipt, set_leaf, sql, timestamp, update_message, write_messages,
 };
-use crate::{
-    desktop::FixturePeer,
-    workspace::{COMPANION_QUEUE_PREFIX, companion_queue_id},
-};
+use crate::{desktop::FixturePeer, workspace::COMPANION_QUEUE_PREFIX};
 use omb_backend::workspace_lease::WorkspaceLease;
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::Connection;
+#[cfg(feature = "contract-fixture")]
+use rusqlite::OptionalExtension;
 use serde_json::{Value, json};
 use std::io;
 
@@ -24,6 +23,7 @@ pub(in crate::workspace) struct QueuedSend {
     has_supported_prompt: bool,
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(in crate::workspace) enum QueueCancellation {
     Removed,
     Missing,
@@ -36,6 +36,7 @@ pub(in crate::workspace) struct StartedTurn {
     pub created_at: String,
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(in crate::workspace) enum SteerClaim {
     Missing,
     Unsupported,
@@ -43,6 +44,7 @@ pub(in crate::workspace) enum SteerClaim {
 }
 
 pub(in crate::workspace) enum SteeringBatch {
+    #[cfg(feature = "contract-fixture")]
     Queued(Vec<QueuedSend>),
     Direct(QueuedSend),
 }
@@ -50,13 +52,19 @@ pub(in crate::workspace) enum SteeringBatch {
 impl SteeringBatch {
     fn items(&self) -> &[QueuedSend] {
         match self {
+            #[cfg(feature = "contract-fixture")]
             Self::Queued(items) => items,
             Self::Direct(item) => std::slice::from_ref(item),
         }
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub fn chips(&self) -> impl Iterator<Item = Value> + '_ {
         self.items().iter().map(QueuedSend::chip)
+    }
+
+    pub fn first(&self) -> &QueuedSend {
+        &self.items()[0]
     }
 
     pub fn prompt(&self) -> String {
@@ -73,6 +81,7 @@ impl QueuedSend {
         queue_chip(&self.id, &self.text.text)
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub fn visible_to(&self, peer: FixturePeer) -> bool {
         queue_visible_to(&self.id, peer)
     }
@@ -108,8 +117,9 @@ impl QueuedSend {
     }
 }
 
+#[cfg(feature = "contract-fixture")]
 fn queue_visible_to(id: &str, peer: FixturePeer) -> bool {
-    matches!(peer, FixturePeer::Local) || companion_queue_id(id)
+    matches!(peer, FixturePeer::Local) || crate::workspace::companion_queue_id(id)
 }
 
 fn supported_pending(
@@ -144,6 +154,7 @@ fn supported_pending(
     Ok(Some(queue))
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(super) fn recovered_queue_rows(
     tx: &Connection,
     thread: &str,
@@ -157,6 +168,7 @@ pub(super) fn recovered_queue_rows(
     ))
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(super) fn append_interrupted_notice(
     tx: &Connection,
     thread: &str,
@@ -241,6 +253,7 @@ fn reserve_followup(
     }))
 }
 
+#[cfg(feature = "contract-fixture")]
 pub(in crate::workspace) enum QueueRecovery {
     MissingThread,
     LocalTurn,
@@ -248,6 +261,7 @@ pub(in crate::workspace) enum QueueRecovery {
 }
 
 impl History {
+    #[cfg(feature = "contract-fixture")]
     pub(in crate::workspace) fn recover_interrupted_work(
         &self,
         lease: &WorkspaceLease,
@@ -436,6 +450,7 @@ impl History {
         })
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub(in crate::workspace) fn claim_steering(
         lease: &WorkspaceLease,
         bot: &str,
@@ -477,6 +492,11 @@ impl History {
             let mut rows = Vec::new();
             for item in batch.items() {
                 if accepted_or_uncertain {
+                    #[cfg(feature = "contract-fixture")]
+                    let queue_id =
+                        matches!(batch, SteeringBatch::Queued(_)).then_some(item.id.as_str());
+                    #[cfg(not(feature = "contract-fixture"))]
+                    let queue_id = None;
                     let mut row = insert_request(
                         tx,
                         thread,
@@ -484,7 +504,7 @@ impl History {
                         item.send_id.as_deref(),
                         at,
                         false,
-                        matches!(batch, SteeringBatch::Queued(_)).then_some(item.id.as_str()),
+                        queue_id,
                     )?;
                     row["steered"] = json!(true);
                     update_message(tx, thread, &row)?;
@@ -516,6 +536,7 @@ impl History {
         })
     }
 
+    #[cfg(feature = "contract-fixture")]
     pub(in crate::workspace) fn cancel_followup(
         lease: &WorkspaceLease,
         bot: &str,
@@ -668,6 +689,7 @@ mod tests {
         }
         Ok(())
     }
+    #[cfg(feature = "contract-fixture")]
     #[test]
     fn only_a_definite_steer_refusal_returns_the_batch_to_the_queue() -> io::Result<()> {
         let (root, _db) = queue_db()?;
@@ -715,6 +737,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg(feature = "contract-fixture")]
     #[test]
     fn a_refused_direct_steer_enters_the_existing_queue_once() -> io::Result<()> {
         let (root, _db) = queue_db()?;

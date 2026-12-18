@@ -2,7 +2,7 @@ use super::RunningTurn;
 use crate::desktop::FixturePeer;
 use crate::workspace::{
     claude_turn::{Delivery, SteerWrite, user_frame, write_frame},
-    history::{History, QueuedSend, SendReceipt, SteeringBatch},
+    history::{History, QueuedSend, SendReceipt},
     turn_target::{accepted, dispatch_unavailable},
     turn_text::TurnText,
     writable::error,
@@ -92,10 +92,7 @@ impl Steering {
                 return dispatch_unavailable();
             };
             if !sent {
-                let SteeringBatch::Direct(item) = &batch else {
-                    unreachable!("a direct steer claims one item");
-                };
-                return queued(thread, item);
+                return queued(thread, batch.first());
             }
             let row = rows.pop().expect("one committed direct steer");
             let mut state = turn

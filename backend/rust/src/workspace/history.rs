@@ -8,7 +8,6 @@ mod move_size;
 mod move_state;
 mod newest;
 mod notifications;
-#[cfg_attr(not(feature = "contract-fixture"), allow(dead_code))]
 mod queue;
 mod queued;
 mod read_position;
@@ -45,8 +44,9 @@ pub(super) use notifications::NotificationEdit;
 use omb_backend::engine::prompt::{Role, TranscriptLine, TurnHistory};
 use omb_backend::workspace_lease::WorkspaceLease;
 pub(super) use queue::QueuedSend;
-#[cfg_attr(not(feature = "contract-fixture"), allow(unused_imports))]
-pub(super) use queue::{QueueCancellation, QueueRecovery, StartedTurn, SteerClaim, SteeringBatch};
+pub(super) use queue::StartedTurn;
+#[cfg(feature = "contract-fixture")]
+pub(super) use queue::{QueueCancellation, QueueRecovery, SteerClaim, SteeringBatch};
 pub(super) use read_position::ReadPosition;
 use rusqlite::config::DbConfig;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
