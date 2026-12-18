@@ -882,12 +882,7 @@ async function assertReadOnlySurface(server, bot, owner, { conversationWrites = 
     const response = await fetch(server.url + path, {
       method, headers, body: JSON.stringify(body), signal: AbortSignal.timeout(3_000),
     });
-    const text = await response.text();
-    if (conversationWrites && path.endsWith("/messages")) {
-      assert.equal(response.status, 503, `${method} ${path}`);
-      assert.deepEqual(JSON.parse(text), { error: "message dispatch is unavailable" });
-      continue;
-    }
+    await response.arrayBuffer();
     assert.ok([404, 405].includes(response.status), `${method} ${path} answered ${response.status}`);
   }
 }
@@ -990,14 +985,12 @@ test("the default backend matches Node's snapshot of a settled format-3 workspac
 });
 
 const DEFAULT_WRITE_ROUTES = [
-  "DELETE /api/auth/pairing/{id}", "DELETE /api/auth/sessions/{id}", "DELETE /api/push/activity",
-  "DELETE /api/workspace/banner", "PATCH /api/bots/{id}/tasks/{thread}", "PATCH /api/push/activity",
+  "DELETE /api/auth/pairing/{id}", "DELETE /api/auth/sessions/{id}",
+  "DELETE /api/workspace/banner", "PATCH /api/bots/{id}/tasks/{thread}",
   "POST /api/auth/logout", "POST /api/auth/pair", "POST /api/auth/pairing", "POST /api/auth/stream-ticket",
-  "POST /api/bots/{id}/bot-api", "POST /api/bots/{id}/bot-api/{action}", "POST /api/bots/{id}/messages",
-  "POST /api/bots/{id}/read", "POST /api/bots/{id}/tasks/{thread}", "POST /api/notifications/clear",
-  "POST /api/notifications/read-all", "POST /api/notifications/{id}/read", "POST /api/pair",
-  "POST /api/push/activity", "POST /api/stop-line", "PUT /api/push/activity", "PUT /api/time-zone",
-  "PUT /api/workspace/banner",
+  "POST /api/bots/{id}/bot-api", "POST /api/bots/{id}/bot-api/{action}", "POST /api/bots/{id}/read", "POST /api/bots/{id}/tasks/{thread}",
+  "POST /api/notifications/clear", "POST /api/notifications/read-all", "POST /api/notifications/{id}/read",
+  "POST /api/pair", "POST /api/stop-line", "PUT /api/time-zone", "PUT /api/workspace/banner",
 ];
 
 async function declaredWriteRoutes() {
@@ -1059,14 +1052,6 @@ test("the default backend accepts only its allowlisted write routes", {
       assert.equal(desktop.status, 405, route);
       await desktop.body?.cancel();
       continue;
-    }
-    const refusal = {
-      "/api/push/activity": [403, "Only a paired phone can register for alerts, and only for itself."],
-      "/api/bots/{id}/messages": [400, "text required"],
-    }[path];
-    if (refusal) {
-      assert.equal(response.status, refusal[0], route);
-      assert.deepEqual(JSON.parse(body), { error: refusal[1] }, route);
     }
     const unresolvedPath = path.replaceAll(/\{[^}]+\}/g, "route-probe");
     const noRoute = JSON.stringify({ error: `no route: ${method} ${unresolvedPath}` });
