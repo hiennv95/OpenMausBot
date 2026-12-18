@@ -1,6 +1,8 @@
 use super::provider_settings::read_config;
 use omb_backend::engine::{
-    claude_invocation::{CliProbe, CliVersion, Entries, version_line},
+    claude_invocation::{
+        CliProbe, CliVersion, Entries, auth_status, executable_identity, version_line,
+    },
     default_selection::{Candidate, select},
     provider_fleet::provider_fleet,
     provider_view::describe_instances,
@@ -84,26 +86,76 @@ fn resolve(cli: &str, env: &Entries<String>) -> Option<PathBuf> {
         .find(|path| path.is_absolute() && path.is_file())
 }
 
-/// The part of pinned Node's Claude snapshot a version probe settles. Whether the account is signed in, its plan and
-/// the CLI update notice are not read, so `authenticated` is left out as Node leaves it when its read cannot finish.
-pub(super) async fn claude_snapshot(cli: &str) -> Value {
+type Cached = std::collections::HashMap<
+    PathBuf,
+    (
+        omb_backend::engine::claude_invocation::ExecutableIdentity,
+        Value,
+    ),
+>;
+static SNAPSHOTS: std::sync::Mutex<Option<Cached>> = std::sync::Mutex::new(None);
+
+/// The part of pinned Node's Claude snapshot that `--version` and `claude auth status --json` settle (`drivers/claude.ts`
+/// `snapshot`). A read is kept for as long as the executable is the same file; `fresh` (`/api/instances?fresh=1`) rereads.
+pub(super) async fn claude_snapshot(cli: &str, fresh: bool) -> Value {
     let env: Entries<String> = std::env::vars().collect();
-    let line = match resolve(cli, &env) {
-        Some(path) => version_line(&path, &env).await.ok(),
-        None => None,
+    let Some(path) = resolve(cli, &env) else {
+        return unavailable();
     };
-    match line {
-        Some(version) => {
-            let metered = env
-                .get("CLAUDE_CODE_USE_BEDROCK")
-                .is_some_and(|value| value == "1")
-                || env
-                    .get("ANTHROPIC_API_KEY")
-                    .is_some_and(|value| !value.is_empty());
-            json!({"state": "available", "version": version, "billing": if metered { "metered" } else { "subscription" }})
-        }
-        None => {
-            json!({"state": "unavailable", "reason": "Claude Code is not installed or did not answer --version"})
-        }
+    let Ok(identity) = executable_identity(&path) else {
+        return unavailable();
+    };
+    if !fresh
+        && let Some(Some((seen, snapshot))) = SNAPSHOTS
+            .lock()
+            .expect("snapshot cache")
+            .as_ref()
+            .map(|cached| cached.get(&path))
+        && *seen == identity
+    {
+        return snapshot.clone();
     }
+    let Ok(version) = version_line(&path, &env).await else {
+        return unavailable();
+    };
+    let status = auth_status(&path, &env).await;
+    let metered = env
+        .get("CLAUDE_CODE_USE_BEDROCK")
+        .is_some_and(|value| value == "1");
+    let keyed = env
+        .get("ANTHROPIC_API_KEY")
+        .is_some_and(|value| !value.is_empty());
+    let mut snapshot = json!({"state": "available", "version": version});
+    if let Some(authenticated) = status.get("authenticated") {
+        snapshot["authenticated"] = authenticated.clone();
+    }
+    let mut account = status.get("account").cloned();
+    let api_key = account
+        .as_ref()
+        .is_some_and(|account| account["method"] == "api-key");
+    if metered {
+        snapshot["billing"] = json!("metered");
+    } else if keyed || api_key {
+        let mut merged = account.take().unwrap_or_else(|| json!({}));
+        merged["method"] = json!("api-key");
+        account = Some(merged);
+        snapshot["billing"] = json!("metered");
+    } else {
+        snapshot["billing"] = json!("subscription");
+    }
+    if status["authenticated"] == true
+        && let Some(account) = account
+    {
+        snapshot["account"] = account;
+    }
+    SNAPSHOTS
+        .lock()
+        .expect("snapshot cache")
+        .get_or_insert_with(Default::default)
+        .insert(path, (identity, snapshot.clone()));
+    snapshot
+}
+
+fn unavailable() -> Value {
+    json!({"state": "unavailable", "reason": "Claude Code is not installed or did not answer --version"})
 }

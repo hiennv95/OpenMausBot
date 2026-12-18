@@ -349,7 +349,7 @@ async fn instances(
                         .to_owned();
                     row.insert(
                         "snapshot".into(),
-                        super::engine_fill::claude_snapshot(&cli).await,
+                        super::engine_fill::claude_snapshot(&cli, fresh).await,
                     );
                 }
             }

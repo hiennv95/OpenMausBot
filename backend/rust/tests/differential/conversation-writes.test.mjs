@@ -2557,36 +2557,64 @@ test("Claude send on a format 2 directory writes the rows and task fields pinned
   assert.deepEqual(inlineShape(rust), inlineShape(node));
 });
 
-for (const [name, engine] of [["a fake Claude", true], ["no Claude", false]]) {
+async function describeClaude(t, side, auth) {
+  const { root, children } = await fixture(t, `omb-instances-${side}-`);
+  const dir = join(root, "workspace");
+  await mkdir(join(dir, "tmp"), { recursive: true });
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  const log = join(root, "version-calls");
+  if (auth !== undefined) {
+    const cli = join(root, "claude");
+    await writeFile(cli, [
+      "#!/bin/sh",
+      `if [ "$1" = "--version" ]; then echo x >> ${quote(log)}; fi`,
+      `export FAKE_CLAUDE_AUTH=${quote(auth)}`,
+      `exec ${[process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ")} "$@"`,
+      "",
+    ].join("\n"), { mode: 0o700 });
+    await writeFile(join(dir, "config.json"), JSON.stringify({
+      features: { smartSetupChoices: false },
+      instances: { claude: { driver: "claudeAgent", displayName: "Verification fixture", config: { cli } } },
+    }));
+  }
+  const owner = randomBytes(32).toString("base64url");
+  if (side === "rust") await writeFile(join(dir, "environment-id"), randomUUID() + "\n");
+  const server = side === "node" ? await startNode(children, dir, owner)
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: dirname(process.execPath) }, dispatchBinary);
+  const api = { ...server, owner };
+  await waitFor(async () => (await call(api, "GET", "/api/bots")).status === 200, 5_000);
+  const { status, body } = await call(api, "GET", "/api/instances?fresh=1");
+  const claude = body.instances?.find((row) => row.instanceId === "claude");
+  const calls = async () => (await readFile(log, "utf8").catch(() => "")).split("\n").filter(Boolean).length;
+  const beforePlain = await calls();
+  const again = [await call(api, "GET", "/api/instances"), await call(api, "GET", "/api/instances")];
+  const afterPlain = await calls() - beforePlain;
+  await call(api, "GET", "/api/instances?fresh=1");
+  const afterFresh = await calls();
+  await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+  const { state, version, billing, authenticated, account } = claude?.snapshot ?? {};
+  return {
+    shape: { status, state, version, billing, authenticated, account, models: claude?.models?.default },
+    plain: again.map(({ body: later }) => later.instances.find((row) => row.instanceId === "claude").snapshot.state),
+    afterPlain, afterFresh: afterFresh - beforePlain,
+  };
+}
+
+for (const [name, auth] of [["a signed-in fake Claude", "in"], ["a signed-out fake Claude", "out"], ["a Claude whose auth status is unsupported", "unsupported"], ["a Claude on an API key", "api-key"], ["no Claude", undefined]]) {
   test(`/api/instances describes ${name} like pinned Node`, { timeout: 240_000 }, async (t) => {
-    const read = async (side) => {
-      const { root, children } = await fixture(t, `omb-instances-${side}-`);
-      const dir = join(root, "workspace");
-      await mkdir(join(dir, "tmp"), { recursive: true });
-      if (engine) {
-        await writeFile(join(dir, "config.json"), JSON.stringify({
-          features: { smartSetupChoices: false },
-          instances: { claude: { driver: "claudeAgent", displayName: "Verification fixture", config: { cli: upstreamPath("server/testing/fake-claude-cli.ts") } } },
-        }));
-      }
-      const owner = randomBytes(32).toString("base64url");
-      if (side === "rust") await writeFile(join(dir, "environment-id"), randomUUID() + "\n");
-      const server = side === "node" ? await startNode(children, dir, owner)
-        : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: dirname(process.execPath) }, dispatchBinary);
-      const api = { ...server, owner };
-      await waitFor(async () => (await call(api, "GET", "/api/bots")).status === 200, 5_000);
-      const { status, body } = await call(api, "GET", "/api/instances?fresh=1");
-      const claude = body.instances?.find((row) => row.instanceId === "claude");
-      await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
-      const { state, version, billing } = claude?.snapshot ?? {};
-      return { status, state, version, billing, models: claude?.models?.default };
-    };
-    const node = await read("node");
-    const rust = await read("rust");
-    assert.equal(node.state, engine ? "available" : "unavailable", JSON.stringify(node));
-    assert.deepEqual(rust, node);
+    const node = await describeClaude(t, "node", auth);
+    const rust = await describeClaude(t, "rust", auth);
+    assert.equal(node.shape.state, auth === undefined ? "unavailable" : "available", JSON.stringify(node.shape));
+    assert.deepEqual(rust.shape, node.shape);
   });
 }
+
+test("/api/instances reads the Claude CLI once until a fresh read", { timeout: 120_000 }, async (t) => {
+  const rust = await describeClaude(t, "rust", "in");
+  assert.deepEqual(rust.plain, ["available", "available"]);
+  assert.equal(rust.afterPlain, 0);
+  assert.equal(rust.afterFresh, 1);
+});
 
 test("a snapshot with a tail above 20 pages each unopened bot like pinned Node", { timeout: 240_000 }, async (t) => {
   const read = async (side) => {
