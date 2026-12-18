@@ -81,10 +81,10 @@ fn values_whole(node: &str) -> String {
         r#"(?i)([a-z][a-z0-9+.-]{0,31}://[^\s/:@'"]+:)((?:[^\s@'"«»]|«redacted [0-9]+ chars»)+)@"#,
     )
     .unwrap();
-    one_mask_per_value(&one_mask_per_value(node, &values, ""), &url, "@")
+    one_mask_per_value(&one_mask_per_value(node, &values, "", ""), &url, "@", "//")
 }
 
-fn one_mask_per_value(text: &str, values: &Regex, after: &str) -> String {
+fn one_mask_per_value(text: &str, values: &Regex, after: &str, not_after_lead: &str) -> String {
     let marker = Regex::new("«redacted ([0-9]+) chars»").unwrap();
     let mut output = String::new();
     let (mut carried, mut from) = (0, 0);
@@ -97,7 +97,8 @@ fn one_mask_per_value(text: &str, values: &Regex, after: &str) -> String {
             .sum();
         let length = hidden + marker.replace_all(value, "").encode_utf16().count();
         let prose = found[1].starts_with("Bearer") && length < 12;
-        if marker.is_match(value) && !prose {
+        let authority = !not_after_lead.is_empty() && value.starts_with(not_after_lead);
+        if marker.is_match(value) && !prose && !authority {
             output.push_str(&text[carried..whole.start()]);
             output.push_str(&format!("{}«redacted {length} chars»{after}", &found[1]));
             carried = whole.end();
