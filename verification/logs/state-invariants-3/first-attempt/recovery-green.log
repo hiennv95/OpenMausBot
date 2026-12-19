@@ -1,0 +1,136 @@
+✖ a format-3 save pinned Node was killed in (record-before-rename) is undone by Rust as Node does (10801.769333ms)
+✔ a format-3 save pinned Node was killed in (record-after-rename) is accepted by Rust as Node does (7954.779542ms)
+✔ a format-3 save pinned Node was killed in (task-before-rename) is undone by Rust as Node does (5520.719542ms)
+✖ a format-3 save pinned Node was killed in (delete-bot-before-rename) is undone by Rust as Node does (1058.996167ms)
+✔ a format-3 save pinned Node was killed in (delete-room-before-rename) is undone by Rust as Node does (5885.13325ms)
+✖ a format-3 save pinned Node was killed in (between-two-renames) is undone by Rust as Node does (3294.20775ms)
+✔ a format-3 commit pinned Node was killed after, with no record to settle, starts in both (5122.343458ms)
+✔ a flipped folder whose marker says 2 is stamped 3 and settled by Rust as Node does (5454.834792ms)
+✖ a format-2 JSON save killed before its rename leaves a temp file both servers start past (2302.022334ms)
+✖ a Node undo record of an unknown shape keeps Rust refusing (1012.61725ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 5
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 49136.818
+
+✖ failing tests:
+
+test at tests/differential/registry-recovery.test.mjs:172:3
+✖ a format-3 save pinned Node was killed in (record-before-rename) is undone by Rust as Node does (10801.769333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'Sol' !== 'Nova'
+  
+      at file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:160:59
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:189:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Sol',
+    expected: 'Nova',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/registry-recovery.test.mjs:172:3
+✖ a format-3 save pinned Node was killed in (delete-bot-before-rename) is undone by Rust as Node does (1058.996167ms)
+  AssertionError [ERR_ASSERTION]: delete-bot-before-rename was not killed: thread rows: OMB_THREAD_ROWS=off is ignored because this folder is already flipped
+  file:///private/tmp/claude-501/s/652429406255/scratchpad/upstream/server/store.ts:1400
+      if (bot.defaultBot) throw Object.assign(new Error(defaultBotRefusal(bot.name)), { status: 409 });
+                                              ^
+  
+  Error: Nova can't be deleted or archived. To take it off the sidebar, choose Hide in its menu, or turn off "Show Nova in the sidebar" in Settings → General.
+      at Store.deleteBot (file:///private/tmp/claude-501/s/652429406255/scratchpad/upstream/server/store.ts:1400:45)
+      at file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/fixtures/registry-crash.mjs:65:9 {
+    status: 409
+  }
+  
+  Node.js v26.13.0
+  
+  
+  null !== 'SIGKILL'
+  
+      at crash (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:129:10)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:176:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'SIGKILL',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/registry-recovery.test.mjs:172:3
+✖ a format-3 save pinned Node was killed in (between-two-renames) is undone by Rust as Node does (3294.20775ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'Sol' !== 'Nova'
+  
+      at UNDO_STATES (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:166:12)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:189:5)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Sol',
+    expected: 'Nova',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/registry-recovery.test.mjs:224:1
+✖ a format-2 JSON save killed before its rename leaves a temp file both servers start past (2302.022334ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'Sol' !== 'Nova'
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:231:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Sol',
+    expected: 'Nova',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/registry-recovery.test.mjs:235:1
+✖ a Node undo record of an unknown shape keeps Rust refusing (1012.61725ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      'always-allow-recovered',
+      'asked-at-filled',
+      'bots',
+      'bots.json',
+  ...
+      'messages.db-wal',
+  +   'openmausbot-server.lease.reap-bb1a883d-6b5a-42d3-8a9f-315903756eaf',
+      'registry.db',
+  +   'registry.db-shm',
+  +   'registry.db-wal',
+      'registry.generation',
+      'thread-model-copies-cleared'
+    ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:255:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'always-allow-recovered', 'asked-at-filled', 'bots', 'bots.json', 'data-format.json', 'environment-id', 'groups.json', 'legacy-work-threads-follow-bot', 'messages.db', 'messages.db-shm', 'messages.db-wal', 'openmausbot-server.lease.reap-bb1a883d-6b5a-42d3-8a9f-315903756eaf', 'registry.db', 'registry.db-shm', 'registry.db-wal', 'registry.generation', 'thread-model-copies-cleared' ],
+    expected: [ 'always-allow-recovered', 'asked-at-filled', 'bots', 'bots.json', 'data-format.json', 'environment-id', 'groups.json', 'legacy-work-threads-follow-bot', 'messages.db', 'messages.db-shm', 'messages.db-wal', 'registry.db', 'registry.generation', 'thread-model-copies-cleared' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

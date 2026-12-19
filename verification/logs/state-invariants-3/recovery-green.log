@@ -1,0 +1,18 @@
+✔ a format-3 save pinned Node was killed in (record-before-rename) is undone by Rust as Node does (7075.162125ms)
+✔ a format-3 save pinned Node was killed in (record-after-rename) is accepted by Rust as Node does (6509.995209ms)
+✔ a format-3 save pinned Node was killed in (task-before-rename) is undone by Rust as Node does (7621.90375ms)
+✔ a format-3 save pinned Node was killed in (delete-bot-before-rename) is undone by Rust as Node does (7763.222292ms)
+✔ a format-3 save pinned Node was killed in (delete-room-before-rename) is undone by Rust as Node does (7463.289583ms)
+✔ a format-3 save pinned Node was killed in (between-two-renames) is undone by Rust as Node does (5987.365542ms)
+✔ a format-3 commit pinned Node was killed after, with no record to settle, starts in both (5847.821708ms)
+✔ a flipped folder whose marker says 2 is stamped 3 and settled by Rust as Node does (4969.437375ms)
+✔ a format-2 JSON save killed before its rename leaves a temp file both servers start past (4259.350667ms)
+✔ a Node undo record of an unknown shape keeps Rust refusing (1202.260792ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 59349.870667

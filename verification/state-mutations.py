@@ -17,6 +17,8 @@ DIFF = ("CARGO_PROFILE_RELEASE_STRIP=false cargo build --release --locked --feat
 SHUTDOWN = ("cargo build --locked --features contract-fixture && OMB_RUST_CONTRACT_BIN=$PWD/target/debug/omb-backend"
             " node --test --test-concurrency=1 --test-force-exit --test-name-pattern='cut off by shutdown'"
             " tests/differential/state-sequences.test.mjs")
+RECOVERY = ("cargo build --locked && OMB_RUST_BIN=$PWD/target/debug/omb-backend node --test --test-force-exit"
+            " --test-concurrency=1 tests/differential/registry-recovery.test.mjs")
 HISTORY = "src/workspace/history.rs"
 
 DEFECTS = [
@@ -53,6 +55,8 @@ DEFECTS = [
     ("O4: shutdown does not wait for a running turn to settle", "src/main.rs",
      [("if tokio::time::timeout(SHUTDOWN_DEADLINE, workspace::drain_turns()).await.is_err() {",
        "if tokio::time::timeout(SHUTDOWN_DEADLINE, async {}).await.is_err() {")], SHUTDOWN),
+    ("recovery: a half-renamed Node save is accepted", "src/registry/write/bots/node_undo.rs",
+     [("if renamed.iter().all(|done| *done) {", "if renamed.iter().any(|done| *done) {")], RECOVERY),
     ("O3: an idle Stop cancels nothing", "src/workspace/claude_dispatch.rs",
      [("if let Some(request_id) = latest {", "if let Some(request_id) = latest.filter(|_| false) {")], DIFF),
 ]

@@ -1,0 +1,113 @@
+✔ a format-3 save pinned Node was killed in (record-before-rename) is undone by Rust as Node does (8790.22175ms)
+✔ a format-3 save pinned Node was killed in (record-after-rename) is accepted by Rust as Node does (5627.893209ms)
+✔ a format-3 save pinned Node was killed in (task-before-rename) is undone by Rust as Node does (6553.885833ms)
+✔ a format-3 save pinned Node was killed in (delete-bot-before-rename) is undone by Rust as Node does (6055.345083ms)
+✔ a format-3 save pinned Node was killed in (delete-room-before-rename) is undone by Rust as Node does (5647.732833ms)
+✖ a format-3 save pinned Node was killed in (between-two-renames) is undone by Rust as Node does (3882.690042ms)
+✔ a format-3 commit pinned Node was killed after, with no record to settle, starts in both (6301.335625ms)
+✔ a flipped folder whose marker says 2 is stamped 3 and settled by Rust as Node does (5801.148583ms)
+✔ a format-2 JSON save killed before its rename leaves a temp file both servers start past (4885.842083ms)
+✖ Rust reopens a settled folder a second time and changes nothing (3878.352416ms)
+✔ a Node undo record of an unknown shape keeps Rust refusing and the folder as it was (889.541125ms)
+✔ a Node undo record naming one roster file twice keeps Rust refusing and the folder as it was (1510.059541ms)
+✖ a Node undo record whose saved text is not a roster keeps Rust refusing and the folder as it was (120004.865916ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 10
+ℹ fail 2
+ℹ cancelled 1
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 180540.414584
+
+✖ failing tests:
+
+test at tests/differential/registry-recovery.test.mjs:174:3
+✖ a format-3 save pinned Node was killed in (between-two-renames) is undone by Rust as Node does (3882.690042ms)
+  AssertionError [ERR_ASSERTION]: between-two-renames: Rust serves what Node serves after its own recovery
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      '/api/bots?messages=0': {
+        body: {
+          botQueuedMessages: {},
+          bots: [
+  ...
+              },
+  +           name: 'Half',
+  -           name: 'Sol',
+              notifications: true,
+              soul: '',
+              soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+              tasks: [
+                {
+  ...
+              },
+  +           name: 'Half',
+  -           name: 'Sol',
+              notifications: true,
+              soul: '',
+              soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+              tasks: [
+                {
+  
+      at compareAfterRecovery (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:147:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:190:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { '/api/bots?messages=50': { status: 200, body: [Object] }, '/api/bots?messages=0': { status: 200, body: [Object] }, '/api/threads/002ad983-0b55-4170-a221-aadc7d5b086e/messages': { status: 200, body: [Object] }, '/api/threads/77a08c26-450f-4aad-b655-514b516ce42d/messages': { status: 200, body: [Object] }, '/api/threads/f228153c-ba8a-4ddf-bdbe-2887371aaebd/messages': { status: 200, body: [Object] }, '/api/threads/83ed68fb-fa48-43fb-9fb2-5b7761834b57/messages': { status: 200, body: [Object] } },
+    expected: { '/api/bots?messages=50': { status: 200, body: [Object] }, '/api/bots?messages=0': { status: 200, body: [Object] }, '/api/threads/002ad983-0b55-4170-a221-aadc7d5b086e/messages': { status: 200, body: [Object] }, '/api/threads/77a08c26-450f-4aad-b655-514b516ce42d/messages': { status: 200, body: [Object] }, '/api/threads/f228153c-ba8a-4ddf-bdbe-2887371aaebd/messages': { status: 200, body: [Object] }, '/api/threads/83ed68fb-fa48-43fb-9fb2-5b7761834b57/messages': { status: 200, body: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/registry-recovery.test.mjs:237:1
+✖ Rust reopens a settled folder a second time and changes nothing (3878.352416ms)
+  AssertionError [ERR_ASSERTION]: reopen-twice: Rust serves what Node serves after its own recovery
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      '/api/bots?messages=0': {
+        body: {
+          botQueuedMessages: {},
+          bots: [
+  ...
+              },
+  +           name: 'Half',
+  -           name: 'Sol',
+              notifications: true,
+              soul: '',
+              soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+              tasks: [
+                {
+  ...
+              },
+  +           name: 'Half',
+  -           name: 'Sol',
+              notifications: true,
+              soul: '',
+              soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+              tasks: [
+                {
+  
+      at compareAfterRecovery (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:147:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:242:49)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { '/api/bots?messages=50': { status: 200, body: [Object] }, '/api/bots?messages=0': { status: 200, body: [Object] }, '/api/threads/002ad983-0b55-4170-a221-aadc7d5b086e/messages': { status: 200, body: [Object] }, '/api/threads/77a08c26-450f-4aad-b655-514b516ce42d/messages': { status: 200, body: [Object] }, '/api/threads/f228153c-ba8a-4ddf-bdbe-2887371aaebd/messages': { status: 200, body: [Object] }, '/api/threads/83ed68fb-fa48-43fb-9fb2-5b7761834b57/messages': { status: 200, body: [Object] } },
+    expected: { '/api/bots?messages=50': { status: 200, body: [Object] }, '/api/bots?messages=0': { status: 200, body: [Object] }, '/api/threads/002ad983-0b55-4170-a221-aadc7d5b086e/messages': { status: 200, body: [Object] }, '/api/threads/77a08c26-450f-4aad-b655-514b516ce42d/messages': { status: 200, body: [Object] }, '/api/threads/f228153c-ba8a-4ddf-bdbe-2887371aaebd/messages': { status: 200, body: [Object] }, '/api/threads/83ed68fb-fa48-43fb-9fb2-5b7761834b57/messages': { status: 200, body: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/differential/registry-recovery.test.mjs:264:3
+✖ a Node undo record whose saved text is not a roster keeps Rust refusing and the folder as it was (120004.865916ms)
+  'test timed out after 120000ms'

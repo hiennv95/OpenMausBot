@@ -1,0 +1,41 @@
+✔ a format-3 save pinned Node was killed in (record-before-rename) is undone by Rust as Node does (8278.726917ms)
+✔ a format-3 save pinned Node was killed in (record-after-rename) is accepted by Rust as Node does (5822.627375ms)
+✔ a format-3 save pinned Node was killed in (task-before-rename) is undone by Rust as Node does (5381.379166ms)
+✔ a format-3 save pinned Node was killed in (delete-bot-before-rename) is undone by Rust as Node does (4770.790625ms)
+✔ a format-3 save pinned Node was killed in (delete-room-before-rename) is undone by Rust as Node does (4624.459708ms)
+✔ a format-3 save pinned Node was killed in (between-two-renames) is undone by Rust as Node does (5215.933625ms)
+✔ a format-3 commit pinned Node was killed after, with no record to settle, starts in both (6123.763209ms)
+✔ a flipped folder whose marker says 2 is stamped 3 and settled by Rust as Node does (6511.082416ms)
+✔ a format-2 JSON save killed before its rename leaves a temp file both servers start past (5359.8615ms)
+✖ Rust reopens a settled folder a second time and changes nothing (4029.354542ms)
+✔ a Node undo record of an unknown shape keeps Rust refusing and the folder as it was (1136.936292ms)
+✔ a Node undo record naming one roster file twice keeps Rust refusing and the folder as it was (1198.943292ms)
+✔ a Node undo record whose saved text is not a roster keeps Rust refusing and the folder as it was (1066.240375ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 12
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 60172.137875
+
+✖ failing tests:
+
+test at tests/differential/registry-recovery.test.mjs:237:1
+✖ Rust reopens a settled folder a second time and changes nothing (4029.354542ms)
+  AssertionError [ERR_ASSERTION]: no conversation is listed twice
+  
+  4 !== 7
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:248:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 4,
+    expected: 7,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

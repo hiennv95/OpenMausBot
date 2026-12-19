@@ -114,6 +114,48 @@ pub fn read_inline_workspace(
     })
 }
 
+/// Whether a leased folder below data format 3 already holds settled row-backed threads, which pinned
+/// Node 0674580e stamps format 3 at start (`server/data-format.ts` `dataFormatAtStart`).
+#[cfg(unix)]
+pub fn needs_format_3_marker(lease: &crate::workspace_lease::WorkspaceLease) -> io::Result<bool> {
+    let directory = lease.directory();
+    match std::fs::read_to_string(directory.join("data-format.json")) {
+        Ok(text) => {
+            let Ok(marker) = serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}'))
+            else {
+                return Ok(false);
+            };
+            if !matches!(marker["format"].as_u64(), Some(1 | 2)) {
+                return Ok(false);
+            }
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+    let database = directory.join("registry.db");
+    if !database.try_exists()? {
+        return Ok(false);
+    }
+    Ok(settled_rows(&database).unwrap_or(false))
+}
+
+#[cfg(unix)]
+fn settled_rows(database: &Path) -> rusqlite::Result<bool> {
+    let db = open_owned_registry_read(database)?;
+    if db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))? != 3 {
+        return Ok(false);
+    }
+    let layout: Option<String> = db
+        .query_row(
+            "SELECT value FROM registry_meta WHERE key = 'layout'",
+            [],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let layout = layout.map(|raw| serde_json::from_str::<String>(&raw).unwrap_or(raw));
+    Ok(layout.as_deref() == Some("rows"))
+}
+
 #[cfg(unix)]
 fn read_inline_part(directory: &Path, part: Part) -> io::Result<Vec<Value>> {
     let file = match File::open(directory.join(part.file())) {

@@ -1212,6 +1212,9 @@ pub(super) async fn owned_reads(
         ));
     }
     refuse_unsettled_databases(directory)?;
+    if omb_backend::registry::needs_format_3_marker(&held)? {
+        first_bot::stamp_format_3(directory)?;
+    }
     let row_backed = std::fs::read_to_string(directory.join("data-format.json"))
         .ok()
         .and_then(|text| serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')).ok())

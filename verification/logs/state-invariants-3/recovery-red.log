@@ -1,0 +1,146 @@
+✖ a format-3 save pinned Node was killed in (record-before-rename) is undone by Rust as Node does (4511.414125ms)
+✖ a format-3 save pinned Node was killed in (record-after-rename) is accepted by Rust as Node does (2251.5335ms)
+✖ a format-3 save pinned Node was killed in (task-before-rename) is undone by Rust as Node does (2331.395084ms)
+✖ a format-3 save pinned Node was killed in (delete-bot-before-rename) is undone by Rust as Node does (2344.0645ms)
+✖ a format-3 save pinned Node was killed in (delete-room-before-rename) is undone by Rust as Node does (2747.938667ms)
+✖ a format-3 save pinned Node was killed in (between-two-renames) is undone by Rust as Node does (2885.723625ms)
+✔ a format-3 commit pinned Node was killed after, with no record to settle, starts in both (4801.073333ms)
+✖ a flipped folder whose marker says 2 is stamped 3 and settled by Rust as Node does (3035.215333ms)
+✔ a format-2 JSON save killed before its rename leaves a temp file both servers start past (4948.301667ms)
+✔ a Node undo record of an unknown shape keeps Rust refusing (978.757792ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 3
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31330.353542
+
+✖ failing tests:
+
+test at tests/differential/registry-recovery.test.mjs:174:3
+✖ a format-3 save pinned Node was killed in (record-before-rename) is undone by Rust as Node does (4511.414125ms)
+  AssertionError [ERR_ASSERTION]: Rust refused the workspace (1): Error: Custom { kind: InvalidData, error: "workspace has pending registry recovery" }
+      at file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:49:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startRust (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:47:18)
+      at async compareAfterRecovery (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:146:16)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:190:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at tests/differential/registry-recovery.test.mjs:174:3
+✖ a format-3 save pinned Node was killed in (record-after-rename) is accepted by Rust as Node does (2251.5335ms)
+  AssertionError [ERR_ASSERTION]: Rust refused the workspace (1): Error: Custom { kind: InvalidData, error: "workspace has pending registry recovery" }
+      at file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:49:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startRust (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:47:18)
+      at async compareAfterRecovery (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:146:16)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:190:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at tests/differential/registry-recovery.test.mjs:174:3
+✖ a format-3 save pinned Node was killed in (task-before-rename) is undone by Rust as Node does (2331.395084ms)
+  AssertionError [ERR_ASSERTION]: Rust refused the workspace (1): Error: Custom { kind: InvalidData, error: "workspace has pending registry recovery" }
+      at file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:49:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startRust (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:47:18)
+      at async compareAfterRecovery (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:146:16)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:190:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at tests/differential/registry-recovery.test.mjs:174:3
+✖ a format-3 save pinned Node was killed in (delete-bot-before-rename) is undone by Rust as Node does (2344.0645ms)
+  AssertionError [ERR_ASSERTION]: Rust refused the workspace (1): Error: Custom { kind: InvalidData, error: "workspace has pending registry recovery" }
+      at file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:49:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startRust (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:47:18)
+      at async compareAfterRecovery (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:146:16)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:190:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at tests/differential/registry-recovery.test.mjs:174:3
+✖ a format-3 save pinned Node was killed in (delete-room-before-rename) is undone by Rust as Node does (2747.938667ms)
+  AssertionError [ERR_ASSERTION]: Rust refused the workspace (1): Error: Custom { kind: InvalidData, error: "workspace has pending registry recovery" }
+      at file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:49:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startRust (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:47:18)
+      at async compareAfterRecovery (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:146:16)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:190:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at tests/differential/registry-recovery.test.mjs:174:3
+✖ a format-3 save pinned Node was killed in (between-two-renames) is undone by Rust as Node does (2885.723625ms)
+  AssertionError [ERR_ASSERTION]: Rust refused the workspace (1): Error: Custom { kind: InvalidData, error: "workspace has pending registry recovery" }
+      at file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:49:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startRust (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:47:18)
+      at async compareAfterRecovery (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:146:16)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:190:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at tests/differential/registry-recovery.test.mjs:213:1
+✖ a flipped folder whose marker says 2 is stamped 3 and settled by Rust as Node does (3035.215333ms)
+  AssertionError [ERR_ASSERTION]: Rust refused the workspace (1): Error: Custom { kind: InvalidData, error: "unsupported workspace layout: task writes require workspace format 3; workspace registry requires row-backed storage" }
+      at file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:49:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startRust (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:47:18)
+      at async compareAfterRecovery (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:146:16)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/registry-recovery.test.mjs:220:58)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
