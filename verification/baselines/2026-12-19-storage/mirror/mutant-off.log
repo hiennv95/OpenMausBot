@@ -1,0 +1,67 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 132
+Progress: resolved 606, reused 606, downloaded 0, added 438
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3s using pnpm v11.25.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ format 2 writes leave an existing shadow mirror alone when rows are off like pinned Node (11707.570917ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12280.076375
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bots-json-bytes.test.mjs:287:1
+✖ format 2 writes leave an existing shadow mirror alone when rows are off like pinned Node (11707.570917ms)
+  AssertionError [ERR_ASSERTION]: rust leaves the disabled shadow mirror unchanged
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      meta: [
+        [Object: null prototype] {
+          key: 'backfill',
+          value: '{"state":"done","rows":2,"at":1797648328955,"by":"0.1.204"}'
+  ...
+          key: 'identity.bots',
+  +       value: 'fe9932a6fe171cdf11e043ef0dd32063c58c75b73c73ec8da3d2e7ba93a08664'
+  -       value: '0b2bdd8c48a65c58240e6d09bc23340d54c8026ee05cd7c67e34d1712cdbb1e7'
+        },
+        [Object: null prototype] {
+          key: 'layout',
+          value: 'json'
+        },
+  ...
+          pinned: 0,
+  +       record: '{"threadId":"c160ec4b-6e26-4f37-a34b-6b9a133335f4","title":"Rows disabled","createdAt":1797648324012,"updatedAt":1797648324331,"resumeCursors":{"claude":"7b26b8a6-1d1d-43bf-9cce-fba2a51f9d72"},"approvalMode":"full","autoApprove":false,"alwaysAllow":[],"unread":true,"titleFromFirstMessage":true,"titleMode":"manual","lastThreadOrderAt":1797648324326,"askedAt":1797648324055,"cwd":"/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-bytes-seed-QAcrLQ/workspace/task-workspaces/27a139e5-adb9-4ce2-be8c-61d618c34510/c160ec4b-6e26-4f37-a34b-6b9a133335f4","lastInstanceId":"claude","usage":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01,"turns":1,"lastTurn":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01},"context":{"tokens":12,"window":200000}},"lastContextModel":"claude:claude-opus-5"}',
+  -       record: '{"threadId":"c160ec4b-6e26-4f37-a34b-6b9a133335f4","title":"Second one.","createdAt":1797648324012,"updatedAt":1797648324331,"resumeCursors":{"claude":"7b26b8a6-1d1d-43bf-9cce-fba2a51f9d72"},"approvalMode":"full","autoApprove":false,"alwaysAllow":[],"unread":true,"titleFromFirstMessage":true,"titleMode":"automatic","lastThreadOrderAt":1797648324326,"askedAt":1797648324055,"cwd":"/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-bytes-seed-QAcrLQ/workspace/task-workspaces/27a139e5-adb9-4ce2-be8c-61d618c34510/c160ec4b-6e26-4f37-a34b-6b9a133335f4","lastInstanceId":"claude","usage":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01,"turns":1,"lastTurn":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01},"context":{"tokens":12,"window":200000}},"lastContextModel":"claude:claude-opus-5"}',
+          routine_run_id: null,
+          seq: 0,
+          thread_id: 'c160ec4b-6e26-4f37-a34b-6b9a133335f4'
+        }
+      ]
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/bots-json-bytes.test.mjs:309:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { rows: [ [Object], [Object] ], meta: [ [Object], [Object], [Object], [Object], [Object] ] },
+    expected: { rows: [ [Object], [Object] ], meta: [ [Object], [Object], [Object], [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

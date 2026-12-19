@@ -1,0 +1,22 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-storage-recovery/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.37s
+     Running unittests src/lib.rs (backend/rust/target/debug/deps/omb_backend-0e0fa86f9b04c64a)
+
+running 1 test
+test registry::write::inline::mirror::tests::a_shadow_write_failure_keeps_json_authoritative_and_the_next_save_retries ... FAILED
+
+failures:
+
+---- registry::write::inline::mirror::tests::a_shadow_write_failure_keeps_json_authoritative_and_the_next_save_retries stdout ----
+
+thread 'registry::write::inline::mirror::tests::a_shadow_write_failure_keeps_json_authoritative_and_the_next_save_retries' (5331149) panicked at src/registry/write/inline/mirror.rs:168:44:
+called `Result::unwrap()` on an `Err` value: Custom { kind: Other, error: SqliteFailure(Error { code: ConstraintViolation, extended_code: 1811 }, Some("fixture write failure")) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    registry::write::inline::mirror::tests::a_shadow_write_failure_keeps_json_authoritative_and_the_next_save_retries
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 113 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `--lib`

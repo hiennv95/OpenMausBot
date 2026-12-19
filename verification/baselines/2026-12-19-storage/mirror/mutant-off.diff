@@ -1,0 +1,11 @@
+--- backend/rust/src/registry/write/inline/mirror.rs
++++ backend/rust/src/registry/write/inline/mirror.rs
+@@ -44,7 +44,7 @@
+ }
+ 
+ pub(super) fn refresh(directory: &Path, bots: &[Value]) -> io::Result<()> {
+-    if std::env::var("OMB_THREAD_ROWS").is_ok_and(|mode| mode.trim() == "off") {
++    if false {
+         return Ok(());
+     }
+     let path = directory.join("registry.db");
