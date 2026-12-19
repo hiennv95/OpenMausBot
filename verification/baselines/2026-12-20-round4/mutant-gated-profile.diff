@@ -1,0 +1,26 @@
+diff --git b/backend/rust/src/workspace.rs a/backend/rust/src/workspace.rs
+index 19dba907..bab61eb6 100644
+--- b/backend/rust/src/workspace.rs
++++ a/backend/rust/src/workspace.rs
+@@ -1311,7 +1311,6 @@ pub(super) async fn owned_reads(
+                 search: Some(owners),
+             },
+         );
+-        routes = routes.merge(bot_profile::router(conversations.clone()));
+         routes = if conversation_writes {
+             routes
+                 .merge(turn_target::receipt_router(
+diff --git b/backend/rust/src/workspace/turn_target.rs a/backend/rust/src/workspace/turn_target.rs
+index 2ab86f63..d170f502 100644
+--- b/backend/rust/src/workspace/turn_target.rs
++++ a/backend/rust/src/workspace/turn_target.rs
+@@ -41,7 +41,8 @@ pub(super) fn receipt_router(
+             "/api/bots/{id}/messages",
+             post(replay_send).layer(DefaultBodyLimit::max(DATA_MESSAGE_BODY_LIMIT)),
+         )
+-        .with_state(state.clone());
++        .with_state(state.clone())
++        .merge(super::bot_profile::router(state.conversations.clone()));
+     let routes = routes.merge(super::bot_lifecycle::router(
+         state.conversations.clone(),
+         state.dispatch.clone(),

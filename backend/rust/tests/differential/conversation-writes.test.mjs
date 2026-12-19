@@ -3774,11 +3774,12 @@ test("Claude writes redacted canonical and native turn journals like pinned Node
   assert.deepEqual(traces[1], traces[0]);
 });
 
-async function botCreationTrace(t, side, format, smartSetupChoices = true) {
+async function botCreationTrace(t, side, format, smartSetupChoices = true, dispatch = true) {
   const model = { instanceId: "claude", model: "claude-opus-5", effort: "high" };
   const defaults = { name: "Default Clerk", color: "purple", mascotBody: "circle", approvalMode: "ask", browser: false,
     composio: false, mcpServers: [], modelSelection: model };
   const rig = await claudeAskRig(t, side, {
+    dispatch,
     seedMode: format === 2 ? "seed-history-inline" : "seed-http",
     config: { defaultModelSelection: model, newBotDefaults: { profile: defaults }, features: { smartSetupChoices } },
   });
@@ -3846,7 +3847,7 @@ async function botCreationTrace(t, side, format, smartSetupChoices = true) {
   assert.equal(disk.length, created.length);
   trace.push(normalized(disk));
   const restarted = side === "node" ? await startNode(children, dir, api.owner)
-    : await startRust(children, dir, api.owner, { HOME: rig.root, PATH: process.env.PATH, OMB_CLAUDE_DISPATCH: "1" }, dispatchBinary);
+    : await startRust(children, dir, api.owner, { HOME: rig.root, PATH: process.env.PATH, OMB_CLAUDE_DISPATCH: dispatch ? "1" : "0" }, dispatchBinary);
   trace.push(normalized((await call({ ...restarted, owner: api.owner }, "GET", SNAPSHOT)).body.bots.filter((row) => created.includes(row.id))));
   await waitForExit(restarted.child, { signal: "SIGTERM", graceMs: 10_000 });
   const reopened = await startNode(children, dir, api.owner);
@@ -3870,6 +3871,11 @@ for (const format of [3, 2]) {
     assert.deepEqual(await botCreationTrace(t, "rust", format, false), node);
   });
 }
+
+test("bot creation without smart setup works on format 2 with dispatch off", { timeout: 180_000 }, async (t) => {
+  const node = await botCreationTrace(t, "node", 2, false, false);
+  assert.deepEqual(await botCreationTrace(t, "rust", 2, false, false), node);
+});
 
 for (const format of [3, 2]) {
   test(`bot creation refuses unported smart setup before persisting a bot on format ${format}`, { timeout: 60_000 }, async (t) => {

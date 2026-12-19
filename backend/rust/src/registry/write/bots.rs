@@ -9,8 +9,8 @@ mod create;
 mod lifecycle;
 mod node_undo;
 mod profile;
-pub use lifecycle::{delete_bot, prune_bot_from_group};
 pub use create::create_personal_bot;
+pub use lifecycle::{delete_bot, prune_bot_from_group};
 pub use profile::patch_bot_profile;
 
 const FILE: &str = "bots.json";

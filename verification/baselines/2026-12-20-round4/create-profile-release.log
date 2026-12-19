@@ -1,0 +1,34 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 24
+Progress: resolved 606, reused 606, downloaded 0, added 57
+Progress: resolved 606, reused 606, downloaded 0, added 106
+Progress: resolved 606, reused 606, downloaded 0, added 145
+Progress: resolved 606, reused 606, downloaded 0, added 215
+Progress: resolved 606, reused 606, downloaded 0, added 309
+Progress: resolved 606, reused 606, downloaded 0, added 504
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 10.3s using pnpm v11.25.0
+✔ bot profile edits, validation, live frames and Node reopen on format 3 match pinned Node (10607.302333ms)
+✔ bot profile edits, validation, live frames and Node reopen on format 2 match pinned Node (9685.229042ms)
+✔ bot creation without smart setup persists defaults and greeting on format 3 (7317.793125ms)
+✔ bot creation without smart setup persists defaults and greeting on format 2 (9719.768666ms)
+✔ bot creation without smart setup works on format 2 with dispatch off (9294.913917ms)
+✔ bot creation refuses unported smart setup before persisting a bot on format 3 (602.098958ms)
+✔ bot creation refuses unported smart setup before persisting a bot on format 2 (485.020417ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 48393.7725
