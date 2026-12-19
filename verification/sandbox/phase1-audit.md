@@ -9,7 +9,8 @@ Run from the repository root:
 
 ```sh
 python3 verification/sandbox-audit.test.py
-OMB_SANDBOX_AUDIT=1 python3 verification/sandbox-audit.py
+# Select Node >=24 if the default executable is older.
+OMB_AUDIT_NODE=/path/to/node OMB_SANDBOX_AUDIT=1 python3 verification/sandbox-audit.py
 ```
 
 The executable is an audit fixture, not a Rust dispatch integration. Without
@@ -33,9 +34,9 @@ temporary root is deleted after the run; evidence paths identify the probes.
 Cross-bot reads are **observed allowed**, as expected in log-only mode.
 The descriptor is granted to a fixture adapter, which consumes and closes it
 before spawning. This proves the adapter's lifecycle, not that an untrusted
-engine which has already read a token cannot copy it to a child. No token is
-passed to the existing fake Claude CLI, which reports synthetic authentication
-without needing credentials. Business credentials must remain in a broker;
+engine which has already read a token cannot copy it to a child. After closing its descriptor the adapter launches the existing fake Claude CLI
+as a child with close_fds enabled. No token is passed to that CLI, which reports
+synthetic authentication without needing credentials. Business credentials must remain in a broker;
 the engine must receive operation-scoped authority, not raw service tokens.
 
 No-grant CRM is explicitly blocked pending a credential broker; the fixture
@@ -63,5 +64,13 @@ Remaining real-CLI confirmations after product integration:
 - 34 real isolated engines, cross-bot tests and published RAM/CPU measurements.
 
 Evidence: `red.log` fails because the launcher did not exist; `green.log` has
-three passing tests. `mutant-fallback.diff` adds an unsandboxed retry; the
+four passing tests. `mutant-fallback.diff` adds an unsandboxed retry; the
 failure test catches it (`mutant-fallback.log`). No assertion was weakened.
+
+The initial audit is retained as `audit-first.jsonl`: its descriptor probe failed
+on an OS-injected environment key and its selected Node lacked TypeScript
+loading. The corrected run uses Node 26 plus explicit TypeScript stripping,
+recognizes the OS-added key without logging its value, and all required runnable
+probes pass. Unexpected FAIL verdicts cause exit 1; the always-success exit
+mutant is caught by a fake-CLI failure test. Blocked broker/product-integration
+items remain explicit, rather than being counted as successful probes.

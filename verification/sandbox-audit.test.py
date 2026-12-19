@@ -26,6 +26,17 @@ class AuditLauncher(unittest.TestCase):
         env = audit.engine_environment(Path("/fixture/home"), Path("/fixture/tmp"))
         self.assertEqual(set(env), {"HOME", "TMPDIR", "PATH"})
 
+    def test_failed_fake_cli_makes_the_audit_fail_without_leaking_output(self):
+        result = subprocess.run(["python3", str(Path(__file__).with_name("sandbox-audit.py"))],
+                                env={**os.environ, "OMB_SANDBOX_AUDIT": "1", "OMB_AUDIT_NODE": "/usr/bin/false"},
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1)
+        import json
+        rows = [json.loads(line) for line in result.stdout.splitlines()]
+        self.assertTrue(any(row["verdict"].startswith("FAIL: fake CLI") for row in rows))
+        self.assertTrue(all(set(row) == {"path", "verdict"} for row in rows))
+        self.assertNotIn("synthetic fixture data", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
