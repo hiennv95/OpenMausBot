@@ -19,8 +19,10 @@ use tokio::{
 use uuid::Uuid;
 
 const REPLAY_ENVELOPE_ALLOWANCE: usize = 256;
-const MAX_ENGINE_LINE: usize = 4 * 1024 * 1024;
+const MAX_ENGINE_LINE: usize = 16 * 1024 * 1024;
+const HELD_USER_FRAME: usize = 4 * 1024 * 1024;
 const RETAINED_LINE: usize = 64 * 1024;
+const FRAME_TAIL: usize = 1024;
 // Claude Code 2.1.332 writes `type` first in every stream-json frame, and its `user`
 // frames echo each tool result whole, image and file bytes included.
 const USER_FRAME: &[u8] = br#"{"type":"user","#;
@@ -251,6 +253,33 @@ impl ClaudeWatchdog {
             self.inactivity
         } else {
             self.tool
+        }
+    }
+}
+
+#[derive(Default)]
+struct SkippedFrame {
+    replay: bool,
+    uuid: Option<Uuid>,
+}
+
+impl SkippedFrame {
+    fn scan(&mut self, bytes: &[u8]) {
+        const REPLAY: &[u8] = br#""isReplay":true"#;
+        const UUID: &[u8] = br#""uuid":""#;
+        let find = |needle: &[u8]| {
+            bytes
+                .windows(needle.len())
+                .position(|window| window == needle)
+        };
+        self.replay |= find(REPLAY).is_some();
+        if let Some(at) = find(UUID).map(|at| at + UUID.len())
+            && let Some(id) = bytes.get(at..at + 36)
+            && let Some(id) = std::str::from_utf8(id)
+                .ok()
+                .and_then(|id| Uuid::parse_str(id).ok())
+        {
+            self.uuid = Some(id);
         }
     }
 }
@@ -498,6 +527,9 @@ where
             let mut exit = None;
             let mut line = Vec::new();
             let mut skipping = false;
+            let mut skipped = SkippedFrame::default();
+            let mut tail = Vec::<u8>::new();
+            let mut at_eof = false;
             let mut consumed = 0;
             let mut saw_delta = false;
             let mut running_tools = RunningTools::new();
@@ -520,8 +552,11 @@ where
                     line.shrink_to(RETAINED_LINE);
                 }
                 let remaining = startup.output_max - consumed;
+                let replay_cap = unacknowledged.values().copied().chain(initial_replay).max().unwrap_or(0);
                 let line_cap = unacknowledged.values().copied().chain(initial_replay)
                     .fold(remaining.min(MAX_ENGINE_LINE), usize::max);
+                let user_cap = line_cap.min(replay_cap.max(HELD_USER_FRAME));
+                let cap_of = |line: &[u8]| if line.starts_with(USER_FRAME) { user_cap } else { line_cap };
                 tokio::select! {
                     biased;
                     _ = &mut stop => return Ok(EngineEnd::Stopped),
@@ -563,11 +598,13 @@ where
                     result = async {
                         let allowance = if skipping {
                             RETAINED_LINE
+                        } else if line.len() < USER_FRAME.len() && USER_FRAME.starts_with(&line) {
+                            USER_FRAME.len() - line.len()
                         } else {
-                            line_cap.saturating_sub(line.len()) + 1
+                            cap_of(&line).saturating_sub(line.len()) + 1
                         };
                         (&mut output).take(allowance as u64).read_until(b'\n', &mut line).await
-                    } => { result?; },
+                    } => { at_eof = result? == 0; },
                     request = async {
                         if let Some(direct) = direct.as_mut()
                             && !matches!(reply_result, ReplyResult::Finished(_))
@@ -640,24 +677,47 @@ where
                     break;
                 }
                 let too_large = || io::Error::other("Claude engine output exceeded limit");
-                if skipping || line.len() > line_cap {
+                let cap = cap_of(&line);
+                if !skipping && !at_eof && line.last() != Some(&b'\n') && line.len() <= cap {
+                    continue;
+                }
+                if skipping || line.len() > cap {
                     if line.len() > remaining {
                         return Err(too_large());
                     }
                     let finished = matches!(reply_result, ReplyResult::Finished(_));
                     if !skipping && !finished && !line.starts_with(USER_FRAME) {
-                        return Err(io::Error::other(format!("Claude engine wrote a line over {line_cap} bytes")));
+                        return Err(io::Error::other(format!("Claude engine wrote a line over {cap} bytes")));
                     }
-                    if !skipping && !finished {
-                        end_echoed_tools(&line, &mut running_tools);
-                        model_active = true;
-                        auth_refusal = false;
-                        if let Some(watchdog) = &watchdog {
-                            deadline.as_mut().reset(Instant::now() + watchdog.silence(&running_tools));
+                    if !skipping {
+                        skipped = SkippedFrame::default();
+                        tail.clear();
+                        skipped.scan(&line[..line.len().min(RETAINED_LINE)]);
+                        if !finished && !skipped.replay {
+                            end_echoed_tools(&line, &mut running_tools);
+                            model_active = true;
+                            auth_refusal = false;
+                            if let Some(watchdog) = &watchdog {
+                                deadline.as_mut().reset(Instant::now() + watchdog.silence(&running_tools));
+                            }
                         }
                     }
+                    tail.extend_from_slice(&line[line.len().saturating_sub(FRAME_TAIL)..]);
+                    tail.drain(..tail.len().saturating_sub(FRAME_TAIL));
                     consumed += line.len();
                     skipping = line.last() != Some(&b'\n');
+                    if !skipping {
+                        skipped.scan(&tail);
+                        if skipped.replay
+                            && let Some(id) = skipped.uuid
+                        {
+                            if Some(id) == initial_id {
+                                initial_replay.take();
+                            } else {
+                                unacknowledged.remove(&id);
+                            }
+                        }
+                    }
                     line.clear();
                     continue;
                 }
@@ -1224,7 +1284,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_tool_result_echo_over_the_line_limit_is_skipped_without_being_held() {
-        let body = 3 * MAX_ENGINE_LINE;
+        let body = 3 * HELD_USER_FRAME;
         let script = format!(
             r#"printf '%s\n' "$1" "$2"; printf '%s' "$3"; {}; printf '%s\n' "$4" "$5" "$6""#,
             oversized_body(body)
@@ -1237,7 +1297,7 @@ mod tests {
         );
         assert_eq!(committed, ["reply"]);
         assert!(
-            peak <= 2 * MAX_ENGINE_LINE + 1024 * 1024,
+            peak <= 2 * HELD_USER_FRAME + 1024 * 1024,
             "peak heap {peak} for a {body}-byte line"
         );
     }
@@ -1246,7 +1306,7 @@ mod tests {
     async fn a_tool_result_echo_over_the_line_limit_still_ends_its_tool() {
         let script = format!(
             r#"printf '%s\n' "$1" "$2"; printf '%s' "$3"; {}; printf '%s\n' "$4"; sleep 3.5; printf '%s\n' "$5" "$6""#,
-            oversized_body(2 * MAX_ENGINE_LINE)
+            oversized_body(2 * HELD_USER_FRAME)
         );
         let mut command = Command::new("/bin/sh");
         command
@@ -1293,7 +1353,7 @@ mod tests {
     async fn stop_interrupts_a_line_that_is_still_being_skipped() {
         let script = format!(
             r#"printf '%s\n' "$1" "$2"; printf '%s' "$3"; {}; sleep 30"#,
-            oversized_body(2 * MAX_ENGINE_LINE)
+            oversized_body(2 * HELD_USER_FRAME)
         );
         let mut command = Command::new("/bin/sh");
         command
@@ -1321,6 +1381,37 @@ mod tests {
         .await;
         assert!(matches!(end, Ok(EngineEnd::Stopped)), "{:?}", end.err());
         assert!(started.elapsed() < Duration::from_secs(20));
+    }
+
+    #[tokio::test]
+    async fn a_large_final_message_completes_the_turn_like_pinned_node() {
+        let size = 6 * 1024 * 1024;
+        let script = format!(
+            r#"printf '%s\n' "$1"; printf '%s' '{{"type":"assistant","message":{{"content":[{{"type":"text","text":"'; {}; printf '%s\n' '"}}]}}}}' "$6""#,
+            oversized_body(size)
+        );
+        let (end, committed, _) = run_oversized(&script, &OVERSIZED_FRAMES).await;
+        assert!(
+            matches!(end, Ok(EngineEnd::Completed(_))),
+            "{:?}",
+            end.err()
+        );
+        assert_eq!(committed.len(), 1);
+        assert_eq!(committed[0].len(), size);
+    }
+
+    #[test]
+    fn a_skipped_frame_is_a_replay_only_by_its_own_marks() {
+        let id = "6f1c2d3e-4a5b-4c6d-8e7f-90a1b2c3d4e5";
+        let mut frame = SkippedFrame::default();
+        frame.scan(br#"{"type":"user","message":{"content":"x"#);
+        assert!(!frame.replay && frame.uuid.is_none());
+        frame.scan(format!(r#"y"}},"uuid":"{id}","isReplay":true}}"#).as_bytes());
+        assert!(frame.replay);
+        assert_eq!(frame.uuid, Uuid::parse_str(id).ok());
+        let mut result = SkippedFrame::default();
+        result.scan(format!(r#"{{"type":"user","uuid":"{id}","isReplay":false}}"#).as_bytes());
+        assert!(!result.replay);
     }
 
     #[tokio::test]

@@ -1949,7 +1949,24 @@ test("Claude streams a space-free CJK delta before the turn ends", {
   assert.deepEqual(rust, node);
 });
 
-async function claudeReplyTrace(t, side, { reply, chunk, startDelay = 0 }) {
+const bigBytes = process.env.OMB_BIG_BYTES ?? 12_582_912;
+
+const bigToolCalls = (command) => `export FAKE_CLAUDE_RUN_BASH=1 FAKE_CLAUDE_TOOL_CALLS='${JSON.stringify([{ name: "Bash", input: { command } }])}'`;
+
+async function timedBinary(root, real, log) {
+  const wrapper = join(root, "timed-backend");
+  await writeFile(wrapper, [
+    "#!/bin/sh",
+    `/usr/bin/time -l -o '${log}' '${real}' "$@" &`,
+    "timer=$!",
+    "trap 'kill -TERM $(pgrep -P $timer) 2>/dev/null' TERM INT",
+    'while kill -0 $timer 2>/dev/null; do wait $timer; done',
+    "",
+  ].join("\n"), { mode: 0o700 });
+  return wrapper;
+}
+
+async function claudeReplyTrace(t, side, { reply, chunk, startDelay = 0, bash, rssLog, realBinary = dispatchBinary }) {
   const { root, children, streams } = await fixture(t, `omb-claude-reply-${side}-`);
   const dir = join(root, "workspace");
   await mkdir(dir);
@@ -1961,7 +1978,8 @@ async function claudeReplyTrace(t, side, { reply, chunk, startDelay = 0 }) {
   await writeFile(cli, [
     "#!/bin/sh",
     `case "$*" in *stream-json*) sleep ${startDelay};; esac`,
-    `export FAKE_CLAUDE_STREAM_CADENCE=${chunk}:1 FAKE_CLAUDE_TOOL_CALLS='[]'`,
+    bash ? bigToolCalls(bash) : "export FAKE_CLAUDE_TOOL_CALLS='[]'",
+    `export FAKE_CLAUDE_STREAM_CADENCE=${chunk}:1`,
     `export FAKE_CLAUDE_REPLIES=${quote(JSON.stringify([reply]))}`,
     `exec ${executable} "$@"`,
     "",
@@ -1972,7 +1990,7 @@ async function claudeReplyTrace(t, side, { reply, chunk, startDelay = 0 }) {
   await mkdir(join(dir, "tmp"), { recursive: true });
   const server = side === "node"
     ? await startNode(children, dir, owner)
-    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, rssLog ? await timedBinary(root, realBinary, rssLog) : dispatchBinary);
   const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
   streams.push(stream);
   await stream.until((frame) => frame.kind === "hello");
@@ -1981,8 +1999,25 @@ async function claudeReplyTrace(t, side, { reply, chunk, startDelay = 0 }) {
   const { event } = await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread
     && frame.event.type === "turn.completed", startDelay * 1_000 + 20_000);
   const page = await call({ ...server, owner }, "GET", `/api/threads/${thread}/messages?limit=20`);
-  return { ok: event.ok, reply: page.body.messages.findLast((row) => row.role === "bot" && row.kind === "text")?.text };
+  const result = { ok: event.ok, reply: page.body.messages.findLast((row) => row.role === "bot" && row.kind === "text")?.text };
+  if (rssLog) await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+  return result;
 }
+
+test("Claude completes a turn whose tool result is 12 MiB like pinned Node", { skip: process.platform === "win32", timeout: 120_000 }, async (t) => {
+  const options = { reply: "Done.", chunk: 64, bash: `head -c ${bigBytes} /dev/zero | tr '\\0' x` };
+  const [node, rust] = await Promise.all(["node", "rust"].map((side) => claudeReplyTrace(t, side, options)));
+  assert.deepEqual(node, { ok: true, reply: options.reply });
+  assert.deepEqual(rust, node);
+});
+
+test("Claude backend peak RSS on a 12 MiB tool result is logged", { skip: !process.env.OMB_RSS_LOG || process.platform === "win32", timeout: 120_000 }, async (t) => {
+  const rust = await claudeReplyTrace(t, "rust", {
+    reply: "Done.", chunk: 64, bash: `head -c ${bigBytes} /dev/zero | tr '\\0' x`,
+    rssLog: process.env.OMB_RSS_LOG, realBinary: process.env.OMB_RSS_BIN ?? dispatchBinary,
+  });
+  assert.deepEqual(rust, { ok: true, reply: "Done." });
+});
 
 for (const [name, options] of [
   ["a long streamed reply", { reply: "A sentence of an ordinary long answer. ".repeat(1_000), chunk: 16 }],
@@ -2129,7 +2164,7 @@ test("Claude sends with an idle follow-up flag or Data context match pinned Node
   assert.deepEqual(rust, node);
 });
 
-async function claudeBusyTrace(t, side, { second, settle, tailOnly = false }) {
+async function claudeBusyTrace(t, side, { second, settle, tailOnly = false, bash }) {
   const { root, children, streams } = await fixture(t, `omb-claude-busy-${side}-`);
   const dir = join(root, "workspace");
   await mkdir(dir);
@@ -2143,7 +2178,8 @@ async function claudeBusyTrace(t, side, { second, settle, tailOnly = false }) {
   const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
   await writeFile(cli, [
     "#!/bin/sh",
-    "export FAKE_CLAUDE_MODE=slow FAKE_CLAUDE_TOOL_CALLS='[]' FAKE_CLAUDE_STREAM_CADENCE=8:1",
+    bash ? bigToolCalls(bash) : "export FAKE_CLAUDE_TOOL_CALLS='[]'",
+    "export FAKE_CLAUDE_MODE=slow FAKE_CLAUDE_STREAM_CADENCE=8:1",
     `export FAKE_CLAUDE_SLOW_FINISH_GATE=${quote(finish)} FAKE_CLAUDE_PROMPTS=${quote(prompts)} FAKE_CLAUDE_STEER_LOG=${quote(steers)}`,
     `exec ${executable} "$@"`,
     "",
@@ -2232,6 +2268,27 @@ for (const [name, second] of [["a plain send", { text: "Second." }], ["followUp 
     assert.deepEqual(rust, node);
   });
 }
+
+test("Claude steers a turn while a 12 MiB tool result streams like pinned Node", {
+  skip: process.platform === "win32", timeout: 180_000,
+}, async (t) => {
+  const second = { text: "Second.", followUp: "steer" };
+  const settle = async ({ finish, steers, stream, thread }) => {
+    await waitFor(() => existsSync(steers), 60_000);
+    await writeFile(finish, "ok");
+    await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed", 60_000);
+  };
+  const bash = `head -c ${bigBytes} /dev/zero | tr '\\0' x`;
+  const [node, rust] = await Promise.all(["node", "rust"].map((side) => claudeBusyTrace(t, side, { second, settle, bash })));
+  assert.equal(node.answer.status, 202, JSON.stringify(node));
+  const summary = (trace) => ({
+    answer: trace.answer,
+    steers: trace.steers,
+    texts: trace.rows.filter((row) => row.kind === "text").map(({ role, text, steered, turnTerminal }) => ({ role, text, steered, turnTerminal })),
+  });
+  assert.deepEqual(node.steers, ["Second."]);
+  assert.deepEqual(summary(rust), summary(node));
+});
 
 test("Claude queues a send while a turn runs and drains it afterwards like pinned Node", {
   skip: process.platform === "win32", timeout: 180_000,
