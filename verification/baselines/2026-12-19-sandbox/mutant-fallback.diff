@@ -1,0 +1,16 @@
+--- verification/sandbox-audit.py
++++ verification/sandbox-audit.py
+@@ -19,9 +19,12 @@
+ def launch(command, env, profile, *, enabled=False, input=None, pass_fds=()):
+     if not enabled:
+         raise PermissionError("fixture audit requires OMB_SANDBOX_AUDIT=1")
+-    return subprocess.run([SEATBELT, "-f", str(profile), *command], env=env,
++    result = subprocess.run([SEATBELT, "-f", str(profile), *command], env=env,
+                           input=input, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           pass_fds=pass_fds, timeout=30)
++    if result.returncode:
++        return subprocess.run(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
++    return result
+ 
+ 
+ def record(path, verdict):

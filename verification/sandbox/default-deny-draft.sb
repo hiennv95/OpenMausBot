@@ -1,0 +1,14 @@
+(version 1)
+(deny default)
+(allow process-fork)
+(allow process-exec (literal (param "ENGINE")))
+(allow file-read-metadata)
+(allow file-read*
+  (subpath "/System/Library")
+  (subpath "/usr/lib")
+  (literal (param "ENGINE"))
+  (subpath (param "RUNTIME")))
+(allow file-read* file-write*
+  (subpath (param "WORKSPACE"))
+  (subpath (param "HOME"))
+  (subpath (param "TEMP")))
