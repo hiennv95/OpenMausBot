@@ -286,6 +286,18 @@ impl MessageWriter {
         })
     }
 
+    pub(super) fn append_greeting(
+        &self,
+        held: &WorkspaceLease,
+        thread: &str,
+        row: &Value,
+    ) -> io::Result<()> {
+        self.write(held, |tx| {
+            insert_live_summary(tx, thread, row)?;
+            set_leaf(tx, thread, row["id"].as_str().expect("greeting id"))
+        })
+    }
+
     pub(super) fn append_turn_row(
         &self,
         held: &WorkspaceLease,

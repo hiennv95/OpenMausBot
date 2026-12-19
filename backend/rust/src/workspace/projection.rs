@@ -24,7 +24,7 @@ mod departments;
 mod js;
 mod startup;
 
-pub(super) use startup::StoredBots;
+pub(super) use startup::{StoredBots, wire_bot};
 
 #[cfg(feature = "contract-fixture")]
 const BOT_FIELDS: &[&str] = &[

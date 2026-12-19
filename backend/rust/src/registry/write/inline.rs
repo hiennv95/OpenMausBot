@@ -216,3 +216,12 @@ pub(super) fn give_bots_a_model(lease: &WorkspaceLease, selection: &Value) -> io
     }
     Ok(filled)
 }
+
+pub(super) fn prepend_bot(lease: &WorkspaceLease, bot: &Value) -> io::Result<()> {
+    let mut bots = read(lease.directory())?;
+    if bots.iter().any(|old| old["id"] == bot["id"]) {
+        return Err(invalid("bot identity is already used"));
+    }
+    bots.insert(0, bot.clone());
+    write(lease, &bots)
+}

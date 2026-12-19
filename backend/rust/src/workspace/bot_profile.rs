@@ -5,11 +5,12 @@ use axum::{
     extract::{FromRequest, Path, Request, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::patch,
+    routing::{patch, post},
 };
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
+mod create;
 mod history;
 
 const MASCOT_BODIES: [&str; 51] = [
@@ -68,6 +69,7 @@ const MASCOT_BODIES: [&str; 51] = [
 
 pub(super) fn router(writes: ConversationWrites) -> Router {
     Router::new()
+        .route("/api/bots", post(create::create))
         .route("/api/bots/{id}/profile", patch(edit))
         .with_state(writes)
 }

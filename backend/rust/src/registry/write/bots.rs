@@ -4,11 +4,13 @@ use base64::engine::general_purpose::STANDARD;
 use serde_json::value::RawValue;
 use std::io::BufWriter;
 
+mod create;
 #[path = "bot_lifecycle.rs"]
 mod lifecycle;
 mod node_undo;
 mod profile;
 pub use lifecycle::{delete_bot, prune_bot_from_group};
+pub use create::create_personal_bot;
 pub use profile::patch_bot_profile;
 
 const FILE: &str = "bots.json";

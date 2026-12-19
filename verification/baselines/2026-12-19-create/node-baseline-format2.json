@@ -1,0 +1,1589 @@
+[
+  {
+    "status": 400,
+    "body": {
+      "error": "bot must be a JSON object"
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "error": "bot must be a JSON object"
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "error": "bot must be a JSON object"
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "error": "useDefaults must be true or false"
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "error": "the bot is not valid"
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "error": "unsupported bot field: unknown"
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "error": "name must be at most 100 characters",
+      "errorKey": "serverError.botDefaults.nameLength"
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "error": "title must fit on one line"
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "error": "section must be a string"
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "error": "section must be at most 60 characters",
+      "errorKey": "serverError.botDefaults.sectionLength"
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "error": "forbidden: this change must come from the desktop app or a paired device",
+      "errorKey": "serverError.auth.desktopOrPaired"
+    }
+  },
+  {
+    "response": {
+      "status": 201,
+      "body": {
+        "bot": {
+          "id": "<bot-0>",
+          "threadId": "<thread-0>",
+          "name": "Default Clerk",
+          "title": "",
+          "description": "",
+          "soul": "",
+          "soulHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "notifications": true,
+          "color": "purple",
+          "mascotMaterial": "matte",
+          "mascotBody": "circle",
+          "unread": false,
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-opus-5",
+            "effort": "high"
+          },
+          "createdAt": 0,
+          "approvalMode": "ask",
+          "composio": false,
+          "browser": false,
+          "mcpServers": [],
+          "avatarUrl": null,
+          "autoApprove": false,
+          "waitingForTeammates": false,
+          "mainThreadId": "<thread-0>",
+          "tasks": [
+            {
+              "threadId": "<thread-0>",
+              "title": "Main",
+              "createdAt": 0,
+              "updatedAt": 0,
+              "lastThreadOrderAt": 0,
+              "unread": false,
+              "activity": "idle",
+              "busy": false,
+              "modelSelection": {
+                "instanceId": "claude",
+                "model": "claude-opus-5",
+                "effort": "high"
+              },
+              "followsBotModel": true,
+              "waitingForTeammates": false
+            }
+          ],
+          "messages": [
+            {
+              "id": "<greeting-0>",
+              "at": 0,
+              "parentId": null,
+              "role": "bot",
+              "kind": "text",
+              "text": "Hi, I'm Default Clerk. What would you like me to do?",
+              "setupOffer": true,
+              "setupChoices": [
+                "Research and digging into topics",
+                "Keeping an eye on things for me",
+                "Email, calendar and messages",
+                "Bookings, shopping and errands",
+                "Data, spreadsheets and reports"
+              ],
+              "setupChoicesPending": true
+            }
+          ],
+          "activeLeafId": "<greeting-0>"
+        }
+      }
+    },
+    "frame": {
+      "kind": "bot",
+      "bot": {
+        "id": "<bot-0>",
+        "threadId": "<thread-0>",
+        "name": "Default Clerk",
+        "title": "",
+        "description": "",
+        "soul": "",
+        "soulHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "notifications": true,
+        "color": "purple",
+        "mascotMaterial": "matte",
+        "mascotBody": "circle",
+        "unread": false,
+        "modelSelection": {
+          "instanceId": "claude",
+          "model": "claude-opus-5",
+          "effort": "high"
+        },
+        "createdAt": 0,
+        "approvalMode": "ask",
+        "composio": false,
+        "browser": false,
+        "mcpServers": [],
+        "avatarUrl": null,
+        "autoApprove": false,
+        "waitingForTeammates": false,
+        "mainThreadId": "<thread-0>",
+        "tasks": [
+          {
+            "threadId": "<thread-0>",
+            "title": "Main",
+            "createdAt": 0,
+            "updatedAt": 0,
+            "lastThreadOrderAt": 0,
+            "unread": false,
+            "activity": "idle",
+            "busy": false,
+            "modelSelection": {
+              "instanceId": "claude",
+              "model": "claude-opus-5",
+              "effort": "high"
+            },
+            "followsBotModel": true,
+            "waitingForTeammates": false
+          }
+        ],
+        "messages": [],
+        "hasMore": false,
+        "activeLeafId": null
+      },
+      "seq": 10
+    },
+    "greeting": {
+      "kind": "message",
+      "threadId": "<thread-0>",
+      "message": {
+        "id": "<greeting-0>",
+        "at": 0,
+        "parentId": null,
+        "role": "bot",
+        "kind": "text",
+        "text": "Hi, I'm Default Clerk. What would you like me to do?",
+        "setupOffer": true,
+        "setupChoices": [
+          "Research and digging into topics",
+          "Keeping an eye on things for me",
+          "Email, calendar and messages",
+          "Bookings, shopping and errands",
+          "Data, spreadsheets and reports"
+        ]
+      },
+      "seq": 12
+    },
+    "snapshot": {
+      "id": "<bot-0>",
+      "threadId": "<thread-0>",
+      "name": "Default Clerk",
+      "title": "",
+      "description": "",
+      "soul": "",
+      "soulHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "notifications": true,
+      "color": "purple",
+      "mascotMaterial": "matte",
+      "mascotBody": "circle",
+      "unread": false,
+      "modelSelection": {
+        "instanceId": "claude",
+        "model": "claude-opus-5",
+        "effort": "high"
+      },
+      "createdAt": 0,
+      "approvalMode": "ask",
+      "composio": false,
+      "browser": false,
+      "mcpServers": [],
+      "avatarUrl": null,
+      "autoApprove": false,
+      "waitingForTeammates": false,
+      "mainThreadId": "<thread-0>",
+      "tasks": [
+        {
+          "threadId": "<thread-0>",
+          "title": "Main",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "lastThreadOrderAt": 0,
+          "unread": false,
+          "activity": "idle",
+          "busy": false,
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-opus-5",
+            "effort": "high"
+          },
+          "followsBotModel": true,
+          "waitingForTeammates": false
+        }
+      ],
+      "messages": [
+        {
+          "id": "<greeting-0>",
+          "at": 0,
+          "parentId": null,
+          "role": "bot",
+          "kind": "text",
+          "text": "Hi, I'm Default Clerk. What would you like me to do?",
+          "setupOffer": true,
+          "setupChoices": [
+            "Research and digging into topics",
+            "Keeping an eye on things for me",
+            "Email, calendar and messages",
+            "Bookings, shopping and errands",
+            "Data, spreadsheets and reports"
+          ],
+          "setupChoicesPending": true
+        }
+      ],
+      "hasMore": false,
+      "activeLeafId": "<greeting-0>"
+    }
+  },
+  {
+    "response": {
+      "status": 201,
+      "body": {
+        "bot": {
+          "id": "<bot-1>",
+          "threadId": "<thread-1>",
+          "name": "Named Clerk",
+          "title": "Exact title",
+          "description": "Keeps the fixture exact.",
+          "soul": "Use the pinned reference.",
+          "soulHash": "2c8d56482b7d5029d3658234b12de18f326ee6a542929b695d3f4a2d14864034",
+          "notifications": true,
+          "color": "purple",
+          "mascotMaterial": "matte",
+          "mascotBody": "circle",
+          "unread": false,
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-opus-5",
+            "effort": "high"
+          },
+          "createdAt": 0,
+          "approvalMode": "ask",
+          "composio": false,
+          "browser": false,
+          "mcpServers": [],
+          "avatarUrl": null,
+          "autoApprove": false,
+          "waitingForTeammates": false,
+          "mainThreadId": "<thread-1>",
+          "tasks": [
+            {
+              "threadId": "<thread-1>",
+              "title": "Main",
+              "createdAt": 0,
+              "updatedAt": 0,
+              "lastThreadOrderAt": 0,
+              "unread": false,
+              "activity": "idle",
+              "busy": false,
+              "modelSelection": {
+                "instanceId": "claude",
+                "model": "claude-opus-5",
+                "effort": "high"
+              },
+              "followsBotModel": true,
+              "waitingForTeammates": false
+            }
+          ],
+          "messages": [
+            {
+              "id": "<greeting-1>",
+              "at": 0,
+              "parentId": null,
+              "role": "bot",
+              "kind": "text",
+              "text": "Hi, I'm Named Clerk. What would you like me to do?"
+            }
+          ],
+          "activeLeafId": "<greeting-1>"
+        }
+      }
+    },
+    "frame": {
+      "kind": "bot",
+      "bot": {
+        "id": "<bot-1>",
+        "threadId": "<thread-1>",
+        "name": "Named Clerk",
+        "title": "Exact title",
+        "description": "Keeps the fixture exact.",
+        "soul": "Use the pinned reference.",
+        "soulHash": "2c8d56482b7d5029d3658234b12de18f326ee6a542929b695d3f4a2d14864034",
+        "notifications": true,
+        "color": "purple",
+        "mascotMaterial": "matte",
+        "mascotBody": "circle",
+        "unread": false,
+        "modelSelection": {
+          "instanceId": "claude",
+          "model": "claude-opus-5",
+          "effort": "high"
+        },
+        "createdAt": 0,
+        "approvalMode": "ask",
+        "composio": false,
+        "browser": false,
+        "mcpServers": [],
+        "avatarUrl": null,
+        "autoApprove": false,
+        "waitingForTeammates": false,
+        "mainThreadId": "<thread-1>",
+        "tasks": [
+          {
+            "threadId": "<thread-1>",
+            "title": "Main",
+            "createdAt": 0,
+            "updatedAt": 0,
+            "lastThreadOrderAt": 0,
+            "unread": false,
+            "activity": "idle",
+            "busy": false,
+            "modelSelection": {
+              "instanceId": "claude",
+              "model": "claude-opus-5",
+              "effort": "high"
+            },
+            "followsBotModel": true,
+            "waitingForTeammates": false
+          }
+        ],
+        "messages": [],
+        "hasMore": false,
+        "activeLeafId": null
+      },
+      "seq": 14
+    },
+    "greeting": {
+      "kind": "message",
+      "threadId": "<thread-1>",
+      "message": {
+        "id": "<greeting-1>",
+        "at": 0,
+        "parentId": null,
+        "role": "bot",
+        "kind": "text",
+        "text": "Hi, I'm Named Clerk. What would you like me to do?"
+      },
+      "seq": 16
+    },
+    "snapshot": {
+      "id": "<bot-1>",
+      "threadId": "<thread-1>",
+      "name": "Named Clerk",
+      "title": "Exact title",
+      "description": "Keeps the fixture exact.",
+      "soul": "Use the pinned reference.",
+      "soulHash": "2c8d56482b7d5029d3658234b12de18f326ee6a542929b695d3f4a2d14864034",
+      "notifications": true,
+      "color": "purple",
+      "mascotMaterial": "matte",
+      "mascotBody": "circle",
+      "unread": false,
+      "modelSelection": {
+        "instanceId": "claude",
+        "model": "claude-opus-5",
+        "effort": "high"
+      },
+      "createdAt": 0,
+      "approvalMode": "ask",
+      "composio": false,
+      "browser": false,
+      "mcpServers": [],
+      "avatarUrl": null,
+      "autoApprove": false,
+      "waitingForTeammates": false,
+      "mainThreadId": "<thread-1>",
+      "tasks": [
+        {
+          "threadId": "<thread-1>",
+          "title": "Main",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "lastThreadOrderAt": 0,
+          "unread": false,
+          "activity": "idle",
+          "busy": false,
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-opus-5",
+            "effort": "high"
+          },
+          "followsBotModel": true,
+          "waitingForTeammates": false
+        }
+      ],
+      "messages": [
+        {
+          "id": "<greeting-1>",
+          "at": 0,
+          "parentId": null,
+          "role": "bot",
+          "kind": "text",
+          "text": "Hi, I'm Named Clerk. What would you like me to do?"
+        }
+      ],
+      "hasMore": false,
+      "activeLeafId": "<greeting-1>"
+    }
+  },
+  {
+    "response": {
+      "status": 201,
+      "body": {
+        "bot": {
+          "id": "<bot-2>",
+          "threadId": "<thread-2>",
+          "name": "Top-level Name",
+          "title": "",
+          "description": "",
+          "soul": "",
+          "soulHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "notifications": false,
+          "color": "purple",
+          "mascotMaterial": "matte",
+          "mascotBody": "circle",
+          "unread": false,
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-opus-5",
+            "effort": "high"
+          },
+          "createdAt": 0,
+          "section": "Research",
+          "speakReplies": true,
+          "approvalMode": "ask",
+          "composio": false,
+          "browser": false,
+          "mcpServers": [],
+          "avatarUrl": null,
+          "autoApprove": false,
+          "waitingForTeammates": false,
+          "mainThreadId": "<thread-2>",
+          "tasks": [
+            {
+              "threadId": "<thread-2>",
+              "title": "Main",
+              "createdAt": 0,
+              "updatedAt": 0,
+              "lastThreadOrderAt": 0,
+              "unread": false,
+              "activity": "idle",
+              "busy": false,
+              "modelSelection": {
+                "instanceId": "claude",
+                "model": "claude-opus-5",
+                "effort": "high"
+              },
+              "followsBotModel": true,
+              "waitingForTeammates": false
+            }
+          ],
+          "messages": [
+            {
+              "id": "<greeting-2>",
+              "at": 0,
+              "parentId": null,
+              "role": "bot",
+              "kind": "text",
+              "text": "Hi, I'm Top-level Name. What would you like me to do?",
+              "setupOffer": true,
+              "setupChoices": [
+                "Research and digging into topics",
+                "Keeping an eye on things for me",
+                "Email, calendar and messages",
+                "Bookings, shopping and errands",
+                "Data, spreadsheets and reports"
+              ],
+              "setupChoicesPending": true
+            }
+          ],
+          "activeLeafId": "<greeting-2>"
+        }
+      }
+    },
+    "frame": {
+      "kind": "bot",
+      "bot": {
+        "id": "<bot-2>",
+        "threadId": "<thread-2>",
+        "name": "Top-level Name",
+        "title": "",
+        "description": "",
+        "soul": "",
+        "soulHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "notifications": false,
+        "color": "purple",
+        "mascotMaterial": "matte",
+        "mascotBody": "circle",
+        "unread": false,
+        "modelSelection": {
+          "instanceId": "claude",
+          "model": "claude-opus-5",
+          "effort": "high"
+        },
+        "createdAt": 0,
+        "section": "Research",
+        "speakReplies": true,
+        "approvalMode": "ask",
+        "composio": false,
+        "browser": false,
+        "mcpServers": [],
+        "avatarUrl": null,
+        "autoApprove": false,
+        "waitingForTeammates": false,
+        "mainThreadId": "<thread-2>",
+        "tasks": [
+          {
+            "threadId": "<thread-2>",
+            "title": "Main",
+            "createdAt": 0,
+            "updatedAt": 0,
+            "lastThreadOrderAt": 0,
+            "unread": false,
+            "activity": "idle",
+            "busy": false,
+            "modelSelection": {
+              "instanceId": "claude",
+              "model": "claude-opus-5",
+              "effort": "high"
+            },
+            "followsBotModel": true,
+            "waitingForTeammates": false
+          }
+        ],
+        "messages": [],
+        "hasMore": false,
+        "activeLeafId": null
+      },
+      "seq": 18
+    },
+    "greeting": {
+      "kind": "message",
+      "threadId": "<thread-2>",
+      "message": {
+        "id": "<greeting-2>",
+        "at": 0,
+        "parentId": null,
+        "role": "bot",
+        "kind": "text",
+        "text": "Hi, I'm Top-level Name. What would you like me to do?",
+        "setupOffer": true,
+        "setupChoices": [
+          "Research and digging into topics",
+          "Keeping an eye on things for me",
+          "Email, calendar and messages",
+          "Bookings, shopping and errands",
+          "Data, spreadsheets and reports"
+        ]
+      },
+      "seq": 20
+    },
+    "snapshot": {
+      "id": "<bot-2>",
+      "threadId": "<thread-2>",
+      "name": "Top-level Name",
+      "title": "",
+      "description": "",
+      "soul": "",
+      "soulHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "notifications": false,
+      "color": "purple",
+      "mascotMaterial": "matte",
+      "mascotBody": "circle",
+      "unread": false,
+      "modelSelection": {
+        "instanceId": "claude",
+        "model": "claude-opus-5",
+        "effort": "high"
+      },
+      "createdAt": 0,
+      "section": "Research",
+      "speakReplies": true,
+      "approvalMode": "ask",
+      "composio": false,
+      "browser": false,
+      "mcpServers": [],
+      "avatarUrl": null,
+      "autoApprove": false,
+      "waitingForTeammates": false,
+      "mainThreadId": "<thread-2>",
+      "tasks": [
+        {
+          "threadId": "<thread-2>",
+          "title": "Main",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "lastThreadOrderAt": 0,
+          "unread": false,
+          "activity": "idle",
+          "busy": false,
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-opus-5",
+            "effort": "high"
+          },
+          "followsBotModel": true,
+          "waitingForTeammates": false
+        }
+      ],
+      "messages": [
+        {
+          "id": "<greeting-2>",
+          "at": 0,
+          "parentId": null,
+          "role": "bot",
+          "kind": "text",
+          "text": "Hi, I'm Top-level Name. What would you like me to do?",
+          "setupOffer": true,
+          "setupChoices": [
+            "Research and digging into topics",
+            "Keeping an eye on things for me",
+            "Email, calendar and messages",
+            "Bookings, shopping and errands",
+            "Data, spreadsheets and reports"
+          ],
+          "setupChoicesPending": true
+        }
+      ],
+      "hasMore": false,
+      "activeLeafId": "<greeting-2>"
+    }
+  },
+  {
+    "response": {
+      "status": 201,
+      "body": {
+        "bot": {
+          "id": "<bot-3>",
+          "threadId": "<thread-3>",
+          "name": "Without Defaults",
+          "title": "",
+          "description": "",
+          "soul": "Explicit settings.",
+          "soulHash": "fc9c4f294c8efe6fe4ee0dfeb4a71abf91158442d0a20f24fd5c0ffd7f61539c",
+          "notifications": true,
+          "color": "blue",
+          "mascotMaterial": "matte",
+          "mascotBody": "circle",
+          "unread": false,
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-opus-5",
+            "effort": "high"
+          },
+          "createdAt": 0,
+          "approvalMode": "ask",
+          "composio": false,
+          "browser": false,
+          "mcpServers": [],
+          "avatarUrl": null,
+          "autoApprove": false,
+          "waitingForTeammates": false,
+          "mainThreadId": "<thread-3>",
+          "tasks": [
+            {
+              "threadId": "<thread-3>",
+              "title": "Main",
+              "createdAt": 0,
+              "updatedAt": 0,
+              "lastThreadOrderAt": 0,
+              "unread": false,
+              "activity": "idle",
+              "busy": false,
+              "modelSelection": {
+                "instanceId": "claude",
+                "model": "claude-opus-5",
+                "effort": "high"
+              },
+              "followsBotModel": true,
+              "waitingForTeammates": false
+            }
+          ],
+          "messages": [
+            {
+              "id": "<greeting-3>",
+              "at": 0,
+              "parentId": null,
+              "role": "bot",
+              "kind": "text",
+              "text": "Hi, I'm Without Defaults. What would you like me to do?"
+            }
+          ],
+          "activeLeafId": "<greeting-3>"
+        }
+      }
+    },
+    "frame": {
+      "kind": "bot",
+      "bot": {
+        "id": "<bot-3>",
+        "threadId": "<thread-3>",
+        "name": "Without Defaults",
+        "title": "",
+        "description": "",
+        "soul": "Explicit settings.",
+        "soulHash": "fc9c4f294c8efe6fe4ee0dfeb4a71abf91158442d0a20f24fd5c0ffd7f61539c",
+        "notifications": true,
+        "color": "blue",
+        "mascotMaterial": "matte",
+        "mascotBody": "circle",
+        "unread": false,
+        "modelSelection": {
+          "instanceId": "claude",
+          "model": "claude-opus-5",
+          "effort": "high"
+        },
+        "createdAt": 0,
+        "approvalMode": "ask",
+        "composio": false,
+        "browser": false,
+        "mcpServers": [],
+        "avatarUrl": null,
+        "autoApprove": false,
+        "waitingForTeammates": false,
+        "mainThreadId": "<thread-3>",
+        "tasks": [
+          {
+            "threadId": "<thread-3>",
+            "title": "Main",
+            "createdAt": 0,
+            "updatedAt": 0,
+            "lastThreadOrderAt": 0,
+            "unread": false,
+            "activity": "idle",
+            "busy": false,
+            "modelSelection": {
+              "instanceId": "claude",
+              "model": "claude-opus-5",
+              "effort": "high"
+            },
+            "followsBotModel": true,
+            "waitingForTeammates": false
+          }
+        ],
+        "messages": [],
+        "hasMore": false,
+        "activeLeafId": null
+      },
+      "seq": 22
+    },
+    "greeting": {
+      "kind": "message",
+      "threadId": "<thread-3>",
+      "message": {
+        "id": "<greeting-3>",
+        "at": 0,
+        "parentId": null,
+        "role": "bot",
+        "kind": "text",
+        "text": "Hi, I'm Without Defaults. What would you like me to do?"
+      },
+      "seq": 24
+    },
+    "snapshot": {
+      "id": "<bot-3>",
+      "threadId": "<thread-3>",
+      "name": "Without Defaults",
+      "title": "",
+      "description": "",
+      "soul": "Explicit settings.",
+      "soulHash": "fc9c4f294c8efe6fe4ee0dfeb4a71abf91158442d0a20f24fd5c0ffd7f61539c",
+      "notifications": true,
+      "color": "blue",
+      "mascotMaterial": "matte",
+      "mascotBody": "circle",
+      "unread": false,
+      "modelSelection": {
+        "instanceId": "claude",
+        "model": "claude-opus-5",
+        "effort": "high"
+      },
+      "createdAt": 0,
+      "approvalMode": "ask",
+      "composio": false,
+      "browser": false,
+      "mcpServers": [],
+      "avatarUrl": null,
+      "autoApprove": false,
+      "waitingForTeammates": false,
+      "mainThreadId": "<thread-3>",
+      "tasks": [
+        {
+          "threadId": "<thread-3>",
+          "title": "Main",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "lastThreadOrderAt": 0,
+          "unread": false,
+          "activity": "idle",
+          "busy": false,
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-opus-5",
+            "effort": "high"
+          },
+          "followsBotModel": true,
+          "waitingForTeammates": false
+        }
+      ],
+      "messages": [
+        {
+          "id": "<greeting-3>",
+          "at": 0,
+          "parentId": null,
+          "role": "bot",
+          "kind": "text",
+          "text": "Hi, I'm Without Defaults. What would you like me to do?"
+        }
+      ],
+      "hasMore": false,
+      "activeLeafId": "<greeting-3>"
+    }
+  },
+  [
+    {
+      "id": "<bot-3>",
+      "threadId": "<thread-3>",
+      "name": "Without Defaults",
+      "title": "",
+      "description": "",
+      "soul": "Explicit settings.",
+      "soulHash": "fc9c4f294c8efe6fe4ee0dfeb4a71abf91158442d0a20f24fd5c0ffd7f61539c",
+      "notifications": true,
+      "color": "blue",
+      "mascotMaterial": "matte",
+      "mascotBody": "circle",
+      "unread": false,
+      "modelSelection": {
+        "instanceId": "claude",
+        "model": "claude-opus-5",
+        "effort": "high"
+      },
+      "resumeCursors": {},
+      "createdAt": 0,
+      "tasks": [
+        {
+          "threadId": "<thread-3>",
+          "title": "New thread",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "lastThreadOrderAt": 0,
+          "resumeCursors": {},
+          "unread": false
+        }
+      ],
+      "approvalMode": "ask",
+      "composio": false,
+      "browser": false,
+      "mcpServers": [],
+      "autoApprove": false,
+      "mainThreadKept": {
+        "id": "<thread-3>"
+      }
+    },
+    {
+      "id": "<bot-2>",
+      "threadId": "<thread-2>",
+      "name": "Top-level Name",
+      "title": "",
+      "description": "",
+      "soul": "",
+      "soulHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "notifications": false,
+      "color": "purple",
+      "mascotMaterial": "matte",
+      "mascotBody": "circle",
+      "unread": false,
+      "modelSelection": {
+        "instanceId": "claude",
+        "model": "claude-opus-5",
+        "effort": "high"
+      },
+      "resumeCursors": {},
+      "createdAt": 0,
+      "section": "Research",
+      "tasks": [
+        {
+          "threadId": "<thread-2>",
+          "title": "New thread",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "lastThreadOrderAt": 0,
+          "resumeCursors": {},
+          "unread": false
+        }
+      ],
+      "speakReplies": true,
+      "approvalMode": "ask",
+      "composio": false,
+      "browser": false,
+      "mcpServers": [],
+      "autoApprove": false,
+      "mainThreadKept": {
+        "id": "<thread-2>"
+      }
+    },
+    {
+      "id": "<bot-1>",
+      "threadId": "<thread-1>",
+      "name": "Named Clerk",
+      "title": "Exact title",
+      "description": "Keeps the fixture exact.",
+      "soul": "Use the pinned reference.",
+      "soulHash": "2c8d56482b7d5029d3658234b12de18f326ee6a542929b695d3f4a2d14864034",
+      "notifications": true,
+      "color": "purple",
+      "mascotMaterial": "matte",
+      "mascotBody": "circle",
+      "unread": false,
+      "modelSelection": {
+        "instanceId": "claude",
+        "model": "claude-opus-5",
+        "effort": "high"
+      },
+      "resumeCursors": {},
+      "createdAt": 0,
+      "tasks": [
+        {
+          "threadId": "<thread-1>",
+          "title": "New thread",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "lastThreadOrderAt": 0,
+          "resumeCursors": {},
+          "unread": false
+        }
+      ],
+      "approvalMode": "ask",
+      "composio": false,
+      "browser": false,
+      "mcpServers": [],
+      "autoApprove": false,
+      "mainThreadKept": {
+        "id": "<thread-1>"
+      }
+    },
+    {
+      "id": "<bot-0>",
+      "threadId": "<thread-0>",
+      "name": "Default Clerk",
+      "title": "",
+      "description": "",
+      "soul": "",
+      "soulHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "notifications": true,
+      "color": "purple",
+      "mascotMaterial": "matte",
+      "mascotBody": "circle",
+      "unread": false,
+      "modelSelection": {
+        "instanceId": "claude",
+        "model": "claude-opus-5",
+        "effort": "high"
+      },
+      "resumeCursors": {},
+      "createdAt": 0,
+      "tasks": [
+        {
+          "threadId": "<thread-0>",
+          "title": "New thread",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "lastThreadOrderAt": 0,
+          "resumeCursors": {},
+          "unread": false
+        }
+      ],
+      "approvalMode": "ask",
+      "composio": false,
+      "browser": false,
+      "mcpServers": [],
+      "autoApprove": false,
+      "mainThreadKept": {
+        "id": "<thread-0>"
+      }
+    }
+  ],
+  [
+    {
+      "id": "<bot-3>",
+      "threadId": "<thread-3>",
+      "name": "Without Defaults",
+      "title": "",
+      "description": "",
+      "soul": "Explicit settings.",
+      "soulHash": "fc9c4f294c8efe6fe4ee0dfeb4a71abf91158442d0a20f24fd5c0ffd7f61539c",
+      "notifications": true,
+      "color": "blue",
+      "mascotMaterial": "matte",
+      "mascotBody": "circle",
+      "unread": false,
+      "modelSelection": {
+        "instanceId": "claude",
+        "model": "claude-opus-5",
+        "effort": "high"
+      },
+      "createdAt": 0,
+      "approvalMode": "ask",
+      "composio": false,
+      "browser": false,
+      "mcpServers": [],
+      "autoApprove": false,
+      "busy": false,
+      "activity": "idle",
+      "waitingForTeammates": false,
+      "mainThreadId": "<thread-3>",
+      "avatarUrl": null,
+      "tasks": [
+        {
+          "threadId": "<thread-3>",
+          "title": "Main",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "lastThreadOrderAt": 0,
+          "unread": false,
+          "busy": false,
+          "activity": "idle",
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-opus-5",
+            "effort": "high"
+          },
+          "followsBotModel": true,
+          "waitingForTeammates": false
+        }
+      ],
+      "messages": [
+        {
+          "id": "<greeting-3>",
+          "at": 0,
+          "parentId": null,
+          "role": "bot",
+          "kind": "text",
+          "text": "Hi, I'm Without Defaults. What would you like me to do?"
+        }
+      ],
+      "hasMore": false,
+      "activeLeafId": "<greeting-3>"
+    },
+    {
+      "id": "<bot-2>",
+      "threadId": "<thread-2>",
+      "name": "Top-level Name",
+      "title": "",
+      "description": "",
+      "soul": "",
+      "soulHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "notifications": false,
+      "color": "purple",
+      "mascotMaterial": "matte",
+      "mascotBody": "circle",
+      "unread": false,
+      "modelSelection": {
+        "instanceId": "claude",
+        "model": "claude-opus-5",
+        "effort": "high"
+      },
+      "createdAt": 0,
+      "section": "Research",
+      "speakReplies": true,
+      "approvalMode": "ask",
+      "composio": false,
+      "browser": false,
+      "mcpServers": [],
+      "autoApprove": false,
+      "busy": false,
+      "activity": "idle",
+      "waitingForTeammates": false,
+      "mainThreadId": "<thread-2>",
+      "avatarUrl": null,
+      "tasks": [
+        {
+          "threadId": "<thread-2>",
+          "title": "Main",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "lastThreadOrderAt": 0,
+          "unread": false,
+          "busy": false,
+          "activity": "idle",
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-opus-5",
+            "effort": "high"
+          },
+          "followsBotModel": true,
+          "waitingForTeammates": false
+        }
+      ],
+      "messages": [
+        {
+          "id": "<greeting-2>",
+          "at": 0,
+          "parentId": null,
+          "role": "bot",
+          "kind": "text",
+          "text": "Hi, I'm Top-level Name. What would you like me to do?",
+          "setupOffer": true,
+          "setupChoices": [
+            "Research and digging into topics",
+            "Keeping an eye on things for me",
+            "Email, calendar and messages",
+            "Bookings, shopping and errands",
+            "Data, spreadsheets and reports"
+          ],
+          "setupChoicesPending": true
+        }
+      ],
+      "hasMore": false,
+      "activeLeafId": "<greeting-2>"
+    },
+    {
+      "id": "<bot-1>",
+      "threadId": "<thread-1>",
+      "name": "Named Clerk",
+      "title": "Exact title",
+      "description": "Keeps the fixture exact.",
+      "soul": "Use the pinned reference.",
+      "soulHash": "2c8d56482b7d5029d3658234b12de18f326ee6a542929b695d3f4a2d14864034",
+      "notifications": true,
+      "color": "purple",
+      "mascotMaterial": "matte",
+      "mascotBody": "circle",
+      "unread": false,
+      "modelSelection": {
+        "instanceId": "claude",
+        "model": "claude-opus-5",
+        "effort": "high"
+      },
+      "createdAt": 0,
+      "approvalMode": "ask",
+      "composio": false,
+      "browser": false,
+      "mcpServers": [],
+      "autoApprove": false,
+      "busy": false,
+      "activity": "idle",
+      "waitingForTeammates": false,
+      "mainThreadId": "<thread-1>",
+      "avatarUrl": null,
+      "tasks": [
+        {
+          "threadId": "<thread-1>",
+          "title": "Main",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "lastThreadOrderAt": 0,
+          "unread": false,
+          "busy": false,
+          "activity": "idle",
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-opus-5",
+            "effort": "high"
+          },
+          "followsBotModel": true,
+          "waitingForTeammates": false
+        }
+      ],
+      "messages": [
+        {
+          "id": "<greeting-1>",
+          "at": 0,
+          "parentId": null,
+          "role": "bot",
+          "kind": "text",
+          "text": "Hi, I'm Named Clerk. What would you like me to do?"
+        }
+      ],
+      "hasMore": false,
+      "activeLeafId": "<greeting-1>"
+    },
+    {
+      "id": "<bot-0>",
+      "threadId": "<thread-0>",
+      "name": "Default Clerk",
+      "title": "",
+      "description": "",
+      "soul": "",
+      "soulHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "notifications": true,
+      "color": "purple",
+      "mascotMaterial": "matte",
+      "mascotBody": "circle",
+      "unread": false,
+      "modelSelection": {
+        "instanceId": "claude",
+        "model": "claude-opus-5",
+        "effort": "high"
+      },
+      "createdAt": 0,
+      "approvalMode": "ask",
+      "composio": false,
+      "browser": false,
+      "mcpServers": [],
+      "autoApprove": false,
+      "busy": false,
+      "activity": "idle",
+      "waitingForTeammates": false,
+      "mainThreadId": "<thread-0>",
+      "avatarUrl": null,
+      "tasks": [
+        {
+          "threadId": "<thread-0>",
+          "title": "Main",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "lastThreadOrderAt": 0,
+          "unread": false,
+          "busy": false,
+          "activity": "idle",
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-opus-5",
+            "effort": "high"
+          },
+          "followsBotModel": true,
+          "waitingForTeammates": false
+        }
+      ],
+      "messages": [
+        {
+          "id": "<greeting-0>",
+          "at": 0,
+          "parentId": null,
+          "role": "bot",
+          "kind": "text",
+          "text": "Hi, I'm Default Clerk. What would you like me to do?",
+          "setupOffer": true,
+          "setupChoices": [
+            "Research and digging into topics",
+            "Keeping an eye on things for me",
+            "Email, calendar and messages",
+            "Bookings, shopping and errands",
+            "Data, spreadsheets and reports"
+          ],
+          "setupChoicesPending": true
+        }
+      ],
+      "hasMore": false,
+      "activeLeafId": "<greeting-0>"
+    }
+  ],
+  [
+    {
+      "id": "<bot-3>",
+      "threadId": "<thread-3>",
+      "name": "Without Defaults",
+      "title": "",
+      "description": "",
+      "soul": "Explicit settings.",
+      "soulHash": "fc9c4f294c8efe6fe4ee0dfeb4a71abf91158442d0a20f24fd5c0ffd7f61539c",
+      "notifications": true,
+      "color": "blue",
+      "mascotMaterial": "matte",
+      "mascotBody": "circle",
+      "unread": false,
+      "modelSelection": {
+        "instanceId": "claude",
+        "model": "claude-opus-5",
+        "effort": "high"
+      },
+      "createdAt": 0,
+      "approvalMode": "ask",
+      "composio": false,
+      "browser": false,
+      "mcpServers": [],
+      "autoApprove": false,
+      "busy": false,
+      "activity": "idle",
+      "waitingForTeammates": false,
+      "mainThreadId": "<thread-3>",
+      "avatarUrl": null,
+      "tasks": [
+        {
+          "threadId": "<thread-3>",
+          "title": "Main",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "lastThreadOrderAt": 0,
+          "unread": false,
+          "busy": false,
+          "activity": "idle",
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-opus-5",
+            "effort": "high"
+          },
+          "followsBotModel": true,
+          "waitingForTeammates": false
+        }
+      ],
+      "messages": [
+        {
+          "id": "<greeting-3>",
+          "at": 0,
+          "parentId": null,
+          "role": "bot",
+          "kind": "text",
+          "text": "Hi, I'm Without Defaults. What would you like me to do?"
+        }
+      ],
+      "hasMore": false,
+      "activeLeafId": "<greeting-3>"
+    },
+    {
+      "id": "<bot-2>",
+      "threadId": "<thread-2>",
+      "name": "Top-level Name",
+      "title": "",
+      "description": "",
+      "soul": "",
+      "soulHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "notifications": false,
+      "color": "purple",
+      "mascotMaterial": "matte",
+      "mascotBody": "circle",
+      "unread": false,
+      "modelSelection": {
+        "instanceId": "claude",
+        "model": "claude-opus-5",
+        "effort": "high"
+      },
+      "createdAt": 0,
+      "section": "Research",
+      "speakReplies": true,
+      "approvalMode": "ask",
+      "composio": false,
+      "browser": false,
+      "mcpServers": [],
+      "autoApprove": false,
+      "busy": false,
+      "activity": "idle",
+      "waitingForTeammates": false,
+      "mainThreadId": "<thread-2>",
+      "avatarUrl": null,
+      "tasks": [
+        {
+          "threadId": "<thread-2>",
+          "title": "Main",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "lastThreadOrderAt": 0,
+          "unread": false,
+          "busy": false,
+          "activity": "idle",
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-opus-5",
+            "effort": "high"
+          },
+          "followsBotModel": true,
+          "waitingForTeammates": false
+        }
+      ],
+      "messages": [
+        {
+          "id": "<greeting-2>",
+          "at": 0,
+          "parentId": null,
+          "role": "bot",
+          "kind": "text",
+          "text": "Hi, I'm Top-level Name. What would you like me to do?",
+          "setupOffer": true,
+          "setupChoices": [
+            "Research and digging into topics",
+            "Keeping an eye on things for me",
+            "Email, calendar and messages",
+            "Bookings, shopping and errands",
+            "Data, spreadsheets and reports"
+          ],
+          "setupChoicesPending": true
+        }
+      ],
+      "hasMore": false,
+      "activeLeafId": "<greeting-2>"
+    },
+    {
+      "id": "<bot-1>",
+      "threadId": "<thread-1>",
+      "name": "Named Clerk",
+      "title": "Exact title",
+      "description": "Keeps the fixture exact.",
+      "soul": "Use the pinned reference.",
+      "soulHash": "2c8d56482b7d5029d3658234b12de18f326ee6a542929b695d3f4a2d14864034",
+      "notifications": true,
+      "color": "purple",
+      "mascotMaterial": "matte",
+      "mascotBody": "circle",
+      "unread": false,
+      "modelSelection": {
+        "instanceId": "claude",
+        "model": "claude-opus-5",
+        "effort": "high"
+      },
+      "createdAt": 0,
+      "approvalMode": "ask",
+      "composio": false,
+      "browser": false,
+      "mcpServers": [],
+      "autoApprove": false,
+      "busy": false,
+      "activity": "idle",
+      "waitingForTeammates": false,
+      "mainThreadId": "<thread-1>",
+      "avatarUrl": null,
+      "tasks": [
+        {
+          "threadId": "<thread-1>",
+          "title": "Main",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "lastThreadOrderAt": 0,
+          "unread": false,
+          "busy": false,
+          "activity": "idle",
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-opus-5",
+            "effort": "high"
+          },
+          "followsBotModel": true,
+          "waitingForTeammates": false
+        }
+      ],
+      "messages": [
+        {
+          "id": "<greeting-1>",
+          "at": 0,
+          "parentId": null,
+          "role": "bot",
+          "kind": "text",
+          "text": "Hi, I'm Named Clerk. What would you like me to do?"
+        }
+      ],
+      "hasMore": false,
+      "activeLeafId": "<greeting-1>"
+    },
+    {
+      "id": "<bot-0>",
+      "threadId": "<thread-0>",
+      "name": "Default Clerk",
+      "title": "",
+      "description": "",
+      "soul": "",
+      "soulHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "notifications": true,
+      "color": "purple",
+      "mascotMaterial": "matte",
+      "mascotBody": "circle",
+      "unread": false,
+      "modelSelection": {
+        "instanceId": "claude",
+        "model": "claude-opus-5",
+        "effort": "high"
+      },
+      "createdAt": 0,
+      "approvalMode": "ask",
+      "composio": false,
+      "browser": false,
+      "mcpServers": [],
+      "autoApprove": false,
+      "busy": false,
+      "activity": "idle",
+      "waitingForTeammates": false,
+      "mainThreadId": "<thread-0>",
+      "avatarUrl": null,
+      "tasks": [
+        {
+          "threadId": "<thread-0>",
+          "title": "Main",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "lastThreadOrderAt": 0,
+          "unread": false,
+          "busy": false,
+          "activity": "idle",
+          "modelSelection": {
+            "instanceId": "claude",
+            "model": "claude-opus-5",
+            "effort": "high"
+          },
+          "followsBotModel": true,
+          "waitingForTeammates": false
+        }
+      ],
+      "messages": [
+        {
+          "id": "<greeting-0>",
+          "at": 0,
+          "parentId": null,
+          "role": "bot",
+          "kind": "text",
+          "text": "Hi, I'm Default Clerk. What would you like me to do?",
+          "setupOffer": true,
+          "setupChoices": [
+            "Research and digging into topics",
+            "Keeping an eye on things for me",
+            "Email, calendar and messages",
+            "Bookings, shopping and errands",
+            "Data, spreadsheets and reports"
+          ],
+          "setupChoicesPending": true
+        }
+      ],
+      "hasMore": false,
+      "activeLeafId": "<greeting-0>"
+    }
+  ]
+]
