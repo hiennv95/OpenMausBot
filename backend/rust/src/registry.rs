@@ -5,6 +5,8 @@ mod write;
 #[cfg(unix)]
 pub(crate) use write::confirm_bot_turn_cursor;
 #[cfg(unix)]
+pub use write::delete_bot;
+#[cfg(unix)]
 pub use write::{
     ApprovalSuggestion, BotDraft, BotReadChange, BotThreadMetadata, CreatedBot, DesktopSendId,
     FilePackage, MessagePin, ModelChoice, RequiredApp, RoomDraft, RoomResponder, RoomTaskSave,

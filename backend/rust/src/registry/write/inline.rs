@@ -153,7 +153,7 @@ pub(super) fn edit_task_and_main(
         .and_then(|task| task.get("title").cloned()))
 }
 
-fn write(lease: &WorkspaceLease, bots: &[Value]) -> io::Result<()> {
+pub(super) fn write(lease: &WorkspaceLease, bots: &[Value]) -> io::Result<()> {
     let directory = lease.directory();
     let mut staged = NamedTempFile::new_in(directory)?;
     staged.write_all(&serde_json::to_vec(bots)?)?;

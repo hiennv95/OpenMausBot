@@ -5,6 +5,9 @@ use serde_json::value::RawValue;
 use std::io::BufWriter;
 
 mod node_undo;
+#[path = "bot_lifecycle.rs"]
+mod lifecycle;
+pub use lifecycle::delete_bot;
 
 const FILE: &str = "bots.json";
 const MAX_BATCH: usize = 200;

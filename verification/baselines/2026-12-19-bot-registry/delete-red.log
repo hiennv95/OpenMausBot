@@ -1,0 +1,87 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 243
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.6s using pnpm v11.25.0
+✖ deleting a bot removes its owned data and survives Node reopen like pinned Node (12564.189625ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13025.670917
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3350:1
+✖ deleting a bot removes its owned data and survives Node reopen like pinned Node (12564.189625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      deleted: {
+  +     body: null,
+  +     status: 405
+  -     body: {
+  -       ok: true
+  -     },
+  -     status: 200
+      },
+  +   frames: [],
+  -   frames: [
+  -     {
+  -       bot: true,
+  -       kind: 'bot.deleted',
+  -       thread: -1
+  -     }
+  -   ],
+      messages: [
+  +     1
+  -     0
+      ],
+      missing: {
+  +     body: null,
+  +     status: 405
+  -     body: {
+  -       error: 'no such bot'
+  -     },
+  -     status: 404
+      },
+      paths: [
+  +     true,
+  +     true,
+  +     true,
+  +     true
+  -     false,
+  -     false,
+  -     false,
+  -     false
+      ],
+  +   reopenedHasBot: true,
+  +   saved: true,
+  +   snapshot: true
+  -   reopenedHasBot: false,
+  -   saved: false,
+  -   snapshot: false
+    }
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-bot-registry/backend/rust/tests/differential/conversation-writes.test.mjs:3399:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { deleted: { status: 405, body: null }, missing: { status: 405, body: null }, frames: [], snapshot: true, saved: true, messages: [ 1 ], paths: [ true, true, true, true ], reopenedHasBot: true },
+    expected: { deleted: { status: 200, body: [Object] }, missing: { status: 404, body: [Object] }, frames: [ [Object] ], snapshot: false, saved: false, messages: [ 0 ], paths: [ false, false, false, false ], reopenedHasBot: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

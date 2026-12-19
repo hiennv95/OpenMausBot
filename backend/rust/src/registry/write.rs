@@ -25,6 +25,7 @@ pub use bots::{
     set_bot_main_thread,
 };
 pub use departments::department_names;
+pub use bots::delete_bot;
 
 const GENERATION: &str = "registry.generation";
 const MAX_GENERATION: u64 = (1 << 53) - 1;

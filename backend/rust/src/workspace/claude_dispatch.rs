@@ -112,6 +112,16 @@ pub(super) struct Dispatch {
 }
 
 impl Dispatch {
+    pub(super) async fn stop_bot(&self, bot: &str) -> bool {
+        let mut stopped = true;
+        for settled in self.active.delete_bot(bot) {
+            stopped &= control::confirmed_stop(settled).await;
+        }
+        stopped
+    }
+
+    pub(super) fn deleted(&self, bot: &str) { self.active.deleted(bot); }
+
     pub(super) fn opt_in(audit: Arc<audit::Audit>, harness: super::HarnessLink) -> Option<Self> {
         (std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1")).then(|| Self {
             active: Arc::default(),

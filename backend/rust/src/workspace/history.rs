@@ -3,6 +3,7 @@ mod branch;
 #[cfg(feature = "contract-fixture")]
 mod edits;
 mod goals;
+mod bot_lifecycle;
 mod inbox_reads;
 mod move_size;
 mod move_state;

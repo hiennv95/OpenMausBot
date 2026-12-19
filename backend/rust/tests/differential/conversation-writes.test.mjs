@@ -1753,7 +1753,7 @@ test("Claude discovery allows another thread to confirm its cursor", {
   }
 });
 
-async function claudeAskRig(t, side, { config = {}, env = {}, prepare } = {}) {
+async function claudeAskRig(t, side, { config = {}, env = {}, prepare, dispatch = true } = {}) {
   const { root, children, streams } = await fixture(t, `omb-claude-ask-${side}-`);
   const dir = join(root, "workspace");
   await mkdir(dir);
@@ -1781,7 +1781,7 @@ async function claudeAskRig(t, side, { config = {}, env = {}, prepare } = {}) {
   await prepare?.({ children, dir, owner, bot, thread });
   const server = side === "node"
     ? await startNode(children, dir, owner)
-    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: dispatch ? "1" : "0", HOME: root, PATH: process.env.PATH }, dispatchBinary);
   const api = { ...server, owner };
   const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
   streams.push(stream);
@@ -3345,3 +3345,60 @@ test("Claude Ask-mode permission cards match pinned Node", {
   delete rust.stop.completed.cost;
   assert.deepEqual(rust, node);
 });
+
+
+for (const dispatch of [true, false]) {
+test(`deleting a bot with dispatch ${dispatch ? "on" : "off"} removes its owned data and survives Node reopen like pinned Node`, {
+  skip: process.platform === "win32", timeout: 180_000,
+}, async (t) => {
+  const traces = [];
+  for (const side of ["node", "rust"]) {
+    let target;
+    const rig = await claudeAskRig(t, side, {
+      dispatch,
+      prepare: async ({ dir, children, owner }) => {
+        const seed = await startNode(children, dir, owner);
+        try {
+          const created = await call({ ...seed, owner }, "POST", "/api/bots", { name: "Deletion fixture", color: "blue", modelSelection: { instanceId: "claude", model: "claude-sonnet-5" } });
+          assert.equal(created.status, 201, JSON.stringify(created.body));
+          target = created.body.bot;
+        } finally { await waitForExit(seed.child, { signal: "SIGTERM", graceMs: 10_000 }); }
+        const { id: bot, threadId: thread } = target;
+        for (const path of [`workspaces/${bot}/memory/fixture.md`, `skill-state/${bot}/skills.json`, `events/${thread}.ndjson`, `native/${thread}.ndjson`]) {
+          await mkdir(dirname(join(dir, path)), { recursive: true });
+          await writeFile(join(dir, path), "fixture deletion marker\n");
+        }
+        await writeFile(join(dir, "unrelated-fixture-marker"), "keep\n");
+      },
+    });
+    const { api, dir, stream } = rig;
+    const { id: bot, threadId: thread } = target;
+    const before = (await call(api, "GET", "/api/bots")).body.bots.find((row) => row.id === bot);
+    const threads = [...new Set([before.threadId, ...before.tasks.map((task) => task.threadId)])];
+    const start = stream.frames.length;
+    const deleted = await call(api, "DELETE", `/api/bots/${bot}`);
+    if (deleted.status === 200) await stream.until((frame) => frame.kind === "bot.deleted" && frame.botId === bot);
+    const missing = await call(api, "DELETE", `/api/bots/${bot}`);
+    const frames = stream.frames.slice(start).filter((frame) => ["bot.deleted", "thread.deleted"].includes(frame.kind)).map((frame) => ({ kind: frame.kind, bot: frame.botId === bot, thread: threads.indexOf(frame.threadId) }));
+    const snapshot = (await call(api, "GET", "/api/bots")).body.bots.some((row) => row.id === bot);
+    stream.close();
+    await waitForExit(api.child, { signal: "SIGTERM", graceMs: 10_000 });
+    const saved = JSON.parse(await readFile(join(dir, "bots.json"), "utf8")).some((row) => row.id === bot);
+    const database = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
+    let messages;
+    try { messages = threads.map((id) => database.prepare("SELECT COUNT(*) AS n FROM messages WHERE thread_id = ?").get(id).n); }
+    finally { database.close(); }
+    const paths = [`workspaces/${bot}`, `skill-state/${bot}`, `events/${thread}.ndjson`, `native/${thread}.ndjson`].map((path) => existsSync(join(dir, path)));
+    assert.equal(await readFile(join(dir, "unrelated-fixture-marker"), "utf8"), "keep\n");
+    const reopenOwner = randomBytes(32).toString("base64url");
+    const reopened = await startNode([], dir, reopenOwner);
+    let reopenedHasBot;
+    try { reopenedHasBot = (await call({ ...reopened, owner: reopenOwner }, "GET", "/api/bots")).body.bots?.some((row) => row.id === bot); }
+    finally { await waitForExit(reopened.child, { signal: "SIGTERM", graceMs: 10_000 }); }
+    traces.push({ deleted, missing, frames, snapshot, saved, messages, paths, reopenedHasBot });
+  }
+  assert.equal(traces[0].deleted.status, 200);
+  assert.deepEqual(traces[1], traces[0]);
+});
+
+}

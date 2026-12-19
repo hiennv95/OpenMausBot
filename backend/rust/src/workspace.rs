@@ -45,6 +45,7 @@ mod shell_reads;
 mod task_writes;
 #[cfg(unix)]
 mod turn_target;
+mod bot_lifecycle;
 mod turn_text;
 #[cfg(unix)]
 mod writable;
