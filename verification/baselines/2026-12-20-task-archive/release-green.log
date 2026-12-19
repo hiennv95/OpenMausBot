@@ -1,0 +1,25 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 246
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.3s using pnpm v11.25.0
+conversation edit failed: cannot re-project the main thread
+✔ default archive and restore follows Node through restart on format 2 (4116.13675ms)
+conversation edit failed: fixture rejected archive journal
+✔ default archive and restore follows Node through restart on format 3 (3539.494875ms)
+✔ default snooze expiration and clearing matches Node through restart on format 2 (5432.000167ms)
+✔ default snooze expiration and clearing matches Node through restart on format 3 (5436.434375ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18999.116709
