@@ -157,7 +157,6 @@ fn settings(
             {
                 return Err(bad("color is not valid"));
             }
-            "avatarUrl" if !value.is_null() && value != "" => return Err(unsupported()),
             _ => (),
         }
     }
@@ -179,6 +178,12 @@ fn save(
         Ok(settings) => settings,
         Err(refusal) => return *refusal,
     };
+    if !stored_avatar_exists(lease.directory(), settings.get("avatarUrl")) {
+        return error(
+            StatusCode::BAD_REQUEST,
+            "avatarUrl must reference an existing stored image",
+        );
+    }
     let blank = |field| {
         settings
             .get(field)
@@ -239,7 +244,13 @@ fn save(
         "tasks": [{"threadId": thread, "title": "New thread", "createdAt": at, "updatedAt": at,
             "lastThreadOrderAt": at, "resumeCursors": {}, "unread": false}],
     });
-    settings.shift_remove("avatarUrl");
+    if settings
+        .get("avatarUrl")
+        .and_then(Value::as_str)
+        .is_none_or(str::is_empty)
+    {
+        settings.shift_remove("avatarUrl");
+    }
     let fields = record.as_object_mut().expect("bot record");
     fields.extend(settings);
     let name = record["name"].as_str().expect("name").trim().to_owned();

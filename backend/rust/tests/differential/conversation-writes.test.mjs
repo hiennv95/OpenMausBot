@@ -3540,13 +3540,15 @@ test("Claude Ask-mode permission cards match pinned Node", {
   assert.deepEqual(rust, node);
 });
 
+async function prepareStoredAvatar({ dir }) {
+  await mkdir(join(dir, "attachments"), { recursive: true });
+  await writeFile(join(dir, "attachments", "profile-avatar.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII=", "base64"));
+}
+
 async function botProfileTrace(t, side, format) {
   const rig = await claudeAskRig(t, side, {
     seedMode: format === 2 ? "seed-history-inline" : "seed-http",
-    prepare: async ({ dir }) => {
-      await mkdir(join(dir, "attachments"), { recursive: true });
-      await writeFile(join(dir, "attachments", "profile-avatar.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII=", "base64"));
-    },
+    prepare: prepareStoredAvatar,
   });
   const { api, dir, bot, stream } = rig;
   const fields = ["name", "title", "description", "soul", "soulHash", "soulDrift", "notifications", "avatarUrl", "avatarCrop", "avatarZoom", "avatarFocusX", "avatarFocusY", "mascotBody", "mascotFaceColor", "mascotBodyColor", "mascotMaterial", "voice", "voicePlaybackRate", "speakReplies", "replyStyle"];
@@ -3777,16 +3779,18 @@ test("Claude writes redacted canonical and native turn journals like pinned Node
 async function botCreationTrace(t, side, format, smartSetupChoices = true, dispatch = true) {
   const model = { instanceId: "claude", model: "claude-opus-5", effort: "high" };
   const defaults = { name: "Default Clerk", color: "purple", mascotBody: "circle", approvalMode: "ask", browser: false,
-    composio: false, mcpServers: [], modelSelection: model };
+    composio: false, mcpServers: [], modelSelection: model, avatarUrl: "/api/attachments/profile-avatar.png" };
   const rig = await claudeAskRig(t, side, {
     dispatch,
+    prepare: prepareStoredAvatar,
     seedMode: format === 2 ? "seed-history-inline" : "seed-http",
     config: { defaultModelSelection: model, newBotDefaults: { profile: defaults }, features: { smartSetupChoices } },
   });
   const { api, dir, stream, children } = rig;
   const trace = [];
   for (const body of [null, [], false, { useDefaults: "yes" }, { settings: null }, { settings: { unknown: true } },
-    { name: "x".repeat(101) }, { title: "two\nlines" }, { section: 3 }, { section: "x".repeat(61) }]) {
+    { name: "x".repeat(101) }, { title: "two\nlines" }, { section: 3 }, { section: "x".repeat(61) },
+    { settings: { avatarUrl: "/api/attachments/missing.png" } }]) {
     const response = await call(api, "POST", "/api/bots", body);
     assert.equal(response.status, 400, JSON.stringify(response));
     trace.push(response);
