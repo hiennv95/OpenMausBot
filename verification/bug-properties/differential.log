@@ -1,20 +1,16 @@
-$ node verification/with-upstream.mjs node --test --test-concurrency=1 backend/rust/tests/differential/conversation-writes.test.mjs backend/rust/tests/differential/desktop-readiness.test.mjs backend/rust/tests/differential/hosted-independence.test.mjs backend/rust/tests/differential/inbox-reads.test.mjs backend/rust/tests/differential/limit-reset-authority.test.mjs backend/rust/tests/differential/move-size.test.mjs backend/rust/tests/differential/move-state.test.mjs backend/rust/tests/differential/projection-corpus.test.mjs backend/rust/tests/differential/public-health.test.mjs backend/rust/tests/differential/search-reads.test.mjs backend/rust/tests/differential/snapshot-resume.test.mjs backend/rust/tests/differential/state-sequences.test.mjs backend/rust/tests/differential/stop-line.test.mjs backend/rust/tests/differential/task-writes.test.mjs
+$ env OMB_RUST_DISPATCH_BIN=/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust/target/release/omb-backend node verification/with-upstream.mjs node --test --test-concurrency=1 backend/rust/tests/differential/conversation-writes.test.mjs backend/rust/tests/differential/desktop-readiness.test.mjs backend/rust/tests/differential/hosted-independence.test.mjs backend/rust/tests/differential/inbox-reads.test.mjs backend/rust/tests/differential/limit-reset-authority.test.mjs backend/rust/tests/differential/move-size.test.mjs backend/rust/tests/differential/move-state.test.mjs backend/rust/tests/differential/projection-corpus.test.mjs backend/rust/tests/differential/public-health.test.mjs backend/rust/tests/differential/search-reads.test.mjs backend/rust/tests/differential/snapshot-resume.test.mjs backend/rust/tests/differential/state-sequences.test.mjs backend/rust/tests/differential/stop-line.test.mjs backend/rust/tests/differential/task-writes.test.mjs
 Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
-✓ Lockfile passes supply-chain policies (verified 6d ago)
 Lockfile is up to date, resolution step is skipped
 Progress: resolved 1, reused 0, downloaded 0, added 0
 .                                        | +606 ++++++++++++++++++++++++++++++++
-Packages are cloned from the content-addressable store to the virtual store.
-  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
-  Virtual store is at:             node_modules/.pnpm
-Progress: resolved 606, reused 606, downloaded 0, added 166
-Progress: resolved 606, reused 606, downloaded 0, added 426
+Progress: resolved 606, reused 606, downloaded 0, added 235
+Progress: resolved 606, reused 606, downloaded 0, added 553
 Progress: resolved 606, reused 606, downloaded 0, added 606, done
-Done in 3s using pnpm v11.25.0
+Done in 2.9s using pnpm v10.33.0
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 [safety-floor] A command could not be read, so nothing approved it automatically. Later ones are not logged.
 title generation: provider-error Error
-✔ Claude Ask-mode auto verdicts match pinned Node (7528.22375ms)
+✔ Claude Ask-mode auto verdicts match pinned Node (7569.380667ms)
 ℹ node save
 ℹ node saved
 ℹ node unsaved
@@ -53,7 +49,7 @@ title generation: provider-error Error
 ℹ rust own-write
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 title generation: provider-error Error
-✔ Claude question cards match pinned Node (8710.085875ms)
+✔ Claude question cards match pinned Node (8558.326041ms)
 ℹ node native
 ℹ node native-lines
 ℹ node native-free
@@ -70,333 +66,341 @@ title generation: provider-error Error
 ℹ rust silent
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 title generation: provider-error Error
-✔ Claude Ask-mode stays stricter than pinned Node where Node is wrong (4563.708625ms)
+✔ Claude Ask-mode stays stricter than pinned Node where Node is wrong (4469.013541ms)
 thread selection failed: workspace lease owner changed
-✔ desktop selection persists a different conversation in the default Rust backend (4253.848542ms)
-✔ Claude dispatch stays off unless OMB_CLAUDE_DISPATCH is 1 (542.171584ms)
-✔ desktop conversation writes match pinned Node and survive switchback (3758.642666ms)
-✔ a Rust write survives SIGKILL and both backends reopen the same workspace (2090.190125ms)
+✔ desktop selection persists a different conversation in the default Rust backend (3800.139042ms)
+✔ Claude dispatch stays off unless OMB_CLAUDE_DISPATCH is 1 (547.65475ms)
+✔ desktop conversation writes match pinned Node and survive switchback (3772.763834ms)
+✔ a Rust write survives SIGKILL and both backends reopen the same workspace (2099.592333ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 title generation: provider-error Error
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ desktop HTTP dispatches and resumes plain Claude (seed-conversation-writes) (6560.66825ms)
+✔ desktop HTTP dispatches and resumes plain Claude (seed-conversation-writes) (7033.085208ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 title generation: provider-error Error
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ desktop HTTP dispatches and resumes plain Claude (seed) (6436.139959ms)
+✔ desktop HTTP dispatches and resumes plain Claude (seed) (9251.842875ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 title generation: provider-error Error
-[omb-turn] thread=bf063faa-8210-48da-9d96-396a081c3825 turn=84cc9f49-d353-4679-b584-71b08878d517 failed: unknown
-✔ desktop HTTP exact and stale Stop preserve Claude turn ownership and failure settlement (3524.815125ms)
+[omb-turn] thread=cc881a31-ebb3-49d2-ae23-a784ec9b7707 turn=1f6ed72d-2926-48dc-b6a9-2bd5203fb62a failed: unknown
+✔ desktop HTTP exact and stale Stop preserve Claude turn ownership and failure settlement (5039.403ms)
 ℹ {"exact":{"ok":true},"stale":{"ok":true,"outcome":"already-stopped"},"stopped":{"ok":false,"stopReason":"interrupted"},"failed":{"ok":false,"stopReason":"error"}}
-ℹ {"failedTurnRows":[{"id":"51a6ef3c-881a-4f02-97cd-f2212539cadf","at":1797585358823,"parentId":"3657b505-4a45-4cee-9d94-cca126f4bd72","role":"user","kind":"text","text":"Summarize the release note in one sentence.","sendId":"564951a5-f6c9-4e47-a010-85c7da613c6d","requestPending":true},{"id":"e788a8df-172d-45d6-b318-1b6fba52b6ad","at":1797585359235,"parentId":"51a6ef3c-881a-4f02-97cd-f2212539cadf","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"84cc9f49-d353-4679-b584-71b08878d517","itemId":"text-e7641acf-47f8-4fdc-9c1d-4f80b33b3e8d","requestMessageId":"51a6ef3c-881a-4f02-97cd-f2212539cadf"},{"id":"480aa938-7a0a-4bef-a614-13c034310498","at":1797585359265,"parentId":"e788a8df-172d-45d6-b318-1b6fba52b6ad","role":"bot","kind":"text","text":"reply to: Current time when this message was sent: Friday, 2026-12-18 16:15 Asia/Saigon (Vietnam time, UTC+07:00).\n\n[You are joining this conversation mid-thread (the user switched this bot over to you). The conversation so far:]\n\nUser: Persisted request\nAssistant: Persisted reply\nUser: Read the short release note.\nAssistant: [What Fixture Starter did in an earlier turn: · no tool activity observed in this turn]\n\n[Now reply to the user's latest message:]\n\nSummarize the release note in one sentence.","turnId":"84cc9f49-d353-4679-b584-71b08878d517","itemId":"text-a76a466e-0d46-4ece-affb-0797c0ed4535","requestMessageId":"51a6ef3c-881a-4f02-97cd-f2212539cadf","turnTerminal":true,"turnCompletedAt":1797585359280,"turnSucceeded":false},{"id":"20d9d735-3283-409b-9881-9330efb59cb7","at":1797585359269,"parentId":"480aa938-7a0a-4bef-a614-13c034310498","role":"bot","kind":"activity","tool":{"name":"error: fixture turn failed","ok":false},"requestMessageId":"51a6ef3c-881a-4f02-97cd-f2212539cadf"},{"id":"9d3afe7c-a10f-4bd4-8bfa-bc6783749e6f","at":1797585359281,"parentId":"20d9d735-3283-409b-9881-9330efb59cb7","role":"bot","kind":"digest","text":"[digest] · turn failed: fixture turn failed · no tool activity observed in this turn · reply: reply to: Current time when this message was sent: Friday, 2026-12-18 16:15 Asia/Saigon (Vietnam time, UTC+07:00).","digest":{"turnId":"84cc9f49-d353-4679-b584-71b08878d517","botId":"03238482-d3ec-4c35-af9d-23c6dc7611de","threadId":"bf063faa-8210-48da-9d96-396a081c3825","at":1797585359281,"durationMs":266,"tools":[],"toolCalls":0,"memory":[],"reply":"reply to: Current time when this message was sent: Friday, 2026-12-18 16:15 Asia/Saigon (Vietnam time, UTC+07:00).","error":"fixture turn failed","usage":{"input":12,"output":5,"cachedInput":2,"costUsd":null},"hookCoverage":"none"},"turnId":"84cc9f49-d353-4679-b584-71b08878d517","requestMessageId":"51a6ef3c-881a-4f02-97cd-f2212539cadf","turnSucceeded":false}]}
+ℹ {"failedTurnRows":[{"id":"60f5cd28-abed-4610-b2a7-fc764d8b9047","at":1797638309435,"parentId":"8fb0bb45-9b4b-453a-a3b0-92f33e4e0816","role":"user","kind":"text","text":"Summarize the release note in one sentence.","sendId":"451d5bfb-b21c-4ad8-a630-321b91c54ab1","requestPending":true},{"id":"456035d5-d9f3-46c6-8875-15701d26f221","at":1797638309905,"parentId":"60f5cd28-abed-4610-b2a7-fc764d8b9047","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"1f6ed72d-2926-48dc-b6a9-2bd5203fb62a","itemId":"text-fc353046-2958-4fa7-b301-e1b0251b1d8f","requestMessageId":"60f5cd28-abed-4610-b2a7-fc764d8b9047"},{"id":"fc0f4a08-77e8-4051-b62f-adbd77157b7e","at":1797638309922,"parentId":"456035d5-d9f3-46c6-8875-15701d26f221","role":"bot","kind":"text","text":"reply to: Current time when this message was sent: Saturday, 2026-12-19 06:58 Asia/Saigon (Vietnam time, UTC+07:00).\n\n[You are joining this conversation mid-thread (the user switched this bot over to you). The conversation so far:]\n\nUser: Persisted request\nAssistant: Persisted reply\nUser: Read the short release note.\nAssistant: [What Fixture Starter did in an earlier turn: · no tool activity observed in this turn]\n\n[Now reply to the user's latest message:]\n\nSummarize the release note in one sentence.","turnId":"1f6ed72d-2926-48dc-b6a9-2bd5203fb62a","itemId":"text-fa02d79a-f570-40ba-a017-e539dfc7a8da","requestMessageId":"60f5cd28-abed-4610-b2a7-fc764d8b9047","turnTerminal":true,"turnCompletedAt":1797638309942,"turnSucceeded":false},{"id":"c0a98fc9-d89e-4374-97ba-3463aea6504f","at":1797638309927,"parentId":"fc0f4a08-77e8-4051-b62f-adbd77157b7e","role":"bot","kind":"activity","tool":{"name":"error: fixture turn failed","ok":false},"requestMessageId":"60f5cd28-abed-4610-b2a7-fc764d8b9047"},{"id":"a26c178a-2cf8-4246-b2e4-be1e2693dd7c","at":1797638309948,"parentId":"c0a98fc9-d89e-4374-97ba-3463aea6504f","role":"bot","kind":"digest","text":"[digest] · turn failed: fixture turn failed · no tool activity observed in this turn · reply: reply to: Current time when this message was sent: Saturday, 2026-12-19 06:58 Asia/Saigon (Vietnam time, UTC+07:00).","digest":{"turnId":"1f6ed72d-2926-48dc-b6a9-2bd5203fb62a","botId":"c3f42903-c69e-408d-bad0-8ecaf873fe87","threadId":"cc881a31-ebb3-49d2-ae23-a784ec9b7707","at":1797638309948,"durationMs":308,"tools":[],"toolCalls":0,"memory":[],"reply":"reply to: Current time when this message was sent: Saturday, 2026-12-19 06:58 Asia/Saigon (Vietnam time, UTC+07:00).","error":"fixture turn failed","usage":{"input":12,"output":5,"cachedInput":2,"costUsd":null},"hookCoverage":"none"},"turnId":"1f6ed72d-2926-48dc-b6a9-2bd5203fb62a","requestMessageId":"60f5cd28-abed-4610-b2a7-fc764d8b9047","turnSucceeded":false}]}
 ℹ {"exact":{"ok":true},"stale":{"ok":true,"outcome":"already-stopped"},"stopped":{"ok":false,"stopReason":"interrupted"},"failed":{"ok":false,"stopReason":"error"}}
-ℹ {"failedTurnRows":[{"at":1797585358690,"id":"2160ed81-cd16-40f7-852c-fdc7625af2e9","kind":"text","parentId":"003ab9fa-1c06-4903-8715-9fd17c2bbb30","requestPending":true,"role":"user","sendId":"13d5f873-2a88-4890-b535-c77cd25173cd","text":"Summarize the release note in one sentence."},{"at":1797585359348,"id":"014faccd-47d1-498e-873d-9d2dd55bc6a3","itemId":"text-459f24f0-e5ed-496f-9f3a-319a4cb0b156","kind":"text","parentId":"2160ed81-cd16-40f7-852c-fdc7625af2e9","requestMessageId":"2160ed81-cd16-40f7-852c-fdc7625af2e9","role":"bot","text":"The fixture read the release note.","turnId":"2019fbef-981f-4c53-9b5a-408bb6a60c0a"},{"at":1797585359384,"id":"ab372449-28b5-4c4d-870d-1971ee0dda94","itemId":"text-7a75cdca-50fc-410e-a6cc-50628b7b991f","kind":"text","parentId":"014faccd-47d1-498e-873d-9d2dd55bc6a3","requestMessageId":"2160ed81-cd16-40f7-852c-fdc7625af2e9","role":"bot","text":"reply to: [You are joining this conversation mid-thread (the user switched this bot over to you). The conversation so far:]\n\nUser: Persisted request\nAssistant: Persisted reply\nUser: Read the short release note.\nAssistant: [What Fixture Starter did in an earlier turn: · no tool activity observed in this turn]\n\n[Now reply to the user's latest message:]\n\nSummarize the release note in one sentence.","turnCompletedAt":1797585359386,"turnId":"2019fbef-981f-4c53-9b5a-408bb6a60c0a","turnSucceeded":false,"turnTerminal":true},{"at":1797585359386,"id":"148e269e-955c-4a73-bc4f-e3141118279e","kind":"activity","parentId":"ab372449-28b5-4c4d-870d-1971ee0dda94","requestMessageId":"2160ed81-cd16-40f7-852c-fdc7625af2e9","role":"bot","tool":{"name":"error: Claude turn failed.","ok":false}},{"at":1797585359386,"digest":{"at":1797585359386,"botId":"03238482-d3ec-4c35-af9d-23c6dc7611de","durationMs":696,"error":"Claude turn failed.","hookCoverage":"none","memory":[],"reply":"reply to: [You are joining this conversation mid-thread (the user switched this bot over to you).","threadId":"bf063faa-8210-48da-9d96-396a081c3825","toolCalls":0,"tools":[],"turnId":"2019fbef-981f-4c53-9b5a-408bb6a60c0a","usage":{"cachedInput":2,"costUsd":null,"input":12,"output":5}},"id":"fa5cfdae-01cc-410e-a571-b0d10885460d","kind":"digest","parentId":"148e269e-955c-4a73-bc4f-e3141118279e","requestMessageId":"2160ed81-cd16-40f7-852c-fdc7625af2e9","role":"bot","text":"[digest] · turn failed: Claude turn failed. · no tool activity observed in this turn · reply: reply to: [You are joining this conversation mid-thread (the user switched this bot over to you).","turnId":"2019fbef-981f-4c53-9b5a-408bb6a60c0a","turnSucceeded":false}]}
+ℹ {"failedTurnRows":[{"at":1797638309163,"id":"d6fcb030-64ef-4aeb-a718-68fee1d7c155","kind":"text","parentId":"027e4a56-2262-4636-97ab-51fb0c9fc8ef","requestPending":true,"role":"user","sendId":"17572324-50ec-4d48-b310-57fa3428a741","text":"Summarize the release note in one sentence."},{"at":1797638309937,"id":"276434ca-d7c0-4844-a859-7a6a9c2482b0","itemId":"text-df06d79b-2b6a-407e-98dd-28bd815306b4","kind":"text","parentId":"d6fcb030-64ef-4aeb-a718-68fee1d7c155","requestMessageId":"d6fcb030-64ef-4aeb-a718-68fee1d7c155","role":"bot","text":"The fixture read the release note.","turnId":"c05a481d-da23-46fa-879f-678506863d40"},{"at":1797638309973,"id":"f7e9506a-66dc-4934-a823-36955b5cf50f","itemId":"text-4c981f86-3cd8-4788-8cfd-1ff13cffacd3","kind":"text","parentId":"276434ca-d7c0-4844-a859-7a6a9c2482b0","requestMessageId":"d6fcb030-64ef-4aeb-a718-68fee1d7c155","role":"bot","text":"reply to: [You are joining this conversation mid-thread (the user switched this bot over to you). The conversation so far:]\n\nUser: Persisted request\nAssistant: Persisted reply\nUser: Read the short release note.\nAssistant: [What Fixture Starter did in an earlier turn: · no tool activity observed in this turn]\n\n[Now reply to the user's latest message:]\n\nSummarize the release note in one sentence.","turnCompletedAt":1797638309976,"turnId":"c05a481d-da23-46fa-879f-678506863d40","turnSucceeded":false,"turnTerminal":true},{"at":1797638309976,"id":"44915cad-6363-442f-aa22-6db3a39c4d6d","kind":"activity","parentId":"f7e9506a-66dc-4934-a823-36955b5cf50f","requestMessageId":"d6fcb030-64ef-4aeb-a718-68fee1d7c155","role":"bot","tool":{"name":"error: Claude turn failed.","ok":false}},{"at":1797638309976,"digest":{"at":1797638309976,"botId":"c3f42903-c69e-408d-bad0-8ecaf873fe87","durationMs":813,"error":"Claude turn failed.","hookCoverage":"none","memory":[],"reply":"reply to: [You are joining this conversation mid-thread (the user switched this bot over to you).","threadId":"cc881a31-ebb3-49d2-ae23-a784ec9b7707","toolCalls":0,"tools":[],"turnId":"c05a481d-da23-46fa-879f-678506863d40","usage":{"cachedInput":2,"costUsd":null,"input":12,"output":5}},"id":"b0bbf93e-806c-4b44-82ae-d10432b44d02","kind":"digest","parentId":"44915cad-6363-442f-aa22-6db3a39c4d6d","requestMessageId":"d6fcb030-64ef-4aeb-a718-68fee1d7c155","role":"bot","text":"[digest] · turn failed: Claude turn failed. · no tool activity observed in this turn · reply: reply to: [You are joining this conversation mid-thread (the user switched this bot over to you).","turnId":"c05a481d-da23-46fa-879f-678506863d40","turnSucceeded":false}]}
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-[omb-turn] thread=c14ec058-aa36-4e2f-b269-25a265ab167a turn=dd531386-2fa2-4743-a08b-a31774a21137 failed: unknown
+[omb-turn] thread=449ca970-44a6-4e76-bf93-b06e9ac2b9df turn=b7dc9f1b-f627-4324-8b66-d50cdcc5630c failed: unknown
 title generation: provider-error Error
-[omb-turn] thread=c14ec058-aa36-4e2f-b269-25a265ab167a turn=7b3a933f-7e88-44dc-b555-dbf7e6734803 failed: unknown
-✔ desktop HTTP CLI discovery failure matches pinned runtime events (2283.236583ms)
-ℹ {"discoveryFailureRuntime":[{"createdAt":"2026-12-18T09:16:01.494Z","engineStart":"cold","eventId":"76b65360-6142-4779-9fae-ef6ba470d1b4","provider":"claudeAgent","providerInstanceId":"claude","threadId":"c14ec058-aa36-4e2f-b269-25a265ab167a","turnId":"b9c23dbc-2f85-4433-a161-d489a73a8cf3","type":"turn.started"},{"createdAt":"2026-12-18T09:16:01.494Z","eventId":"2c33bbb6-ba11-4843-b1ac-2fcc6ef0f7e2","message":"Claude CLI is unavailable.","provider":"claudeAgent","providerInstanceId":"claude","setup":true,"threadId":"c14ec058-aa36-4e2f-b269-25a265ab167a","turnId":"b9c23dbc-2f85-4433-a161-d489a73a8cf3","type":"runtime.error"},{"cost":null,"createdAt":"2026-12-18T09:16:01.494Z","eventId":"656c872c-28e4-456e-9e47-3c66b79b73cd","ok":false,"provider":"claudeAgent","providerInstanceId":"claude","stopReason":"spawn_error","threadId":"c14ec058-aa36-4e2f-b269-25a265ab167a","turnId":"b9c23dbc-2f85-4433-a161-d489a73a8cf3","type":"turn.completed"}],"failure":{"at":1797585361514,"id":"96cbb434-df56-4fbc-816e-7c808b71e4e6","kind":"activity","parentId":"dc2d9730-8083-4601-884a-95bb9b5ac6bc","requestMessageId":"dc2d9730-8083-4601-884a-95bb9b5ac6bc","role":"bot","tool":{"name":"error: Claude CLI is unavailable.","ok":false,"setup":true}}}
-ℹ {"discoveryFailureRuntime":[{"eventId":"ev-mxsrwtzx-0","provider":"claudeAgent","threadId":"c14ec058-aa36-4e2f-b269-25a265ab167a","turnId":"dd531386-2fa2-4743-a08b-a31774a21137","createdAt":"2026-12-18T09:16:01.629Z","type":"turn.started","engineStart":"cold","providerInstanceId":"claude"},{"eventId":"ev-mxsrwu0b-1","provider":"claudeAgent","threadId":"c14ec058-aa36-4e2f-b269-25a265ab167a","turnId":"dd531386-2fa2-4743-a08b-a31774a21137","createdAt":"2026-12-18T09:16:01.643Z","type":"runtime.error","message":"`/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-plain-claude-euTKXx/node-claude-missing` isn't installed, or isn't on this app's PATH","setup":true,"providerInstanceId":"claude"},{"eventId":"ev-mxsrwu0d-2","provider":"claudeAgent","threadId":"c14ec058-aa36-4e2f-b269-25a265ab167a","turnId":"dd531386-2fa2-4743-a08b-a31774a21137","createdAt":"2026-12-18T09:16:01.645Z","type":"turn.completed","ok":false,"stopReason":"spawn_error","cost":null,"providerInstanceId":"claude"}],"failure":{"id":"8fce537d-4e20-4cf1-a28d-f4bf2715c33e","at":1797585361644,"parentId":"0d2d433b-d016-43d6-9eaa-e2f0b05484aa","role":"bot","kind":"activity","tool":{"name":"error: `/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-plain-claude-euTKXx/node-claude-missing` isn't installed, or isn't on this app's PATH","ok":false,"setup":true},"requestMessageId":"0d2d433b-d016-43d6-9eaa-e2f0b05484aa"}}
-✔ Claude discovery race preserves launch validation (read-ack) (1641.599125ms)
-ℹ {"scenario":"read-ack","requestId":"621e1ac9-3882-416d-8fe5-420127e218d7","turns":1,"busy":false}
-✔ Claude discovery race preserves launch validation (config-change) (1237.195333ms)
-ℹ {"scenario":"config-change","requestId":"d618e670-954f-44b2-90de-241005be485f","turns":0,"busy":false}
+[omb-turn] thread=449ca970-44a6-4e76-bf93-b06e9ac2b9df turn=8ab4f407-5aed-475b-8322-46ea0a14fc2b failed: unknown
+✔ desktop HTTP CLI discovery failure matches pinned runtime events (3959.957208ms)
+ℹ {"discoveryFailureRuntime":[{"createdAt":"2026-12-18T23:58:33.617Z","engineStart":"cold","eventId":"a1a2ca6e-a49f-49b9-bc2b-ddb11e4ef5d9","provider":"claudeAgent","providerInstanceId":"claude","threadId":"449ca970-44a6-4e76-bf93-b06e9ac2b9df","turnId":"6c8e1423-8e7d-4c45-bbfc-4b98c5f0c659","type":"turn.started"},{"createdAt":"2026-12-18T23:58:33.617Z","eventId":"8ccda9db-cd04-4f33-8690-775dffa18b71","message":"Claude CLI is unavailable.","provider":"claudeAgent","providerInstanceId":"claude","setup":true,"threadId":"449ca970-44a6-4e76-bf93-b06e9ac2b9df","turnId":"6c8e1423-8e7d-4c45-bbfc-4b98c5f0c659","type":"runtime.error"},{"cost":null,"createdAt":"2026-12-18T23:58:33.617Z","eventId":"3057f509-c4cd-474a-9a97-cb3ce9d8c4e9","ok":false,"provider":"claudeAgent","providerInstanceId":"claude","stopReason":"spawn_error","threadId":"449ca970-44a6-4e76-bf93-b06e9ac2b9df","turnId":"6c8e1423-8e7d-4c45-bbfc-4b98c5f0c659","type":"turn.completed"}],"failure":{"at":1797638313641,"id":"84504e9d-e6b0-4c96-8767-efa39160dd01","kind":"activity","parentId":"108e1e45-d372-4357-a1c7-dc6e60abf81e","requestMessageId":"108e1e45-d372-4357-a1c7-dc6e60abf81e","role":"bot","tool":{"name":"error: Claude CLI is unavailable.","ok":false,"setup":true}}}
+ℹ {"discoveryFailureRuntime":[{"eventId":"ev-mxtnfs7f-0","provider":"claudeAgent","threadId":"449ca970-44a6-4e76-bf93-b06e9ac2b9df","turnId":"b7dc9f1b-f627-4324-8b66-d50cdcc5630c","createdAt":"2026-12-18T23:58:33.867Z","type":"turn.started","engineStart":"cold","providerInstanceId":"claude"},{"eventId":"ev-mxtnfs8a-1","provider":"claudeAgent","threadId":"449ca970-44a6-4e76-bf93-b06e9ac2b9df","turnId":"b7dc9f1b-f627-4324-8b66-d50cdcc5630c","createdAt":"2026-12-18T23:58:33.898Z","type":"runtime.error","message":"`/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-plain-claude-veTWG0/node-claude-missing` isn't installed, or isn't on this app's PATH","setup":true,"providerInstanceId":"claude"},{"eventId":"ev-mxtnfs8c-2","provider":"claudeAgent","threadId":"449ca970-44a6-4e76-bf93-b06e9ac2b9df","turnId":"b7dc9f1b-f627-4324-8b66-d50cdcc5630c","createdAt":"2026-12-18T23:58:33.900Z","type":"turn.completed","ok":false,"stopReason":"spawn_error","cost":null,"providerInstanceId":"claude"}],"failure":{"id":"5064927a-3e8b-48ed-a753-36a9d5e430c8","at":1797638313900,"parentId":"d4035ed4-07f7-41d7-953a-10b26c571b9f","role":"bot","kind":"activity","tool":{"name":"error: `/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-plain-claude-veTWG0/node-claude-missing` isn't installed, or isn't on this app's PATH","ok":false,"setup":true},"requestMessageId":"d4035ed4-07f7-41d7-953a-10b26c571b9f"}}
+✔ Claude discovery race preserves launch validation (read-ack) (2248.018417ms)
+ℹ {"scenario":"read-ack","requestId":"10e8338f-a1ed-4675-a9f1-be65e4665d1f","turns":1,"busy":false}
+✔ Claude discovery race preserves launch validation (config-change) (1975.817125ms)
+ℹ {"scenario":"config-change","requestId":"bb0660db-099a-473e-a64e-b458ac559252","turns":0,"busy":false}
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ graceful shutdown keeps committed Claude output; Node resumes the turn, Rust settles it as interrupted (deliberate deviation) (4805.103834ms)
-ℹ {"shutdownRows":[{"at":1797585366607,"id":"786defb1-959a-421f-a20d-59b317e6f554","kind":"text","parentId":"036e7276-c778-461c-97bb-61fd5710207b","requestPending":true,"role":"user","sendId":"89e2d1bc-e142-4ae7-9cb5-5eb464670e4b","text":"Read the short release note."},{"at":1797585367614,"id":"29c39a33-54a0-4aa0-992c-bc9498bd3a6c","itemId":"text-5d12d2d2-c21e-47f9-a675-a20695a4e670","kind":"text","parentId":"786defb1-959a-421f-a20d-59b317e6f554","requestMessageId":"786defb1-959a-421f-a20d-59b317e6f554","role":"bot","text":"The fixture read the release note.","turnCompletedAt":1797585367619,"turnId":"9e1fa79a-82b1-42cb-86bf-27bcd5675a45","turnSucceeded":false,"turnTerminal":true},{"at":1797585367619,"id":"cfb45ef7-474f-4eea-b829-1273ad219a5c","kind":"activity","parentId":"29c39a33-54a0-4aa0-992c-bc9498bd3a6c","requestMessageId":"786defb1-959a-421f-a20d-59b317e6f554","role":"bot","tool":{"name":"error: turn interrupted — OpenMausBot restarted","nameCode":"chat.notice.restartInterrupted","ok":false}},{"at":1797585367619,"digest":{"at":1797585367619,"botId":"15e4db65-2c7a-4eb7-b4ba-1c07b8ed0778","durationMs":1012,"error":"turn interrupted — OpenMausBot restarted","hookCoverage":"none","memory":[],"reply":"The fixture read the release note.","threadId":"53e70c3e-e1f2-4ded-84df-02f7090a11f4","toolCalls":0,"tools":[],"turnId":"9e1fa79a-82b1-42cb-86bf-27bcd5675a45"},"id":"c5750d89-2b8b-453d-b5d5-ec16019b9742","kind":"digest","parentId":"cfb45ef7-474f-4eea-b829-1273ad219a5c","requestMessageId":"786defb1-959a-421f-a20d-59b317e6f554","role":"bot","text":"[digest] · turn failed: turn interrupted — OpenMausBot restarted · no tool activity observed in this turn · reply: The fixture read the release note.","turnId":"9e1fa79a-82b1-42cb-86bf-27bcd5675a45","turnSucceeded":false}]}
-ℹ {"reopenedRows":[{"at":1797585366607,"id":"786defb1-959a-421f-a20d-59b317e6f554","kind":"text","parentId":"036e7276-c778-461c-97bb-61fd5710207b","requestPending":true,"role":"user","sendId":"89e2d1bc-e142-4ae7-9cb5-5eb464670e4b","text":"Read the short release note."},{"at":1797585367614,"id":"29c39a33-54a0-4aa0-992c-bc9498bd3a6c","itemId":"text-5d12d2d2-c21e-47f9-a675-a20695a4e670","kind":"text","parentId":"786defb1-959a-421f-a20d-59b317e6f554","requestMessageId":"786defb1-959a-421f-a20d-59b317e6f554","role":"bot","text":"The fixture read the release note.","turnCompletedAt":1797585367619,"turnId":"9e1fa79a-82b1-42cb-86bf-27bcd5675a45","turnSucceeded":false,"turnTerminal":true},{"at":1797585367619,"id":"cfb45ef7-474f-4eea-b829-1273ad219a5c","kind":"activity","parentId":"29c39a33-54a0-4aa0-992c-bc9498bd3a6c","requestMessageId":"786defb1-959a-421f-a20d-59b317e6f554","role":"bot","tool":{"name":"error: turn interrupted — OpenMausBot restarted","nameCode":"chat.notice.restartInterrupted","ok":false}},{"at":1797585367619,"digest":{"at":1797585367619,"botId":"15e4db65-2c7a-4eb7-b4ba-1c07b8ed0778","durationMs":1012,"error":"turn interrupted — OpenMausBot restarted","hookCoverage":"none","memory":[],"reply":"The fixture read the release note.","threadId":"53e70c3e-e1f2-4ded-84df-02f7090a11f4","toolCalls":0,"tools":[],"turnId":"9e1fa79a-82b1-42cb-86bf-27bcd5675a45"},"id":"c5750d89-2b8b-453d-b5d5-ec16019b9742","kind":"digest","parentId":"cfb45ef7-474f-4eea-b829-1273ad219a5c","requestMessageId":"786defb1-959a-421f-a20d-59b317e6f554","role":"bot","text":"[digest] · turn failed: turn interrupted — OpenMausBot restarted · no tool activity observed in this turn · reply: The fixture read the release note.","turnId":"9e1fa79a-82b1-42cb-86bf-27bcd5675a45","turnSucceeded":false}]}
-ℹ {"shutdownRows":[{"id":"9684f919-1eb3-4a8e-b8c5-9bf0516f552b","at":1797585366620,"parentId":"036e7276-c778-461c-97bb-61fd5710207b","role":"user","kind":"text","text":"Read the short release note.","sendId":"7242dc6a-766c-4312-9e0c-0e9420a479c0","requestPending":true},{"id":"a11884b6-c1e0-457d-ae64-65c8c92de4de","at":1797585367842,"parentId":"9684f919-1eb3-4a8e-b8c5-9bf0516f552b","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"6469168a-823a-4a8e-bc10-826cb1c0c201","itemId":"text-69781dbd-4ce5-4dfc-8129-159ec0691495","requestMessageId":"9684f919-1eb3-4a8e-b8c5-9bf0516f552b"}]}
-ℹ {"reopenedRows":[{"id":"9684f919-1eb3-4a8e-b8c5-9bf0516f552b","at":1797585366620,"parentId":"036e7276-c778-461c-97bb-61fd5710207b","role":"user","kind":"text","text":"Read the short release note.","sendId":"7242dc6a-766c-4312-9e0c-0e9420a479c0","requestPending":true},{"id":"a11884b6-c1e0-457d-ae64-65c8c92de4de","at":1797585367842,"parentId":"9684f919-1eb3-4a8e-b8c5-9bf0516f552b","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"6469168a-823a-4a8e-bc10-826cb1c0c201","itemId":"text-69781dbd-4ce5-4dfc-8129-159ec0691495","requestMessageId":"9684f919-1eb3-4a8e-b8c5-9bf0516f552b"}]}
+✔ graceful shutdown keeps committed Claude output; Node resumes the turn, Rust settles it as interrupted (deliberate deviation) (7146.45925ms)
+ℹ {"shutdownRows":[{"at":1797638321709,"id":"27042d93-a5e2-48a8-9b85-c21e2999137c","kind":"text","parentId":"c48a1554-362b-4757-b0a8-3de064b290d5","requestPending":true,"role":"user","sendId":"9dc28663-0edf-46b0-9d98-0a1191efb44d","text":"Read the short release note."},{"at":1797638322837,"id":"3902cc1b-123e-49fb-8f4a-98a92bf85eba","itemId":"text-21c454d6-fdef-4a4e-a10b-c020a3d15f5d","kind":"text","parentId":"27042d93-a5e2-48a8-9b85-c21e2999137c","requestMessageId":"27042d93-a5e2-48a8-9b85-c21e2999137c","role":"bot","text":"The fixture read the release note.","turnCompletedAt":1797638322842,"turnId":"62e8e24e-fece-40c8-8f29-3d102d2e52bb","turnSucceeded":false,"turnTerminal":true},{"at":1797638322842,"id":"67b3619f-96e0-425c-8c5b-05f2ab154fdf","kind":"activity","parentId":"3902cc1b-123e-49fb-8f4a-98a92bf85eba","requestMessageId":"27042d93-a5e2-48a8-9b85-c21e2999137c","role":"bot","tool":{"name":"error: turn interrupted — OpenMausBot restarted","nameCode":"chat.notice.restartInterrupted","ok":false}},{"at":1797638322842,"digest":{"at":1797638322842,"botId":"5cc28ab4-5532-4c0f-8dfb-2dabd27acaa7","durationMs":1133,"error":"turn interrupted — OpenMausBot restarted","hookCoverage":"none","memory":[],"reply":"The fixture read the release note.","threadId":"f3d08936-a341-4ca6-8466-f900fb3bcde5","toolCalls":0,"tools":[],"turnId":"62e8e24e-fece-40c8-8f29-3d102d2e52bb"},"id":"23423323-8600-4049-8ce0-51a7cf49eaae","kind":"digest","parentId":"67b3619f-96e0-425c-8c5b-05f2ab154fdf","requestMessageId":"27042d93-a5e2-48a8-9b85-c21e2999137c","role":"bot","text":"[digest] · turn failed: turn interrupted — OpenMausBot restarted · no tool activity observed in this turn · reply: The fixture read the release note.","turnId":"62e8e24e-fece-40c8-8f29-3d102d2e52bb","turnSucceeded":false}]}
+ℹ {"reopenedRows":[{"at":1797638321709,"id":"27042d93-a5e2-48a8-9b85-c21e2999137c","kind":"text","parentId":"c48a1554-362b-4757-b0a8-3de064b290d5","requestPending":true,"role":"user","sendId":"9dc28663-0edf-46b0-9d98-0a1191efb44d","text":"Read the short release note."},{"at":1797638322837,"id":"3902cc1b-123e-49fb-8f4a-98a92bf85eba","itemId":"text-21c454d6-fdef-4a4e-a10b-c020a3d15f5d","kind":"text","parentId":"27042d93-a5e2-48a8-9b85-c21e2999137c","requestMessageId":"27042d93-a5e2-48a8-9b85-c21e2999137c","role":"bot","text":"The fixture read the release note.","turnCompletedAt":1797638322842,"turnId":"62e8e24e-fece-40c8-8f29-3d102d2e52bb","turnSucceeded":false,"turnTerminal":true},{"at":1797638322842,"id":"67b3619f-96e0-425c-8c5b-05f2ab154fdf","kind":"activity","parentId":"3902cc1b-123e-49fb-8f4a-98a92bf85eba","requestMessageId":"27042d93-a5e2-48a8-9b85-c21e2999137c","role":"bot","tool":{"name":"error: turn interrupted — OpenMausBot restarted","nameCode":"chat.notice.restartInterrupted","ok":false}},{"at":1797638322842,"digest":{"at":1797638322842,"botId":"5cc28ab4-5532-4c0f-8dfb-2dabd27acaa7","durationMs":1133,"error":"turn interrupted — OpenMausBot restarted","hookCoverage":"none","memory":[],"reply":"The fixture read the release note.","threadId":"f3d08936-a341-4ca6-8466-f900fb3bcde5","toolCalls":0,"tools":[],"turnId":"62e8e24e-fece-40c8-8f29-3d102d2e52bb"},"id":"23423323-8600-4049-8ce0-51a7cf49eaae","kind":"digest","parentId":"67b3619f-96e0-425c-8c5b-05f2ab154fdf","requestMessageId":"27042d93-a5e2-48a8-9b85-c21e2999137c","role":"bot","text":"[digest] · turn failed: turn interrupted — OpenMausBot restarted · no tool activity observed in this turn · reply: The fixture read the release note.","turnId":"62e8e24e-fece-40c8-8f29-3d102d2e52bb","turnSucceeded":false}]}
+ℹ {"shutdownRows":[{"id":"d4610f89-1a35-4289-a006-3333d1e2dcbe","at":1797638321733,"parentId":"c48a1554-362b-4757-b0a8-3de064b290d5","role":"user","kind":"text","text":"Read the short release note.","sendId":"1f375749-4092-4e77-b36c-2529b3047b15","requestPending":true},{"id":"78d98e49-da1b-46ac-acda-689e2c286d11","at":1797638322971,"parentId":"d4610f89-1a35-4289-a006-3333d1e2dcbe","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"a5011869-693b-42f7-b0c1-26558c5f643e","itemId":"text-381327a4-4d70-4289-9b2e-357fd6bda14a","requestMessageId":"d4610f89-1a35-4289-a006-3333d1e2dcbe"}]}
+ℹ {"reopenedRows":[{"id":"d4610f89-1a35-4289-a006-3333d1e2dcbe","at":1797638321733,"parentId":"c48a1554-362b-4757-b0a8-3de064b290d5","role":"user","kind":"text","text":"Read the short release note.","sendId":"1f375749-4092-4e77-b36c-2529b3047b15","requestPending":true},{"id":"78d98e49-da1b-46ac-acda-689e2c286d11","at":1797638322971,"parentId":"d4610f89-1a35-4289-a006-3333d1e2dcbe","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"a5011869-693b-42f7-b0c1-26558c5f643e","itemId":"text-381327a4-4d70-4289-9b2e-357fd6bda14a","requestMessageId":"d4610f89-1a35-4289-a006-3333d1e2dcbe"}]}
 Claude dispatch: could not settle the request: fixture rejected stop digest
 Claude dispatch: could not settle the request: fixture rejected stop digest
 Claude dispatch: could not settle the stopped request: fixture rejected stop digest
-✔ Claude Stop persists cancellation even when terminal settlement fails (1468.785208ms)
+✔ Claude Stop persists cancellation even when terminal settlement fails (1518.784625ms)
 ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
 Claude dispatch: could not settle the request: fixture rejected stop digest
 Claude dispatch: could not settle the request: fixture rejected stop digest
 Claude dispatch: could not settle the stopped request: fixture rejected stop digest
-✔ Claude Stop retries unfinished settlement after a backend crash (1393.221083ms)
+✔ Claude Stop retries unfinished settlement after a backend crash (1620.179041ms)
 ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
 Claude dispatch: could not settle the request: fixture rejected stop digest
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ Claude Stop leaves newer pinned Node writes intact after switchback (3926.952875ms)
+✔ Claude Stop leaves newer pinned Node writes intact after switchback (5217.722917ms)
 ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
 Claude dispatch: could not settle the request: fixture rejected Stop exit confirmation
 Claude dispatch: could not settle the request: fixture rejected Stop exit confirmation
 Claude dispatch: could not settle the stopped request: fixture rejected Stop exit confirmation
-✔ Claude confirms an unconfirmed runner exit on the next send after a restart (1437.580458ms)
+✔ Claude confirms an unconfirmed runner exit on the next send after a restart (1843.421458ms)
 ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
 Claude dispatch: could not settle the request: fixture rejected Stop exit confirmation
 Claude dispatch: could not settle the request: fixture rejected Stop exit confirmation
 Claude dispatch: could not settle the stopped request: fixture rejected Stop exit confirmation
-✔ Claude drops a stale Stop receipt once the branch has moved (1474.158834ms)
+✔ Claude drops a stale Stop receipt once the branch has moved (1810.024625ms)
 ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
 Claude dispatch: could not settle the request: fixture rejected stop digest
-✔ Claude Stop preserves a reply already marked terminal on disk (1517.252167ms)
+✔ Claude Stop preserves a reply already marked terminal on disk (1813.116084ms)
 ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-[omb-turn] thread=2e53854b-4b95-44d7-8402-21cb94c6c025 turn=a5d96bc4-d256-4e6d-9a17-c10f6168a609 failed: unknown
-title generation: provider-error Error
-✔ running Claude failure before any committed reply (3565.883625ms)
-ℹ {"completed":{"eventId":"ev-mxsrxb17-2","provider":"claudeAgent","threadId":"2e53854b-4b95-44d7-8402-21cb94c6c025","turnId":"a5d96bc4-d256-4e6d-9a17-c10f6168a609","createdAt":"2026-12-18T09:16:23.707Z","type":"turn.completed","ok":false,"stopReason":"error_during_execution","cost":0,"providerInstanceId":"claude"},"rows":[{"id":"993eb75c-2b3c-4cd1-8df4-e2efbaafe1ea","at":1797585382646,"parentId":"e5017296-4ba6-47f3-8a28-9dab81dc8981","role":"user","kind":"text","text":"Read the short release note.","sendId":"07be802b-68e5-406d-92f9-1aedf79a65c7","requestPending":true},{"id":"24c45771-e4c2-44e9-8305-5254d79b072c","at":1797585383706,"parentId":"993eb75c-2b3c-4cd1-8df4-e2efbaafe1ea","role":"bot","kind":"activity","tool":{"name":"error: No conversation found with session ID: 471d23e4-9cc0-4068-be64-d3c75949942f","ok":false},"requestMessageId":"993eb75c-2b3c-4cd1-8df4-e2efbaafe1ea"},{"id":"8bcafebf-1004-4664-b185-266261643a91","at":1797585383717,"parentId":"24c45771-e4c2-44e9-8305-5254d79b072c","role":"bot","kind":"digest","text":"[digest] · turn failed: No conversation found with session ID: 471d23e4-9cc0-4068-be64-d3c75949942f · no tool activity observed in this turn","digest":{"turnId":"a5d96bc4-d256-4e6d-9a17-c10f6168a609","botId":"a6e2a8f1-a3ec-4228-a481-76bf20ce3d0a","threadId":"2e53854b-4b95-44d7-8402-21cb94c6c025","at":1797585383717,"durationMs":187,"tools":[],"toolCalls":0,"memory":[],"reply":"","error":"No conversation found with session ID: 471d23e4-9cc0-4068-be64-d3c75949942f","hookCoverage":"none"},"turnId":"a5d96bc4-d256-4e6d-9a17-c10f6168a609","turnSucceeded":false}]}
-ℹ {"completed":{"cost":0,"createdAt":"2026-12-18T09:16:22.634Z","eventId":"8cee3136-52f9-4f84-b58c-b1f80626beb7","ok":false,"provider":"claudeAgent","providerInstanceId":"claude","stopReason":"error_during_execution","threadId":"2e53854b-4b95-44d7-8402-21cb94c6c025","turnId":"7f94ac54-c477-421f-8aff-6b0813f53351","type":"turn.completed"},"rows":[{"at":1797585382634,"id":"be67af47-7e94-416b-a3fe-1b4a5a370486","kind":"text","parentId":"e5017296-4ba6-47f3-8a28-9dab81dc8981","requestPending":true,"role":"user","sendId":"d04457a4-b10f-49ad-8050-09a1baa70fe2","text":"Read the short release note."},{"at":1797585384139,"id":"93447a1f-021f-491c-9d11-b0d2a9efa56d","kind":"activity","parentId":"be67af47-7e94-416b-a3fe-1b4a5a370486","requestMessageId":"be67af47-7e94-416b-a3fe-1b4a5a370486","role":"bot","tool":{"name":"error: Claude turn failed.","ok":false}},{"at":1797585384139,"digest":{"at":1797585384139,"botId":"a6e2a8f1-a3ec-4228-a481-76bf20ce3d0a","durationMs":1505,"error":"Claude turn failed.","hookCoverage":"none","memory":[],"reply":"","threadId":"2e53854b-4b95-44d7-8402-21cb94c6c025","toolCalls":0,"tools":[],"turnId":"7f94ac54-c477-421f-8aff-6b0813f53351"},"id":"b00f51d9-054d-4f39-a847-d5975543c2dd","kind":"digest","parentId":"93447a1f-021f-491c-9d11-b0d2a9efa56d","role":"bot","text":"[digest] · turn failed: Claude turn failed. · no tool activity observed in this turn","turnId":"7f94ac54-c477-421f-8aff-6b0813f53351","turnSucceeded":false}]}
+[omb-turn] thread=934de01f-f0fd-4504-ac04-c4972360294b turn=573c4079-4710-4190-a9aa-019b40954140 failed: unknown
+✔ running Claude failure before any committed reply (4268.541833ms)
+ℹ {"completed":{"cost":0,"createdAt":"2026-12-18T23:59:02.182Z","eventId":"94804277-4231-451d-bec3-497c1162e11c","ok":false,"provider":"claudeAgent","providerInstanceId":"claude","stopReason":"error_during_execution","threadId":"934de01f-f0fd-4504-ac04-c4972360294b","turnId":"dd12b693-e814-44a5-87b8-d20d9851d830","type":"turn.completed"},"rows":[{"at":1797638342182,"id":"6b31cf7b-e447-4cf0-94e5-97121655c38a","kind":"text","parentId":"f27406b6-151b-482d-9f4b-9648c11ebcb1","requestPending":true,"role":"user","sendId":"5e567ce2-5d66-4a85-94f7-cf5799c617aa","text":"Read the short release note."},{"at":1797638343255,"id":"68d9d480-5cea-409a-ac09-a6c8c2690bf8","kind":"activity","parentId":"6b31cf7b-e447-4cf0-94e5-97121655c38a","requestMessageId":"6b31cf7b-e447-4cf0-94e5-97121655c38a","role":"bot","tool":{"name":"error: Claude turn failed.","ok":false}},{"at":1797638343255,"digest":{"at":1797638343255,"botId":"632b4b79-0c6a-44ed-831e-05b50604c626","durationMs":1073,"error":"Claude turn failed.","hookCoverage":"none","memory":[],"reply":"","threadId":"934de01f-f0fd-4504-ac04-c4972360294b","toolCalls":0,"tools":[],"turnId":"dd12b693-e814-44a5-87b8-d20d9851d830"},"id":"abc06a36-6f9a-462e-b5c9-c28d1655f5c4","kind":"digest","parentId":"68d9d480-5cea-409a-ac09-a6c8c2690bf8","role":"bot","text":"[digest] · turn failed: Claude turn failed. · no tool activity observed in this turn","turnId":"dd12b693-e814-44a5-87b8-d20d9851d830","turnSucceeded":false}]}
+ℹ {"completed":{"eventId":"ev-mxtngez9-2","provider":"claudeAgent","threadId":"934de01f-f0fd-4504-ac04-c4972360294b","turnId":"573c4079-4710-4190-a9aa-019b40954140","createdAt":"2026-12-18T23:59:03.381Z","type":"turn.completed","ok":false,"stopReason":"error_during_execution","cost":0,"providerInstanceId":"claude"},"rows":[{"id":"3c9fcd6a-987d-4147-8005-58e1a92e238f","at":1797638342208,"parentId":"f27406b6-151b-482d-9f4b-9648c11ebcb1","role":"user","kind":"text","text":"Read the short release note.","sendId":"e1baa9ba-d661-4acc-bd51-781a50c189f2","requestPending":true},{"id":"48b566e5-6748-4878-8a69-3ddd25ba2209","at":1797638343379,"parentId":"3c9fcd6a-987d-4147-8005-58e1a92e238f","role":"bot","kind":"activity","tool":{"name":"error: No conversation found with session ID: ef470404-692c-4463-a6ed-2bd9fd7f66b3","ok":false},"requestMessageId":"3c9fcd6a-987d-4147-8005-58e1a92e238f"},{"id":"a0128469-57ad-44c5-b5c1-da93d3fe5e8a","at":1797638343392,"parentId":"48b566e5-6748-4878-8a69-3ddd25ba2209","role":"bot","kind":"digest","text":"[digest] · turn failed: No conversation found with session ID: ef470404-692c-4463-a6ed-2bd9fd7f66b3 · no tool activity observed in this turn","digest":{"turnId":"573c4079-4710-4190-a9aa-019b40954140","botId":"632b4b79-0c6a-44ed-831e-05b50604c626","threadId":"934de01f-f0fd-4504-ac04-c4972360294b","at":1797638343392,"durationMs":216,"tools":[],"toolCalls":0,"memory":[],"reply":"","error":"No conversation found with session ID: ef470404-692c-4463-a6ed-2bd9fd7f66b3","hookCoverage":"none"},"turnId":"573c4079-4710-4190-a9aa-019b40954140","turnSucceeded":false}]}
 Claude dispatch: could not settle the request: fixture rejected failure digest
-✔ running Claude failure after committed reply when SQLite rejects its digest (1435.549292ms)
-ℹ {"completed":{"cost":null,"createdAt":"2026-12-18T09:16:24.700Z","eventId":"757529c6-5a3d-4648-ab55-b1053402fa60","ok":false,"provider":"claudeAgent","providerInstanceId":"claude","stopReason":"error","threadId":"61a2c90a-a507-4365-807d-b46ab9492245","turnId":"59a7da43-7c41-4853-8a28-d1d802da9d37","type":"turn.completed","usage":{"cachedInput":2,"input":12,"output":5}},"rows":[{"at":1797585384700,"id":"55680793-e1cb-43bf-8318-13f4beef345b","kind":"text","parentId":"8a3c05c9-dd36-41b6-a762-33584f0942d8","requestPending":true,"role":"user","sendId":"1303d39a-1fdb-4963-9411-015daf251907","text":"Read the short release note."},{"at":1797585385590,"id":"63555b43-f9e9-43e3-82b1-f6100bda6d0b","itemId":"text-0c09350f-4bdc-4411-bb5f-3945ce8a4bd1","kind":"text","parentId":"55680793-e1cb-43bf-8318-13f4beef345b","requestMessageId":"55680793-e1cb-43bf-8318-13f4beef345b","role":"bot","text":"The fixture read the release note.","turnId":"59a7da43-7c41-4853-8a28-d1d802da9d37"},{"at":1797585385619,"id":"666bef51-7c81-4d73-9c2d-ad712895571f","itemId":"text-c564dd7a-d1dc-4668-8da8-352a8af87ec9","kind":"text","parentId":"63555b43-f9e9-43e3-82b1-f6100bda6d0b","requestMessageId":"55680793-e1cb-43bf-8318-13f4beef345b","role":"bot","text":"reply to: [You are joining this conversation mid-thread (the user switched this bot over to you). The conversation so far:]\n\nUser: Persisted request\nAssistant: Persisted reply\n\n[Now reply to the user's latest message:]\n\nRead the short release note.","turnId":"59a7da43-7c41-4853-8a28-d1d802da9d37"}]}
-✔ paired Claude text keeps its item identity before and after settlement (1573.245875ms)
+✔ running Claude failure after committed reply when SQLite rejects its digest (1812.437834ms)
+ℹ {"completed":{"cost":null,"createdAt":"2026-12-18T23:59:04.243Z","eventId":"43fa3073-9aaa-4d73-b016-51660599037e","ok":false,"provider":"claudeAgent","providerInstanceId":"claude","stopReason":"error","threadId":"18a345e8-e5c4-4e5d-83b2-ecd793bcce7e","turnId":"9d18a264-5f3c-4e97-ad7d-0aa77e8813d3","type":"turn.completed","usage":{"cachedInput":2,"input":12,"output":5}},"rows":[{"at":1797638344243,"id":"5a936f46-bbfd-46c0-bf14-eb018dd71fe9","kind":"text","parentId":"0d068f75-2c0a-40b2-884e-7099ec0903a2","requestPending":true,"role":"user","sendId":"42c28d85-66ae-45e7-ae26-55b1155dd2bd","text":"Read the short release note."},{"at":1797638345247,"id":"940049c5-ada1-4815-88cc-5afc6718523c","itemId":"text-9b93140d-0de7-438d-83d0-aaa861eda770","kind":"text","parentId":"5a936f46-bbfd-46c0-bf14-eb018dd71fe9","requestMessageId":"5a936f46-bbfd-46c0-bf14-eb018dd71fe9","role":"bot","text":"The fixture read the release note.","turnId":"9d18a264-5f3c-4e97-ad7d-0aa77e8813d3"},{"at":1797638345284,"id":"1182da09-66ff-49f9-8f0f-d88dd0008f95","itemId":"text-82dbc528-1a1e-4e9c-a1e8-f064e5996a07","kind":"text","parentId":"940049c5-ada1-4815-88cc-5afc6718523c","requestMessageId":"5a936f46-bbfd-46c0-bf14-eb018dd71fe9","role":"bot","text":"reply to: [You are joining this conversation mid-thread (the user switched this bot over to you). The conversation so far:]\n\nUser: Persisted request\nAssistant: Persisted reply\n\n[Now reply to the user's latest message:]\n\nRead the short release note.","turnId":"9d18a264-5f3c-4e97-ad7d-0aa77e8813d3"}]}
+✔ paired Claude text keeps its item identity before and after settlement (1992.565208ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 title generation: provider-error Error
-✔ Claude masks persisted credentials and holds split launch secrets out of live text (4676.436209ms)
-✔ Claude discovery allows another thread to confirm its cursor (1936.504083ms)
+✔ Claude masks persisted credentials and holds split launch secrets out of live text (5614.526292ms)
+✔ Claude discovery allows another thread to confirm its cursor (2559.208834ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ Claude streams a space-free CJK delta before the turn ends (7253.482791ms)
+✔ Claude streams a space-free CJK delta before the turn ends (8130.805459ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ Claude completes a long streamed reply like pinned Node (6436.078084ms)
-browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-title generation: provider-error Error
-✔ Claude completes a reply that starts after 33 seconds like pinned Node (34738.793417ms)
-browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ Claude plain send persists the transcript rows pinned Node writes (3189.115667ms)
-browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ Claude sends with an idle follow-up flag or Data context match pinned Node (3764.549625ms)
-browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ Claude a plain send while a turn runs steers it like pinned Node (5587.561208ms)
-browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ Claude followUp steer while a turn runs steers it like pinned Node (5618.381667ms)
-browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ Claude queues a send while a turn runs and drains it afterwards like pinned Node (3555.329291ms)
+✔ Claude completes a long streamed reply like pinned Node (7324.403541ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 title generation: provider-error Error
-✔ Claude restarts a running turn with a follow-up like pinned Node (4072.501292ms)
+✔ Claude completes a reply that starts after 33 seconds like pinned Node (34972.031209ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude plain send persists the transcript rows pinned Node writes (3290.656375ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude sends with an idle follow-up flag or Data context match pinned Node (3720.12825ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude a plain send while a turn runs steers it like pinned Node (5508.614ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude followUp steer while a turn runs steers it like pinned Node (5589.188792ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude queues a send while a turn runs and drains it afterwards like pinned Node (4340.053084ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude restarts a running turn with a follow-up like pinned Node (5016.875375ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ a queued follow-up survives a backend crash and runs once after boot like pinned Node (5959.154167ms)
-✔ the chat UI's shell reads answer like pinned Node on a seeded workspace (2347.934417ms)
-✔ a fresh data directory with a ready Claude gets its model like pinned Node (2811.939625ms)
-✔ a fresh data directory with a signed-out Claude gets its model like pinned Node (2924.816583ms)
-✔ a fresh data directory with no engine gets its model like pinned Node (1548.341ms)
-✔ a fresh data directory gets MausBot and its greeting like pinned Node (1551.280375ms)
-✔ Rust restarts on its own fresh data directory and keeps its bot (51.985542ms)
-✔ pinned Node opens a data directory first created by Rust and keeps its bot (1507.93225ms)
+✔ a queued follow-up survives a backend crash and runs once after boot like pinned Node (9444.737375ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ Claude send on a format 2 directory writes the rows and task fields pinned Node writes (7350.644041ms)
-✔ /api/instances describes a signed-in fake Claude like pinned Node (4539.478333ms)
-✔ /api/instances describes a signed-out fake Claude like pinned Node (4388.802458ms)
-✔ /api/instances describes a Claude whose auth status is unsupported like pinned Node (4611.976625ms)
-✔ /api/instances describes a Claude on an API key like pinned Node (4582.796875ms)
-✔ /api/instances describes no Claude like pinned Node (1581.215333ms)
-✔ /api/instances reads the Claude CLI once until a fresh read (1404.076292ms)
-✔ a snapshot with a tail above 20 pages each unopened bot like pinned Node (5990.982334ms)
-✔ a send with no model answers 409 and writes nothing like pinned Node (1569.562041ms)
+✔ Claude cancels a queued chip on a format 2 directory like pinned Node (6603.203375ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ a send on a fresh data directory with a ready Claude matches pinned Node (3687.04825ms)
+✔ Claude steers a queued chip into the running turn on a format 2 directory like pinned Node (7800.059416ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude cancels a queued chip on a format 3 directory like pinned Node (3826.646708ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude steers a queued chip into the running turn on a format 3 directory like pinned Node (5643.518833ms)
+✔ the chat UI's shell reads answer like pinned Node on a seeded workspace (3669.659959ms)
+✔ a fresh data directory with a ready Claude gets its model like pinned Node (3714.510375ms)
+✔ a fresh data directory with a signed-out Claude gets its model like pinned Node (5360.369417ms)
+✔ a fresh data directory with no engine gets its model like pinned Node (2826.5055ms)
+✔ a fresh data directory gets MausBot and its greeting like pinned Node (2491.167666ms)
+✔ Rust restarts on its own fresh data directory and keeps its bot (79.272209ms)
+✔ pinned Node opens a data directory first created by Rust and keeps its bot (1588.324208ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude send on a format 2 directory writes the rows and task fields pinned Node writes (7452.888958ms)
+✔ /api/instances describes a signed-in fake Claude like pinned Node (4480.098084ms)
+✔ /api/instances describes a signed-out fake Claude like pinned Node (4448.754541ms)
+✔ /api/instances describes a Claude whose auth status is unsupported like pinned Node (4615.883959ms)
+✔ /api/instances describes a Claude on an API key like pinned Node (6165.407834ms)
+✔ /api/instances describes no Claude like pinned Node (1638.92625ms)
+✔ /api/instances reads the Claude CLI once until a fresh read (1288.203083ms)
+✔ a snapshot with a tail above 20 pages each unopened bot like pinned Node (6061.257916ms)
+✔ a send with no model answers 409 and writes nothing like pinned Node (1582.980208ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a send on a fresh data directory with a ready Claude matches pinned Node (4092.868541ms)
+✔ boot model fill ranks native engines using current tested-ai results (239.277333ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ marking a conversation read on a format 2 directory matches pinned Node (6485.445916ms)
+✔ marking a conversation read on a format 2 directory matches pinned Node (9817.888167ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ changing a conversation on a format 2 directory matches pinned Node (6417.180667ms)
+✔ changing a conversation on a format 2 directory matches pinned Node (10040.939875ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ switching a conversation on a format 2 directory and back matches pinned Node (6558.806417ms)
-ENOENT: no such file or directory, open '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-inline-rust-kZgUQW/workspace/bots.json'
+✔ switching a conversation on a format 2 directory and back matches pinned Node (8792.773042ms)
+ENOENT: no such file or directory, open '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-inline-rust-po5pK3/workspace/bots.json'
 Session persistence failed during shutdown; account sign-in will be required again.
 [data-directory] lease release failed: OpenMausBot will not release a data-directory lease owned by another process.
-✔ pinned Node opens a format 2 directory after Rust sent in it and its mirror verifies (9257.547916ms)
+✔ pinned Node opens a format 2 directory after Rust sent in it and its mirror verifies (12776.945209ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ Claude release dispatch registers the hook endpoint like pinned Node (3505.9765ms)
-✔ the default build honours the desktop Companion token like pinned Node (2321.46375ms)
-browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a send (8146.082292ms)
+✔ Claude release dispatch registers the hook endpoint like pinned Node (4325.198125ms)
+✔ the default build honours the desktop Companion token like pinned Node (3275.305708ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (8157.554458ms)
-✔ Claude ends the engine a crashed backend left when the dispatch switch is off (1915.984583ms)
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a send (13913.464291ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (10070.982625ms)
+✔ Claude ends the engine a crashed backend left when the dispatch switch is off (2762.55475ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 title generation: provider-error Error
-✔ Claude Ask-mode permission cards match pinned Node (8104.686541ms)
-✔ Rust previews Node-exported BotMRR v2 uploads through the desktop route (2214.278834ms)
+✔ Claude Ask-mode permission cards match pinned Node (8651.626791ms)
+✔ Rust previews Node-exported BotMRR v2 uploads through the desktop route (4258.384416ms)
 community catalog unavailable: teams[0]: unsafe catalog path
 community catalog unavailable: invalid or repeated slug at teams[1]
 community catalog unavailable: community file exceeds 2000000 bytes
-✔ the Rust backend serves a validated community catalog from disk (123.605042ms)
-✔ the offline team preview matches Node's legacy manifests and stays inside the catalog root (29.021041ms)
-✔ Electron's existing probe verifies the Rust child and its mounted assets (2375.148542ms)
-✔ the workspace banner requires desktop owner proof for writes (2256.453167ms)
-✔ the production banner survives failed publication, process exit, and Node switchback (3623.822209ms)
-✔ the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it (5819.627708ms)
-✔ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (2288.256042ms)
+✔ the Rust backend serves a validated community catalog from disk (440.54275ms)
+✔ the offline team preview matches Node's legacy manifests and stays inside the catalog root (143.824541ms)
+✔ Electron's existing probe verifies the Rust child and its mounted assets (5101.339708ms)
+✔ the workspace banner requires desktop owner proof for writes (3362.899042ms)
+✔ the production banner survives failed publication, process exit, and Node switchback (5984.135792ms)
+✔ the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it (7548.08125ms)
+✔ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (3310.320333ms)
 pairing refused from 127.0.0.1: exchange refused
 pairing refused from 127.0.0.1: exchange refused
-✔ the default backend accepts only its allowlisted write routes (559.296208ms)
-✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (4388.227666ms)
-✔ standalone sessions keep one workspace writer even before a roster exists (49.101042ms)
-✔ the default backend refuses hosted workspace settings before opening local authority (20.234958ms)
-✔ the default backend serves a workspace with every non-loopback connection refused (620.539333ms)
-place inbox: /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-inbox-reads-D2po2I/node/place-inbox.json is unreadable; starting fresh
+✔ the default backend accepts only its allowlisted write routes (1579.144542ms)
+✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (8536.599ms)
+✔ standalone sessions keep one workspace writer even before a roster exists (149.415583ms)
+✔ the default backend refuses hosted workspace settings before opening local authority (23.105792ms)
+✔ the default backend serves a workspace with every non-loopback connection refused (990.3315ms)
+place inbox: /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-inbox-reads-JpdaSe/node/place-inbox.json is unreadable; starting fresh
 place inbox: place-inbox.json is unreadable or not an inbox file (EOF while parsing an object at line 1 column 1); listing none of its lines
 place inbox: place-inbox.json is unreadable or not an inbox file (invalid inbox file); listing none of its lines
 place inbox: place-inbox.json is unreadable or not an inbox file (invalid inbox file); listing none of its lines
 place inbox: place-inbox.json is unreadable or not an inbox file (file too large); listing none of its lines
 place inbox: place-inbox.json is unreadable or not an inbox file (invalid data); listing none of its lines
-✔ the default backend serves the standalone inbox as pinned Node does, read-only (7177.0795ms)
-✔ standalone limit holds require admin scope on both pinned Node and default Rust (2226.43975ms)
-✔ the desktop owner can estimate the same bot files and transcript rows in Rust and pinned Node (2221.612709ms)
-✔ the desktop main process reads Node's saved bot holds and arrivals through Rust (2844.094208ms)
-✔ the default backend projects the profiles corpus workspace as pinned Node does (6780.206375ms)
-✔ the default backend projects the profiles:inline corpus workspace as pinned Node does (2525.798625ms)
-✔ the default backend projects the apps corpus workspace as pinned Node does (6153.113042ms)
-✔ the default backend projects the chiefs corpus workspace as pinned Node does (6037.097125ms)
-✔ the default backend projects the threads corpus workspace as pinned Node does (6190.204708ms)
-✔ the default backend projects the threads:inline corpus workspace as pinned Node does (2593.916542ms)
-✔ the default backend projects the rooms corpus workspace as pinned Node does (6442.336333ms)
-✔ the default backend projects the legacy corpus workspace as pinned Node does (2527.786417ms)
-✔ Rust preserves upstream's public health response (2243.894833ms)
-✔ the default backend answers conversation search exactly as pinned Node does (2602.4445ms)
-✔ snapshot and SSE preserve the upstream reconnect scenario in isolated workspaces (22386.628584ms)
+✔ the default backend serves the standalone inbox as pinned Node does, read-only (11043.666042ms)
+✔ standalone limit holds require admin scope on both pinned Node and default Rust (2394.8015ms)
+✔ the desktop owner can estimate the same bot files and transcript rows in Rust and pinned Node (2759.6225ms)
+✔ the desktop main process reads Node's saved bot holds and arrivals through Rust (4205.155583ms)
+✔ the default backend projects the profiles corpus workspace as pinned Node does (11704.24175ms)
+✔ the default backend projects the profiles:inline corpus workspace as pinned Node does (3186.882958ms)
+✔ the default backend projects the apps corpus workspace as pinned Node does (8217.5685ms)
+✔ the default backend projects the chiefs corpus workspace as pinned Node does (7540.840292ms)
+✔ the default backend projects the threads corpus workspace as pinned Node does (12943.184709ms)
+✔ the default backend projects the threads:inline corpus workspace as pinned Node does (5055.125ms)
+✔ the default backend projects the rooms corpus workspace as pinned Node does (11747.329833ms)
+✔ the default backend projects the legacy corpus workspace as pinned Node does (3986.657167ms)
+✔ Rust preserves upstream's public health response (3235.566125ms)
+✔ the default backend answers conversation search exactly as pinned Node does (4718.722792ms)
+✔ snapshot and SSE preserve the upstream reconnect scenario in isolated workspaces (24016.735333ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 title generation: provider-error Error
-✔ state sequence 1 matches pinned Node (8157.782959ms)
+✔ state sequence 1 matches pinned Node (8970.070667ms)
 ℹ retry retry send finish send finish retry stop retry
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ state sequence 2 matches pinned Node (10434.606584ms)
+✔ state sequence 2 matches pinned Node (17678.901416ms)
 ℹ retry send stop stop restart stop restart stop stop
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 title generation: provider-error Error
-✔ state sequence 3 matches pinned Node (10467.011292ms)
+✔ state sequence 3 matches pinned Node (13317.537792ms)
 ℹ retry switch send answered-card card stop send retry auto
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-[omb-turn] thread=5c1ea25d-507e-4ae8-9b36-0aa9a747236f turn=523d949b-0ca3-47b7-bf6c-758e2d7476d6 failed: unknown
-✔ fail after an automatic approval keeps and settles the reply before it (7639.458125ms)
+[omb-turn] thread=c7c86ea7-a5d8-4ff1-9cbf-5b08bd39e66c turn=fa38625c-936a-4712-ac12-95016eb014c6 failed: unknown
+✔ fail after an automatic approval keeps and settles the reply before it (7623.870416ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ finish after an automatic approval keeps and settles the reply before it (7768.150458ms)
+✔ finish after an automatic approval keeps and settles the reply before it (9812.95775ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ stop after an automatic approval keeps and settles the reply before it (7533.756292ms)
+✔ stop after an automatic approval keeps and settles the reply before it (12889.063625ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-[omb-turn] thread=2c86ec4c-8756-45eb-bfcb-2dcf0edf8bac turn=8abc916c-2235-47d8-956e-e6636fd0e610 failed: unknown
-✔ fail after a permission card keeps and settles the reply before it (7478.616917ms)
+[omb-turn] thread=036a348e-13b8-4fdd-a50b-078ca65f91e6 turn=aa360f1f-7bc4-45dc-b586-34ccfdd3ab16 failed: unknown
+✔ fail after a permission card keeps and settles the reply before it (12853.987542ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ finish after a permission card keeps and settles the reply before it (7447.649333ms)
+✔ finish after a permission card keeps and settles the reply before it (12498.244375ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ stop after a permission card keeps and settles the reply before it (7455.986959ms)
+✔ stop after a permission card keeps and settles the reply before it (11291.928125ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-[omb-turn] thread=d6ac53b8-e1c7-4a37-ac6e-b4ada4c35c89 turn=94a7861e-07a8-4745-b787-4548332307af failed: unknown
+[omb-turn] thread=ca61537f-2444-422d-9255-c5e2c18abc56 turn=b5bd3699-c0ee-446b-b905-31e4feb3deb5 failed: unknown
 title generation: provider-error Error
-⚠ an engine that dies under an open card ends the turn (184136.324958ms) # Rust does not read the engine while a card is open
-browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-title generation: provider-error Error
-⚠ an engine that finishes under an open card ends the turn (184309.002708ms) # Rust does not read the engine while a card is open
+⚠ an engine that dies under an open card ends the turn (186813.088041ms) # Rust does not read the engine while a card is open
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
 title generation: provider-error Error
-⚠ a second ask shows its own card (64305.793708ms) # Rust does not read the engine while a card is open
+⚠ an engine that finishes under an open card ends the turn (184632.798208ms) # Rust does not read the engine while a card is open
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-[omb-turn] thread=b486de1d-1a94-4611-8f54-ace5bb929ee7 turn=848a84b7-b839-4a74-9cd8-53ff74507208 failed: unknown
-✔ an idle Stop after a failed turn cancels its pending request (7501.280208ms)
-browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-[omb-turn] thread=2345469f-81cf-42c8-864f-92a08aa8e5e7 turn=7d1af564-fa00-43a2-b960-18e81039796c failed: unknown
 title generation: provider-error Error
-✔ a second idle Stop changes nothing (8272.914416ms)
+⚠ a second ask shows its own card (64133.490959ms) # Rust does not read the engine while a card is open
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ an idle Stop after a finished turn matches Node (7559.484125ms)
+[omb-turn] thread=f630f0a2-cc33-4a0f-8173-c1c261db799a turn=0652e5a0-a2de-4be2-b8a5-92a0c1c3bdbe failed: unknown
+✔ an idle Stop after a failed turn cancels its pending request (12420.823958ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-[omb-turn] thread=fbc5efbe-7444-4bc7-b74f-3792898faa69 turn=c34af5ea-0c91-47ec-a072-7bafd60077fc failed: unknown
-✔ an idle Stop after a restart leaves the failed request alone (9001.85525ms)
+[omb-turn] thread=9e0ee33f-39c0-47d4-ab52-91dd2f8952d7 turn=3c098683-9888-4178-ab23-0a5fdf21a078 failed: unknown
+title generation: provider-error Error
+✔ a second idle Stop changes nothing (11371.355ms)
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-[omb-turn] thread=77f6dd62-c61c-48da-8366-6f2feab86a8e turn=bd951f2e-d224-4a6e-84bb-a79da9501174 failed: unknown
+✔ an idle Stop after a finished turn matches Node (10828.310833ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=085b53ba-be7a-45f9-8cc9-e6c97534f1f8 turn=cc6f65fe-4d78-4914-8f9a-936568df8ebb failed: unknown
+✔ an idle Stop after a restart leaves the failed request alone (15602.958875ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=7c2e1f7b-eec8-4cc3-bd08-fc31b03ff0b4 turn=a9d49128-31a5-4745-84d1-e3d3f058b9f9 failed: unknown
 title generation: provider-error Error
 browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
-✔ a turn Rust cut off by shutdown is settled as interrupted and Node does not resume it (8897.452083ms)
+✔ a turn Rust cut off by shutdown is settled as interrupted and Node does not resume it (10525.792166ms)
 workspace lease release failed: workspace lease owner changed
-✔ Rust stop-line and time-zone match the Node implementation over HTTP (2320.03325ms)
+✔ Rust stop-line and time-zone match the Node implementation over HTTP (2535.286708ms)
 template installation failed: fixture import rejected
 template installation failed: fixture department second row
-✔ a personal BotMRR package runs in Rust, downloads for Node reimport, and survives Node switchback (5162.876875ms)
-✔ a BotMRR team with skills and paused routines installs on Rust and reads back on Node (4633.149417ms)
+✔ a personal BotMRR package runs in Rust, downloads for Node reimport, and survives Node switchback (7375.745166ms)
+✔ a BotMRR team with skills and paused routines installs on Rust and reads back on Node (6429.944417ms)
 template installation failed: fixture room rejected
 fixture room task write failed: fixture task rejected
-✔ a BotMRR team installs its rooms atomically and Node can resume them (4443.620583ms)
+✔ a BotMRR team installs its rooms atomically and Node can resume them (6497.518667ms)
 fixture room selection failed: fixture selection rejected
-✔ switching room threads reads the chosen branch and survives a Node rollback (3577.783875ms)
-✔ a mentions-only room records unaddressed text without starting a turn (4934.409834ms)
-✔ room mentions select the longest Unicode bot name and keep the receipt (4927.138209ms)
-✔ a room streams its configured lead's answer on the requested thread and keeps its receipt (4744.099542ms)
-✔ a room Stop retry cannot interrupt a replacement turn (3663.87825ms)
-✔ room follow-ups keep durable receipts, cancel, and drain consecutive lines once (5242.556209ms)
-✔ room queue dispatch rolls back together and a restart drains the pending batch (3313.914459ms)
-✔ a room steers its queue head through the live engine exactly once (6727.018291ms)
-✔ pinned Node exposes the order, context and cancellation of a room round (3139.285ms)
-✔ room steer resolves the addressed bot across the queued lines (2926.1925ms)
-✔ room Stop settles the committed reply behind steered lines (4540.212792ms)
-✔ room steer recovery preserves uncertain words and never resends them to the engine (2363.991417ms)
-✔ paired phones can answer a one-time tool card through either Companion (5441.321208ms)
+✔ switching room threads reads the chosen branch and survives a Node rollback (4963.171417ms)
+✔ a mentions-only room records unaddressed text without starting a turn (6396.366792ms)
+✔ room mentions select the longest Unicode bot name and keep the receipt (8060.850083ms)
+✔ a room streams its configured lead's answer on the requested thread and keeps its receipt (7786.886334ms)
+✔ a room Stop retry cannot interrupt a replacement turn (5679.188875ms)
+✔ room follow-ups keep durable receipts, cancel, and drain consecutive lines once (7507.685417ms)
+✔ room queue dispatch rolls back together and a restart drains the pending batch (4945.619584ms)
+✔ a room steers its queue head through the live engine exactly once (8611.293041ms)
+✔ pinned Node exposes the order, context and cancellation of a room round (3150.085417ms)
+✔ room steer resolves the addressed bot across the queued lines (2943.875042ms)
+✔ room Stop settles the committed reply behind steered lines (4539.771083ms)
+✔ room steer recovery preserves uncertain words and never resends them to the engine (3541.239ms)
+✔ paired phones can answer a one-time tool card through either Companion (5633.741667ms)
 fixture task write failed: fixture rejected insert
 HTTP shutdown deadline reached
-✔ owned SQLite snapshot, task POST, SSE and restart match Node (13421.85ms)
-✔ paired phones rename, pin and archive an existing conversation through either Companion (4864.039375ms)
+✔ owned SQLite snapshot, task POST, SSE and restart match Node (15147.680083ms)
+✔ paired phones rename, pin and archive an existing conversation through either Companion (5905.420792ms)
 conversation edit failed: fixture rejected clearing pin
-✔ message pins belong to their conversation and follow its selection through Node rollback (4063.8995ms)
+✔ message pins belong to their conversation and follow its selection through Node rollback (5954.439083ms)
 conversation edit failed: fixture rejected metadata
-✔ desktop renames and pins a saved conversation without moving it (4090.481833ms)
-✔ Rust opens an archived Node conversation without making it main or unread (3988.720333ms)
+✔ desktop renames and pins a saved conversation without moving it (5701.074334ms)
+✔ Rust opens an archived Node conversation without making it main or unread (5407.054625ms)
 conversation edit failed: fixture rejected archive journal
-✔ desktop archives and restores the main conversation across Rust restart and Node switchback (4206.315791ms)
-✔ conversation links follow successful replies until the person sets or clears one (5085.732042ms)
-✔ conversation snoozes expire in cached snapshots and wake on unread activity (5971.20025ms)
+✔ desktop archives and restores the main conversation across Rust restart and Node switchback (5664.844583ms)
+✔ conversation links follow successful replies until the person sets or clears one (7077.023958ms)
+✔ conversation snoozes expire in cached snapshots and wake on unread activity (8229.760917ms)
 fixture main conversation save failed: fixture rejected main choice journal
-✔ desktop chooses and clears main without switching the active conversation (4186.7195ms)
+✔ desktop chooses and clears main without switching the active conversation (5790.607958ms)
 thread selection failed: fixture rejected selection
-✔ desktop switches a saved conversation and Node reopens the Rust selection (4708.043375ms)
-✔ desktop presence activation matches Node through either Companion and leaves state untouched (4586.268541ms)
-✔ desktop notification actions match Node and leave imported private notifications untouched (3990.292125ms)
-✔ bot read uses the active branch, preserves a held mark on seen, and survives Node switchback (3979.621125ms)
+✔ desktop switches a saved conversation and Node reopens the Rust selection (5884.059917ms)
+✔ desktop presence activation matches Node through either Companion and leaves state untouched (6090.473959ms)
+✔ desktop notification actions match Node and leave imported private notifications untouched (5391.430458ms)
+✔ bot read uses the active branch, preserves a held mark on seen, and survives Node switchback (5623.107584ms)
 fixture branch selection failed: fixture rejected rewind
-✔ choosing a conversation version persists its leaf and protects a busy thread (5270.840875ms)
-✔ editing a request reruns a sibling once and Node can retry the Rust receipt (4350.316708ms)
+✔ choosing a conversation version persists its leaf and protects a busy thread (8418.793916ms)
+✔ editing a request reruns a sibling once and Node can retry the Rust receipt (5675.35475ms)
 Could not append Bot API settings activity
-✔ desktop Bot API key changes remain private and Node can use or revoke the same keys (2188.171833ms)
-✔ Bot API transcripts remain readable without admitting execution or consuming their queues (2516.382292ms)
-✔ retry keeps an automation line and its wait identity only when the words match (5458.274458ms)
-✔ a persisted global pause refuses new direct chat before writing the transcript (2389.037583ms)
-✔ Data drafts reach the engine as context and survive send, edit, retry and rollback (5772.928208ms)
-✔ desktop holds unread on the active branch and a live reply releases it (4819.13725ms)
-✔ desktop startup opens a Node workspace with a selected conversation separate from main (2906.455084ms)
-✔ desktop startup opens the last bot at full depth and keeps the default snapshot cached (4088.115625ms)
-✔ Rust pages real Node chat history with older branches and a fake engine reply (2836.085917ms)
-✔ Rust refuses Claude permission requests before interactive approval is available (2929.750541ms)
-✔ decision history reads Node journals, keeps the newest rows in storage order, and denies remote readers (2523.560875ms)
-✔ journal retention expires whole UTC months and old legacy files on fixture startup (2107.400791ms)
+✔ desktop Bot API key changes remain private and Node can use or revoke the same keys (3534.297209ms)
+✔ Bot API transcripts remain readable without admitting execution or consuming their queues (3978.433209ms)
+✔ retry keeps an automation line and its wait identity only when the words match (7672.495667ms)
+✔ a persisted global pause refuses new direct chat before writing the transcript (3253.462875ms)
+✔ Data drafts reach the engine as context and survive send, edit, retry and rollback (7788.160125ms)
+✔ desktop holds unread on the active branch and a live reply releases it (6325.41025ms)
+✔ desktop startup opens a Node workspace with a selected conversation separate from main (4863.066541ms)
+✔ desktop startup opens the last bot at full depth and keeps the default snapshot cached (5703.410625ms)
+✔ Rust pages real Node chat history with older branches and a fake engine reply (4084.273542ms)
+✔ Rust refuses Claude permission requests before interactive approval is available (5001.659916ms)
+✔ decision history reads Node journals, keeps the newest rows in storage order, and denies remote readers (3902.086542ms)
+✔ journal retention expires whole UTC months and old legacy files on fixture startup (3864.8065ms)
 Could not append Claude approval decision
 Could not append Claude approval decision
-✔ owner approval reaches the exact Claude turn once, and Stop closes its card (5824.788208ms)
-✔ Rust persists a multipart desktop reply and Node can replay its receipt (4729.862084ms)
-✔ a pinned Stop settles only the named live turn (5109.8775ms)
-✔ Stop preserves committed text and its digest (5221.942917ms)
-✔ a committed live reply survives abrupt backend exit and receipt retry (1157.715292ms)
-✔ Rust restores and cancels a durable Node follow-up (4255.863458ms)
-✔ explicit desktop follow-ups queue, cancel and drain together (5092.999291ms)
-✔ boot settles a queued message for a paused bot without launching the engine (2195.877ms)
-✔ boot recovers an uncertain queue claim and runs each still-pending send once (3823.673542ms)
-✔ steering a queued message delivers its whole queue to the current native turn (6802.279041ms)
-✔ steering a queued message waits for a separate native continuation (4672.736666ms)
-✔ desktop Steer now sends one live message and leaves the queue intact (6784.792583ms)
-✔ desktop Restart turn queues once, interrupts the old turn and leaves its successor running (4960.227583ms)
-✔ desktop and paired phones record presence arrivals without opening the brief (4762.349458ms)
-ℹ tests 165
+✔ owner approval reaches the exact Claude turn once, and Stop closes its card (8440.630833ms)
+✔ Rust persists a multipart desktop reply and Node can replay its receipt (6471.581583ms)
+✔ a pinned Stop settles only the named live turn (5213.925083ms)
+✔ Stop preserves committed text and its digest (6541.520042ms)
+✔ a committed live reply survives abrupt backend exit and receipt retry (2135.17525ms)
+✔ Rust restores and cancels a durable Node follow-up (7566.087625ms)
+✔ explicit desktop follow-ups queue, cancel and drain together (7818.306458ms)
+✔ boot settles a queued message for a paused bot without launching the engine (3404.318916ms)
+✔ boot recovers an uncertain queue claim and runs each still-pending send once (5561.0915ms)
+✔ steering a queued message delivers its whole queue to the current native turn (7864.792542ms)
+✔ steering a queued message waits for a separate native continuation (6457.644ms)
+✔ desktop Steer now sends one live message and leaves the queue intact (8931.173708ms)
+✔ desktop Restart turn queues once, interrupts the old turn and leaves its successor running (6899.573042ms)
+✔ desktop and paired phones record presence arrivals without opening the brief (6323.705709ms)
+ℹ tests 170
 ℹ suites 0
-ℹ pass 162
+ℹ pass 167
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 3
-ℹ duration_ms 1190293.888709
+ℹ duration_ms 1473959.161584
 
 ✖ failing tests:
 
 test at backend/rust/tests/differential/state-sequences.test.mjs:314:3
-⚠ an engine that dies under an open card ends the turn (184136.324958ms) # Rust does not read the engine while a card is open
+⚠ an engine that dies under an open card ends the turn (186813.088041ms) # Rust does not read the engine while a card is open
   Error: timed out waiting
       at waitFor (file:///Volumes/CORSAIR/projects/omb-wt/merge-0700/companion/test/e2e/wait.ts:7:38)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
@@ -407,7 +411,7 @@ test at backend/rust/tests/differential/state-sequences.test.mjs:314:3
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
 
 test at backend/rust/tests/differential/state-sequences.test.mjs:314:3
-⚠ an engine that finishes under an open card ends the turn (184309.002708ms) # Rust does not read the engine while a card is open
+⚠ an engine that finishes under an open card ends the turn (184632.798208ms) # Rust does not read the engine while a card is open
   Error: timed out waiting
       at waitFor (file:///Volumes/CORSAIR/projects/omb-wt/merge-0700/companion/test/e2e/wait.ts:7:38)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
@@ -418,7 +422,7 @@ test at backend/rust/tests/differential/state-sequences.test.mjs:314:3
       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
 
 test at backend/rust/tests/differential/state-sequences.test.mjs:314:3
-⚠ a second ask shows its own card (64305.793708ms) # Rust does not read the engine while a card is open
+⚠ a second ask shows its own card (64133.490959ms) # Rust does not read the engine while a card is open
   Error: timed out waiting
       at waitFor (file:///Volumes/CORSAIR/projects/omb-wt/merge-0700/companion/test/e2e/wait.ts:7:38)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

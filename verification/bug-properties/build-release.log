@@ -1,4 +1,4 @@
 $ cargo build --locked --release --manifest-path backend/rust/Cargo.toml
    Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
-    Finished `release` profile [optimized] target(s) in 30.67s
+    Finished `release` profile [optimized] target(s) in 40.02s
 exit=0

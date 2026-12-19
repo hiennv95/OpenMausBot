@@ -12,9 +12,9 @@ failures:
 
 ---- a_secret_that_starts_inside_a_bearer_token_is_masked_whole stdout ----
 
-thread 'a_secret_that_starts_inside_a_bearer_token_is_masked_whole' (4428768) panicked at tests/secret_properties.rs:139:1:
-Test failed: Bearer «redacted 12 chars»|123456|aAaAAA0a0Aaa0aa00AaA at tests/secret_properties.rs:167.
-minimal failing input: token = "aaaaaaaa-", secret = "aAaAAA0a0Aaa0aa00AaA"
+thread 'a_secret_that_starts_inside_a_bearer_token_is_masked_whole' (4970195) panicked at tests/secret_properties.rs:139:1:
+Test failed: Bearer «redacted 12 chars»|123456|A0AaAaaAA0aaaAAaA000 at tests/secret_properties.rs:167.
+minimal failing input: token = "aaaaaaaa-", secret = "A0AaAaaAA0aaaAAaA000"
 	successes: 0
 	local rejects: 0
 	global rejects: 0
@@ -23,7 +23,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- a_provider_key_never_survives_redaction stdout ----
 
-thread 'a_provider_key_never_survives_redaction' (4428767) panicked at tests/secret_properties.rs:139:1:
+thread 'a_provider_key_never_survives_redaction' (4970194) panicked at tests/secret_properties.rs:139:1:
 Test failed: 
 sk-«16 chars»
  at tests/secret_properties.rs:150.
@@ -35,7 +35,7 @@ minimal failing input: before = "", key = "sk-«16 chars»", after = ""
 
 ---- no_key_survives_inside_a_dotted_run_of_keys stdout ----
 
-thread 'no_key_survives_inside_a_dotted_run_of_keys' (4428769) panicked at tests/secret_properties.rs:139:1:
+thread 'no_key_survives_inside_a_dotted_run_of_keys' (4970196) panicked at tests/secret_properties.rs:139:1:
 Test failed: sk-«36 chars» at tests/secret_properties.rs:175.
 minimal failing input: keys = [
     "sk-«16 chars»",
@@ -48,8 +48,8 @@ minimal failing input: keys = [
 
 ---- redaction_matches_pinned_node_on_arbitrary_transcripts stdout ----
 
-thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (4428770) panicked at tests/secret_properties.rs:128:10:
-called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"=sk-«16 chars»\"`,\n right: `\"=«redacted 19 chars»\"` at tests/secret_properties.rs:125"), "=sk-«16 chars»")
+thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (4970197) panicked at tests/secret_properties.rs:128:10:
+called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"sk-«16 chars»\"`,\n right: `\"«redacted 19 chars»\"` at tests/secret_properties.rs:125"), "sk-«16 chars»")
 
 
 failures:
@@ -58,9 +58,9 @@ failures:
     no_key_survives_inside_a_dotted_run_of_keys
     redaction_matches_pinned_node_on_arbitrary_transcripts
 
-test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.12s
+test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
 
    Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.47s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.48s
      Running tests/secret_properties.rs (target/debug/deps/secret_properties-70863cc871c070be)
 error: test failed, to rerun pass `--test secret_properties`

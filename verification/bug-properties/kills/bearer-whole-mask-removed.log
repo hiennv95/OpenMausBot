@@ -12,7 +12,7 @@ failures:
 
 ---- a_bearer_token_holding_a_key_is_one_mask stdout ----
 
-thread 'a_bearer_token_holding_a_key_is_one_mask' (4439703) panicked at tests/secret_properties.rs:133:5:
+thread 'a_bearer_token_holding_a_key_is_one_mask' (4986672) panicked at tests/secret_properties.rs:133:5:
 assertion `left == right` failed
   left: "Bearer =«redacted 19 chars»"
  right: "Bearer «redacted 20 chars»"
@@ -20,15 +20,15 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- redaction_matches_pinned_node_on_arbitrary_transcripts stdout ----
 
-thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (4439707) panicked at tests/secret_properties.rs:128:10:
-called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"Bearer «redacted 19 chars»=\"`,\n right: `\"Bearer «redacted 20 chars»\"` at tests/secret_properties.rs:125"), "Bearer sk-«17 chars»")
+thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (4986676) panicked at tests/secret_properties.rs:128:10:
+called `Result::unwrap()` on an `Err` value: Fail(Reason("assertion failed: `(left == right)` \n  left: `\"«redacted 24 chars»--token «redacted 19 chars».\"`,\n right: `\"«redacted 24 chars»--token «redacted 20 chars»\"` at tests/secret_properties.rs:125"), "npm_«27 chars» sk-«17 chars»")
 
 
 failures:
     a_bearer_token_holding_a_key_is_one_mask
     redaction_matches_pinned_node_on_arbitrary_transcripts
 
-test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.06s
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.75s
 
    Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
 warning: function `mask_values_whole` is never used
@@ -40,6 +40,6 @@ warning: function `mask_values_whole` is never used
    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: `omb-backend` (lib) generated 1 warning
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.07s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.72s
      Running tests/secret_properties.rs (target/debug/deps/secret_properties-70863cc871c070be)
 error: test failed, to rerun pass `--test secret_properties`

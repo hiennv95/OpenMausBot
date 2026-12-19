@@ -14,10 +14,10 @@ failures:
 
 ---- workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published stdout ----
 
-thread 'workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published' (4422714) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
-Test failed: ••••••|0000000|a0AaA0aA00000A0A done.  at src/workspace/claude_dispatch/reply/properties.rs:95.
-minimal failing input: length = 127, key = "LLM|«24 chars»", cuts = []
-	successes: 68
+thread 'workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published' (4964107) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+Test failed: ••••••|000000|0aaa00aa0A0aa000 done.  at src/workspace/claude_dispatch/reply/properties.rs:95.
+minimal failing input: length = 128, key = "LLM|«23 chars»", cuts = []
+	successes: 28
 	local rejects: 0
 	global rejects: 0
 
@@ -26,11 +26,11 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 ---- workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published stdout ----
 proptest: Aborting shrinking after the PROPTEST_MAX_SHRINK_ITERS environment variable or ProptestConfig.max_shrink_iters iterations (set 12000 to a large(r) value to shrink more; current configuration: 12000 iterations)
 
-thread 'workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published' (4422712) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
+thread 'workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published' (4964105) panicked at src/workspace/claude_dispatch/reply/properties.rs:62:1:
 Test failed: got ya29.«30 chars» ok.  at src/workspace/claude_dispatch/reply/properties.rs:120.
 minimal failing input: head = "", parts = [
-    "AA0aAa_A0a0---",
-    "__0AAAAaAaa0-0",
+    "Aaa-aa0aaAAa-0",
+    "_0AaaAAaA_A-_A",
 ], joins = [
     "/",
     "/",
@@ -581,61 +581,61 @@ minimal failing input: head = "", parts = [
         0,
     ),
     Index(
-        13089755929126293570,
+        0,
     ),
     Index(
-        15438865329480953299,
+        0,
     ),
     Index(
-        9845560916623213770,
+        3137657138,
     ),
     Index(
-        8903689159362905080,
+        10786325134205938099,
     ),
     Index(
-        12411234701659042900,
+        1006803789546112172,
     ),
     Index(
-        13344762323689941159,
+        15721850859349524246,
     ),
     Index(
-        1942099346349170152,
+        17611879525875596870,
     ),
     Index(
-        16512136988552708110,
+        2783716010570136205,
     ),
     Index(
-        487646871427122638,
+        2536435584076743426,
     ),
     Index(
-        11251607043367210493,
+        9800413340093923513,
     ),
     Index(
-        2385867476647168525,
+        16331472571507899048,
     ),
     Index(
-        5255690048312612582,
+        16675731457354032612,
     ),
     Index(
-        7628468589295122986,
+        15036122625363289498,
     ),
     Index(
-        1338315110579939295,
+        7734481227148832540,
     ),
     Index(
-        576058836072774372,
+        5117279246954068778,
     ),
     Index(
-        3710007441144975529,
+        12514565177832163304,
     ),
     Index(
-        8139190247900255504,
+        11573011834274296987,
     ),
     Index(
-        17265085272503117174,
+        14978161538751138362,
     ),
     Index(
-        6798712519600020340,
+        889768256423858103,
     ),
 ]
 	successes: 0
@@ -648,9 +648,9 @@ failures:
     workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published
     workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published
 
-test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 314 filtered out; finished in 5.32s
+test result: FAILED. 5 passed; 2 failed; 0 ignored; 0 measured; 315 filtered out; finished in 6.10s
 
    Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.93s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.68s
      Running unittests src/main.rs (target/debug/deps/omb_backend-d205291e9009d827)
 error: test failed, to rerun pass `--bin omb-backend`

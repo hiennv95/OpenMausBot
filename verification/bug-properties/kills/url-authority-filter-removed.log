@@ -8,7 +8,7 @@ failures:
 
 ---- template_privacy::credentials::tests::removes_secrets_outside_the_publication_patterns stdout ----
 
-thread 'template_privacy::credentials::tests::removes_secrets_outside_the_publication_patterns' (4441786) panicked at src/template_privacy/credentials.rs:428:13:
+thread 'template_privacy::credentials::tests::removes_secrets_outside_the_publication_patterns' (4988846) panicked at src/template_privacy/credentials.rs:428:13:
 assertion `left == right` failed
   left: "https://acme.orgpostgres:«redacted 19 chars»@db.example.test/app"
  right: "https://acme.orgpostgres://admin:«redacted 11 chars»@db.example.test/app"
@@ -18,9 +18,9 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     template_privacy::credentials::tests::removes_secrets_outside_the_publication_patterns
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 107 filtered out; finished in 0.03s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 108 filtered out; finished in 0.03s
 
    Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/omb-wt/merge-0700/backend/rust)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.17s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.32s
      Running unittests src/lib.rs (target/debug/deps/omb_backend-68105bd9d3bcb6b8)
 error: test failed, to rerun pass `--lib`
