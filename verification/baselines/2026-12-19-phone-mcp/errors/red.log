@@ -1,0 +1,24 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-phone-data/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.49s
+     Running tests/phone_discovery.rs (/tmp/omb-storage-recovery/backend/rust/target/debug/deps/phone_discovery-51d31200b2eac65b)
+
+running 1 test
+test phone_status_errors_match_node_with_only_fixture_adb ... FAILED
+
+failures:
+
+---- phone_status_errors_match_node_with_only_fixture_adb stdout ----
+
+thread 'phone_status_errors_match_node_with_only_fixture_adb' (5630937) panicked at tests/phone_discovery.rs:253:9:
+assertion `left == right` failed: missing-interpreter
+  left: Object {"content": Array [Object {"type": String("text"), "text": String("Android device command could not start")}], "isError": Bool(true)}
+ right: Object {"content": Array [Object {"type": String("text"), "text": String("spawn /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/.tmp3FRJen/adb ENOENT")}], "isError": Bool(true)}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    phone_status_errors_match_node_with_only_fixture_adb
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.48s
+
+error: test failed, to rerun pass `--test phone_discovery`

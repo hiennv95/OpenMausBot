@@ -1,0 +1,11 @@
+--- backend/rust/src/harness_mcp/phone.rs
++++ backend/rust/src/harness_mcp/phone.rs
+@@ -157,7 +157,7 @@
+     )
+     .map_err(|error| {
+         if error.kind() == std::io::ErrorKind::NotFound {
+-            format!("spawn {} ENOENT", adb.display())
++            "Android device command could not start".to_owned()
+         } else {
+             "Android device command could not start".to_owned()
+         }

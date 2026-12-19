@@ -227,3 +227,121 @@ async fn authenticated_phone_status_never_runs_adb_after_revocation() {
     }
     server.abort();
 }
+
+#[test]
+fn phone_status_errors_match_node_with_only_fixture_adb() {
+    for (case, script) in [
+        (
+            "stderr",
+            "#!/bin/sh\nprintf '  fixture adb refused  \\n' >&2\nexit 23\n",
+        ),
+        ("empty-stderr", "#!/bin/sh\nexit 23\n"),
+        (
+            "missing-interpreter",
+            "#!/omb-fixture-no-such-interpreter\n",
+        ),
+        ("timeout", "#!/bin/sh\nexec /bin/sleep 30\n"),
+    ] {
+        let fixture = tempfile::tempdir().unwrap();
+        let adb = fixture.path().join("adb");
+        std::fs::write(&adb, script).unwrap();
+        std::fs::set_permissions(&adb, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let env = BTreeMap::from([
+            ("OMB_ADB_PATH", adb.to_str().unwrap()),
+            ("HOME", fixture.path().to_str().unwrap()),
+            ("PATH", "/usr/bin:/bin"),
+        ]);
+        let oracle = format!(
+            "const {{callPhoneTool,createPhoneClaim}}=await import({});console.log(JSON.stringify(await callPhoneTool('status',{{}},createPhoneClaim())));",
+            serde_json::to_string(&test_upstream::root().join("server/drivers/phone-proxy.ts"))
+                .unwrap()
+        );
+        let node = Command::new(std::env::var("OMB_TEST_NODE").unwrap_or("node".into()))
+            .args([
+                "--experimental-strip-types",
+                "--input-type=module",
+                "--eval",
+                &oracle,
+            ])
+            .env_clear()
+            .envs(&env)
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut output = Vec::new();
+        serve(
+            StdioServer::Phone,
+            &|key| env.get(key).map(|value| (*value).into()),
+            b"{\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"status\"}}\n".as_slice(),
+            &mut output,
+        )
+        .unwrap();
+        let node = node.wait_with_output().unwrap();
+        assert!(
+            node.status.success(),
+            "{case}: {}",
+            String::from_utf8_lossy(&node.stderr)
+        );
+        let expected: Value = serde_json::from_slice(&node.stdout).unwrap();
+        let response: Value = serde_json::from_slice(&output).unwrap();
+        assert_eq!(expected["isError"], true, "{case}");
+        assert_eq!(response["result"], expected, "{case}");
+    }
+}
+
+#[test]
+fn phone_standalone_claim_with_only_one_setting_matches_node() {
+    let fixture = tempfile::tempdir().unwrap();
+    let adb = fixture.path().join("adb");
+    std::fs::write(&adb, "#!/bin/sh\nprintf 'List of devices attached\\n'\n").unwrap();
+    std::fs::set_permissions(&adb, std::fs::Permissions::from_mode(0o700)).unwrap();
+    for setting in ["OMB_HARNESS_URL", "OMB_PHONE_TOKEN"] {
+        let env = BTreeMap::from([
+            ("OMB_ADB_PATH", adb.to_str().unwrap()),
+            ("HOME", fixture.path().to_str().unwrap()),
+            ("PATH", "/usr/bin:/bin"),
+            (
+                setting,
+                if setting == "OMB_HARNESS_URL" {
+                    "http://127.0.0.1:9"
+                } else {
+                    "fixture-unused-token"
+                },
+            ),
+        ]);
+        let oracle = format!(
+            "const {{callPhoneTool,createPhoneClaim}}=await import({});console.log(JSON.stringify(await callPhoneTool('status',{{}},createPhoneClaim())));",
+            serde_json::to_string(&test_upstream::root().join("server/drivers/phone-proxy.ts"))
+                .unwrap()
+        );
+        let node = Command::new(std::env::var("OMB_TEST_NODE").unwrap_or("node".into()))
+            .args([
+                "--experimental-strip-types",
+                "--input-type=module",
+                "--eval",
+                &oracle,
+            ])
+            .env_clear()
+            .envs(&env)
+            .output()
+            .unwrap();
+        assert!(
+            node.status.success(),
+            "{setting}: {}",
+            String::from_utf8_lossy(&node.stderr)
+        );
+        let expected: Value = serde_json::from_slice(&node.stdout).unwrap();
+        let mut output = Vec::new();
+        serve(
+            StdioServer::Phone,
+            &|key| env.get(key).map(|value| (*value).into()),
+            b"{\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"status\"}}\n".as_slice(),
+            &mut output,
+        )
+        .unwrap();
+        let response: Value = serde_json::from_slice(&output).unwrap();
+        assert!(expected.get("isError").is_none(), "{setting}");
+        assert_eq!(response["result"], expected, "{setting}");
+    }
+}

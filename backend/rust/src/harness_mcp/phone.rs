@@ -143,7 +143,7 @@ async fn discover(env: &dyn Fn(&str) -> Option<String>) -> Result<String, String
         return Ok(serde_json::to_string_pretty(&json!({"available":false,"devices":[]})).unwrap());
     };
     let mut process = ProbeProcess::spawn(
-        Command::new(adb)
+        Command::new(&adb)
             .args(["devices", "-l"])
             .env_clear()
             .envs(
@@ -155,7 +155,13 @@ async fn discover(env: &dyn Fn(&str) -> Option<String>) -> Result<String, String
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped()),
     )
-    .map_err(|_| "Android device command could not start".to_owned())?;
+    .map_err(|error| {
+        if error.kind() == std::io::ErrorKind::NotFound {
+            format!("spawn {} ENOENT", adb.display())
+        } else {
+            "Android device command could not start".to_owned()
+        }
+    })?;
     let mut stdout = process.take_stdout().unwrap().take(16 * 1024 * 1024 + 1);
     let mut stderr = process.take_stderr().unwrap().take(65537);
     let result = tokio::time::timeout(Duration::from_secs(12), async {
