@@ -1,0 +1,95 @@
+diff --git a/backend/rust/src/workspace/claude_turn.rs b/backend/rust/src/workspace/claude_turn.rs
+index e4876fe8..32c497ee 100644
+--- a/backend/rust/src/workspace/claude_turn.rs
++++ b/backend/rust/src/workspace/claude_turn.rs
+@@ -284,6 +284,21 @@ impl SkippedFrame {
+     }
+ }
+ 
++fn acknowledge_skipped_replay(
++    frame: &SkippedFrame,
++    initial_id: Option<Uuid>,
++    initial_replay: &mut Option<usize>,
++    unacknowledged: &mut HashMap<Uuid, usize>,
++) {
++    if let (true, Some(id)) = (frame.replay, frame.uuid) {
++        if Some(id) == initial_id {
++            initial_replay.take();
++        } else {
++            unacknowledged.remove(&id);
++        }
++    }
++}
++
+ fn end_echoed_tools(head: &[u8], running: &mut RunningTools) {
+     const KEY: &[u8] = br#""tool_use_id":""#;
+     let head = &head[..head.len().min(RETAINED_LINE)];
+@@ -708,15 +723,7 @@ where
+                     skipping = line.last() != Some(&b'\n');
+                     if !skipping {
+                         skipped.scan(&tail);
+-                        if skipped.replay
+-                            && let Some(id) = skipped.uuid
+-                        {
+-                            if Some(id) == initial_id {
+-                                initial_replay.take();
+-                            } else {
+-                                unacknowledged.remove(&id);
+-                            }
+-                        }
++                        acknowledge_skipped_replay(&skipped, initial_id, &mut initial_replay, &mut unacknowledged);
+                     }
+                     line.clear();
+                     continue;
+@@ -1400,6 +1407,51 @@ mod tests {
+         assert_eq!(committed[0].len(), size);
+     }
+ 
++    #[test]
++    fn a_skipped_replay_over_its_allowance_acknowledges_its_steer() {
++        let (steer, other, initial) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
++        let echo = |id: Uuid, replay: bool| {
++            let mut bytes = br#"{"type":"user","message":{"content":""#.to_vec();
++            bytes.resize(bytes.len() + 6 * 1024 * 1024, b'x');
++            bytes.extend_from_slice(
++                format!(r#""}},"session_id":"s","uuid":"{id}","isReplay":{replay}}}"#).as_bytes(),
++            );
++            let mut frame = SkippedFrame::default();
++            frame.scan(&bytes[..bytes.len().min(RETAINED_LINE)]);
++            frame.scan(&bytes[bytes.len() - FRAME_TAIL..]);
++            frame
++        };
++        let mut unacknowledged = HashMap::from([(steer, 300), (other, 300)]);
++        let mut initial_replay = Some(300);
++        acknowledge_skipped_replay(
++            &echo(steer, true),
++            Some(initial),
++            &mut initial_replay,
++            &mut unacknowledged,
++        );
++        assert_eq!(unacknowledged.keys().copied().collect::<Vec<_>>(), [other]);
++        assert_eq!(initial_replay, Some(300));
++        acknowledge_skipped_replay(
++            &echo(other, false),
++            Some(initial),
++            &mut initial_replay,
++            &mut unacknowledged,
++        );
++        assert_eq!(
++            unacknowledged.len(),
++            1,
++            "a frame that is not a replay acknowledges nothing"
++        );
++        acknowledge_skipped_replay(
++            &echo(initial, true),
++            Some(initial),
++            &mut initial_replay,
++            &mut unacknowledged,
++        );
++        assert_eq!(initial_replay, None);
++        assert_eq!(unacknowledged.len(), 1);
++    }
++
+     #[test]
+     fn a_skipped_frame_is_a_replay_only_by_its_own_marks() {
+         let id = "6f1c2d3e-4a5b-4c6d-8e7f-90a1b2c3d4e5";
