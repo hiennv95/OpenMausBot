@@ -1,0 +1,27 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude cancels a queued chip on a format 2 directory like pinned Node (7448.759ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude steers a queued chip into the running turn on a format 2 directory like pinned Node (8906.906625ms)
+✔ a fresh data directory with a ready Claude gets its model like pinned Node (2815.3355ms)
+✔ a fresh data directory with a signed-out Claude gets its model like pinned Node (3517.491458ms)
+✔ a fresh data directory with no engine gets its model like pinned Node (2267.203041ms)
+✔ a fresh data directory gets MausBot and its greeting like pinned Node (2337.424ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude send on a format 2 directory writes the rows and task fields pinned Node writes (9787.27625ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ marking a conversation read on a format 2 directory matches pinned Node (9195.328417ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ changing a conversation on a format 2 directory matches pinned Node (9382.746958ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ switching a conversation on a format 2 directory and back matches pinned Node (7116.4325ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 63497.886875

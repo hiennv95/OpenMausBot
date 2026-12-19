@@ -46,6 +46,8 @@
 | Question cards (`AskUserQuestion`, `ask_user`): an answer given after Stop | Gap | | `Claude question cards match pinned Node` | Cards are shown as pinned Node does since 2b56ebc5 and the differential passed in the gate on a5ba5e21. Not done: an answer given after Stop is not queued as a new message. | |
 | Stop `turn.completed` cost | Gap | | Stop differential | Node reports 0, Rust reports null. | |
 | Release dispatch passes no MCP or hook integrations to Claude | Gap | | `matches_the_pinned_invocation_summary_field_by_field` (builder with integrations only) | `ClaudeInvocation::build` matches the pinned argv, env, MCP set, hook settings and prompt when given integrations; `workspace/claude_dispatch/prepare.rs` passes `Integrations::default()`, so the default binary omits the agents, data and phone servers and the hook settings. Needs shared harness `Capabilities`, an agents mount env, a `data` stdio proxy and settings readers. | |
+| Format 2 send leaves out `lastThreadOrderAt`, `usage` and `lastContextModel` and writes `askedAt` elsewhere in the task | Gap | | `bots.json after a format 2 send is byte-identical to pinned Node's` (todo) in `backend/rust/tests/differential/bots-json-bytes.test.mjs` | Key order of every other write now matches Node. | |
+| Rust refuses to prompt a bot whose `memory/` folder has entries (`PromptError::Unsupported("memory topic notes")`, `engine/prompt.rs:348`) | Gap | | `bots-json-bytes.test.mjs` removes the folder from its seed | A workspace where Node finished a turn with memory capture cannot take a Rust turn: the person sees "Could not start Claude." | |
 
 ## Deliberate deviations
 

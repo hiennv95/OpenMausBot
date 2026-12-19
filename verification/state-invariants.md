@@ -226,3 +226,14 @@ no "Resuming after a restart" row appears, and that a new send then completes on
 dev-profile binary (`OMB_RUST_CONTRACT_BIN`): `o4-green.log`; the injected defect fails it:
 `o4-mutant.log`. Clippy `-D warnings`, default and `contract-fixture`: clean (`o4-clippy*.log`).
 Not run: the model tests and the rest of the differential after this change.
+
+## Round 4: registry key order and bot-level unread
+
+`bots.json` keeps the order of its keys, as Node writes it: `serde_json`'s `preserve_order` with
+`shift_remove` for removals, and the bot's `unread` recomputed from its tasks after each inline task
+edit (Node's `taskCountsAsBotUnread`). Cost measured on an 8 MiB roster: `Value` 32 to 72 bytes, parse
+RSS 70.6 to 81.3 MiB (`logs/state-invariants-3/order-size-rss.log`). The one clippy hit
+(`ReadGrant`, 240+ bytes) is fixed by boxing `SessionRead`; no lint is allowed.
+Red `order-red.log`, green `order-final.log`, mutant `order-mutant.log` (dropping the `unread`
+recompute fails "marking a conversation read"). The format 2 send comparison stays `todo` (registry
+gap). Registry recovery (13 cases) still passes on the same binary: `recovery-after-order.log`.

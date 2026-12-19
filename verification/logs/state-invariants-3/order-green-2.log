@@ -1,0 +1,28 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ bots.json after a format 2 send is byte-identical to pinned Node's (25913.545333ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ bots.json after marking a conversation read on format 2 is byte-identical to pinned Node's (4688.564292ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ bots.json after renaming and pinning a conversation on format 2 is byte-identical to pinned Node's (4089.9785ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ bots.json after switching conversations on format 2 is byte-identical to pinned Node's (4153.750667ms)
+✔ first-boot files with no engine are byte-identical to pinned Node's (1543.866125ms)
+✔ first-boot files with a ready Claude are byte-identical to pinned Node's (2535.98ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43342.526417
+
+✖ failing tests:
+
+test at tests/differential/bots-json-bytes.test.mjs:176:1
+✖ bots.json after a format 2 send is byte-identical to pinned Node's (25913.545333ms)
+  Error: no matching frame within 20000ms; saw: hello, bot, message, bot, message, ping
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)

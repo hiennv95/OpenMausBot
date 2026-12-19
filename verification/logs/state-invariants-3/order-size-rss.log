@@ -1,0 +1,6 @@
+--- default
+size_of Value = 32, Map = 24
+roster 8389171 bytes, 7272 bots; parse adds 70640 KiB RSS (base 11664 KiB)
+--- preserve_order
+size_of Value = 72, Map = 72
+roster 8389171 bytes, 7272 bots; parse adds 81344 KiB RSS (base 11760 KiB)

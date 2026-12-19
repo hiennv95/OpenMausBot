@@ -41,7 +41,10 @@ pub(super) fn read_turn_records(
     let mut bots = read(directory)?;
     let (record, at) = locate(&mut bots, bot, thread)?;
     let task = record["tasks"][at].take();
-    record.as_object_mut().expect("bot record").remove("tasks");
+    record
+        .as_object_mut()
+        .expect("bot record")
+        .shift_remove("tasks");
     Ok((record.clone(), task))
 }
 
@@ -58,17 +61,22 @@ pub(super) fn update_turn_record(
     let mut tasks = record["tasks"].take();
     let mut task = tasks[at].take();
     let mut replacement = record.clone();
-    replacement
-        .as_object_mut()
-        .expect("bot record")
-        .remove("tasks");
     if !update(&mut task, &mut replacement)? {
         return Ok(());
     }
     tasks[at] = task;
+    replacement["unread"] = json!(
+        tasks
+            .as_array()
+            .is_some_and(|tasks| tasks.iter().any(counts_as_bot_unread))
+    );
     replacement["tasks"] = tasks;
     *record = replacement;
     write(lease, &bots)
+}
+
+fn counts_as_bot_unread(task: &Value) -> bool {
+    task["unread"] == true && task.get("routineRunId").is_none() && task.get("archivedAt").is_none()
 }
 
 pub(super) fn edit_task<T>(

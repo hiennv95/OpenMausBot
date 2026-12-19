@@ -2581,6 +2581,17 @@ const shape = (value) => JSON.parse(JSON.stringify(value, (key, item) =>
   typeof item === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(item) ? "<uuid>"
   : ["at", "createdAt", "updatedAt", "cursor", "writtenAt", "turnCompletedAt"].includes(key) ? "<time>" : item));
 
+async function registryBytes(dir, name = "bots.json") {
+  const ids = new Map();
+  return (await readFile(join(dir, name), "utf8"))
+    .replaceAll(dir, "<dir>")
+    .replace(/("(?:at|createdAt|updatedAt|askedAt|lastThreadOrderAt|writtenAt|turnCompletedAt)": ?)(?:\d+|"\d{4}-\d\d-\d\dT[0-9:.]+Z")/g, '$1"<time>"')
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, (id) => {
+      if (!ids.has(id)) ids.set(id, `<id${ids.size}>`);
+      return ids.get(id);
+    });
+}
+
 async function freshModel(t, side, engine) {
   const { root, children } = await fixture(t, `omb-model-${side}-`);
   const dir = join(root, "workspace");
@@ -2611,7 +2622,7 @@ async function freshModel(t, side, engine) {
   server.child.kill("SIGTERM");
   await once(server.child, "exit");
   const stored = JSON.parse(await readFile(join(dir, "bots.json"), "utf8"))[0].modelSelection;
-  return { served, stored };
+  return { served, stored, bytes: await registryBytes(dir) };
 }
 
 for (const [name, engine, expected] of [
@@ -2622,7 +2633,8 @@ for (const [name, engine, expected] of [
   test(`a fresh data directory with ${name} gets its model like pinned Node`, { timeout: 240_000 }, async (t) => {
     const node = await freshModel(t, "node", engine);
     const rust = await freshModel(t, "rust", engine);
-    assert.deepEqual(node, { served: expected, stored: expected });
+    assert.deepEqual(node.served, expected);
+    assert.deepEqual(node.stored, expected);
     assert.deepEqual(rust, node);
   });
 }
@@ -2637,6 +2649,7 @@ test("a fresh data directory gets MausBot and its greeting like pinned Node", { 
   assert.deepEqual(shape([served]), shape(node.bots.bots));
   assert.deepEqual(shape(rust.messages), shape(node.messages));
   for (const name of ["bots.json", "default-bot.json", "data-format.json"]) {
+    assert.equal(await registryBytes(rust.dir, name), await registryBytes(node.dir, name), name);
     assert.deepEqual(shape(JSON.parse(await readFile(join(rust.dir, name), "utf8"))), shape(JSON.parse(await readFile(join(node.dir, name), "utf8"))), name);
   }
 });
@@ -2951,6 +2964,7 @@ async function inlineEdits(t, side, operate) {
   const pick = (task) => ({ title: task.title, pinned: task.pinned, unread: task.unread, read: task.lastReadMessageId !== undefined });
   return {
     done,
+    bytes: await registryBytes(dir),
     selected: record.threadId === second ? "second" : record.threadId === main.threadId ? "main" : "other",
     kept: record.mainThreadKept?.id === main.threadId ? "main" : record.mainThreadKept?.id === second ? "second" : null,
     tasks: Object.fromEntries(record.tasks.map((task) => [task.threadId === second ? "second" : "main", pick(task)])),

@@ -10,7 +10,7 @@ pub(super) enum ReadGrant {
     Owner,
     Companion,
     #[cfg(unix)]
-    Session(crate::standalone_sessions::SessionRead),
+    Session(Box<crate::standalone_sessions::SessionRead>),
 }
 
 impl ReadGrant {

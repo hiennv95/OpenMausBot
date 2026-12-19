@@ -1,0 +1,21 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+TEMPDIAG turn ended: Custom { kind: Other, error: Unsupported("memory topic notes") }
+✖ bots.json after a format 2 send is byte-identical to pinned Node's (25555.450916ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25966.918041
+
+✖ failing tests:
+
+test at tests/differential/bots-json-bytes.test.mjs:184:1
+✖ bots.json after a format 2 send is byte-identical to pinned Node's (25555.450916ms)
+  Error: rust: no matching frame within 20000ms; saw: hello, bot, message, bot, message, ping; rows: [["bot","options",null,"Hey! I'm MausBot. I'm new here. I'm here to be your Chief of Staff. I can manage"],["user","text",null,"Persist this."],["bot","activity","error: Could not start Claude.",null]]
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)

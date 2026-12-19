@@ -570,12 +570,12 @@ pub fn apply_bot_thread_selection(
     main: &str,
 ) {
     fields.insert("threadId".into(), json!(thread));
-    fields.remove("pinnedMessageId");
+    fields.shift_remove("pinnedMessageId");
     for field in ["resumeCursors", "rewound"] {
         if let Some(value) = task.get(field) {
             fields.insert(field.into(), value.clone());
         } else {
-            fields.remove(field);
+            fields.shift_remove(field);
         }
     }
     let mut kept = json!({"id": main});
@@ -603,7 +603,7 @@ pub fn set_bot_main_thread(
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such bot"))?;
     let mut replacement = bots[index].clone();
     let fields = replacement.as_object_mut().expect("validated bot roster");
-    fields.remove("mainThreadKept");
+    fields.shift_remove("mainThreadKept");
     match choice {
         Some(thread) => {
             if !is_open_main(&tx, bot, thread)? {
@@ -614,7 +614,7 @@ pub fn set_bot_main_thread(
             fields.insert("mainThreadChoice".into(), json!(thread));
         }
         None => {
-            fields.remove("mainThreadChoice");
+            fields.shift_remove("mainThreadChoice");
         }
     }
     if replacement == bots[index] {
@@ -783,7 +783,7 @@ fn create_room_task_with_checkpoint(
         replacement["threadId"] = json!(task.thread_id);
         let fields = replacement.as_object_mut().expect("validated room");
         for field in ["pinnedCwd", "pinnedMessageId", "lastReadMessageId"] {
-            fields.remove(field);
+            fields.shift_remove(field);
         }
     }
     let staged = stage_roster_change(
@@ -864,7 +864,7 @@ fn select_room_task_at(
                 fields.insert(field.into(), value.clone());
             }
             None => {
-                fields.remove(field);
+                fields.shift_remove(field);
             }
         }
     }

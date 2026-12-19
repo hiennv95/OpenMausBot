@@ -1,0 +1,32 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ bots.json after marking a conversation read on format 2 is byte-identical to pinned Node's (6744.518875ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7460.572417
+
+✖ failing tests:
+
+test at tests/differential/bots-json-bytes.test.mjs:197:1
+✖ bots.json after marking a conversation read on format 2 is byte-identical to pinned Node's (6744.518875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '[{"id":"<id0>","threadId":"<id1>","name":"MausBot","title":"","description":"","soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","notifications":true,"color":"chrome","unread":true,"modelSelection":{"instanceId":"claude","model":"claude-opus-5"},"resumeCursors":{},"createdAt":"<time>","tasks":[{"threadId":"<id2>","title":"Second one.","createdAt":"<time>","updatedAt":"<time>","resumeCursors":{"claude":"<id3>"},"approvalMode":"full","autoApprove":false,"alwaysAllow":[],"unread":false,"titleFromFirstMessage":true,"titleMode":"automatic","lastThreadOrderAt":"<time>","askedAt":"<time>","cwd":"/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-bytes-seed-jpfSdE/workspace/task-workspaces/<id0>/<id2>","lastInstanceId":"claude","usage":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01,"turns":1,"lastTurn":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01},"context":{"tokens":12,"window":200000}},"lastContextModel":"claude:claude-opus-5","lastReadMessageId":"<id4>"},{"threadId":"<id1>","title":"New thread","createdAt":"<time>","updatedAt":"<time>","resumeCursors":{},"unread":false}],"chiefOfStaff":true,"hidden":false,"defaultBot":{},"mainThreadKept":{"id":"<id1>"}}]'
+  - '[{"id":"<id0>","threadId":"<id1>","name":"MausBot","title":"","description":"","soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","notifications":true,"color":"chrome","unread":false,"modelSelection":{"instanceId":"claude","model":"claude-opus-5"},"resumeCursors":{},"createdAt":"<time>","tasks":[{"threadId":"<id2>","title":"Second one.","createdAt":"<time>","updatedAt":"<time>","resumeCursors":{"claude":"<id3>"},"approvalMode":"full","autoApprove":false,"alwaysAllow":[],"unread":false,"titleFromFirstMessage":true,"titleMode":"automatic","lastThreadOrderAt":"<time>","askedAt":"<time>","cwd":"/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-bytes-seed-jpfSdE/workspace/task-workspaces/<id0>/<id2>","lastInstanceId":"claude","usage":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01,"turns":1,"lastTurn":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01},"context":{"tokens":12,"window":200000}},"lastContextModel":"claude:claude-opus-5","lastReadMessageId":"<id4>"},{"threadId":"<id1>","title":"New thread","createdAt":"<time>","updatedAt":"<time>","resumeCursors":{},"unread":false}],"chiefOfStaff":true,"hidden":false,"defaultBot":{},"mainThreadKept":{"id":"<id1>"}}]'
+  
+      at sameBytes (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/bots-json-bytes.test.mjs:183:10)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/bots-json-bytes.test.mjs:201:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '[{"id":"<id0>","threadId":"<id1>","name":"MausBot","title":"","description":"","soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","notifications":true,"color":"chrome","unread":true,"modelSelection":{"instanceId":"claude","model":"claude-opus-5"},"resumeCursors":{},"createdAt":"<time>","tasks":[{"threadId":"<id2>","title":"Second one.","createdAt":"<time>","updatedAt":"<time>","resumeCursors":{"claude":"<id3>"},"approvalMode":"full","autoApprove":false,"alwaysAllow":[],"unread":false,"titleFromFirstMessage":true,"titleMode":"automatic","lastThreadOrderAt":"<time>","askedAt":"<time>","cwd":"/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-bytes-seed-jpfSdE/workspace/task-workspaces/<id0>/<id2>","lastInstanceId":"claude","usage":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01,"turns":1,"lastTurn":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01},"context":{"tokens":12,"window":200000}},"lastContextModel":"claude:claude-opus-5","lastReadMessageId":"<id4>"},{"threadId":"<id1>","title":"New thread","createdAt":"<time>","updatedAt":"<time>","resumeCursors":{},"unread":false}],"chiefOfStaff":true,"hidden":false,"defaultBot":{},"mainThreadKept":{"id":"<id1>"}}]',
+    expected: '[{"id":"<id0>","threadId":"<id1>","name":"MausBot","title":"","description":"","soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","notifications":true,"color":"chrome","unread":false,"modelSelection":{"instanceId":"claude","model":"claude-opus-5"},"resumeCursors":{},"createdAt":"<time>","tasks":[{"threadId":"<id2>","title":"Second one.","createdAt":"<time>","updatedAt":"<time>","resumeCursors":{"claude":"<id3>"},"approvalMode":"full","autoApprove":false,"alwaysAllow":[],"unread":false,"titleFromFirstMessage":true,"titleMode":"automatic","lastThreadOrderAt":"<time>","askedAt":"<time>","cwd":"/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-bytes-seed-jpfSdE/workspace/task-workspaces/<id0>/<id2>","lastInstanceId":"claude","usage":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01,"turns":1,"lastTurn":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01},"context":{"tokens":12,"window":200000}},"lastContextModel":"claude:claude-opus-5","lastReadMessageId":"<id4>"},{"threadId":"<id1>","title":"New thread","createdAt":"<time>","updatedAt":"<time>","resumeCursors":{},"unread":false}],"chiefOfStaff":true,"hidden":false,"defaultBot":{},"mainThreadKept":{"id":"<id1>"}}]',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

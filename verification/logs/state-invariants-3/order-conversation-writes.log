@@ -1,0 +1,48 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude cancels a queued chip on a format 2 directory like pinned Node (6764.761583ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude steers a queued chip into the running turn on a format 2 directory like pinned Node (9235.635875ms)
+✔ a fresh data directory with a ready Claude gets its model like pinned Node (3983.130917ms)
+✔ a fresh data directory with a signed-out Claude gets its model like pinned Node (3945.828208ms)
+✔ a fresh data directory with no engine gets its model like pinned Node (2197.811167ms)
+✔ a fresh data directory gets MausBot and its greeting like pinned Node (2330.289875ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ Claude send on a format 2 directory writes the rows and task fields pinned Node writes (10242.604041ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ marking a conversation read on a format 2 directory matches pinned Node (10317.824041ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ changing a conversation on a format 2 directory matches pinned Node (10212.417458ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ switching a conversation on a format 2 directory and back matches pinned Node (8947.45775ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 68835.388667
+
+✖ failing tests:
+
+test at tests/differential/conversation-writes.test.mjs:2748:1
+✖ Claude send on a format 2 directory writes the rows and task fields pinned Node writes (10242.604041ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '[{"id":"<id0>","threadId":"<id1>","name":"MausBot","title":"","description":"","soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","notifications":true,"color":"chrome","unread":true,"modelSelection":{"instanceId":"claude","model":"claude-opus-5"},"resumeCursors":{"claude":"<id2>"},"createdAt":"<time>","tasks":[{"threadId":"<id1>","title":"Persist this.","createdAt":"<time>","updatedAt":"<time>","resumeCursors":{"claude":"<id2>"},"unread":true,"askedAt":"<time>","titleFromFirstMessage":true,"titleMode":"automatic","cwd":"<dir>/task-workspaces/<id0>/<id1>","lastInstanceId":"claude"}],"chiefOfStaff":true,"hidden":false,"defaultBot":{},"mainThreadKept":{"id":"<id1>"}}]'
+  - '[{"id":"<id0>","threadId":"<id1>","name":"MausBot","title":"","description":"","soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","notifications":true,"color":"chrome","unread":true,"modelSelection":{"instanceId":"claude","model":"claude-opus-5"},"resumeCursors":{"claude":"<id2>"},"createdAt":"<time>","tasks":[{"threadId":"<id1>","title":"Persist this.","createdAt":"<time>","updatedAt":"<time>","resumeCursors":{"claude":"<id2>"},"unread":true,"lastThreadOrderAt":"<time>","titleFromFirstMessage":true,"titleMode":"automatic","askedAt":"<time>","cwd":"<dir>/task-workspaces/<id0>/<id1>","lastInstanceId":"claude","usage":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01,"turns":1,"lastTurn":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01},"context":{"tokens":12,"window":200000}},"lastContextModel":"claude:claude-opus-5"}],"chiefOfStaff":true,"hidden":false,"defaultBot":{},"mainThreadKept":{"id":"<id1>"}}]'
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust/tests/differential/conversation-writes.test.mjs:2756:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '[{"id":"<id0>","threadId":"<id1>","name":"MausBot","title":"","description":"","soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","notifications":true,"color":"chrome","unread":true,"modelSelection":{"instanceId":"claude","model":"claude-opus-5"},"resumeCursors":{"claude":"<id2>"},"createdAt":"<time>","tasks":[{"threadId":"<id1>","title":"Persist this.","createdAt":"<time>","updatedAt":"<time>","resumeCursors":{"claude":"<id2>"},"unread":true,"askedAt":"<time>","titleFromFirstMessage":true,"titleMode":"automatic","cwd":"<dir>/task-workspaces/<id0>/<id1>","lastInstanceId":"claude"}],"chiefOfStaff":true,"hidden":false,"defaultBot":{},"mainThreadKept":{"id":"<id1>"}}]',
+    expected: '[{"id":"<id0>","threadId":"<id1>","name":"MausBot","title":"","description":"","soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","notifications":true,"color":"chrome","unread":true,"modelSelection":{"instanceId":"claude","model":"claude-opus-5"},"resumeCursors":{"claude":"<id2>"},"createdAt":"<time>","tasks":[{"threadId":"<id1>","title":"Persist this.","createdAt":"<time>","updatedAt":"<time>","resumeCursors":{"claude":"<id2>"},"unread":true,"lastThreadOrderAt":"<time>","titleFromFirstMessage":true,"titleMode":"automatic","askedAt":"<time>","cwd":"<dir>/task-workspaces/<id0>/<id1>","lastInstanceId":"claude","usage":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01,"turns":1,"lastTurn":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01},"context":{"tokens":12,"window":200000}},"lastContextModel":"claude:claude-opus-5"}],"chiefOfStaff":true,"hidden":false,"defaultBot":{},"mainThreadKept":{"id":"<id1>"}}]',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

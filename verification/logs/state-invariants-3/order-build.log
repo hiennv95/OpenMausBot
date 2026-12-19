@@ -1,0 +1,8 @@
+   Compiling serde_json v1.0.157
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling foldhash v0.2.0
+   Compiling indexmap v2.15.0
+   Compiling axum v0.8.9
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.88s

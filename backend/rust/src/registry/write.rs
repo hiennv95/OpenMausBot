@@ -312,7 +312,7 @@ impl BotThreadMetadata {
                 row.insert("pinned".into(), Value::Bool(true));
             }
             Some(false) => {
-                row.remove("pinned");
+                row.shift_remove("pinned");
             }
             None => {}
         }
@@ -321,14 +321,14 @@ impl BotThreadMetadata {
                 row.insert("pinnedMessageId".into(), json!(id));
             }
             Some(MessagePin::Clear) => {
-                row.remove("pinnedMessageId");
+                row.shift_remove("pinnedMessageId");
             }
             None => {}
         }
         match &self.link {
             Some(ThreadLinkChange::Set(link)) => link.set(row),
             Some(ThreadLinkChange::Clear) => {
-                row.remove("link");
+                row.shift_remove("link");
                 row.insert("linkAuto".into(), Value::Bool(false));
             }
             None => {}
@@ -338,7 +338,7 @@ impl BotThreadMetadata {
                 row.insert("snoozedUntil".into(), Value::Number(at.0.clone()));
             }
             Some(ThreadSnooze::Clear) => {
-                row.remove("snoozedUntil");
+                row.shift_remove("snoozedUntil");
             }
             None => {}
         }
@@ -347,7 +347,7 @@ impl BotThreadMetadata {
                 row.insert("archivedAt".into(), Value::Number(at.0.clone()));
             }
             Some(ThreadArchive::Restore) => {
-                row.remove("archivedAt");
+                row.shift_remove("archivedAt");
             }
             None => {}
         }
@@ -388,7 +388,7 @@ impl BotReadChange<'_> {
         );
         let mut changed = wake
             && record.get("snoozedUntil").and_then(Value::as_f64) == Some(0.0)
-            && record.remove("snoozedUntil").is_some();
+            && record.shift_remove("snoozedUntil").is_some();
         let (unread, hold, cursor) = match self {
             Self::Read(cursor) => (Some(false), None, cursor),
             Self::TurnStarted => (Some(false), None, None),
@@ -408,7 +408,7 @@ impl BotReadChange<'_> {
                 record.insert("heldUnread".into(), json!(id));
                 changed = true;
             }
-            None => changed |= record.remove("heldUnread").is_some(),
+            None => changed |= record.shift_remove("heldUnread").is_some(),
             _ => (),
         }
         if let Some(id) = cursor

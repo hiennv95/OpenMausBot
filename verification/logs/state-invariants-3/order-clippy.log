@@ -1,0 +1,32 @@
+    Checking hashbrown v0.17.2
+   Compiling serde_json v1.0.157
+    Checking equivalent v1.0.3
+    Checking foldhash v0.2.0
+    Checking indexmap v2.15.0
+    Checking axum v0.8.9
+    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust)
+error: large size difference between variants
+  --> src/workspace/read_grant.rs:9:1
+   |
+ 9 | / pub(super) enum ReadGrant {
+10 | |     Owner,
+   | |     ----- the second-largest variant carries no data at all
+11 | |     Companion,
+12 | |     #[cfg(unix)]
+13 | |     Session(crate::standalone_sessions::SessionRead),
+   | |     ------------------------------------------------ the largest variant contains at least 240 bytes
+14 | | }
+   | |_^ the entire enum is at least 240 bytes
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.93.0/index.html#large_enum_variant
+   = note: `-D clippy::large-enum-variant` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::large_enum_variant)]`
+help: consider boxing the large fields or introducing indirection in some other way to reduce the total size of the enum
+   |
+13 -     Session(crate::standalone_sessions::SessionRead),
+13 +     Session(Box<crate::standalone_sessions::SessionRead>),
+   |
+
+error: could not compile `omb-backend` (bin "omb-backend") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `omb-backend` (bin "omb-backend" test) due to 1 previous error
