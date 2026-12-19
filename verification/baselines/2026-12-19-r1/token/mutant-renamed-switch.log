@@ -1,0 +1,24 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/stoic-matsumoto-9ac328/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.86s
+     Running unittests src/main.rs (backend/rust/target/debug/deps/omb_backend-58433f2d8ca7980c)
+
+running 1 test
+test workspace::claude_dispatch::prepare::tests::the_claude_host_environment_leaves_out_the_dispatch_switch_and_tags_the_run ... FAILED
+
+failures:
+
+---- workspace::claude_dispatch::prepare::tests::the_claude_host_environment_leaves_out_the_dispatch_switch_and_tags_the_run stdout ----
+
+thread 'workspace::claude_dispatch::prepare::tests::the_claude_host_environment_leaves_out_the_dispatch_switch_and_tags_the_run' (5119236) panicked at src/workspace/claude_dispatch/prepare.rs:402:9:
+assertion `left == right` failed
+  left: ["OMB_CLAUDE_DISPATCH_ON", "HOME"]
+ right: ["HOME"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace::claude_dispatch::prepare::tests::the_claude_host_environment_leaves_out_the_dispatch_switch_and_tags_the_run
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--bin omb-backend`

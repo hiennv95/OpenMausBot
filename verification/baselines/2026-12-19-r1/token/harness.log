@@ -1,0 +1,27 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 123
+Progress: resolved 606, reused 606, downloaded 0, added 362
+Progress: resolved 606, reused 606, downloaded 0, added 539
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 4.8s using pnpm v10.33.0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running tests/claude_hook.rs (backend/rust/target/debug/deps/claude_hook-9de5a7e1cedb3a29)
+
+running 1 test
+test hook_forwards_current_token_and_exits_with_open_stdin ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s
+
+     Running tests/harness_mcp.rs (backend/rust/target/debug/deps/harness_mcp-c94f735c0b10bdca)
+
+running 3 tests
+test native_claude_hook_requires_the_turns_hook_capability ... ok
+test the_release_binary_serves_the_ask_turn_agents_list ... ok
+test mounted_servers_and_internal_routes_match_pinned_node ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.22s
+

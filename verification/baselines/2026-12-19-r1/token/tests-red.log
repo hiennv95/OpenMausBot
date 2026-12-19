@@ -1,0 +1,67 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/stoic-matsumoto-9ac328/backend/rust)
+warning: variable does not need to be mutable
+   --> src/engine/claude_invocation.rs:763:13
+    |
+763 |         let mut launch = PreparedLaunch {
+    |             ----^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `directory` is never read
+   --> src/engine/claude_invocation.rs:387:5
+    |
+382 | pub struct PreparedLaunch<'a> {
+    |            -------------- field in this struct
+...
+387 |     directory: tempfile::TempDir,
+    |     ^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (lib) generated 2 warnings (run `cargo fix --lib -p omb-backend` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.94s
+     Running tests/claude_hook.rs (backend/rust/target/debug/deps/claude_hook-9de5a7e1cedb3a29)
+
+running 1 test
+test hook_forwards_current_token_and_exits_with_open_stdin ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+     Running tests/claude_invocation.rs (backend/rust/target/debug/deps/claude_invocation-9e6f03616e568e07)
+
+running 13 tests
+test prior_provider_and_legacy_cursors_control_session_reuse ... ok
+test a_resumed_thread_resumes_the_first_turns_session ... ok
+test engine_credentials_never_reach_the_cli ... ok
+test matches_the_pinned_invocation_summary_field_by_field ... ok
+test a_deny_rule_that_may_cover_ask_user_keeps_ask_user_question ... ok
+test task_folder_pins_preserve_legacy_cursor_context ... ok
+test replay_uses_a_fresh_session_even_with_a_saved_cursor ... ok
+test invocation_delivers_the_pinned_startup_stream_to_a_child ... FAILED
+test reproduces_the_pinned_node_invocations ... ok
+test workspace_replay_reaches_claude_startup_input ... ok
+test prepared_claude_launch_checks_the_discovered_executable ... FAILED
+test claude_probe_reads_flags_and_rejects_a_replaced_executable ... ok
+test arbitrary_records_never_panic_the_builder ... ok
+
+failures:
+
+---- invocation_delivers_the_pinned_startup_stream_to_a_child stdout ----
+
+thread 'invocation_delivers_the_pinned_startup_stream_to_a_child' (5114214) panicked at tests/claude_invocation.rs:300:10:
+called `Result::unwrap()` on an `Err` value: Os { code: 30, kind: ReadOnlyFilesystem, message: "Read-only file system" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- prepared_claude_launch_checks_the_discovered_executable stdout ----
+Error: Os { code: 30, kind: ReadOnlyFilesystem, message: "Read-only file system" }
+
+
+failures:
+    invocation_delivers_the_pinned_startup_stream_to_a_child
+    prepared_claude_launch_checks_the_discovered_executable
+
+test result: FAILED. 11 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.07s
+
+error: test failed, to rerun pass `--test claude_invocation`

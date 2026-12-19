@@ -79,6 +79,7 @@ async function fakeCli(root, launchLog, dump) {
 async function comparable(dump, dataDir) {
   let text = JSON.stringify(dump);
   for (const path of [await realpath(dataDir), dataDir]) text = text.split(path).join("<data>");
+  text = text.replace(/hook-tokens\/[0-9a-f]{24}\/token/g, "hook-tokens/<id>/token");
   const { env, mcpConfig, settings, systemPrompt } = JSON.parse(text);
   return {
     envKeys: Object.keys(env).filter((key) => !key.startsWith("FAKE_CLAUDE")).sort(),
@@ -91,7 +92,7 @@ async function comparable(dump, dataDir) {
 
 const portKeys = new Set(["OMB_PORT", "OMB_WEBHOOK_PORT"]);
 const shellWrapperKeys = new Set(["PWD", "SHLVL", "_"]);
-const machineSpecific = new Set(["OMB_HOOK_URL", "OMB_HOOK_TOKEN_FILE", "OMB_MCP_CLOCK_DIR", "OMB_ENGINE_TAG"]);
+const machineSpecific = new Set(["OMB_HOOK_URL", "OMB_MCP_CLOCK_DIR", "OMB_ENGINE_TAG"]);
 const difference = (left, right) => left.filter((item) => !right.includes(item));
 
 const root = await mkdtemp(join(tmpdir(), "omb-engine-invocation-"));

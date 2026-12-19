@@ -1,0 +1,7 @@
+mutant short-tag exit 101
+mutant renamed-switch exit 101
+prompt+invocation exit 0
+release exit 0
+differential exit 0
+harness exit 0
+DONE

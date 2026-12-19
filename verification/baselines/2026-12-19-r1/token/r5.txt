@@ -1,0 +1,3 @@
+tests exit 101
+clippy exit 0
+DONE

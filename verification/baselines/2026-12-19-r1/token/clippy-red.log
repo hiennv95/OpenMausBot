@@ -1,0 +1,27 @@
+    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/stoic-matsumoto-9ac328/backend/rust)
+error: variable does not need to be mutable
+   --> src/engine/claude_invocation.rs:763:13
+    |
+763 |         let mut launch = PreparedLaunch {
+    |             ----^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `-D unused-mut` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(unused_mut)]`
+
+error: field `directory` is never read
+   --> src/engine/claude_invocation.rs:387:5
+    |
+382 | pub struct PreparedLaunch<'a> {
+    |            -------------- field in this struct
+...
+387 |     directory: tempfile::TempDir,
+    |     ^^^^^^^^^
+    |
+    = note: `-D dead-code` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(dead_code)]`
+
+error: could not compile `omb-backend` (lib) due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `omb-backend` (lib test) due to 2 previous errors
