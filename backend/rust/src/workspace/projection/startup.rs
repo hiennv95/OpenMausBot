@@ -194,6 +194,21 @@ impl Reprojection {
 }
 
 impl StoredBots {
+    pub(in crate::workspace) fn profile(&mut self, id: &str, patch: &Record) {
+        let record = self
+            .bots
+            .iter_mut()
+            .find(|bot| bot["id"] == id)
+            .expect("stored bot");
+        for (key, value) in patch {
+            if matches!(key.as_str(), "avatarUrl" | "voicePlaybackRate") && value.is_null() {
+                record.shift_remove(key);
+            } else {
+                record.insert(key.clone(), value.clone());
+            }
+        }
+    }
+
     pub(in crate::workspace) fn select(
         &mut self,
         id: &str,

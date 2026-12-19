@@ -1,0 +1,11 @@
+--- backend/rust/src/workspace/bot_profile.rs
++++ wrong-soul-hash
+@@ -103,7 +103,7 @@
+         writes
+             .with_lease(Gate::Write, |lease| {
+                 if let Some(soul) = patch.get("soul").and_then(Value::as_str) {
+-                    let hash = format!("{:x}", Sha256::digest(soul.as_bytes()));
++                    let hash = format!("{:x}", Sha256::digest(format!("wrong:{soul}").as_bytes()));
+                     patch.insert("soulHash".into(), json!(hash));
+                     patch.insert("soulDrift".into(), json!(false));
+                 }

@@ -5,6 +5,8 @@ mod audit;
 #[cfg(unix)]
 mod bot_api;
 #[cfg(unix)]
+mod bot_profile;
+#[cfg(unix)]
 mod claude_dispatch;
 #[cfg(unix)]
 mod claude_turn;
