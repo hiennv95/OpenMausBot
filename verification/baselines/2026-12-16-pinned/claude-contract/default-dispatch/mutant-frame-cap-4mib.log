@@ -1,0 +1,59 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 222
+Progress: resolved 606, reused 606, downloaded 0, added 517
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.2s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
+warning: value assigned to `at_eof` is never read
+   --> src/workspace/claude_turn.rs:532:30
+    |
+532 |             let mut at_eof = false;
+    |                              ^^^^^ this value is reassigned later and never used
+...
+607 |                     } => { at_eof = result? == 0; },
+    |                            --------------------- `at_eof` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (bin "omb-backend" test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.78s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-9dace4a220739f02)
+
+running 18 tests
+test workspace::claude_turn::tests::claude_production_limits_match_the_pinned_node_watchdog ... ok
+test workspace::claude_turn::tests::a_skipped_frame_is_a_replay_only_by_its_own_marks ... ok
+test workspace::claude_turn::tests::a_command_cpu_read_renews_only_when_it_changed_since_the_last_read_of_that_command ... ok
+test workspace::claude_turn::tests::claude_runner_stops_while_a_delta_observer_is_pending ... ok
+test workspace::claude_turn::tests::claude_runner_stops_while_waiting_for_the_workspace_lock ... ok
+test workspace::claude_turn::tests::claude_runner_closes_input_after_the_final_result ... ok
+test workspace::claude_turn::tests::only_a_tool_with_a_command_is_a_running_command ... ok
+test workspace::claude_turn::tests::claude_runner_withholds_reply_on_session_persistence_failure ... ok
+test workspace::claude_turn::tests::claude_runner_classifies_signed_out_only_before_model_activity ... ok
+test workspace::claude_turn::tests::a_large_final_message_completes_the_turn_like_pinned_node ... FAILED
+test workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_is_skipped_without_being_held ... ok
+test workspace::claude_turn::tests::a_frame_the_runner_must_read_fails_the_turn_past_the_line_limit ... ok
+test workspace::claude_turn::tests::claude_runner_persists_session_before_reply_and_node_reopens_it ... ok
+test workspace::claude_turn::tests::stop_interrupts_a_line_that_is_still_being_skipped ... ok
+test workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_still_ends_its_tool ... ok
+test workspace::claude_turn::tests::stop_ends_a_turn_the_cpu_watchdog_keeps_renewing_and_no_process_of_it_survives ... ok
+test workspace::claude_turn::tests::claude_runner_renews_a_silent_command_only_while_its_processes_gain_cpu_time ... ok
+test workspace::claude_turn::tests::claude_runner_renews_on_every_engine_event_and_waits_longer_for_a_running_tool ... ok
+
+failures:
+
+---- workspace::claude_turn::tests::a_large_final_message_completes_the_turn_like_pinned_node stdout ----
+
+thread 'workspace::claude_turn::tests::a_large_final_message_completes_the_turn_like_pinned_node' (5108344) panicked at src/workspace/claude_turn.rs:1394:9:
+Some(Custom { kind: Other, error: "Claude engine wrote a line over 4194304 bytes" })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace::claude_turn::tests::a_large_final_message_completes_the_turn_like_pinned_node
+
+test result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 209 filtered out; finished in 23.34s
+
+error: test failed, to rerun pass `--bin omb-backend`

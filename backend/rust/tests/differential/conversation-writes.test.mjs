@@ -1957,7 +1957,7 @@ async function timedBinary(root, real, log) {
   const wrapper = join(root, "timed-backend");
   await writeFile(wrapper, [
     "#!/bin/sh",
-    `/usr/bin/time -l -o '${log}' '${real}' "$@" &`,
+    `/usr/bin/time -l -o '${log}' '${real}' "$@" <&0 &`,
     "timer=$!",
     "trap 'kill -TERM $(pgrep -P $timer) 2>/dev/null' TERM INT",
     'while kill -0 $timer 2>/dev/null; do wait $timer; done',
@@ -1966,7 +1966,7 @@ async function timedBinary(root, real, log) {
   return wrapper;
 }
 
-async function claudeReplyTrace(t, side, { reply, chunk, startDelay = 0, bash, rssLog, realBinary = dispatchBinary }) {
+async function claudeReplyTrace(t, side, { reply, chunk, startDelay = 0, bash, rssLog, realBinary = dispatchBinary, light = false }) {
   const { root, children, streams } = await fixture(t, `omb-claude-reply-${side}-`);
   const dir = join(root, "workspace");
   await mkdir(dir);
@@ -1975,7 +1975,23 @@ async function claudeReplyTrace(t, side, { reply, chunk, startDelay = 0, bash, r
   const cli = join(root, "claude");
   const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
   const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
-  await writeFile(cli, [
+  if (light) {
+    await writeFile(cli, [
+      "#!/bin/sh",
+      'case "$*" in *stream-json*) ;; *) echo "2.1.332 (Claude Code)"; exit 0;; esac',
+      'while [ $# -gt 0 ]; do case "$1" in --session-id|--resume) sid="$2";; esac; shift; done',
+      "IFS= read -r input",
+      `printf '%s\\n' '{"type":"system","subtype":"init","session_id":"'"$sid"'","model":"fake","permissionMode":"default","tools":[]}'`,
+      `printf '%s\\n' '{"type":"assistant","message":{"id":"m1","content":[{"type":"tool_use","id":"tu1","name":"Bash","input":{"command":"x"}}]}}'`,
+      `printf '%s' '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tu1","is_error":false,"content":"'`,
+      `head -c ${bigBytes} /dev/zero | tr '\\0' x`,
+      `printf '%s\\n' '"}]}}'`,
+      `printf '%s\\n' '{"type":"assistant","message":{"id":"m2","content":[{"type":"text","text":"${reply}"}]}}'`,
+      `printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"${reply}","session_id":"'"$sid"'","total_cost_usd":0.01,"usage":{"input_tokens":1,"output_tokens":1}}'`,
+      "cat >/dev/null",
+      "",
+    ].join("\n"), { mode: 0o700 });
+  } else await writeFile(cli, [
     "#!/bin/sh",
     `case "$*" in *stream-json*) sleep ${startDelay};; esac`,
     bash ? bigToolCalls(bash) : "export FAKE_CLAUDE_TOOL_CALLS='[]'",
@@ -2013,7 +2029,7 @@ test("Claude completes a turn whose tool result is 12 MiB like pinned Node", { s
 
 test("Claude backend peak RSS on a 12 MiB tool result is logged", { skip: !process.env.OMB_RSS_LOG || process.platform === "win32", timeout: 120_000 }, async (t) => {
   const rust = await claudeReplyTrace(t, "rust", {
-    reply: "Done.", chunk: 64, bash: `head -c ${bigBytes} /dev/zero | tr '\\0' x`,
+    reply: "Done.", chunk: 64, light: true,
     rssLog: process.env.OMB_RSS_LOG, realBinary: process.env.OMB_RSS_BIN ?? dispatchBinary,
   });
   assert.deepEqual(rust, { ok: true, reply: "Done." });

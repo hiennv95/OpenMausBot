@@ -1,0 +1,13 @@
+diff --git a/backend/rust/src/workspace/claude_turn.rs b/backend/rust/src/workspace/claude_turn.rs
+index e4876fe8..a7e3fea1 100644
+--- a/backend/rust/src/workspace/claude_turn.rs
++++ b/backend/rust/src/workspace/claude_turn.rs
+@@ -555,7 +555,7 @@ where
+                 let replay_cap = unacknowledged.values().copied().chain(initial_replay).max().unwrap_or(0);
+                 let line_cap = unacknowledged.values().copied().chain(initial_replay)
+                     .fold(remaining.min(MAX_ENGINE_LINE), usize::max);
+-                let user_cap = line_cap.min(replay_cap.max(HELD_USER_FRAME));
++                let user_cap = line_cap;
+                 let cap_of = |line: &[u8]| if line.starts_with(USER_FRAME) { user_cap } else { line_cap };
+                 tokio::select! {
+                     biased;
