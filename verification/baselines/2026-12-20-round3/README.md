@@ -20,3 +20,8 @@ Claude dispatch remains opt-in under #9726.
   before narrowing the format 2 dispatch-off mount. These tests use format 3
   or enable dispatch on format 2. The final Bot API checks are in
   ../2026-12-20-bot-api/final-release.log.
+
+The final release dispatch run passed 12 checks with two known journal TODOs
+and one opt-in RSS probe skipped. Both steer sizes and the complete 12 MiB
+tool-result case pass. The Rust watchdog test, formatting, lint and all-targets
+Clippy pass. See dispatch-release.log, cargo-test.log and clippy.log.
