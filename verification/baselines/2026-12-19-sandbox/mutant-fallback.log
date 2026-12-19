@@ -1,4 +1,4 @@
-..F
+...F
 ======================================================================
 FAIL: test_sandbox_failure_never_runs_the_bot (__main__.AuditLauncher)
 ----------------------------------------------------------------------
@@ -8,6 +8,6 @@ Traceback (most recent call last):
 AssertionError: 0 == 0
 
 ----------------------------------------------------------------------
-Ran 3 tests in 0.010s
+Ran 4 tests in 0.503s
 
 FAILED (failures=1)

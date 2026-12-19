@@ -1,6 +1,6 @@
 --- verification/sandbox-audit.py
 +++ verification/sandbox-audit.py
-@@ -19,9 +19,12 @@
+@@ -20,9 +20,12 @@
  def launch(command, env, profile, *, enabled=False, input=None, pass_fds=()):
      if not enabled:
          raise PermissionError("fixture audit requires OMB_SANDBOX_AUDIT=1")

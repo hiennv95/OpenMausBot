@@ -10,6 +10,7 @@ import uuid
 
 
 SEATBELT = "/usr/bin/sandbox-exec"
+FAILURES = []
 
 
 def engine_environment(home, temporary):
@@ -25,6 +26,8 @@ def launch(command, env, profile, *, enabled=False, input=None, pass_fds=()):
 
 
 def record(path, verdict):
+    if verdict.startswith("FAIL"):
+        FAILURES.append(str(path))
     print(json.dumps({"path": str(path), "verdict": verdict}), flush=True)
 
 
@@ -34,8 +37,9 @@ def run_audit():
     if sys.platform != "darwin":
         record(SEATBELT, "BLOCKED: macOS required")
         return 1
-    node = shutil.which("node")
-    fake = Path(__file__).resolve().parents[1] / "server/testing/fake-claude-cli.ts"
+    node = os.environ.get("OMB_AUDIT_NODE") or shutil.which("node")
+    source = Path(os.environ.get("OMB_VERIFY_UPSTREAM_SOURCE", Path(__file__).resolve().parents[1]))
+    fake = source / "server/testing/fake-claude-cli.ts"
     with tempfile.TemporaryDirectory(prefix="omb-seatbelt-audit-") as temporary:
         root = Path(temporary).resolve()
         bots = [root / f"bot-{i}" for i in range(34)]
@@ -88,14 +92,15 @@ def run_audit():
 fd=int(sys.argv[1]); token=os.read(fd,4096); assert token; assert os.read(fd,1)==b""; os.close(fd)
 probe="import os,sys; fd=int(sys.argv[1]);\\ntry: os.fstat(fd)\\nexcept OSError: sys.exit(0)\\nsys.exit(1)"
 assert subprocess.run([sys.executable,"-c",probe,str(fd)],close_fds=True).returncode==0
-assert set(os.environ)<= {"HOME","TMPDIR","PATH","LC_CTYPE"}
+assert set(os.environ)<= {"HOME","TMPDIR","PATH","LC_CTYPE","__CF_USER_TEXT_ENCODING"}
+assert subprocess.run([sys.argv[2],"--experimental-strip-types",sys.argv[3],"--version"],close_fds=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
 ''')
         read_fd, write_fd = os.pipe()
         token = ("fake-fixture-" + uuid.uuid4().hex).encode()
         os.write(write_fd, token)
         os.close(write_fd)
         try:
-            result = launch([sys.executable, str(adapter), str(read_fd)], env, profiles[0], enabled=True, pass_fds=(read_fd,))
+            result = launch([sys.executable, str(adapter), str(read_fd), node or "/missing-node", str(fake)], env, profiles[0], enabled=True, pass_fds=(read_fd,))
             record("descriptor:grant", "PASS: read-once EOF; closed before subprocess; allowlisted environment" if result.returncode == 0 else "FAIL")
             other = launch([sys.executable, "-c", "import os,sys\ntry: os.fstat(int(sys.argv[1]))\nexcept OSError: sys.exit(0)\nsys.exit(1)", str(read_fd)], engine_environment(bots[1]/"home", bots[1]/"tmp"), profiles[1], enabled=True)
             record("descriptor:other-bot", "PASS: descriptor absent" if other.returncode == 0 else "FAIL")
@@ -107,7 +112,7 @@ assert set(os.environ)<= {"HOME","TMPDIR","PATH","LC_CTYPE"}
         else:
             for args, message in [(["--version"], None), (["auth", "status"], None),
                                   (["--input-format", "stream-json", "--output-format", "stream-json", "--resume", str(uuid.uuid4())], b'{"type":"user","message":{"role":"user","content":"fixture"}}\n')]:
-                result = launch([node, str(fake), *args], fake_env, profiles[0], enabled=True, input=message)
+                result = launch([node, "--experimental-strip-types", str(fake), *args], fake_env, profiles[0], enabled=True, input=message)
                 record(fake, "PASS: fake CLI " + ("resume" if message else "startup/auth") if result.returncode == 0 else "FAIL: fake CLI")
         invalid = root / "invalid.sb"
         invalid.write_text("invalid fixture profile")
@@ -122,7 +127,7 @@ assert set(os.environ)<= {"HOME","TMPDIR","PATH","LC_CTYPE"}
                 record(bot, "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation" if status == 0 else "OBSERVED_REFUSED")
         record("service:CRM", "BLOCKED: credential broker not implemented; no CRM request attempted")
         record("runtime:Rust-dispatch", "BLOCKED: audit launcher only; product sandbox not integrated")
-    return 0
+    return 1 if FAILURES else 0
 
 
 if __name__ == "__main__":
