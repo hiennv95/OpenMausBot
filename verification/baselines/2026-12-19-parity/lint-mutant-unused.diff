@@ -1,0 +1,11 @@
+--- verification/engine-invocation.mjs
++++ verification/engine-invocation.mjs
+@@ -110,7 +110,7 @@
+     await node.close();
+   }
+ 
+-  let rustArgv, rustDump;
++  let rustArgv, rustDump, rustDataDir;
+   if (defaultBinary) {
+     const rustRoot = await mkdtemp(join(tmpdir(), "omb-engine-invocation-rust-"));
+     copyVerificationWorkspace(root, rustRoot);

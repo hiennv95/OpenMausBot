@@ -1,0 +1,4 @@
+verification/engine-invocation.mjs:113:27: warning eslint(no-unused-vars): Variable 'rustDataDir' is assigned a value but never used. Unused variables should start with a '_'. help: Did you mean to use this variable?
+backend/rust/tests/differential/conversation-writes.test.mjs:37:131: warning unicorn(no-thenable): Do not add `then` to an object. help: If an object is defined as 'thenable', once it's accidentally used in an await expression, it may cause problems
+backend/rust/tests/differential/conversation-writes.test.mjs:38:164: warning unicorn(no-thenable): Do not add `then` to an object. help: If an object is defined as 'thenable', once it's accidentally used in an await expression, it may cause problems
+backend/rust/tests/differential/conversation-writes.test.mjs:107:21: warning unicorn(no-thenable): Do not add `then` to a class. help: If an object is defined as 'thenable', once it's accidentally used in an await expression, it may cause problems

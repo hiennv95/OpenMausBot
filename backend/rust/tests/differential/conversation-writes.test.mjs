@@ -34,8 +34,8 @@ const AUTO_ASKS = [
   // A saved command grant: offered on the card, saved by the answer, used by the next identical request.
   { id: "save", tool: "Bash", input: { command: "echo saved fixture" }, respond: { behavior: "allow", rememberCommand: true } },
   { id: "saved", tool: "Bash", input: { command: "echo saved fixture" } },
-  { id: "unsaved", tool: "Bash", input: { command: "echo saved  fixture" }, respond: { behavior: "deny", rememberCommand: true }, then: { behavior: "deny" } },
-  { id: "sandbox", tool: "Bash", input: { command: "echo saved fixture", dangerouslyDisableSandbox: true }, respond: { behavior: "allow", rememberCommand: true }, then: { behavior: "deny" } },
+  { id: "unsaved", tool: "Bash", input: { command: "echo saved  fixture" }, respond: { behavior: "deny", rememberCommand: true }, again: { behavior: "deny" } },
+  { id: "sandbox", tool: "Bash", input: { command: "echo saved fixture", dangerouslyDisableSandbox: true }, respond: { behavior: "allow", rememberCommand: true }, again: { behavior: "deny" } },
   // A card that needs explicit approval offers no session grant, whatever the answer asks for.
   { id: "sandbox-always", tool: "Bash", input: { command: "echo saved fixture", dangerouslyDisableSandbox: true }, respond: { behavior: "allow", always: true } },
   // The safety floor, met by commands the person saved.
@@ -104,7 +104,7 @@ async function claudeAutoVerdictTrace(t, side) {
       entry.waiting = await taskActivity();
       const respond = (answer) => call(api, "POST", `/api/bots/${bot}/respond`, { threadId: thread, requestId: ask.id, ...answer });
       entry.responded = await respond(ask.respond);
-      if (ask.then) entry.then = await respond(ask.then);
+      if (ask.again) entry.again = await respond(ask.again);
       entry.answer = await engine.answer(ask.id);
       entry.resolved = runtimeShape((await resolved()).event);
     } else {

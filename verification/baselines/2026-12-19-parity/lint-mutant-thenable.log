@@ -1,0 +1,1 @@
+backend/rust/tests/differential/conversation-writes.test.mjs:37:131: warning unicorn(no-thenable): Do not add `then` to an object. help: If an object is defined as 'thenable', once it's accidentally used in an await expression, it may cause problems

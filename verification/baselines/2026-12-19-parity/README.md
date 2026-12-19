@@ -54,3 +54,18 @@ pins the send field order, totals across two turns, context retention and
 clearing a stale measured model. `format2-mutant-{order,usage,context,asked-position}`
 contains behaviour-changing patches and failures. Invocation and prompt goldens
 also pass (`format2-compile.log`).
+
+## Lint
+
+Reused the source fix from `5d6e9d6a`: the second response is named `again`,
+not a thenable object member, and the unused `rustDataDir` variable is removed.
+
+```sh
+pnpm exec oxlint --deny-warnings \
+  backend/rust/tests/differential/conversation-writes.test.mjs \
+  verification/engine-invocation.mjs
+```
+
+`lint-red.log` has the four original warnings. `lint-green.log` exits zero.
+`lint-mutant-thenable` and `lint-mutant-unused` contain patches and rejected
+lint runs reintroducing each problem. No lint rule or assertion is disabled.

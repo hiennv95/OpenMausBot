@@ -110,11 +110,10 @@ try {
     await node.close();
   }
 
-  let rustArgv, rustDump, rustDataDir;
+  let rustArgv, rustDump;
   if (defaultBinary) {
     const rustRoot = await mkdtemp(join(tmpdir(), "omb-engine-invocation-rust-"));
     copyVerificationWorkspace(root, rustRoot);
-    rustDataDir = rustRoot;
     await writeFile(join(rustRoot, "environment-id"), randomUUID());
     const launchLog = join(logs, "rust-launches.jsonl"), dump = join(logs, "rust-dump.json");
     const cli = await fakeCli(rustRoot, launchLog, dump);
