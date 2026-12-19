@@ -94,6 +94,25 @@ pub(super) fn create(directory: &Path) -> io::Result<()> {
     fs::remove_dir_all(&staging)
 }
 
+pub(super) fn stamp_format_3(directory: &Path) -> io::Result<()> {
+    use std::io::Write;
+    let at = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(io::Error::other)?
+        .as_millis();
+    let mut staged = tempfile::NamedTempFile::new_in(directory)?;
+    write!(
+        staged,
+        "{{\n  \"format\": 3,\n  \"writtenBy\": \"{WRITTEN_BY}\",\n  \"writtenAt\": \"{}\"\n}}\n",
+        jiff_free_timestamp(at)
+    )?;
+    staged.as_file().sync_all()?;
+    staged
+        .persist(directory.join("data-format.json"))
+        .map_err(|error| error.error)?;
+    fs::File::open(directory)?.sync_all()
+}
+
 fn jiff_free_timestamp(millis: u128) -> String {
     let seconds = (millis / 1000) as i64;
     let (days, rest) = (seconds.div_euclid(86_400), seconds.rem_euclid(86_400));
