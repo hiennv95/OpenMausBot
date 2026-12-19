@@ -1,0 +1,201 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 154
+Progress: resolved 606, reused 606, downloaded 0, added 411
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.6s using pnpm v11.25.0
+✖ bot creation refuses unported smart setup before persisting a bot on format 3 (1762.702459ms)
+✖ bot creation refuses unported smart setup before persisting a bot on format 2 (734.401125ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3121.69725
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3712:3
+✖ bot creation refuses unported smart setup before persisting a bot on format 3 (1762.702459ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     bot: {
+  +       activeLeafId: 'cd155ada-41ed-42d0-beb9-08ad620d4bd3',
+  +       approvalMode: 'ask',
+  +       autoApprove: false,
+  +       avatarUrl: null,
+  +       color: 'purple',
+  +       createdAt: 1797717745864,
+  +       description: '',
+  +       id: '5da32f8d-5ef2-4366-a194-520248212e19',
+  +       mainThreadId: '1a25110a-4799-496d-9ac6-7b7734b72d92',
+  +       mascotBody: 'circle',
+  +       mascotMaterial: 'matte',
+  +       messages: [
+  +         {
+  +           at: 1797717745864,
+  +           id: 'cd155ada-41ed-42d0-beb9-08ad620d4bd3',
+  +           kind: 'text',
+  +           parentId: null,
+  +           role: 'bot',
+  +           setupChoices: [
+  +             'Research and digging into topics',
+  +             'Keeping an eye on things for me',
+  +             'Email, calendar and messages',
+  +             'Bookings, shopping and errands',
+  +             'Data, spreadsheets and reports'
+  +           ],
+  +           setupOffer: true,
+  +           text: "Hi, I'm Smart Setup Clerk. What would you like me to do?"
+  +         }
+  +       ],
+  +       modelSelection: {
+  +         effort: 'high',
+  +         instanceId: 'claude',
+  +         model: 'claude-opus-5'
+  +       },
+  +       name: 'Smart Setup Clerk',
+  +       notifications: true,
+  +       soul: '',
+  +       soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  +       tasks: [
+  +         {
+  +           activity: 'idle',
+  +           busy: false,
+  +           createdAt: 1797717745864,
+  +           followsBotModel: true,
+  +           lastThreadOrderAt: 1797717745864,
+  +           modelSelection: {
+  +             effort: 'high',
+  +             instanceId: 'claude',
+  +             model: 'claude-opus-5'
+  +           },
+  +           threadId: '1a25110a-4799-496d-9ac6-7b7734b72d92',
+  +           title: 'Main',
+  +           unread: false,
+  +           updatedAt: 1797717745864,
+  +           waitingForTeammates: false
+  +         }
+  +       ],
+  +       threadId: '1a25110a-4799-496d-9ac6-7b7734b72d92',
+  +       title: '',
+  +       unread: false,
+  +       waitingForTeammates: false
+  +     }
+  -     error: 'smart setup suggestions are not available'
+      },
+  +   status: 201
+  -   status: 501
+    }
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-bot-create/backend/rust/tests/differential/conversation-writes.test.mjs:3723:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 201, body: { bot: [Object] } },
+    expected: { status: 501, body: { error: 'smart setup suggestions are not available' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3712:3
+✖ bot creation refuses unported smart setup before persisting a bot on format 2 (734.401125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     bot: {
+  +       activeLeafId: '941d9403-28a6-4d16-bbb0-7edc6ef06626',
+  +       approvalMode: 'ask',
+  +       autoApprove: false,
+  +       avatarUrl: null,
+  +       color: 'purple',
+  +       createdAt: 1797717746663,
+  +       description: '',
+  +       id: '2a43ed65-0060-4d07-90b0-df8f9773e19d',
+  +       mainThreadId: '242e10f1-d374-439f-b058-119f0ceef4d2',
+  +       mascotBody: 'circle',
+  +       mascotMaterial: 'matte',
+  +       messages: [
+  +         {
+  +           at: 1797717746663,
+  +           id: '941d9403-28a6-4d16-bbb0-7edc6ef06626',
+  +           kind: 'text',
+  +           parentId: null,
+  +           role: 'bot',
+  +           setupChoices: [
+  +             'Research and digging into topics',
+  +             'Keeping an eye on things for me',
+  +             'Email, calendar and messages',
+  +             'Bookings, shopping and errands',
+  +             'Data, spreadsheets and reports'
+  +           ],
+  +           setupOffer: true,
+  +           text: "Hi, I'm Smart Setup Clerk. What would you like me to do?"
+  +         }
+  +       ],
+  +       modelSelection: {
+  +         effort: 'high',
+  +         instanceId: 'claude',
+  +         model: 'claude-opus-5'
+  +       },
+  +       name: 'Smart Setup Clerk',
+  +       notifications: true,
+  +       soul: '',
+  +       soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  +       tasks: [
+  +         {
+  +           activity: 'idle',
+  +           busy: false,
+  +           createdAt: 1797717746663,
+  +           followsBotModel: true,
+  +           lastThreadOrderAt: 1797717746663,
+  +           modelSelection: {
+  +             effort: 'high',
+  +             instanceId: 'claude',
+  +             model: 'claude-opus-5'
+  +           },
+  +           threadId: '242e10f1-d374-439f-b058-119f0ceef4d2',
+  +           title: 'Main',
+  +           unread: false,
+  +           updatedAt: 1797717746663,
+  +           waitingForTeammates: false
+  +         }
+  +       ],
+  +       threadId: '242e10f1-d374-439f-b058-119f0ceef4d2',
+  +       title: '',
+  +       unread: false,
+  +       waitingForTeammates: false
+  +     }
+  -     error: 'smart setup suggestions are not available'
+      },
+  +   status: 201
+  -   status: 501
+    }
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-bot-create/backend/rust/tests/differential/conversation-writes.test.mjs:3723:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 201, body: { bot: [Object] } },
+    expected: { status: 501, body: { error: 'smart setup suggestions are not available' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

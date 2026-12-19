@@ -1,0 +1,11 @@
+--- /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-create-green.f1HKUYMitg	2026-12-20 05:03:49
++++ backend/rust/src/workspace/bot_profile/create.rs	2026-12-20 05:03:49
+@@ -134,7 +134,7 @@
+         .collect();
+     parse(&serde_json::to_vec(&profile).expect("JSON profile")).map_err(|cause| {
+         if let Some(field) = cause.strip_prefix("unsupported profile field: ") {
+-            bad(&format!("unsupported bot field: {field}"))
++            bad(&format!("unsupported profile field: {field}"))
+         } else {
+             bad(&cause)
+         }

@@ -194,6 +194,10 @@ impl Reprojection {
 }
 
 impl StoredBots {
+    pub(in crate::workspace) fn prepend(&mut self, record: Record) {
+        self.bots.insert(0, record);
+    }
+
     pub(in crate::workspace) fn profile(&mut self, id: &str, patch: &Record) {
         let record = self
             .bots
@@ -1136,7 +1140,12 @@ fn approval_mode_for(bot: &Record) -> Value {
     }
 }
 
-fn wire_bot(bot: &Record, main: Option<&str>, history: &History, now: f64) -> io::Result<Value> {
+pub(in crate::workspace) fn wire_bot(
+    bot: &Record,
+    main: Option<&str>,
+    history: &History,
+    now: f64,
+) -> io::Result<Value> {
     let mut wire = wire_settings(bot, main, now);
     let active = text(bot, "threadId")?;
     let page = history

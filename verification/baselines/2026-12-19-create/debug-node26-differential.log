@@ -1,0 +1,362 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 225
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v11.25.0
+✖ bot creation defaults, validation, greeting and Node reopen on format 3 match pinned Node (8350.648625ms)
+✖ bot creation defaults, validation, greeting and Node reopen on format 2 match pinned Node (6777.318334ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15577.292875
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3685:3
+✖ bot creation defaults, validation, greeting and Node reopen on format 3 match pinned Node (8350.648625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        body: {
+          error: 'bot must be a JSON object'
+        },
+  ...
+        body: {
+  +       error: 'unsupported profile field: unknown'
+  -       error: 'unsupported bot field: unknown'
+        },
+        status: 400
+      },
+      {
+        body: {
+  ...
+          kind: 'bot',
+  +       seq: 1
+  -       seq: 10
+        },
+        greeting: {
+          kind: 'message',
+          message: {
+            at: 0,
+  ...
+          },
+  +       seq: 2,
+  -       seq: 12,
+          threadId: '<thread-0>'
+        },
+        response: {
+          body: {
+            bot: {
+  ...
+                  ],
+  -               setupChoicesPending: true,
+                  setupOffer: true,
+                  text: "Hi, I'm Default Clerk. What would you like me to do?"
+                }
+              ],
+              modelSelection: {
+  ...
+              ],
+  -           setupChoicesPending: true,
+              setupOffer: true,
+              text: "Hi, I'm Default Clerk. What would you like me to do?"
+            }
+          ],
+          modelSelection: {
+  ...
+          kind: 'bot',
+  +       seq: 3
+  -       seq: 14
+        },
+        greeting: {
+          kind: 'message',
+          message: {
+            at: 0,
+  ...
+          },
+  +       seq: 4,
+  -       seq: 16,
+          threadId: '<thread-1>'
+        },
+        response: {
+          body: {
+            bot: {
+  ...
+          kind: 'bot',
+  +       seq: 6
+  -       seq: 18
+        },
+        greeting: {
+          kind: 'message',
+          message: {
+            at: 0,
+  ...
+          },
+  +       seq: 7,
+  -       seq: 20,
+          threadId: '<thread-2>'
+        },
+        response: {
+          body: {
+            bot: {
+  ...
+                  ],
+  -               setupChoicesPending: true,
+                  setupOffer: true,
+                  text: "Hi, I'm Top-level Name. What would you like me to do?"
+                }
+              ],
+              modelSelection: {
+  ...
+              ],
+  -           setupChoicesPending: true,
+              setupOffer: true,
+              text: "Hi, I'm Top-level Name. What would you like me to do?"
+            }
+          ],
+          modelSelection: {
+  ...
+          kind: 'bot',
+  +       seq: 8
+  -       seq: 22
+        },
+        greeting: {
+          kind: 'message',
+          message: {
+            at: 0,
+  ...
+          },
+  +       seq: 9,
+  -       seq: 24,
+          threadId: '<thread-3>'
+        },
+        response: {
+          body: {
+            bot: {
+  ...
+              ],
+  -           setupChoicesPending: true,
+              setupOffer: true,
+              text: "Hi, I'm Top-level Name. What would you like me to do?"
+            }
+          ],
+          modelSelection: {
+  ...
+              ],
+  -           setupChoicesPending: true,
+              setupOffer: true,
+              text: "Hi, I'm Default Clerk. What would you like me to do?"
+            }
+          ],
+          modelSelection: {
+  ...
+              ],
+  -           setupChoicesPending: true,
+              setupOffer: true,
+              text: "Hi, I'm Top-level Name. What would you like me to do?"
+            }
+          ],
+          modelSelection: {
+  ...
+              ],
+  -           setupChoicesPending: true,
+              setupOffer: true,
+              text: "Hi, I'm Default Clerk. What would you like me to do?"
+            }
+          ],
+          modelSelection: {
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-bot-create/backend/rust/tests/differential/conversation-writes.test.mjs:3688:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 403, body: [Object] }, { response: [Object], frame: [Object], greeting: [Object], snapshot: [Object] }, { response: [Object], frame: [Object], greeting: [Object], snapshot: [Object] }, { response: [Object], frame: [Object], greeting: [Object], snapshot: [Object] }, { response: [Object], frame: [Object], greeting: [Object], snapshot: [Object] }, [ [Object], [Object], [Object], [Object] ], [ [Object], [Object], [Object], [Object] ], [ [Object], [Object], [Object], [Object] ] ],
+    expected: [ { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 403, body: [Object] }, { response: [Object], frame: [Object], greeting: [Object], snapshot: [Object] }, { response: [Object], frame: [Object], greeting: [Object], snapshot: [Object] }, { response: [Object], frame: [Object], greeting: [Object], snapshot: [Object] }, { response: [Object], frame: [Object], greeting: [Object], snapshot: [Object] }, [ [Object], [Object], [Object], [Object] ], [ [Object], [Object], [Object], [Object] ], [ [Object], [Object], [Object], [Object] ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3685:3
+✖ bot creation defaults, validation, greeting and Node reopen on format 2 match pinned Node (6777.318334ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        body: {
+          error: 'bot must be a JSON object'
+        },
+  ...
+        body: {
+  +       error: 'unsupported profile field: unknown'
+  -       error: 'unsupported bot field: unknown'
+        },
+        status: 400
+      },
+      {
+        body: {
+  ...
+          kind: 'bot',
+  +       seq: 1
+  -       seq: 10
+        },
+        greeting: {
+          kind: 'message',
+          message: {
+            at: 0,
+  ...
+          },
+  +       seq: 2,
+  -       seq: 12,
+          threadId: '<thread-0>'
+        },
+        response: {
+          body: {
+            bot: {
+  ...
+                  ],
+  -               setupChoicesPending: true,
+                  setupOffer: true,
+                  text: "Hi, I'm Default Clerk. What would you like me to do?"
+                }
+              ],
+              modelSelection: {
+  ...
+              ],
+  -           setupChoicesPending: true,
+              setupOffer: true,
+              text: "Hi, I'm Default Clerk. What would you like me to do?"
+            }
+          ],
+          modelSelection: {
+  ...
+          kind: 'bot',
+  +       seq: 3
+  -       seq: 14
+        },
+        greeting: {
+          kind: 'message',
+          message: {
+            at: 0,
+  ...
+          },
+  +       seq: 4,
+  -       seq: 16,
+          threadId: '<thread-1>'
+        },
+        response: {
+          body: {
+            bot: {
+  ...
+          kind: 'bot',
+  +       seq: 6
+  -       seq: 18
+        },
+        greeting: {
+          kind: 'message',
+          message: {
+            at: 0,
+  ...
+          },
+  +       seq: 7,
+  -       seq: 20,
+          threadId: '<thread-2>'
+        },
+        response: {
+          body: {
+            bot: {
+  ...
+                  ],
+  -               setupChoicesPending: true,
+                  setupOffer: true,
+                  text: "Hi, I'm Top-level Name. What would you like me to do?"
+                }
+              ],
+              modelSelection: {
+  ...
+              ],
+  -           setupChoicesPending: true,
+              setupOffer: true,
+              text: "Hi, I'm Top-level Name. What would you like me to do?"
+            }
+          ],
+          modelSelection: {
+  ...
+          kind: 'bot',
+  +       seq: 8
+  -       seq: 22
+        },
+        greeting: {
+          kind: 'message',
+          message: {
+            at: 0,
+  ...
+          },
+  +       seq: 9,
+  -       seq: 24,
+          threadId: '<thread-3>'
+        },
+        response: {
+          body: {
+            bot: {
+  ...
+              ],
+  -           setupChoicesPending: true,
+              setupOffer: true,
+              text: "Hi, I'm Top-level Name. What would you like me to do?"
+            }
+          ],
+          modelSelection: {
+  ...
+              ],
+  -           setupChoicesPending: true,
+              setupOffer: true,
+              text: "Hi, I'm Default Clerk. What would you like me to do?"
+            }
+          ],
+          modelSelection: {
+  ...
+              ],
+  -           setupChoicesPending: true,
+              setupOffer: true,
+              text: "Hi, I'm Top-level Name. What would you like me to do?"
+            }
+          ],
+          modelSelection: {
+  ...
+              ],
+  -           setupChoicesPending: true,
+              setupOffer: true,
+              text: "Hi, I'm Default Clerk. What would you like me to do?"
+            }
+          ],
+          modelSelection: {
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-bot-create/backend/rust/tests/differential/conversation-writes.test.mjs:3688:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 403, body: [Object] }, { response: [Object], frame: [Object], greeting: [Object], snapshot: [Object] }, { response: [Object], frame: [Object], greeting: [Object], snapshot: [Object] }, { response: [Object], frame: [Object], greeting: [Object], snapshot: [Object] }, { response: [Object], frame: [Object], greeting: [Object], snapshot: [Object] }, [ [Object], [Object], [Object], [Object] ], [ [Object], [Object], [Object], [Object] ], [ [Object], [Object], [Object], [Object] ] ],
+    expected: [ { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 400, body: [Object] }, { status: 403, body: [Object] }, { response: [Object], frame: [Object], greeting: [Object], snapshot: [Object] }, { response: [Object], frame: [Object], greeting: [Object], snapshot: [Object] }, { response: [Object], frame: [Object], greeting: [Object], snapshot: [Object] }, { response: [Object], frame: [Object], greeting: [Object], snapshot: [Object] }, [ [Object], [Object], [Object], [Object] ], [ [Object], [Object], [Object], [Object] ], [ [Object], [Object], [Object], [Object] ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

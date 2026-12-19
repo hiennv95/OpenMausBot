@@ -1,0 +1,11 @@
+--- /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-create-green.f17PKyqQ0v	2026-12-20 05:01:59
++++ backend/rust/src/workspace/bot_profile/create.rs	2026-12-20 05:01:59
+@@ -186,7 +186,7 @@
+             .is_none_or(|text| text.trim().is_empty())
+     };
+     let setup = blank("soul") && blank("description");
+-    if setup && config["features"]["smartSetupChoices"] != false {
++    if setup && config["features"]["smartSetupChoices"] == false {
+         return error(
+             StatusCode::NOT_IMPLEMENTED,
+             "smart setup suggestions are not available",

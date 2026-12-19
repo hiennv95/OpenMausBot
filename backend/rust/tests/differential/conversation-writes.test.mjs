@@ -3610,3 +3610,117 @@ for (const format of [3, 2]) {
     assert.deepEqual(await botProfileTrace(t, "rust", format), node);
   });
 }
+
+async function botCreationTrace(t, side, format, smartSetupChoices = true) {
+  const model = { instanceId: "claude", model: "claude-opus-5", effort: "high" };
+  const defaults = { name: "Default Clerk", color: "purple", mascotBody: "circle", approvalMode: "ask", browser: false,
+    composio: false, mcpServers: [], modelSelection: model };
+  const rig = await claudeAskRig(t, side, {
+    seedMode: format === 2 ? "seed-history-inline" : "seed-http",
+    config: { defaultModelSelection: model, newBotDefaults: { profile: defaults }, features: { smartSetupChoices } },
+  });
+  const { api, dir, stream, children } = rig;
+  const trace = [];
+  for (const body of [null, [], false, { useDefaults: "yes" }, { settings: null }, { settings: { unknown: true } },
+    { name: "x".repeat(101) }, { title: "two\nlines" }, { section: 3 }, { section: "x".repeat(61) }]) {
+    const response = await call(api, "POST", "/api/bots", body);
+    assert.equal(response.status, 400, JSON.stringify(response));
+    trace.push(response);
+  }
+  const denied = await call({ ...api, owner: "wrong-fixture-owner" }, "POST", "/api/bots", {});
+  assert.equal(denied.status, 403);
+  trace.push(denied);
+  const ids = new Map();
+  const normalized = (value, key) => {
+    if (ids.has(value)) return ids.get(value);
+    if (typeof value === "number" && ["at", "createdAt", "updatedAt", "lastThreadOrderAt"].includes(key)) return 0;
+    if (Array.isArray(value)) return value.map((item) => normalized(item));
+    if (!value || typeof value !== "object") return value;
+    return Object.fromEntries(Object.entries(value).filter(([field]) => field !== "cursor").map(([field, item]) => [field, normalized(item, field)]));
+  };
+  const created = [];
+  let priorSequence = 0;
+  for (const body of [
+    {},
+    { name: "Named Clerk", title: "Exact title", description: "Keeps the fixture exact.", settings: { soul: "Use the pinned reference." } },
+    { name: "Top-level Name", settings: { name: "Nested Name", notifications: false, speakReplies: true }, section: "Research" },
+    { useDefaults: false, name: "Without Defaults", modelSelection: model,
+      settings: { color: "blue", mascotBody: "circle", approvalMode: "ask", browser: false, composio: false, mcpServers: [], soul: "Explicit settings." } },
+  ]) {
+    const response = await call(api, "POST", "/api/bots", body);
+    assert.equal(response.status, 201, JSON.stringify(response));
+    const bot = response.body.bot;
+    const ordinal = created.length;
+    ids.set(bot.id, `<bot-${ordinal}>`);
+    ids.set(bot.threadId, `<thread-${ordinal}>`);
+    assert.equal(bot.tasks.length, 1);
+    assert.equal(bot.tasks[0].threadId, bot.threadId);
+    assert.equal(bot.messages.length, 1);
+    ids.set(bot.messages[0].id, `<greeting-${ordinal}>`);
+    assert.equal(bot.activeLeafId, bot.messages[0].id);
+    assert.equal(bot.messages[0].role, "bot");
+    assert.equal(bot.messages[0].kind, "text");
+    assert.equal(bot.messages[0].text, `Hi, I'm ${bot.name}. What would you like me to do?`);
+    const frame = await stream.until((frame) => frame.kind === "bot" && frame.bot.id === bot.id);
+    const greeting = await stream.until((frame) => frame.kind === "message" && frame.message.id === bot.messages[0].id);
+    const snapshot = (await call(api, "GET", SNAPSHOT)).body.bots.find((row) => row.id === bot.id);
+    assert.equal(snapshot.name, bot.name);
+    assert.equal(await readFile(join(dir, "bots", bot.id, "SOUL.md"), "utf8"), bot.soul);
+    created.push(bot.id);
+    if (smartSetupChoices) {
+      trace.push(normalized({ response, frame, greeting, snapshot }));
+    } else {
+      const { seq: botSequence, ...botFrame } = frame;
+      const { seq: greetingSequence, ...greetingFrame } = greeting;
+      assert.ok(Number.isSafeInteger(botSequence) && Number.isSafeInteger(greetingSequence));
+      assert.ok(priorSequence < botSequence && botSequence < greetingSequence);
+      priorSequence = greetingSequence;
+      trace.push(normalized({ response, frame: botFrame, greeting: greetingFrame, snapshot }));
+    }
+  }
+  await waitForExit(api.child, { signal: "SIGTERM", graceMs: 10_000 });
+  const disk = JSON.parse(await readFile(join(dir, "bots.json"), "utf8")).filter((row) => created.includes(row.id));
+  assert.equal(disk.length, created.length);
+  trace.push(normalized(disk));
+  const restarted = side === "node" ? await startNode(children, dir, api.owner)
+    : await startRust(children, dir, api.owner, { HOME: rig.root, PATH: process.env.PATH, OMB_CLAUDE_DISPATCH: "1" }, dispatchBinary);
+  trace.push(normalized((await call({ ...restarted, owner: api.owner }, "GET", SNAPSHOT)).body.bots.filter((row) => created.includes(row.id))));
+  await waitForExit(restarted.child, { signal: "SIGTERM", graceMs: 10_000 });
+  const reopened = await startNode(children, dir, api.owner);
+  trace.push(normalized((await call({ ...reopened, owner: api.owner }, "GET", SNAPSHOT)).body.bots.filter((row) => created.includes(row.id))));
+  return trace;
+}
+
+for (const format of [3, 2]) {
+  test(`bot creation defaults, validation, greeting and Node reopen on format ${format} match pinned Node`, {
+    timeout: 180_000,
+    skip: process.env.OMB_RUN_CREATION_SMART_SETUP_GAP !== "1",
+  }, async (t) => {
+    const node = await botCreationTrace(t, "node", format);
+    assert.deepEqual(await botCreationTrace(t, "rust", format), node);
+  });
+}
+
+for (const format of [3, 2]) {
+  test(`bot creation without smart setup persists defaults and greeting on format ${format}`, { timeout: 180_000 }, async (t) => {
+    const node = await botCreationTrace(t, "node", format, false);
+    assert.deepEqual(await botCreationTrace(t, "rust", format, false), node);
+  });
+}
+
+for (const format of [3, 2]) {
+  test(`bot creation refuses unported smart setup before persisting a bot on format ${format}`, { timeout: 60_000 }, async (t) => {
+    const { api, dir } = await claudeAskRig(t, "rust", {
+      seedMode: format === 2 ? "seed-history-inline" : "seed-http",
+      config: { newBotDefaults: { profile: {
+        name: "Smart Setup Clerk", color: "purple", mascotBody: "circle", approvalMode: "ask",
+        modelSelection: { instanceId: "claude", model: "claude-opus-5", effort: "high" },
+      } } },
+    });
+    const rosterPath = join(dir, "bots.json");
+    const before = await readFile(rosterPath);
+    const response = await call(api, "POST", "/api/bots", {});
+    assert.deepEqual(response, { status: 501, body: { error: "smart setup suggestions are not available" } });
+    assert.deepEqual(await readFile(rosterPath), before);
+  });
+}
