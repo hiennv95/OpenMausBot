@@ -157,6 +157,7 @@ async fn edit(
                     }
                 }
                 let changed = bot.clone();
+                workspace.publish(&mut state, changed.clone());
                 history::record(
                     lease.directory(),
                     &id,

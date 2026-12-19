@@ -1,0 +1,61 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 38
+Progress: resolved 606, reused 606, downloaded 0, added 172
+Progress: resolved 606, reused 606, downloaded 0, added 255
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 5.1s using pnpm v11.25.0
+✖ the default backend reconnects from a snapshot after a real bot profile write (4368.637959ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5580.726291
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/snapshot-resume.test.mjs:281:1
+✖ the default backend reconnects from a snapshot after a real bot profile write (4368.637959ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+        id: 'e54d5bcb-6345-4039-9571-1699fbef2e96',
+        name: 'After snapshot before reconnect'
+      },
+      {
+        id: 'e54d5bcb-6345-4039-9571-1699fbef2e96',
+  -     name: 'After snapshot before reconnect'
+  -   },
+  -   {
+  -     id: 'e54d5bcb-6345-4039-9571-1699fbef2e96',
+        name: 'After reconnect while streaming'
+      },
+  -   {
+  -     id: 'e54d5bcb-6345-4039-9571-1699fbef2e96',
+  -     name: 'After reconnect while streaming'
+  -   }
+    ]
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-live-events/backend/rust/tests/differential/snapshot-resume.test.mjs:348:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { id: 'e54d5bcb-6345-4039-9571-1699fbef2e96', name: 'After snapshot before reconnect' }, { id: 'e54d5bcb-6345-4039-9571-1699fbef2e96', name: 'After reconnect while streaming' } ],
+    expected: [ { id: 'e54d5bcb-6345-4039-9571-1699fbef2e96', name: 'After snapshot before reconnect' }, { id: 'e54d5bcb-6345-4039-9571-1699fbef2e96', name: 'After snapshot before reconnect' }, { id: 'e54d5bcb-6345-4039-9571-1699fbef2e96', name: 'After reconnect while streaming' }, { id: 'e54d5bcb-6345-4039-9571-1699fbef2e96', name: 'After reconnect while streaming' } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
