@@ -1,0 +1,11 @@
+--- backend/rust/src/registry/write/bots/node_undo.rs
++++ backend/rust/src/registry/write/bots/node_undo.rs
+@@ -63,7 +63,7 @@
+         });
+     }
+ 
+-    let settled = if renamed.iter().all(|done| *done) {
++    let settled = if renamed.iter().any(|done| *done) {
+         File::open(directory)?.sync_all()?;
+         for file in &undo.files {
+             let mut history = history_for(&tx, file.file)?;

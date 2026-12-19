@@ -1,0 +1,66 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 203
+Progress: resolved 606, reused 606, downloaded 0, added 503
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.7s using pnpm v11.25.0
+✖ a format-3 save pinned Node was killed in (between-two-renames) is undone by Rust as Node does (4935.589709ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5449.4375
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/registry-recovery.test.mjs:174:3
+✖ a format-3 save pinned Node was killed in (between-two-renames) is undone by Rust as Node does (4935.589709ms)
+  AssertionError [ERR_ASSERTION]: between-two-renames: Rust serves what Node serves after its own recovery
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      '/api/bots?messages=0': {
+        body: {
+          botQueuedMessages: {},
+          bots: [
+  ...
+              },
+  +           name: 'Half',
+  -           name: 'Sol',
+              notifications: true,
+              soul: '',
+              soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+              tasks: [
+                {
+  ...
+              },
+  +           name: 'Half',
+  -           name: 'Sol',
+              notifications: true,
+              soul: '',
+              soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+              tasks: [
+                {
+  
+      at compareAfterRecovery (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:147:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:190:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { '/api/bots?messages=50': { status: 200, body: [Object] }, '/api/bots?messages=0': { status: 200, body: [Object] }, '/api/threads/79557471-8e88-4b13-8a5f-01db8b9f3060/messages': { status: 200, body: [Object] }, '/api/threads/20b384b5-1a49-4809-aca8-20b38a28a6d1/messages': { status: 200, body: [Object] }, '/api/threads/a38d5f36-422a-4e44-ae89-d5cca089b45d/messages': { status: 200, body: [Object] }, '/api/threads/94b19490-171a-470a-9409-e7396fa9393d/messages': { status: 200, body: [Object] } },
+    expected: { '/api/bots?messages=50': { status: 200, body: [Object] }, '/api/bots?messages=0': { status: 200, body: [Object] }, '/api/threads/79557471-8e88-4b13-8a5f-01db8b9f3060/messages': { status: 200, body: [Object] }, '/api/threads/20b384b5-1a49-4809-aca8-20b38a28a6d1/messages': { status: 200, body: [Object] }, '/api/threads/a38d5f36-422a-4e44-ae89-d5cca089b45d/messages': { status: 200, body: [Object] }, '/api/threads/94b19490-171a-470a-9409-e7396fa9393d/messages': { status: 200, body: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

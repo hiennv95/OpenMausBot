@@ -1,0 +1,179 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 97
+Progress: resolved 606, reused 606, downloaded 0, added 433
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.5s using pnpm v11.25.0
+✖ a format-3 save pinned Node was killed in (record-before-rename) is undone by Rust as Node does (4818.276792ms)
+✖ a format-3 save pinned Node was killed in (record-after-rename) is accepted by Rust as Node does (2392.771916ms)
+✖ a format-3 save pinned Node was killed in (task-before-rename) is undone by Rust as Node does (2055.196541ms)
+✖ a format-3 save pinned Node was killed in (delete-bot-before-rename) is undone by Rust as Node does (2016.754416ms)
+✖ a format-3 save pinned Node was killed in (delete-room-before-rename) is undone by Rust as Node does (2021.770583ms)
+✖ a format-3 save pinned Node was killed in (between-two-renames) is undone by Rust as Node does (2020.821792ms)
+✔ a format-3 commit pinned Node was killed after, with no record to settle, starts in both (3393.425ms)
+✖ a flipped folder whose marker says 2 is stamped 3 and settled by Rust as Node does (2391.123333ms)
+✔ a format-2 JSON save killed before its rename leaves a temp file both servers start past (3286.869166ms)
+✖ Rust reopens a settled folder a second time and changes nothing (2435.169375ms)
+✔ a Node undo record of an unknown shape keeps Rust refusing and the folder as it was (713.282167ms)
+✔ a Node undo record naming one roster file twice keeps Rust refusing and the folder as it was (736.366625ms)
+✔ a Node undo record whose saved text is not a roster keeps Rust refusing and the folder as it was (836.238792ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 5
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29889.356625
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/registry-recovery.test.mjs:174:3
+✖ a format-3 save pinned Node was killed in (record-before-rename) is undone by Rust as Node does (4818.276792ms)
+  AssertionError [ERR_ASSERTION]: Rust refused the workspace (1): Error: Custom { kind: InvalidData, error: "workspace has pending registry recovery" }
+      at file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:49:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startRust (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:47:18)
+      at async compareAfterRecovery (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:146:16)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:190:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/registry-recovery.test.mjs:174:3
+✖ a format-3 save pinned Node was killed in (record-after-rename) is accepted by Rust as Node does (2392.771916ms)
+  AssertionError [ERR_ASSERTION]: Rust refused the workspace (1): Error: Custom { kind: InvalidData, error: "workspace has pending registry recovery" }
+      at file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:49:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startRust (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:47:18)
+      at async compareAfterRecovery (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:146:16)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:190:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/registry-recovery.test.mjs:174:3
+✖ a format-3 save pinned Node was killed in (task-before-rename) is undone by Rust as Node does (2055.196541ms)
+  AssertionError [ERR_ASSERTION]: Rust refused the workspace (1): Error: Custom { kind: InvalidData, error: "workspace has pending registry recovery" }
+      at file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:49:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startRust (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:47:18)
+      at async compareAfterRecovery (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:146:16)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:190:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/registry-recovery.test.mjs:174:3
+✖ a format-3 save pinned Node was killed in (delete-bot-before-rename) is undone by Rust as Node does (2016.754416ms)
+  AssertionError [ERR_ASSERTION]: Rust refused the workspace (1): Error: Custom { kind: InvalidData, error: "workspace has pending registry recovery" }
+      at file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:49:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startRust (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:47:18)
+      at async compareAfterRecovery (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:146:16)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:190:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/registry-recovery.test.mjs:174:3
+✖ a format-3 save pinned Node was killed in (delete-room-before-rename) is undone by Rust as Node does (2021.770583ms)
+  AssertionError [ERR_ASSERTION]: Rust refused the workspace (1): Error: Custom { kind: InvalidData, error: "workspace has pending registry recovery" }
+      at file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:49:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startRust (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:47:18)
+      at async compareAfterRecovery (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:146:16)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:190:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/registry-recovery.test.mjs:174:3
+✖ a format-3 save pinned Node was killed in (between-two-renames) is undone by Rust as Node does (2020.821792ms)
+  AssertionError [ERR_ASSERTION]: Rust refused the workspace (1): Error: Custom { kind: InvalidData, error: "workspace has pending registry recovery" }
+      at file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:49:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startRust (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:47:18)
+      at async compareAfterRecovery (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:146:16)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:190:60)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/registry-recovery.test.mjs:213:1
+✖ a flipped folder whose marker says 2 is stamped 3 and settled by Rust as Node does (2391.123333ms)
+  AssertionError [ERR_ASSERTION]: Rust refused the workspace (1): Error: Custom { kind: InvalidData, error: "unsupported workspace layout: task writes require workspace format 3; workspace registry requires row-backed storage" }
+      at file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:49:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startRust (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:47:18)
+      at async compareAfterRecovery (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:146:16)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:220:58)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/registry-recovery.test.mjs:237:1
+✖ Rust reopens a settled folder a second time and changes nothing (2435.169375ms)
+  AssertionError [ERR_ASSERTION]: Rust refused the workspace (1): Error: Custom { kind: InvalidData, error: "workspace has pending registry recovery" }
+      at file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:49:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startRust (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:47:18)
+      at async compareAfterRecovery (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:146:16)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/registry-recovery.test.mjs:242:49)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
