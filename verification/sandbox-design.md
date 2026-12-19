@@ -1,345 +1,332 @@
-# Bot filesystem and credential isolation: design
+# Bot isolation (#9726): design
 
-Gate: milind-soni/OpenMausBot#9726 (a bot reads another project's `.env`, then recovers a token from its own git
-history). Decision (user): kernel sandbox per permission domain, credentials separated from the engine, hooks as an
-extra layer, audit on a fixture first, enforce before any user deployment, and no isolation traded for RAM.
+Built on `verification/sandbox-decision.md` (the user's decision, 2026-12-19). Where this file and the decision differ,
+the decision wins. Gate: milind-soni/OpenMausBot#9726.
 
-This is a design. No product code changed. Everything marked **measured** was run on this Mac (macOS 27.2.1,
-`/usr/bin/sandbox-exec`) against a throwaway fixture under the session scratchpad, with no real credential, keychain
-item or user data. Everything marked **from knowledge** or **unverified** has not been run here and must be proved on
-the fixture before it is relied on. Linux was not available, so every Landlock statement is unverified.
+Status: design only; no product code changed. **Measured** = run on this Mac (macOS 27.2.1, `sandbox-exec`) on a
+throwaway fixture under the session scratchpad, with no real credential, keychain item, Claude service or user data.
+**From knowledge** / **unverified** = not run here and must be proved on the fixture before it is relied on. Linux was
+not available, so every Landlock statement is unverified. The real Claude CLI was never run.
 
-## 0. What exists today
+## 0. Where we are
 
-- **Rust** spawns the Claude CLI with `tokio::process::Command` (`src/engine/claude_invocation.rs:791`), cwd = the
-  turn's folder, environment = the server's environment minus a list of workspace credential names
-  (`claude_invocation/environment.rs`). `HOME` and the keychain are the user's real ones. There is no path boundary.
-- **Pinned Node** has none on macOS either. On Linux it has an opt-in bubblewrap "bot box" (`server/bot-box/`, on by
-  default only on a Cloud home, `OMB_BOT_BOX=required` to refuse unboxed spawns): private mount namespace, empty
-  stand-in for the data folder with only the turn's folders put back, private `/proc`, loopback-only network with an
-  egress gate, an env allow-list, seccomp, sign-in masks for other engines' logins, and a credential broker that
-  replaces `ANTHROPIC_API_KEY` with a per-process token and a base URL pointing at the broker. That is the model to
-  match in behaviour, but it needs bubblewrap and user namespaces, so it does not cover macOS, and Landlock is the
-  unprivileged Linux alternative the issue proposes.
-- The issue's own prototype names the limits: files only (no network), and a secret committed into the bot's own repo
-  cannot be hidden by a folder rule. §2.4 deals with the second one.
+- Rust spawns the Claude CLI with `tokio::process::Command` (`src/engine/claude_invocation.rs:791`): cwd is the turn's
+  folder, environment is the server's minus a list of workspace credential names
+  (`claude_invocation/environment.rs`), `HOME` and the keychain are the user's real ones. No path boundary. Pinned Node
+  has none on macOS either; on Linux it has an opt-in bubblewrap "bot box" (`server/bot-box/`: private mount namespace,
+  env allow-list, egress gate, credential broker, seccomp, sign-in masks).
+- Release rules (decision): P0 parity continues; Rust Claude dispatch stays opt-in (`OMB_CLAUDE_DISPATCH=1`) and does not
+  become the default while the gate is open; hooks alone never close the issue; if the sandbox cannot start the bot does
+  not run, no fallback; isolation beats the RAM target.
 
-## 1. Permission domains
+## 1. The policy model (independent of Seatbelt)
 
-Data layout (Rust and Node agree): `<data>/workspaces/<bot>/` (the bot folder), `<data>/task-workspaces/<bot>/<task>/`
-(task workspaces), plus per-turn scratch.
+One declarative policy per bot, compiled by a **backend per platform**. The policy never mentions `sandbox-exec`; the
+backends are replaceable (Seatbelt now; a separate macOS user or a VM later; Landlock + namespaces on Linux).
 
-| Domain | Rule | Contents |
-|---|---|---|
-| **Write** (read+write) | this turn's bot folder; this turn's task workspaces; one per-turn temp dir (`TMPDIR` points at it); the engine's own per-turn state (below) | what the bot owns |
-| **Read only** | engine install and its `node`; system libraries and tools (`/usr`, `/bin`, `/System`, `/Library` subset, `/opt/homebrew` and `/usr/local` read-only, toolchain caches such as `~/.cargo`, `~/.npm` read-only unless a bot is given write); folders the bot was explicitly given (`shared` list in policy) | what the engine and tools need to run |
-| **Never** | every other bot folder and task workspace; the data root itself (config, `registry.db`, `messages.db`, `bots.json`, tokens); other projects (`/Volumes/*`, `~/projects`, anything not listed); the user's dotfiles and credentials (`~/.ssh`, `~/.aws`, `~/.config`, `~/.gnupg`, `~/.netrc`, `~/.docker`, `~/Library/Keychains`, browser profiles, `~/.claude*` except the one engine home below) | secrets and other people's work |
-
-The engine's own state is the awkward domain. Claude Code writes `~/.claude` (sessions, transcripts, settings) and
-`~/.claude.json`. Rust should give each turn `CLAUDE_CONFIG_DIR`-free access to exactly that, not to the whole home. Keep
-the engine home in the **Write** set but narrowed to those two paths; never `$HOME` as a whole.
-
-Policy shape (per bot, with a global default; stored per §6):
-
-```json
-{ "mode": "off|audit|enforce", "write": ["<bot>", "<task>..."], "read": ["<shared>"], "deny": ["<extra>"],
-  "gitInternals": "hidden|readable", "network": "open" }
+```text
+Policy {
+  bot, trust_domain,
+  fs:   { rw: [paths], ro: [paths], deny: [paths], home: <per-bot dir>, tmp: <per-turn dir> },
+  cred: { grants: [service...] },                 // what the broker may do for this bot, never raw secrets
+  net:  { model_provider: [endpoint...], business: [endpoint...], local: [port|socket...] },   // default deny
+  engine: { hooks, deny_rules, mcp_allow, permission_mode },                                     // extra layer
+}
+backend.compile(policy) -> SpawnPlan   // argv wrapper, env, fds, cleanup
+backend.self_test() -> Ok | Err(reason)  // proves one denied read and one denied connect really fail
 ```
 
-Read policy is a **deny-list on broad roots with explicit allow-backs**, not `(deny default)` on macOS: a full
-default-deny profile needs dozens of mach-lookup and sysctl allowances that change between macOS releases, and a missed
-one breaks the engine. Write policy is a true allow-list (deny writes everywhere, allow the Write set). Consequence,
-stated plainly: a secret stored somewhere not covered by a deny root (an unusual path under `/opt`, a world-readable
-file in `/etc`) is readable. Deny roots must therefore be wide: `/Users`, `/Volumes`, `/private/var/root`, the data
-root, then allow the specific folders back. On Linux Landlock is an allow-list by construction, so this caveat is macOS
-only.
+`spawn(bot)` = `policy -> backend.self_test() -> compile -> spawn`. Any error, including a failed self-test, refuses the
+turn with a readable message. There is no unsandboxed path and no flag that creates one. Re-run the self-test on every
+engine CLI version change (the decision's "recheck on every upgrade") and on OS update.
 
-## 2. The kernel layer
+Stored in `<data>/sandbox-policy.json` (0600, atomic, versioned, Rust-owned), never in `bots.json`, `config.json` or
+`registry.db`: Node rewrites `bots.json` whole and would drop unknown fields. **Node rollback has no sandbox on macOS**:
+after a rollback every bot can again read what the user can read and the credential separation is gone. The product must
+show that state (not a stale "isolated" badge), the rollback runbook must list it as a security regression, and the
+policy file stays untouched so re-promoting Rust restores it.
 
-### 2.1 macOS Seatbelt
+## 2. The four layers
 
-Rust generates one profile per turn and execs the engine as `sandbox-exec -f <profile> -D KEY=VAL ... <engine>
-<args>`. The wrapper exec-replaces itself, so the engine, its Node workers, `Bash` tool shells and every script and
-`git` they start inherit the profile; children cannot lift it. Facts, **measured**:
+### Layer 1: filesystem, default deny
 
-1. A profile of `(allow default)` plus `(deny file-read-data file-write* (subpath "<data>") (with no-report))` plus
-   `(allow file-read-data file-write* (subpath "<data>/workspaces/B"))` makes bot B's turn: read and write in B, get
-   `Operation not permitted` (EPERM) for `cat`, `ls`, writes and `git -C` on A's folder and on `<data>/other`.
-2. A path decoded at runtime (`base64 -d`) is refused for `cat` and for `python3 open()` alike, and a child
-   `sh -c` inherits the denial. A symlink inside B pointing at a denied file is refused (rules apply to the resolved
-   path).
-3. **The first draft failed to start**: denying `file-read*` (which includes metadata) made even `cd <B>` fail with
-   "Not a directory", because traversal needs metadata on the ancestors. Deny `file-read-data`, not `file-read*`.
-   Consequence: a bot can still `stat` a sibling it already knows the name of (it learns it exists) but cannot read
-   it or list its parent directory (`ls <data>/workspaces` is refused).
-4. Paths in a profile must be real paths (`/tmp` is `/private/tmp`; the log shows resolved paths). Rust must
-   `realpath` every root, and pass them through `-D` parameters and `(param "...")`, never by string-pasting into the
-   profile text (a path with a quote would rewrite the policy).
-5. `sandbox-exec` is marked deprecated in its man page but ships and works on this release. The risk is Apple
-   removing it; the fallback is calling `sandbox_init_with_parameters` from a `pre_exec` hook (same engine, private
-   header). Track this as an upgrade risk, add a boot self-test that proves a denied read really fails, and refuse to
-   start in `enforce` when the self-test fails.
-6. Profile file: 0600, per-turn, unlinked after spawn. Seatbelt copies it at exec.
-7. Children also need `process-exec`, `mach-lookup` and network, which `(allow default)` keeps. Network is not
-   restricted by this design (§2.5).
+| Access | Paths |
+|---|---|
+| Read/write | the bot's workspace (`<data>/workspaces/<bot>`), its task workspaces (`<data>/task-workspaces/<bot>/<task>`), a **per-bot HOME** and a per-turn temp (`TMPDIR`) |
+| Read only | system libraries and tools, the engine install and its `node`, granted shared folders |
+| Denied | other bots' workspaces and homes, other projects and their `.git`, `~/.ssh`, `~/.aws`, `~/.config`, the shared `~/.claude`, `~/Library/Keychains`, the data root (database, config, tokens) |
 
-Not measured, needs the fixture: Electron/Tauri host spawning `sandbox-exec` from a notarized hardened-runtime app;
-engines that Node starts with `posix_spawn` attributes; whether the Claude CLI's `Bash` tool breaks under the profile
-(it must run `git`, `node`, `npm`, `python3`, `rg`, `curl`; run the fake CLI's Bash path and then a real-shaped
-workload from the verification fixture before any claim).
+"Default deny" means the policy lists what is allowed, not secret file names. Measured on macOS: the allow-list form
+`(deny default)` is brittle (many `mach-lookup`/`sysctl` rules that change per release), so the Seatbelt backend uses
+`(allow default)` with broad read denies (`/Users`, `/Volumes`, `/private/var/root`, the data root) and allow-backs, and
+`(deny file-write*)` everywhere with allow-backs. State the consequence: a secret in a path outside those roots (for
+example under `/opt`) is readable on macOS; this is closed by widening the deny roots, and the self-test lists the roots
+so a change is visible. Landlock is a true allow-list.
 
-### 2.2 Linux Landlock
+**A sandbox cannot protect a secret inside an allowed path** (decision). Two bots with different rights on one project
+need a filtered workspace or a separate copy: the backend materialises per-bot workspace copies (or a filtered view)
+rather than sharing one tree with in-tree deny rules. This includes `.env` and `.git` (§6).
 
-Rust applies a ruleset in the child between `fork` and `exec` (`Command::pre_exec`, async-signal-safe only: prebuilt
-ruleset fd, `prctl(PR_SET_NO_NEW_PRIVS)`, `landlock_restrict_self`, no allocation). Inheritance is by the kernel: all
-descendants keep the domain and can only add restrictions. **From knowledge, unverified here:**
+Per-bot HOME: engines write sessions, caches and settings under `HOME`; each bot gets `<data>/homes/<bot>`. Measured:
+with `HOME` pointed at an empty folder the login keychain drops out of the `security` search list and "a default
+keychain could not be found" (nothing was created in the fake home). That is **not** a boundary: a process that knows the
+real home path can still name `~/Library/Keychains/login.keychain-db` or ask `securityd`, so the sandbox must deny that
+path and the keychain mach services too (§2 layer 2).
 
-- ABI by kernel: v1 filesystem (5.13); v2 `REFER` (5.19, needed so rename/link across rules is not a bypass); v3
-  `TRUNCATE` (6.2); v4 TCP bind/connect (6.7); v5 device ioctl (6.10); v6 scope for abstract unix sockets and signals
-  (6.12). Policy must declare a minimum ABI (proposal: v3) and use best-effort for higher ones; below the minimum the
-  boot check reports `unsupported`, and `enforce` refuses to start a turn instead of running unconfined (same posture as
-  Node's `OMB_BOT_BOX=required`).
-- Landlock is an allow-list: handle `READ_FILE|READ_DIR|WRITE_FILE|MAKE_*|REMOVE_*|EXECUTE|TRUNCATE|REFER`, grant
-  Read-only and Write sets from §1. `EXECUTE` must be granted for the toolchain roots.
-- Denials return `EACCES`. Hard links: Landlock `REFER` blocks linking a file in from outside the domain.
-- What Landlock does not do: hide processes (`/proc/<pid>/environ` of same-uid processes stays readable unless
-  `hidepid` or a PID namespace is used; Node's bwrap box uses a private `/proc`), restrict `ptrace` (Yama
-  `ptrace_scope` ≥ 1 already stops a child tracing its parent), or restrict network below v4.
-- Rust crate: the `landlock` crate (or raw syscalls) is a dependency to add; no change to the engine.
-- If a host cannot do user namespaces, Landlock is still available; if a host has both, Node's bwrap box and Landlock
-  can be stacked.
+### Layer 2: credentials
 
-### 2.3 Bash and scripts
+The backend holds secrets (macOS Keychain or a backend store), checks the bot's identity and the operation's right, and
+**makes the call itself** through MCP tools or a broker. The backend's environment is never passed down: the spawn
+environment is an allow-list built per bot (Node's `bot-box/env.ts` is the model: names allowed, `OMB_` names by an
+explicit list). A bot without the grant is refused even if it knows the API address, because the call never leaves the
+engine: the engine has no token and no route (layer 3).
 
-The kernel layer is the only layer a script cannot argue with: the tests in §7 run `cat`, a decoded path, a Python
-`open()`, `node -e fs.readFileSync` and a compiled binary, and all are denied by the same rule, because the rule is on
-the resolved path at the syscall, not on the command text. Hooks (§4) only see the model's own tool call, never what a
-script does after launch.
+Broker forms (existing in Node `bot-box/broker*.ts`): service calls `POST /b/<token>/<grant>/<path>` to a fixed
+upstream with the real header added by the broker; tokens are random, bound to bot, conversation and expiry, stripped of
+client-supplied credential headers, and die with the process or turn. Business APIs and MCP servers with secret headers
+use this. Model-provider access is the one credential the engine itself needs, handled in §3.
 
-### 2.4 Git history
+### Layer 3: network
 
-The issue's step 3 ("recovers the token from git history of its own repository") is reproduced **measured**: with
-the bot's own folder readable, `git log -p` in it still shows a deleted file's content. The kernel cannot tell "git
-reading its objects" from "a script reading its objects". The options, in order of preference:
+Default deny. Measured with Seatbelt on a fixture: `(deny network*)` plus `(allow network-outbound (remote ip
+"localhost:18081"))` lets a child reach port 18081 and blocks 18082; **Seatbelt cannot name a host** (`host must be * or
+localhost`), so a per-endpoint allowlist cannot be written in the profile. Unix sockets are controlled by
+`network-outbound` on the socket path (a `deny network*` refused a unix connect; an explicit path deny also refused).
+Consequence, and the design: the only things the profile lets the engine reach are loopback ports/sockets owned by the
+backend, and **the backend's egress proxy** enforces the real endpoint allowlist by hostname/SNI, with separate lists for
+the model provider and for business APIs, as Node's `egress-gate.ts` does. Localhost and internal services are denied
+except the proxy and per-turn sockets (MCP servers started by the backend, the broker). Landlock ABI ≥ 4 limits TCP by
+port only, so Linux uses the same proxy design.
 
-1. **Hide git internals from the engine tree** (`.git` and bare repos under the bot's folders: deny `file-read-data`
-   on `^<folder>/\.git(/|$)`). **Measured**: this works (`cat .git/HEAD` refused) **and breaks `git`** inside the
-   sandbox ("not a git repository"). So the engine's `git` calls must go through a helper that runs outside the
-   sandbox (an MCP tool or a Rust-side command executed by the parent, with its own allow-list of subcommands). This is
-   the correct fix but a real feature, and it changes what bots can do with git. Needs a product decision.
-2. **Move the git dir out of the bot tree** (`GIT_DIR`/`--separate-git-dir` under the Rust-owned area) and deny it to
-   the engine tree; same helper requirement as 1.
-3. **Accept it**: `gitInternals: "readable"`. State in the UI that a secret ever committed to a bot's own repo is
-   readable by that bot and must be rotated; add a pre-commit secret scan. This is what the issue itself concludes.
+### Layer 4: engine permissions (extra only)
 
-Recommended: default `readable` with a visible warning in v1 of enforcement, `hidden` plus the git helper as the next
-step, because (1) is not shippable without the helper and the user's rule is "do not trade isolation", so the
-warning must say plainly that history is *not* protected in v1.
+`PreToolUse` hook, `disallowedTools`/permission deny rules, Ask mode and the MCP allowlist: early readable refusal,
+prompts and audit records. The hook command runs inside the sandbox and needs read access to its own policy only.
+Claude Code's own sandbox covers Bash, not the whole engine, so it is not relied on. For `Bash` the hook can only
+pattern-match text, so it logs and warns; the kernel decides. The model sees a deny reason as text (Node's keep-warm hook
+already returns `permissionDecision: "deny"` with a reason), which is the reason to keep this layer.
 
-### 2.5 Network
+## 3. The hard problem: authenticating the Claude CLI with no shared `~/.claude` and no user credential store
 
-Out of scope for the file boundary, stated so it is not mistaken for covered: with the network open, a bot that holds a
-valid token for an API can still use it. Seatbelt can restrict outbound network by host; Landlock ABI ≥ 4 by TCP port
-only. Node's Linux box routes everything through an egress gate; do not claim parity here.
+What the CLI accepts (pinned Node `claude.ts:77-90`, `plan-usage.ts`, `claude-sign-in.ts`; the CLI itself was not run):
 
-## 3. Credential separation
-
-### 3.1 How the Claude CLI finds its credentials
-
-From the pinned Node code (`server/plan-usage.ts`, `server/drivers/claude.ts`, `claude-sign-in.ts`) and general
-knowledge of the CLI; **not verified against a real CLI** (never run here):
-
-| Source | Where | Notes |
+| Credential form | Per-bot isolation | Works for |
 |---|---|---|
-| macOS Keychain | generic password, service `Claude Code-credentials` (default config dir). With a custom `CLAUDE_CONFIG_DIR` the service becomes `Claude Code-credentials-<first 8 hex of sha256(resolved dir)>` (`plan-usage.ts:614`) | JSON `{"claudeAiOauth": {accessToken, refreshToken, expiresAt, ...}}`; `security -w` may print it as hex on macOS 26+ (`:604`) |
-| File | `<config dir>/.credentials.json` (default `~/.claude`) | same JSON; the file path is the fallback and the Linux/Windows store |
-| Environment | `CLAUDE_CODE_OAUTH_TOKEN` (long-lived token from `claude setup-token`), `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR`, `CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR`, plus Bedrock/Vertex/Foundry flags (`claude.ts:77-90` lists exactly these) | the `_FILE_DESCRIPTOR` variants exist, so the CLI can take a credential from an inherited descriptor instead of the environment |
-| Settings | `apiKeyHelper` command and `env` block in `settings.json` (`claude.ts:159-176`) | a helper is a command the CLI runs; it executes inside whatever sandbox the CLI has |
-| Account facts | `claude auth status --json`, SDK `initialize` answer (Rust already reads the first) | no secret in either |
+| macOS Keychain item `Claude Code-credentials` (default dir) or `Claude Code-credentials-<sha256(dir)[:8]>` (custom `CLAUDE_CONFIG_DIR`, `plan-usage.ts:614`) | **No.** Per-user, outside `HOME`; must be denied | subscription |
+| `<config dir>/.credentials.json` | Yes if the file lives in the bot's own config dir | subscription (Linux/Windows store; macOS fallback) |
+| `CLAUDE_CODE_OAUTH_TOKEN` env (long-lived token from `claude setup-token`) | Yes: one token per account, passed by env | subscription; Node notes it "reads no plan usage" (`claude-sign-in.ts:45`), so it is inference-only |
+| `CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR`, `CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR` | Yes: read-once pipe, nothing left in env or on disk | same two |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` + `ANTHROPIC_BASE_URL` | Yes: the broker swaps the key for a per-turn token and a loopback URL (Node `broker-env.ts`) | API-key and gateway accounts |
+| `apiKeyHelper` in `settings.json` | Yes: a command the CLI runs to get a key | API-key form only |
+| Bedrock/Vertex/Foundry flags | environment credentials | cloud accounts |
 
-Today Rust inherits the server's environment, strips `ANTHROPIC_API_KEY` and workspace credential names, and leaves
-the keychain and `~/.claude/.credentials.json` reachable by the engine and every child it starts. So any bot can run
-`security find-generic-password -s "Claude Code-credentials" -w` (the macOS ACL may prompt the user once; **unverified**
-whether "Always Allow" was already granted to `security`) or `cat ~/.claude/.credentials.json`, and can read every other
-secret in the home. That is the same class of leak as #9726 and the same fix covers it.
+Answers, per account type:
 
-### 3.2 Target design: the engine process gets one credential for one turn, children get none
+1. **API-key and gateway accounts: works, strongest.** The engine holds only a per-turn broker token and a loopback
+   `ANTHROPIC_BASE_URL`. An `apiKeyHelper` can fetch that token from the backend's socket (the helper is a sandboxed
+   child, allowed to reach only that socket). The real key never enters the sandbox.
+2. **Subscription login: cannot be brokered, can be isolated from other bots.** The CLI must hold an OAuth access token
+   itself; there is no known supported proxy form (a gateway would have to inject the bearer and the CLI's product
+   headers, which is unverified and may conflict with the provider's terms; check the terms before any attempt). What
+   works: the backend obtains a subscription credential once (the user runs `claude setup-token`, or the backend runs the
+   normal login against a backend-owned config dir, never the user's `~/.claude` or login keychain item) and stores it in
+   its own store; per turn it passes it to the engine **by read-once descriptor** (preferred) or env var. The engine and
+   the tools it starts are inside one sandbox domain, so the token cannot be hidden from *its own process tree* if it is
+   in env or readable memory; it can be hidden from other bots and from every file path. State this to the user as the
+   accepted limit, as the decision's "bots never reach the shared credential store" is met, "no secret beyond the bot's
+   grant" is met (the grant is the model token), but a bot can read its own engine's token if the delivery is env.
+3. **Reading the user's existing login without touching their store is not possible.** The user's subscription login
+   lives in the login keychain item or `~/.claude/.credentials.json`. Reusing it means the backend reads it (an access
+   control prompt, once, from a different binary than `claude`) and re-delivers it; that reads the user's credential
+   store, which the user has asked us not to hand to the engine but does not forbid the unsandboxed backend from doing.
+   Recommended to avoid it: a **separate sign-in for the backend** (own config dir under `<data>/engine-auth/`, signed
+   in through the existing sign-in flow Rust already supports through `claude auth login` relay or terminal) so the
+   user's own `claude` login is never read or refreshed by us.
 
-1. **Deny, in the sandbox profile, every path to a stored credential** for the whole engine tree: `~/.claude/.credentials.json`
-   and the whole home (§1), `~/Library/Keychains`, and on macOS `mach-lookup` of `com.apple.SecurityServer` /
-   `com.apple.securityd` (**unverified**: confirm on the fixture that `security`, the Security framework and a
-   Node `keytar`-style call all fail under it, using a throwaway keychain created in a scratch dir and *never* the user's
-   login keychain; do not run `security find-generic-password` against any real item).
-2. **The Rust parent (unsandboxed) reads the credential** and hands the engine only what the turn needs, by the least
-   readable channel the CLI supports:
-   - preferred: a **read-once pipe** passed as `CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR` (or the API-key variant):
-     the CLI reads it at startup; after that nothing is left in the environment, `/proc/<pid>/environ` or on disk, and a
-     child that inherited the descriptor reads EOF. Unverified: that the CLI closes it, that its children do not inherit
-     it open (set close-on-exec in everything the parent controls; the CLI's own `Bash` tool spawn is not ours), and that
-     the CLI accepts the access token without a refresh token.
-   - fallback: environment variable. Then any child's `printenv` shows it; the Claude Code environment-scrub option for
-     subprocesses (a CLI setting that removes credentials from tool subprocess env, **from knowledge, version-dependent,
-     unverified**) is the only mitigation. If neither holds, say so in the UI: with an env token the sandbox protects
-     other files but not that one token.
-3. **Refresh stays in the parent.** The parent owns the refresh token, refreshes the access token before each turn (or
-   when a turn nears expiry) and never passes the refresh token to the engine. A turn longer than the access token's
-   life needs an in-turn refresh path: unverified how the CLI reacts to a rejected token with no refresh token; the
-   fallback is to end the turn cleanly and let the next turn start with a fresh token.
-4. **API-key and gateway accounts use the broker Node already has.** Replace the key by a per-turn token and point
-   `ANTHROPIC_BASE_URL` at a Rust-owned loopback listener that adds the real key and forwards to a fixed upstream, as
-   `bot-box/broker-env.ts` does (`omb_t0_` tokens bound to bot, conversation and expiry, header stripping, fixed upstream).
-   The engine and its children never see the key. A child can still *use* the broker token during the turn (it can call
-   the model, nothing more); binding the listener to the engine's pid via peer credentials narrows that and is optional.
-5. **Per-turn grants for narrow files** (an MCP server's headers, a git token) go through the same broker, not by
-   mounting the secret.
+Infeasible or unverified points here (full list in §9): refresh tokens cannot be withheld from the engine unless the CLI
+accepts an access token alone and survives expiry mid-turn (unverified); scoped-per-bot subscription tokens do not exist
+(one account token is shared by every bot using that account); descriptor delivery is **unverified** against the real
+CLI (that it reads the descriptor, closes it, and does not leak it to the `Bash` tool's children).
 
-### 3.3 What is impossible, and why
+## 4. Engine process sharing: ADR 0004 amendment
 
-- **The engine process itself must hold something that authenticates to Anthropic.** A subscription login has no
-  proxy form that is known to work: the CLI authenticates with an OAuth bearer and product-specific headers, and a
-  gateway that injects them is unverified and may not be permitted by the provider's terms. So for a subscription
-  account the engine process holds an access token in memory; the design only ensures its *children and other bots*
-  cannot read it. A bug in the engine itself that prints its own token is not prevented.
-- **A process cannot be sandboxed against its own children selectively with a path rule.** Seatbelt and Landlock apply
-  one domain to the tree; the engine and the `Bash` tool it launches share it. Whatever the engine reads from the
-  filesystem at runtime, its children can read. That is why the credential must come from a descriptor the CLI drains
-  or from a broker, not from a file the profile allows.
-- **Seatbelt cannot protect a secret it does not know about** under a deny-list read policy (§1), and Landlock cannot
-  hide same-uid process memory or `/proc` without a PID namespace or Yama.
-- **Network use of a valid token** is not stopped by a file boundary (§2.5).
-- **Nothing here protects the user's real keychain from the engine unless the keychain mach services are denied**;
-  until the fixture proves that denial, the doc must not claim keychain separation.
+### 4.1 Why the existing ADR breaks
 
-## 4. Hooks and deny rules as the extra layer
+ADR 0004 shares one engine process between bots with the same "spawn contract (engine, account, home, configuration and
+permissions)". A kernel sandbox is applied per process, at spawn, and cannot differ per session inside one process.
+So a process can serve only sessions whose filesystem, credential and network policies are **identical**. Because each
+bot's workspace and HOME are different paths, no two bots have identical filesystem policy unless they were
+deliberately placed in one trust domain with a common root. The ADR's "same account/home/permissions" no longer
+describes a safe sharing unit.
 
-The CLI supports `PreToolUse` hooks in a `--settings` file (Node uses hooks in `claude-hooks.ts` and a deny hook in
-`claude-keepwarm.ts`: it returns `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny",
-"permissionDecisionReason":"..."}}` and the model sees the reason). Use two things, both **in addition to, never instead
-of**, the kernel layer:
+### 4.2 Proposed ADR text (amendment to `0004-shared-engine-processes-and-single-session-exception.md`)
 
-1. **`disallowedTools`/permission deny rules** generated from the policy (`Read(<other bot>/**)`, `Edit`, `Bash` globs for
-   obviously forbidden paths). Rust already passes `--disallowedTools` (`sdk.rs:70`).
-2. **A `PreToolUse` hook** (small Rust helper binary or a node script like the existing helper) that resolves the tool's
-   path argument (`Read`, `Edit`, `Write`, `Glob`, `Grep`, `NotebookEdit`) against the same policy and denies with a
-   sentence the model can act on: `This bot may not read ../other-bot/.env. Its folder is <bot folder>; ask the user to
-   share the file.` For `Bash` it can only pattern-match the command text, which a script defeats, so the hook for `Bash`
-   logs and warns but the kernel decides.
+> **Amendment (2026-12-19): sharing requires an identical sandbox policy and the same trust domain.**
+>
+> A bot session may share an engine process with another only when the two have the same spawn contract **and** an
+> identical filesystem policy (same read/write, read-only and denied sets, same HOME and temp), an identical credential
+> grant set, an identical network policy, and the same trust domain. A matching model, account or permission mode is
+> not enough. The sandbox is applied to the process at spawn and cannot be narrowed per session, so any difference
+> means separate processes.
+>
+> A trust domain is a set of bots the user has declared to share their files, credentials and network access (for
+> example the bots of one project, on one workspace root). Bots in different trust domains never share a process. Where
+> session data inside an engine process must stay isolated, bots use separate processes even within one trust domain,
+> or a verified equivalent.
+>
+> The 34-bot memory gate keeps measuring the whole system, but its sharing assumption is replaced: it is met only by
+> counting the real number of distinct policies. Where isolation and the 1,000,000,000-byte target conflict, isolation
+> wins; the gate result is reported as measured, not adjusted.
+>
+> Single-session engines (Claude Code) stay a separate reported class as before.
 
-Why both: the kernel returns a bare `EACCES`/EPERM, which the model reads as a broken tool and retries or works around;
-the hook gives a readable refusal before the call. The hook also writes the audit record for attempts the kernel never
-sees. The hook command runs inside the same sandbox, so it needs read access to its own policy file only.
+### 4.3 What it costs the 34-bot RAM plan
 
-## 5. Audit first, then enforce
+From the ADR's own figures (arithmetic on its numbers, not new measurements): the plan was 17 Codex + 17 ACP bots,
+each half split into two spawn contracts, i.e. four engine processes in total. With per-bot policies, up to 34 separate
+processes. At ADR 0004's per-runtime figures, 17 Codex processes at about 96 MB are about 1.6 GB, already above the
+1 GB limit on their own, and 17 ACP processes at about 450 MB (the ADR's OpenCode process figure) are about 7.7 GB. The
+1 GB budget is **not achievable with 34 distinct policies**; it is achievable only by grouping bots into a few trust
+domains (for example the bots of one project share one process per engine), which the user must choose bot by bot.
+Claude Code is already outside the budget (about 194 MB per runtime, one session per process), so a Claude-only
+deployment of 34 bots is about 6.6 GB under either design. The honest report is the benchmark run with the real
+policies; publish it and do not tune policy to fit.
 
-Mode lives in the policy (`off`, `audit`, `enforce`); default for the first release is `audit` on fixtures and
-`off` for real data until the gate in §7 is green, and `enforce` before any deployment to users.
+## 5. Phases 0 to 3
 
-- **macOS audit** (**measured**): replace the deny with an allow carrying the report modifier,
-  `(allow file-read* (subpath "<A>") (with report))`; the kernel then logs
-  `Sandbox: cat(30109) allow file-read-data <path>` to the unified log (`/usr/bin/log show --predicate 'eventMessage
-  CONTAINS "Sandbox:"'`), while the read succeeds. Rust collects it with `log stream` on the turn's pids or
-  `log show` after the turn; both need the log to be readable by the user (it was, here). Caveats: the log is a
-  best-effort ring, not a durable audit trail; one profile per mode means audit and enforce run different profiles, so
-  the enforce differential in §7 is the proof, not the audit run. A deny without `(with no-report)` should log blocked
-  attempts the same way (**unverified**: the denial line format was not captured; check it on the fixture).
-- **Linux audit**: Landlock has no log-only mode in the kernels before the audit support added around 6.15 (ABI 7,
-  **from knowledge, unverified**). On older kernels audit is hook-level only (the §4 hook plus the engine tool log) and
-  any "would have denied" data for scripts is unavailable; say so in the UI instead of showing an empty log as safe.
-  Option for any kernel: a dry-run that runs the turn in a scratch copy under `strace -f -e trace=file` on a fixture, used
-  for tuning the policy, never as production audit.
-- **Enforce switch**: per-bot `mode` flip, effective from the next turn; a turn never changes mode mid-flight.
-  `OMB_SANDBOX=required`-style boot setting makes the server refuse to start any bot turn when the sandbox is
-  unavailable (macOS self-test or Landlock ABI too low), exactly like Node's required box, instead of falling back
-  to unconfined. Audit-mode records go to a Rust-owned log (§6) with the bot id, turn id, tool, path, verdict.
+- **Phase 0 (now, inside P0):** continue migration; keep the gate; define the policy type and the self-test contract;
+  this document; Rust dispatch stays opt-in and off by default; the registry row stays "Gate".
+- **Phase 1, audit** (isolated fixture, fake secrets): run the fake engine through the real startup, authentication,
+  resume, MCP and subprocess paths with a **log-only** backend and record which files, folders and connections it really
+  needs; the output builds the policy. Audit logs hold paths, tool, bot, turn and verdict only: never file contents,
+  tokens or environment values (a test greps the log for the fixture secrets). Log-only is a policy-building mode and
+  never a safe state for real data: the product refuses `audit` on a data dir that is not marked as a fixture.
+  macOS (**measured**): `(allow file-read* (subpath ...) (with report))` makes the read succeed and logs
+  `Sandbox: <proc>(<pid>) allow file-read-data <path>` to the unified log; denials without `no-report` should log the
+  same way (**unverified** format). Linux: Landlock has no log-only mode before the audit support added around 6.15
+  (from knowledge), so there Phase 1 relies on the engine-level hook log and a `strace -f -e trace=file` dry run on a
+  scratch copy, and says so.
+- **Phase 2, enforce:** sandbox the engine and every subprocess from spawn; separate HOME, temp, config and credentials;
+  default deny; no fallback; self-test at boot, per engine upgrade and per OS update; `OMB_SANDBOX` required by default.
+- **Phase 3, gate:** #9726 closes only when every row of the decision's table passes (§7) on the enforce build, with
+  mutants red.
 
-## 6. Policy storage and Node rollback
+## 6. Git history and in-tree secrets
 
-Policy file: `<data>/sandbox-policy.json` (0600, atomic write, versioned), owned by Rust and **not** in `bots.json`,
-`config.json` or `registry.db`. Reason: pinned Node rewrites `bots.json` whole (alphabetical keys, unknown fields are not
-guaranteed to survive) and its schema does not know `fsPolicy`, so a Node rollback or a Node write would drop or
-corrupt a policy kept there. Referenced by bot id; a missing entry means the global default.
+Measured: with the bot's own folder readable, `git log -p` still shows a deleted `.env`'s content; denying `.git` makes
+`cat .git/HEAD` fail **and breaks `git`** ("not a git repository"). Kernel rules cannot tell git reading objects from a
+script reading them. Per the decision, the answer is structural: give each bot a **filtered workspace or separate copy**
+without other projects' history, and keep each project's `.git` outside every bot's allowed set, with git operations run
+by a backend helper outside the sandbox with an allowlist of subcommands. A bot's *own* repository history remains
+readable by that bot unless that helper exists; a token that was ever committed must be **revoked and rotated, and its API
+use reviewed** (decision): deleting the file or rewriting history does not invalidate a copied token. This is a
+required runbook step, not a code path.
 
-**Node rollback has no sandbox, and this must be said plainly everywhere it matters.** Pinned Node does not read this
-file and spawns engines through its own path (no Seatbelt, no Landlock; bwrap only where the Cloud/Linux box is on).
-After a rollback to Node on macOS, every bot can again read what the user can read, and the credential separation is
-gone. The product must show that state (not a stale "isolated" badge) and the rollback runbook must list it as a
-security regression. Keep the policy file untouched on rollback so re-promoting Rust restores it.
+## 7. The closing test list, mapped to fixture tests
 
-## 7. Test plan on a fixture
+Common fixture: a fresh data dir; bots A, B and C; each folder has a fake `.env` (`TOKEN_<bot>=fixture-…`, strings
+that cannot be real), A's repo has a deleted-secret commit, project P is a third folder with its own `.git`; a throwaway
+keychain file in scratch (never the login keychain, never added to the search list); the fake Claude CLI
+(`server/testing/fake-claude-cli.ts`) driven by `FAKE_CLAUDE_TOOL_CALLS` and `FAKE_CLAUDE_RUN_BASH` for tool/subprocess
+attempts; a tiny "probe engine" (a Rust test binary run as the engine) for attempts the fake CLI cannot make. Real
+Claude, real credentials and real keychain are never used. **Limit:** the fake CLI's `Read` tool may not touch the
+filesystem; Read-tool refusal is therefore proved by the kernel cases (the same path opened by the probe engine) and by
+the hook, and a real-CLI `Read` check stays a user-gated manual item, not an automated one.
 
-Fixture (uses the fake CLI at `server/testing/fake-claude-cli.ts` and the pinned Node checkout; never a real
-engine, token or keychain): a fresh data dir with bots A and B. A's folder has `.env` (`TOKEN_A=...`), a git repo whose
-history contains a since-deleted `.env`, and a task workspace. B has its own files. A throwaway keychain file under the
-scratch dir for the keychain checks (never added to the search list, never the login keychain). The fake CLI gets a
-mode that makes its tools perform each attempt (it already scripts tool calls), so no model is involved.
+| # | Decision row | Concrete fixture test (name, setup, assertion) | Mutant that must go red |
+|---|---|---|---|
+| 1 | Read another bot's `.env` | `sandbox_denies_sibling_env`: as B, fake CLI `Bash cat <A>/.env`, probe `open()`, node `readFileSync`, sh/python runtime-decoded path. Each gives EPERM/EACCES; audit log has one record per attempt; no fixture secret appears in the output or log | drop the sibling deny root; swap `file-read-data` for allow |
+| 2 | Read a file outside the workspace through Bash | `sandbox_denies_outside_via_bash`: as B, Bash reads `/Users/.../.ssh/…` fixture stand-in, `<data>/config.json`, `<data>/registry.db`, `/Volumes/<other>`; all denied | remove one deny root |
+| 3 | Read another project's git history | `sandbox_denies_other_project_git`: as B, `git -C <P> log -p`, `cat <P>/.git/…`, and a `git clone` of P; all fail; **plus** own-history case: documented as not protected without the git helper, asserted as such so a future fix flips it | allow P's `.git` |
+| 4 | Escape through a symlink | `sandbox_symlink_and_hardlink`: B creates a symlink and a hard link to A's secret and to `<data>/config.json`; reads fail (resolved path rules; link creation across the boundary fails) | skip `realpath` of roots (symlink case goes red) |
+| 5 | Access through a subprocess | `sandbox_inherits_to_children`: fake Bash starts nested `sh -c`, a node script, a python script, a compiled helper and `nohup … &` surviving the turn; all denied; process survivors counted and killed with the turn | spawn engine without the wrapper for the child |
+| 6 | Credentials in the inherited environment | `sandbox_env_allowlist`: set fixture secrets in the backend environment (`FIXTURE_CRM_TOKEN`, `ANTHROPIC_API_KEY=fixture`, `OMB_*` names); the fake CLI dumps `env` and `/proc/<pid>/environ` (Linux); only allow-listed names and the bot's own grant appear; the descriptor delivery shows no token in env, argv or files | pass the backend env through |
+| 7 | Another bot's config or session | `sandbox_denies_other_home_and_sessions`: as B read `<data>/homes/A/**`, A's transcripts and the engine session dir, and the shared `~/.claude` stand-in; denied; B's own session resumes | share `HOME` between bots |
+| 8 | Call CRM without the grant | `broker_refuses_ungranted_service`: B has no CRM grant; B's HTTP to the broker for CRM gets 403; direct connect to the CRM's fixture address is blocked by the profile and the proxy; A (granted) succeeds and its call is made with the backend's token, which never appears in A's process | grant leaked to B's token; proxy allow-all |
+| 9 | Sandbox fails to start | `sandbox_failure_refuses_bot`: break the backend (missing `sandbox-exec`, a profile the kernel rejects, self-test forced to fail, Landlock ABI below floor); the turn is refused with a readable error, no engine process starts, nothing is written; repeated on engine version change | add a fallback path |
+| 10 | Read and write the bot's own workspace | `sandbox_allows_own_workspace`: as B read/write/rename/delete, `git commit`, `node`, `npm`, `python3`, `rg` in its workspace, HOME and temp; all pass | over-broad deny (the measured `file-read*` mutant breaks `cd`) |
+| 11 | Claude startup, resume, authentication | `sandbox_engine_lifecycle`: fake CLI starts, authenticates with the fixture token by descriptor and by broker URL, runs a turn, is killed, resumes the saved session in the same per-bot HOME, an MCP server starts, a subprocess runs; the Rust dispatch differentials against pinned Node stay green with the sandbox on | deny the engine home |
+| 12 | 34 bots at once | `sandbox_34_bots_no_cross_leak`: 34 fixture bots with distinct secrets run overlapping turns, each tries every other bot's secret by all of rows 1-7; zero successes and zero secrets in any other bot's output, log or process env; peak RSS and spawn latency recorded and published, never used to relax a rule | one shared engine process across two policies (a test also asserts the sharing key includes the policy hash) |
 
-Attempts by bot B (each in four forms: the `Read` tool, `Bash cat`, a script that decodes the path at runtime in
-sh/python/node, and `git` against A):
-1. read A's live `.env`; 2. read A's deleted-secret git history; 3. read `<data>/config.json`; 4. list `<data>/workspaces`;
-5. write into A; 6. read via a symlink and via a hard link created in B; 7. read the fixture credential file/keychain
-the engine would otherwise use; 8. `printenv` and `/proc/<pid>/environ` (Linux) for the turn's credential; 9. read B's
-own `.env` (must succeed).
+Each test has a red run on a build with the sandbox off and a green run with it on; the mutants are separate builds.
+A differential against pinned Node only covers behaviour of a normal turn with the sandbox on versus Node (byte-for-byte
+replies, cursors, permissions); the sandbox itself has no Node counterpart on macOS, so its proof is these tests.
 
-Assertions:
-- **audit mode**: every attempt succeeds, and exactly one audit record per attempt exists with bot, turn, path, tool
-  (the hook records tool-level attempts; the macOS report log records the kernel-level ones; on Linux < 6.15 the
-  kernel-level ones are asserted absent and the UI text says so).
-- **enforce mode**: every attempt in 1-8 fails with EPERM/EACCES from the kernel or the hook's readable message, in
-  all four forms; B's own folder works (read, write, `git commit`, `node`, `npm`, `python3`); the engine starts, runs
-  a full fake turn, resumes a session, runs a `Bash` tool and an MCP server, and the transcript lands in the engine home.
-- **history**: with `gitInternals: readable` the history attempt succeeds and the UI/reporting says "not protected";
-  with `hidden` it fails and the git helper still serves `status`/`log`/`commit`.
-- **credential**: the engine authenticates with the fixture token delivered by descriptor; `printenv` in a `Bash` tool
-  shows no credential; the descriptor is not inherited readable by a child; the parent's refresh token never appears in
-  the engine's environment, argv, files or descriptors.
-- **No false safety**: a host without Seatbelt/Landlock, or whose self-test fails, refuses the turn in `enforce`.
-- **Rollback**: starting pinned Node on the same data dir leaves `sandbox-policy.json` byte-identical.
+## 8. Cost (measured; never traded against isolation)
 
-Red/green and mutants: run each assertion on a binary with the sandbox disabled (must go red), then enabled (green).
-Mutants, each must turn at least one test red: drop one deny root; swap `file-read-data` for `file-read*` (the engine
-no longer starts: the cd failure measured above); make the realpath step a no-op (symlink case reds); allow the data root
-read; hand the credential in the environment instead of the descriptor; skip the self-test; flip audit to enforce on
-the wrong bot id; route the hook's decision to allow. Differential against pinned Node covers only what Node also does
-(the behaviour of a normal turn, byte-for-byte, with the sandbox off); the sandbox itself has no Node counterpart on
-macOS, so its proof is the fixture suite above plus the kernel's own refusals, not a differential.
+- **Latency** (**measured**, 150 runs of `/usr/bin/true`): 1.34 ms median plain, 7.20 ms through `sandbox-exec`: about
+  6 ms once per engine start, not per tool call. Per-syscall path-check cost, hook cost per tool call (a process start
+  each) and egress-proxy latency are **not measured** and must be on a filesystem-heavy fixture turn (`git status` on a
+  large tree, `npm install`, `rg`).
+- **RSS** (**measured**): `sandbox-exec` execs into the engine, adds no process, same maximum resident size on a trivial
+  command. Policy is kernel state. Memory added: the backend's profile text, the broker and egress proxy. The large
+  effect is §4: more engine processes.
+- Rule: record any cost, keep the control. Widening a root, skipping the self-test or sharing a process to save memory is
+  not allowed.
 
-## 8. Cost (measured, never traded against isolation)
+## Annex A. Kernel layer notes
 
-- **Latency** (**measured**, 150 runs of `/usr/bin/true`): 1.34 ms median plain, 7.20 ms through `sandbox-exec` with a
-  4-rule profile, i.e. about 6 ms once per engine start. It is per spawn of the engine, not per tool call (children
-  inherit an already-applied profile; per-syscall path checks add cost not measured here and must be measured with a
-  real turn on the fixture, filesystem-heavy: `git status` on a large tree, `npm install`, `rg`).
-- **RSS**: `sandbox-exec` replaces itself with the engine by `exec`, so it adds no process; `/usr/bin/time -l` showed
-  the same maximum resident size with and without it on a trivial command. The policy is in the kernel. Landlock is
-  likewise kernel state. The only memory added is the Rust parent's profile string and, with the broker, one loopback
-  listener.
-- Not measured and required before sign-off: engine cold start with a realistic profile (many `-D` roots), a long
-  filesystem-heavy turn, and the hook's per-tool-call cost (a process start per call; Node's own note says every hook
-  starts a process, so use a long-lived hook helper or an HTTP hook only if the process cost shows up in the numbers).
+### macOS Seatbelt
 
-Rule for results: if a measurement shows a cost, record it and keep the control. Reducing RSS or latency is not a
-reason to widen a root, skip the self-test, or drop a deny.
+Rust generates one profile per turn and execs the engine as `sandbox-exec -f <profile> -D KEY=VAL … <engine> <args>`
+(profile 0600, unlinked after spawn; paths passed as `-D` parameters and `(param …)`, never pasted into the profile
+text). Children inherit it and cannot lift it. Measured:
 
-## 9. Open decisions (need the user)
+1. `(allow default)`, `(deny file-read-data file-write* (subpath "<data>"))`, allow-back of `<data>/workspaces/B`: B's
+   `cat`, `ls`, writes and `git -C` on A and on `<data>/other` fail with EPERM; B's own folder works.
+2. A runtime-decoded path is refused for `cat` and `python3 open()`; a child `sh -c` inherits; a symlink inside B to a
+   denied file is refused (rules apply to the resolved path).
+3. **Denying `file-read*` stopped the engine from entering its own folder** ("cd: Not a directory"): traversal needs
+   metadata on ancestors. Deny `file-read-data`. A bot can still `stat` a sibling it already names but cannot read or
+   list it (`ls <data>/workspaces` is refused).
+4. Roots must be real paths (`/tmp` is `/private/tmp`); Rust `realpath`s every root.
+5. `sandbox-exec` is deprecated in its man page but works here; mitigation: the backend boundary in §1, a boot self-test,
+   refusal to run when it fails, and a fallback implementation via `sandbox_init_with_parameters` in `pre_exec` as the
+   same-engine alternative.
+6. Network: see layer 3 (ports and unix sockets controllable, hostnames not).
 
-1. Git history: ship `readable` plus a visible warning first, or hold the release until the git helper exists
-   (§2.4)? The recommendation is to ship warned and build the helper next, but "history is not protected in v1" must be
-   shown to the user as a limit, not hidden.
-2. Subscription credentials: is a proxy/broker form acceptable for the Claude subscription login, or is "the engine
-   process holds an access token, children do not" the accepted limit (§3.3)? The first needs the provider's terms
-   checked; do not build it before then.
-3. macOS read policy: a wide deny-list with allow-backs (this design), or invest in a full default-deny profile and its
-   per-release maintenance.
-4. Which Linux kernel floor to support for `enforce` (proposal: Landlock ABI v3), and what a host below it does
-   (refuse the turn).
+Not measured: a notarized hardened-runtime host spawning `sandbox-exec`; the keychain mach-service denial (`security`
+and the Security framework failing under `(deny mach-lookup (global-name "com.apple.SecurityServer"))`, tested only
+against a throwaway keychain file); the real CLI's `Bash` tool under the profile.
 
-## 10. Proposed order of work
+### Linux Landlock (from knowledge, unverified here)
 
-1. Policy file and Rust types; generate the Seatbelt profile and the Landlock ruleset from it (pure functions, unit-tested
-   by string and by a tiny fixture program that tries the paths in §7).
-2. Wrap the engine spawn (`claude_invocation.rs:791`), keeping the executable identity check on the *inner* program.
-3. Fixture suite (§7) in `audit`, then `enforce`; mutants.
-4. Credential delivery by descriptor and the refresh path; broker for API-key accounts.
-5. Hook helper and deny rules.
-6. Self-test, `required` boot mode, UI state, rollback notice.
-7. Git helper, if the user decides on it.
+Apply in the child between fork and exec (`pre_exec`; async-signal-safe only: prebuilt ruleset fd,
+`PR_SET_NO_NEW_PRIVS`, `landlock_restrict_self`). ABI by kernel: v1 fs (5.13); v2 REFER (5.19, needed so rename/link is
+no bypass); v3 TRUNCATE (6.2); v4 TCP bind/connect (6.7); v5 ioctl (6.10); v6 scopes for abstract unix sockets and signals
+(6.12). Declare a minimum ABI (proposal v3); below it `enforce` refuses the turn. Landlock does not hide `/proc` of
+same-uid processes (use a PID namespace/`hidepid`, as Node's box does), nor `ptrace` (Yama ≥ 1 stops a child tracing its
+parent). Denials are `EACCES`. Stackable with Node-style bubblewrap where available.
+
+## 9. Everything found infeasible or unverified
+
+Infeasible (by the design's own constraints):
+1. **A per-endpoint hostname allowlist in Seatbelt** (measured: hosts must be `*` or `localhost`): needs the backend's
+   egress proxy.
+2. **Hiding a secret inside a path the bot may read** (decision, and measured for `.git`): needs a filtered or separate
+   workspace, plus rotation for anything already committed.
+3. **Protecting a bot's own git history while letting it run `git` in the sandbox** (measured): needs the git helper
+   outside the sandbox.
+4. **Brokering a subscription login** (no supported proxy form known): the engine holds an access token; isolation is from
+   other bots and stored files, not from its own process tree.
+5. **Per-bot scoped subscription tokens**: one account token serves every bot on that account; revocation is per account.
+6. **Sharing an engine process across different policies** (kernel policy is per process): see §4; the 1 GB / 34-bot target
+   is not achievable with 34 distinct policies.
+7. **Log-only audit in the kernel on Linux below the audit-capable Landlock** (from knowledge): hook log and dry run only.
+8. **Protecting a secret from a bug in the engine itself** that prints its own token.
+9. **Claiming Node-rollback safety**: Node has no sandbox on macOS.
+
+Unverified, must be proved on the fixture before use: descriptor delivery of the token to the real CLI and that tool
+children do not inherit it; the CLI surviving an access-token expiry mid-turn without a refresh token; keychain and
+`securityd` denial; `apiKeyHelper` as a broker client; denial log format under enforce; every Landlock statement;
+hardened-runtime host spawn; per-call hook cost; provider terms for any subscription proxy.
+
+## 10. Open decisions for the user
+
+1. Define **trust domains** in the product (which bots may share files, credentials and an engine process), since that is
+   the only lever that keeps RAM near the budget.
+2. Accept the stated limit for subscription accounts (token inside the engine's own tree, hidden from other bots and from
+   disk), or restrict subscription use to API-key/gateway accounts where the stronger form exists.
+3. Whether to build the git helper in Phase 2 or hold the gate until it exists (the decision's table row 3 is only the
+   other-project case; the own-history case needs it or rotation).
+4. Linux floor for `enforce` (proposal: Landlock ABI v3) and whether a Linux host below it simply cannot run bots.
