@@ -17,3 +17,7 @@ OMB_RUST_ARCHIVE_BIN="$PWD/backend/rust/target/release/omb-backend" \
   --test-name-pattern='default archive and restore|default snooze expiration' \
   backend/rust/tests/differential/task-writes.test.mjs
 ```
+
+The isolated default release passes all four differential cases.
+The integrated source passes all-targets Clippy, Rust formatting, and
+repository lint. See release-green.log and combined-*.log.
