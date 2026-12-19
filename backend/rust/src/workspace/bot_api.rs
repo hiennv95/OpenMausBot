@@ -273,8 +273,12 @@ fn switch(bytes: &[u8]) -> Result<bool, String> {
             Some(Value::Object(_)) => "object",
         }
     }
-    let value: Value = serde_json::from_slice(bytes)
-        .map_err(|_| r#"Send {"enabled": true | false}"#.to_owned())?;
+    let value = if bytes.is_empty() {
+        Value::Object(Map::new())
+    } else {
+        serde_json::from_str(&String::from_utf8_lossy(bytes))
+            .map_err(|_| "invalid JSON body".to_owned())?
+    };
     let body = value.as_object().ok_or_else(|| {
         format!(
             "Invalid input: expected object, received {}",

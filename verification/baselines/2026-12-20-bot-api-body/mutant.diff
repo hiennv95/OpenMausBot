@@ -1,0 +1,11 @@
+--- green/bot_api.rs
++++ mutant/bot_api.rs
+@@ -277,7 +277,7 @@
+         Value::Object(Map::new())
+     } else {
+         serde_json::from_str(&String::from_utf8_lossy(bytes))
+-            .map_err(|_| "invalid JSON body".to_owned())?
++            .map_err(|_| r#"Send {"enabled": true | false}"#.to_owned())?
+     };
+     let body = value.as_object().ok_or_else(|| {
+         format!(

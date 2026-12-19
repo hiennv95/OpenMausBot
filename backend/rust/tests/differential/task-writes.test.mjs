@@ -4530,10 +4530,16 @@ test("desktop Bot API switch validation matches pinned Node", {
   rust = await rustFixture(t, root, owner, {}, undefined, productionBotApi);
   const invalid = (url, suffix, body) => request(url, `/api/bots/${bot}/bot-api${suffix}`, {
     method: "POST", headers: { origin: url, [tokenHeader]: owner, "content-type": "application/json" },
-    body: JSON.stringify(body),
+    body,
   });
   for (const suffix of ["", "/acts-as-owner"]) {
     for (const body of [{ enabled: "false" }, { enabled: 1 }, { enabled: null }, {}, [], null, "false"]) {
+      const expected = await invalid(node, suffix, JSON.stringify(body));
+      assert.equal(expected.status, 400, JSON.stringify(expected));
+      assert.deepEqual(await invalid(rust.url, suffix, JSON.stringify(body)), expected);
+    }
+    const nonUtf8 = Buffer.concat([Buffer.from('{"enabled":"'), Buffer.from([0xff]), Buffer.from('"}')]);
+    for (const body of ["", "{", "   ", "\uFEFF{}", nonUtf8]) {
       const expected = await invalid(node, suffix, body);
       assert.equal(expected.status, 400, JSON.stringify(expected));
       assert.deepEqual(await invalid(rust.url, suffix, body), expected);
