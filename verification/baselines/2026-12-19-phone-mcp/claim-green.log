@@ -1,0 +1,10 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-phone-data/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.04s
+     Running tests/phone_discovery.rs (/tmp/omb-storage-recovery/backend/rust/target/debug/deps/phone_discovery-51d31200b2eac65b)
+
+running 2 tests
+test phone_claim_is_exclusive_and_releases_on_turn_end ... ok
+test phone_discovery_matches_node_with_only_fixture_adb ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+

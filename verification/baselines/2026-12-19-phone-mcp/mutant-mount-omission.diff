@@ -1,0 +1,11 @@
+--- backend/rust/src/workspace/claude_dispatch/prepare.rs
++++ backend/rust/src/workspace/claude_dispatch/prepare.rs
+@@ -220,7 +220,7 @@
+         allow_resume: true,
+         has_prior_user_message: false,
+         integrations: Integrations {
+-            phone: phone_mount(host, places.hook_url, &config)?,
++            phone: None,
+             agents: Some(super::agents_mount::agents_mount(
+                 &host.backend_executable,
+                 places.hook_url,

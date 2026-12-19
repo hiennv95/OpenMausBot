@@ -1,0 +1,27 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-phone-data/backend/rust)
+error[E0716]: temporary value dropped while borrowed
+  --> src/harness_mcp/phone.rs:88:30
+   |
+88 |             tokio::try_join!(stdout.take(16*1024*1024+1).read_to_end(&mut bytes), stderr.take(65537).read_to_end(&mut errors))?;
+   |             -----------------^^^^^^^^^^^^^^^^^^^^^^^^^^^----------------------------------------------------------------------
+   |             |                |
+   |             |                creates a temporary value which is freed while still in use
+   |             temporary value is freed at the end of this statement
+   |             borrow later used here
+   |
+   = note: consider using a `let` binding to create a longer lived value
+
+error[E0716]: temporary value dropped while borrowed
+  --> src/harness_mcp/phone.rs:88:83
+   |
+88 |             tokio::try_join!(stdout.take(16*1024*1024+1).read_to_end(&mut bytes), stderr.take(65537).read_to_end(&mut errors))?;
+   |             ----------------------------------------------------------------------^^^^^^^^^^^^^^^^^^--------------------------
+   |             |                                                                     |
+   |             |                                                                     creates a temporary value which is freed while still in use
+   |             temporary value is freed at the end of this statement
+   |             borrow later used here
+   |
+   = note: consider using a `let` binding to create a longer lived value
+
+For more information about this error, try `rustc --explain E0716`.
+error: could not compile `omb-backend` (lib) due to 2 previous errors

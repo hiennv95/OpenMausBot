@@ -1,0 +1,24 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-phone-data/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.17s
+     Running tests/phone_discovery.rs (/tmp/omb-storage-recovery/backend/rust/target/debug/deps/phone_discovery-51d31200b2eac65b)
+
+running 1 test
+test authenticated_phone_status_never_runs_adb_after_revocation ... FAILED
+
+failures:
+
+---- authenticated_phone_status_never_runs_adb_after_revocation stdout ----
+
+thread 'authenticated_phone_status_never_runs_adb_after_revocation' (5583131) panicked at tests/phone_discovery.rs:221:13:
+assertion `left == right` failed
+  left: Object {"content": Array [Object {"type": String("text"), "text": String("{\n  \"available\": true,\n  \"devices\": []\n}")}]}
+ right: Object {"content": Array [Object {"type": String("text"), "text": String("This turn no longer has phone access. Start a new turn to use the phone.")}], "isError": Bool(true)}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    authenticated_phone_status_never_runs_adb_after_revocation
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.31s
+
+error: test failed, to rerun pass `--test phone_discovery`

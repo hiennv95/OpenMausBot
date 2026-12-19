@@ -5,8 +5,9 @@ use crate::workspace::{
 use omb_backend::{
     engine::{
         claude_invocation::{
-            ApprovalMode, BotRecord, ClaudeInstance, Entries, Host, Integrations, SystemPrompt,
-            ThreadRecord, TurnContext, TurnRequest, resolve_claude_instance,
+            ApprovalMode, BotRecord, ClaudeInstance, Entries, Host, Integrations,
+            PHONE_TOKEN_PLACEHOLDER, StdioMount, SystemPrompt, ThreadRecord, TurnContext,
+            TurnRequest, resolve_claude_instance,
         },
         prompt::{Departments, HostPlatform, PromptBot, PromptConfig, PromptWorkspace, TurnInput},
     },
@@ -175,12 +176,6 @@ fn build(
         "claude",
         OsStr::new(&host.augmented_path),
     )?;
-    if instance.tools.as_deref() != Some(&[]) {
-        return Err(io::Error::new(
-            io::ErrorKind::Unsupported,
-            "Claude dispatch requires an explicit empty tools list",
-        ));
-    }
     let departments = match folder::read(&root, "section-contexts.json", 1024 * 1024) {
         Ok(bytes) => Departments::from_record(&serde_json::from_slice(&bytes)?),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Departments::default(),
@@ -225,6 +220,7 @@ fn build(
         allow_resume: true,
         has_prior_user_message: false,
         integrations: Integrations {
+            phone: phone_mount(host, places.hook_url, &config)?,
             agents: Some(super::agents_mount::agents_mount(
                 &host.backend_executable,
                 places.hook_url,
@@ -273,6 +269,46 @@ fn build(
         cwd: selected,
         pinned,
     })
+}
+
+fn phone_mount(host: &Host, harness_url: &str, config: &Value) -> io::Result<Option<StdioMount>> {
+    if [
+        "OMB_CLOUD_ROLE",
+        "OMB_CLOUD_MACHINE_ID",
+        "OMB_CLOUD_ADMIN_URL",
+        "OMB_CLOUD_BOOTSTRAP_SECRET",
+        "OMB_ADMIN_URL",
+        "OMB_ADMIN_WORKSPACE",
+        "OMB_ADMIN_MEMBERSHIP",
+    ]
+    .iter()
+    .any(|key| host.env.contains(key))
+    {
+        return Ok(None);
+    }
+    if config["features"]["usbPhoneTakeover"] == true {
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "USB phone takeover is not available on the Rust backend",
+        ));
+    }
+    let mut env: Entries<String> = [
+        ("OMB_HARNESS_URL", harness_url.to_owned()),
+        ("OMB_PHONE_TOKEN", PHONE_TOKEN_PLACEHOLDER.to_owned()),
+    ]
+    .into_iter()
+    .map(|(key, value)| (key.to_owned(), value))
+    .collect();
+    for key in ["OMB_ADB_PATH", "OMB_RESOURCES_PATH", "PH_ANDROID_SERIAL"] {
+        if let Some(value) = host.env.get(key).filter(|value| !value.is_empty()) {
+            env.set(key, value.clone());
+        }
+    }
+    Ok(Some(StdioMount {
+        command: host.backend_executable.clone(),
+        args: vec!["mcp".into(), "phone".into()],
+        env,
+    }))
 }
 
 fn folder_id(id: &str) -> bool {
@@ -380,6 +416,45 @@ mod tests {
         assert_eq!(tag.len(), 32);
         assert!(tag.bytes().all(|byte| byte.is_ascii_hexdigit()));
         assert_eq!(tag, engine_run_tag());
+    }
+
+    #[test]
+    fn desktop_phone_mount_keeps_the_turn_token_and_refuses_unsupported_takeover() {
+        use omb_backend::engine::claude_invocation::{
+            ApprovalMode, Entries, Host, PHONE_TOKEN_PLACEHOLDER,
+        };
+        let mut host = Host {
+            data_dir: "/fixture".into(),
+            home: "/fixture".into(),
+            env: Entries::default(),
+            augmented_path: "/fixture/bin".into(),
+            backend_executable: "/fixture/backend".into(),
+            engine_tag: None,
+            default_approval: ApprovalMode::Ask,
+        };
+        let mounted = super::phone_mount(&host, "http://127.0.0.1:1234", &json!({}))
+            .unwrap()
+            .unwrap();
+        assert_eq!(mounted.args, ["mcp", "phone"]);
+        assert_eq!(mounted.command, "/fixture/backend");
+        assert_eq!(
+            mounted.env.get("OMB_PHONE_TOKEN").unwrap(),
+            PHONE_TOKEN_PLACEHOLDER
+        );
+        assert!(
+            super::phone_mount(
+                &host,
+                "http://127.0.0.1:1234",
+                &json!({"features":{"usbPhoneTakeover":true}})
+            )
+            .is_err()
+        );
+        host.env.set("OMB_ADMIN_WORKSPACE", "fixture".into());
+        assert!(
+            super::phone_mount(&host, "http://127.0.0.1:1234", &json!({}))
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]

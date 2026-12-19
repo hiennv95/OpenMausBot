@@ -1,0 +1,35 @@
+   Compiling ring v0.17.14
+   Compiling snow v0.10.3
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-phone-data/backend/rust)
+warning: unused import: `json`
+ --> tests/phone_discovery.rs:5:25
+  |
+5 | use serde_json::{Value, json};
+  |                         ^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (test "phone_discovery") generated 1 warning (run `cargo fix --test "phone_discovery" -p omb-backend` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.63s
+     Running tests/phone_discovery.rs (/tmp/omb-storage-recovery/backend/rust/target/debug/deps/phone_discovery-51d31200b2eac65b)
+
+running 1 test
+test phone_discovery_matches_node_with_only_fixture_adb ... FAILED
+
+failures:
+
+---- phone_discovery_matches_node_with_only_fixture_adb stdout ----
+
+thread 'phone_discovery_matches_node_with_only_fixture_adb' (5527213) panicked at tests/phone_discovery.rs:32:9:
+assertion `left == right` failed
+  left: Object {"content": Array [Object {"type": String("text"), "text": String("The phone tool status has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.")}], "isError": Bool(true)}
+ right: Object {"content": Array [Object {"type": String("text"), "text": String("{\n  \"available\": true,\n  \"devices\": [\n    {\n      \"serial\": \"usb1\",\n      \"state\": \"device\",\n      \"connection\": \"usb\",\n      \"model\": \"Pixel 9\"\n    },\n    {\n      \"serial\": \"usb2\",\n      \"state\": \"unauthorized\",\n      \"connection\": \"usb\",\n      \"model\": \"Galaxy S\"\n    }\n  ]\n}")}]}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    phone_discovery_matches_node_with_only_fixture_adb
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+error: test failed, to rerun pass `--test phone_discovery`

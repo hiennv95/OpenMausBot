@@ -16,7 +16,9 @@ import { removeTempDir, waitForExit } from "../server/testing/cleanup.ts";
 
 const run = promisify(execFile);
 const reply = "Engine invocation fixture reply";
-const engine = { FAKE_CLAUDE_TOOL_CALLS: "[]", FAKE_CLAUDE_REPLIES: JSON.stringify([reply]) };
+const phoneFixtures = process.env.OMB_PHONE_MCP_FIXTURES === "1";
+const nativeToolsFixtures = process.env.OMB_NATIVE_TOOLS_FIXTURES === "1";
+const engine = { FAKE_CLAUDE_TOOL_CALLS: phoneFixtures ? JSON.stringify([{server:"phone",name:"status",input:{}}]) : "[]", FAKE_CLAUDE_REPLIES: JSON.stringify([reply]) };
 const ownerHeader = "x-openmausbot-desktop-owner";
 const fixtureBinary = process.env.OMB_RUST_CONTRACT_BIN
   ?? fileURLToPath(new URL("../backend/rust/target/contract-fixture/release/omb-backend", import.meta.url));
@@ -34,12 +36,14 @@ async function sendAndAwait(url, owner) {
     body: JSON.stringify({ threadId: bot.threadId, text: "Describe the engine invocation", sendId: randomUUID() }),
   });
   assert.equal(sent.status, 202, await sent.text());
+  let lastPage;
   for (let attempt = 0; attempt < 200; attempt++) {
     const page = await (await fetch(`${url}/api/threads/${bot.threadId}/messages`, { headers })).json();
+    lastPage = page;
     if (JSON.stringify(page).includes(reply)) return bot;
     await delay(50);
   }
-  assert.fail(`${url} never stored the engine reply`);
+  assert.fail(`${url} never stored the engine reply: ${JSON.stringify(lastPage)}`);
 }
 
 function launches(text) {
@@ -64,11 +68,11 @@ function flags(argv) {
 
 const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
 
-async function fakeCli(root, launchLog, dump) {
+async function fakeCli(root, launchLog, dump, extraEnv = {}) {
   const cli = join(root, "fake-claude");
   await writeFile(cli, [
     "#!/bin/sh",
-    ...Object.entries({ ...engine, FAKE_CLAUDE_LAUNCHES: launchLog, FAKE_CLAUDE_DUMP: dump })
+    ...Object.entries({ ...engine, ...extraEnv, FAKE_CLAUDE_LAUNCHES: launchLog, FAKE_CLAUDE_DUMP: dump })
       .map(([key, value]) => `export ${key}=${quote(value)}`),
     `exec ${quote(process.execPath)} ${quote(upstreamPath("server/testing/fake-claude-cli.ts"))} "$@"`,
     "",
@@ -111,14 +115,25 @@ try {
 
   const owner = randomBytes(32).toString("base64url");
   const nodeLaunches = join(logs, "node-launches.jsonl");
+  const adb = join(root, "fixture-adb"), adbCalls = join(root, "adb-calls");
+  if (phoneFixtures) await writeFile(adb, `#!/bin/sh\nprintf 'called\\n' >> ${quote(adbCalls)}\nprintf 'List of devices attached\\nfixture-usb device model:Fixture_Phone\\n'\n`, {mode:0o700});
+  const instanceEnvironment = phoneFixtures ? {OMB_ADB_PATH:adb} : {};
+  const nodePhoneDump = join(logs,"node-phone-dump.json");
+  const nodePhoneCli = phoneFixtures ? await fakeCli(root,nodeLaunches,nodePhoneDump,instanceEnvironment) : undefined;
+  const instanceTools = nativeToolsFixtures ? {tools:["Bash","Read"],disallowedTools:["WebFetch"]} : {};
   const node = await launchVerificationServer({
     OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", ...engine, FAKE_CLAUDE_LAUNCHES: nodeLaunches,
-  }, undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (_config, dir) => copyVerificationWorkspace(root, dir));
+  }, undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (config, dir) => {
+    copyVerificationWorkspace(root, dir);
+    Object.assign(config.instances.claude.config, instanceTools);
+    if (phoneFixtures) config.instances.claude.config.cli = nodePhoneCli;
+  });
   let nodeDump, nodeCompared;
   try {
     await sendAndAwait(node.info.url, owner);
-    nodeDump = JSON.parse(await readFile(join(node.info.dataDir, "fake-claude-dump.json"), "utf8"));
+    nodeDump = JSON.parse(await readFile(phoneFixtures ? nodePhoneDump : join(node.info.dataDir, "fake-claude-dump.json"), "utf8"));
     if (defaultBinary) nodeCompared = await comparable(nodeDump, node.info.dataDir);
+    if (phoneFixtures) assert.equal(await readFile(adbCalls,"utf8"),"called\n","Node invokes fixture adb through phone MCP");
   } finally {
     await node.close();
   }
@@ -129,9 +144,9 @@ try {
     copyVerificationWorkspace(root, rustRoot);
     await writeFile(join(rustRoot, "environment-id"), randomUUID());
     const launchLog = join(logs, "rust-launches.jsonl"), dump = join(logs, "rust-dump.json");
-    const cli = await fakeCli(rustRoot, launchLog, dump);
+    const cli = await fakeCli(rustRoot, launchLog, dump, instanceEnvironment);
     await writeFile(join(rustRoot, "config.json"), JSON.stringify({
-      instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+      instances: { claude: { driver: "claudeAgent", config: { cli, ...instanceTools } } },
     }));
     const port = await new Promise((done) => {
       const probe = createServer().listen(0, "127.0.0.1", () => { const { port } = probe.address(); probe.close(() => done(port)); });
@@ -149,6 +164,7 @@ try {
       await sendAndAwait(line.split(" ").at(-1), owner);
       rustArgv = turnProcess(launches(await readFile(launchLog, "utf8")));
       rustDump = await comparable(JSON.parse(await readFile(dump, "utf8")), rustRoot);
+      if (phoneFixtures) assert.equal(await readFile(adbCalls,"utf8"),"called\ncalled\n","Rust invokes fixture adb through phone MCP");
     } finally {
       lines.close();
       await waitForExit(rust, { signal: "SIGTERM" });
@@ -242,6 +258,12 @@ try {
   }
   if (defaultBinary) {
     const { missingEnvKeys, extraEnvKeys, envValueDifferences } = report.rustDefault;
+    assert.equal(rustFlags["--tools"],nodeFlags["--tools"],"native tools match Node");
+    assert.equal(rustFlags["--disallowedTools"],nodeFlags["--disallowedTools"],"disallowed tools match Node");
+    if (phoneFixtures) {
+      assert.ok(nodeCompared.mcpServers.includes("phone"), "Node desktop mounts phone");
+      assert.ok(rustDump.mcpServers.includes("phone"), "Rust desktop mounts phone");
+    }
     assert.deepEqual(missingEnvKeys, [], "Claude environment keys Node sets and Rust lacks");
     assert.deepEqual(extraEnvKeys.filter((key) => !shellWrapperKeys.has(key)), [], "Claude environment keys Rust sets and Node lacks");
     assert.deepEqual(Object.keys(envValueDifferences).filter((key) => !machineSpecific.has(key)), [], "Claude environment values that differ");

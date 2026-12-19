@@ -112,7 +112,7 @@ fn initialize(server: &Server, params: &Json) -> Json {
     ])
 }
 
-fn handle(server: &Server, message: &Json) -> Option<Json> {
+fn handle(server: &Server, message: &Json, env: &dyn Fn(&str) -> Option<String>) -> Option<Json> {
     let id = message.get("id");
     let method = message.get("method");
     let params = message
@@ -159,7 +159,13 @@ fn handle(server: &Server, message: &Json) -> Option<Json> {
                     }
                 }
                 Server::Phone => {
-                    if catalog()
+                    if name == "status" {
+                        #[cfg(unix)]
+                        let result = super::phone::status(env);
+                        #[cfg(not(unix))]
+                        let result = text_result(not_ported("phone", &name), true);
+                        Ok(result)
+                    } else if catalog()
                         .phone
                         .tools
                         .iter()
@@ -216,7 +222,7 @@ pub fn serve(
         let Ok(message) = serde_json::from_str::<Json>(text) else {
             continue;
         };
-        if let Some(answer) = handle(&server, &message) {
+        if let Some(answer) = handle(&server, &message, env) {
             serde_json::to_writer(&mut output, &answer)?;
             output.write_all(b"\n")?;
             output.flush()?;

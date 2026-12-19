@@ -1,0 +1,25 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-phone-data/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.98s
+     Running tests/phone_discovery.rs (/tmp/omb-storage-recovery/backend/rust/target/debug/deps/phone_discovery-51d31200b2eac65b)
+
+running 2 tests
+test phone_claim_is_exclusive_and_releases_on_turn_end ... FAILED
+test phone_discovery_matches_node_with_only_fixture_adb ... ok
+
+failures:
+
+---- phone_claim_is_exclusive_and_releases_on_turn_end stdout ----
+
+thread 'phone_claim_is_exclusive_and_releases_on_turn_end' (5541291) panicked at tests/phone_discovery.rs:56:9:
+assertion `left == right` failed
+  left: 501
+ right: 200
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    phone_claim_is_exclusive_and_releases_on_turn_end
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+error: test failed, to rerun pass `--test phone_discovery`

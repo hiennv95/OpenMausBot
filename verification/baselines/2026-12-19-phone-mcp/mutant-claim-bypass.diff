@@ -1,0 +1,11 @@
+--- backend/rust/src/harness_mcp/phone.rs
++++ backend/rust/src/harness_mcp/phone.rs
+@@ -138,7 +138,7 @@
+ }
+ 
+ async fn discover(env: &dyn Fn(&str) -> Option<String>) -> Result<String, String> {
+-    claim(env).await?;
++    if false { claim(env).await?; }
+     let Some(adb) = adb_path(env) else {
+         return Ok(serde_json::to_string_pretty(&json!({"available":false,"devices":[]})).unwrap());
+     };

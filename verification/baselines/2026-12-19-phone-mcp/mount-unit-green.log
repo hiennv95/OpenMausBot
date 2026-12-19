@@ -1,0 +1,11 @@
+   Compiling ring v0.17.14
+   Compiling snow v0.10.3
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-phone-data/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.30s
+     Running unittests src/main.rs (/tmp/omb-storage-recovery/backend/rust/target/debug/deps/omb_backend-e622261967ea52c9)
+
+running 1 test
+test workspace::claude_dispatch::prepare::tests::desktop_phone_mount_keeps_the_turn_token_and_refuses_unsupported_takeover ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 231 filtered out; finished in 0.00s
+

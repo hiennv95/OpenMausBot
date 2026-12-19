@@ -71,6 +71,7 @@ struct LateTurn {
 
 #[derive(Default)]
 struct State {
+    phone_owner: Option<(String, String)>,
     late: Vec<LateTurn>,
     active_generation: HashMap<String, String>,
     records: HashMap<String, Capability>,
@@ -84,6 +85,25 @@ pub struct Capabilities {
 }
 
 impl Capabilities {
+    pub(super) fn claim_phone(&self, capability: &Capability) -> Option<bool> {
+        let mut state = self.lock();
+        if capability.kind != Kind::Phone
+            || !is_active(&state.active_generation, capability, Instant::now())
+        {
+            return None;
+        }
+        let owner = (capability.thread_id.clone(), capability.generation.clone());
+        if state
+            .phone_owner
+            .as_ref()
+            .is_some_and(|held| held != &owner)
+        {
+            return Some(false);
+        }
+        state.phone_owner = Some(owner);
+        Some(true)
+    }
+
     fn lock(&self) -> std::sync::MutexGuard<'_, State> {
         self.state
             .lock()
@@ -296,6 +316,13 @@ fn is_active(
 }
 
 fn revoke(state: &mut State, thread_id: &str, generation: &str) {
+    if state
+        .phone_owner
+        .as_ref()
+        .is_some_and(|(thread, active)| thread == thread_id && active == generation)
+    {
+        state.phone_owner = None;
+    }
     state
         .records
         .retain(|_, record| !(record.thread_id == thread_id && record.generation == generation));

@@ -6,6 +6,8 @@ mod capability;
 mod catalog;
 mod hook;
 mod json;
+#[cfg(unix)]
+mod phone;
 mod routes;
 mod stdio;
 

@@ -1,0 +1,11 @@
+--- backend/rust/src/harness_mcp/capability.rs
++++ backend/rust/src/harness_mcp/capability.rs
+@@ -93,7 +93,7 @@
+             return None;
+         }
+         let owner = (capability.thread_id.clone(), capability.generation.clone());
+-        if state
++        if false && state
+             .phone_owner
+             .as_ref()
+             .is_some_and(|held| held != &owner)
