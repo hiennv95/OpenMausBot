@@ -45,5 +45,5 @@ profile-versions.test.ts. The no-secret and canRestore assertions are retained.
 
 release-build.log uses jobs4. release-green.log is the final default-release
 format2/3 differential. clippy-final.log denies all warnings on all default targets.
-Companion profile calls and Unicode truncation at a surrogate boundary are not
-claimed verified. No other creation/settings route is added by this change.
+Companion profile calls, NEL/BOM history whitespace and Unicode truncation at a
+surrogate boundary are not claimed verified. No other creation/settings route is added by this change.

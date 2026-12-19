@@ -29,14 +29,31 @@ into codex/rust-backend-replay-baseline. No new PR is created.
 - cargo-test.log: full default suite passes, including all enabled unit, integration
   and property tests; existing ignored helpers/tool-dependent tests stay ignored.
 
+## Additional integrated units
+
+- d664c807 (agent9fdcd127): phone status/discovery, authenticated per-turn
+  claims and native-tool argv. Five behavior mutants caught. The combined
+  default release completed actual fake-CLI -> MCP -> fake-ADB turns and exact
+  prompt/argv comparisons (phone-release.* and native-tools-release.*).
+  Data remains unmounted; phone actions beyond status and USB takeover are open.
+- db14ef71 (agenta6fd114c): profile edits match pinned Node on formats2/3,
+  including validation, SSE, persistence, SOUL/history, restart and Node reopen.
+  Four behavior mutants caught. Combined release: profile-release.log (2/2).
+  Companion, NEL/BOM history whitespace and surrogate-boundary truncation
+  remain unverified. Evidence: ../2026-12-19-profile-followup/.
+- phone-profile-release-build.log: serialized default release build, jobs4.
+  phone-mcp-tests.log retains an integration fixture-launch failure: clearing
+  PATH to /usr/bin:/bin hid the installed Node executable. Rerun must set
+  OMB_TEST_NODE to its absolute path; no assertion was changed.
+
 ## Parallel work still in progress
 
 - Deletion: format2/3 dispatch-on/off, default bot, group references, crash
   recovery and active/queued lifecycle. A strict active-delete assertion exposed
   missing native/runtime event log finalization; the agent is porting actual
   writers rather than creating placeholder files or removing the assertion.
-- Profile/creation: profile validation, durable identity changes, mirrors/history,
-  SSE and reopen, then Node creation defaults and greetings.
+- Creation: Node defaults, validation, settings and greetings after the verified
+  profile handoff.
 - Phone MCP: functional fake-adb status/discovery with per-turn claim authority,
   stale/revoked tokens and contention, actual fake CLI tool invocation and
   native-tool flags. Data MCP remains an explicit gap.
