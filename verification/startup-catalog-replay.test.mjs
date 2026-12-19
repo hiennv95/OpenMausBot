@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
+import { randomBytes, randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { copyFile, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, dirname, join } from "node:path";
+import { createInterface } from "node:readline";
+import { test } from "node:test";
+import { waitFor } from "../companion/test/e2e/wait.ts";
+import { removeTempDir, waitForExit } from "../server/testing/cleanup.ts";
+import { openSse } from "../server/testing/sse.ts";
+import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } from "./upstream-source.mjs";
+
+const binary = process.env.OMB_RUST_STARTUP_SSE_BIN;
+const cachePath = "providers/engine-models/claude.json";
+const stale = {
+  default: "fixture-stale-claude",
+  options: [{ id: "fixture-stale-claude", label: "Fixture stale Claude" }],
+  checkedAt: 0,
+  build: "fixture-old-build",
+};
+const cache = async (root) => JSON.parse(await readFile(join(root, cachePath), "utf8"));
+
+async function replay(base) {
+  const response = await fetch(base + "/api/bots", { signal: AbortSignal.timeout(5_000) });
+  assert.equal(response.status, 200);
+  const { cursor } = await response.json();
+  assert.match(cursor, /^[\w-]+:\d+$/);
+  const [epoch, raw] = cursor.split(":");
+  const sequence = Number(raw);
+  const stream = await openSse(`${base}/api/events?frames=thread&since=${encodeURIComponent(epoch + ":0")}`);
+  try {
+    const hello = await stream.until((frame) => frame.kind === "hello", 5_000);
+    assert.equal(hello.resumed, true);
+    if (sequence > 0) await stream.until((frame) => frame.seq === sequence, 5_000);
+    return stream.frames
+      .filter((frame) => Number.isInteger(frame.seq) && frame.seq <= sequence)
+      .map(({ kind, seq }) => ({ kind, seq }));
+  } finally {
+    stream.close();
+  }
+}
+
+test("the default backend replays the Claude startup catalog refresh like pinned Node", {
+  skip: !binary, timeout: 45_000,
+}, async (t) => {
+  const owner = randomBytes(32).toString("base64url");
+  const root = await mkdtemp(join(tmpdir(), "omb-startup-catalog-sse-"));
+  let child;
+  t.after(async () => {
+    await waitForExit(child, { signal: "SIGTERM" });
+    await removeTempDir(root);
+  });
+  execFileSync(process.execPath, [upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), root, "seed-http", randomUUID()], {
+    env: { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", PATH: dirname(process.execPath) },
+    timeout: 15_000,
+  });
+  const node = await launchVerificationServer({
+    OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0",
+  }, undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (_config, dir) => {
+    copyVerificationWorkspace(root, dir);
+    const path = join(dir, cachePath);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, JSON.stringify(stale));
+  });
+  t.after(() => node.close());
+  await mkdir(join(root, dirname(cachePath)), { recursive: true });
+  await writeFile(join(root, cachePath), JSON.stringify(stale));
+  for (const path of ["config.json", "environment-id"]) await copyFile(join(node.info.dataDir, path), join(root, path));
+  child = spawn(binary, [], {
+    env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: root, HOME: root, PATH: [dirname(process.execPath), "/usr/bin", "/bin"].join(delimiter) },
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+  child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
+  const lines = createInterface({ input: child.stdout });
+  t.after(() => lines.close());
+  const [announced] = await Promise.race([
+    once(lines, "line", { signal: AbortSignal.timeout(10_000) }),
+    once(child, "exit").then(([code, signal]) => assert.fail(`Rust exited before listening: ${code ?? signal}`)),
+  ]);
+  assert.match(announced, /^openmausbot server on http:\/\/127\.0\.0\.1:[1-9]\d*$/);
+  const rust = announced.split(" ").at(-1);
+  await waitFor(async () => (await cache(node.info.dataDir)).default !== stale.default, 15_000);
+  const [nodeEvents, rustEvents] = await Promise.all([replay(node.info.url), replay(rust)]);
+  assert.ok(nodeEvents.some((frame) => frame.kind === "config"), JSON.stringify(nodeEvents));
+  t.diagnostic(JSON.stringify({
+    node: { catalog: (await cache(node.info.dataDir)).default, events: nodeEvents },
+    rust: { catalog: (await cache(root)).default, events: rustEvents },
+  }));
+  assert.deepEqual(rustEvents, nodeEvents);
+  const catalog = async (directory) => {
+    const { checkedAt: _checkedAt, build: _build, ...models } = await cache(directory);
+    return models;
+  };
+  assert.deepEqual(await catalog(root), await catalog(node.info.dataDir));
+});
