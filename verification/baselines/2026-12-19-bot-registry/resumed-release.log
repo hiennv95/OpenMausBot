@@ -1,0 +1,102 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 228
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v11.25.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+⚠ deleting a bot on format 2 with dispatch on removes its owned data and survives Node reopen like pinned Node (13494.958792ms) # Pinned Node recreates the deleted turn journals when its retained CLI closes
+✔ deleting a bot on format 2 with dispatch off removes its owned data and survives Node reopen like pinned Node (8575.212791ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+⚠ deleting a bot on format 3 with dispatch on removes its owned data and survives Node reopen like pinned Node (10608.159625ms) # Pinned Node recreates the deleted turn journals when its retained CLI closes
+✔ deleting a bot on format 3 with dispatch off removes its owned data and survives Node reopen like pinned Node (11490.179125ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ deleting an active bot settles Stop and removes queued messages like pinned Node (11770.926042ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude writes redacted canonical and native turn journals like pinned Node (4155.262583ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 2
+ℹ duration_ms 60550.83875
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3638:3
+⚠ deleting a bot on format 2 with dispatch on removes its owned data and survives Node reopen like pinned Node (13494.958792ms) # Pinned Node recreates the deleted turn journals when its retained CLI closes
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      defaultRefusal: {
+        body: {
+          error: `Fixture Starter can't be deleted or archived. To take it off the sidebar, choose Hide in its menu, or turn off "Show Fixture Starter in the sidebar" in Settings → General.`
+        },
+  ...
+        false,
+  +     false,
+  +     false
+  -     true,
+  -     true
+      ],
+      queueRows: [
+        0
+      ],
+      reopenedHasBot: false,
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-bot-registry/backend/rust/tests/differential/conversation-writes.test.mjs:3644:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { defaultRefusal: { status: 409, body: [Object] }, deleted: { status: 200, body: [Object] }, missing: { status: 404, body: [Object] }, frames: [ [Object] ], snapshot: false, saved: false, messages: [ 0 ], paths: [ false, false, false, false ], reopenedHasBot: false, groupState: { hasBot: false, responders: 'member', responderRemoved: false }, savedGroupState: { hasBot: false, responderRemoved: false }, queueRows: [ 0 ] },
+    expected: { defaultRefusal: { status: 409, body: [Object] }, deleted: { status: 200, body: [Object] }, missing: { status: 404, body: [Object] }, frames: [ [Object] ], snapshot: false, saved: false, messages: [ 0 ], paths: [ false, false, true, true ], reopenedHasBot: false, groupState: { hasBot: false, responders: 'member', responderRemoved: false }, savedGroupState: { hasBot: false, responderRemoved: false }, queueRows: [ 0 ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3638:3
+⚠ deleting a bot on format 3 with dispatch on removes its owned data and survives Node reopen like pinned Node (10608.159625ms) # Pinned Node recreates the deleted turn journals when its retained CLI closes
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      defaultRefusal: {
+        body: {
+          error: `Fixture Starter can't be deleted or archived. To take it off the sidebar, choose Hide in its menu, or turn off "Show Fixture Starter in the sidebar" in Settings → General.`
+        },
+  ...
+        false,
+  +     false,
+  +     false
+  -     true,
+  -     true
+      ],
+      queueRows: [
+        0
+      ],
+      reopenedHasBot: false,
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-bot-registry/backend/rust/tests/differential/conversation-writes.test.mjs:3644:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { defaultRefusal: { status: 409, body: [Object] }, deleted: { status: 200, body: [Object] }, missing: { status: 404, body: [Object] }, frames: [ [Object] ], snapshot: false, saved: false, messages: [ 0 ], paths: [ false, false, false, false ], reopenedHasBot: false, groupState: { hasBot: false, responders: 'member', responderRemoved: false }, savedGroupState: { hasBot: false, responderRemoved: false }, queueRows: [ 0 ] },
+    expected: { defaultRefusal: { status: 409, body: [Object] }, deleted: { status: 200, body: [Object] }, missing: { status: 404, body: [Object] }, frames: [ [Object] ], snapshot: false, saved: false, messages: [ 0 ], paths: [ false, false, true, true ], reopenedHasBot: false, groupState: { hasBot: false, responders: 'member', responderRemoved: false }, savedGroupState: { hasBot: false, responderRemoved: false }, queueRows: [ 0 ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
