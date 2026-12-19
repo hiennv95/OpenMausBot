@@ -1,0 +1,13 @@
+diff --git a/backend/rust/src/workspace/claude_dispatch/edit.rs b/backend/rust/src/workspace/claude_dispatch/edit.rs
+index fd99f6c2..1e162d62 100644
+--- a/backend/rust/src/workspace/claude_dispatch/edit.rs
++++ b/backend/rust/src/workspace/claude_dispatch/edit.rs
+@@ -105,7 +105,7 @@ pub(super) async fn edit(
+             queue_ids: Vec::new(),
+             registered,
+             turn_id,
+-            edited: true,
++            edited: false,
+         };
+         dispatch.launch(conversations, held, prepared.target, prepared.text, launch)
+     })

@@ -13,6 +13,8 @@ isolated workspace directories and fake desktop tokens.
   default release binary.
 - `mutant-retains-wait.diff` and `mutant-retains-wait.log` show the assertion
   catching a changed edit that wrongly retains the automation wait ID.
+- `mutant-send-envelope.diff` and `mutant-send-envelope.log` show both layouts
+  reject the normal send response envelope on an edit.
 - `setup-stale-fixture.log` and `setup-node22.log` preserve earlier setup
   failures. The latter selected the wrong Node executable.
 
