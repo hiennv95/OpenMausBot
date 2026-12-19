@@ -1,5 +1,7 @@
 use std::path::Path;
 
+mod icu_zones;
+
 const ZONEINFO: &str = "/usr/share/zoneinfo";
 
 fn zone_exists(name: &str) -> bool {
@@ -61,9 +63,7 @@ fn resolve_current(
 
 pub(crate) fn current_time_zone() -> String {
     let env_zone = std::env::var("TZ").ok();
-    let localtime_target = std::fs::read_link("/etc/localtime")
-        .map(|target| target.to_string_lossy().into_owned())
-        .ok();
+    let localtime_target = localtime_target();
     resolve_current(
         env_zone.as_deref(),
         localtime_target.as_deref(),
@@ -71,9 +71,87 @@ pub(crate) fn current_time_zone() -> String {
     )
 }
 
+fn localtime_target() -> Option<String> {
+    std::fs::read_link("/etc/localtime")
+        .map(|target| target.to_string_lossy().into_owned())
+        .ok()
+}
+
+fn icu_zone(name: &str) -> Option<(&'static str, Option<&'static str>)> {
+    let canonical = match icu_zones::ALIASES.binary_search_by_key(&name, |(alias, _)| alias) {
+        Ok(found) => icu_zones::ALIASES[found].1,
+        Err(_) => name,
+    };
+    icu_zones::ZONES
+        .binary_search_by_key(&canonical, |(zone, _)| zone)
+        .ok()
+        .map(|found| icu_zones::ZONES[found])
+}
+
+/// ICU names the host zone from `TZ` when it is set, else from the `/etc/localtime` link, and in its own canonical
+/// id ("Asia/Saigon" for Asia/Ho_Chi_Minh); Node falls back to UTC for a zone ICU does not know.
+fn host_zone(
+    env_zone: Option<&str>,
+    localtime_target: Option<&str>,
+) -> (&'static str, Option<&'static str>) {
+    const UTC: (&str, Option<&str>) = ("UTC", None);
+    match env_zone {
+        Some(zone) => icu_zone(zone).unwrap_or(UTC),
+        None => localtime_target
+            .and_then(|target| target.split_once("zoneinfo/").map(|(_, name)| name))
+            .and_then(icu_zone)
+            .unwrap_or(UTC),
+    }
+}
+
+fn turn_clock_at(
+    unix_ms: i64,
+    (zone, generic_name): (&str, Option<&str>),
+) -> omb_backend::engine::prompt::TurnClock {
+    let (zone, generic_name, offset) = match jiff::tz::TimeZone::get(zone) {
+        Ok(found) => {
+            let at =
+                jiff::Timestamp::from_millisecond(unix_ms).unwrap_or(jiff::Timestamp::UNIX_EPOCH);
+            (zone, generic_name, found.to_offset(at).seconds())
+        }
+        Err(_) => ("UTC", None, 0),
+    };
+    omb_backend::engine::prompt::TurnClock {
+        unix_ms,
+        zone: zone.to_owned(),
+        utc_offset_minutes: offset / 60,
+        generic_name: generic_name.map(str::to_owned),
+    }
+}
+
+pub(crate) fn turn_clock() -> omb_backend::engine::prompt::TurnClock {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| {
+            i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
+        });
+    let env_zone = std::env::var("TZ").ok();
+    turn_clock_at(
+        now,
+        host_zone(env_zone.as_deref(), localtime_target().as_deref()),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::{known_with, resolve_current};
+
+    #[test]
+    fn turn_clock_resolves_node_icu_aliases_and_offsets() {
+        let clock = super::turn_clock_at(
+            1_797_236_146_772,
+            super::host_zone(Some("Asia/Ho_Chi_Minh"), None),
+        );
+        assert_eq!(clock.zone, "Asia/Saigon");
+        assert_eq!(clock.utc_offset_minutes, 420);
+        assert_eq!(clock.generic_name.as_deref(), Some("Vietnam time"));
+        assert_eq!(super::host_zone(Some("bad-zone"), None), ("UTC", None));
+    }
 
     fn exists(name: &str) -> bool {
         matches!(

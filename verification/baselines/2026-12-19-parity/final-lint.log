@@ -1,0 +1,4 @@
+$ oxlint --deny-warnings .
+backend/rust/tests/differential/registry-recovery.test.mjs:100:25: warning unicorn(no-useless-spread): Using a spread operator here creates a new array unnecessarily. help: `for…of` can iterate over iterable, it's unnecessary to convert to an array.
+verification/engine-invocation.mjs:239:10: warning unicorn(prefer-string-starts-ends-with): Prefer String#startsWith over a regex with a caret. help: Replace `/^Current time when this message was sent: /.test(nodeCompared.promptLead)` with `nodeCompared.promptLead.startsWith('Current time when this message was sent: ')`.
+[ELIFECYCLE] Command failed with exit code 1.

@@ -1,0 +1,37 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 33
+Progress: resolved 606, reused 606, downloaded 0, added 119
+Progress: resolved 606, reused 606, downloaded 0, added 268
+Progress: resolved 606, reused 606, downloaded 0, added 505
+Progress: resolved 606, reused 606, downloaded 0, added 601
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 6.7s using pnpm v11.25.0
+✔ a format-3 save pinned Node was killed in (record-before-rename) is undone by Rust as Node does (5545.798792ms)
+✔ a format-3 save pinned Node was killed in (record-after-rename) is accepted by Rust as Node does (3911.797ms)
+✔ a format-3 save pinned Node was killed in (task-before-rename) is undone by Rust as Node does (6368.270625ms)
+✔ a format-3 save pinned Node was killed in (delete-bot-before-rename) is undone by Rust as Node does (6281.640542ms)
+✔ a format-3 save pinned Node was killed in (delete-room-before-rename) is undone by Rust as Node does (6126.82975ms)
+✔ a format-3 save pinned Node was killed in (between-two-renames) is undone by Rust as Node does (5944.931ms)
+✔ a format-3 commit pinned Node was killed after, with no record to settle, starts in both (4980.115667ms)
+✔ a flipped folder whose marker says 2 is stamped 3 and settled by Rust as Node does (5783.521084ms)
+✔ a format-2 JSON save killed before its rename leaves a temp file both servers start past (9528.298542ms)
+✔ Rust reopens a settled folder a second time and changes nothing (5365.3125ms)
+✔ a Node undo record of an unknown shape keeps Rust refusing and the folder as it was (778.234ms)
+✔ a Node undo record naming one roster file twice keeps Rust refusing and the folder as it was (723.410583ms)
+✔ a Node undo record whose saved text is not a roster keeps Rust refusing and the folder as it was (783.631041ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 62732.579667

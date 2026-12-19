@@ -3,7 +3,10 @@ use rustix::{
     process::{Pid, Signal, WaitId, WaitIdOptions, WaitIdStatus, kill_process_group, waitid},
 };
 use serde::{Deserialize, Serialize};
-use std::{io, time::Duration};
+use std::{
+    io,
+    time::{Duration, SystemTime},
+};
 use tokio::{
     process::{Child, ChildStderr, ChildStdin, ChildStdout, Command},
     signal::unix::{SignalKind, signal},
@@ -30,6 +33,10 @@ impl ProbeProcess {
         let pgid = self.group?.as_raw_pid();
         let leader_started = started(PS, pgid).ok().flatten();
         RunnerGroup::identified(pgid, leader_started, crate::workspace_lease::boot_session())
+    }
+
+    pub fn id(&self) -> Option<u32> {
+        self.child.id()
     }
 
     pub fn take_stdin(&mut self) -> Option<ChildStdin> {
@@ -238,6 +245,165 @@ fn group_contains_only_exited_leader(leader: Pid, cause: Errno) -> bool {
     count == 1 && members[0] == group
 }
 
+struct ProcessRow {
+    pid: u32,
+    ppid: u32,
+    cpu_ms: Option<u64>,
+    started: Option<SystemTime>,
+}
+
+/// The CPU time, in milliseconds, of the processes `root` started from `since` on, without `root` itself: what one
+/// tool call runs, not the engine or its tool servers. `None` when `root` is gone, started nothing since, or the
+/// process table cannot be read.
+pub async fn command_cpu_ms(root: u32, since: SystemTime) -> Option<u64> {
+    #[cfg(target_os = "linux")]
+    let rows = tokio::task::spawn_blocking(proc_table).await.ok()??;
+    #[cfg(not(target_os = "linux"))]
+    let rows = ps_table().await?;
+    cpu_started_since(&rows, root, since)
+}
+
+/// `ps` etime is whole seconds, so a call's own processes may look this much older than the call.
+const START_SLACK: Duration = Duration::from_secs(2);
+const TREE_LIMIT: usize = 512;
+
+fn cpu_started_since(rows: &[ProcessRow], root: u32, since: SystemTime) -> Option<u64> {
+    if !rows.iter().any(|row| row.pid == root) {
+        return None;
+    }
+    let from = since.checked_sub(START_SLACK)?;
+    let mut tree = Vec::new();
+    let mut queue = std::collections::VecDeque::from([root]);
+    while tree.len() < TREE_LIMIT
+        && let Some(pid) = queue.pop_front()
+    {
+        if !tree.contains(&pid) {
+            tree.push(pid);
+            queue.extend(rows.iter().filter(|row| row.ppid == pid).map(|row| row.pid));
+        }
+    }
+    let command = rows.iter().filter(|row| {
+        row.pid != root && tree.contains(&row.pid) && row.started.is_some_and(|at| at >= from)
+    });
+    let mut cpu_ms = None;
+    for row in command {
+        cpu_ms = Some(cpu_ms.unwrap_or(0) + row.cpu_ms.unwrap_or(0));
+    }
+    cpu_ms
+}
+
+#[cfg(not(target_os = "linux"))]
+async fn ps_table() -> Option<Vec<ProcessRow>> {
+    let mut ps = tokio::process::Command::new(PS);
+    ps.args(["-A", "-o", "pid=,ppid=,time=,etime="])
+        .env("LC_ALL", "C")
+        .stdin(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .kill_on_drop(true);
+    let output = tokio::time::timeout(Duration::from_secs(4), ps.output())
+        .await
+        .ok()?
+        .ok()?;
+    output
+        .status
+        .success()
+        .then(|| ps_rows(&String::from_utf8_lossy(&output.stdout), SystemTime::now()))
+}
+
+#[cfg(any(not(target_os = "linux"), test))]
+fn ps_rows(table: &str, now: SystemTime) -> Vec<ProcessRow> {
+    table
+        .lines()
+        .filter_map(|line| {
+            let mut fields = line.split_whitespace();
+            let (pid, ppid, time) = (fields.next()?, fields.next()?, fields.next()?);
+            Some(ProcessRow {
+                pid: pid.parse().ok()?,
+                ppid: ppid.parse().ok()?,
+                cpu_ms: ps_time_ms(time),
+                started: fields
+                    .next()
+                    .and_then(ps_time_ms)
+                    .and_then(|age| now.checked_sub(Duration::from_millis(age))),
+            })
+        })
+        .collect()
+}
+
+/// `ps` TIME and ELAPSED: `[[dd-]hh:]mm:ss[.cc]`.
+#[cfg(any(not(target_os = "linux"), test))]
+fn ps_time_ms(raw: &str) -> Option<u64> {
+    let number = |text: &str| {
+        (!text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()))
+            .then(|| text.parse::<u64>().ok())
+            .flatten()
+    };
+    let raw = raw.trim();
+    let (days, clock) = match raw.split_once('-') {
+        Some((days, clock)) => (number(days)?, clock),
+        None => (0, raw),
+    };
+    let mut parts = clock.rsplit(':');
+    let seconds = parts.next()?;
+    let minutes = number(parts.next()?)?;
+    let hours = parts.next().map_or(Some(0), number)?;
+    if parts.next().is_some() {
+        return None;
+    }
+    let (whole, fraction) = seconds.split_once('.').unwrap_or((seconds, "0"));
+    number(whole)?;
+    number(fraction)?;
+    let seconds: f64 = seconds.parse().ok()?;
+    let clock_ms = ((days * 24 + hours) * 60 + minutes) * 60_000;
+    Some(clock_ms + (seconds * 1000.0).round() as u64)
+}
+
+/// Linux `/proc/<pid>/stat` counts CPU and start time in USER_HZ ticks, 100 a second on every Linux this runs on.
+#[cfg(any(target_os = "linux", test))]
+const PROC_TICK_MS: u64 = 10;
+
+#[cfg(target_os = "linux")]
+fn proc_table() -> Option<Vec<ProcessRow>> {
+    let entries = std::fs::read_dir("/proc").ok()?;
+    let boot = std::fs::read_to_string("/proc/stat")
+        .ok()
+        .and_then(|stat| {
+            stat.lines()
+                .find_map(|line| line.strip_prefix("btime ")?.parse::<u64>().ok())
+        })
+        .filter(|seconds| *seconds > 0)
+        .map(|seconds| SystemTime::UNIX_EPOCH + Duration::from_secs(seconds));
+    Some(
+        entries
+            .filter_map(|entry| {
+                let pid = entry.ok()?.file_name().to_str()?.parse().ok()?;
+                let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+                proc_row(pid, &stat, boot)
+            })
+            .collect(),
+    )
+}
+
+/// `pid (comm) state ppid …`: comm may hold spaces and parentheses; utime, stime and starttime are fields 14, 15 and 22.
+#[cfg(any(target_os = "linux", test))]
+fn proc_row(pid: u32, stat: &str, boot: Option<SystemTime>) -> Option<ProcessRow> {
+    let fields: Vec<&str> = stat.get(stat.rfind(')')? + 2..)?.split(' ').collect();
+    let field = |index: usize| {
+        fields
+            .get(index)
+            .and_then(|value| value.parse::<u64>().ok())
+    };
+    let ticks = field(11).unwrap_or(0) + field(12).unwrap_or(0);
+    Some(ProcessRow {
+        pid,
+        ppid: fields.get(1)?.parse().ok()?,
+        cpu_ms: Some(ticks * PROC_TICK_MS),
+        started: boot
+            .zip(field(19))
+            .map(|(boot, ticks)| boot + Duration::from_millis(ticks * PROC_TICK_MS)),
+    })
+}
+
 impl Drop for ProbeProcess {
     fn drop(&mut self) {
         let _ = self.stop_group();
@@ -310,6 +476,126 @@ mod tests {
         assert!(started("/bin/echo", group.pgid).is_err());
         assert!(started(PS, i32::MAX).is_err());
         process.stop_group()?;
+        Ok(())
+    }
+
+    #[test]
+    fn ps_cpu_and_elapsed_times_read_like_pinned_node() {
+        for (raw, ms) in [
+            ("0:00.03", Some(30)),
+            ("1:02", Some(62_000)),
+            ("125:03.12", Some(7_503_120)),
+            (" 01:02:03 ", Some(3_723_000)),
+            ("2-01:02:03", Some(176_523_000)),
+            ("2-03:04", Some(172_984_000)),
+            ("", None),
+            ("12", None),
+            ("1:2:3:4", None),
+            ("a:01", None),
+            ("1:0x", None),
+            ("1:02.", None),
+        ] {
+            assert_eq!(ps_time_ms(raw), ms, "{raw:?}");
+        }
+    }
+
+    #[test]
+    fn a_command_counts_the_processes_its_engine_started_since_it_began() {
+        let since = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000);
+        let at = |seconds| Some(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds));
+        let row = |pid, ppid, cpu_ms, started| ProcessRow {
+            pid,
+            ppid,
+            cpu_ms,
+            started,
+        };
+        let rows = [
+            row(10, 1, Some(5_000), at(400)),
+            row(11, 10, Some(900), at(400)),
+            row(12, 10, Some(100), at(1_000)),
+            row(13, 12, Some(50), at(1_001)),
+            row(14, 10, Some(3), at(999)),
+            row(15, 10, Some(1_000), None),
+            row(16, 11, Some(20), at(1_005)),
+            row(17, 10, None, at(1_002)),
+            row(18, 10, Some(4_000), at(997)),
+            row(20, 1, Some(7), at(1_000)),
+        ];
+        assert_eq!(cpu_started_since(&rows, 10, since), Some(173));
+        assert_eq!(cpu_started_since(&rows, 12, since), Some(50));
+        assert_eq!(cpu_started_since(&rows, 13, since), None);
+        assert_eq!(cpu_started_since(&rows, 99, since), None);
+        assert_eq!(cpu_started_since(&rows[..2], 10, since), None);
+    }
+
+    #[test]
+    fn a_ps_table_reads_into_rows_started_that_long_ago() {
+        let now = SystemTime::UNIX_EPOCH + Duration::from_secs(10_000);
+        let rows = ps_rows(
+            "   10     1   0:05.00 01:00:00\n   12    10   0:00.25    00:02\n junk\n  13 12 bad 00:01\n 14 12 0:01.00\n",
+            now,
+        );
+        let read: Vec<_> = rows
+            .iter()
+            .map(|row| {
+                (
+                    row.pid,
+                    row.ppid,
+                    row.cpu_ms,
+                    row.started
+                        .map(|at| now.duration_since(at).unwrap().as_secs()),
+                )
+            })
+            .collect();
+        assert_eq!(
+            read,
+            [
+                (10, 1, Some(5_000), Some(3_600)),
+                (12, 10, Some(250), Some(2)),
+                (13, 12, None, Some(1)),
+                (14, 12, Some(1_000), None),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_proc_stat_line_reads_cpu_ticks_parent_and_start() {
+        let boot = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000);
+        let stat = "12 (sh (x) y) S 10 12 12 0 -1 4194560 100 0 0 0 7 3 0 0 20 0 1 0 500 1000";
+        let row = proc_row(12, stat, Some(boot)).unwrap();
+        assert_eq!((row.pid, row.ppid, row.cpu_ms), (12, 10, Some(100)));
+        assert_eq!(row.started, Some(boot + Duration::from_secs(5)));
+        assert_eq!(proc_row(12, stat, None).unwrap().started, None);
+        assert!(proc_row(12, "12 no parenthesis", Some(boot)).is_none());
+    }
+
+    #[tokio::test]
+    async fn a_busy_command_gains_cpu_time_and_an_idle_or_gone_one_reads_nothing() -> io::Result<()>
+    {
+        let since = SystemTime::now();
+        let mut idle = ProbeProcess::spawn(Command::new("/bin/sleep").arg("30"))?;
+        let mut busy = ProbeProcess::spawn(
+            Command::new("/bin/sh").args(["-c", "while :; do :; done & wait"]),
+        )?;
+        let busy_pid = busy.id().expect("busy pid");
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        let first = command_cpu_ms(busy_pid, since).await;
+        tokio::time::sleep(Duration::from_millis(600)).await;
+        let second = command_cpu_ms(busy_pid, since).await;
+        let later = command_cpu_ms(busy_pid, SystemTime::now() + Duration::from_secs(60)).await;
+        let childless = command_cpu_ms(idle.id().expect("idle pid"), since).await;
+        let gone = command_cpu_ms(i32::MAX as u32, since).await;
+        busy.stop_group()?;
+        idle.stop_group()?;
+        busy.finish().await?;
+        idle.finish().await?;
+        assert!(
+            first
+                .zip(second)
+                .is_some_and(|(first, second)| second > first),
+            "{first:?} {second:?}"
+        );
+        assert_eq!((later, childless, gone), (None, None, None));
         Ok(())
     }
 

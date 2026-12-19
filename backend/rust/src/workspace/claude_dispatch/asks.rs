@@ -87,6 +87,38 @@ const HELD_SANDBOX: &str =
 const RULE_NOT_SAVED: &str = "Command allowed once, but its allowlist rule could not be saved. Try again from the permissions menu.";
 
 impl Asks {
+    pub(in crate::workspace) async fn tool_started(&self, line: &[u8]) -> io::Result<()> {
+        let frame: Value = serde_json::from_slice(line)?;
+        let tools: Vec<Value> = frame["message"]["content"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|block| block["type"] == "tool_use")
+            .cloned()
+            .collect();
+        if tools.is_empty() {
+            return Ok(());
+        }
+        let credentials = self.held.clone();
+        self.blocking(move |turn, _, _, held| {
+            let credentials: Vec<_> = credentials.iter().map(String::as_str).collect();
+            for block in tools {
+                let mut tool = json!({ "name": block["name"], "input": block["input"], "itemId": block["id"] });
+                if let Some(command) = block["input"]["command"].as_str() {
+                    tool["summary"] = json!(command);
+                }
+                let tool: Value = serde_json::from_str(&redact_credentials(&tool.to_string(), &credentials))?;
+                let row = turn.conversations.writable.messages.append_turn_row(
+                    held, &turn.target, &turn.turn_id, &turn.request_id,
+                    json!({ "kind": "activity", "tool": tool }),
+                )?;
+                let mut state = turn.conversations.app.workspace.state.lock().expect("workspace lock");
+                turn.message(&mut state, "message", &row, &row);
+            }
+            Ok(())
+        }).await
+    }
+
     pub(in crate::workspace) async fn permission<W, S>(
         &self,
         control_id: &str,

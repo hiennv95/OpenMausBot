@@ -1,0 +1,13 @@
+--- backend/rust/src/registry/write/inline.rs
++++ backend/rust/src/registry/write/inline.rs
+@@ -165,9 +165,7 @@
+         .persist(directory.join(FILE))
+         .map_err(|error| error.error)?;
+     File::open(directory)?.sync_all()?;
+-    if mirror::refresh(directory, bots).is_err() {
+-        eprintln!("thread rows: shadow mirror refresh failed; JSON remains authoritative");
+-    }
++    mirror::refresh(directory, bots)?;
+     Ok(())
+ }
+ 

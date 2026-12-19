@@ -7,7 +7,8 @@ use serde_json::{Value, json};
 use std::{
     collections::{HashMap, HashSet},
     io,
-    time::Duration,
+    pin::Pin,
+    time::{Duration, SystemTime},
 };
 #[cfg(any(test, feature = "contract-fixture"))]
 use tokio::process::Command;
@@ -19,6 +20,12 @@ use uuid::Uuid;
 
 const REPLAY_ENVELOPE_ALLOWANCE: usize = 256;
 const MAX_ENGINE_LINE: usize = 16 * 1024 * 1024;
+const HELD_USER_FRAME: usize = 4 * 1024 * 1024;
+const RETAINED_LINE: usize = 64 * 1024;
+const FRAME_TAIL: usize = 1024;
+// Claude Code 2.1.332 writes `type` first in every stream-json frame, and its `user`
+// frames echo each tool result whole, image and file bytes included.
+const USER_FRAME: &[u8] = br#"{"type":"user","#;
 // Claude Code 2.1.282 can report zero queued turns before picking up a steer.
 const STEER_START_GRACE: Duration = Duration::from_secs(2);
 pub(super) const MAX_UNACKNOWLEDGED_STEERS: usize = 32;
@@ -82,7 +89,8 @@ pub(super) enum EngineText {
 
 pub(super) enum EngineEnd {
     Completed(Completion),
-    Stopped,
+    /// The cost the engine reported for the stopped turn, when it answered the interrupt.
+    Stopped(Option<f64>),
 }
 
 #[derive(Debug)]
@@ -230,14 +238,18 @@ pub(super) struct PreparedTurnLimits {
     watchdog: Option<ClaudeWatchdog>,
 }
 
+type CommandCpuRead = fn(u32, SystemTime) -> Pin<Box<dyn Future<Output = Option<u64>> + Send>>;
+
 struct ClaudeWatchdog {
     inactivity: Duration,
     tool: Duration,
     exit: Duration,
+    check: Duration,
+    command_cpu: CommandCpuRead,
 }
 
 impl ClaudeWatchdog {
-    fn silence(&self, running_tools: &HashSet<String>) -> Duration {
+    fn silence(&self, running_tools: &RunningTools) -> Duration {
         if running_tools.is_empty() {
             self.inactivity
         } else {
@@ -246,16 +258,122 @@ impl ClaudeWatchdog {
     }
 }
 
-fn track_tools(frame: &EngineFrame, running: &mut HashSet<String>) {
+#[derive(Default)]
+struct SkippedFrame {
+    replay: bool,
+    uuid: Option<Uuid>,
+}
+
+impl SkippedFrame {
+    fn scan(&mut self, bytes: &[u8]) {
+        const REPLAY: &[u8] = br#""isReplay":true"#;
+        const UUID: &[u8] = br#""uuid":""#;
+        let find = |needle: &[u8]| {
+            bytes
+                .windows(needle.len())
+                .position(|window| window == needle)
+        };
+        self.replay |= find(REPLAY).is_some();
+        if let Some(at) = find(UUID).map(|at| at + UUID.len())
+            && let Some(id) = bytes.get(at..at + 36)
+            && let Some(id) = std::str::from_utf8(id)
+                .ok()
+                .and_then(|id| Uuid::parse_str(id).ok())
+        {
+            self.uuid = Some(id);
+        }
+    }
+}
+
+fn acknowledge_skipped_replay(
+    frame: &SkippedFrame,
+    initial_id: Option<Uuid>,
+    initial_replay: &mut Option<usize>,
+    unacknowledged: &mut HashMap<Uuid, usize>,
+) {
+    if let (true, Some(id)) = (frame.replay, frame.uuid) {
+        if Some(id) == initial_id {
+            initial_replay.take();
+        } else {
+            unacknowledged.remove(&id);
+        }
+    }
+}
+
+fn end_echoed_tools(head: &[u8], running: &mut RunningTools) {
+    const KEY: &[u8] = br#""tool_use_id":""#;
+    let head = &head[..head.len().min(RETAINED_LINE)];
+    for start in head
+        .windows(KEY.len())
+        .enumerate()
+        .filter_map(|(at, window)| (window == KEY).then_some(at + KEY.len()))
+    {
+        if let Some(length) = head[start..].iter().position(|&byte| byte == b'"')
+            && let Ok(id) = std::str::from_utf8(&head[start..start + length])
+        {
+            running.remove(id);
+        }
+    }
+}
+
+fn read_command_cpu(
+    engine: u32,
+    since: SystemTime,
+) -> Pin<Box<dyn Future<Output = Option<u64>> + Send>> {
+    Box::pin(omb_backend::engine::probe_process::command_cpu_ms(
+        engine, since,
+    ))
+}
+
+type RunningTools = HashMap<String, Option<SystemTime>>;
+
+fn oldest_command(running: &RunningTools) -> Option<SystemTime> {
+    running.values().flatten().min().copied()
+}
+
+#[derive(Default)]
+struct CommandCpu(Option<(SystemTime, Option<u64>)>);
+
+impl CommandCpu {
+    fn gained(&mut self, since: SystemTime, read: Option<u64>) -> bool {
+        let previous = self
+            .0
+            .filter(|(last, _)| *last == since)
+            .and_then(|(_, ms)| ms);
+        self.0 = Some((since, read.or(previous)));
+        read.zip(previous)
+            .is_some_and(|(read, previous)| read != previous)
+    }
+}
+
+fn shell_commands(line: &[u8]) -> HashSet<String> {
+    let frame = serde_json::from_slice::<Value>(line).unwrap_or_default();
+    frame["message"]["content"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|block| {
+            block["type"] == "tool_use"
+                && block["input"]["command"]
+                    .as_str()
+                    .is_some_and(|command| !command.trim().is_empty())
+        })
+        .filter_map(|block| block["id"].as_str().map(str::to_owned))
+        .collect()
+}
+
+fn track_tools(frame: &EngineFrame, line: &[u8], running: &mut RunningTools) {
     match frame {
         EngineFrame::Assistant {
             message,
             parent_tool_use_id: None,
             ..
         } => {
+            let mut commands = None;
             for block in &message.content {
                 if let Content::ToolUse { id } = block {
-                    running.insert(id.clone());
+                    let commands = commands.get_or_insert_with(|| shell_commands(line));
+                    running.insert(id.clone(), commands.contains(id).then(SystemTime::now));
                 }
             }
         }
@@ -284,6 +402,8 @@ impl PreparedTurnLimits {
             inactivity: Duration::from_secs(20 * 60),
             tool: Duration::from_secs(2 * 60 * 60),
             exit: Duration::from_secs(2 * 60),
+            check: Duration::from_secs(60),
+            command_cpu: read_command_cpu,
         }),
     };
 }
@@ -310,7 +430,7 @@ pub(super) async fn run_prepared<F: Future<Output = io::Result<()>>>(
     let mut stop = std::pin::pin!(stop);
     let guard = tokio::select! {
         biased;
-        _ = &mut stop => return Ok(EngineEnd::Stopped),
+        _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
         _ = sleep_until(expires) => return Err(io::ErrorKind::TimedOut.into()),
         guard = lease.lock() => guard,
     };
@@ -395,30 +515,46 @@ where
         asks,
     } = hooks;
     let (startup, watchdog) = input;
+    let engine = process.id();
+    let mut sweep = watchdog.as_ref().map(|watchdog| {
+        let mut sweep = tokio::time::interval_at(Instant::now() + watchdog.check, watchdog.check);
+        sweep.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        sweep
+    });
     let mut stop = std::pin::pin!(stop);
     let expires = Instant::now() + startup.timeout;
     let mut deadline = std::pin::pin!(tokio::time::sleep_until(expires));
+    let mut stdin = None;
+    let mut output = None;
+    let mut line = Vec::new();
+    let mut interruptible = false;
     let result = async {
-            let mut stdin = process.take_stdin().expect("engine input pipe");
+            let input_pipe = stdin.insert(process.take_stdin().expect("engine input pipe"));
             let input = startup.bytes;
             let initial_id = startup.message_id;
             let mut persist_session = Some(startup.persist_session);
             let mut initial_replay = initial_id.map(|_| input.len() + REPLAY_ENVELOPE_ALLOWANCE);
             tokio::select! {
                 biased;
-                _ = &mut stop => return Ok(EngineEnd::Stopped),
+                _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
                 _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
-                result = stdin.write_all(&input) => result?,
+                result = input_pipe.write_all(&input) => result?,
             }
-            let mut stdin = Some(stdin);
+            interruptible = true;
             drop(input);
-            let mut output = BufReader::new(process.take_stdout().expect("engine output pipe"));
+            let output = output.insert(BufReader::new(process.take_stdout().expect("engine output pipe")));
             let mut cleanup = std::pin::pin!(async { process.cleanup_on_exit().await.map_err(cleanup_failure) });
             let mut exit = None;
-            let mut line = Vec::new();
+            let mut skipping = false;
+            let mut skipped = SkippedFrame::default();
+            let mut tail = Vec::<u8>::new();
+            let mut at_eof;
             let mut consumed = 0;
             let mut saw_delta = false;
-            let mut running_tools = HashSet::new();
+            let mut running_tools = RunningTools::new();
+            let mut quiet_since = Instant::now();
+            let mut command_cpu = CommandCpu::default();
+            let mut cpu_read = None::<(SystemTime, Pin<Box<dyn Future<Output = Option<u64>> + Send>>)>;
             let mut reply_result = ReplyResult::Pending;
             let mut unacknowledged = HashMap::<Uuid, usize>::new();
             let mut saw_reply = false;
@@ -432,12 +568,18 @@ where
                     ReplyResult::Held { start_by, .. } => *start_by,
                     _ => None,
                 };
+                if line.is_empty() {
+                    line.shrink_to(RETAINED_LINE);
+                }
                 let remaining = startup.output_max - consumed;
+                let replay_cap = unacknowledged.values().copied().chain(initial_replay).max().unwrap_or(0);
                 let line_cap = unacknowledged.values().copied().chain(initial_replay)
                     .fold(remaining.min(MAX_ENGINE_LINE), usize::max);
+                let user_cap = line_cap.min(replay_cap.max(HELD_USER_FRAME));
+                let cap_of = |line: &[u8]| if line.starts_with(USER_FRAME) { user_cap } else { line_cap };
                 tokio::select! {
                     biased;
-                    _ = &mut stop => return Ok(EngineEnd::Stopped),
+                    _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
                     _ = async { sleep_until(start_by.expect("steer start deadline")).await }, if start_by.is_some() => {
                         if let ReplyResult::Held { result, .. } = reply_result
                             && saw_reply
@@ -451,10 +593,38 @@ where
                         exit = Some(result?);
                         continue;
                     }
+                    _ = async { sweep.as_mut().expect("watchdog sweep").tick().await }, if sweep.is_some() => {
+                        if cpu_read.is_none()
+                            && !matches!(reply_result, ReplyResult::Finished(_))
+                            && let (Some(watchdog), Some(engine)) = (&watchdog, engine)
+                            && quiet_since.elapsed() >= watchdog.inactivity
+                            && let Some(since) = oldest_command(&running_tools)
+                        {
+                            cpu_read = Some((since, (watchdog.command_cpu)(engine, since)));
+                        }
+                        continue;
+                    }
+                    read = async { cpu_read.as_mut().expect("command CPU read").1.as_mut().await }, if cpu_read.is_some() => {
+                        let since = cpu_read.take().expect("command CPU read").0;
+                        if command_cpu.gained(since, read)
+                            && !matches!(reply_result, ReplyResult::Finished(_))
+                            && let Some(watchdog) = &watchdog
+                        {
+                            quiet_since = Instant::now();
+                            deadline.as_mut().reset(quiet_since + watchdog.silence(&running_tools));
+                        }
+                        continue;
+                    }
                     result = async {
-                        let allowance = line_cap.saturating_sub(line.len()) + 1;
-                        (&mut output).take(allowance as u64).read_until(b'\n', &mut line).await
-                    } => { result?; },
+                        let allowance = if skipping {
+                            RETAINED_LINE
+                        } else if line.len() < USER_FRAME.len() && USER_FRAME.starts_with(&line) {
+                            USER_FRAME.len() - line.len()
+                        } else {
+                            cap_of(&line).saturating_sub(line.len()) + 1
+                        };
+                        (&mut *output).take(allowance as u64).read_until(b'\n', &mut line).await
+                    } => { at_eof = result? == 0; },
                     request = async {
                         if let Some(direct) = direct.as_mut()
                             && !matches!(reply_result, ReplyResult::Finished(_))
@@ -527,8 +697,41 @@ where
                     break;
                 }
                 let too_large = || io::Error::other("Claude engine output exceeded limit");
-                if line.len() > line_cap {
-                    return Err(too_large());
+                let cap = cap_of(&line);
+                if !skipping && !at_eof && line.last() != Some(&b'\n') && line.len() <= cap {
+                    continue;
+                }
+                if skipping || line.len() > cap {
+                    if line.len() > remaining {
+                        return Err(too_large());
+                    }
+                    let finished = matches!(reply_result, ReplyResult::Finished(_));
+                    if !skipping && !finished && !line.starts_with(USER_FRAME) {
+                        return Err(io::Error::other(format!("Claude engine wrote a line over {cap} bytes")));
+                    }
+                    if !skipping {
+                        skipped = SkippedFrame::default();
+                        tail.clear();
+                        skipped.scan(&line[..line.len().min(RETAINED_LINE)]);
+                        if !finished && !skipped.replay {
+                            end_echoed_tools(&line, &mut running_tools);
+                            model_active = true;
+                            auth_refusal = false;
+                            if let Some(watchdog) = &watchdog {
+                                deadline.as_mut().reset(Instant::now() + watchdog.silence(&running_tools));
+                            }
+                        }
+                    }
+                    tail.extend_from_slice(&line[line.len().saturating_sub(FRAME_TAIL)..]);
+                    tail.drain(..tail.len().saturating_sub(FRAME_TAIL));
+                    consumed += line.len();
+                    skipping = line.last() != Some(&b'\n');
+                    if !skipping {
+                        skipped.scan(&tail);
+                        acknowledge_skipped_replay(&skipped, initial_id, &mut initial_replay, &mut unacknowledged);
+                    }
+                    line.clear();
+                    continue;
                 }
                 let frame = if matches!(reply_result, ReplyResult::Finished(_)) || line.iter().all(u8::is_ascii_whitespace) {
                     EngineFrame::Other
@@ -577,8 +780,9 @@ where
                             | EngineFrame::User { is_replay: true, .. }
                     )
                 {
-                    track_tools(&frame, &mut running_tools);
-                    deadline.as_mut().reset(Instant::now() + watchdog.silence(&running_tools));
+                    track_tools(&frame, &line, &mut running_tools);
+                    quiet_since = Instant::now();
+                    deadline.as_mut().reset(quiet_since + watchdog.silence(&running_tools));
                 }
                 match &frame {
                     EngineFrame::System { subtype, .. } if subtype == "init" || subtype == "status" => {}
@@ -610,10 +814,11 @@ where
                                 .permission(&request_id, request, &line, input, stop.as_mut(), unwatched)
                                 .await?;
                             if matches!(asked, super::claude_dispatch::asks::Asked::Stopped) {
-                                return Ok(EngineEnd::Stopped);
+                                return Ok(EngineEnd::Stopped(None));
                             }
                             if let Some(watchdog) = &watchdog {
-                                deadline.as_mut().reset(Instant::now() + watchdog.silence(&running_tools));
+                                quiet_since = Instant::now();
+                                deadline.as_mut().reset(quiet_since + watchdog.silence(&running_tools));
                             }
                             line.clear();
                             continue;
@@ -631,7 +836,7 @@ where
                             };
                             let Some(vote) = voted else {
                                 recorder.close_approval(card, None).await?;
-                                return Ok(EngineEnd::Stopped);
+                                return Ok(EngineEnd::Stopped(None));
                             };
                             let written = async {
                                 let response = response_frame(request, &request_id, Some(fixture_reply(vote.decision)))?;
@@ -647,7 +852,7 @@ where
                             let _ = vote.delivered.send(delivered && closed.is_ok());
                             closed?;
                             if !written? {
-                                return Ok(EngineEnd::Stopped);
+                                return Ok(EngineEnd::Stopped(None));
                             }
                             line.clear();
                             continue;
@@ -655,7 +860,7 @@ where
                         let response = response_frame(request, &request_id, None)?;
                         tokio::select! {
                             biased;
-                            _ = &mut stop => return Ok(EngineEnd::Stopped),
+                            _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
                             _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
                             result = input.write_all(&response) => result?,
                         }
@@ -686,7 +891,7 @@ where
                             if !saw_delta {
                                 tokio::select! {
                                     biased;
-                                    _ = &mut stop => return Ok(EngineEnd::Stopped),
+                                    _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
                                     _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
                                     result = observe(EngineText::Delta(text.clone())) => result?,
                                 }
@@ -695,6 +900,9 @@ where
                             // A committed SQLite write must publish before cancellation can settle the turn.
                             observe(EngineText::Committed(text)).await?;
                             saw_reply = true;
+                        }
+                        if let Some(asks) = asks {
+                            asks.tool_started(&line).await?;
                         }
                     }
                     EngineFrame::StreamEvent {
@@ -707,7 +915,7 @@ where
                         saw_delta = true;
                         tokio::select! {
                             biased;
-                            _ = &mut stop => return Ok(EngineEnd::Stopped),
+                            _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
                             _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
                             result = observe(EngineText::Delta(text)) => result?,
                         }
@@ -719,6 +927,7 @@ where
                         queued_turn_count,
                         ..
                     } => {
+                        interruptible = false;
                         let result = merge_native_result(reply_result, Completion {
                             context_tokens,
                             usage: usage.map(TurnUsage::from),
@@ -742,7 +951,7 @@ where
                             let model = model.filter(|value| value.is_string());
                             tokio::select! {
                                 biased;
-                                _ = &mut stop => return Ok(EngineEnd::Stopped),
+                                _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
                                 _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
                                 result = persist_session(expected_session, model) => result?,
                             }
@@ -774,7 +983,7 @@ where
                 Some(status) => status,
                 None => tokio::select! {
                     biased;
-                    _ = &mut stop => return Ok(EngineEnd::Stopped),
+                    _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
                     _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
                     status = &mut cleanup => status?,
                 },
@@ -791,13 +1000,86 @@ where
             }
         }
         .await;
+    let result = match (result, stdin.as_mut(), output.as_mut()) {
+        (Ok(EngineEnd::Stopped(None)), Some(input), Some(output)) if interruptible => {
+            Ok(EngineEnd::Stopped(
+                interrupted_cost(
+                    input,
+                    output,
+                    &mut line,
+                    watchdog
+                        .as_ref()
+                        .map(|watchdog| watchdog.exit)
+                        .unwrap_or(Duration::MAX),
+                )
+                .await,
+            ))
+        }
+        (result, ..) => result,
+    };
     process.finish().await.map_err(cleanup_failure)?;
     result
+}
+
+/// Claude Code 2.1 answers an `interrupt` control request with the turn's `result`, whose `total_cost_usd` pinned Node
+/// reports as the stopped turn's cost. Pinned Node ends a CLI that has not answered within 10 s.
+async fn interrupted_cost(
+    input: &mut (impl tokio::io::AsyncWrite + Unpin),
+    output: &mut (impl tokio::io::AsyncBufRead + Unpin),
+    line: &mut Vec<u8>,
+    exit_grace: Duration,
+) -> Option<f64> {
+    const INTERRUPT_SETTLE: Duration = Duration::from_secs(10);
+    let request = json!({
+        "type": "control_request", "request_id": Uuid::new_v4().to_string(), "request": { "subtype": "interrupt" },
+    });
+    let mut frame = serde_json::to_vec(&request).ok()?;
+    frame.push(b'\n');
+    tokio::time::timeout(INTERRUPT_SETTLE.min(exit_grace), async {
+        input.write_all(&frame).await.ok()?;
+        loop {
+            if !line.ends_with(b"\n") {
+                let allowance = MAX_ENGINE_LINE.checked_sub(line.len())? as u64;
+                if (&mut *output)
+                    .take(allowance)
+                    .read_until(b'\n', line)
+                    .await
+                    .ok()?
+                    == 0
+                {
+                    return None;
+                }
+            }
+            if let Ok(EngineFrame::Result { total_cost_usd, .. }) = serde_json::from_slice(line) {
+                return Some(total_cost_usd);
+            }
+            line.clear();
+        }
+    })
+    .await
+    .ok()
+    .flatten()
+    .flatten()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn interrupt_preserves_the_cli_zero_cost_result() {
+        let mut input = tokio::io::sink();
+        let bytes = b"{\"type\":\"result\",\"is_error\":false,\"total_cost_usd\":0}\n";
+        let mut output = BufReader::new(&bytes[..]);
+        let cost = interrupted_cost(
+            &mut input,
+            &mut output,
+            &mut Vec::new(),
+            Duration::from_secs(10),
+        )
+        .await;
+        assert_eq!(cost, Some(0.0));
+    }
 
     #[tokio::test]
     async fn claude_runner_classifies_signed_out_only_before_model_activity() {
@@ -977,6 +1259,8 @@ mod tests {
                 inactivity: Duration::from_secs(2),
                 tool: Duration::from_secs(6),
                 exit: Duration::from_secs(3),
+                check: Duration::from_secs(60),
+                command_cpu: read_command_cpu,
             };
             let end = read_spawned_claude_reply(
                 process,
@@ -999,11 +1283,586 @@ mod tests {
         assert_eq!(wrong, Vec::<&str>::new());
     }
 
+    #[global_allocator]
+    static HEAP: TrackedHeap = TrackedHeap;
+
+    struct TrackedHeap;
+
+    thread_local! {
+        static TRACKED: std::cell::Cell<Option<(isize, isize)>> = const { std::cell::Cell::new(None) };
+    }
+
+    fn track(change: isize) {
+        let _ = TRACKED.try_with(|tracked| {
+            if let Some((live, peak)) = tracked.get() {
+                let live = live + change;
+                tracked.set(Some((live, peak.max(live))));
+            }
+        });
+    }
+
+    // SAFETY: every method forwards the caller's pointer and layout to `System` unchanged.
+    unsafe impl std::alloc::GlobalAlloc for TrackedHeap {
+        unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
+            // SAFETY: the caller upholds `GlobalAlloc::alloc` for `layout`.
+            let pointer = unsafe { std::alloc::System.alloc(layout) };
+            if !pointer.is_null() {
+                track(layout.size() as isize);
+            }
+            pointer
+        }
+
+        unsafe fn dealloc(&self, pointer: *mut u8, layout: std::alloc::Layout) {
+            // SAFETY: `pointer` was allocated by `System` with `layout`.
+            unsafe { std::alloc::System.dealloc(pointer, layout) };
+            track(-(layout.size() as isize));
+        }
+    }
+
+    async fn with_peak_heap<T>(run: impl Future<Output = T>) -> (T, usize) {
+        TRACKED.with(|tracked| tracked.set(Some((0, 0))));
+        let value = run.await;
+        let (_, peak) = TRACKED.with(|tracked| tracked.replace(None)).unwrap();
+        (value, peak.max(0) as usize)
+    }
+
+    async fn run_oversized(
+        script: &str,
+        frames: &[&str],
+    ) -> (io::Result<EngineEnd>, Vec<String>, usize) {
+        let mut command = Command::new("/bin/sh");
+        command
+            .arg("-c")
+            .arg(format!("IFS= read -r input; {script}"))
+            .arg("claude-test")
+            .args(frames)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped());
+        let mut committed = Vec::new();
+        let (end, peak) = with_peak_heap(read_claude_reply(
+            &mut command,
+            "expected",
+            EngineInput {
+                bytes: b"start\n".to_vec(),
+                message_id: None,
+                timeout: Duration::from_secs(30),
+                output_max: PreparedTurnLimits::PRODUCTION.output_max,
+                persist_session: |_: &str, _| std::future::ready(Ok(())),
+            },
+            TurnHooks::default(),
+            std::future::pending(),
+            |event| {
+                if let EngineText::Committed(text) = event {
+                    committed.push(text);
+                }
+                std::future::ready(Ok(()))
+            },
+        ))
+        .await;
+        (end, committed, peak)
+    }
+
+    const OVERSIZED_FRAMES: [&str; 7] = [
+        r#"{"type":"system","subtype":"init","session_id":"expected"}"#,
+        r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Read","input":{}}]}}"#,
+        r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tool-1","content":""#,
+        r#""}]},"tool_use_result":{}}"#,
+        r#"{"type":"assistant","message":{"content":[{"type":"text","text":"reply"}]}}"#,
+        r#"{"type":"result","is_error":false}"#,
+        r#"{"type":"assistant","message":{"content":[{"type":"text","text":""#,
+    ];
+
+    fn oversized_body(bytes: usize) -> String {
+        format!("head -c {bytes} /dev/zero | tr '\\0' x")
+    }
+
+    #[tokio::test]
+    async fn a_tool_result_echo_over_the_line_limit_is_skipped_without_being_held() {
+        let body = 3 * HELD_USER_FRAME;
+        let script = format!(
+            r#"printf '%s\n' "$1" "$2"; printf '%s' "$3"; {}; printf '%s\n' "$4" "$5" "$6""#,
+            oversized_body(body)
+        );
+        let (end, committed, peak) = run_oversized(&script, &OVERSIZED_FRAMES).await;
+        assert!(
+            matches!(end, Ok(EngineEnd::Completed(_))),
+            "{:?}",
+            end.err()
+        );
+        assert_eq!(committed, ["reply"]);
+        assert!(
+            peak <= 2 * HELD_USER_FRAME + 1024 * 1024,
+            "peak heap {peak} for a {body}-byte line"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_tool_result_echo_over_the_line_limit_still_ends_its_tool() {
+        let script = format!(
+            r#"printf '%s\n' "$1" "$2"; printf '%s' "$3"; {}; printf '%s\n' "$4"; sleep 3.5; printf '%s\n' "$5" "$6""#,
+            oversized_body(2 * HELD_USER_FRAME)
+        );
+        let mut command = Command::new("/bin/sh");
+        command
+            .arg("-c")
+            .arg(format!("IFS= read -r input; {script}"))
+            .arg("claude-test")
+            .args(OVERSIZED_FRAMES)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped());
+        let process =
+            omb_backend::engine::probe_process::ProbeProcess::spawn(&mut command).unwrap();
+        let end = read_spawned_claude_reply(
+            process,
+            "expected",
+            (
+                EngineInput {
+                    bytes: b"start\n".to_vec(),
+                    message_id: None,
+                    timeout: Duration::from_secs(30),
+                    output_max: PreparedTurnLimits::PRODUCTION.output_max,
+                    persist_session: |_: &str, _| std::future::ready(Ok(())),
+                },
+                Some(ClaudeWatchdog {
+                    inactivity: Duration::from_secs(2),
+                    tool: Duration::from_secs(60),
+                    exit: Duration::from_secs(3),
+                    check: Duration::from_secs(60),
+                    command_cpu: read_command_cpu,
+                }),
+            ),
+            TurnHooks::default(),
+            std::future::pending(),
+            |_| std::future::ready(Ok(())),
+        )
+        .await;
+        assert_eq!(
+            end.err().map(|error| error.kind()),
+            Some(io::ErrorKind::TimedOut),
+            "the tool the echo answered still counts as running"
+        );
+    }
+
+    #[tokio::test]
+    async fn stop_interrupts_a_line_that_is_still_being_skipped() {
+        let script = format!(
+            r#"printf '%s\n' "$1" "$2"; printf '%s' "$3"; {}; sleep 30"#,
+            oversized_body(2 * HELD_USER_FRAME)
+        );
+        let mut command = Command::new("/bin/sh");
+        command
+            .arg("-c")
+            .arg(format!("IFS= read -r input; {script}"))
+            .arg("claude-test")
+            .args(OVERSIZED_FRAMES)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped());
+        let started = Instant::now();
+        let end = read_claude_reply(
+            &mut command,
+            "expected",
+            EngineInput {
+                bytes: b"start\n".to_vec(),
+                message_id: None,
+                timeout: Duration::from_secs(60),
+                output_max: PreparedTurnLimits::PRODUCTION.output_max,
+                persist_session: |_: &str, _| std::future::ready(Ok(())),
+            },
+            TurnHooks::default(),
+            tokio::time::sleep(Duration::from_secs(2)),
+            |_| std::future::ready(Ok(())),
+        )
+        .await;
+        assert!(
+            matches!(end, Ok(EngineEnd::Stopped(None))),
+            "{:?}",
+            end.err()
+        );
+        assert!(started.elapsed() < Duration::from_secs(20));
+    }
+
+    #[tokio::test]
+    async fn a_large_final_message_completes_the_turn_like_pinned_node() {
+        let size = 6 * 1024 * 1024;
+        let script = format!(
+            r#"printf '%s\n' "$1"; printf '%s' '{{"type":"assistant","message":{{"content":[{{"type":"text","text":"'; {}; printf '%s\n' '"}}]}}}}' "$6""#,
+            oversized_body(size)
+        );
+        let (end, committed, _) = run_oversized(&script, &OVERSIZED_FRAMES).await;
+        assert!(
+            matches!(end, Ok(EngineEnd::Completed(_))),
+            "{:?}",
+            end.err()
+        );
+        assert_eq!(committed.len(), 1);
+        assert_eq!(committed[0].len(), size);
+    }
+
+    #[test]
+    fn a_skipped_replay_over_its_allowance_acknowledges_its_steer() {
+        let (steer, other, initial) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
+        let echo = |id: Uuid, replay: bool| {
+            let mut bytes = br#"{"type":"user","message":{"content":""#.to_vec();
+            bytes.resize(bytes.len() + 6 * 1024 * 1024, b'x');
+            bytes.extend_from_slice(
+                format!(r#""}},"session_id":"s","uuid":"{id}","isReplay":{replay}}}"#).as_bytes(),
+            );
+            let mut frame = SkippedFrame::default();
+            frame.scan(&bytes[..bytes.len().min(RETAINED_LINE)]);
+            frame.scan(&bytes[bytes.len() - FRAME_TAIL..]);
+            frame
+        };
+        let mut unacknowledged = HashMap::from([(steer, 300), (other, 300)]);
+        let mut initial_replay = Some(300);
+        acknowledge_skipped_replay(
+            &echo(steer, true),
+            Some(initial),
+            &mut initial_replay,
+            &mut unacknowledged,
+        );
+        assert_eq!(unacknowledged.keys().copied().collect::<Vec<_>>(), [other]);
+        assert_eq!(initial_replay, Some(300));
+        acknowledge_skipped_replay(
+            &echo(other, false),
+            Some(initial),
+            &mut initial_replay,
+            &mut unacknowledged,
+        );
+        assert_eq!(
+            unacknowledged.len(),
+            1,
+            "a frame that is not a replay acknowledges nothing"
+        );
+        acknowledge_skipped_replay(
+            &echo(initial, true),
+            Some(initial),
+            &mut initial_replay,
+            &mut unacknowledged,
+        );
+        assert_eq!(initial_replay, None);
+        assert_eq!(unacknowledged.len(), 1);
+    }
+
+    #[test]
+    fn a_skipped_frame_is_a_replay_only_by_its_own_marks() {
+        let id = "6f1c2d3e-4a5b-4c6d-8e7f-90a1b2c3d4e5";
+        let mut frame = SkippedFrame::default();
+        frame.scan(br#"{"type":"user","message":{"content":"x"#);
+        assert!(!frame.replay && frame.uuid.is_none());
+        frame.scan(format!(r#"y"}},"uuid":"{id}","isReplay":true}}"#).as_bytes());
+        assert!(frame.replay);
+        assert_eq!(frame.uuid, Uuid::parse_str(id).ok());
+        let mut result = SkippedFrame::default();
+        result.scan(format!(r#"{{"type":"user","uuid":"{id}","isReplay":false}}"#).as_bytes());
+        assert!(!result.replay);
+    }
+
+    #[tokio::test]
+    async fn a_frame_the_runner_must_read_fails_the_turn_past_the_line_limit() {
+        let reply = format!(
+            r#"printf '%s\n' "$1"; printf '%s' "$7"; {}; printf '%s\n' '"}}]}}}}' "$6""#,
+            oversized_body(MAX_ENGINE_LINE + 1)
+        );
+        let (end, committed, peak) = run_oversized(&reply, &OVERSIZED_FRAMES).await;
+        let Err(error) = end else {
+            panic!("an oversized reply frame completed the turn")
+        };
+        assert_eq!(
+            error.to_string(),
+            format!("Claude engine wrote a line over {MAX_ENGINE_LINE} bytes")
+        );
+        assert!(committed.is_empty());
+        assert!(
+            peak <= 2 * MAX_ENGINE_LINE + 1024 * 1024,
+            "peak heap {peak}"
+        );
+
+        let trailing = format!(
+            r#"printf '%s\n' "$1" "$5" "$6"; printf '%s' "$7"; {}; printf '%s\n' '"}}]}}}}'"#,
+            oversized_body(3 * MAX_ENGINE_LINE)
+        );
+        let (end, committed, peak) = run_oversized(&trailing, &OVERSIZED_FRAMES).await;
+        assert!(
+            matches!(end, Ok(EngineEnd::Completed(_))),
+            "{:?}",
+            end.err()
+        );
+        assert_eq!(committed, ["reply"]);
+        assert!(
+            peak <= 2 * MAX_ENGINE_LINE + 1024 * 1024,
+            "peak heap {peak}"
+        );
+    }
+
     #[test]
     fn claude_production_limits_match_the_pinned_node_watchdog() {
         let watchdog = PreparedTurnLimits::PRODUCTION.watchdog.unwrap();
         assert_eq!(watchdog.inactivity, Duration::from_secs(20 * 60));
         assert_eq!(watchdog.tool, Duration::from_secs(2 * 60 * 60));
+        assert_eq!(watchdog.check, Duration::from_secs(60));
+    }
+
+    #[test]
+    fn a_command_cpu_read_renews_only_when_it_changed_since_the_last_read_of_that_command() {
+        let first = SystemTime::UNIX_EPOCH + Duration::from_secs(1);
+        let second = SystemTime::UNIX_EPOCH + Duration::from_secs(2);
+        let mut cpu = CommandCpu::default();
+        let renewed: Vec<_> = [
+            (first, None),
+            (first, Some(10)),
+            (first, Some(10)),
+            (first, Some(15)),
+            (first, None),
+            (first, Some(15)),
+            (first, Some(12)),
+            (second, Some(40)),
+            (first, Some(12)),
+            (first, Some(13)),
+        ]
+        .into_iter()
+        .map(|(since, read)| cpu.gained(since, read))
+        .collect();
+        assert_eq!(
+            renewed,
+            [
+                false, false, false, true, false, false, true, false, false, true
+            ]
+        );
+    }
+
+    #[test]
+    fn only_a_tool_with_a_command_is_a_running_command() {
+        let line = br#"{"type":"assistant","message":{"content":[
+            {"type":"tool_use","id":"bash","name":"Bash","input":{"command":"make"}},
+            {"type":"tool_use","id":"blank","name":"Bash","input":{"command":" \n "}},
+            {"type":"tool_use","id":"read","name":"Read","input":{"file_path":"x"}}]}}"#;
+        let frame = serde_json::from_slice::<EngineFrame>(line).unwrap();
+        let mut running = RunningTools::new();
+        track_tools(&frame, line, &mut running);
+        assert_eq!(running.len(), 3);
+        assert!(running["bash"].is_some());
+        assert_eq!((running["blank"], running["read"]), (None, None));
+        assert_eq!(oldest_command(&running), running["bash"]);
+    }
+
+    fn gaining(_: u32, _: SystemTime) -> Pin<Box<dyn Future<Output = Option<u64>> + Send>> {
+        static READS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        Box::pin(std::future::ready(Some(
+            READS.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+        )))
+    }
+
+    fn constant(_: u32, _: SystemTime) -> Pin<Box<dyn Future<Output = Option<u64>> + Send>> {
+        Box::pin(std::future::ready(Some(7)))
+    }
+
+    fn failing(_: u32, _: SystemTime) -> Pin<Box<dyn Future<Output = Option<u64>> + Send>> {
+        Box::pin(std::future::ready(None))
+    }
+
+    fn vanishing(_: u32, _: SystemTime) -> Pin<Box<dyn Future<Output = Option<u64>> + Send>> {
+        static READS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let read = READS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        Box::pin(std::future::ready(Some(read).filter(|read| *read < 2)))
+    }
+
+    #[tokio::test]
+    async fn claude_runner_renews_a_silent_command_only_while_its_processes_gain_cpu_time() {
+        let frames = [
+            r#"{"type":"system","subtype":"init","session_id":"expected"}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"make"}}]}}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Read","input":{"file_path":"x"}}]}}"#,
+            r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tool-1","content":"ok"}]}}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"text","text":"reply"}]}}"#,
+            r#"{"type":"result","is_error":false}"#,
+        ];
+        let cut_at_tool_limit = Some(Duration::from_secs(2));
+        let mut wrong = Vec::new();
+        for (name, tool, work, command_cpu, completes, cut) in [
+            (
+                "gaining command",
+                "$2",
+                "sleep 4.5",
+                gaining as CommandCpuRead,
+                true,
+                None,
+            ),
+            (
+                "constant command",
+                "$2",
+                "sleep 4.5",
+                constant,
+                false,
+                cut_at_tool_limit,
+            ),
+            (
+                "unreadable command",
+                "$2",
+                "sleep 4.5",
+                failing,
+                false,
+                cut_at_tool_limit,
+            ),
+            (
+                "gaining tool without a command",
+                "$3",
+                "sleep 4.5",
+                gaining,
+                false,
+                cut_at_tool_limit,
+            ),
+            (
+                "command whose processes vanish",
+                "$2",
+                "sleep 4.5",
+                vanishing,
+                false,
+                None,
+            ),
+            (
+                "busy process",
+                "$2",
+                "(while :; do :; done) & busy=$!; sleep 4.5; kill $busy",
+                read_command_cpu,
+                true,
+                None,
+            ),
+            (
+                "idle process",
+                "$2",
+                "sleep 4.5",
+                read_command_cpu,
+                false,
+                cut_at_tool_limit,
+            ),
+        ] {
+            let mut command = Command::new("/bin/sh");
+            command
+                .arg("-c")
+                .arg(format!(
+                    r#"IFS= read -r input; printf '%s\n' "$1" "{tool}"; {work}; printf '%s\n' "$4" "$5" "$6""#
+                ))
+                .arg("claude-test")
+                .args(frames)
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped());
+            let process =
+                omb_backend::engine::probe_process::ProbeProcess::spawn(&mut command).unwrap();
+            let startup = EngineInput {
+                bytes: b"start\n".to_vec(),
+                message_id: None,
+                timeout: Duration::from_secs(10),
+                output_max: 64 * 1024,
+                persist_session: |_: &str, _| std::future::ready(Ok(())),
+            };
+            let watchdog = ClaudeWatchdog {
+                inactivity: Duration::from_secs(1),
+                tool: Duration::from_secs(2),
+                exit: Duration::from_secs(3),
+                check: Duration::from_millis(250),
+                command_cpu,
+            };
+            let started = Instant::now();
+            let end = read_spawned_claude_reply(
+                process,
+                "expected",
+                (startup, Some(watchdog)),
+                TurnHooks::default(),
+                std::future::pending(),
+                |_| std::future::ready(Ok(())),
+            )
+            .await;
+            let elapsed = started.elapsed();
+            let completed = match end {
+                Ok(EngineEnd::Completed(_)) => true,
+                Err(error) if error.kind() == io::ErrorKind::TimedOut => false,
+                other => panic!("{name}: {:?}", other.err()),
+            };
+            let late =
+                cut.is_some_and(|cut| elapsed < cut || elapsed > cut + Duration::from_millis(700));
+            if completed != completes || late {
+                wrong.push((name, completed, elapsed));
+            }
+        }
+        assert_eq!(wrong, Vec::new());
+    }
+
+    async fn busy_command_turn(
+        pid_file: &std::path::Path,
+        stop_after: Duration,
+    ) -> (io::Result<EngineEnd>, Duration) {
+        let mut command = Command::new("/bin/sh");
+        command
+            .arg("-c")
+            .arg(format!(
+                r#"IFS= read -r input; printf '%s\n' "$1" "$2"; (while :; do :; done) & echo $! > '{}'; sleep 30"#,
+                pid_file.display()
+            ))
+            .arg("claude-test")
+            .args([
+                r#"{"type":"system","subtype":"init","session_id":"expected"}"#,
+                r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"make"}}]}}"#,
+            ])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped());
+        let process =
+            omb_backend::engine::probe_process::ProbeProcess::spawn(&mut command).unwrap();
+        let started = Instant::now();
+        let end = read_spawned_claude_reply(
+            process,
+            "expected",
+            (
+                EngineInput {
+                    bytes: b"start\n".to_vec(),
+                    message_id: None,
+                    timeout: Duration::from_secs(30),
+                    output_max: 64 * 1024,
+                    persist_session: |_: &str, _| std::future::ready(Ok(())),
+                },
+                Some(ClaudeWatchdog {
+                    inactivity: Duration::from_secs(1),
+                    tool: Duration::from_secs(2),
+                    exit: Duration::from_secs(3),
+                    check: Duration::from_millis(250),
+                    command_cpu: read_command_cpu,
+                }),
+            ),
+            TurnHooks::default(),
+            tokio::time::sleep(stop_after),
+            |_| std::future::ready(Ok(())),
+        )
+        .await;
+        (end, started.elapsed())
+    }
+
+    fn alive(pid: i32) -> bool {
+        rustix::process::Pid::from_raw(pid)
+            .is_some_and(|pid| rustix::process::test_kill_process(pid).is_ok())
+    }
+
+    #[tokio::test]
+    async fn stop_ends_a_turn_the_cpu_watchdog_keeps_renewing_and_no_process_of_it_survives() {
+        let dir = tempfile::tempdir().unwrap();
+        let pid_file = dir.path().join("busy.pid");
+        let (end, elapsed) = busy_command_turn(&pid_file, Duration::from_secs(4)).await;
+        assert!(
+            matches!(end, Ok(EngineEnd::Stopped(None))),
+            "{:?}",
+            end.err()
+        );
+        assert!(elapsed < Duration::from_secs(8), "{elapsed:?}");
+        let busy: i32 = std::fs::read_to_string(&pid_file)
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap();
+        for _ in 0..30 {
+            if !alive(busy) {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        panic!("a busy process of the stopped turn is still running");
     }
 
     #[tokio::test]
@@ -1051,7 +1910,7 @@ mod tests {
             |_| async { panic!("reply emitted before the session was persisted") },
         )
         .await;
-        assert!(matches!(result, Ok(EngineEnd::Stopped)));
+        assert!(matches!(result, Ok(EngineEnd::Stopped(_))));
         drop(held);
     }
 
@@ -1094,7 +1953,7 @@ mod tests {
         let result = tokio::time::timeout(Duration::from_secs(2), reply)
             .await
             .expect("Stop must interrupt the pending delta observer");
-        assert!(matches!(result, Ok(EngineEnd::Stopped)));
+        assert!(matches!(result, Ok(EngineEnd::Stopped(_))));
     }
 
     #[tokio::test]

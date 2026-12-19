@@ -1,0 +1,11 @@
+--- backend/rust/src/workspace/claude_turn.rs
++++ backend/rust/src/workspace/claude_turn.rs
+@@ -723,7 +723,7 @@
+                     skipping = line.last() != Some(&b'\n');
+                     if !skipping {
+                         skipped.scan(&tail);
+-                        acknowledge_skipped_replay(&skipped, initial_id, &mut initial_replay, &mut unacknowledged);
++                        let _ = (&skipped, initial_id, &mut initial_replay, &mut unacknowledged);
+                     }
+                     line.clear();
+                     continue;

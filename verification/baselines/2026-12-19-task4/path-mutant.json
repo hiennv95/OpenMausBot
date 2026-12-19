@@ -1,0 +1,171 @@
+{
+  "purpose": "Pinned Node's Claude invocation compared with the default Rust build's opt-in dispatch",
+  "referenceRevision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "node": {
+    "flags": [
+      "--allowedTools",
+      "--autocompact",
+      "--disallowedTools",
+      "--include-partial-messages",
+      "--input-format",
+      "--mcp-config",
+      "--model",
+      "--output-format",
+      "--permission-mode",
+      "--permission-prompt-tool",
+      "--session-id",
+      "--setting-sources",
+      "--settings",
+      "--strict-mcp-config",
+      "--verbose"
+    ],
+    "flagValues": {
+      "--output-format": "stream-json",
+      "--verbose": true,
+      "--input-format": "stream-json",
+      "--model": "claude-sonnet-5",
+      "--permission-prompt-tool": "stdio",
+      "--allowedTools": "mcp__agents,mcp__phone,mcp__data,mcp__ogb",
+      "--disallowedTools": "Workflow,ScheduleWakeup,ReportFindings,ListAgents,AskUserQuestion",
+      "--setting-sources": "project",
+      "--strict-mcp-config": true,
+      "--permission-mode": "default",
+      "--include-partial-messages": true,
+      "--session-id": "9f5b1a40-a563-46a8-983c-f0d3573d778c",
+      "--autocompact": "200000",
+      "--mcp-config": "<data dir path>",
+      "--settings": "<data dir path>"
+    },
+    "envKeys": [
+      "APPDATA",
+      "BASH_MAX_TIMEOUT_MS",
+      "CLAUDE_AGENT_SDK_VERSION",
+      "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS",
+      "CLAUDE_CODE_DISABLE_CRON",
+      "CLAUDE_CODE_DISABLE_TERMINAL_TITLE",
+      "CLAUDE_CODE_ENTRYPOINT",
+      "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+      "HERMES_HOME",
+      "HOME",
+      "LOCALAPPDATA",
+      "NPM_CONFIG_LOGLEVEL",
+      "NoDefaultCurrentDirectoryInExePath",
+      "OMB_BOTS_SAVE_CHECK",
+      "OMB_BUG_REPORT_URL",
+      "OMB_DATA_DIR",
+      "OMB_DESKTOP_PARENT",
+      "OMB_DISABLE_ANNOUNCEMENTS",
+      "OMB_DISABLE_MODEL_MANIFEST_FETCH",
+      "OMB_ENGINE_TAG",
+      "OMB_HOOK_TOKEN_FILE",
+      "OMB_HOOK_URL",
+      "OMB_MCP_CLOCK_DIR",
+      "OMB_PORT",
+      "OMB_TEST_SEALED_PATH",
+      "OMB_THREAD_ROWS_CHECK",
+      "OMB_VERIFY_LOOPBACK_ONLY",
+      "OMB_WEBHOOK_PORT",
+      "PATH",
+      "TEMP",
+      "TMP",
+      "TMPDIR",
+      "USERPROFILE",
+      "XDG_CACHE_HOME",
+      "XDG_CONFIG_HOME",
+      "XDG_DATA_HOME",
+      "__CF_USER_TEXT_ENCODING"
+    ],
+    "systemPromptBytes": 25633,
+    "mcpServers": [
+      "agents",
+      "data",
+      "phone"
+    ],
+    "cwdInsideDataDir": false
+  },
+  "nodeOtherLaunches": [
+    [
+      "--json"
+    ],
+    [
+      "--input-format",
+      "--no-session-persistence",
+      "--output-format",
+      "--setting-sources",
+      "--strict-mcp-config",
+      "--tools",
+      "--verbose"
+    ]
+  ],
+  "missingInRust": [
+    "--disallowedTools"
+  ],
+  "extraInRust": [
+    "--tools"
+  ],
+  "rustDefault": {
+    "flags": [
+      "--allowedTools",
+      "--autocompact",
+      "--include-partial-messages",
+      "--input-format",
+      "--mcp-config",
+      "--model",
+      "--output-format",
+      "--permission-mode",
+      "--permission-prompt-tool",
+      "--session-id",
+      "--setting-sources",
+      "--settings",
+      "--strict-mcp-config",
+      "--tools",
+      "--verbose"
+    ],
+    "missingEnvKeys": [],
+    "extraEnvKeys": [
+      "PWD",
+      "SHLVL"
+    ],
+    "envValueDifferences": {
+      "OMB_ENGINE_TAG": {
+        "node": "646f2b12603c0a9d7722f2987f12a775",
+        "rust": "b1d62c4ccb903fa8a52005f290086a53"
+      },
+      "OMB_HOOK_URL": {
+        "node": "http://127.0.0.1:21171",
+        "rust": "http://127.0.0.1:63003"
+      },
+      "OMB_MCP_CLOCK_DIR": {
+        "node": "<data>/tmp/omb-claude-H18sBs/mcp-clock",
+        "rust": "<data>/tmp/.tmpBCFNqD/mcp-clock"
+      }
+    },
+    "mcpServers": [
+      "agents"
+    ],
+    "missingMcpServers": [
+      "data",
+      "phone"
+    ],
+    "nodeHookEvents": [
+      "PostToolUse",
+      "PostToolUseFailure",
+      "PreCompact",
+      "SessionStart"
+    ],
+    "hookEvents": [
+      "PostToolUse",
+      "PostToolUseFailure",
+      "PreCompact",
+      "SessionStart"
+    ],
+    "nodeSystemPromptBytes": 25268,
+    "systemPromptBytes": 25268,
+    "promptLead": {
+      "node": "Current time when this message was sent: Saturday, 9999-99-99 99:99 Asia/Saigon (Vietnam time, UTC+99:99).",
+      "rust": "Current time when this message was sent: Saturday, 9999-99-99 99:99 Asia/Saigon (Vietnam time, UTC+99:99)."
+    },
+    "systemPromptEqual": true,
+    "systemPromptFirstDifference": null
+  }
+}

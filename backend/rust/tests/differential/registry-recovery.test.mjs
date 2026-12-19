@@ -97,7 +97,7 @@ async function views(url, headers) {
     const { cursor: _cursor, ...rest } = body;
     out[path] = { status, body: rest };
   }
-  for (const thread of [...new Set(threadIds(out[SNAPSHOTS[0]].body))]) {
+  for (const thread of new Set(threadIds(out[SNAPSHOTS[0]].body))) {
     const path = `/api/threads/${thread}/messages`;
     out[path] = await get(url, path, headers);
   }

@@ -1,0 +1,13 @@
+..F.
+======================================================================
+FAIL: test_failed_fake_cli_makes_the_audit_fail_without_leaking_output (__main__.AuditLauncher)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/omb-sandbox-audit/verification/sandbox-audit.test.py", line 33, in test_failed_fake_cli_makes_the_audit_fail_without_leaking_output
+    self.assertEqual(result.returncode, 1)
+AssertionError: 0 != 1
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.472s
+
+FAILED (failures=1)

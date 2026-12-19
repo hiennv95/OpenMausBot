@@ -1,5 +1,7 @@
 use super::*;
 
+mod mirror;
+
 const FILE: &str = "bots.json";
 
 pub(super) fn is_inline(directory: &Path) -> io::Result<bool> {
@@ -162,7 +164,11 @@ pub(super) fn write(lease: &WorkspaceLease, bots: &[Value]) -> io::Result<()> {
     staged
         .persist(directory.join(FILE))
         .map_err(|error| error.error)?;
-    File::open(directory)?.sync_all()
+    File::open(directory)?.sync_all()?;
+    if mirror::refresh(directory, bots).is_err() {
+        eprintln!("thread rows: shadow mirror refresh failed; JSON remains authoritative");
+    }
+    Ok(())
 }
 
 fn unset(record: &Value) -> bool {

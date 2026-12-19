@@ -1,0 +1,11 @@
+--- backend/rust/src/workspace/claude_turn.rs
++++ backend/rust/src/workspace/claude_turn.rs
+@@ -823,7 +823,7 @@
+                 }
+             }
+             if let Ok(EngineFrame::Result { total_cost_usd, .. }) = serde_json::from_slice(line) {
+-                return Some(total_cost_usd);
++                return Some(total_cost_usd.map(|_| 1.0));
+             }
+             line.clear();
+         }

@@ -1,0 +1,11 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-steer-parity/backend/rust)
+warning: function `acknowledge_skipped_replay` is never used
+   --> src/workspace/claude_turn.rs:287:4
+    |
+287 | fn acknowledge_skipped_replay(
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (bin "omb-backend") generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.88s

@@ -1,0 +1,26 @@
+   Compiling ring v0.17.14
+   Compiling snow v0.10.3
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-invocation-task4/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.81s
+     Running tests/claude_invocation.rs (backend/rust/target/debug/deps/claude_invocation-243490d0956853ab)
+
+running 1 test
+test invocation_delivers_the_pinned_startup_stream_to_a_child ... FAILED
+
+failures:
+
+---- invocation_delivers_the_pinned_startup_stream_to_a_child stdout ----
+
+thread 'invocation_delivers_the_pinned_startup_stream_to_a_child' (5250350) panicked at tests/claude_invocation.rs:308:5:
+assertion `left == right` failed
+  left: "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/.tmpB3NR2X/wrong-hook-tokens"
+ right: "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/.tmpB3NR2X/hook-tokens"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    invocation_delivers_the_pinned_startup_stream_to_a_child
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test claude_invocation`

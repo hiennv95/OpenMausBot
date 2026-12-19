@@ -1,0 +1,11 @@
+--- backend/rust/src/workspace/history.rs
++++ backend/rust/src/workspace/history.rs
+@@ -1460,7 +1460,7 @@
+             user["requestCancelled"] = json!(true);
+             let stopped = json!({
+                 "id": uuid::Uuid::new_v4().to_string(), "at": at, "parentId": leaf, "role": "bot",
+-                "kind": "activity", "tool": { "name": "stopped: You stopped this.", "ok": true },
++                "kind": "activity", "tool": { "name": "stopped: You stopped that.", "ok": true },
+                 "turnId": turn,
+             });
+             insert_live_summary(tx, thread, &stopped)?;

@@ -1,0 +1,48 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 239
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v11.25.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ bots.json after a format 2 send is byte-identical to pinned Node's (19533.160292ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20056.771334
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bots-json-bytes.test.mjs:220:1
+✖ bots.json after a format 2 send is byte-identical to pinned Node's (19533.160292ms)
+  AssertionError [ERR_ASSERTION]: mirror identity matches bots.json before Node can repair it
+  + actual - expected
+  
+  + '9d698677e525f43cca869934870b905aba570becc67c5b5ba515d187bfd32fe0'
+  - '582f0475dfc2734c4cb806facf178e359a7c17f27d6c50108690566734487f95'
+  
+      at assertShadowMirror (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/bots-json-bytes.test.mjs:169:12)
+      at async bothSides (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/bots-json-bytes.test.mjs:208:40)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/bots-json-bytes.test.mjs:224:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '9d698677e525f43cca869934870b905aba570becc67c5b5ba515d187bfd32fe0',
+    expected: '582f0475dfc2734c4cb806facf178e359a7c17f27d6c50108690566734487f95',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

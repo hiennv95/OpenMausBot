@@ -34,8 +34,8 @@ const AUTO_ASKS = [
   // A saved command grant: offered on the card, saved by the answer, used by the next identical request.
   { id: "save", tool: "Bash", input: { command: "echo saved fixture" }, respond: { behavior: "allow", rememberCommand: true } },
   { id: "saved", tool: "Bash", input: { command: "echo saved fixture" } },
-  { id: "unsaved", tool: "Bash", input: { command: "echo saved  fixture" }, respond: { behavior: "deny", rememberCommand: true }, then: { behavior: "deny" } },
-  { id: "sandbox", tool: "Bash", input: { command: "echo saved fixture", dangerouslyDisableSandbox: true }, respond: { behavior: "allow", rememberCommand: true }, then: { behavior: "deny" } },
+  { id: "unsaved", tool: "Bash", input: { command: "echo saved  fixture" }, respond: { behavior: "deny", rememberCommand: true }, again: { behavior: "deny" } },
+  { id: "sandbox", tool: "Bash", input: { command: "echo saved fixture", dangerouslyDisableSandbox: true }, respond: { behavior: "allow", rememberCommand: true }, again: { behavior: "deny" } },
   // A card that needs explicit approval offers no session grant, whatever the answer asks for.
   { id: "sandbox-always", tool: "Bash", input: { command: "echo saved fixture", dangerouslyDisableSandbox: true }, respond: { behavior: "allow", always: true } },
   // The safety floor, met by commands the person saved.
@@ -104,7 +104,7 @@ async function claudeAutoVerdictTrace(t, side) {
       entry.waiting = await taskActivity();
       const respond = (answer) => call(api, "POST", `/api/bots/${bot}/respond`, { threadId: thread, requestId: ask.id, ...answer });
       entry.responded = await respond(ask.respond);
-      if (ask.then) entry.then = await respond(ask.then);
+      if (ask.again) entry.again = await respond(ask.again);
       entry.answer = await engine.answer(ask.id);
       entry.resolved = runtimeShape((await resolved()).event);
     } else {
@@ -1753,7 +1753,7 @@ test("Claude discovery allows another thread to confirm its cursor", {
   }
 });
 
-async function claudeAskRig(t, side, { config = {}, env = {}, prepare, dispatch = true } = {}) {
+async function claudeAskRig(t, side, { config = {}, env = {}, prepare, companionToken } = {}) {
   const { root, children, streams } = await fixture(t, `omb-claude-ask-${side}-`);
   const dir = join(root, "workspace");
   await mkdir(dir);
@@ -1778,10 +1778,13 @@ async function claudeAskRig(t, side, { config = {}, env = {}, prepare, dispatch 
     ...config, instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
   }));
   await mkdir(join(dir, "tmp"), { recursive: true });
+  if (companionToken && side === "rust") await run(process.execPath, [
+    upstreamPath("backend/rust/tests/fixtures/companion-direct.mjs"), "seed-local",
+  ], { env: { HOME: root, OMB_COMPANION_DIR: join(root, "companion") }, timeout: 10_000 });
   await prepare?.({ children, dir, owner, bot, thread });
   const server = side === "node"
-    ? await startNode(children, dir, owner)
-    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: dispatch ? "1" : "0", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+    ? await startNode(children, dir, owner, companionToken)
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: dispatch ? "1" : "0", HOME: root, PATH: process.env.PATH, ...(companionToken ? { OMB_COMPANION_DIR: join(root, "companion") } : {}) }, dispatchBinary, companionToken);
   const api = { ...server, owner };
   const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
   streams.push(stream);
@@ -1829,6 +1832,79 @@ async function claudeAskRig(t, side, { config = {}, env = {}, prepare, dispatch 
     root, dir, bot, thread, api, stream, finish, launches, turnLaunch, askSocket, cardFrame, patchFrame, taskActivity, shape, runtimeShape,
   };
 }
+
+test("the phone receives Node's Stop label in live frames and refreshed history", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const [{ pairReferencePhone, replay }, { credentialHash, keyId, psk }, { parseDescriptor }, { TRANSPORT_DIRECT }, { dial }] = await Promise.all([
+    import("../../../../verification/fixtures/mobile-direct.mjs"),
+    importUpstream("companion/src/e2e/credentials.ts"), importUpstream("companion/src/e2e/descriptor.ts"),
+    importUpstream("companion/src/e2e/noise.ts"), importUpstream("companion/src/e2e/phone.ts"),
+  ]);
+  const results = [];
+  for (const side of ["node", "rust"]) {
+    const companionToken = randomBytes(32).toString("base64url");
+    const { api, bot, thread, stream, shape } = await claudeAskRig(t, side, { companionToken });
+    let phone;
+    if (side === "node") {
+      phone = await pairReferencePhone(t, api.url, companionToken);
+    } else {
+      const invitation = await call(api, "POST", "/api/companion/pairing");
+      assert.equal(invitation.status, 201);
+      const remoteStatic = parseDescriptor(invitation.body.e2e.descriptor).transportKey;
+      const connect = (token) => dial({
+        url: api.url.replace(/^http:/, "ws:") + "/v1/e2e", transportByte: TRANSPORT_DIRECT,
+        remoteStatic, psk: psk(credentialHash(token), keyId(remoteStatic)), app: "OpenMausBot",
+      });
+      const pairing = await connect(invitation.body.token);
+      try {
+        const paired = await http(pairing, "POST", "/api/pair", {
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ credential: invitation.body.token, deviceName: "Android fixture" }),
+        });
+        assert.equal(paired.status, 201);
+        phone = { token: json(paired).token, connect };
+      } finally { pairing.shutdown(); }
+    }
+    const session = await phone.connect(phone.token);
+    t.after(() => session.shutdown());
+    const phoneCall = async (method, path, body) => {
+      const response = await http(session, method, path, {
+        token: phone.token, headers: { "content-type": "application/json" },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      return { status: response.status, body: json(response) };
+    };
+    const snapshot = await phoneCall("GET", "/api/bots?messages=200&tail=20");
+    assert.equal(snapshot.status, 200);
+    const sent = await phoneCall("POST", `/api/bots/${bot}/messages`, {
+      threadId: thread, text: "Stop this phone fixture.", sendId: randomUUID(),
+    });
+    assert.equal(sent.status, 202, JSON.stringify(sent.body));
+    const { event: started } = await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.started" && frame.event.threadId === thread);
+    await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "content.delta" && frame.event.threadId === thread);
+    const stopped = await phoneCall("POST", `/api/bots/${bot}/interrupt`, { threadId: thread, turnId: started.turnId });
+    assert.deepEqual(stopped, { status: 200, body: { ok: true } });
+    const frames = await replay(session, phone.token, snapshot.body.cursor,
+      (frame) => frame.kind === "message" && frame.threadId === thread && frame.message.tool?.name?.startsWith("stopped:"));
+    const live = frames.at(-1);
+    assert.equal(live.message.tool.name, "stopped: You stopped this.");
+    await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.completed" && frame.event.turnId === started.turnId);
+    const history = await phoneCall("GET", `/api/threads/${thread}/messages?limit=50`);
+    assert.equal(history.status, 200);
+    const note = history.body.messages.find((row) => row.id === live.message.id);
+    assert.ok(note, "the live Stop note survives a phone refresh");
+    assert.equal(note.turnId, started.turnId);
+    const user = history.body.messages.find((row) => row.id === sent.body.message.id);
+    assert.equal(user.requestCancelled, true);
+    const desktop = stream.frames.find((frame) => frame.kind === "message" && frame.message.id === note.id);
+    assert.ok(desktop, "phone and desktop receive the same Stop row");
+    assert.deepEqual(live.message, desktop.message);
+    assert.deepEqual(live.message, note);
+    results.push({ live: shape(live.message), history: shape(note), cancelled: user.requestCancelled });
+  }
+  assert.deepEqual(results[1], results[0]);
+});
 
 test("Claude starts with Node-captured memory and matches its memory prompt", {
   skip: process.platform === "win32", timeout: 180_000,
@@ -1995,7 +2071,24 @@ test("Claude streams a space-free CJK delta before the turn ends", {
   assert.deepEqual(rust, node);
 });
 
-async function claudeReplyTrace(t, side, { reply, chunk, startDelay = 0 }) {
+const bigBytes = process.env.OMB_BIG_BYTES ?? 12_582_912;
+
+const bigToolCalls = (command) => `export FAKE_CLAUDE_RUN_BASH=1 FAKE_CLAUDE_TOOL_CALLS='${JSON.stringify([{ name: "Bash", input: { command } }])}'`;
+
+async function timedBinary(root, real, log) {
+  const wrapper = join(root, "timed-backend");
+  await writeFile(wrapper, [
+    "#!/bin/sh",
+    `/usr/bin/time -l -o '${log}' '${real}' "$@" <&0 &`,
+    "timer=$!",
+    "trap 'kill -TERM $(pgrep -P $timer) 2>/dev/null' TERM INT",
+    'while kill -0 $timer 2>/dev/null; do wait $timer; done',
+    "",
+  ].join("\n"), { mode: 0o700 });
+  return wrapper;
+}
+
+async function claudeReplyTrace(t, side, { reply, chunk, startDelay = 0, bash, rssLog, realBinary = dispatchBinary, light = false }) {
   const { root, children, streams } = await fixture(t, `omb-claude-reply-${side}-`);
   const dir = join(root, "workspace");
   await mkdir(dir);
@@ -2004,10 +2097,27 @@ async function claudeReplyTrace(t, side, { reply, chunk, startDelay = 0 }) {
   const cli = join(root, "claude");
   const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
   const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
-  await writeFile(cli, [
+  if (light) {
+    await writeFile(cli, [
+      "#!/bin/sh",
+      'case "$*" in *stream-json*) ;; *) echo "2.1.332 (Claude Code)"; exit 0;; esac',
+      'while [ $# -gt 0 ]; do case "$1" in --session-id|--resume) sid="$2";; esac; shift; done',
+      "IFS= read -r input",
+      `printf '%s\\n' '{"type":"system","subtype":"init","session_id":"'"$sid"'","model":"fake","permissionMode":"default","tools":[]}'`,
+      `printf '%s\\n' '{"type":"assistant","message":{"id":"m1","content":[{"type":"tool_use","id":"tu1","name":"Bash","input":{"command":"x"}}]}}'`,
+      `printf '%s' '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tu1","is_error":false,"content":"'`,
+      `head -c ${bigBytes} /dev/zero | tr '\\0' x`,
+      `printf '%s\\n' '"}]}}'`,
+      `printf '%s\\n' '{"type":"assistant","message":{"id":"m2","content":[{"type":"text","text":"${reply}"}]}}'`,
+      `printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"${reply}","session_id":"'"$sid"'","total_cost_usd":0.01,"usage":{"input_tokens":1,"output_tokens":1}}'`,
+      "cat >/dev/null",
+      "",
+    ].join("\n"), { mode: 0o700 });
+  } else await writeFile(cli, [
     "#!/bin/sh",
     `case "$*" in *stream-json*) sleep ${startDelay};; esac`,
-    `export FAKE_CLAUDE_STREAM_CADENCE=${chunk}:1 FAKE_CLAUDE_TOOL_CALLS='[]'`,
+    bash ? bigToolCalls(bash) : "export FAKE_CLAUDE_TOOL_CALLS='[]'",
+    `export FAKE_CLAUDE_STREAM_CADENCE=${chunk}:1`,
     `export FAKE_CLAUDE_REPLIES=${quote(JSON.stringify([reply]))}`,
     `exec ${executable} "$@"`,
     "",
@@ -2018,7 +2128,7 @@ async function claudeReplyTrace(t, side, { reply, chunk, startDelay = 0 }) {
   await mkdir(join(dir, "tmp"), { recursive: true });
   const server = side === "node"
     ? await startNode(children, dir, owner)
-    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, rssLog ? await timedBinary(root, realBinary, rssLog) : dispatchBinary);
   const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
   streams.push(stream);
   await stream.until((frame) => frame.kind === "hello");
@@ -2027,8 +2137,25 @@ async function claudeReplyTrace(t, side, { reply, chunk, startDelay = 0 }) {
   const { event } = await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread
     && frame.event.type === "turn.completed", startDelay * 1_000 + 20_000);
   const page = await call({ ...server, owner }, "GET", `/api/threads/${thread}/messages?limit=20`);
-  return { ok: event.ok, reply: page.body.messages.findLast((row) => row.role === "bot" && row.kind === "text")?.text };
+  const result = { ok: event.ok, reply: page.body.messages.findLast((row) => row.role === "bot" && row.kind === "text")?.text };
+  if (rssLog) await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+  return result;
 }
+
+test("Claude completes a turn whose tool result is 12 MiB like pinned Node", { skip: process.platform === "win32", timeout: 120_000 }, async (t) => {
+  const options = { reply: "Done.", chunk: 64, bash: `head -c ${bigBytes} /dev/zero | tr '\\0' x` };
+  const [node, rust] = await Promise.all(["node", "rust"].map((side) => claudeReplyTrace(t, side, options)));
+  assert.deepEqual(node, { ok: true, reply: options.reply });
+  assert.deepEqual(rust, node);
+});
+
+test("Claude backend peak RSS on a 12 MiB tool result is logged", { skip: !process.env.OMB_RSS_LOG || process.platform === "win32", timeout: 120_000 }, async (t) => {
+  const rust = await claudeReplyTrace(t, "rust", {
+    reply: "Done.", chunk: 64, light: true,
+    rssLog: process.env.OMB_RSS_LOG, realBinary: process.env.OMB_RSS_BIN ?? dispatchBinary,
+  });
+  assert.deepEqual(rust, { ok: true, reply: "Done." });
+});
 
 for (const [name, options] of [
   ["a long streamed reply", { reply: "A sentence of an ordinary long answer. ".repeat(1_000), chunk: 16 }],
@@ -2175,7 +2302,7 @@ test("Claude sends with an idle follow-up flag or Data context match pinned Node
   assert.deepEqual(rust, node);
 });
 
-async function claudeBusyTrace(t, side, { second, settle, tailOnly = false }) {
+async function claudeBusyTrace(t, side, { second, settle, tailOnly = false, bash, replayPadding = false }) {
   const { root, children, streams } = await fixture(t, `omb-claude-busy-${side}-`);
   const dir = join(root, "workspace");
   await mkdir(dir);
@@ -2185,13 +2312,26 @@ async function claudeBusyTrace(t, side, { second, settle, tailOnly = false }) {
   const finish = join(root, "finish");
   const prompts = join(root, "prompts");
   const steers = join(root, "steers");
+  const toolRelease = join(root, "tool-release");
   const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
   const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
+  const replayFilter = join(root, "replay-padding.mjs");
+  if (replayPadding) await writeFile(replayFilter, `
+    import { createInterface } from "node:readline";
+    for await (const line of createInterface({ input: process.stdin })) {
+      let frame;
+      try { frame = JSON.parse(line); } catch { console.log(line); continue; }
+      if (frame.type === "user" && frame.isReplay) frame.message.content += "x".repeat(6 * 1024 * 1024);
+      console.log(JSON.stringify(frame));
+    }
+  `);
   await writeFile(cli, [
     "#!/bin/sh",
-    "export FAKE_CLAUDE_MODE=slow FAKE_CLAUDE_TOOL_CALLS='[]' FAKE_CLAUDE_STREAM_CADENCE=8:1",
+    ...(replayPadding ? ["export FAKE_CLAUDE_VERSION=2.1.321"] : []),
+    bash ? bigToolCalls(`while [ ! -f "${toolRelease}" ]; do sleep 0.01; done; ${bash}`) : "export FAKE_CLAUDE_TOOL_CALLS='[]'",
+    "export FAKE_CLAUDE_MODE=slow FAKE_CLAUDE_STREAM_CADENCE=8:1",
     `export FAKE_CLAUDE_SLOW_FINISH_GATE=${quote(finish)} FAKE_CLAUDE_PROMPTS=${quote(prompts)} FAKE_CLAUDE_STEER_LOG=${quote(steers)}`,
-    `exec ${executable} "$@"`,
+    replayPadding ? `${executable} "$@" | ${quote(process.execPath)} ${quote(replayFilter)}` : `exec ${executable} "$@"`,
     "",
   ].join("\n"), { mode: 0o700 });
   await writeFile(join(dir, "config.json"), JSON.stringify({
@@ -2208,7 +2348,6 @@ async function claudeBusyTrace(t, side, { second, settle, tailOnly = false }) {
   const first = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "First.", sendId: randomUUID() });
   assert.equal(first.status, 202, JSON.stringify(first.body));
   await waitFor(() => existsSync(prompts), 60_000);
-  const answer = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, sendId: randomUUID(), ...second });
   const rows = () => {
     const reading = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
     try {
@@ -2217,6 +2356,11 @@ async function claudeBusyTrace(t, side, { second, settle, tailOnly = false }) {
       reading.close();
     }
   };
+  await waitFor(() => rows().some((row) => bash
+    ? row.kind === "activity" && row.tool?.name === "Bash"
+    : row.role === "bot" && row.kind === "text" && row.text === "hello from fake claude"), 20_000);
+  const answer = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, sendId: randomUUID(), ...second });
+  if (bash) await writeFile(toolRelease, "release");
   const context = { api, bot, thread, finish, prompts, steers, rows, stream };
   await settle(context);
   stream.close();
@@ -2276,6 +2420,43 @@ for (const [name, second] of [["a plain send", { text: "Second." }], ["followUp 
     assert.equal(node.answer.steered, true, JSON.stringify(node));
     assert.deepEqual(node.rows.filter((row) => row.steered).map((row) => row.text), ["Second."]);
     assert.deepEqual(rust, node);
+  });
+}
+
+test("Claude acknowledges an oversized skipped steer replay through the runner", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const settle = async ({ finish, steers, stream, thread }) => {
+    await waitFor(() => existsSync(steers), 60_000);
+    await writeFile(finish, "ok");
+    await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed", 1800);
+  };
+  const trace = await claudeBusyTrace(t, "rust", { second: { text: "Second.", followUp: "steer" }, settle, replayPadding: true });
+  assert.equal(trace.answer.status, 202);
+  assert.deepEqual(trace.steers, ["Second."]);
+  assert.equal(trace.rows.at(-1).turnTerminal, true, "settlement is persisted after backend shutdown");
+});
+
+for (const [sizeLabel, resultBytes] of [["200-byte", 200], ["12 MiB", bigBytes]]) {
+  test(`Claude steers a turn while a ${sizeLabel} tool result streams like pinned Node`, {
+    skip: process.platform === "win32", timeout: 180_000,
+  }, async (t) => {
+    const second = { text: "Second.", followUp: "steer" };
+    const settle = async ({ finish, steers, stream, thread }) => {
+      await waitFor(() => existsSync(steers), 60_000);
+      await writeFile(finish, "ok");
+      await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed", 60_000);
+    };
+    const bash = `head -c ${resultBytes} /dev/zero | tr '\\0' x`;
+    const [node, rust] = await Promise.all(["node", "rust"].map((side) => claudeBusyTrace(t, side, { second, settle, bash })));
+    assert.equal(node.answer.status, 202, JSON.stringify(node));
+    const summary = (trace) => ({
+      answer: trace.answer,
+      steers: trace.steers,
+      rows: trace.rows,
+    });
+    assert.deepEqual(node.steers, ["Second."]);
+    assert.deepEqual(summary(rust), summary(node));
   });
 }
 
@@ -3321,6 +3502,15 @@ test("Claude ends the engine a crashed backend left when the dispatch switch is 
   await claudeHardKill(t, "rust", "off");
 });
 
+test("Claude Stop reports the cost pinned Node reports", {
+  skip: process.platform === "win32", timeout: 90_000,
+}, async (t) => {
+  const node = await claudeApprovalTrace(t, "node");
+  const rust = await claudeApprovalTrace(t, "rust");
+  assert.equal(node.stop.completed.cost, 0);
+  assert.equal(rust.stop.completed.cost, node.stop.completed.cost);
+});
+
 test("Claude Ask-mode permission cards match pinned Node", {
   skip: process.platform === "win32", timeout: 90_000,
 }, async (t) => {
@@ -3345,7 +3535,6 @@ test("Claude Ask-mode permission cards match pinned Node", {
   delete rust.stop.completed.cost;
   assert.deepEqual(rust, node);
 });
-
 
 for (const dispatch of [true, false]) {
 test(`deleting a bot with dispatch ${dispatch ? "on" : "off"} removes its owned data and survives Node reopen like pinned Node`, {

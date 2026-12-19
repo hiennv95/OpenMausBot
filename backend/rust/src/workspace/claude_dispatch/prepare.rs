@@ -5,7 +5,7 @@ use crate::workspace::{
 use omb_backend::{
     engine::{
         claude_invocation::{
-            ApprovalMode, BotRecord, ClaudeInstance, Host, Integrations, SystemPrompt,
+            ApprovalMode, BotRecord, ClaudeInstance, Entries, Host, Integrations, SystemPrompt,
             ThreadRecord, TurnContext, TurnRequest, resolve_claude_instance,
         },
         prompt::{Departments, HostPlatform, PromptBot, PromptConfig, PromptWorkspace, TurnInput},
@@ -14,7 +14,13 @@ use omb_backend::{
     workspace_lease::WorkspaceLease,
 };
 use serde_json::Value;
-use std::{env, ffi::OsStr, io, path::Path};
+use std::{
+    env,
+    ffi::{OsStr, OsString},
+    io,
+    path::Path,
+    sync::OnceLock,
+};
 
 pub(super) struct PreparedTurn {
     pub request: TurnRequest,
@@ -181,7 +187,7 @@ fn build(
         Err(error) => return Err(error),
     };
     let workspace = PromptWorkspace {
-        data_dir: lease.directory().to_owned(),
+        data_dir: lease.configured_directory().to_owned(),
         bots: bots.iter().map(PromptBot::from_record).collect(),
         config: PromptConfig::from_record(&config),
         departments,
@@ -207,7 +213,7 @@ fn build(
         } else {
             HostPlatform::Linux
         },
-        clock: None,
+        clock: Some(crate::time_zone::turn_clock()),
         text: &prompt,
         history,
         busy_teammates: Vec::new(),
@@ -327,16 +333,30 @@ fn host(lease: &WorkspaceLease) -> io::Result<Host> {
             .ok_or_else(|| invalid("workspace path is not UTF-8"))?
             .to_owned(),
         home,
-        env: env::vars_os()
-            .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
-            .collect(),
+        env: host_environment(env::vars_os()),
         augmented_path: path,
         backend_executable: env::current_exe()?
             .into_os_string()
             .into_string()
             .map_err(|_| invalid("backend path is not UTF-8"))?,
-        engine_tag: None,
+        engine_tag: Some(engine_run_tag().to_owned()),
         default_approval: ApprovalMode::Ask,
+    })
+}
+
+fn host_environment(vars: impl Iterator<Item = (OsString, OsString)>) -> Entries<String> {
+    vars.filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
+        .filter(|(key, _)| key != "OMB_CLAUDE_DISPATCH")
+        .collect()
+}
+
+/// `engineRunTag`: 32 hex digits drawn once per server run and set as `OMB_ENGINE_TAG` on every engine process.
+fn engine_run_tag() -> &'static str {
+    static TAG: OnceLock<String> = OnceLock::new();
+    TAG.get_or_init(|| {
+        let mut bytes = [0u8; 16];
+        getrandom::fill(&mut bytes).expect("the system random source");
+        bytes.iter().map(|byte| format!("{byte:02x}")).collect()
     })
 }
 
@@ -346,8 +366,21 @@ fn invalid(message: &'static str) -> io::Error {
 
 #[cfg(test)]
 mod tests {
-    use super::launch_roster;
+    use super::{engine_run_tag, host_environment, launch_roster};
     use serde_json::json;
+    use std::ffi::OsString;
+
+    #[test]
+    fn the_claude_host_environment_leaves_out_the_dispatch_switch_and_tags_the_run() {
+        let vars = [("OMB_CLAUDE_DISPATCH", "1"), ("HOME", "/h")]
+            .map(|(key, value)| (OsString::from(key), OsString::from(value)));
+        let env = host_environment(vars.into_iter());
+        assert_eq!(env.keys().collect::<Vec<_>>(), ["HOME"]);
+        let tag = engine_run_tag();
+        assert_eq!(tag.len(), 32);
+        assert!(tag.bytes().all(|byte| byte.is_ascii_hexdigit()));
+        assert_eq!(tag, engine_run_tag());
+    }
 
     #[test]
     fn another_threads_first_question_keeps_the_launch_roster() {

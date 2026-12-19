@@ -1,0 +1,13 @@
+...F
+======================================================================
+FAIL: test_sandbox_failure_never_runs_the_bot (__main__.AuditLauncher)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/omb-sandbox-audit/verification/sandbox-audit.test.py", line 22, in test_sandbox_failure_never_runs_the_bot
+    self.assertNotEqual(result.returncode, 0)
+AssertionError: 0 == 0
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.503s
+
+FAILED (failures=1)

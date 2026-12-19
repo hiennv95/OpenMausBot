@@ -1,0 +1,1 @@
+backend/rust/tests/differential/registry-recovery.test.mjs:100:25: warning unicorn(no-useless-spread): Using a spread operator here creates a new array unnecessarily. help: `for…of` can iterate over iterable, it's unnecessary to convert to an array.

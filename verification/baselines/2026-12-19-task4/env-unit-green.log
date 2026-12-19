@@ -1,0 +1,9 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-invocation-task4/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.93s
+     Running unittests src/main.rs (backend/rust/target/debug/deps/omb_backend-f9324425bcf71513)
+
+running 1 test
+test workspace::claude_dispatch::prepare::tests::the_claude_host_environment_leaves_out_the_dispatch_switch_and_tags_the_run ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 219 filtered out; finished in 0.00s
+
