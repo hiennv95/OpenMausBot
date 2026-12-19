@@ -1,0 +1,10 @@
+--- green/bot_profile.rs
++++ mutant/bot_profile.rs
+@@ -157,7 +157,6 @@
+                     }
+                 }
+                 let changed = bot.clone();
+-                workspace.publish(&mut state, changed.clone());
+                 history::record(
+                     lease.directory(),
+                     &id,

@@ -1,0 +1,40 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 59
+Progress: resolved 606, reused 606, downloaded 0, added 171
+Progress: resolved 606, reused 606, downloaded 0, added 408
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 5.6s using pnpm v11.25.0
+✖ the default backend reconnects from a snapshot after a real bot profile write (4639.873416ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6040.057292
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/snapshot-resume.test.mjs:281:1
+✖ the default backend reconnects from a snapshot after a real bot profile write (4639.873416ms)
+  Error: ENOENT: no such file or directory, copyfile '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/openmausbot-verify-data-ENZGQQ/groups.json' -> '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-live-events-eO01eQ/groups.json'
+      at copyFileSync (node:fs:3823:11)
+      at copyVerificationWorkspace (file:///private/tmp/omb-live-events/verification/upstream-source.mjs:22:5)
+      at TestContext.<anonymous> (file:///private/tmp/omb-live-events/backend/rust/tests/differential/snapshot-resume.test.mjs:295:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'copyfile',
+    path: '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/openmausbot-verify-data-ENZGQQ/groups.json',
+    dest: '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-live-events-eO01eQ/groups.json'
+  }

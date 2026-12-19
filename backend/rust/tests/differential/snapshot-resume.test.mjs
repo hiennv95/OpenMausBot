@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { execFileSync, spawn } from "node:child_process";
+import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { launchVerificationServer } from "../../../../verification/upstream-source.mjs";
+import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } from "../../../../verification/upstream-source.mjs";
 import { removeTempDir, waitForExit } from "../../../../server/testing/cleanup.ts";
 import { openSse } from "../../../../server/testing/sse.ts";
 
@@ -275,3 +275,79 @@ test("snapshot and SSE preserve the upstream reconnect scenario in isolated work
     await stalled.cancel().catch(() => {});
   }
 });
+
+const releaseBinary = process.env.OMB_RUST_SSE_BIN;
+
+for (const format of [3, 2]) {
+test(`the default backend reconnects from a snapshot after a real bot profile write on format ${format}`, {
+  skip: !releaseBinary, timeout: 60_000,
+}, async (t) => {
+  const owner = randomBytes(32).toString("base64url");
+  const root = await mkdtemp(join(tmpdir(), "omb-live-events-"));
+  let child;
+  t.after(async () => {
+    await waitForExit(child, { signal: "SIGTERM" });
+    await removeTempDir(root);
+  });
+  execFileSync(process.execPath, [upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), root, format === 2 ? "seed-history-inline" : "seed-http", randomUUID()], {
+    env: { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", PATH: dirname(process.execPath) },
+    timeout: 15_000,
+  });
+  const upstream = await launchVerificationServer({
+    OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0",
+  }, undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (_config, dir) => {
+    copyVerificationWorkspace(root, dir);
+  });
+  t.after(() => upstream.close());
+  await copyFile(join(upstream.info.dataDir, "config.json"), join(root, "config.json"));
+  await copyFile(join(upstream.info.dataDir, "environment-id"), join(root, "environment-id"));
+  child = spawn(releaseBinary, [], {
+    env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: root, HOME: root, PATH: [dirname(process.execPath), "/usr/bin", "/bin"].join(delimiter) },
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+  child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
+  const lines = createInterface({ input: child.stdout });
+  t.after(() => lines.close());
+  const [announced] = await Promise.race([
+    once(lines, "line", { signal: AbortSignal.timeout(10_000) }),
+    once(child, "exit").then(([code, signal]) => assert.fail(`Rust exited before listening: ${code ?? signal}`)),
+  ]);
+  assert.match(announced, /^openmausbot server on http:\/\/127\.0\.0\.1:[1-9]\d*$/);
+  const rust = announced.split(" ").at(-1);
+  const traces = [];
+  for (const base of [upstream.info.url, rust]) {
+    const snapshot = assertSnapshot(await request(base, snapshotPath));
+    const botId = snapshot.bots[0].id;
+    assert.ok(botId);
+    const edit = (name) => request(base, `/api/bots/${botId}/profile`, {
+      method: "PATCH",
+      headers: { origin: base, "x-openmausbot-desktop-owner": owner, "content-type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    const beforeName = "After snapshot before reconnect";
+    const first = await edit(beforeName);
+    assert.equal(first.status, 200);
+    const matchesFirst = (frame) => frame.kind === "bot" && frame.bot.id === botId && frame.bot.name === beforeName;
+    const wire = await readWireEvent(base, snapshot.cursor, matchesFirst);
+    assert.equal(wire.id, `id: ${snapshot.cursor.split(":")[0]}:${wire.frame.seq}`);
+    const stream = await openSse(eventUrl(base, snapshot.cursor));
+    try {
+      assert.equal((await stream.until((frame) => frame.kind === "hello")).resumed, true);
+      assert.deepEqual(await stream.until(matchesFirst), wire.frame);
+      const afterName = "After reconnect while streaming";
+      assert.equal((await edit(afterName)).status, 200);
+      const live = await stream.until((frame) => frame.kind === "bot" && frame.bot.id === botId && frame.bot.name === afterName);
+      assert.ok(live.seq > wire.frame.seq);
+      const latest = assertSnapshot(await request(base, snapshotPath));
+      assert.equal(latest.bots.find(({ id }) => id === botId).name, afterName);
+      const lastSequence = Number(latest.cursor.split(":")[1]);
+      await stream.until((frame) => frame.seq === lastSequence);
+      await checkResume(base, latest.cursor);
+      traces.push(stream.frames.filter((frame) => frame.kind === "bot").map(({ bot }) => ({ id: bot.id, name: bot.name })));
+    } finally {
+      stream.close();
+    }
+  }
+  assert.deepEqual(traces[1], traces[0]);
+});
+}

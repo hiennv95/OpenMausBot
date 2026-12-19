@@ -1,0 +1,73 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 47
+Progress: resolved 606, reused 606, downloaded 0, added 231
+Progress: resolved 606, reused 606, downloaded 0, added 551
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 5.3s using pnpm v11.25.0
+file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-pinned-upstream-SHwPYP/source/server/send-idempotency.ts:11
+    throw Object.assign(new Error("sendId must be a client-generated id"), { status: 400 });
+                        ^
+
+Error: sendId must be a client-generated id
+    at parseSendId (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-pinned-upstream-SHwPYP/source/server/send-idempotency.ts:11:25)
+    at taskCreationKey (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-pinned-upstream-SHwPYP/source/server/send-idempotency.ts:20:18)
+    at file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-pinned-upstream-SHwPYP/source/backend/rust/tests/fixtures/task-rollback.mjs:35:9
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at async node:internal/modules/esm/loader:650:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {
+  status: 400
+}
+
+Node.js v26.13.0
+✖ the default backend reconnects from a snapshot after a real bot profile write (841.968042ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1605.2155
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/snapshot-resume.test.mjs:281:1
+✖ the default backend reconnects from a snapshot after a real bot profile write (841.968042ms)
+  Error: Command failed: /Volumes/CORSAIR/Cellar/node/26.13.0/bin/node /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-pinned-upstream-SHwPYP/source/backend/rust/tests/fixtures/task-rollback.mjs /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-live-events-DvcuZm seed-http Reconnect seed
+  file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-pinned-upstream-SHwPYP/source/server/send-idempotency.ts:11
+      throw Object.assign(new Error("sendId must be a client-generated id"), { status: 400 });
+                          ^
+  
+  Error: sendId must be a client-generated id
+      at parseSendId (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-pinned-upstream-SHwPYP/source/server/send-idempotency.ts:11:25)
+      at taskCreationKey (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-pinned-upstream-SHwPYP/source/server/send-idempotency.ts:20:18)
+      at file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-pinned-upstream-SHwPYP/source/backend/rust/tests/fixtures/task-rollback.mjs:35:9
+      at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+      at async node:internal/modules/esm/loader:650:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {
+    status: 400
+  }
+  
+  Node.js v26.13.0
+  
+      at genericNodeError (node:internal/errors:999:15)
+      at wrappedFn (node:internal/errors:544:14)
+      at checkExecSyncError (node:child_process:990:11)
+      at execFileSync (node:child_process:1026:15)
+      at TestContext.<anonymous> (file:///private/tmp/omb-live-events/backend/rust/tests/differential/snapshot-resume.test.mjs:291:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    status: 1,
+    signal: null,
+    output: [ null, <Buffer >, <Buffer 66 69 6c 65 3a 2f 2f 2f 70 72 69 76 61 74 65 2f 76 61 72 2f 66 6f 6c 64 65 72 73 2f 70 6b 2f 6e 5f 74 71 78 66 34 73 31 6c 6a 63 6c 6d 38 73 34 38 39 ... 946 more bytes> ],
+    pid: 53458,
+    stdout: <Buffer >,
+    stderr: <Buffer 66 69 6c 65 3a 2f 2f 2f 70 72 69 76 61 74 65 2f 76 61 72 2f 66 6f 6c 64 65 72 73 2f 70 6b 2f 6e 5f 74 71 78 66 34 73 31 6c 6a 63 6c 6d 38 73 34 38 39 ... 946 more bytes>
+  }
