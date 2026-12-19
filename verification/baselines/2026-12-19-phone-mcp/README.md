@@ -23,12 +23,12 @@ Caught behavior mutants, with diffs and raw logs:
 
 All mutants are restored. Earlier setup/diagnostic failures are retained separately. In particular a fixture instance `environment` was rejected by the existing provider resolver; final phone fixtures export their fake ADB path from owned fake-CLI wrappers, so they exercise no unsupported custom-account environment path. The MCP entry point runs its blocking stdio session on a worker to allow asynchronous capability validation and bounded ADB subprocess cleanup.
 
-Reproduce after integrating, with Node 24+ and the default release binary:
+Reproduce after integrating, with Node 24+ and the default release binary. `OMB_TEST_NODE` must be an absolute executable path because the phone oracle deliberately clears its environment and gives fake ADB a restricted PATH:
 
 ```sh
 OMB_RUST_DEFAULT_BIN=/absolute/path/to/omb-backend OMB_PHONE_MCP_FIXTURES=1 node verification/with-upstream.mjs node verification/engine-invocation.mjs /tmp/phone-release.json
 OMB_RUST_DEFAULT_BIN=/absolute/path/to/omb-backend OMB_NATIVE_TOOLS_FIXTURES=1 node verification/with-upstream.mjs node verification/engine-invocation.mjs /tmp/native-tools-release.json
-CARGO_BUILD_JOBS=4 node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --test phone_discovery --test harness_mcp
+OMB_TEST_NODE="$(node -p 'process.execPath')" CARGO_BUILD_JOBS=4 node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --test phone_discovery --test harness_mcp
 ```
 
 Scope remains partial: `status` is functional, including the no-device response. Read-screen, screenshot, app operations, typing/tapping, batches and other phone actions remain explicit errors; no such mutation runs. USB takeover-enabled configuration refuses dispatch, rather than ignoring the person's hold: person hold/wait/hand-back and associated routes are not implemented. Hosted/cloud environments omit the USB phone; full cloud routing remains unqualified. Data remains unmounted until the DuckDB engine, access boundary, tool handlers and lifecycle are ported. Provider custom environment/account/endpoint configuration remains unsupported. No native-tool availability changes grant an outside-workspace filesystem read automatically; existing Ask approval handling remains in effect.
