@@ -1,0 +1,9 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.67s
+     Running unittests src/lib.rs (backend/rust/target/debug/deps/omb_backend-0e0fa86f9b04c64a)
+
+running 1 test
+test registry::write::bots::tests::inline_turn_records_usage_context_and_node_field_order ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 111 filtered out; finished in 0.07s
+

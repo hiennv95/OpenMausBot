@@ -1,0 +1,10 @@
+--- backend/rust/src/registry/write/bots.rs
++++ backend/rust/src/registry/write/bots.rs
+@@ -519,6 +519,7 @@
+                     changed = true;
+                 }
+             }
++            task["askedAt"] = json!(at);
+             let untitled = matches!(task["title"].as_str(), Some("New thread" | "New task"));
+             if untitled
+                 && task["titleMode"] != "manual"

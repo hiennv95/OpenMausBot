@@ -513,9 +513,11 @@ pub fn note_bot_thread_asked(
                 replacement["mainThreadKept"] = json!({ "id": thread });
                 changed = true;
             }
-            if task["askedAt"].as_u64().is_none_or(|asked| asked < at) {
-                task["askedAt"] = json!(at);
-                changed = true;
+            for key in ["updatedAt", "lastThreadOrderAt"] {
+                if task[key].as_u64().is_none_or(|previous| previous < at) {
+                    task[key] = json!(at);
+                    changed = true;
+                }
             }
             let untitled = matches!(task["title"].as_str(), Some("New thread" | "New task"));
             if untitled
@@ -528,7 +530,93 @@ pub fn note_bot_thread_asked(
                 task["titleMode"] = json!("automatic");
                 changed = true;
             }
+            if task["askedAt"].as_u64().is_none_or(|asked| asked < at) {
+                task["askedAt"] = json!(at);
+                changed = true;
+            }
             Ok(changed)
+        },
+    )
+}
+
+/// Accumulates a completed turn's usage and its latest measured context on the task, as pinned Node does.
+pub fn note_bot_thread_usage(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    turn: &Value,
+    context_tokens: Option<u64>,
+) -> io::Result<()> {
+    update_bot_turn_record(
+        lease,
+        bot,
+        thread,
+        |_| {},
+        |task, replacement| {
+            let previous = &task["usage"];
+            let input = turn["input"].as_u64().unwrap_or(0);
+            let output = turn["output"].as_u64().unwrap_or(0);
+            let cached = turn["cachedInput"].as_u64();
+            let cost = turn["costUsd"].as_f64();
+            let previous_cost = previous["costUsd"].as_f64();
+            let mut usage = json!({
+                "input": previous["input"].as_u64().unwrap_or(0).saturating_add(input),
+                "output": previous["output"].as_u64().unwrap_or(0).saturating_add(output),
+            });
+            if cached.is_some() || previous["cachedInput"].is_number() {
+                usage["cachedInput"] = json!(
+                    previous["cachedInput"]
+                        .as_u64()
+                        .unwrap_or(0)
+                        .min(previous["input"].as_u64().unwrap_or(0))
+                        .saturating_add(cached.unwrap_or(0).min(input))
+                );
+            }
+            usage["costUsd"] = json!(
+                cost.map(|cost| previous_cost.unwrap_or(0.0) + cost)
+                    .or(previous_cost)
+            );
+            usage["turns"] = json!(previous["turns"].as_u64().unwrap_or(0) + 1);
+            let mut last = json!({ "input": input, "output": output });
+            if let Some(cached) = cached {
+                last["cachedInput"] = json!(cached.min(input));
+            }
+            last["costUsd"] = json!(cost);
+            usage["lastTurn"] = last;
+            let selection = task
+                .get("modelSelection")
+                .unwrap_or(&replacement["modelSelection"]);
+            let model = selection["model"].as_str().unwrap_or("");
+            let instance = selection["instanceId"].as_str().unwrap_or("");
+            let context_model = format!("{instance}:{model}");
+            if let Some(tokens) = context_tokens.filter(|tokens| *tokens > 0) {
+                let mut context = json!({ "tokens": tokens });
+                let lower = model.to_lowercase();
+                if lower.contains("claude")
+                    || ["opus", "sonnet", "haiku", "fable"]
+                        .iter()
+                        .any(|prefix| lower.starts_with(prefix))
+                {
+                    let million = regex::Regex::new(r"(?:^|[/.])claude-(?:(?:opus|sonnet)-5(?:-5|\.5)|fable-5(?:-2|\.2))$|\[1m\]|-1m\b|1m-context").expect("model window pattern");
+                    context["window"] = json!(if million.is_match(&lower) {
+                        1_000_000
+                    } else {
+                        200_000
+                    });
+                }
+                usage["context"] = context;
+            } else if let Some(context) = previous.get("context") {
+                usage["context"] = context.clone();
+            }
+            task["usage"] = usage;
+            if context_tokens.is_some_and(|tokens| tokens > 0) {
+                task["lastContextModel"] = json!(context_model);
+            } else {
+                task.as_object_mut()
+                    .expect("task record")
+                    .shift_remove("lastContextModel");
+            }
+            Ok(true)
         },
     )
 }
@@ -568,12 +656,12 @@ pub fn apply_bot_thread_selection(
     main: &str,
 ) {
     fields.insert("threadId".into(), json!(thread));
-    fields.remove("pinnedMessageId");
+    fields.shift_remove("pinnedMessageId");
     for field in ["resumeCursors", "rewound"] {
         if let Some(value) = task.get(field) {
             fields.insert(field.into(), value.clone());
         } else {
-            fields.remove(field);
+            fields.shift_remove(field);
         }
     }
     let mut kept = json!({"id": main});
@@ -601,7 +689,7 @@ pub fn set_bot_main_thread(
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such bot"))?;
     let mut replacement = bots[index].clone();
     let fields = replacement.as_object_mut().expect("validated bot roster");
-    fields.remove("mainThreadKept");
+    fields.shift_remove("mainThreadKept");
     match choice {
         Some(thread) => {
             if !is_open_main(&tx, bot, thread)? {
@@ -612,7 +700,7 @@ pub fn set_bot_main_thread(
             fields.insert("mainThreadChoice".into(), json!(thread));
         }
         None => {
-            fields.remove("mainThreadChoice");
+            fields.shift_remove("mainThreadChoice");
         }
     }
     if replacement == bots[index] {
@@ -781,7 +869,7 @@ fn create_room_task_with_checkpoint(
         replacement["threadId"] = json!(task.thread_id);
         let fields = replacement.as_object_mut().expect("validated room");
         for field in ["pinnedCwd", "pinnedMessageId", "lastReadMessageId"] {
-            fields.remove(field);
+            fields.shift_remove(field);
         }
     }
     let staged = stage_roster_change(
@@ -862,7 +950,7 @@ fn select_room_task_at(
                 fields.insert(field.into(), value.clone());
             }
             None => {
-                fields.remove(field);
+                fields.shift_remove(field);
             }
         }
     }
@@ -1626,6 +1714,34 @@ mod tests {
                 .unwrap(),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn inline_turn_records_usage_context_and_node_field_order() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("data-format.json"), r#"{"format":2}"#).unwrap();
+        fs::write(dir.path().join("bots.json"), r#"[{"id":"bot","threadId":"thread","modelSelection":{"instanceId":"claude","model":"claude-opus-5"},"tasks":[{"threadId":"thread","title":"New thread","createdAt":1,"updatedAt":1,"resumeCursors":{},"unread":false}]}]"#).unwrap();
+        let lease = WorkspaceLease::acquire(dir.path()).unwrap();
+        note_bot_thread_asked(&lease, "bot", "thread", 20, "Persist this.").unwrap();
+        let turn = json!({ "input": 12, "output": 5, "cachedInput": 2, "costUsd": 0.01 });
+        note_bot_thread_usage(&lease, "bot", "thread", &turn, Some(12)).unwrap();
+        let (_, task) =
+            super::super::inline::read_turn_records(lease.directory(), "bot", "thread").unwrap();
+        assert_eq!(
+            task.to_string(),
+            r#"{"threadId":"thread","title":"Persist this.","createdAt":1,"updatedAt":20,"resumeCursors":{},"unread":false,"lastThreadOrderAt":20,"titleFromFirstMessage":true,"titleMode":"automatic","askedAt":20,"usage":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01,"turns":1,"lastTurn":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01},"context":{"tokens":12,"window":200000}},"lastContextModel":"claude:claude-opus-5"}"#
+        );
+        note_bot_thread_usage(&lease, "bot", "thread", &turn, None).unwrap();
+        let (_, task) =
+            super::super::inline::read_turn_records(lease.directory(), "bot", "thread").unwrap();
+        assert_eq!(task["usage"]["input"], 24);
+        assert_eq!(task["usage"]["turns"], 2);
+        assert_eq!(task["usage"]["cachedInput"], 4);
+        assert_eq!(
+            task["usage"]["context"],
+            json!({"tokens": 12, "window": 200000})
+        );
+        assert!(task.get("lastContextModel").is_none());
     }
 
     #[test]

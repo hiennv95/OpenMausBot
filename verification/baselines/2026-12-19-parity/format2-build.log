@@ -1,0 +1,5 @@
+   Compiling serde_json v1.0.157
+   Compiling indexmap v2.15.0
+   Compiling axum v0.8.9
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `release` profile [optimized] target(s) in 34.16s

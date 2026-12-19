@@ -1,0 +1,11 @@
+--- backend/rust/src/registry/write/bots.rs
++++ backend/rust/src/registry/write/bots.rs
+@@ -513,7 +513,7 @@
+                 replacement["mainThreadKept"] = json!({ "id": thread });
+                 changed = true;
+             }
+-            for key in ["updatedAt", "lastThreadOrderAt"] {
++            for key in ["updatedAt"] {
+                 if task[key].as_u64().is_none_or(|previous| previous < at) {
+                     task[key] = json!(at);
+                     changed = true;

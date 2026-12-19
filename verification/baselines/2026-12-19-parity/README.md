@@ -33,3 +33,24 @@ to `/opt/homebrew/opt/llvm/bin/llvm-objcopy`; no repository/toolchain settings c
 Not established by this fixture: non-ASCII topic collation or the complete
 memory-write lifecycle. The bots-json byte fixture will retain Node's memory
 capture when brought over for the format 2 task.
+
+## Format 2 fields and bytes
+
+Reused `3ed1867c`'s order-preserving serialization, `shift_remove`, unread
+aggregation and boxed read grant. The byte test is imported with its memory
+folder deletion removed and its send TODO promoted to a required pass.
+
+```sh
+OMB_RUST_DISPATCH_BIN="$PWD/backend/rust/target/release/omb-backend" \
+  node verification/with-upstream.mjs node --test \
+  backend/rust/tests/differential/bots-json-bytes.test.mjs
+CARGO_BUILD_JOBS=4 cargo test --manifest-path backend/rust/Cargo.toml \
+  --lib inline_turn_records_usage
+```
+
+`format2-red.log` records the original serialized mismatch. `format2-green.log`
+records the six default-release byte comparisons. `format2-unit-green.log`
+pins the send field order, totals across two turns, context retention and
+clearing a stale measured model. `format2-mutant-{order,usage,context,asked-position}`
+contains behaviour-changing patches and failures. Invocation and prompt goldens
+also pass (`format2-compile.log`).

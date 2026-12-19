@@ -42,7 +42,7 @@ use axum::{
 use omb_backend::companion::direct::origin::{CompanionApproval, CompanionStop};
 use omb_backend::{
     engine::claude_invocation::{ClaudeCliUnavailable, ClaudeInvocation, LaunchIds},
-    registry::{BotReadChange, DesktopSendId, note_bot_thread_asked},
+    registry::{BotReadChange, DesktopSendId, note_bot_thread_asked, note_bot_thread_usage},
     workspace_lease::WorkspaceLease,
 };
 use serde::{Deserialize, Deserializer};
@@ -1294,6 +1294,20 @@ impl RunningTurn {
         };
         let bot_id = &self.target.bot_id;
         let thread = &self.target.thread;
+        let completion = match &outcome {
+            Some(LiveOutcome::Answered(completion)) => Some(completion),
+            _ => failed_result.as_ref().map(|result| &result.completion),
+        };
+        if let Some(completion) = completion {
+            let mut usage = completion
+                .usage
+                .as_ref()
+                .map(serde_json::to_value)
+                .transpose()?
+                .unwrap_or_else(|| json!({}));
+            usage["costUsd"] = json!(completion.cost);
+            note_bot_thread_usage(held, bot_id, thread, &usage, completion.context_tokens)?;
+        }
         if let Some(outcome) = outcome {
             let saved = writer.finish_bot_turn(
                 held,

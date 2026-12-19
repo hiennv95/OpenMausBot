@@ -426,6 +426,7 @@ where
             let mut model_active = false;
             let mut auth_refusal = false;
             let mut last_assistant_usage = None;
+            let mut context_tokens = None;
             loop {
                 let start_by = match &reply_result {
                     ReplyResult::Held { start_by, .. } => *start_by,
@@ -665,6 +666,9 @@ where
                         ..
                     } => {
                         if let Some(usage) = message.usage {
+                            context_tokens = Some(usage.input_tokens.unwrap_or(0)
+                                .saturating_add(usage.cache_read_input_tokens.unwrap_or(0))
+                                .saturating_add(usage.cache_creation_input_tokens.unwrap_or(0)));
                             last_assistant_usage = Some(TurnUsage {
                                 input: usage.input_tokens.unwrap_or(0)
                                     .saturating_add(usage.cache_read_input_tokens.unwrap_or(0)),
@@ -716,6 +720,7 @@ where
                         ..
                     } => {
                         let result = merge_native_result(reply_result, Completion {
+                            context_tokens,
                             usage: usage.map(TurnUsage::from),
                             cost: total_cost_usd,
                         });
@@ -752,6 +757,7 @@ where
                     } => {
                         return Err(io::Error::other(ClaudeResultFailure {
                             completion: Completion {
+                                context_tokens,
                                 usage: usage.map(TurnUsage::from).or(last_assistant_usage),
                                 cost: total_cost_usd,
                             },

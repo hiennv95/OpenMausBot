@@ -1,0 +1,11 @@
+--- backend/rust/src/registry/write/bots.rs
++++ backend/rust/src/registry/write/bots.rs
+@@ -584,7 +584,7 @@
+         }
+         task["usage"] = usage;
+         if context_tokens.is_some_and(|tokens| tokens > 0) {
+-            task["lastContextModel"] = json!(context_model);
++            task["lastContextModel"] = json!("wrong-model");
+         } else {
+             task.as_object_mut().expect("task record").shift_remove("lastContextModel");
+         }

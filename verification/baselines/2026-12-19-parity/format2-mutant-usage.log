@@ -1,0 +1,24 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.51s
+     Running unittests src/lib.rs (backend/rust/target/debug/deps/omb_backend-0e0fa86f9b04c64a)
+
+running 1 test
+test registry::write::bots::tests::inline_turn_records_usage_context_and_node_field_order ... FAILED
+
+failures:
+
+---- registry::write::bots::tests::inline_turn_records_usage_context_and_node_field_order stdout ----
+
+thread 'registry::write::bots::tests::inline_turn_records_usage_context_and_node_field_order' (5218372) panicked at src/registry/write/bots.rs:1700:9:
+assertion `left == right` failed
+  left: "{\"threadId\":\"thread\",\"title\":\"Persist this.\",\"createdAt\":1,\"updatedAt\":20,\"resumeCursors\":{},\"unread\":false,\"lastThreadOrderAt\":20,\"titleFromFirstMessage\":true,\"titleMode\":\"automatic\",\"askedAt\":20,\"lostUsage\":{\"input\":12,\"output\":5,\"cachedInput\":2,\"costUsd\":0.01,\"turns\":1,\"lastTurn\":{\"input\":12,\"output\":5,\"cachedInput\":2,\"costUsd\":0.01},\"context\":{\"tokens\":12,\"window\":200000}},\"lastContextModel\":\"claude:claude-opus-5\"}"
+ right: "{\"threadId\":\"thread\",\"title\":\"Persist this.\",\"createdAt\":1,\"updatedAt\":20,\"resumeCursors\":{},\"unread\":false,\"lastThreadOrderAt\":20,\"titleFromFirstMessage\":true,\"titleMode\":\"automatic\",\"askedAt\":20,\"usage\":{\"input\":12,\"output\":5,\"cachedInput\":2,\"costUsd\":0.01,\"turns\":1,\"lastTurn\":{\"input\":12,\"output\":5,\"cachedInput\":2,\"costUsd\":0.01},\"context\":{\"tokens\":12,\"window\":200000}},\"lastContextModel\":\"claude:claude-opus-5\"}"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    registry::write::bots::tests::inline_turn_records_usage_context_and_node_field_order
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 111 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--lib`

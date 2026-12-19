@@ -1234,6 +1234,7 @@ pub(super) struct TurnUsage {
 pub(super) struct Completion {
     pub usage: Option<TurnUsage>,
     pub cost: Option<f64>,
+    pub context_tokens: Option<u64>,
 }
 
 pub(super) enum LiveOutcome {
@@ -2930,6 +2931,7 @@ mod tests {
         let user_id = user["id"].as_str().expect("request ID");
         let reply = History::append_live_answer(&lease, "thread", "turn", user_id, "找猫。")?;
         let outcome = LiveOutcome::Answered(Completion {
+            context_tokens: None,
             usage: None,
             cost: None,
         });
@@ -3121,6 +3123,7 @@ mod tests {
             thread: "concurrent".into(),
         };
         let outcome = super::LiveOutcome::Answered(super::Completion {
+            context_tokens: None,
             usage: None,
             cost: None,
         });

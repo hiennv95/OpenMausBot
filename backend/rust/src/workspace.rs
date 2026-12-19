@@ -530,7 +530,7 @@ fn workspace_grant(
     if let Some(authority) = desktop.session_authority()
         && let Some(session) = authority.read_workspace_session(headers, admin)?
     {
-        return Ok(ReadGrant::Session(session));
+        return Ok(ReadGrant::Session(Box::new(session)));
     }
     fixture_reader(
         desktop,
@@ -989,7 +989,7 @@ async fn events(
     let ticket_reader = match query.ticket.as_deref().filter(|ticket| !ticket.is_empty()) {
         Some(ticket) if companion.is_none() => match app.desktop.session_authority() {
             Some(auth) => match auth.read_stream_session(&headers, ticket) {
-                Ok(grant) => Some(ReadGrant::Session(grant)),
+                Ok(grant) => Some(ReadGrant::Session(Box::new(grant))),
                 Err(refusal) => return *refusal,
             },
             None => {

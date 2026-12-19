@@ -73,6 +73,7 @@ struct World {
 
 fn answered() -> LiveOutcome {
     LiveOutcome::Answered(Completion {
+        context_tokens: None,
         usage: None,
         cost: None,
     })
