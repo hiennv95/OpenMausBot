@@ -75,6 +75,11 @@ impl ThreadOwners {
         Self(owners)
     }
 
+    pub(in crate::workspace) fn add_personal_bot(&mut self, bot: &Value) {
+        self.0
+            .extend(Self::from_roster(std::slice::from_ref(bot), &[]).0);
+    }
+
     pub(in crate::workspace) fn retitle(&mut self, bot: &str, thread: &str, title: &Value) {
         if let Some(owner) = self.0.get_mut(thread)
             && matches!(&owner.owner, Owner::Bot(id) if id == bot)

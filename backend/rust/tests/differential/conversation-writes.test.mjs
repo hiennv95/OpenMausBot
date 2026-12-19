@@ -3829,6 +3829,13 @@ async function botCreationTrace(t, side, format, smartSetupChoices = true) {
     const snapshot = (await call(api, "GET", SNAPSHOT)).body.bots.find((row) => row.id === bot.id);
     assert.equal(snapshot.name, bot.name);
     assert.equal(await readFile(join(dir, "bots", bot.id, "SOUL.md"), "utf8"), bot.soul);
+    const search = await call(api, "GET", `/api/search?${new URLSearchParams({ q: bot.name, threadId: bot.threadId })}`);
+    assert.equal(search.status, 200, JSON.stringify(search));
+    assert.equal(search.body.hits.length, 1, JSON.stringify(search));
+    assert.equal(search.body.hits[0].messageId, bot.messages[0].id);
+    assert.equal(search.body.hits[0].botId, bot.id);
+    assert.equal(search.body.hits[0].onActivePath, true);
+    trace.push(normalized(search));
     created.push(bot.id);
     if (smartSetupChoices) {
       trace.push(normalized({ response, frame, greeting, snapshot }));

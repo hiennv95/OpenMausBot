@@ -298,24 +298,38 @@ fn save(
             "Data, spreadsheets and reports"
         ]);
     }
-    if let Err(cause) = writes
+    let greeting_saved = match writes
         .writable
         .messages()
         .append_greeting(lease, &thread, &greeting)
     {
-        eprintln!("could not save greeting: {cause}");
-    } else {
-        super::super::projection::append_snapshot(&mut wire, &greeting);
+        Ok(()) => {
+            super::super::projection::append_snapshot(&mut wire, &greeting);
+            true
+        }
+        Err(cause) => {
+            eprintln!("could not save greeting: {cause}");
+            false
+        }
+    };
+    state.snapshot["bots"]
+        .as_array_mut()
+        .expect("bots")
+        .insert(0, wire.clone());
+    writes.register_bot(
+        &stored,
+        state.snapshot["bots"].as_array().expect("projected bots"),
+        state.snapshot["groups"]
+            .as_array()
+            .expect("projected groups"),
+    );
+    if greeting_saved {
         workspace.publish_frame(
             &mut state,
             "message",
             json!({"threadId": thread, "message": greeting}),
         );
     }
-    state.snapshot["bots"]
-        .as_array_mut()
-        .expect("bots")
-        .insert(0, wire.clone());
     wire.as_object_mut()
         .expect("wire bot")
         .shift_remove("hasMore");

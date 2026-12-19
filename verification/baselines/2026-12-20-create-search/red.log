@@ -1,0 +1,62 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 174
+Progress: resolved 606, reused 606, downloaded 0, added 505
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.8s using pnpm v11.25.0
+✖ bot creation without smart setup persists defaults and greeting on format 3 (5927.25975ms)
+✖ bot creation without smart setup persists defaults and greeting on format 2 (5220.954667ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11533.154708
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3875:3
+✖ bot creation without smart setup persists defaults and greeting on format 3 (5927.25975ms)
+  AssertionError [ERR_ASSERTION]: {"status":404,"body":{"error":"no such conversation"}}
+  
+  404 !== 200
+  
+      at botCreationTrace (file:///private/tmp/omb-creation-search/backend/rust/tests/differential/conversation-writes.test.mjs:3833:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-creation-search/backend/rust/tests/differential/conversation-writes.test.mjs:3877:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3875:3
+✖ bot creation without smart setup persists defaults and greeting on format 2 (5220.954667ms)
+  AssertionError [ERR_ASSERTION]: {"status":404,"body":{"error":"no such conversation"}}
+  
+  404 !== 200
+  
+      at botCreationTrace (file:///private/tmp/omb-creation-search/backend/rust/tests/differential/conversation-writes.test.mjs:3833:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-creation-search/backend/rust/tests/differential/conversation-writes.test.mjs:3877:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
