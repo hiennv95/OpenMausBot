@@ -1,0 +1,22 @@
+   Compiling ring v0.17.14
+   Compiling snow v0.10.3
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-phone-data/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.64s
+     Running tests/harness_mcp.rs (/tmp/omb-storage-recovery/backend/rust/target/debug/deps/harness_mcp-d3be346ca9b1ceaf)
+
+running 3 tests
+test the_release_binary_serves_the_ask_turn_agents_list ... ok
+test native_claude_hook_requires_the_turns_hook_capability ... ok
+test mounted_servers_and_internal_routes_match_pinned_node ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.98s
+
+     Running tests/phone_discovery.rs (/tmp/omb-storage-recovery/backend/rust/target/debug/deps/phone_discovery-51d31200b2eac65b)
+
+running 3 tests
+test phone_claim_is_exclusive_and_releases_on_turn_end ... ok
+test authenticated_phone_status_never_runs_adb_after_revocation ... ok
+test phone_discovery_matches_node_with_only_fixture_adb ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+

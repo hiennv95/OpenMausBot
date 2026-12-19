@@ -1,0 +1,4 @@
+    Blocking waiting for file lock on build directory
+   Compiling snow v0.10.3
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-phone-data/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.10s

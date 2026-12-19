@@ -1,0 +1,16 @@
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: http://127.0.0.1:61121 never stored the engine reply: {"messages":[{"id":"9729eaff-ff30-4cfb-ba0c-77cd15553e3e","at":1797663533811,"parentId":null,"role":"user","kind":"text","text":"Persisted request"},{"id":"15b4864b-1a25-4016-98e7-3110cb41c30f","at":1797663533812,"parentId":"9729eaff-ff30-4cfb-ba0c-77cd15553e3e","role":"bot","kind":"text","text":"Persisted reply"},{"id":"d6c281a7-f515-4d91-82a7-e2045fd469b9","at":1797663536395,"parentId":"15b4864b-1a25-4016-98e7-3110cb41c30f","role":"user","kind":"text","text":"Describe the engine invocation","sendId":"6521b4d1-b7b8-438b-86dc-1e04d75142fa","requestPending":true},{"id":"86e913c2-6fc5-4f7a-874a-5a92e40851af","at":1797663536415,"parentId":"d6c281a7-f515-4d91-82a7-e2045fd469b9","role":"bot","kind":"activity","tool":{"name":"error: Could not start Claude.","ok":false},"turnSucceeded":false}],"hasMore":false,"activeLeafId":"86e913c2-6fc5-4f7a-874a-5a92e40851af"}
+    at sendAndAwait (file:///private/tmp/omb-phone-data/verification/engine-invocation.mjs:46:10)
+    at async file:///private/tmp/omb-phone-data/verification/engine-invocation.mjs:162:7 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: undefined,
+  operator: 'fail',
+  diff: 'simple'
+}
+
+Node.js v26.13.0

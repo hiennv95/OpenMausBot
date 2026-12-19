@@ -1,0 +1,11 @@
+--- backend/rust/src/harness_mcp/phone.rs
++++ backend/rust/src/harness_mcp/phone.rs
+@@ -79,7 +79,7 @@
+                 && regex::Regex::new(r"^adb-[A-Za-z0-9_-]+\._adb-tls-connect\._tcp\.?$")
+                     .unwrap()
+                     .is_match(serial);
+-            if connection != "usb" && !(connection == "network" && paired) {
++            if connection == "emulator" && !paired {
+                 return None;
+             }
+             let properties: std::collections::HashMap<_, _> = fields

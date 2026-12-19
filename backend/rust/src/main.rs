@@ -32,7 +32,9 @@ async fn main() -> io::Result<()> {
         std::process::exit(0);
     }
     if let Some(server) = mcp_server_argument() {
-        return serve_mcp(server);
+        return tokio::task::spawn_blocking(move || serve_mcp(server))
+            .await
+            .map_err(io::Error::other)?;
     }
     for setting in [
         "OMB_ADMIN_URL",

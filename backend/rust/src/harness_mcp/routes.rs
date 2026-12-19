@@ -152,6 +152,16 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
         return error(StatusCode::FORBIDDEN, refusal);
     }
     match (&parts.method, path.as_str()) {
+        (&Method::POST, "/api/internal/phone/claim") => {
+            match harness.capabilities.claim_phone(&capability) {
+                Some(true) => json(
+                    StatusCode::OK,
+                    &Json::Object(vec![("claimed".into(), Json::Bool(true))]),
+                ),
+                Some(false) => error(StatusCode::CONFLICT, "another thread is using the phone"),
+                None => error(StatusCode::UNAUTHORIZED, "unauthorized"),
+            }
+        }
         (&Method::POST, "/api/internal/data/mcp") => data_mcp(&harness, &capability, body).await,
         (&Method::POST, "/api/internal/hook") => {
             hook_event(&harness, &capability, authorization, body).await

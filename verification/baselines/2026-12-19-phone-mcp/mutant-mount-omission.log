@@ -1,0 +1,21 @@
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Rust invokes fixture adb through phone MCP
++ actual - expected
+
++ 'called\n'
+- 'called\ncalled\n'
+           ^
+
+    at file:///private/tmp/omb-phone-data/verification/engine-invocation.mjs:167:33 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 'called\n',
+  expected: 'called\ncalled\n',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.13.0
