@@ -15,9 +15,8 @@ use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use omb_backend::registry::{
     DesktopSendId, TaskSave, create_unselected_ask_task, recover_pending_bot_append,
-    suggest_bot_thread_link,
 };
-use omb_backend::{thread_link::ThreadLink, workspace_lease::WorkspaceLease};
+use omb_backend::workspace_lease::WorkspaceLease;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::io;
@@ -213,50 +212,7 @@ fn invalid_send_id() -> Response {
 
 pub(super) use super::writable::publish_selected_branch;
 
-pub(super) fn publish_suggested_link(
-    workspace: &Workspace,
-    state: &mut OrderedState,
-    lease: &WorkspaceLease,
-    bot_id: &str,
-    thread: &str,
-    suggestion: &ThreadLink,
-) {
-    let Some(bot) = state.snapshot["bots"]
-        .as_array_mut()
-        .expect("projected bots")
-        .iter_mut()
-        .find(|bot| bot["id"] == bot_id)
-    else {
-        return;
-    };
-    let Some((index, task)) = bot["tasks"]
-        .as_array_mut()
-        .expect("projected tasks")
-        .iter_mut()
-        .enumerate()
-        .find(|(_, task)| task["threadId"] == thread)
-    else {
-        return;
-    };
-    let task = task.as_object_mut().expect("projected task");
-    if !suggestion.can_suggest(task) {
-        return;
-    }
-    match suggest_bot_thread_link(lease, bot_id, thread, suggestion) {
-        Ok(true) => {
-            suggestion.suggest(task);
-        }
-        Ok(false) => return,
-        Err(cause) => {
-            eprintln!("fixture conversation link suggestion failed: {cause}");
-            return;
-        }
-    }
-    let whole = settings(bot);
-    let mut changed = whole.clone();
-    changed["tasks"] = json!([whole["tasks"][index].clone()]);
-    workspace.publish_thread_change(state, changed, whole);
-}
+pub(super) use super::writable::publish_suggested_link;
 
 fn error(status: StatusCode, message: &'static str) -> Response {
     (status, Json(json!({ "error": message }))).into_response()

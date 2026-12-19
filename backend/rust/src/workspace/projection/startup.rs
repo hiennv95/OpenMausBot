@@ -3,6 +3,7 @@ use super::js::{js_trim, truthy, utf16_len};
 use super::{counts_as_unread, group_snapshot_page, owns_thread, unsupported, visible_task_title};
 use crate::workspace::history::{Anchor, History, Newest};
 use crate::workspace::{Fixture, MESSAGE_PAGE_MAX, SNAPSHOT_TAIL};
+use omb_backend::thread_link::ThreadLink;
 use serde_json::{Map, Number, Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
@@ -196,6 +197,14 @@ impl Reprojection {
 impl StoredBots {
     pub(in crate::workspace) fn prepend(&mut self, record: Record) {
         self.bots.insert(0, record);
+    }
+
+    pub(in crate::workspace) fn suggest_link(&mut self, id: &str, thread: &str, link: &ThreadLink) {
+        if let Some(bot) = self.bots.iter_mut().find(|bot| bot["id"] == id)
+            && let Some(task) = tasks_mut(bot).find(|task| task["threadId"] == thread)
+        {
+            link.suggest(task);
+        }
     }
 
     pub(in crate::workspace) fn profile(&mut self, id: &str, patch: &Record) {

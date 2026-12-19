@@ -9,7 +9,8 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{patch, post};
 use axum::{Json, Router};
-use omb_backend::registry::{BotReadChange, change_bot_thread_read};
+use omb_backend::registry::{BotReadChange, change_bot_thread_read, suggest_bot_thread_link};
+use omb_backend::thread_link::ThreadLink;
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Value, json};
 use std::io;
@@ -299,6 +300,52 @@ pub(super) fn publish_task_change(
         .expect("edited task");
     changed["tasks"] = json!([task]);
     workspace.publish_thread_change(state, changed, whole.clone());
+}
+
+pub(super) fn publish_suggested_link(
+    workspace: &Workspace,
+    state: &mut OrderedState,
+    lease: &WorkspaceLease,
+    bot_id: &str,
+    thread: &str,
+    suggestion: &ThreadLink,
+) -> bool {
+    let Some(bot) = state.snapshot["bots"]
+        .as_array_mut()
+        .expect("projected bots")
+        .iter_mut()
+        .find(|bot| bot["id"] == bot_id)
+    else {
+        return false;
+    };
+    let Some((index, task)) = bot["tasks"]
+        .as_array_mut()
+        .expect("projected tasks")
+        .iter_mut()
+        .enumerate()
+        .find(|(_, task)| task["threadId"] == thread)
+    else {
+        return false;
+    };
+    let task = task.as_object_mut().expect("projected task");
+    if !suggestion.can_suggest(task) {
+        return false;
+    }
+    match suggest_bot_thread_link(lease, bot_id, thread, suggestion) {
+        Ok(true) => {
+            suggestion.suggest(task);
+        }
+        Ok(false) => return false,
+        Err(cause) => {
+            eprintln!("conversation link suggestion failed: {cause}");
+            return false;
+        }
+    }
+    let whole = settings(bot);
+    let mut changed = whole.clone();
+    changed["tasks"] = json!([whole["tasks"][index].clone()]);
+    workspace.publish_thread_change(state, changed, whole);
+    true
 }
 
 pub(super) fn settings(bot: &Value) -> Value {
