@@ -109,23 +109,11 @@ async fn edit(
                     patch.insert("soulHash".into(), json!(hash));
                     patch.insert("soulDrift".into(), json!(false));
                 }
-                if let Some(url) = patch
-                    .get("avatarUrl")
-                    .and_then(Value::as_str)
-                    .filter(|url| !url.is_empty())
-                {
-                    let filename = url.strip_prefix("/api/attachments/").unwrap_or("");
-                    if !lease
-                        .directory()
-                        .join("attachments")
-                        .join(filename)
-                        .is_file()
-                    {
-                        return error(
-                            StatusCode::BAD_REQUEST,
-                            "avatarUrl must reference an existing stored image",
-                        );
-                    }
+                if !stored_avatar_exists(lease.directory(), patch.get("avatarUrl")) {
+                    return error(
+                        StatusCode::BAD_REQUEST,
+                        "avatarUrl must reference an existing stored image",
+                    );
                 }
                 let workspace = &writes.app.workspace;
                 let mut state = workspace.state.lock().expect("workspace lock");
@@ -174,6 +162,16 @@ async fn edit(
     })
     .await
     .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
+}
+
+fn stored_avatar_exists(directory: &std::path::Path, value: Option<&Value>) -> bool {
+    value
+        .and_then(Value::as_str)
+        .filter(|url| !url.is_empty())
+        .is_none_or(|url| {
+            url.strip_prefix("/api/attachments/")
+                .is_some_and(|filename| directory.join("attachments").join(filename).is_file())
+        })
 }
 
 fn parse(bytes: &[u8]) -> Result<Map<String, Value>, String> {
