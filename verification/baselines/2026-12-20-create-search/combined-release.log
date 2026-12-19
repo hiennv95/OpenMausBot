@@ -1,0 +1,26 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 81
+Progress: resolved 606, reused 606, downloaded 0, added 292
+Progress: resolved 606, reused 606, downloaded 0, added 602
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.9s using pnpm v11.25.0
+✔ bot creation without smart setup persists defaults and greeting on format 3 (7910.061959ms)
+✔ bot creation without smart setup persists defaults and greeting on format 2 (7270.479791ms)
+✔ bot creation without smart setup works on format 2 with dispatch off (8360.969542ms)
+✔ bot creation refuses unported smart setup before persisting a bot on format 3 (546.470542ms)
+✔ bot creation refuses unported smart setup before persisting a bot on format 2 (522.614791ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24996.987792

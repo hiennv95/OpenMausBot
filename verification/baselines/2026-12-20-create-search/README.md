@@ -20,3 +20,7 @@ Use the default release binary via OMB_RUST_DISPATCH_BIN and select
 “bot creation without smart setup” in
 backend/rust/tests/differential/conversation-writes.test.mjs through
 verification/with-upstream.mjs. No real CLI or credentials are used.
+
+The combined default release passes all five creation checks, including
+format 2 with dispatch off. The existing search differential also passes on
+that release. See combined-release.log and search-regression-release.log.
