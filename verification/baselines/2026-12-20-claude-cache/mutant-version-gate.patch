@@ -1,0 +1,11 @@
+--- a/backend/rust/src/engine/provider_view.rs
++++ b/backend/rust/src/engine/provider_view.rs
+@@ -334,7 +334,7 @@
+             }
+             if let Some(floor) = model["minCliVersion"].as_str()
+                 && let Some(version) = version
+-                && parse_version(floor).is_some_and(|floor| version < floor)
++                && parse_version(floor).is_some_and(|floor| version > floor)
+             {
+                 option.insert("needsCliUpdate".into(), json!(floor));
+             }

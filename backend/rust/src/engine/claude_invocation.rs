@@ -9,7 +9,9 @@ mod js;
 mod ordered;
 #[cfg(unix)]
 mod probe;
-pub use probe::{ExecutableIdentity, auth_status, executable_identity, version_line};
+pub use probe::{
+    ExecutableIdentity, auth_status, executable_identity, parse_version, version_line,
+};
 #[cfg(unix)]
 mod provider;
 mod records;
@@ -20,7 +22,7 @@ mod tools;
 
 pub use ordered::Entries;
 #[cfg(unix)]
-pub use provider::{ClaudeCliUnavailable, resolve_claude_instance};
+pub use provider::{ClaudeCliUnavailable, resolve_claude_instance, resolve_cli};
 pub use records::{ApprovalMode, BotRecord, ModelSelection, ThreadRecord, TurnFolder};
 pub use tools::DenyEntry;
 

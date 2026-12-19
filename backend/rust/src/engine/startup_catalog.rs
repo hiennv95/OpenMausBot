@@ -158,7 +158,7 @@ pub fn read(data: &Path, instance: &str) -> io::Result<Option<CacheEntry>> {
     read_from(&root, "engine-models", &name)
 }
 
-pub(super) fn read_instance(root: &File, instance: &str) -> io::Result<Option<CacheEntry>> {
+pub fn read_instance(root: &File, instance: &str) -> io::Result<Option<CacheEntry>> {
     read_from(root, "engine-models", &filename(instance)?)
 }
 
@@ -214,12 +214,22 @@ pub fn write(
 ) -> io::Result<()> {
     let checked_at = if confirmed { observed_at } else { 0.0 };
     let root = File::from(openat(CWD, data, DIRECTORY, Mode::empty())?);
+    write_instance(&root, instance, catalog, checked_at, build)
+}
+
+pub fn write_instance(
+    data: &File,
+    instance: &str,
+    catalog: &ModelCatalog,
+    observed_at: f64,
+    build: &str,
+) -> io::Result<()> {
     write_to(
-        &root,
+        data,
         "engine-models",
         instance,
         catalog,
-        checked_at,
+        observed_at,
         build,
         || true,
     )

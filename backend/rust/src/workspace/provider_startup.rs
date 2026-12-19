@@ -1,6 +1,9 @@
 use super::provider_settings::{has_native_codex, read_config};
 use omb_backend::engine::provider_fleet::{ProviderFleet, ProviderInstance, provider_fleet};
-use omb_backend::engine::{codex_catalog, codex_login, startup_catalog};
+use omb_backend::engine::{
+    claude_invocation::{Entries, executable_identity, parse_version, resolve_cli, version_line},
+    codex_catalog, codex_login, provider_view, startup_catalog,
+};
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
@@ -206,6 +209,7 @@ pub(crate) async fn run(
     let mut requests = logins.refresh.subscribe();
     refresh_logins(&lease, stopping.clone(), &logins).await;
     logins.refresh.send_replace(Refresh::Idle(1));
+    refresh_claude(&lease, &stopping).await;
     refresh(lease.clone(), stopping.clone(), workspace_events).await;
     loop {
         let next = tokio::select! {
@@ -222,6 +226,155 @@ pub(crate) async fn run(
         logins.refresh.send_replace(Refresh::Idle(next));
     }
     logins.refresh.send_replace(Refresh::Closed);
+}
+
+async fn refresh_claude(lease: &Mutex<WorkspaceLease>, stopping: &watch::Receiver<()>) {
+    let Some(home) = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+    else {
+        return;
+    };
+    let absent = |path: &Path| {
+        path.symlink_metadata()
+            .is_err_and(|err| err.kind() == std::io::ErrorKind::NotFound)
+    };
+    if [
+        ".claude/settings.json",
+        ".claude/.config.json",
+        ".claude.json",
+    ]
+    .iter()
+    .any(|name| !absent(&home.join(name)))
+        || std::env::vars_os().any(|(name, _)| {
+            let name = name.to_string_lossy();
+            name.starts_with("ANTHROPIC_")
+                || name.starts_with("CLAUDE_")
+                || name == "OMB_CLOUD_IMAGE"
+        })
+    {
+        return;
+    }
+    let Some(observed_at) = unix_ms() else {
+        return;
+    };
+    let package: Value =
+        serde_json::from_str(include_str!("../../../../package.json")).expect("root package");
+    let version = std::env::var("OMB_APP_VERSION").ok();
+    let build = version
+        .as_deref()
+        .map(str::trim)
+        .filter(|version| !version.is_empty())
+        .or_else(|| package["version"].as_str())
+        .unwrap_or("unknown");
+    let (config_bytes, candidates) = {
+        let held = lease.lock().await;
+        if stopping.has_changed().unwrap_or(true)
+            || !absent(
+                &held
+                    .directory()
+                    .join("providers/model-manifest/model-manifest.json"),
+            )
+        {
+            return;
+        }
+        let Ok(root) = held.ensure_current().and_then(|()| held.open_root()) else {
+            return;
+        };
+        let Ok(config_bytes) = read_config(&root) else {
+            return;
+        };
+        let Ok(config) = serde_json::from_slice::<Value>(&config_bytes) else {
+            return;
+        };
+        let Some(instances) = config["instances"].as_object() else {
+            return;
+        };
+        let candidates: Vec<_> = instances
+            .iter()
+            .filter_map(|(id, instance)| {
+                let settings = &instance["config"];
+                if instance["driver"] != "claudeAgent"
+                    || instance["enabled"] == false
+                    || instance["hidden"] == true
+                    || !instance["environment"].is_null()
+                    || [
+                        "managed",
+                        "managedModels",
+                        "endpointModels",
+                        "configDir",
+                        "bedrock",
+                        "requireApiKey",
+                    ]
+                    .iter()
+                    .any(|key| !settings[key].is_null())
+                {
+                    return None;
+                }
+                let entry = startup_catalog::read_instance(&root, id).ok()??;
+                if entry.fresh(observed_at, build, false, None)
+                    || entry.catalog.options().iter().any(|option| {
+                        ["custom", "provider", "orgBlocked", "loaded"]
+                            .iter()
+                            .any(|key| option.contains_key(*key))
+                    })
+                {
+                    return None;
+                }
+                let cli = match settings.get("cli") {
+                    None | Some(Value::Null) => "claude",
+                    Some(Value::String(cli)) => cli,
+                    _ => return None,
+                };
+                Some((id.clone(), cli.to_owned(), entry))
+            })
+            .collect();
+        (config_bytes, candidates)
+    };
+    let mut env: Entries<String> = Entries::default();
+    for name in ["HOME", "PATH"] {
+        if let Ok(value) = std::env::var(name) {
+            env.set(name.to_owned(), value);
+        }
+    }
+    for (id, cli, entry) in candidates {
+        if stopping.has_changed().unwrap_or(true) {
+            return;
+        }
+        let version = if let Some(path) = env
+            .get("PATH")
+            .and_then(|path| resolve_cli(&cli, OsStr::new(path), &id).ok())
+        {
+            let path = Path::new(&path);
+            let identity = executable_identity(path).ok();
+            let version = version_line(path, &env).await.ok();
+            version
+                .filter(|_| identity.is_some() && identity == executable_identity(path).ok())
+                .as_deref()
+                .and_then(parse_version)
+        } else {
+            None
+        };
+        let Some(catalog) = provider_view::bundled_claude_catalog(version) else {
+            continue;
+        };
+        let held = lease.lock().await;
+        if stopping.has_changed().unwrap_or(true) {
+            return;
+        }
+        let Ok(root) = held.ensure_current().and_then(|()| held.open_root()) else {
+            return;
+        };
+        if !read_config(&root).is_ok_and(|latest| latest == config_bytes) {
+            return;
+        }
+        if !startup_catalog::read_instance(&root, &id)
+            .is_ok_and(|current| current.as_ref() == Some(&entry))
+        {
+            continue;
+        }
+        let _ = startup_catalog::write_instance(&root, &id, &catalog, observed_at, build);
+    }
 }
 
 async fn refresh_logins(

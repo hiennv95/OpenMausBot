@@ -80,13 +80,6 @@ pub fn describe_instances(
     let mut saved: HashMap<_, _> = engine_status::read(root, |id| targets.get(id).copied())
         .into_iter()
         .collect();
-    static BUNDLED_MANIFEST: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
-    let bundled = BUNDLED_MANIFEST.get_or_init(|| {
-        serde_json::from_str(include_str!(
-            "../../../../server/model-manifest/model-manifest.json"
-        ))
-        .expect("bundled model manifest")
-    });
     fleet
         .instances
         .iter()
@@ -135,7 +128,7 @@ pub fn describe_instances(
                         .then(|| official.map(|catalog| json!(catalog)))
                         .flatten()
                 })
-                .or_else(|| bundled_catalog(entry, bundled));
+                .or_else(|| bundled_catalog(entry));
             row.insert(
                 "models".into(),
                 catalog.unwrap_or_else(|| json!({"default": "", "options": []})),
@@ -207,7 +200,7 @@ fn endpoint_catalog(entry: &ProviderInstance) -> Option<Value> {
 }
 
 #[cfg(unix)]
-fn bundled_catalog(entry: &ProviderInstance, manifest: &Value) -> Option<Value> {
+fn bundled_catalog(entry: &ProviderInstance) -> Option<Value> {
     if entry.driver == "grok" {
         return Some(json!({
             "default": "grok-4.7",
@@ -298,14 +291,33 @@ fn bundled_catalog(entry: &ProviderInstance, manifest: &Value) -> Option<Value> 
         }));
         return Some(json!({"default": preferred, "options": options}));
     }
-    let section = &manifest["engines"][match entry.driver.as_str() {
+    let engine = match entry.driver.as_str() {
         "claudeAgent" => "claude",
         "grokAgent" => "grok",
         "grokBuild" => "grokBuild",
         "kimiAgent" => "kimi",
         "antigravityAgent" => "antigravity",
         _ => return None,
-    }];
+    };
+    manifest_catalog(engine, None).map(|catalog| json!(catalog))
+}
+
+#[cfg(unix)]
+pub fn bundled_claude_catalog(version: Option<[u32; 3]>) -> Option<ModelCatalog> {
+    manifest_catalog("claude", version)
+}
+
+#[cfg(unix)]
+fn manifest_catalog(engine: &str, version: Option<[u32; 3]>) -> Option<ModelCatalog> {
+    use super::claude_invocation::parse_version;
+    static BUNDLED_MANIFEST: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    let manifest = BUNDLED_MANIFEST.get_or_init(|| {
+        serde_json::from_str(include_str!(
+            "../../../../server/model-manifest/model-manifest.json"
+        ))
+        .expect("bundled model manifest")
+    });
+    let section = &manifest["engines"][engine];
     let options: Vec<_> = section["models"]
         .as_array()?
         .iter()
@@ -320,11 +332,31 @@ fn bundled_catalog(entry: &ProviderInstance, manifest: &Value) -> Option<Value> 
                     option.insert(key.to_owned(), value.clone());
                 }
             }
+            if let Some(floor) = model["minCliVersion"].as_str()
+                && let Some(version) = version
+                && parse_version(floor).is_some_and(|floor| version < floor)
+            {
+                option.insert("needsCliUpdate".into(), json!(floor));
+            }
             option
         })
         .collect();
-    ModelCatalog::from_value(json!({"default": section["default"], "options": options}))
-        .map(|catalog| json!(catalog))
+    let default = section["default"].as_str()?;
+    let usable = |option: &&Map<String, Value>| !option.contains_key("needsCliUpdate");
+    let default = if options
+        .iter()
+        .filter(usable)
+        .any(|option| option["id"] == default)
+    {
+        default
+    } else {
+        options
+            .iter()
+            .find(usable)
+            .and_then(|option| option["id"].as_str())
+            .unwrap_or(default)
+    };
+    ModelCatalog::from_value(json!({"default": default, "options": options}))
 }
 
 #[cfg(unix)]

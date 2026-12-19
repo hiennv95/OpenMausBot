@@ -97,7 +97,7 @@ fn tool_list(value: Option<&Value>) -> io::Result<Option<Vec<String>>> {
         .transpose()
 }
 
-fn resolve_cli(cli: &str, host_path: &OsStr, instance_id: &str) -> io::Result<String> {
+pub fn resolve_cli(cli: &str, host_path: &OsStr, instance_id: &str) -> io::Result<String> {
     let path = Path::new(cli);
     let executable = |path: &Path| {
         path.metadata()
