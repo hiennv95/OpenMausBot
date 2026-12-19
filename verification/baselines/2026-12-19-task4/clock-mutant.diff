@@ -1,0 +1,11 @@
+--- backend/rust/src/time_zone.rs
++++ backend/rust/src/time_zone.rs
+@@ -118,7 +118,7 @@
+     omb_backend::engine::prompt::TurnClock {
+         unix_ms,
+         zone: zone.to_owned(),
+-        utc_offset_minutes: offset / 60,
++        utc_offset_minutes: 0 * offset,
+         generic_name: generic_name.map(str::to_owned),
+     }
+ }

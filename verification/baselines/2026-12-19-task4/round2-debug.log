@@ -1,0 +1,13 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 193
+Progress: resolved 606, reused 606, downloaded 0, added 602
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.7s using pnpm v11.25.0
+{"missingInRust":["--disallowedTools"],"extraInRust":["--tools"],"mcpServers":["agents","data","phone"],"rustDefault":{"flags":["--allowedTools","--autocompact","--include-partial-messages","--input-format","--mcp-config","--model","--output-format","--permission-mode","--permission-prompt-tool","--session-id","--setting-sources","--settings","--strict-mcp-config","--tools","--verbose"],"missingEnvKeys":[],"extraEnvKeys":["PWD","SHLVL"],"envValueDifferences":{"OMB_ENGINE_TAG":{"node":"525b6537efebc59b4a53e75fe047ba30","rust":"a5cf99c4c472e1456f7e892be0045c81"},"OMB_HOOK_URL":{"node":"http://127.0.0.1:22150","rust":"http://127.0.0.1:59073"},"OMB_MCP_CLOCK_DIR":{"node":"<data>/tmp/omb-claude-B3Uq3R/mcp-clock","rust":"<data>/tmp/.tmpqZ1VVs/mcp-clock"}},"mcpServers":["agents"],"missingMcpServers":["data","phone"],"nodeHookEvents":["PostToolUse","PostToolUseFailure","PreCompact","SessionStart"],"hookEvents":["PostToolUse","PostToolUseFailure","PreCompact","SessionStart"],"nodeSystemPromptBytes":25268,"systemPromptBytes":25268,"promptLead":{"node":"Current time when this message was sent: Saturday, 9999-99-99 99:99 Asia/Saigon (Vietnam time, UTC+99:99).","rust":"Current time when this message was sent: Saturday, 9999-99-99 99:99 Asia/Saigon (Vietnam time, UTC+99:99)."},"systemPromptEqual":true,"systemPromptFirstDifference":null}}

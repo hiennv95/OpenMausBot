@@ -183,24 +183,33 @@ impl Capabilities {
         )
     }
 
+    /// Writes the turn's hook token to `path` in a folder of its own (mode 0700): a turn renames a new token over the
+    /// file, so a sandbox can keep the folder read-only without holding a stale copy.
     #[cfg(unix)]
     pub fn write_turn_hook_token(
         &self,
         bot_id: &str,
         thread_id: &str,
         generation: &str,
-        directory: &tempfile::TempDir,
-    ) -> std::io::Result<std::path::PathBuf> {
+        path: &std::path::Path,
+    ) -> std::io::Result<()> {
         use std::io::{self, Write};
+        use std::os::unix::fs::DirBuilderExt;
 
         let token = self
             .mint(bot_id, thread_id, generation, Kind::Hooks)
             .map_err(|_| io::Error::other("could not issue Claude hook capability"))?;
-        let path = directory.path().join("hook-token");
-        let mut staged = tempfile::NamedTempFile::new_in(directory.path())?;
+        let folder = path
+            .parent()
+            .ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
+        std::fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(folder)?;
+        let mut staged = tempfile::NamedTempFile::new_in(folder)?;
         staged.write_all(token.as_bytes())?;
-        staged.persist(&path)?;
-        Ok(path)
+        staged.persist(path)?;
+        Ok(())
     }
 
     fn mint_until(

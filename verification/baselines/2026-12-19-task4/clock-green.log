@@ -1,0 +1,15 @@
+   Compiling snow v0.10.3
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-invocation-task4/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.49s
+     Running unittests src/main.rs (backend/rust/target/debug/deps/omb_backend-f9324425bcf71513)
+
+running 6 tests
+test time_zone::tests::pattern_rejects_unknown_and_malformed_names ... ok
+test time_zone::tests::known_zones_match_the_node_oracle ... ok
+test time_zone::tests::current_zone_prefers_a_known_env_zone_then_the_computer_zone ... ok
+test time_zone::tests::properties_reject_unsafe_or_shapeless_names_for_any_input ... ok
+test time_zone::tests::turn_clock_resolves_node_icu_aliases_and_offsets ... ok
+test protocol::tests::time_zone_keeps_the_computer_zone_like_the_node_route ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 214 filtered out; finished in 0.00s
+

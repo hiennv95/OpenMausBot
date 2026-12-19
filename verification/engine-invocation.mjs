@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdtemp, readFile, readdir, realpath, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
+import { mkdir, mkdtemp, readFile, readdir, realpath, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -10,6 +11,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } from "./upstream-source.mjs";
+import { verificationServerEnvironment } from "../scripts/control-omb.ts";
 import { removeTempDir, waitForExit } from "../server/testing/cleanup.ts";
 
 const run = promisify(execFile);
@@ -76,16 +78,27 @@ async function fakeCli(root, launchLog, dump) {
 
 async function comparable(dump, dataDir) {
   let text = JSON.stringify(dump);
-  for (const path of [await realpath(dataDir), dataDir]) text = text.split(path).join("<data>");
+  const resolved = await realpath(dataDir);
+  const locations = String(dump.systemPrompt ?? "").match(/File locations for this bot \(absolute paths\): ([^\n]*)/)?.[1] ?? "";
+  const resolvedPathLeaks = resolved !== dataDir && locations.includes(resolved);
+  const promptLead = String(JSON.stringify(dump.prompt ?? "").match(/Current time when this message was sent: [^\\]*/)?.[0] ?? "").replace(/\d/g, "9");
+  for (const path of [resolved, dataDir]) text = text.split(path).join("<data>");
+  text = text.replace(/hook-tokens\/[0-9a-f]{24}\/token/g, "hook-tokens/<id>/token");
   const { env, mcpConfig, settings, systemPrompt } = JSON.parse(text);
   return {
+    resolvedPathLeaks,
+    promptLead,
     envKeys: Object.keys(env).filter((key) => !key.startsWith("FAKE_CLAUDE")).sort(),
+    env: Object.fromEntries(Object.entries(env).filter(([key]) => !key.startsWith("FAKE_CLAUDE"))),
     mcpServers: Object.keys(mcpConfig?.mcpServers ?? {}).sort(),
     hookEvents: Object.keys(settings?.hooks ?? {}).sort(),
     systemPrompt: systemPrompt ?? "",
   };
 }
 
+const portKeys = new Set(["OMB_PORT", "OMB_WEBHOOK_PORT"]);
+const shellWrapperKeys = new Set(["PWD", "SHLVL", "_"]);
+const machineSpecific = new Set(["OMB_HOOK_URL", "OMB_MCP_CLOCK_DIR", "OMB_ENGINE_TAG"]);
 const difference = (left, right) => left.filter((item) => !right.includes(item));
 
 const root = await mkdtemp(join(tmpdir(), "omb-engine-invocation-"));
@@ -120,8 +133,13 @@ try {
     await writeFile(join(rustRoot, "config.json"), JSON.stringify({
       instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
     }));
+    const port = await new Promise((done) => {
+      const probe = createServer().listen(0, "127.0.0.1", () => { const { port } = probe.address(); probe.close(() => done(port)); });
+    });
+    await mkdir(join(rustRoot, "tmp"));
+    const hostEnv = verificationServerEnvironment({ OMB_VERIFY_LOOPBACK_ONLY: "1", OMB_DEV_TRUST_LOCAL_BROWSER: "0" }, rustRoot, port);
     const rust = spawn(defaultBinary, [], {
-      env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: rustRoot, OMB_CLAUDE_DISPATCH: "1", HOME: rustRoot, PATH: process.env.PATH },
+      env: { ...hostEnv, OMB_DESKTOP_PARENT: "1", OMB_CLAUDE_DISPATCH: "1" },
       stdio: ["pipe", "pipe", "inherit"],
     });
     rust.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
@@ -190,25 +208,44 @@ try {
     extraInRust: Object.keys(rustFlags).filter((flag) => !(flag in nodeFlags)).sort(),
   };
   if (defaultBinary) {
-    const lines = nodeCompared.systemPrompt.split("\n"), other = rustDump.systemPrompt.split("\n");
-    const first = lines.findIndex((text, index) => text !== other[index]);
+    const left = nodeCompared.systemPrompt, right = rustDump.systemPrompt;
+    let first = 0;
+    while (first < left.length && left[first] === right[first]) first++;
+    await writeFile(`${output}.node-prompt.txt`, left);
+    await writeFile(`${output}.rust-prompt.txt`, right);
     report.purpose = "Pinned Node's Claude invocation compared with the default Rust build's opt-in dispatch";
     delete report.rustFixture;
     report.rustDefault = {
       flags: Object.keys(rustFlags).sort(),
       missingEnvKeys: difference(nodeCompared.envKeys, rustDump.envKeys),
       extraEnvKeys: difference(rustDump.envKeys, nodeCompared.envKeys),
+      envValueDifferences: Object.fromEntries(nodeCompared.envKeys.filter((key) => key in rustDump.env && !portKeys.has(key) && nodeCompared.env[key] !== rustDump.env[key])
+        .map((key) => [key, { node: nodeCompared.env[key], rust: rustDump.env[key] }])),
       mcpServers: rustDump.mcpServers,
       missingMcpServers: difference(nodeCompared.mcpServers, rustDump.mcpServers),
       nodeHookEvents: nodeCompared.hookEvents,
       hookEvents: rustDump.hookEvents,
       nodeSystemPromptBytes: Buffer.byteLength(nodeCompared.systemPrompt),
       systemPromptBytes: Buffer.byteLength(rustDump.systemPrompt),
+      promptLead: { node: nodeCompared.promptLead, rust: rustDump.promptLead },
       systemPromptEqual: nodeCompared.systemPrompt === rustDump.systemPrompt,
-      systemPromptFirstDifferingLine: first < 0 ? null : { line: first + 1, node: lines[first].slice(0, 200), rust: (other[first] ?? "").slice(0, 200) },
+      systemPromptFirstDifference: left === right ? null : { offset: first, node: left.slice(Math.max(0, first - 60), first + 140), rust: right.slice(Math.max(0, first - 60), first + 140) },
     };
   }
   await writeFile(output, JSON.stringify(report, null, 2) + "\n");
+  if (defaultBinary && process.env.OMB_ROUND2_FIXTURES === "1") {
+    const failures = [];
+    if (rustDump.resolvedPathLeaks) failures.push("Rust names the data directory's resolved path where Node names the configured one");
+    if (!/^Current time when this message was sent: /.test(nodeCompared.promptLead)) failures.push("pinned Node no longer carries the time line");
+    if (rustDump.promptLead !== nodeCompared.promptLead) failures.push(`time line: Node "${nodeCompared.promptLead}", Rust "${rustDump.promptLead}"`);
+    assert.deepEqual(failures, [], "round 2 fixtures");
+  }
+  if (defaultBinary) {
+    const { missingEnvKeys, extraEnvKeys, envValueDifferences } = report.rustDefault;
+    assert.deepEqual(missingEnvKeys, [], "Claude environment keys Node sets and Rust lacks");
+    assert.deepEqual(extraEnvKeys.filter((key) => !shellWrapperKeys.has(key)), [], "Claude environment keys Rust sets and Node lacks");
+    assert.deepEqual(Object.keys(envValueDifferences).filter((key) => !machineSpecific.has(key)), [], "Claude environment values that differ");
+  }
   console.log(JSON.stringify({ missingInRust: report.missingInRust, extraInRust: report.extraInRust, mcpServers: report.node.mcpServers, rustDefault: report.rustDefault }));
 } finally {
   await removeTempDir(root);
