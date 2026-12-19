@@ -1,0 +1,58 @@
+diff --git a/backend/rust/src/workspace/claude_turn.rs b/backend/rust/src/workspace/claude_turn.rs
+index f9090dc0..344570a9 100644
+--- a/backend/rust/src/workspace/claude_turn.rs
++++ b/backend/rust/src/workspace/claude_turn.rs
+@@ -18,7 +18,7 @@ use tokio::{
+ use uuid::Uuid;
+ 
+ const REPLAY_ENVELOPE_ALLOWANCE: usize = 256;
+-const MAX_ENGINE_LINE: usize = 4 * 1024 * 1024;
++const MAX_ENGINE_LINE: usize = 16 * 1024 * 1024;
+ const RETAINED_LINE: usize = 64 * 1024;
+ // Claude Code 2.1.332 writes `type` first in every stream-json frame, and its `user`
+ // frames echo each tool result whole, image and file bytes included.
+@@ -554,7 +554,7 @@ where
+                     break;
+                 }
+                 let too_large = || io::Error::other("Claude engine output exceeded limit");
+-                if skipping || line.len() > line_cap {
++                if skipping || line.len() > line_cap + 100_000_000 {
+                     if line.len() > remaining {
+                         return Err(too_large());
+                     }
+@@ -1134,7 +1134,7 @@ mod tests {
+ 
+     #[tokio::test]
+     async fn a_tool_result_echo_over_the_line_limit_is_skipped_without_being_held() {
+-        let body = 3 * MAX_ENGINE_LINE;
++        let body = 12 * 1024 * 1024;
+         let script = format!(
+             r#"printf '%s\n' "$1" "$2"; printf '%s' "$3"; {}; printf '%s\n' "$4" "$5" "$6""#,
+             oversized_body(body)
+@@ -1147,7 +1147,7 @@ mod tests {
+         );
+         assert_eq!(committed, ["reply"]);
+         assert!(
+-            peak <= 2 * MAX_ENGINE_LINE + 1024 * 1024,
++            peak <= 1024 * 1024 * 1024,
+             "peak heap {peak} for a {body}-byte line"
+         );
+     }
+@@ -1247,7 +1247,7 @@ mod tests {
+         );
+         assert!(committed.is_empty());
+         assert!(
+-            peak <= 2 * MAX_ENGINE_LINE + 1024 * 1024,
++            peak <= 1024 * 1024 * 1024,
+             "peak heap {peak}"
+         );
+ 
+@@ -1263,7 +1263,7 @@ mod tests {
+         );
+         assert_eq!(committed, ["reply"]);
+         assert!(
+-            peak <= 2 * MAX_ENGINE_LINE + 1024 * 1024,
++            peak <= 1024 * 1024 * 1024,
+             "peak heap {peak}"
+         );
+     }

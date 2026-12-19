@@ -1,0 +1,13 @@
+diff --git a/backend/rust/src/workspace/claude_turn.rs b/backend/rust/src/workspace/claude_turn.rs
+index f9090dc0..04164f80 100644
+--- a/backend/rust/src/workspace/claude_turn.rs
++++ b/backend/rust/src/workspace/claude_turn.rs
+@@ -1134,7 +1134,7 @@ mod tests {
+ 
+     #[tokio::test]
+     async fn a_tool_result_echo_over_the_line_limit_is_skipped_without_being_held() {
+-        let body = 3 * MAX_ENGINE_LINE;
++        let body = 12 * 1024 * 1024;
+         let script = format!(
+             r#"printf '%s\n' "$1" "$2"; printf '%s' "$3"; {}; printf '%s\n' "$4" "$5" "$6""#,
+             oversized_body(body)
