@@ -1,0 +1,42 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 46
+Progress: resolved 606, reused 606, downloaded 0, added 148
+Progress: resolved 606, reused 606, downloaded 0, added 245
+Progress: resolved 606, reused 606, downloaded 0, added 463
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 6.1s using pnpm v11.25.0
+fixture branch selection failed: fixture rejected rewind
+✔ choosing a conversation version on format 3 persists its leaf and protects a busy thread (7615.178875ms)
+✖ choosing a conversation version on format 2 persists its leaf and protects a busy thread (2597.269709ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11473.791834
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:3948:1
+✖ choosing a conversation version on format 2 persists its leaf and protects a busy thread (2597.269709ms)
+  Error: verification server exited before it was ready; see /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/openmausbot-verification-evidence/server-1797648115182-77316.log
+  [data-format] flipped folder in /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/openmausbot-verify-data-brvoke had marker 2; re-stamping format 3
+  [doctor] secret-modes: Others can read config.json (0644), groups.json (0644). Fixed: Made config.json, groups.json owner-only.
+  bot box: off (not-cloud)
+  OpenMausBot startup failed: the conversation database is a copy from before this folder moved its conversations into it (its layout is "json"). Nothing was changed. With the server stopped, choose one: "openmausbot doctor --data --recover registry-take-inline" (start with only the conversations written inside bots.json and groups.json; the others are not shown, and conversations deleted since then come back, empty, because their messages are already gone). Whatever a choice replaces is moved aside in the data folder, never deleted.
+  
+      at launchVerificationServer (file:///private/tmp/omb-branch-task8/scripts/control-omb.ts:458:15)
+      at async nodeFixture (file:///private/tmp/omb-branch-task8/backend/rust/tests/differential/task-writes.test.mjs:83:18)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-branch-task8/backend/rust/tests/differential/task-writes.test.mjs:3974:17)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

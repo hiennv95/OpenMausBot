@@ -27,7 +27,6 @@ use tokio::sync::{Mutex, OwnedMutexGuard, Semaphore, watch};
 
 mod attachments;
 use super::bot_api;
-mod branch;
 use super::folder;
 #[cfg(feature = "contract-fixture")]
 mod presence;
@@ -212,37 +211,7 @@ fn invalid_send_id() -> Response {
     )
 }
 
-pub(super) fn publish_selected_branch(
-    workspace: &Workspace,
-    state: &mut OrderedState,
-    bot_id: &str,
-    thread: &str,
-    leaf: &str,
-) {
-    let bot = state.snapshot["bots"]
-        .as_array_mut()
-        .expect("projected bots")
-        .iter_mut()
-        .find(|bot| bot["id"] == bot_id)
-        .expect("saved branch bot");
-    let index = bot["tasks"]
-        .as_array()
-        .expect("projected tasks")
-        .iter()
-        .position(|task| task["threadId"] == thread)
-        .expect("saved branch task");
-    bot["tasks"][index]["rewound"] = Value::Bool(true);
-    if bot["threadId"] == thread {
-        bot["activeLeafId"] = json!(leaf);
-        projection::mirror_active_task(bot);
-    }
-    let whole = settings(bot);
-    let mut changed = whole.clone();
-    changed["tasks"] = json!([whole["tasks"][index].clone()]);
-    let event = json!({ "threadId": thread, "activeLeafId": leaf });
-    workspace.publish_frame_to(state, "thread", event.clone(), Some(event));
-    workspace.publish_thread_change(state, changed, whole);
-}
+pub(super) use super::writable::publish_selected_branch;
 
 pub(super) fn publish_suggested_link(
     workspace: &Workspace,
@@ -376,10 +345,6 @@ pub(super) fn router(
             .route(
                 "/api/bots/{id}",
                 patch(thread_read::patch_bot).layer(DefaultBodyLimit::max(8192)),
-            )
-            .route(
-                "/api/bots/{id}/active-branch",
-                post(branch::select).layer(DefaultBodyLimit::max(8192)),
             )
             .route(
                 "/api/groups/{id}/tasks",

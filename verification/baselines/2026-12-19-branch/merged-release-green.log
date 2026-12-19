@@ -1,0 +1,78 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 153
+Progress: resolved 606, reused 606, downloaded 0, added 436
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3s using pnpm v11.25.0
+fixture branch selection failed: fixture rejected rewind
+✖ choosing a conversation version on format 3 persists its leaf and protects a busy thread (5119.217917ms)
+fixture branch selection failed: fixture rejected rewind
+✖ choosing a conversation version on format 2 persists its leaf and protects a busy thread (4963.911792ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10569.405875
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:3948:1
+✖ choosing a conversation version on format 3 persists its leaf and protects a busy thread (5119.217917ms)
+  AssertionError [ERR_ASSERTION]: {"transcript":{"messages":[{"id":"long-49983","at":49983,"role":"bot","kind":"text","parentId":"long-49982"},{"id":"long-49984","at":49984,"role":"bot","kind":"text","parentId":"long-49983"},{"id":"long-49985","at":49985,"role":"bot","kind":"text","parentId":"long-49984"},{"id":"long-49986","at":49986,"role":"bot","kind":"text","parentId":"long-49985"},{"id":"long-49987","at":49987,"role":"bot","kind":"text","parentId":"long-49986"},{"id":"long-49988","at":49988,"role":"bot","kind":"text","parentId":"long-49987"},{"id":"long-49989","at":49989,"role":"bot","kind":"text","parentId":"long-49988"},{"id":"long-49990","at":49990,"role":"bot","kind":"text","parentId":"long-49989"},{"id":"long-49991","at":49991,"role":"bot","kind":"text","parentId":"long-49990"},{"id":"long-49992","at":49992,"role":"bot","kind":"text","parentId":"long-49991"},{"id":"long-49993","at":49993,"role":"bot","kind":"text","parentId":"long-49992"},{"id":"long-49994","at":49994,"role":"bot","kind":"text","parentId":"long-49993"},{"id":"long-49995","at":49995,"role":"bot","kind":"text","parentId":"long-49994"},{"id":"long-49996","at":49996,"role":"bot","kind":"text","parentId":"long-49995"},{"id":"long-49997","at":49997,"role":"bot","kind":"text","parentId":"long-49996"},{"id":"long-49998","at":49998,"role":"bot","kind":"text","parentId":"long-49997"},{"id":"long-49999","at":49999,"role":"bot","kind":"text","parentId":"long-49998"},{"id":"long-50000","at":49999,"role":"bot","kind":"text","parentId":"long-49998"},{"id":"b3db0c5b-e682-4389-87d9-c2cbfb1ba795","at":1797663111426,"parentId":"alternate-screen","role":"user","kind":"text","text":"Continue","sendId":"b96c5f19-3a19-40fb-b2e5-831c61eaf624","requestPending":true},{"id":"ffd23de7-a44f-4617-a53d-7fb83119521a","at":1797663111456,"parentId":"b3db0c5b-e682-4389-87d9-c2cbfb1ba795","role":"bot","kind":"activity","tool":{"name":"error: Could not start Claude.","ok":false},"turnSucceeded":false}],"hasMore":true,"activeLeafId":"seed-line-224"},"launches":"none"}
+  + actual - expected
+  
+    {
+      body: {
+  +     activeLeafId: 'seed-line-224'
+  -     error: 'the thread is working — stop it before switching versions',
+  -     errorKey: 'serverError.chat.busyVersion'
+      },
+  +   status: 200
+  -   status: 409
+    }
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-branch-task8/backend/rust/tests/differential/task-writes.test.mjs:4057:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { activeLeafId: 'seed-line-224' } },
+    expected: { status: 409, body: { error: 'the thread is working — stop it before switching versions', errorKey: 'serverError.chat.busyVersion' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/task-writes.test.mjs:3948:1
+✖ choosing a conversation version on format 2 persists its leaf and protects a busy thread (4963.911792ms)
+  AssertionError [ERR_ASSERTION]: {"transcript":{"messages":[{"id":"long-49983","at":49983,"role":"bot","kind":"text","parentId":"long-49982"},{"id":"long-49984","at":49984,"role":"bot","kind":"text","parentId":"long-49983"},{"id":"long-49985","at":49985,"role":"bot","kind":"text","parentId":"long-49984"},{"id":"long-49986","at":49986,"role":"bot","kind":"text","parentId":"long-49985"},{"id":"long-49987","at":49987,"role":"bot","kind":"text","parentId":"long-49986"},{"id":"long-49988","at":49988,"role":"bot","kind":"text","parentId":"long-49987"},{"id":"long-49989","at":49989,"role":"bot","kind":"text","parentId":"long-49988"},{"id":"long-49990","at":49990,"role":"bot","kind":"text","parentId":"long-49989"},{"id":"long-49991","at":49991,"role":"bot","kind":"text","parentId":"long-49990"},{"id":"long-49992","at":49992,"role":"bot","kind":"text","parentId":"long-49991"},{"id":"long-49993","at":49993,"role":"bot","kind":"text","parentId":"long-49992"},{"id":"long-49994","at":49994,"role":"bot","kind":"text","parentId":"long-49993"},{"id":"long-49995","at":49995,"role":"bot","kind":"text","parentId":"long-49994"},{"id":"long-49996","at":49996,"role":"bot","kind":"text","parentId":"long-49995"},{"id":"long-49997","at":49997,"role":"bot","kind":"text","parentId":"long-49996"},{"id":"long-49998","at":49998,"role":"bot","kind":"text","parentId":"long-49997"},{"id":"long-49999","at":49999,"role":"bot","kind":"text","parentId":"long-49998"},{"id":"long-50000","at":49999,"role":"bot","kind":"text","parentId":"long-49998"},{"id":"d0258bf9-f1a3-4e87-8591-bceeb75b4352","at":1797663116346,"parentId":"alternate-screen","role":"user","kind":"text","text":"Continue","sendId":"db906412-b466-4376-aac8-c363fce8f185","requestPending":true},{"id":"a01a05c6-bf08-4ab0-a087-179ab0ec5a50","at":1797663116366,"parentId":"d0258bf9-f1a3-4e87-8591-bceeb75b4352","role":"bot","kind":"activity","tool":{"name":"error: Could not start Claude.","ok":false},"turnSucceeded":false}],"hasMore":true,"activeLeafId":"seed-line-224"},"launches":"none"}
+  + actual - expected
+  
+    {
+      body: {
+  +     activeLeafId: 'seed-line-224'
+  -     error: 'the thread is working — stop it before switching versions',
+  -     errorKey: 'serverError.chat.busyVersion'
+      },
+  +   status: 200
+  -   status: 409
+    }
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-branch-task8/backend/rust/tests/differential/task-writes.test.mjs:4057:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { activeLeafId: 'seed-line-224' } },
+    expected: { status: 409, body: { error: 'the thread is working — stop it before switching versions', errorKey: 'serverError.chat.busyVersion' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

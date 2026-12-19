@@ -1,0 +1,32 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 151
+Progress: resolved 606, reused 606, downloaded 0, added 391
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.9s using pnpm v11.25.0
+fixture branch selection failed: fixture rejected rewind
+✖ choosing a conversation version on format 3 persists its leaf and protects a busy thread (14911.046042ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15493.459791
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:3948:1
+✖ choosing a conversation version on format 3 persists its leaf and protects a busy thread (14911.046042ms)
+  Error: timed out waiting
+      at waitFor (file:///private/tmp/omb-branch-task8/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-branch-task8/backend/rust/tests/differential/task-writes.test.mjs:4055:25)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)

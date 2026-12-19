@@ -1,4 +1,3 @@
-#[cfg(feature = "contract-fixture")]
 mod branch;
 #[cfg(feature = "contract-fixture")]
 mod edits;
@@ -36,7 +35,6 @@ use axum::{
     body::{Body, Bytes},
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
-#[cfg(feature = "contract-fixture")]
 pub(super) use branch::BranchSelection;
 #[cfg(feature = "contract-fixture")]
 pub(super) use edits::EditSource;
@@ -693,8 +691,44 @@ impl History {
         rewound: bool,
         rebuild_bytes: usize,
     ) -> io::Result<TurnHistory> {
-        self.full(thread)?
-            .claude_prompt_history(Some(request_id), bot_name, rewound, rebuild_bytes)
+        reject_legacy_transcript(&self.directory, thread)?;
+        let mut connection = self.database()?;
+        let Some(db) = connection.as_mut() else {
+            return Page::default().claude_prompt_history(
+                Some(request_id),
+                bot_name,
+                rewound,
+                rebuild_bytes,
+            );
+        };
+        let tx = sql(db.transaction_with_behavior(TransactionBehavior::Deferred))?;
+        let active_leaf_id = active_leaf(&tx, thread)?;
+        let mut budget = MAX_PAGE_BYTES;
+        let mut rows = read_rows(
+            &tx,
+            "AND id IN (
+                WITH RECURSIVE edges AS (
+                    SELECT id, CASE WHEN json_type(json, '$.parentId') IS NULL
+                        THEN lag(id) OVER (ORDER BY rowid)
+                        ELSE json_extract(json, '$.parentId') END AS parent
+                    FROM messages WHERE thread_id = ?1
+                ), ancestry(id) AS (
+                    SELECT ?2 UNION SELECT edges.parent FROM edges JOIN ancestry ON edges.id = ancestry.id
+                    WHERE edges.parent IS NOT NULL
+                ) SELECT id FROM ancestry
+             ) ORDER BY rowid",
+            params![thread, active_leaf_id],
+            MAX_PAGE_BYTES,
+            &mut budget,
+            RowView::Full,
+        )?;
+        normalize_parents(&mut rows.messages, None);
+        Page {
+            messages: rows.messages,
+            active_leaf_id,
+            has_more: false,
+        }
+        .claude_prompt_history(Some(request_id), bot_name, rewound, rebuild_bytes)
     }
 
     pub(super) fn stored_bot_receipt(
@@ -3456,3 +3490,58 @@ mod tests {
 
 #[cfg(test)]
 mod properties;
+
+#[cfg(test)]
+mod prompt_branch_tests {
+    use super::*;
+
+    #[test]
+    fn claude_replays_the_selected_ancestry_without_loading_large_sibling_branches()
+    -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let db = sql(Connection::open(dir.path().join("messages.db")))?;
+        sql(db.execute_batch(
+            "CREATE TABLE messages (thread_id TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL,
+                role TEXT NOT NULL, kind TEXT NOT NULL, text TEXT, json TEXT NOT NULL, search_text TEXT,
+                PRIMARY KEY (thread_id, id));
+             CREATE TABLE thread_state (thread_id TEXT PRIMARY KEY, active_leaf_id TEXT);
+             INSERT INTO messages VALUES ('t', 'root', 0, 'user', 'text', NULL,
+               '{\"id\":\"root\",\"role\":\"user\",\"kind\":\"text\",\"text\":\"Root\",\"parentId\":null}', NULL);
+             INSERT INTO messages VALUES ('t', 'prior', 1, 'bot', 'text', NULL,
+               '{\"id\":\"prior\",\"role\":\"bot\",\"kind\":\"text\",\"text\":\"Prior\"}', NULL);
+             WITH RECURSIVE lines(n) AS (VALUES(0) UNION ALL SELECT n+1 FROM lines WHERE n<15000)
+             INSERT INTO messages SELECT 't', 'sibling-'||n, n+2, 'bot', 'text', NULL,
+               json_object('id', 'sibling-'||n, 'role', 'bot', 'kind', 'text',
+                 'parentId', 'root', 'text', 'Unselected sibling transcript payload'), NULL FROM lines;
+             INSERT INTO messages VALUES ('t', 'request', 20000, 'user', 'text', NULL,
+               '{\"id\":\"request\",\"role\":\"user\",\"kind\":\"text\",\"text\":\"Continue\",\"parentId\":\"prior\",\"requestPending\":true}', NULL);
+             INSERT INTO thread_state VALUES ('t', 'request');",
+        ))?;
+        drop(db);
+        let lease = WorkspaceLease::acquire(dir.path())?;
+        let history = History::open(&lease)?;
+        let replay = history.claude_prompt_history("t", "request", "MausBot", true, 24_000)?;
+        let text: Vec<_> = replay
+            .transcript
+            .iter()
+            .map(|line| line.text.as_str())
+            .collect();
+        assert_eq!(text, ["Root", "Prior"]);
+        assert!(replay.rewound);
+        let db = sql(Connection::open(dir.path().join("messages.db")))?;
+        sql(db.execute_batch(
+            "UPDATE messages SET json = json_set(json, '$.parentId',
+                CASE WHEN id = 'sibling-0' THEN 'prior' ELSE 'sibling-' || (CAST(substr(id, 9) AS INTEGER) - 1) END)
+             WHERE id LIKE 'sibling-%';
+             UPDATE messages SET json = json_set(json, '$.parentId', 'sibling-15000') WHERE id = 'request';",
+        ))?;
+        assert!(
+            history
+                .claude_prompt_history("t", "request", "MausBot", true, 24_000)
+                .unwrap_err()
+                .to_string()
+                .contains("transcript page exceeds fixture budget")
+        );
+        Ok(())
+    }
+}

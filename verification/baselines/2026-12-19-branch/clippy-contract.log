@@ -1,0 +1,9 @@
+   Compiling serde_json v1.0.157
+    Checking equivalent v1.0.3
+    Checking hashbrown v0.17.2
+    Checking foldhash v0.2.0
+   Compiling crc32fast v1.5.0
+    Checking indexmap v2.15.0
+    Checking axum v0.8.9
+    Checking omb-backend v0.1.0 (/private/tmp/omb-branch-task8/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.07s

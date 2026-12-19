@@ -1,0 +1,16 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-branch-task8/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.22s
+     Running unittests src/main.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/omb_backend-e622261967ea52c9)
+
+running 1 test
+Error: Custom { kind: InvalidData, error: "transcript page exceeds fixture budget" }
+test workspace::history::prompt_branch_tests::claude_replays_the_selected_ancestry_without_loading_large_sibling_branches ... FAILED
+
+failures:
+
+failures:
+    workspace::history::prompt_branch_tests::claude_replays_the_selected_ancestry_without_loading_large_sibling_branches
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 231 filtered out; finished in 0.12s
+
+error: test failed, to rerun pass `--bin omb-backend`
