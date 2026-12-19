@@ -1,0 +1,4 @@
+    Checking ring v0.17.14
+    Checking snow v0.10.3
+    Checking omb-backend v0.1.0 (/private/tmp/omb-format2-link/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.97s
