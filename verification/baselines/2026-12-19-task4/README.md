@@ -24,3 +24,16 @@ Phone and data MCP servers remain absent in Rust dispatch. The differential
 reports that gap; this task does not claim those drivers are implemented.
 Pinned Node hashes bot + NUL + thread for its 24-hex hook-token directory;
 Rust now uses precisely that location and atomic token replacement.
+
+Default release validation: `release-build.log` builds with no fixture feature;
+`round2-release.log/json` confirms exact full system prompt, configured prompt
+paths and timezone lead; `stop-release.log` confirms Node0 equals Rust0.
+The final clock assertion preserves the numeric UTC offset, masking only the
+wall-clock date/minute (stronger than the imported d71 fixture).
+
+The token/clock/path/cost behaviour mutants supersede the older forced-failure
+mutation evidence: no assertion is injected to cause a failure.
+`env-unit-green.log` pins the per-run tag and removal of the dispatch switch;
+`env-mutant.diff/log` changes that filter's key and is caught. The initial
+round2-debug failure on missing OMB_ENGINE_TAG led to reusing 5b854566's host
+preparation; all final release environment key/value assertions pass.

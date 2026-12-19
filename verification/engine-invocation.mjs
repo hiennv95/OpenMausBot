@@ -81,7 +81,7 @@ async function comparable(dump, dataDir) {
   const resolved = await realpath(dataDir);
   const locations = String(dump.systemPrompt ?? "").match(/File locations for this bot \(absolute paths\): ([^\n]*)/)?.[1] ?? "";
   const resolvedPathLeaks = resolved !== dataDir && locations.includes(resolved);
-  const promptLead = String(JSON.stringify(dump.prompt ?? "").match(/Current time when this message was sent: [^\\]*/)?.[0] ?? "").replace(/\d/g, "9");
+  const promptLead = String(JSON.stringify(dump.prompt ?? "").match(/Current time when this message was sent: [^\\]*/)?.[0] ?? "").replace(/\d{4}-\d\d-\d\d \d\d:\d\d/, "<date/time>");
   for (const path of [resolved, dataDir]) text = text.split(path).join("<data>");
   text = text.replace(/hook-tokens\/[0-9a-f]{24}\/token/g, "hook-tokens/<id>/token");
   const { env, mcpConfig, settings, systemPrompt } = JSON.parse(text);
