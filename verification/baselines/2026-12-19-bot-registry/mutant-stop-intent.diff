@@ -1,0 +1,11 @@
+--- /tmp/omb-bot-registry-mutants/dispatch-original.rs	2026-12-19 14:08:29
++++ backend/rust/src/workspace/claude_dispatch.rs	2026-12-19 14:08:29
+@@ -118,7 +118,7 @@
+         let mut settlements = Vec::new();
+         for thread in self.active.bot_threads(bot) {
+             let target = TurnTarget { bot_id: bot.to_owned(), thread };
+-            let Some(settled) = self.interrupt(conversations, &held, &target) else { return false; };
++            let Some(settled) = self.active.stop(bot, &target.thread, None) else { return false; };
+             settlements.push(settled);
+         }
+         drop(held);

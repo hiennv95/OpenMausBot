@@ -4,7 +4,10 @@ use base64::engine::general_purpose::STANDARD;
 use serde_json::value::RawValue;
 use std::io::BufWriter;
 
+#[path = "bot_lifecycle.rs"]
+mod lifecycle;
 mod node_undo;
+pub use lifecycle::{delete_bot, prune_bot_from_group};
 
 const FILE: &str = "bots.json";
 const MAX_BATCH: usize = 200;
@@ -1721,6 +1724,74 @@ mod tests {
                 .unwrap(),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn owner_deletion_recovers_at_each_commit_point_in_either_backend() {
+        for use_node in [false, true] {
+            for (phase, accepted) in [
+                (Phase::RowsCommitted, false),
+                (Phase::RosterPublished, true),
+            ] {
+                let directory = tempfile::tempdir().unwrap();
+                let seed = node(directory.path(), "seed", "");
+                let bot = seed["bot"].as_str().unwrap();
+                let mut held = WorkspaceLease::acquire(directory.path()).unwrap();
+                let crashed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    lifecycle::delete(&mut held, bot, |at| {
+                        if at == phase {
+                            panic!("fixture crash");
+                        }
+                    })
+                    .unwrap();
+                }));
+                assert!(crashed.is_err());
+                drop(held);
+                if use_node {
+                    let reopened = node(directory.path(), "inspect-bot-roster", "");
+                    assert_eq!(
+                        reopened["bots"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .any(|record| record["id"] == bot),
+                        !accepted
+                    );
+                } else {
+                    let mut held = WorkspaceLease::acquire(directory.path()).unwrap();
+                    recover_pending_bot_append(&mut held).unwrap();
+                    validate_task_workspace(&held).unwrap();
+                    let bots =
+                        crate::registry::read_leased_part(&held, crate::registry::Part::Bots)
+                            .unwrap();
+                    assert_eq!(
+                        bots.as_array()
+                            .unwrap()
+                            .iter()
+                            .any(|record| record["id"] == bot),
+                        !accepted
+                    );
+                }
+                let database = Connection::open(directory.path().join("registry.db")).unwrap();
+                assert_eq!(meta(&database, "undo").unwrap(), None);
+                let removed: i64 = database
+                    .query_row(
+                        "SELECT COUNT(*) FROM tombstones WHERE kind = 'bot' AND id = ?1",
+                        [bot],
+                        |row| row.get(0),
+                    )
+                    .unwrap();
+                assert_eq!(removed, i64::from(accepted));
+                let rows: i64 = database
+                    .query_row(
+                        "SELECT COUNT(*) FROM threads WHERE owner_kind = 'bot' AND owner_id = ?1",
+                        [bot],
+                        |row| row.get(0),
+                    )
+                    .unwrap();
+                assert_eq!(rows > 0, !accepted);
+            }
+        }
     }
 
     #[test]

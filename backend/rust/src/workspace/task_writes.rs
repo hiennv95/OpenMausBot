@@ -343,6 +343,7 @@ pub(super) fn router(
             messages,
             lease.clone(),
             pending.clone(),
+            audit.clone(),
         )),
         Followers::default(),
     )

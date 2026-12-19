@@ -1,0 +1,58 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 236
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.4s using pnpm v11.25.0
+✖ deleting a bot on format 3 with dispatch on removes its owned data and survives Node reopen like pinned Node (11292.031917ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11688.193792
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3540:1
+✖ deleting a bot on format 3 with dispatch on removes its owned data and survives Node reopen like pinned Node (11292.031917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      deleted: {
+        body: {
+          ok: true
+        },
+  ...
+      groupState: {
+  +     hasBot: true,
+  +     responderRemoved: true,
+  -     hasBot: false,
+  -     responderRemoved: false,
+        responders: 'member'
+      },
+      messages: [
+        0
+      ],
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-bot-registry/backend/rust/tests/differential/conversation-writes.test.mjs:3613:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { deleted: { status: 200, body: [Object] }, missing: { status: 404, body: [Object] }, frames: [ [Object] ], snapshot: false, saved: false, messages: [ 0 ], paths: [ false, false, false, false ], reopenedHasBot: false, groupState: { hasBot: true, responders: 'member', responderRemoved: true } },
+    expected: { deleted: { status: 200, body: [Object] }, missing: { status: 404, body: [Object] }, frames: [ [Object] ], snapshot: false, saved: false, messages: [ 0 ], paths: [ false, false, false, false ], reopenedHasBot: false, groupState: { hasBot: false, responders: 'member', responderRemoved: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

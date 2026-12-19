@@ -42,6 +42,10 @@ pub(super) fn receipt_router(
             post(replay_send).layer(DefaultBodyLimit::max(DATA_MESSAGE_BODY_LIMIT)),
         )
         .with_state(state.clone());
+    let routes = routes.merge(super::bot_lifecycle::router(
+        state.conversations.clone(),
+        state.dispatch.clone(),
+    ));
     if let Some(dispatch) = state.dispatch {
         routes.merge(dispatch.stop_router(state.conversations))
     } else {

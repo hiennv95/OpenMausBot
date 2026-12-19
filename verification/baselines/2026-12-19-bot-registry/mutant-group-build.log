@@ -1,0 +1,11 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-bot-registry/backend/rust)
+warning: function `prune_groups` is never used
+  --> src/registry/write/bot_lifecycle.rs:47:4
+   |
+47 | fn prune_groups(lease: &WorkspaceLease, bot: &str) -> io::Result<()> {
+   |    ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (lib) generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.41s

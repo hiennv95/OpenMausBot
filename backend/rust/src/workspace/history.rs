@@ -1,3 +1,4 @@
+mod bot_lifecycle;
 #[cfg(feature = "contract-fixture")]
 mod branch;
 #[cfg(feature = "contract-fixture")]

@@ -1,0 +1,11 @@
+--- /tmp/omb-bot-registry-mutants/thread-original.rs	2026-12-19 14:08:44
++++ backend/rust/src/workspace/audit/thread.rs	2026-12-19 14:08:44
+@@ -28,7 +28,7 @@
+ 
+     fn thread_line(&self, kind: Kind, thread: &str, mut row: Value, held: &[&str]) -> io::Result<()> {
+         if thread.is_empty() || !thread.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_')) { return Err(io::ErrorKind::InvalidInput.into()); }
+-        activity::redact(&mut row, false, held);
++        activity::redact(&mut row, false, &[]);
+         let mut bytes = serde_json::to_vec(&row)?;
+         if bytes.len() > MAX_RECORD { return Err(io::ErrorKind::FileTooLarge.into()); }
+         bytes.push(b'\n');

@@ -1,0 +1,10 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-bot-registry/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.55s
+     Running unittests src/main.rs (backend/rust/target/debug/deps/omb_backend-e622261967ea52c9)
+
+running 2 tests
+test workspace::audit::thread::tests::native_journal_redacts_keys_held_values_and_inline_data_and_skips_fragments ... ok
+test workspace::audit::thread::tests::thread_log_rotation_retains_recent_whole_records_in_private_files ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 231 filtered out; finished in 0.05s
+

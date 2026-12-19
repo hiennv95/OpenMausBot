@@ -1753,7 +1753,7 @@ test("Claude discovery allows another thread to confirm its cursor", {
   }
 });
 
-async function claudeAskRig(t, side, { config = {}, env = {}, prepare, companionToken } = {}) {
+async function claudeAskRig(t, side, { config = {}, env = {}, prepare, dispatch = true, companionToken } = {}) {
   const { root, children, streams } = await fixture(t, `omb-claude-ask-${side}-`);
   const dir = join(root, "workspace");
   await mkdir(dir);
@@ -1784,7 +1784,7 @@ async function claudeAskRig(t, side, { config = {}, env = {}, prepare, companion
   await prepare?.({ children, dir, owner, bot, thread });
   const server = side === "node"
     ? await startNode(children, dir, owner, companionToken)
-    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH, ...(companionToken ? { OMB_COMPANION_DIR: join(root, "companion") } : {}) }, dispatchBinary, companionToken);
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: dispatch ? "1" : "0", HOME: root, PATH: process.env.PATH, ...(companionToken ? { OMB_COMPANION_DIR: join(root, "companion") } : {}) }, dispatchBinary, companionToken);
   const api = { ...server, owner };
   const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
   streams.push(stream);
@@ -3534,4 +3534,162 @@ test("Claude Ask-mode permission cards match pinned Node", {
   delete node.stop.completed.cost;
   delete rust.stop.completed.cost;
   assert.deepEqual(rust, node);
+});
+
+async function botDeletionTrace(t, format, dispatch) {
+  const traces = [];
+  for (const side of ["node", "rust"]) {
+    let target;
+    let group;
+    const rig = await claudeAskRig(t, side, {
+      dispatch,
+      prepare: async ({ dir, children, owner, bot: starter }) => {
+        const seed = await startNode(children, dir, owner);
+        try {
+          const created = await call({ ...seed, owner }, "POST", "/api/bots", { name: "Deletion fixture", color: "blue", modelSelection: { instanceId: "claude", model: "claude-sonnet-5" } });
+          assert.equal(created.status, 201, JSON.stringify(created.body));
+          target = created.body.bot;
+          const permission = await call({ ...seed, owner }, "PATCH", `/api/bots/${target.id}`, {approvalMode: "ask", autoApprove: false, applyToAllThreads: true});
+          assert.equal(permission.status, 200, JSON.stringify(permission));
+          const channel = await call({ ...seed, owner }, "POST", "/api/groups", { name: "Deletion channel", memberIds: [target.id, starter], defaultResponder: { kind: "member", botId: target.id } });
+          assert.equal(channel.status, 201, JSON.stringify(channel.body));
+          group = channel.body.group;
+        } finally { await waitForExit(seed.child, { signal: "SIGTERM", graceMs: 10_000 }); }
+        if (format === 2) {
+          const database = new DatabaseSync(join(dir, "registry.db"), { readOnly: true });
+          try {
+            for (const [file, kind] of [["bots.json", "bot"], ["groups.json", "group"]]) {
+              const records = JSON.parse(await readFile(join(dir, file), "utf8"));
+              for (const record of records) {
+                if (!record.threadsIn) continue;
+                record.tasks = database.prepare("SELECT record FROM threads WHERE owner_kind = ? AND owner_id = ? AND deleted_at IS NULL ORDER BY seq").all(kind, record.id).map((row) => JSON.parse(row.record));
+                delete record.threadsIn;
+              }
+              await writeFile(join(dir, file), JSON.stringify(records));
+            }
+          } finally { database.close(); }
+          for (const name of ["registry.db", "registry.db-wal", "registry.db-shm", "registry.generation"]) await rm(join(dir, name), { force: true });
+          await writeFile(join(dir, "data-format.json"), JSON.stringify({format: 2}));
+        }
+        const { id: bot, threadId: thread } = target;
+        for (const path of [`workspaces/${bot}/memory/fixture.md`, `skill-state/${bot}/skills.json`, `events/${thread}.ndjson`, `native/${thread}.ndjson`]) {
+          await mkdir(dirname(join(dir, path)), { recursive: true });
+          await writeFile(join(dir, path), path.endsWith("skills.json") ? "{}\n" : "fixture deletion marker\n");
+        }
+        await writeFile(join(dir, "unrelated-fixture-marker"), "keep\n");
+      },
+    });
+    const { api, dir, stream } = rig;
+    const { id: bot, threadId: thread } = target;
+    const before = (await call(api, "GET", "/api/bots")).body.bots.find((row) => row.id === bot);
+    const threads = [...new Set([before.threadId, ...before.tasks.map((task) => task.threadId)])];
+    if (dispatch) {
+      const running = await call(api, "POST", `/api/bots/${bot}/messages`, {threadId: thread, text: "Active deletion fixture", sendId: randomUUID()});
+      assert.equal(running.status, 202, JSON.stringify(running));
+      await rig.turnLaunch(new Set()).catch(async (cause) => {
+        const page = await call(api, "GET", `/api/bots/${bot}/messages?threadId=${thread}`);
+        throw new Error(JSON.stringify({side, page}), {cause});
+      });
+      await waitFor(() => existsSync(join(rig.root, "dump.json")), 10_000);
+      const queued = await call(api, "POST", `/api/bots/${bot}/messages`, {threadId: thread, text: "Queued deletion fixture", followUp: "queue", sendId: randomUUID()});
+      assert.equal(queued.status, 202, JSON.stringify(queued));
+      assert.equal(queued.body.queued, true);
+    }
+    const defaultRefusal = await call(api, "DELETE", `/api/bots/${rig.bot}`);
+    assert.equal(defaultRefusal.status, 409);
+    const start = stream.frames.length;
+    const deleted = await call(api, "DELETE", `/api/bots/${bot}`);
+    assert.equal(deleted.status, 200, JSON.stringify({side, deleted}));
+    if (deleted.status === 200) await stream.until((frame) => frame.kind === "bot.deleted" && frame.botId === bot);
+    const missing = await call(api, "DELETE", `/api/bots/${bot}`);
+    const frames = stream.frames.slice(start).filter((frame) => ["bot.deleted", "thread.deleted"].includes(frame.kind)).map((frame) => ({ kind: frame.kind, bot: frame.botId === bot, thread: threads.indexOf(frame.threadId) }));
+    const snapshotResponse = await call(api, "GET", "/api/bots");
+    assert.equal(snapshotResponse.status, 200, JSON.stringify({side, snapshotResponse}));
+    const snapshotBody = snapshotResponse.body;
+    const snapshot = snapshotBody.bots.some((row) => row.id === bot);
+    const channel = snapshotBody.groups.find((row) => row.id === group.id);
+    const groupState = { hasBot: channel.memberIds.includes(bot), responders: channel.defaultResponder?.kind, responderRemoved: channel.defaultResponder?.botId === bot };
+    stream.close();
+    await waitForExit(api.child, { signal: "SIGTERM", graceMs: 10_000 });
+    const saved = JSON.parse(await readFile(join(dir, "bots.json"), "utf8")).some((row) => row.id === bot);
+    const savedChannel = JSON.parse(await readFile(join(dir, "groups.json"), "utf8")).find((row) => row.id === group.id);
+    const savedGroupState = {hasBot: savedChannel.memberIds.includes(bot), responderRemoved: savedChannel.defaultResponder?.botId === bot};
+    const database = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
+    let messages;
+    let queueRows;
+    try {
+      messages = threads.map((id) => database.prepare("SELECT COUNT(*) AS n FROM messages WHERE thread_id = ?").get(id).n);
+      queueRows = threads.map((id) => database.prepare("SELECT COUNT(*) AS n FROM chat_followups WHERE thread_id = ?").get(id).n);
+    }
+    finally { database.close(); }
+    const paths = [`workspaces/${bot}`, `skill-state/${bot}`, `events/${thread}.ndjson`, `native/${thread}.ndjson`].map((path) => existsSync(join(dir, path)));
+    assert.equal(await readFile(join(dir, "unrelated-fixture-marker"), "utf8"), "keep\n");
+    const reopenOwner = randomBytes(32).toString("base64url");
+    const reopened = await startNode([], dir, reopenOwner);
+    let reopenedHasBot;
+    try { reopenedHasBot = (await call({ ...reopened, owner: reopenOwner }, "GET", "/api/bots")).body.bots?.some((row) => row.id === bot); }
+    finally { await waitForExit(reopened.child, { signal: "SIGTERM", graceMs: 10_000 }); }
+    traces.push({ defaultRefusal, deleted, missing, frames, snapshot, saved, messages, paths, reopenedHasBot, groupState, savedGroupState, queueRows });
+  }
+  return traces;
+}
+
+for (const format of [2, 3]) for (const dispatch of [true, false]) {
+  test(`deleting a bot on format ${format} with dispatch ${dispatch ? "on" : "off"} removes its owned data and survives Node reopen like pinned Node`, {
+    skip: process.platform === "win32", timeout: 180_000,
+    todo: dispatch && "Pinned Node recreates the deleted turn journals when its retained CLI closes",
+  }, async (t) => {
+    const traces = await botDeletionTrace(t, format, dispatch);
+    assert.equal(traces[0].deleted.status, 200);
+    assert.deepEqual(traces[1], traces[0]);
+  });
+}
+
+test("deleting an active bot settles Stop and removes queued messages like pinned Node", {
+  skip: process.platform === "win32", timeout: 180_000,
+}, async (t) => {
+  const [node, rust] = await botDeletionTrace(t, 3, true);
+  assert.deepEqual(rust.deleted, node.deleted);
+  assert.deepEqual(rust.missing, node.missing);
+  assert.deepEqual(rust.frames, node.frames);
+  assert.deepEqual(rust.messages, node.messages);
+  assert.deepEqual(rust.queueRows, node.queueRows);
+  assert.deepEqual(rust.groupState, node.groupState);
+  assert.deepEqual(rust.savedGroupState, node.savedGroupState);
+  assert.deepEqual(rust.snapshot, node.snapshot);
+  assert.deepEqual(rust.reopenedHasBot, node.reopenedHasBot);
+});
+
+test("Claude writes redacted canonical and native turn journals like pinned Node", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const traces = [];
+  const raw = "token=fixture-native-journal-secret";
+  for (const side of ["node", "rust"]) {
+    const rig = await claudeAskRig(t, side, {env: {FAKE_CLAUDE_REPLIES: () => JSON.stringify([raw])}});
+    const {api, bot, thread, stream, dir, finish} = rig;
+    const sent = await call(api, "POST", `/api/bots/${bot}/messages`, {threadId: thread, text: "Journal fixture", sendId: randomUUID()});
+    assert.equal(sent.status, 202);
+    await rig.turnLaunch(new Set());
+    await writeFile(finish, "finish");
+    await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed");
+    stream.close();
+    await waitForExit(api.child, {signal: "SIGTERM", graceMs: 10_000});
+    const rows = {};
+    for (const folder of ["events", "native"]) {
+      const file = join(dir, folder, `${thread}.ndjson`);
+      assert.equal(existsSync(file), true, `${side} ${folder} journal exists`);
+      const text = await readFile(file, "utf8");
+      assert.equal(text.includes(raw), false, `${side} ${folder} journal redacts credential-shaped text`);
+      rows[folder] = text.trim().split("\n").map(JSON.parse);
+    }
+    const needed = ["turn.started", "session.started", "turn.completed"];
+    const canonical = rows.events.filter((row) => needed.includes(row.type)).map(({type, provider}) => ({type, provider}));
+    const native = rows.native.filter((row) => row.source === "claude.sdk.message" && ["user", "system", "assistant", "result"].includes(row.msg?.type))
+      .map(({dir, source, msg}) => ({dir, source, type: msg.type, subtype: msg.subtype}));
+    assert.deepEqual(canonical.map(({type}) => type), needed);
+    assert.ok(native.some((row) => row.dir === "in" && row.type === "assistant"));
+    traces.push({canonical, native});
+  }
+  assert.deepEqual(traces[1], traces[0]);
 });

@@ -29,6 +29,7 @@ pub(super) const MAX_PENDING_WRITES: usize = 16;
 /// A leased workspace this process may change: settled format-3 rows and its own
 /// read-write `messages.db` connection. Writers serialize on the lease.
 pub(super) struct WritableWorkspace {
+    pub(super) audit: Arc<super::audit::Audit>,
     pub(super) lease: Arc<Mutex<WorkspaceLease>>,
     pub(super) messages: MessageWriter,
     pending: Arc<Semaphore>,
@@ -41,8 +42,10 @@ impl WritableWorkspace {
         messages: MessageWriter,
         lease: Arc<Mutex<WorkspaceLease>>,
         pending: Arc<Semaphore>,
+        audit: Arc<super::audit::Audit>,
     ) -> Self {
         Self {
+            audit,
             lease,
             messages,
             pending,
@@ -129,6 +132,18 @@ enum Gate {
 }
 
 impl ConversationWrites {
+    pub(super) fn refresh_roster(&self, bots: &[Value], groups: &[Value]) {
+        if let Some(inbox) = &self.followers.inbox {
+            inbox
+                .write()
+                .expect("inbox lock")
+                .replace_roster(bots, groups);
+        }
+        if let Some(search) = &self.followers.search {
+            *search.write().expect("search owners lock") =
+                super::history::search::ThreadOwners::from_roster(bots, groups);
+        }
+    }
     pub(super) fn new(
         app: FixtureRouter,
         history: Arc<History>,

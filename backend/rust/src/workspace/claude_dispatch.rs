@@ -112,6 +112,32 @@ pub(super) struct Dispatch {
 }
 
 impl Dispatch {
+    pub(super) async fn stop_bot(&self, conversations: &ConversationWrites, bot: &str) -> bool {
+        self.active.delete_bot(bot);
+        let held = conversations.writable.lease.lock().await;
+        let mut settlements = Vec::new();
+        for thread in self.active.bot_threads(bot) {
+            let target = TurnTarget {
+                bot_id: bot.to_owned(),
+                thread,
+            };
+            let Some(settled) = self.interrupt(conversations, &held, &target) else {
+                return false;
+            };
+            settlements.push(settled);
+        }
+        drop(held);
+        let mut stopped = true;
+        for settled in settlements {
+            stopped &= control::confirmed_stop(settled).await;
+        }
+        stopped
+    }
+
+    pub(super) fn deleted(&self, bot: &str) {
+        self.active.deleted(bot);
+    }
+
     pub(super) fn opt_in(audit: Arc<audit::Audit>, harness: super::HarnessLink) -> Option<Self> {
         (std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1")).then(|| Self {
             active: Arc::default(),
@@ -365,6 +391,7 @@ impl Dispatch {
             created_at,
             queue_ids,
             left_question: AtomicBool::new(false),
+            credentials: Mutex::default(),
         });
         active.bind(turn.clone());
         if !earlier.is_empty() {
@@ -655,6 +682,7 @@ async fn stop(
                     created_at: String::new(),
                     queue_ids: Vec::new(),
                     left_question: AtomicBool::new(false),
+                    credentials: Mutex::default(),
                 };
                 let mut state = conversations
                     .app
@@ -738,6 +766,7 @@ fn recover_stop(
         created_at: saved.created_at.clone(),
         queue_ids: Vec::new(),
         left_question: AtomicBool::new(false),
+        credentials: Mutex::default(),
     };
     recovered.publish_settlement(held, &saved, None);
     Ok(true)
@@ -938,6 +967,7 @@ struct RunningTurn {
     queue_ids: Vec<String>,
     /// The turn ended with a question card still open, which the task keeps showing.
     left_question: AtomicBool,
+    credentials: Mutex<Vec<String>>,
 }
 
 impl RunningTurn {
@@ -1036,11 +1066,24 @@ impl RunningTurn {
         };
 
         let mut reply_stream = reply::Stream::new(&launch.invocation.env);
-        let session_credentials: Vec<_> = reply_stream
+        let mut session_credentials: Vec<_> = reply_stream
             .held_credentials()
             .into_iter()
             .map(str::to_owned)
             .collect();
+        session_credentials.extend(
+            launch
+                .invocation
+                .env
+                .iter()
+                .filter(|(name, value)| {
+                    omb_backend::template_privacy::secret_name(name) && !value.is_empty()
+                })
+                .map(|(_, value)| value.clone()),
+        );
+        session_credentials.sort_unstable();
+        session_credentials.dedup();
+        *self.credentials.lock().expect("turn credentials lock") = session_credentials.clone();
         let asks = asks::Asks {
             turn: self.clone(),
             turns,
@@ -1532,6 +1575,12 @@ impl RunningTurn {
         event["providerInstanceId"] = json!(provider);
         event["threadId"] = json!(self.target.thread);
         event["turnId"] = json!(self.turn_id);
+        let credentials = self.credentials.lock().expect("turn credentials lock");
+        let held: Vec<_> = credentials.iter().map(String::as_str).collect();
+        self.conversations
+            .writable
+            .audit
+            .thread_event(&self.target.thread, event.clone(), &held);
         self.conversations
             .app
             .workspace

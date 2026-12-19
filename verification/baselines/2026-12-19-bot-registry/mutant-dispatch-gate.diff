@@ -1,0 +1,16 @@
+--- /tmp/omb-bot-registry-mutants/workspace-original.rs	2026-12-19 14:06:35
++++ backend/rust/src/workspace.rs	2026-12-19 14:06:35
+@@ -1254,11 +1254,12 @@
+             let messages = history::MessageWriter::open(&rows, &held)?;
+             Some((rows, messages))
+         }
+-        projection::Layout::Inline => {
++        projection::Layout::Inline if std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1") => {
+             let rows = projection::SettledRows::inline();
+             let messages = history::MessageWriter::open(&rows, &held)?;
+             Some((rows, messages))
+         }
++        projection::Layout::Inline => None,
+     };
+     drop(held);
+     let audit = audit::open_owned(&lease, stopping.clone()).await?;

@@ -1,0 +1,53 @@
+    Checking num-traits v0.2.19
+    Checking tokio v1.54.2
+    Checking regex-syntax v0.8.11
+   Compiling crc32fast v1.5.0
+    Checking crypto-bigint v0.7.12
+    Checking rand_xorshift v0.4.0
+    Checking unarray v0.1.4
+    Checking regex-automata v0.4.18
+    Checking proptest v1.11.0
+    Checking primefield v0.14.0
+    Checking wnaf v0.14.1
+    Checking elliptic-curve v0.14.3
+    Checking regex v1.13.1
+    Checking primeorder v0.14.0
+    Checking hyper v1.9.0
+    Checking tower v0.5.3
+    Checking tokio-tungstenite v0.29.0
+    Checking p256 v0.14.0
+    Checking hyper-util v0.1.20
+    Checking axum v0.8.9
+    Checking snow v0.10.3
+    Checking omb-backend v0.1.0 (/private/tmp/omb-bot-registry/backend/rust)
+error[E0061]: this function takes 5 arguments but 4 arguments were supplied
+    --> src/workspace/claude_turn.rs:1083:20
+     |
+1083 |           let cost = interrupted_cost(
+     |  ____________________^^^^^^^^^^^^^^^^-
+1084 | |             &mut input,
+1085 | |             &mut output,
+1086 | |             &mut Vec::new(),
+1087 | |             Duration::from_secs(10),
+1088 | |         )
+     | |_________- argument #5 of type `std::option::Option<&asks::Asks>` is missing
+     |
+note: function defined here
+    --> src/workspace/claude_turn.rs:1033:10
+     |
+1033 | async fn interrupted_cost(
+     |          ^^^^^^^^^^^^^^^^
+...
+1038 |     asks: Option<&super::claude_dispatch::asks::Asks>,
+     |     -------------------------------------------------
+help: provide the argument
+     |
+1083 |         let cost = interrupted_cost(
+ ...
+1087 |             Duration::from_secs(10),
+1088 ~             /* Option<&Asks> */,
+1089 ~         )
+     |
+
+For more information about this error, try `rustc --explain E0061`.
+error: could not compile `omb-backend` (bin "omb-backend" test) due to 1 previous error

@@ -1,0 +1,11 @@
+--- /tmp/omb-bot-registry-mutants/registry-before-undo.rs	2026-12-19 14:07:33
++++ backend/rust/src/registry/write/bot_lifecycle.rs	2026-12-19 14:07:33
+@@ -176,7 +176,7 @@
+         state: HashState::Pending,
+     });
+     write_history(&tx, Roster::Bots, &history)?;
+-    let undo = json!({"files": [{"file": "bots", "pendingHash": hash, "previousText": previous}], "rows": rows,
++    let undo = json!({"files": [{"file": "bots", "pendingHash": hash, "previousText": previous}], "rows": [],
+         "tombstones": [{"kind": "bot", "id": bot, "prevAt": prior_at}]});
+     sql(tx.execute(
+         "INSERT INTO registry_meta(key, value) VALUES ('undo', ?1)",

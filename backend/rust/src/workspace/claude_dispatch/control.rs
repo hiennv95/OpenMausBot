@@ -9,6 +9,7 @@ use tokio::sync::{mpsc, oneshot, watch};
 #[derive(Default)]
 pub(super) struct ActiveTurns {
     turns: Mutex<HashMap<String, Running>>,
+    deleting: Mutex<std::collections::HashSet<String>>,
 }
 
 struct Running {
@@ -51,6 +52,10 @@ impl ActiveTurns {
         oneshot::Receiver<()>,
         mpsc::Receiver<super::steer::SteerRequest>,
     )> {
+        let deleting = self.deleting.lock().expect("deleting bots lock");
+        if deleting.contains(bot) {
+            return None;
+        }
         let mut turns = self.turns.lock().expect("active Claude turns lock");
         let Entry::Vacant(entry) = turns.entry(thread.to_owned()) else {
             return None;
@@ -179,6 +184,27 @@ impl ActiveTurns {
             let _ = cancel.send(());
         }
         Some(settled)
+    }
+
+    pub(super) fn delete_bot(&self, bot: &str) {
+        let mut deleting = self.deleting.lock().expect("deleting bots lock");
+        deleting.insert(bot.to_owned());
+    }
+
+    pub(super) fn bot_threads(&self, bot: &str) -> Vec<String> {
+        let turns = self.turns.lock().expect("active Claude turns lock");
+        turns
+            .iter()
+            .filter(|(_, active)| active.bot == bot)
+            .map(|(thread, _)| thread.clone())
+            .collect()
+    }
+
+    pub(super) fn deleted(&self, bot: &str) {
+        self.deleting
+            .lock()
+            .expect("deleting bots lock")
+            .remove(bot);
     }
 }
 

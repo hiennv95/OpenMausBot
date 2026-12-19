@@ -541,6 +541,11 @@ where
                 result = input_pipe.write_all(&input) => result?,
             }
             interruptible = true;
+            if let Some(asks) = asks {
+                for frame in input.split(|byte| *byte == b'\n').filter(|line| !line.is_empty()) {
+                    asks.native("out", frame);
+                }
+            }
             drop(input);
             let output = output.insert(BufReader::new(process.take_stdout().expect("engine output pipe")));
             let mut cleanup = std::pin::pin!(async { process.cleanup_on_exit().await.map_err(cleanup_failure) });
@@ -733,6 +738,7 @@ where
                     line.clear();
                     continue;
                 }
+                if let Some(asks) = asks { asks.native("in", &line); }
                 let frame = if matches!(reply_result, ReplyResult::Finished(_)) || line.iter().all(u8::is_ascii_whitespace) {
                     EngineFrame::Other
                 } else {
@@ -1011,6 +1017,7 @@ where
                         .as_ref()
                         .map(|watchdog| watchdog.exit)
                         .unwrap_or(Duration::MAX),
+                    asks,
                 )
                 .await,
             ))
@@ -1028,6 +1035,7 @@ async fn interrupted_cost(
     output: &mut (impl tokio::io::AsyncBufRead + Unpin),
     line: &mut Vec<u8>,
     exit_grace: Duration,
+    asks: Option<&super::claude_dispatch::asks::Asks>,
 ) -> Option<f64> {
     const INTERRUPT_SETTLE: Duration = Duration::from_secs(10);
     let request = json!({
@@ -1049,6 +1057,9 @@ async fn interrupted_cost(
                 {
                     return None;
                 }
+            }
+            if let Some(asks) = asks {
+                asks.native("in", line);
             }
             if let Ok(EngineFrame::Result { total_cost_usd, .. }) = serde_json::from_slice(line) {
                 return Some(total_cost_usd);
@@ -1076,6 +1087,7 @@ mod tests {
             &mut output,
             &mut Vec::new(),
             Duration::from_secs(10),
+            None,
         )
         .await;
         assert_eq!(cost, Some(0.0));

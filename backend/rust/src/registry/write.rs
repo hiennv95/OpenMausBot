@@ -24,6 +24,7 @@ pub use bots::{
     recover_pending_bot_append, save_bot_resume_cursor, select_bot_thread, select_room_task,
     set_bot_main_thread,
 };
+pub use bots::{delete_bot, prune_bot_from_group};
 pub use departments::department_names;
 
 const GENERATION: &str = "registry.generation";

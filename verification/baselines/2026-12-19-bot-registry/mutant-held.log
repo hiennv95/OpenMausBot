@@ -1,0 +1,31 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-bot-registry/backend/rust)
+warning: unused variable: `held`
+  --> src/workspace/audit/thread.rs:29:69
+   |
+29 |     fn thread_line(&self, kind: Kind, thread: &str, mut row: Value, held: &[&str]) -> io::Result<()> {
+   |                                                                     ^^^^ help: if this is intentional, prefix it with an underscore: `_held`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (bin "omb-backend" test) generated 1 warning (run `cargo fix --bin "omb-backend" -p omb-backend --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.95s
+     Running unittests src/main.rs (backend/rust/target/debug/deps/omb_backend-e622261967ea52c9)
+
+running 1 test
+test workspace::audit::thread::tests::native_journal_redacts_keys_held_values_and_inline_data_and_skips_fragments ... FAILED
+
+failures:
+
+---- workspace::audit::thread::tests::native_journal_redacts_keys_held_values_and_inline_data_and_skips_fragments stdout ----
+
+thread 'workspace::audit::thread::tests::native_journal_redacts_keys_held_values_and_inline_data_and_skips_fragments' (5651214) panicked at src/workspace/audit/thread.rs:119:9:
+assertion failed: !text.contains("opaque-fixture-held-value")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace::audit::thread::tests::native_journal_redacts_keys_held_values_and_inline_data_and_skips_fragments
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 232 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `--bin omb-backend`
