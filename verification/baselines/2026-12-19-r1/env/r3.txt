@@ -1,0 +1,10 @@
+fmt exit 0
+clippy exit 0
+release exit 0
+differential green exit 1
+mutant no-tag build exit 0
+differential mutant-no-tag exit 1
+mutant dispatch build exit 0
+differential mutant-dispatch exit 1
+release rebuild exit 0
+DONE

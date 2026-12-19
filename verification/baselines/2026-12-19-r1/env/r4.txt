@@ -1,0 +1,5 @@
+differential green exit 0
+differential mutant-no-tag exit 1
+differential mutant-dispatch exit 1
+release rebuild exit 0
+DONE

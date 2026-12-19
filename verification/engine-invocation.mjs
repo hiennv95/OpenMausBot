@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdtemp, readFile, readdir, realpath, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
+import { mkdir, mkdtemp, readFile, readdir, realpath, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -10,6 +11,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } from "./upstream-source.mjs";
+import { verificationServerEnvironment } from "../scripts/control-omb.ts";
 import { removeTempDir, waitForExit } from "../server/testing/cleanup.ts";
 
 const run = promisify(execFile);
@@ -80,12 +82,16 @@ async function comparable(dump, dataDir) {
   const { env, mcpConfig, settings, systemPrompt } = JSON.parse(text);
   return {
     envKeys: Object.keys(env).filter((key) => !key.startsWith("FAKE_CLAUDE")).sort(),
+    env: Object.fromEntries(Object.entries(env).filter(([key]) => !key.startsWith("FAKE_CLAUDE"))),
     mcpServers: Object.keys(mcpConfig?.mcpServers ?? {}).sort(),
     hookEvents: Object.keys(settings?.hooks ?? {}).sort(),
     systemPrompt: systemPrompt ?? "",
   };
 }
 
+const portKeys = new Set(["OMB_PORT", "OMB_WEBHOOK_PORT"]);
+const shellWrapperKeys = new Set(["PWD", "SHLVL", "_"]);
+const machineSpecific = new Set(["OMB_HOOK_URL", "OMB_HOOK_TOKEN_FILE", "OMB_MCP_CLOCK_DIR", "OMB_ENGINE_TAG"]);
 const difference = (left, right) => left.filter((item) => !right.includes(item));
 
 const root = await mkdtemp(join(tmpdir(), "omb-engine-invocation-"));
@@ -121,8 +127,13 @@ try {
     await writeFile(join(rustRoot, "config.json"), JSON.stringify({
       instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
     }));
+    const port = await new Promise((done) => {
+      const probe = createServer().listen(0, "127.0.0.1", () => { const { port } = probe.address(); probe.close(() => done(port)); });
+    });
+    await mkdir(join(rustRoot, "tmp"));
+    const hostEnv = verificationServerEnvironment({ OMB_VERIFY_LOOPBACK_ONLY: "1", OMB_DEV_TRUST_LOCAL_BROWSER: "0" }, rustRoot, port);
     const rust = spawn(defaultBinary, [], {
-      env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: rustRoot, OMB_CLAUDE_DISPATCH: "1", HOME: rustRoot, PATH: process.env.PATH },
+      env: { ...hostEnv, OMB_DESKTOP_PARENT: "1", OMB_CLAUDE_DISPATCH: "1" },
       stdio: ["pipe", "pipe", "inherit"],
     });
     rust.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
@@ -202,6 +213,8 @@ try {
       flags: Object.keys(rustFlags).sort(),
       missingEnvKeys: difference(nodeCompared.envKeys, rustDump.envKeys),
       extraEnvKeys: difference(rustDump.envKeys, nodeCompared.envKeys),
+      envValueDifferences: Object.fromEntries(nodeCompared.envKeys.filter((key) => key in rustDump.env && !portKeys.has(key) && nodeCompared.env[key] !== rustDump.env[key])
+        .map((key) => [key, { node: nodeCompared.env[key], rust: rustDump.env[key] }])),
       mcpServers: rustDump.mcpServers,
       missingMcpServers: difference(nodeCompared.mcpServers, rustDump.mcpServers),
       nodeHookEvents: nodeCompared.hookEvents,
@@ -213,6 +226,12 @@ try {
     };
   }
   await writeFile(output, JSON.stringify(report, null, 2) + "\n");
+  if (defaultBinary) {
+    const { missingEnvKeys, extraEnvKeys, envValueDifferences } = report.rustDefault;
+    assert.deepEqual(missingEnvKeys, [], "Claude environment keys Node sets and Rust lacks");
+    assert.deepEqual(extraEnvKeys.filter((key) => !shellWrapperKeys.has(key)), [], "Claude environment keys Rust sets and Node lacks");
+    assert.deepEqual(Object.keys(envValueDifferences).filter((key) => !machineSpecific.has(key)), [], "Claude environment values that differ");
+  }
   console.log(JSON.stringify({ missingInRust: report.missingInRust, extraInRust: report.extraInRust, mcpServers: report.node.mcpServers, rustDefault: report.rustDefault }));
 } finally {
   await removeTempDir(root);

@@ -1,0 +1,4 @@
+green exit 0
+mutant keeps-dispatch-switch exit 101
+mutant bad-tag exit 101
+DONE
