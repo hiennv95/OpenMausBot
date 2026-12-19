@@ -1,0 +1,3 @@
+    Blocking waiting for file lock on build directory
+    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 15.73s

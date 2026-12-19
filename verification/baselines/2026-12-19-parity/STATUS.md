@@ -1,13 +1,17 @@
 # Pinned Node parity delivery status
 
-This is a partial delivery. The goal of exact backend parity is not complete.
-The PR is draft: https://github.com/hiennv95/OpenMausBot/pull/1.
+This records the first partial delivery at `cacc4650`. Exact backend parity is
+not complete. The original PR https://github.com/hiennv95/OpenMausBot/pull/1
+was closed at the user's request; the user then authorized the local merge and
+push of `cacc4650` to `codex/rust-backend-replay-baseline`. No replacement PR
+was created. Later work is recorded in `../2026-12-19-round2/README.md`.
 
 Work started from local `codex/rust-backend-replay-baseline` at `2be111d3` after
 reading its log. That local base already contained 12 commits beyond the remote
 base `089e0190`, including the isolation decision and prior release/Android
-verification. They are inherited by the PR. Only the new branch
-`codex/rust-node-parity-fixes` was pushed; the requested base was not pushed.
+verification. They were inherited by the first delivery. Initially only
+`codex/rust-node-parity-fixes` was pushed; the subsequent base push was explicitly
+authorized by the user as described above.
 
 | Task | Commits | Red, green and mutation evidence | Remaining |
 | --- | --- | --- | --- |
