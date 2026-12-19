@@ -15,6 +15,8 @@ reopening the Rust directory.
   reflected in the format 3 projection.
 - `mutant.log` records both tests catching a settlement guard that matches
   `LiveOutcome::Stopped` in place of `LiveOutcome::Answered(_)`.
+- `contract-green.log` records the existing contract-fixture differential
+  passing. `contract-check.log` records its Rust compile check.
 - `setup-deps.log` records a fixture dependency setup failure before either
   backend comparison ran.
 
