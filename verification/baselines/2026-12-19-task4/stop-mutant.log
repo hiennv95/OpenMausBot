@@ -1,0 +1,26 @@
+   Compiling ring v0.17.14
+   Compiling snow v0.10.3
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-invocation-task4/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.29s
+     Running unittests src/main.rs (backend/rust/target/debug/deps/omb_backend-f9324425bcf71513)
+
+running 1 test
+test workspace::claude_turn::tests::interrupt_preserves_the_cli_zero_cost_result ... FAILED
+
+failures:
+
+---- workspace::claude_turn::tests::interrupt_preserves_the_cli_zero_cost_result stdout ----
+
+thread 'workspace::claude_turn::tests::interrupt_preserves_the_cli_zero_cost_result' (5260062) panicked at src/workspace/claude_turn.rs:847:9:
+assertion `left == right` failed
+  left: Some(1.0)
+ right: Some(0.0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace::claude_turn::tests::interrupt_preserves_the_cli_zero_cost_result
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 218 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--bin omb-backend`

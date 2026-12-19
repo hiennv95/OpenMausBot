@@ -3321,6 +3321,15 @@ test("Claude ends the engine a crashed backend left when the dispatch switch is 
   await claudeHardKill(t, "rust", "off");
 });
 
+test("Claude Stop reports the cost pinned Node reports", {
+  skip: process.platform === "win32", timeout: 90_000,
+}, async (t) => {
+  const node = await claudeApprovalTrace(t, "node");
+  const rust = await claudeApprovalTrace(t, "rust");
+  assert.equal(node.stop.completed.cost, 0);
+  assert.equal(rust.stop.completed.cost, node.stop.completed.cost);
+});
+
 test("Claude Ask-mode permission cards match pinned Node", {
   skip: process.platform === "win32", timeout: 90_000,
 }, async (t) => {

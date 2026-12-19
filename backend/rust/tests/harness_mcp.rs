@@ -553,9 +553,9 @@ async fn native_claude_hook_requires_the_turns_hook_capability() {
                 fixture
                     .harness
                     .capabilities
-                    .write_turn_hook_token(BOT, THREAD, &fixture.generation, &directory,)
+                    .write_turn_hook_token(BOT, THREAD, &fixture.generation, &token_path)
                     .unwrap(),
-                token_path,
+                (),
             );
             use std::os::unix::fs::PermissionsExt;
             assert_eq!(

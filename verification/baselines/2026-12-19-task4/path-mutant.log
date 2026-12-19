@@ -1,0 +1,40 @@
+   Compiling ring v0.17.14
+   Compiling snow v0.10.3
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-invocation-task4/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.66s
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 176
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v11.25.0
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: round 2 fixtures
++ actual - expected
+
++ [
++   "Rust names the data directory's resolved path where Node names the configured one"
++ ]
+- []
+
+    at file:///private/tmp/omb-invocation-task4/verification/engine-invocation.mjs:242:12 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [
+    "Rust names the data directory's resolved path where Node names the configured one"
+  ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.13.0

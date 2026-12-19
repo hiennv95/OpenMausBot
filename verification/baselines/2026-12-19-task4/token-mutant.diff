@@ -1,0 +1,11 @@
+--- backend/rust/src/engine/claude_invocation.rs
++++ backend/rust/src/engine/claude_invocation.rs
+@@ -487,7 +487,7 @@
+ fn hook_token_file(data_dir: &str, bot_id: &str, thread_id: &str) -> String {
+     let digest = Sha256::digest(format!("{bot_id}\0{thread_id}").as_bytes());
+     let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+-    join(data_dir, &["hook-tokens", &hex[..24], "token"])
++    join(data_dir, &["wrong-hook-tokens", &hex[..24], "token"])
+ }
+ 
+ #[derive(Serialize)]

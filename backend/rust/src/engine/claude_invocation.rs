@@ -382,7 +382,7 @@ pub struct PreparedLaunch<'a> {
     capabilities: &'a crate::harness_mcp::Capabilities,
     request: &'a TurnRequest,
     generation: String,
-    directory: tempfile::TempDir,
+    _directory: tempfile::TempDir,
     executable: Option<probe::ExecutableIdentity>,
 }
 
@@ -758,28 +758,21 @@ impl ClaudeInvocation {
             capabilities.end_turn(&request.thread_id, &generation);
             return Err(error);
         }
-        let mut launch = PreparedLaunch {
+        let launch = PreparedLaunch {
             invocation: self,
             capabilities,
             request,
             generation,
-            directory,
+            _directory: directory,
             executable: None,
         };
-        if launch.invocation.hook_token_file.is_some() {
-            let path = launch.directory.path().join("hook-token");
-            let path = path.to_str().ok_or(std::io::ErrorKind::InvalidInput)?;
+        if let Some(path) = launch.invocation.hook_token_file.clone() {
             capabilities.write_turn_hook_token(
                 &request.bot_id,
                 &request.thread_id,
                 &launch.generation,
-                &launch.directory,
+                std::path::Path::new(&path),
             )?;
-            launch
-                .invocation
-                .env
-                .insert("OMB_HOOK_TOKEN_FILE".into(), path.into());
-            launch.invocation.hook_token_file = Some(path.into());
         }
         Ok(launch)
     }

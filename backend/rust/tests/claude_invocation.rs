@@ -280,7 +280,9 @@ async fn invocation_delivers_the_pinned_startup_stream_to_a_child() {
 
     let golden = golden("new-thread");
     let home = tempfile::tempdir().unwrap();
+    let data = tempfile::tempdir().unwrap();
     let mut input = scenario(&golden["inputs"]);
+    input.host.data_dir = data.path().to_str().unwrap().into();
     input.launch.private_dir = home.path().to_str().unwrap().into();
     let invocation = build(&input).unwrap();
     let request = TurnRequest::from_records(
@@ -301,6 +303,25 @@ async fn invocation_delivers_the_pinned_startup_stream_to_a_child() {
     let invocation = &mut launch.invocation;
     let token_path = invocation.hook_token_file.as_deref().unwrap();
     assert_eq!(invocation.env["OMB_HOOK_TOKEN_FILE"], token_path);
+    let token_file = std::path::Path::new(token_path);
+    let token_folder = token_file.parent().unwrap();
+    assert_eq!(
+        token_folder.parent().unwrap(),
+        std::path::Path::new(&input.host.data_dir).join("hook-tokens")
+    );
+    assert_eq!(token_file.file_name().unwrap(), "token");
+    assert_eq!(
+        std::fs::metadata(token_folder)
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777,
+        0o700
+    );
+    assert_eq!(
+        std::fs::metadata(token_file).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
     let token = std::fs::read_to_string(token_path).unwrap();
     let bearer = format!("Bearer {token}");
     assert_eq!(
@@ -803,6 +824,7 @@ async fn prepared_claude_launch_checks_the_discovered_executable() -> std::io::R
 
     let bin = tempfile::tempdir()?;
     let private = tempfile::tempdir()?;
+    let data = tempfile::tempdir()?;
     let cli = bin.path().join("claude");
     fs::write(
         &cli,
@@ -812,6 +834,7 @@ async fn prepared_claude_launch_checks_the_discovered_executable() -> std::io::R
     let mut input = scenario(&golden("new-thread")["inputs"]);
     input.instance.cli = cli.to_str().unwrap().into();
     input.launch.private_dir = private.path().to_str().unwrap().into();
+    input.host.data_dir = data.path().to_str().unwrap().into();
     input.host.env.set("OMB_CLOUD_AI_TOKEN", "test-only".into());
     input
         .host

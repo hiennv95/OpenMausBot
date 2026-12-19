@@ -597,7 +597,7 @@ async fn run_one(
         )
         .await;
     let outcome = match result {
-        Ok(EngineEnd::Stopped) => Some(LiveOutcome::Stopped),
+        Ok(EngineEnd::Stopped(_)) => Some(LiveOutcome::Stopped),
         Ok(EngineEnd::Completed(completion)) => Some(LiveOutcome::Answered(completion)),
         Err(_) => None,
     };
