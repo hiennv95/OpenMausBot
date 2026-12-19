@@ -18,10 +18,10 @@ export function launchVerificationServer(env = {}, ...args) {
 }
 
 export function copyVerificationWorkspace(source, target) {
-  for (const name of ["bots.json", "groups.json", "registry.db", "registry.generation", "data-format.json", "messages.db"]) {
+  for (const name of ["bots.json", "groups.json", "registry.db", "data-format.json", "messages.db"]) {
     copyFileSync(join(source, name), join(target, name));
   }
-  for (const name of ["registry.db-wal", "messages.db-wal", "brief.json", "person-languages.json"]) {
+  for (const name of ["registry.generation", "registry.db-wal", "messages.db-wal", "brief.json", "person-languages.json"]) {
     try {
       copyFileSync(join(source, name), join(target, name));
     } catch (error) {

@@ -1,0 +1,11 @@
+--- backend/rust/src/workspace/writable.rs
++++ backend/rust/src/workspace/writable.rs
+@@ -311,7 +311,7 @@
+         .iter()
+         .position(|task| task["threadId"] == thread)
+         .expect("saved branch task");
+-    bot["tasks"][index]["rewound"] = Value::Bool(true);
++    bot["tasks"][index]["rewound"] = Value::Bool(false);
+     if bot["threadId"] == thread {
+         bot["activeLeafId"] = json!(leaf);
+         projection::mirror_active_task(bot);

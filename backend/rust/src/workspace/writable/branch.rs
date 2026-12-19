@@ -1,10 +1,10 @@
-use super::{TaskWrites, error, publish_selected_branch};
+use super::{ConversationWrites, Gate, error, publish_selected_branch};
 use crate::{
     desktop::FixturePeer,
     workspace::{
-        fixture_turn::{is_task_id, unpinned_client_refusal},
         history::{BranchSelection, History},
         turn_target::task_thread,
+        writable::{is_task_id, unpinned_client_refusal},
     },
 };
 use axum::{
@@ -14,15 +14,21 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use omb_backend::{companion::direct::origin::CompanionBranch, workspace_lease::WorkspaceLease};
+#[cfg(feature = "companion-direct")]
+use omb_backend::companion::direct::origin::CompanionBranch;
+use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Value, json};
 
 pub(super) async fn select(
-    State(writes): State<TaskWrites>,
+    State(writes): State<ConversationWrites>,
     Path(bot): Path<String>,
     request: Request,
 ) -> Response {
-    let peer = if request.extensions().get::<CompanionBranch>().is_some() {
+    #[cfg(feature = "companion-direct")]
+    let companion = request.extensions().get::<CompanionBranch>().is_some();
+    #[cfg(not(feature = "companion-direct"))]
+    let companion = false;
+    let peer = if companion {
         FixturePeer::Companion
     } else {
         match writes
@@ -41,14 +47,13 @@ pub(super) async fn select(
     let Ok(Value::Object(body)) = serde_json::from_slice(&bytes) else {
         return error(StatusCode::BAD_REQUEST, "body must be a JSON object");
     };
-    let Ok(permit) = writes.pending.clone().try_acquire_owned() else {
+    let Some(permit) = writes.slot() else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
     tokio::task::spawn_blocking(move || {
         let _permit = permit;
         writes
-            .live
-            .with_write_lease(&writes.lease, |lease| {
+            .with_lease(Gate::Write, |lease| {
                 persist(&writes, lease, &bot, peer, &body)
             })
             .unwrap_or_else(|| StatusCode::SERVICE_UNAVAILABLE.into_response())
@@ -58,7 +63,7 @@ pub(super) async fn select(
 }
 
 fn persist(
-    writes: &TaskWrites,
+    writes: &ConversationWrites,
     lease: &WorkspaceLease,
     id: &str,
     peer: FixturePeer,
@@ -98,9 +103,15 @@ fn persist(
     let Some(message) = body.get("messageId").and_then(Value::as_str) else {
         return error(StatusCode::NOT_FOUND, "no such message");
     };
-    let Some(saved) = writes.live.unless_preparing(&thread, || {
-        History::select_branch(lease, id, &thread, message)
-    }) else {
+    let save = || History::select_branch(lease, id, &thread, message);
+    #[cfg(feature = "contract-fixture")]
+    let saved = match &writes.live {
+        Some(live) => live.unless_preparing(&thread, save),
+        None => Some(save()),
+    };
+    #[cfg(not(feature = "contract-fixture"))]
+    let saved = Some(save());
+    let Some(saved) = saved else {
         return busy();
     };
     let leaf = match saved {

@@ -3944,8 +3944,9 @@ test("bot read uses the active branch, preserves a held mark on seen, and surviv
   assert.deepEqual(reopened.body.bot.tasks, complete.tasks);
 });
 
-test("choosing a conversation version persists its leaf and protects a busy thread", {
-  skip: process.platform === "win32", timeout: 45_000,
+for (const format of [3, 2]) {
+test(`choosing a conversation version on format ${format} persists its leaf and protects a busy thread`, {
+  skip: process.platform === "win32", timeout: 90_000,
 }, async (t) => {
   const root = await mkdtemp(join(tmpdir(), "omb-active-branch-"));
   let rust;
@@ -3953,7 +3954,7 @@ test("choosing a conversation version persists its leaf and protects a busy thre
     await waitForExit(rust?.child, { signal: "SIGTERM" });
     await removeTempDir(root);
   });
-  const seed = await store(root, "seed-history", randomUUID());
+  const seed = await store(root, format === 2 ? "seed-history-inline" : "seed-history", randomUUID());
   await writeFile(join(root, "environment-id"), randomUUID());
   const owner = randomBytes(32).toString("base64url");
   const hang = (name) => ({
@@ -3971,7 +3972,19 @@ test("choosing a conversation version persists its leaf and protects a busy thre
     large.close();
   }
   const node = (await nodeFixture(t, root, owner, hang("node-release"))).info.url;
-  rust = await rustFixture(t, root, owner, {
+  const productionBranch = process.env.OMB_RUST_BRANCH_BIN;
+  if (productionBranch) {
+    const cli = join(root, "fake-claude");
+    const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+    await writeFile(cli, `#!/bin/sh\nexport FAKE_CLAUDE_MODE=hang\nexport FAKE_CLAUDE_TOOL_CALLS='[]'\nexport FAKE_CLAUDE_LAUNCHES=${quote(join(root, "launches.jsonl"))}\nexec ${quote(process.execPath)} ${quote(upstreamPath("server/testing/fake-claude-cli.ts"))} "$@"\n`, { mode: 0o700 });
+    await writeFile(join(root, "config.json"), JSON.stringify({
+      instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+    }));
+  }
+  const startRust = (...args) => productionBranch
+    ? rustFixture(...args.slice(0, 3), { ...args[3], OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, undefined, productionBranch)
+    : rustFixture(...args);
+  rust = await startRust(t, root, owner, {
     ...hang("rust-release"), OMB_CONTRACT_ENGINE_NODE: process.execPath, OMB_CONTRACT_ENGINE_REPLY: "Fixture reply",
   });
   const bot = `/api/bots/${seed.bot}`;
@@ -3988,9 +4001,9 @@ test("choosing a conversation version persists its leaf and protects a busy thre
   }
   assert.equal((await post(rust.url, "/active-branch", { threadId: seed.firstTask, messageId: "alternate-step" }, "wrong")).status, 403);
 
-  const registry = new DatabaseSync(join(root, "registry.db"));
+  const registry = new DatabaseSync(join(root, format === 2 ? "messages.db" : "registry.db"));
   try {
-    registry.exec(`CREATE TRIGGER reject_branch BEFORE UPDATE OF record ON threads
+    registry.exec(`CREATE TRIGGER reject_branch BEFORE UPDATE ${format === 2 ? "ON thread_state" : "OF record ON threads"}
       BEGIN SELECT RAISE(ABORT, 'fixture rejected rewind'); END;`);
     assert.equal((await branch(rust.url, "alternate-step")).status, 500);
     assert.equal((await request(rust.url, transcript)).body.activeLeafId, "seed-line-40");
@@ -4019,7 +4032,7 @@ test("choosing a conversation version persists its leaf and protects a busy thre
     }
   }
   await waitForExit(rust.child, { signal: "SIGTERM" });
-  rust = await rustFixture(t, root, owner);
+  rust = await startRust(t, root, owner);
   assert.equal((await request(rust.url, transcript)).body.activeLeafId, "alternate-screen");
   assert.equal((await request(rust.url, snapshotPath)).body.bots[0].rewound, true);
   await waitForExit(rust.child, { signal: "SIGTERM" });
@@ -4029,17 +4042,24 @@ test("choosing a conversation version persists its leaf and protects a busy thre
   assert.equal(continued.status, 202, `${JSON.stringify(continued.body)} (${reopened.info.logPath})`);
   assert.equal(continued.body.message.parentId, "alternate-screen");
 
-  rust = await rustFixture(t, root, owner, {
+  rust = await startRust(t, root, owner, {
     ...hang("rust-release"), OMB_CONTRACT_ENGINE_NODE: process.execPath, OMB_CONTRACT_ENGINE_REPLY: "Fixture reply",
   });
   for (const base of [node, rust.url]) {
     const started = await post(base, "/messages", { threadId: seed.firstTask, text: "Continue", sendId: randomUUID() });
     assert.equal(started.status, 202);
     assert.equal(started.body.message.parentId, "alternate-screen");
+    assert.equal((await request(base, snapshotPath)).body.bots[0].busy, true,
+      JSON.stringify((await request(base, transcript)).body));
   }
+  if (productionBranch) await waitFor(async () => {
+    const launches = await readFile(join(root, "launches.jsonl"), "utf8").catch(() => "");
+    return launches.split("\n").some((line) => line && JSON.parse(line).argv.includes("stream-json"));
+  }, 10_000);
   const expected = await branch(node, "seed-line-26");
   assert.equal(expected.status, 409);
-  assert.deepEqual(await branch(rust.url, "seed-line-26"), expected);
+  assert.deepEqual(await branch(rust.url, "seed-line-26"), expected,
+    JSON.stringify({ transcript: (await request(rust.url, transcript)).body, launches: productionBranch ? await readFile(join(root, "launches.jsonl"), "utf8").catch(() => "none") : null }));
   for (const base of [node, rust.url]) {
     assert.equal((await post(base, "/interrupt", { threadId: seed.firstTask })).status, 200);
     await waitFor(async () => !(await request(base, snapshotPath)).body.bots[0].busy, 3_000);
@@ -4048,6 +4068,8 @@ test("choosing a conversation version persists its leaf and protects a busy thre
     });
   }
 });
+
+}
 
 test("editing a request reruns a sibling once and Node can retry the Rust receipt", {
   skip: process.platform === "win32", timeout: 45_000,

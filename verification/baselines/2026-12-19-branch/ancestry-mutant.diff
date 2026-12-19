@@ -1,0 +1,49 @@
+--- history.rs
++++ history-mutant.rs
+@@ -691,44 +691,8 @@
+         rewound: bool,
+         rebuild_bytes: usize,
+     ) -> io::Result<TurnHistory> {
+-        reject_legacy_transcript(&self.directory, thread)?;
+-        let mut connection = self.database()?;
+-        let Some(db) = connection.as_mut() else {
+-            return Page::default().claude_prompt_history(
+-                Some(request_id),
+-                bot_name,
+-                rewound,
+-                rebuild_bytes,
+-            );
+-        };
+-        let tx = sql(db.transaction_with_behavior(TransactionBehavior::Deferred))?;
+-        let active_leaf_id = active_leaf(&tx, thread)?;
+-        let mut budget = MAX_PAGE_BYTES;
+-        let mut rows = read_rows(
+-            &tx,
+-            "AND id IN (
+-                WITH RECURSIVE edges AS (
+-                    SELECT id, CASE WHEN json_type(json, '$.parentId') IS NULL
+-                        THEN lag(id) OVER (ORDER BY rowid)
+-                        ELSE json_extract(json, '$.parentId') END AS parent
+-                    FROM messages WHERE thread_id = ?1
+-                ), ancestry(id) AS (
+-                    SELECT ?2 UNION SELECT edges.parent FROM edges JOIN ancestry ON edges.id = ancestry.id
+-                    WHERE edges.parent IS NOT NULL
+-                ) SELECT id FROM ancestry
+-             ) ORDER BY rowid",
+-            params![thread, active_leaf_id],
+-            MAX_PAGE_BYTES,
+-            &mut budget,
+-            RowView::Full,
+-        )?;
+-        normalize_parents(&mut rows.messages, None);
+-        Page {
+-            messages: rows.messages,
+-            active_leaf_id,
+-            has_more: false,
+-        }
+-        .claude_prompt_history(Some(request_id), bot_name, rewound, rebuild_bytes)
++        self.full(thread)?
++            .claude_prompt_history(Some(request_id), bot_name, rewound, rebuild_bytes)
+     }
+ 
+     pub(super) fn stored_bot_receipt(

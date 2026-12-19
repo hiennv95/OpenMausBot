@@ -1,0 +1,80 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 169
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v11.25.0
+fixture branch selection failed: fixture rejected rewind
+✖ choosing a conversation version on format 3 persists its leaf and protects a busy thread (4831.26475ms)
+fixture branch selection failed: fixture rejected rewind
+✖ choosing a conversation version on format 2 persists its leaf and protects a busy thread (5226.462292ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10527.542458
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:3948:1
+✖ choosing a conversation version on format 3 persists its leaf and protects a busy thread (4831.26475ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     activeLeafId: 'seed-line-224'
+  -     error: 'the thread is working — stop it before switching versions',
+  -     errorKey: 'serverError.chat.busyVersion'
+      },
+  +   status: 200
+  -   status: 409
+    }
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-branch-task8/backend/rust/tests/differential/task-writes.test.mjs:4055:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { activeLeafId: 'seed-line-224' } },
+    expected: { status: 409, body: { error: 'the thread is working — stop it before switching versions', errorKey: 'serverError.chat.busyVersion' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/task-writes.test.mjs:3948:1
+✖ choosing a conversation version on format 2 persists its leaf and protects a busy thread (5226.462292ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     activeLeafId: 'seed-line-224'
+  -     error: 'the thread is working — stop it before switching versions',
+  -     errorKey: 'serverError.chat.busyVersion'
+      },
+  +   status: 200
+  -   status: 409
+    }
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-branch-task8/backend/rust/tests/differential/task-writes.test.mjs:4055:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { activeLeafId: 'seed-line-224' } },
+    expected: { status: 409, body: { error: 'the thread is working — stop it before switching versions', errorKey: 'serverError.chat.busyVersion' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
