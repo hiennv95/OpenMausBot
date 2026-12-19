@@ -1,0 +1,24 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 164
+Progress: resolved 606, reused 606, downloaded 0, added 446
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3s using pnpm v11.25.0
+✔ editing a request on format 3 reruns a sibling once and Node can retry the Rust receipt (6151.362791ms)
+✔ editing a request on format 2 reruns a sibling once and Node can retry the Rust receipt (5297.2235ms)
+✔ retry on format 3 keeps an automation line and its wait identity only when the words match (8173.189333ms)
+✔ retry on format 2 keeps an automation line and its wait identity only when the words match (7310.760042ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27460.891

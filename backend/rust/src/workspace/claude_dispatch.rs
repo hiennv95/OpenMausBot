@@ -1,6 +1,7 @@
 mod agents_mount;
 pub(super) mod asks;
 mod control;
+mod edit;
 mod floor;
 mod grants;
 mod prepare;
@@ -133,6 +134,12 @@ impl Dispatch {
             }
         }
         Router::new()
+            .route(
+                "/api/bots/{id}/messages/{message}/edit",
+                post(edit::edit).layer(DefaultBodyLimit::max(
+                    omb_backend::companion::DATA_MESSAGE_BODY_LIMIT,
+                )),
+            )
             .route("/api/bots/{id}/interrupt", post(stop))
             .route(
                 "/api/bots/{id}/respond",
@@ -313,6 +320,7 @@ impl Dispatch {
                 context: None,
             };
             let launch = Launch {
+                edited: false,
                 user,
                 earlier: rows,
                 created_at,
@@ -340,6 +348,7 @@ impl Dispatch {
             queue_ids,
             registered: (active, stopped, steering),
             turn_id,
+            edited,
         } = launch;
         let request_id = user["id"].as_str().expect("user row ID").to_owned();
         if let (Some(at), Some(text)) = (user["at"].as_u64(), user["text"].as_str())
@@ -380,7 +389,15 @@ impl Dispatch {
             }
         }
         turn.started(&held, &user, &receipt);
-        let response = accepted(&turn.target.thread, receipt);
+        let response = if edited {
+            (
+                StatusCode::ACCEPTED,
+                Json(json!({"ok":true,"message":receipt})),
+            )
+                .into_response()
+        } else {
+            accepted(&turn.target.thread, receipt)
+        };
         drop(held);
 
         let asks = (self.active.clone(), self.audit.clone());
@@ -477,6 +494,7 @@ impl Dispatch {
             }
         };
         let launch = Launch {
+            edited: false,
             user,
             earlier: Vec::new(),
             created_at,
@@ -489,6 +507,7 @@ impl Dispatch {
 }
 
 struct Launch {
+    edited: bool,
     user: Value,
     earlier: Vec<Value>,
     created_at: String,

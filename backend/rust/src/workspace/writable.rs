@@ -22,8 +22,9 @@ mod read_mark;
 mod selection;
 mod thread_metadata;
 
+pub(super) use read_mark::failed;
 #[cfg(feature = "contract-fixture")]
-pub(super) use read_mark::{failed, wire_reply};
+pub(super) use read_mark::wire_reply;
 
 pub(super) const MAX_PENDING_WRITES: usize = 16;
 

@@ -4071,8 +4071,9 @@ test(`choosing a conversation version on format ${format} persists its leaf and 
 
 }
 
-test("editing a request reruns a sibling once and Node can retry the Rust receipt", {
-  skip: process.platform === "win32", timeout: 45_000,
+for (const format of [3, 2]) {
+test(`editing a request on format ${format} reruns a sibling once and Node can retry the Rust receipt`, {
+  skip: process.platform === "win32", timeout: 90_000,
 }, async (t) => {
   const root = await mkdtemp(join(tmpdir(), "omb-edit-request-"));
   let rust;
@@ -4080,7 +4081,7 @@ test("editing a request reruns a sibling once and Node can retry the Rust receip
     await waitForExit(rust?.child, { signal: "SIGTERM" });
     await removeTempDir(root);
   });
-  const seed = await store(root, "seed-history", randomUUID());
+  const seed = await store(root, format === 2 ? "seed-history-inline" : "seed-history", randomUUID());
   await writeFile(join(root, "environment-id"), randomUUID());
   const owner = randomBytes(32).toString("base64url");
   const release = [join(root, "node-release"), join(root, "rust-release")];
@@ -4088,9 +4089,18 @@ test("editing a request reruns a sibling once and Node can retry the Rust receip
     FAKE_CLAUDE_MODE: "hang", FAKE_CLAUDE_RELEASE: release[index], FAKE_CLAUDE_TOOL_CALLS: "[]",
   });
   const node = (await nodeFixture(t, root, owner, engine(0))).info.url;
-  rust = await rustFixture(t, root, owner, {
+  const productionEdit = process.env.OMB_RUST_EDIT_BIN;
+  if (productionEdit) {
+    const cli = join(root, "fake-claude");
+    const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+    await writeFile(cli, `#!/bin/sh\nexport FAKE_CLAUDE_MODE=hang\nexport FAKE_CLAUDE_RELEASE=${quote(release[1])}\nexport FAKE_CLAUDE_TOOL_CALLS='[]'\nexport FAKE_CLAUDE_REPLIES='["Fork reply"]'\nexport FAKE_CLAUDE_LAUNCHES=${quote(join(root, "fixture-engine-launches.jsonl"))}\nexec ${quote(process.execPath)} ${quote(upstreamPath("server/testing/fake-claude-cli.ts"))} "$@"\n`, { mode: 0o700 });
+    await writeFile(join(root, "config.json"), JSON.stringify({ instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } } }));
+  }
+  const startRust = () => rustFixture(t, root, owner, productionEdit ? { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH } : {
+
     ...engine(1), OMB_CONTRACT_ENGINE_NODE: process.execPath, OMB_CONTRACT_ENGINE_REPLY: "Fork reply",
-  });
+  }, undefined, productionEdit ?? binary);
+  rust = await startRust();
   const bot = `/api/bots/${seed.bot}`;
   const sendId = randomUUID();
   const input = { threadId: seed.firstTask, text: "  Revise the request  ", sendId };
@@ -4111,9 +4121,9 @@ test("editing a request reruns a sibling once and Node can retry the Rust receip
     assert.deepEqual(await edit(rust.url, body, message), expected);
   }
   assert.equal((await edit(rust.url, input, "seed-line-26", "wrong")).status, 403);
-  const registry = new DatabaseSync(join(root, "registry.db"));
+  const registry = new DatabaseSync(join(root, format === 2 ? "messages.db" : "registry.db"));
   try {
-    registry.exec(`CREATE TRIGGER reject_edit BEFORE UPDATE OF record ON threads
+    registry.exec(`CREATE TRIGGER reject_edit BEFORE UPDATE ${format === 2 ? "ON thread_state" : "OF record ON threads"}
       BEGIN SELECT RAISE(ABORT, 'fixture rejected edit marker'); END;`);
     assert.equal((await edit(rust.url)).status, 500);
     assert.equal((await request(rust.url, page)).body.activeLeafId, "seed-line-40");
@@ -4150,8 +4160,14 @@ test("editing a request reruns a sibling once and Node can retry the Rust receip
     const transcript = (await request(rust.url, page)).body.messages;
     return transcript.some((row) => row.role === "bot" && row.requestMessageId === starts[1].id && row.turnSucceeded === true);
   }, 4_000);
-  const launches = (await readFile(join(root, "fixture-engine-launches.jsonl"), "utf8")).trim().split("\n");
+  const launches = (await readFile(join(root, "fixture-engine-launches.jsonl"), "utf8")).trim().split("\n")
+    .filter((line) => !productionEdit || (JSON.parse(line).argv.includes("stream-json") && !JSON.parse(line).argv.includes("--no-session-persistence")));
   assert.equal(launches.length, 1);
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+  rust = await startRust();
+  const restartReceipt = await edit(rust.url);
+  assert.equal(restartReceipt.status, 202);
+  assert.equal(restartReceipt.body.message.id, starts[1].id);
   await waitForExit(rust.child, { signal: "SIGTERM" });
   const reopened = await nodeFixture(t, root, owner);
   const receipt = await edit(reopened.info.url);
@@ -4163,6 +4179,8 @@ test("editing a request reruns a sibling once and Node can retry the Rust receip
   assert.equal(original.find((row) => row.id === "seed-line-26").text, "Line 26");
   assert.ok(saved.some((row) => row.role === "bot" && row.parentId === starts[1].id));
 });
+
+}
 
 test("desktop Bot API key changes remain private and Node can use or revoke the same keys", {
   skip: process.platform === "win32", timeout: 45_000,
@@ -4425,8 +4443,9 @@ test("Bot API transcripts remain readable without admitting execution or consumi
   }
 });
 
-test("retry keeps an automation line and its wait identity only when the words match", {
-  skip: process.platform === "win32", timeout: 45_000,
+for (const format of [3, 2]) {
+test(`retry on format ${format} keeps an automation line and its wait identity only when the words match`, {
+  skip: process.platform === "win32", timeout: 90_000,
 }, async (t) => {
   const root = await mkdtemp(join(tmpdir(), "omb-automation-retry-"));
   let rust;
@@ -4438,13 +4457,19 @@ test("retry keeps an automation line and its wait identity only when the words m
   for (const kind of ["node", "rust"]) {
     const directory = join(root, kind);
     await mkdir(directory);
-    const seed = await store(directory, "seed-automation-retry", randomUUID());
+    const seed = await store(directory, format === 2 ? "seed-automation-retry-inline" : "seed-automation-retry", randomUUID());
     await writeFile(join(directory, "environment-id"), randomUUID());
-    if (kind === "rust") {
-      rust = await rustFixture(t, directory, owner, {
-        OMB_CONTRACT_ENGINE_NODE: process.execPath, OMB_CONTRACT_ENGINE_REPLY: "Wait result",
-      });
+    const productionEdit = process.env.OMB_RUST_EDIT_BIN;
+    if (kind === "rust" && productionEdit) {
+      const cli = join(directory, "fake-claude");
+      const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+      await writeFile(cli, `#!/bin/sh\nexport FAKE_CLAUDE_TOOL_CALLS='[]'\nexport FAKE_CLAUDE_REPLIES='["Wait result"]'\nexport FAKE_CLAUDE_LAUNCHES=${quote(join(directory, "launches.jsonl"))}\nexec ${quote(process.execPath)} ${quote(upstreamPath("server/testing/fake-claude-cli.ts"))} "$@"\n`, { mode: 0o700 });
+      await writeFile(join(directory, "config.json"), JSON.stringify({ instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } } }));
     }
+    const startRust = () => rustFixture(t, directory, owner, productionEdit ? { OMB_CLAUDE_DISPATCH: "1", HOME: directory, PATH: process.env.PATH } : {
+      OMB_CONTRACT_ENGINE_NODE: process.execPath, OMB_CONTRACT_ENGINE_REPLY: "Wait result",
+    }, undefined, productionEdit ?? binary);
+    if (kind === "rust") rust = await startRust();
     const base = kind === "rust" ? rust.url
       : (await nodeFixture(t, directory, owner, { FAKE_CLAUDE_TOOL_CALLS: "[]" })).info.url;
     const path = `/api/bots/${seed.bot}/messages/${seed.automation.id}/edit`;
@@ -4478,6 +4503,13 @@ test("retry keeps an automation line and its wait identity only when the words m
 
       let reopenedBase = base;
       if (kind === "rust") {
+        if (productionEdit) {
+          const launches = (await readFile(join(directory, "launches.jsonl"),"utf8")).trim().split("\n").map((line)=>JSON.parse(line)).filter(({argv})=>argv.includes("stream-json")&&!argv.includes("--no-session-persistence"));
+          assert.equal(launches.length,2,"retry/edit dispatch exactly two turns");
+        }
+        await waitForExit(rust.child, { signal: "SIGTERM" });
+        rust = await startRust();
+        assert.equal((await send(retry,rust.url)).body.message.id,again.id);
         await waitForExit(rust.child, { signal: "SIGTERM" });
         reopenedBase = (await nodeFixture(t, directory, owner)).info.url;
       }
@@ -4494,6 +4526,8 @@ test("retry keeps an automation line and its wait identity only when the words m
     }
   }
 });
+
+}
 
 test("a persisted global pause refuses new direct chat before writing the transcript", {
   skip: process.platform === "win32", timeout: 30_000,
