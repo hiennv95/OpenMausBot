@@ -1252,6 +1252,7 @@ pub(super) async fn owned_reads(
     )));
     drop(roster);
     let owners = Arc::new(std::sync::RwLock::new(owners));
+    let conversation_writes = dispatching || matches!(&layout, projection::Layout::Settled(_));
     let writer = match layout {
         projection::Layout::Settled(rows) => {
             let messages = history::MessageWriter::open(&rows, &held)?;
@@ -1286,12 +1287,14 @@ pub(super) async fn owned_reads(
             owners.clone(),
         ));
     if let Some((rows, messages)) = writer {
-        routes = routes.merge(bot_api::router(
-            app.clone(),
-            audit.clone(),
-            lease.clone(),
-            pending.clone(),
-        ));
+        if conversation_writes {
+            routes = routes.merge(bot_api::router(
+                app.clone(),
+                audit.clone(),
+                lease.clone(),
+                pending.clone(),
+            ));
+        }
         let writable = Arc::new(writable::WritableWorkspace::new(
             rows,
             messages,
@@ -1308,13 +1311,17 @@ pub(super) async fn owned_reads(
                 search: Some(owners),
             },
         );
-        routes = routes
-            .merge(turn_target::receipt_router(
-                conversations.clone(),
-                audit,
-                harness,
-            ))
-            .merge(writable::router(conversations));
+        routes = if conversation_writes {
+            routes
+                .merge(turn_target::receipt_router(
+                    conversations.clone(),
+                    audit,
+                    harness,
+                ))
+                .merge(writable::router(conversations))
+        } else {
+            routes.merge(bot_lifecycle::router(conversations, None))
+        };
     }
     Ok((routes, Some(workspace)))
 }

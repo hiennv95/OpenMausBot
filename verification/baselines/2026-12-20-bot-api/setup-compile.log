@@ -1,0 +1,14 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+error[E0597]: `message` does not live long enough
+   --> src/workspace/bot_api.rs:331:71
+    |
+331 |                 Err(message) => return error(StatusCode::BAD_REQUEST, &message),
+    |                     -------            -------------------------------^^^^^^^^-
+    |                     |                  |                              |       |
+    |                     |                  |                              |       `message` dropped here while still borrowed
+    |                     |                  |                              borrowed value does not live long enough
+    |                     |                  argument requires that `message` is borrowed for `'static`
+    |                     binding `message` declared here
+
+For more information about this error, try `rustc --explain E0597`.
+error: could not compile `omb-backend` (bin "omb-backend") due to 1 previous error

@@ -1,0 +1,41 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 93
+Progress: resolved 606, reused 606, downloaded 0, added 449
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.2s using pnpm v11.25.0
+Error: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+✖ desktop Bot API switch validation matches pinned Node (2055.172041ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2543.737667
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:4344:1
+✖ desktop Bot API switch validation matches pinned Node (2055.172041ms)
+  AssertionError [ERR_ASSERTION]: Rust exited before listening: 1
+      at file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/task-writes.test.mjs:76:57
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async rustFixture (file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/task-writes.test.mjs:74:26)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/task-writes.test.mjs:4352:17)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }

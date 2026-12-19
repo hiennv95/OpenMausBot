@@ -261,9 +261,33 @@ enum Change {
     RevokeOwner,
 }
 
-#[derive(Deserialize)]
-struct Switch {
-    enabled: bool,
+fn switch(bytes: &[u8]) -> Result<bool, String> {
+    fn kind(value: Option<&Value>) -> &'static str {
+        match value {
+            None => "undefined",
+            Some(Value::Null) => "null",
+            Some(Value::Bool(_)) => "boolean",
+            Some(Value::Number(_)) => "number",
+            Some(Value::String(_)) => "string",
+            Some(Value::Array(_)) => "array",
+            Some(Value::Object(_)) => "object",
+        }
+    }
+    let value: Value = serde_json::from_slice(bytes)
+        .map_err(|_| r#"Send {"enabled": true | false}"#.to_owned())?;
+    let body = value.as_object().ok_or_else(|| {
+        format!(
+            "Invalid input: expected object, received {}",
+            kind(Some(&value))
+        )
+    })?;
+    let enabled = body.get("enabled");
+    enabled.and_then(Value::as_bool).ok_or_else(|| {
+        format!(
+            "enabled Invalid input: expected boolean, received {}",
+            kind(enabled)
+        )
+    })
 }
 
 async fn root(
@@ -302,10 +326,11 @@ async fn handle(
             let Ok(bytes) = to_bytes(request.into_body(), 8192).await else {
                 return error(StatusCode::PAYLOAD_TOO_LARGE, "body too large");
             };
-            let Ok(input) = serde_json::from_slice::<Switch>(&bytes) else {
-                return error(StatusCode::BAD_REQUEST, "Send {\"enabled\": true | false}");
+            let enabled = match switch(&bytes) {
+                Ok(enabled) => enabled,
+                Err(message) => return error(StatusCode::BAD_REQUEST, &message),
             };
-            match (control, input.enabled) {
+            match (control, enabled) {
                 (None, true) => Change::Enable,
                 (None, false) => Change::Disable,
                 (Some(_), false) => Change::RevokeOwner,
@@ -437,7 +462,7 @@ fn apply(
     ([(header::CACHE_CONTROL, "private, no-store")], Json(body)).into_response()
 }
 
-fn error(status: StatusCode, message: &'static str) -> Response {
+fn error(status: StatusCode, message: &str) -> Response {
     (status, Json(json!({ "error": message }))).into_response()
 }
 

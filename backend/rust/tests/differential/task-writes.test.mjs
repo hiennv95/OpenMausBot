@@ -4359,6 +4359,33 @@ test("desktop Bot API key changes remain private and Node can use or revoke the 
 
 });
 
+test("desktop Bot API switch validation matches pinned Node", {
+  skip: process.platform === "win32", timeout: 45_000,
+}, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "omb-bot-api-validation-"));
+  let rust;
+  t.after(async () => {
+    await waitForExit(rust?.child, { signal: "SIGTERM" });
+    await removeTempDir(root);
+  });
+  const owner = randomBytes(32).toString("base64url");
+  const { bot } = await store(root, "seed-http", randomUUID());
+  await writeFile(join(root, "environment-id"), randomUUID());
+  const node = (await nodeFixture(t, root, owner)).info.url;
+  rust = await rustFixture(t, root, owner, {}, undefined, productionBotApi);
+  const invalid = (url, suffix, body) => request(url, `/api/bots/${bot}/bot-api${suffix}`, {
+    method: "POST", headers: { origin: url, [tokenHeader]: owner, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  for (const suffix of ["", "/acts-as-owner"]) {
+    for (const body of [{ enabled: "false" }, { enabled: 1 }, { enabled: null }, {}, [], null, "false"]) {
+      const expected = await invalid(node, suffix, body);
+      assert.equal(expected.status, 400, JSON.stringify(expected));
+      assert.deepEqual(await invalid(rust.url, suffix, body), expected);
+    }
+  }
+});
+
 test("Bot API transcripts remain readable without admitting execution or consuming their queues", {
   skip: process.platform === "win32", timeout: 45_000,
 }, async (t) => {

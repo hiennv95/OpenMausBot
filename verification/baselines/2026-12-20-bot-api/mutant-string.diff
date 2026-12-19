@@ -1,0 +1,11 @@
+--- green/bot_api.rs
++++ mutant/bot_api.rs
+@@ -268,7 +268,7 @@
+             Some(Value::Null) => "null",
+             Some(Value::Bool(_)) => "boolean",
+             Some(Value::Number(_)) => "number",
+-            Some(Value::String(_)) => "string",
++            Some(Value::String(_)) => "number",
+             Some(Value::Array(_)) => "array",
+             Some(Value::Object(_)) => "object",
+         }
