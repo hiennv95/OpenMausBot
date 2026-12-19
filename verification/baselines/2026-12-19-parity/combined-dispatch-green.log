@@ -1,0 +1,140 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 32
+Progress: resolved 606, reused 606, downloaded 0, added 114
+Progress: resolved 606, reused 606, downloaded 0, added 263
+Progress: resolved 606, reused 606, downloaded 0, added 528
+Progress: resolved 606, reused 606, downloaded 0, added 601
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 6.9s using pnpm v11.25.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ the phone receives Node's Stop label in live frames and refreshed history (4827.724958ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude starts with Node-captured memory and matches its memory prompt (10816.32125ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude completes a turn whose tool result is 12 MiB like pinned Node (4577.983542ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude a plain send while a turn runs steers it like pinned Node (6149.957125ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude followUp steer while a turn runs steers it like pinned Node (6984.052209ms)
+✔ Claude acknowledges an oversized skipped steer replay through the runner (1799.995125ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude steers a turn while a 200-byte tool result streams like pinned Node (5865.701417ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ Claude steers a turn while a 12 MiB tool result streams like pinned Node (8488.077334ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude steers a queued chip into the running turn on a format 2 directory like pinned Node (10645.191417ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude steers a queued chip into the running turn on a format 3 directory like pinned Node (5507.799375ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude send on a format 2 directory writes the rows and task fields pinned Node writes (7346.537333ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude Stop reports the cost pinned Node reports (7694.44675ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 81266.055209
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:2436:3
+✖ Claude steers a turn while a 12 MiB tool result streams like pinned Node (8488.077334ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      answer: {
+        message: {
+          kind: 'text',
+          role: 'user',
+  ...
+          requestPending: undefined,
+  +       role: 'bot',
+  +       sendId: 'undefined',
+  +       steered: undefined,
+  +       text: 'hello from fake claude',
+  -       role: 'user',
+  -       sendId: 'string',
+  -       steered: true,
+  -       text: 'Second.',
+          turnTerminal: undefined
+        },
+        {
+  +       kind: 'activity',
+  -       kind: 'text',
+          parent: 'row 3',
+          queueId: 'undefined',
+          requestCancelled: undefined,
+          requestPending: undefined,
+          role: 'bot',
+          sendId: 'undefined',
+          steered: undefined,
+  +       text: 'Bash',
+  -       text: 'hello from fake claude',
+          turnTerminal: undefined
+        },
+        {
+  +       kind: 'text',
+  -       kind: 'activity',
+          parent: 'row 4',
+          queueId: 'undefined',
+          requestCancelled: undefined,
+          requestPending: undefined,
+  +       role: 'user',
+  +       sendId: 'string',
+  +       steered: true,
+  +       text: 'Second.',
+  -       role: 'bot',
+  -       sendId: 'undefined',
+  -       steered: undefined,
+  -       text: 'Bash',
+          turnTerminal: undefined
+        },
+        {
+          kind: 'text',
+          parent: 'row 5',
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/conversation-writes.test.mjs:2454:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: {
+      answer: { status: 202, steered: true, queued: undefined, queueId: 'undefined', message: [Object] },
+      steers: [ 'Second.' ],
+      rows: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    expected: {
+      answer: { status: 202, steered: true, queued: undefined, queueId: 'undefined', message: [Object] },
+      steers: [ 'Second.' ],
+      rows: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,177 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-stop-grace/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.79s
+     Running unittests src/lib.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/omb_backend-0e0fa86f9b04c64a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 117 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/omb_backend-e622261967ea52c9)
+
+running 1 test
+test workspace::claude_turn::tests::stop_ends_a_turn_the_cpu_watchdog_keeps_renewing_and_no_process_of_it_survives ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 230 filtered out; finished in 7.01s
+
+     Running tests/claude_hook.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/claude_hook-b4343d9066e90a2e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/claude_invocation.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/claude_invocation-39b33326b0bf1688)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+     Running tests/codex_catalog.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/codex_catalog-e7d08bbe9f3e7447)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests/codex_login.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/codex_login-9b8acbdb1a2f6404)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/companion_direct.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/companion_direct-51bde0587a691d13)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/companion_noise.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/companion_noise-6f7d16d6f102afc9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/device_store.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/device_store-f52f6cffb1062eca)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+     Running tests/engine_member_view.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/engine_member_view-b51169d23c4ea641)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/engine_status.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/engine_status-5bdb45fd4c487fc9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/harness_mcp.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/harness_mcp-d3be346ca9b1ceaf)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/lease_model.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/lease_model-8a2b63c89acafd5a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/prompt.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/prompt-f653f8afd156ae68)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/provider_fleet.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/provider_fleet-22f4684eeb6f39c0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/registry.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/registry-4d932eda2ac2856d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/secret_properties.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/secret_properties-974429f4a7514754)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running tests/settings_credentials.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/settings_credentials-0dfc56483e913ad9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/settings_status.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/settings_status-ec178d8be016454c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/sqlite_version.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/sqlite_version-f46547f851600b2c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/sse_replay.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/sse_replay-81da8ff25e0d30d3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/startup_catalog.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/startup_catalog-e2b0d37ab9492737)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/task_rollback.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/task_rollback-a62b676e1a518786)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests/template_privacy.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/template_privacy-3c23458beed7c258)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/unsafe_sites.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/unsafe_sites-b21f2bb28c115a59)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/upstream_redaction_gaps.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/upstream_redaction_gaps-85a7d2f3a3606d65)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+     Running tests/wal_properties.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/wal_properties-ab634e4807b47c9c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/wire_properties.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/wire_properties-65b031406700beba)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/workspace_lease.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/workspace_lease-493331c0970dbc00)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+

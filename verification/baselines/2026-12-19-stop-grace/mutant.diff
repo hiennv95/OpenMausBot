@@ -1,0 +1,11 @@
+--- claude_turn.rs
++++ claude_turn-mutant.rs
+@@ -1035,7 +1035,7 @@
+     });
+     let mut frame = serde_json::to_vec(&request).ok()?;
+     frame.push(b'\n');
+-    tokio::time::timeout(INTERRUPT_SETTLE.min(exit_grace), async {
++    tokio::time::timeout(INTERRUPT_SETTLE.max(exit_grace), async {
+         input.write_all(&frame).await.ok()?;
+         loop {
+             if !line.ends_with(b"\n") {

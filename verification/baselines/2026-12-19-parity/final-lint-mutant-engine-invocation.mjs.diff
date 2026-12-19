@@ -1,0 +1,11 @@
+--- verification/engine-invocation.mjs
++++ verification/engine-invocation.mjs
+@@ -236,7 +236,7 @@
+   if (defaultBinary && process.env.OMB_ROUND2_FIXTURES === "1") {
+     const failures = [];
+     if (rustDump.resolvedPathLeaks) failures.push("Rust names the data directory's resolved path where Node names the configured one");
+-    if (!nodeCompared.promptLead.startsWith("Current time when this message was sent: ")) failures.push("pinned Node no longer carries the time line");
++    if (!/^Current time when this message was sent: /.test(nodeCompared.promptLead)) failures.push("pinned Node no longer carries the time line");
+     if (rustDump.promptLead !== nodeCompared.promptLead) failures.push(`time line: Node "${nodeCompared.promptLead}", Rust "${rustDump.promptLead}"`);
+     assert.deepEqual(failures, [], "round 2 fixtures");
+   }

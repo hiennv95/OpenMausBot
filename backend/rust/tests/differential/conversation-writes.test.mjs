@@ -2312,6 +2312,7 @@ async function claudeBusyTrace(t, side, { second, settle, tailOnly = false, bash
   const finish = join(root, "finish");
   const prompts = join(root, "prompts");
   const steers = join(root, "steers");
+  const toolRelease = join(root, "tool-release");
   const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
   const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
   const replayFilter = join(root, "replay-padding.mjs");
@@ -2327,7 +2328,7 @@ async function claudeBusyTrace(t, side, { second, settle, tailOnly = false, bash
   await writeFile(cli, [
     "#!/bin/sh",
     ...(replayPadding ? ["export FAKE_CLAUDE_VERSION=2.1.321"] : []),
-    bash ? bigToolCalls(bash) : "export FAKE_CLAUDE_TOOL_CALLS='[]'",
+    bash ? bigToolCalls(`while [ ! -f "${toolRelease}" ]; do sleep 0.01; done; ${bash}`) : "export FAKE_CLAUDE_TOOL_CALLS='[]'",
     "export FAKE_CLAUDE_MODE=slow FAKE_CLAUDE_STREAM_CADENCE=8:1",
     `export FAKE_CLAUDE_SLOW_FINISH_GATE=${quote(finish)} FAKE_CLAUDE_PROMPTS=${quote(prompts)} FAKE_CLAUDE_STEER_LOG=${quote(steers)}`,
     replayPadding ? `${executable} "$@" | ${quote(process.execPath)} ${quote(replayFilter)}` : `exec ${executable} "$@"`,
@@ -2347,7 +2348,6 @@ async function claudeBusyTrace(t, side, { second, settle, tailOnly = false, bash
   const first = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "First.", sendId: randomUUID() });
   assert.equal(first.status, 202, JSON.stringify(first.body));
   await waitFor(() => existsSync(prompts), 60_000);
-  const answer = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, sendId: randomUUID(), ...second });
   const rows = () => {
     const reading = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
     try {
@@ -2356,6 +2356,11 @@ async function claudeBusyTrace(t, side, { second, settle, tailOnly = false, bash
       reading.close();
     }
   };
+  await waitFor(() => rows().some((row) => bash
+    ? row.kind === "activity" && row.tool?.name === "Bash"
+    : row.role === "bot" && row.kind === "text" && row.text === "hello from fake claude"), 20_000);
+  const answer = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, sendId: randomUUID(), ...second });
+  if (bash) await writeFile(toolRelease, "release");
   const context = { api, bot, thread, finish, prompts, steers, rows, stream };
   await settle(context);
   stream.close();

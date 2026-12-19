@@ -1,0 +1,1 @@
+verification/engine-invocation.mjs:239:10: warning unicorn(prefer-string-starts-ends-with): Prefer String#startsWith over a regex with a caret. help: Replace `/^Current time when this message was sent: /.test(nodeCompared.promptLead)` with `nodeCompared.promptLead.startsWith('Current time when this message was sent: ')`.

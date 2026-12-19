@@ -1,0 +1,54 @@
+    Checking jiff v1.1.1
+    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+error[E0532]: expected unit struct, unit variant or constant, found tuple variant `EngineEnd::Stopped`
+    --> src/workspace/claude_turn.rs:1458:34
+     |
+  93 |     Stopped(Option<f64>),
+     |     -------------------- `EngineEnd::Stopped` defined here
+...
+1458 |         assert!(matches!(end, Ok(EngineEnd::Stopped)), "{:?}", end.err());
+     |                                  ^^^^^^^^^^^^^^^^^^
+     |
+help: use the tuple variant pattern syntax instead
+     |
+1458 |         assert!(matches!(end, Ok(EngineEnd::Stopped(_))), "{:?}", end.err());
+     |                                                    +++
+help: consider importing one of these unit variants instead
+     |
+1055 +     use crate::workspace::claude_dispatch::asks::Asked::Stopped;
+     |
+1055 +     use crate::workspace::history::LiveOutcome::Stopped;
+     |
+help: if you import `Stopped`, refer to it directly
+     |
+1458 -         assert!(matches!(end, Ok(EngineEnd::Stopped)), "{:?}", end.err());
+1458 +         assert!(matches!(end, Ok(Stopped)), "{:?}", end.err());
+     |
+
+error[E0532]: expected unit struct, unit variant or constant, found tuple variant `EngineEnd::Stopped`
+    --> src/workspace/claude_turn.rs:1826:34
+     |
+  93 |     Stopped(Option<f64>),
+     |     -------------------- `EngineEnd::Stopped` defined here
+...
+1826 |         assert!(matches!(end, Ok(EngineEnd::Stopped)), "{:?}", end.err());
+     |                                  ^^^^^^^^^^^^^^^^^^
+     |
+help: use the tuple variant pattern syntax instead
+     |
+1826 |         assert!(matches!(end, Ok(EngineEnd::Stopped(_))), "{:?}", end.err());
+     |                                                    +++
+help: consider importing one of these unit variants instead
+     |
+1055 +     use crate::workspace::claude_dispatch::asks::Asked::Stopped;
+     |
+1055 +     use crate::workspace::history::LiveOutcome::Stopped;
+     |
+help: if you import `Stopped`, refer to it directly
+     |
+1826 -         assert!(matches!(end, Ok(EngineEnd::Stopped)), "{:?}", end.err());
+1826 +         assert!(matches!(end, Ok(Stopped)), "{:?}", end.err());
+     |
+
+For more information about this error, try `rustc --explain E0532`.
+error: could not compile `omb-backend` (bin "omb-backend" test) due to 2 previous errors

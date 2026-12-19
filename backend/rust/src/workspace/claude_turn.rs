@@ -1001,9 +1001,20 @@ where
         }
         .await;
     let result = match (result, stdin.as_mut(), output.as_mut()) {
-        (Ok(EngineEnd::Stopped(None)), Some(input), Some(output)) if interruptible => Ok(
-            EngineEnd::Stopped(interrupted_cost(input, output, &mut line).await),
-        ),
+        (Ok(EngineEnd::Stopped(None)), Some(input), Some(output)) if interruptible => {
+            Ok(EngineEnd::Stopped(
+                interrupted_cost(
+                    input,
+                    output,
+                    &mut line,
+                    watchdog
+                        .as_ref()
+                        .map(|watchdog| watchdog.exit)
+                        .unwrap_or(Duration::MAX),
+                )
+                .await,
+            ))
+        }
         (result, ..) => result,
     };
     process.finish().await.map_err(cleanup_failure)?;
@@ -1016,6 +1027,7 @@ async fn interrupted_cost(
     input: &mut (impl tokio::io::AsyncWrite + Unpin),
     output: &mut (impl tokio::io::AsyncBufRead + Unpin),
     line: &mut Vec<u8>,
+    exit_grace: Duration,
 ) -> Option<f64> {
     const INTERRUPT_SETTLE: Duration = Duration::from_secs(10);
     let request = json!({
@@ -1023,7 +1035,7 @@ async fn interrupted_cost(
     });
     let mut frame = serde_json::to_vec(&request).ok()?;
     frame.push(b'\n');
-    tokio::time::timeout(INTERRUPT_SETTLE, async {
+    tokio::time::timeout(INTERRUPT_SETTLE.min(exit_grace), async {
         input.write_all(&frame).await.ok()?;
         loop {
             if !line.ends_with(b"\n") {
@@ -1059,7 +1071,13 @@ mod tests {
         let mut input = tokio::io::sink();
         let bytes = b"{\"type\":\"result\",\"is_error\":false,\"total_cost_usd\":0}\n";
         let mut output = BufReader::new(&bytes[..]);
-        let cost = interrupted_cost(&mut input, &mut output, &mut Vec::new()).await;
+        let cost = interrupted_cost(
+            &mut input,
+            &mut output,
+            &mut Vec::new(),
+            Duration::from_secs(10),
+        )
+        .await;
         assert_eq!(cost, Some(0.0));
     }
 
@@ -1455,7 +1473,11 @@ mod tests {
             |_| std::future::ready(Ok(())),
         )
         .await;
-        assert!(matches!(end, Ok(EngineEnd::Stopped)), "{:?}", end.err());
+        assert!(
+            matches!(end, Ok(EngineEnd::Stopped(None))),
+            "{:?}",
+            end.err()
+        );
         assert!(started.elapsed() < Duration::from_secs(20));
     }
 
@@ -1823,7 +1845,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let pid_file = dir.path().join("busy.pid");
         let (end, elapsed) = busy_command_turn(&pid_file, Duration::from_secs(4)).await;
-        assert!(matches!(end, Ok(EngineEnd::Stopped)), "{:?}", end.err());
+        assert!(
+            matches!(end, Ok(EngineEnd::Stopped(None))),
+            "{:?}",
+            end.err()
+        );
         assert!(elapsed < Duration::from_secs(8), "{elapsed:?}");
         let busy: i32 = std::fs::read_to_string(&pid_file)
             .unwrap()
