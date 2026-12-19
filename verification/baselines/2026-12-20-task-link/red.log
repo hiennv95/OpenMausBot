@@ -1,0 +1,68 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 164
+Progress: resolved 606, reused 606, downloaded 0, added 563
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.8s using pnpm v11.25.0
+✖ default conversation links follow successful replies through restart on format 2 (3301.36775ms)
+✖ default conversation links follow successful replies through restart on format 3 (2993.951542ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7457.478125
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:3401:3
+✖ default conversation links follow successful replies through restart on format 2 (3301.36775ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'https://github.com/o/r/pull/12'
+  
+      at run (file:///private/tmp/omb-format2-link/backend/rust/tests/differential/task-writes.test.mjs:3348:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async linkParity (file:///private/tmp/omb-format2-link/backend/rust/tests/differential/task-writes.test.mjs:3353:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'https://github.com/o/r/pull/12',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/task-writes.test.mjs:3401:3
+✖ default conversation links follow successful replies through restart on format 3 (2993.951542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'https://github.com/o/r/pull/12'
+  
+      at run (file:///private/tmp/omb-format2-link/backend/rust/tests/differential/task-writes.test.mjs:3348:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async linkParity (file:///private/tmp/omb-format2-link/backend/rust/tests/differential/task-writes.test.mjs:3353:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'https://github.com/o/r/pull/12',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

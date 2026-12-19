@@ -27,8 +27,8 @@ use super::{
     },
     turn_text::{FollowUp, TurnText},
     writable::{
-        ConversationWrites, error, is_task_id, publish_thread_activity_read_state,
-        unpinned_client_refusal,
+        ConversationWrites, error, is_task_id, publish_suggested_link,
+        publish_thread_activity_read_state, unpinned_client_refusal,
     },
 };
 use crate::desktop::FixturePeer;
@@ -41,6 +41,7 @@ use axum::{
 };
 #[cfg(feature = "companion-direct")]
 use omb_backend::companion::direct::origin::{CompanionApproval, CompanionStop};
+use omb_backend::thread_link::{ThreadLink, last_change_request};
 use omb_backend::{
     engine::claude_invocation::{ClaudeCliUnavailable, ClaudeInvocation, LaunchIds},
     registry::{BotReadChange, DesktopSendId, note_bot_thread_asked, note_bot_thread_usage},
@@ -1040,13 +1041,14 @@ impl RunningTurn {
         .await;
         let prepared = match preparation {
             Ok(Ok(prepared)) => prepared,
-            Ok(Err(cause)) => return self.settle(active, None, Err(cause)).await,
+            Ok(Err(cause)) => return self.settle(active, None, Err(cause), None).await,
             Err(_) => {
                 return self
                     .settle(
                         active,
                         None,
                         Err(io::Error::other("Claude turn preparation failed")),
+                        None,
                     )
                     .await;
             }
@@ -1074,13 +1076,13 @@ impl RunningTurn {
         };
         let launched = tokio::select! {
             biased;
-            _ = &mut stop => return self.settle(active, None, Ok(EngineEnd::Stopped(None))).await,
+            _ = &mut stop => return self.settle(active, None, Ok(EngineEnd::Stopped(None)), None).await,
             prepared = launched => prepared,
         };
         let launch = match launched {
             Ok(launch) => launch,
             Err(cause) => {
-                return self.settle(active, None, Err(cause)).await;
+                return self.settle(active, None, Err(cause), None).await;
             }
         };
 
@@ -1115,6 +1117,7 @@ impl RunningTurn {
         };
         let mut ran = false;
         let mut active_item = None;
+        let mut suggested_link = None;
         let end =
             run_prepared(
                 launch,
@@ -1163,6 +1166,11 @@ impl RunningTurn {
                             EngineText::Committed(reply::finished(&text, &reply_stream.held_credentials()))
                         }
                     };
+                    if let EngineText::Committed(text) = &event
+                        && let Some(link) = last_change_request(text)
+                    {
+                        suggested_link = ThreadLink::parse(link);
+                    }
                     let item_id = match &event {
                         EngineText::Delta(delta) if delta.is_empty() => None,
                         EngineText::Delta(delta) if active_item.is_none() && delta.trim().is_empty() => None,
@@ -1188,7 +1196,8 @@ impl RunningTurn {
                 },
             )
             .await;
-        self.settle(active, ran.then_some(provider), end).await;
+        self.settle(active, ran.then_some(provider), end, suggested_link)
+            .await;
     }
 
     fn ensure_pending(&self, held: &WorkspaceLease) -> io::Result<()> {
@@ -1233,6 +1242,7 @@ impl RunningTurn {
         active: control::ActiveTurn,
         provider: Option<&str>,
         end: io::Result<EngineEnd>,
+        suggested_link: Option<ThreadLink>,
     ) {
         let turn = self.clone();
         let provider = provider.map(str::to_owned);
@@ -1280,12 +1290,17 @@ impl RunningTurn {
                     .messages
                     .confirm_stop_runner_exit(&held, &turn.target, &turn.turn_id, &turn.request_id)
                     .and_then(|()| {
-                        turn.finish(&held, provider.as_deref(), Ok(EngineEnd::Stopped(cost)))
+                        turn.finish(
+                            &held,
+                            provider.as_deref(),
+                            Ok(EngineEnd::Stopped(cost)),
+                            None,
+                        )
                     })
             } else if stop_requested {
                 end.map(drop)
             } else {
-                turn.finish(&held, provider.as_deref(), end)
+                turn.finish(&held, provider.as_deref(), end, suggested_link)
             };
             if result.is_err() && stop_requested && !cleanup_failed {
                 let workspace = &turn.conversations.app.workspace;
@@ -1324,6 +1339,7 @@ impl RunningTurn {
         held: &WorkspaceLease,
         provider: Option<&str>,
         end: io::Result<EngineEnd>,
+        suggested_link: Option<ThreadLink>,
     ) -> io::Result<()> {
         let writer = &self.conversations.writable.messages;
         let workspace = &self.conversations.app.workspace;
@@ -1393,6 +1409,16 @@ impl RunningTurn {
                 &self.request_id,
                 &outcome,
             )?;
+            if matches!(outcome, LiveOutcome::Answered(_))
+                && let Some(link) = suggested_link
+            {
+                let mut state = workspace.state.lock().expect("workspace lock");
+                if publish_suggested_link(workspace, &mut state, held, bot_id, thread, &link)
+                    && let Some(mut stored) = self.conversations.writable.stored()
+                {
+                    stored.suggest_link(bot_id, thread, &link);
+                }
+            }
             self.publish_settlement(held, &saved, provider.map(|provider| (provider, event)));
         } else {
             let (partial, failure, digest) = if let Some(provider) = provider {

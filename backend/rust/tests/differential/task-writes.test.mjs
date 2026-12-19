@@ -3267,16 +3267,15 @@ for (const format of [2, 3]) {
   }, (t) => archiveParity(t, format, productionArchive));
 }
 
-test("conversation links follow successful replies until the person sets or clears one", {
-  skip: process.platform === "win32", timeout: 55_000,
-}, async (t) => {
+async function linkParity(t, format, executable) {
+  const production = executable !== binary;
   const root = await mkdtemp(join(tmpdir(), "omb-thread-link-"));
   let rust;
   t.after(async () => {
     await waitForExit(rust?.child, { signal: "SIGTERM" });
     await removeTempDir(root);
   });
-  const seed = await store(root, "seed-switched", randomUUID());
+  const seed = await store(root, format === 2 ? "seed-switched-inline" : "seed-switched", randomUUID());
   await writeFile(join(root, "environment-id"), randomUUID());
   const owner = randomBytes(32).toString("base64url");
   const links = ["https://github.com/o/r/pull/12", "https://gitlab.example/g/p/-/merge_requests/3"];
@@ -3290,10 +3289,18 @@ test("conversation links follow successful replies until the person sets or clea
     FAKE_CLAUDE_TOOL_CALLS: "[]", FAKE_CLAUDE_REPLIES: JSON.stringify(replies),
     FAKE_CLAUDE_REPLY_STATE: join(root, `reply-count-${label}`),
   });
-  const node = (await nodeFixture(t, root, owner, engine("node"))).info.url;
-  const launchRust = (turn) => rustFixture(t, root, owner, {
-    FAKE_CLAUDE_REPLIES: JSON.stringify([replies[turn]]), OMB_CONTRACT_ENGINE_NODE: process.execPath,
-  });
+  const reference = await nodeFixture(t, root, owner, engine("node"));
+  const node = reference.info.url;
+  const cli = join(root, "claude");
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  const launchRust = async (turn) => {
+    if (!production) return rustFixture(t, root, owner, {
+      FAKE_CLAUDE_REPLIES: JSON.stringify([replies[turn]]), OMB_CONTRACT_ENGINE_NODE: process.execPath,
+    });
+    await writeFile(cli, `#!/bin/sh\nexport FAKE_CLAUDE_TOOL_CALLS='[]'\nexport FAKE_CLAUDE_REPLIES=${quote(JSON.stringify([replies[turn]]))}\nexec ${quote(process.execPath)} ${quote(upstreamPath("server/testing/fake-claude-cli.ts"))} "$@"\n`, { mode: 0o700 });
+    await writeFile(join(root, "config.json"), JSON.stringify({ instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } } }));
+    return rustFixture(t, root, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: "/usr/bin:/bin" }, undefined, executable);
+  };
   rust = await launchRust(0);
   const botPath = `/api/bots/${seed.bot}`;
   const taskPath = (id) => `${botPath}/tasks/${id}`;
@@ -3305,6 +3312,18 @@ test("conversation links follow successful replies until the person sets or clea
   const active = (bot) => bot.tasks.find(({ threadId }) => threadId === seed.active);
   const view = async (base) => (await request(base, snapshotPath)).body.bots[0];
   const original = await request(rust.url, snapshotPath);
+  const savedTask = async (directory) => {
+    if (format === 2) {
+      const bots = JSON.parse(await readFile(join(directory, "bots.json"), "utf8"));
+      return active(bots.find((bot) => bot.id === seed.bot));
+    }
+    const db = new DatabaseSync(join(directory, "registry.db"), { readOnly: true });
+    try {
+      return JSON.parse(db.prepare("SELECT record FROM threads WHERE thread_id = ?").get(seed.active).record);
+    } finally {
+      db.close();
+    }
+  };
   for (const invalid of ["", "javascript:alert(1)", "file:///example", "ftp://example.test", "not a url",
     7, `https://example.test/${"a".repeat(2048)}`, `https://example.test/${"é".repeat(1000)}`]) {
     const expected = await patch(node, invalid);
@@ -3345,6 +3364,23 @@ test("conversation links follow successful replies until the person sets or clea
   for (const [turn, suggestion] of links.entries()) {
     if (turn > 0) await restartRust(turn);
     await Promise.all(endpoints.map((_, i) => run(i, turn, suggestion, true)));
+    if (production) {
+      const frames = await Promise.all(events.map((stream) => stream.until(
+        (frame) => frame.kind === "bot" && active(frame.bot)?.link === suggestion,
+      )));
+      for (const frame of frames) assert.equal(active(frame.bot).linkAuto, true);
+      for (const directory of [reference.info.dataDir, root]) {
+        const saved = await savedTask(directory);
+        assert.equal(saved.link, suggestion);
+        assert.equal(saved.linkAuto, true);
+      }
+      for (const base of endpoints) {
+        const renamed = await call(base, taskPath(seed.active), "PATCH", { title: `Linked turn ${turn + 1}` });
+        assert.equal(renamed.status, 200);
+        assert.equal(renamed.body.task.link, suggestion);
+        assert.equal(renamed.body.task.linkAuto, true);
+      }
+    }
   }
   const manual = "https://xn--bcher-kva.example/caf%C3%A9";
   for (const base of endpoints) {
@@ -3378,13 +3414,24 @@ test("conversation links follow successful replies until the person sets or clea
   }
 
   await waitForExit(rust.child, { signal: "SIGTERM" });
-  rust = await rustFixture(t, root, owner);
+  rust = production ? await launchRust(3) : await rustFixture(t, root, owner);
   assert.equal(active(await view(rust.url)).linkAuto, false);
   await waitForExit(rust.child, { signal: "SIGTERM" });
   const reopened = (await nodeFixture(t, root, owner)).info.url;
   assert.equal(active(await view(reopened)).linkAuto, false);
   assert.equal((await view(reopened)).tasks.find((task) => task.threadId === seed.firstTask).link, "http://example.test/");
-});
+}
+
+test("conversation links follow successful replies until the person sets or clears one", {
+  skip: process.platform === "win32", timeout: 55_000,
+}, (t) => linkParity(t, 3, binary));
+
+const productionLink = process.env.OMB_RUST_LINK_BIN;
+for (const format of [2, 3]) {
+  test(`default conversation links follow successful replies through restart on format ${format}`, {
+    skip: process.platform === "win32" || !productionLink, timeout: 90_000,
+  }, (t) => linkParity(t, format, productionLink));
+}
 
 test("conversation snoozes expire in cached snapshots and wake on unread activity", {
   skip: process.platform === "win32", timeout: 45_000,
