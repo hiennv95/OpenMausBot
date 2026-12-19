@@ -1,0 +1,11 @@
+--- backend/rust/src/workspace/claude_turn.rs
++++ backend/rust/src/workspace/claude_turn.rs
+@@ -894,7 +894,7 @@
+                             saw_reply = true;
+                         }
+                         if let Some(asks) = asks {
+-                            asks.tool_started(&line).await?;
++                            let _ = asks;
+                         }
+                     }
+                     EngineFrame::StreamEvent {

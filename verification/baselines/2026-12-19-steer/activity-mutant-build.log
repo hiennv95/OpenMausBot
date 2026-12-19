@@ -1,0 +1,13 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-steer-parity/backend/rust)
+warning: method `tool_started` is never used
+  --> src/workspace/claude_dispatch/asks.rs:90:39
+   |
+89 | impl Asks {
+   | --------- method in this implementation
+90 |     pub(in crate::workspace) async fn tool_started(&self, line: &[u8]) -> io::Result<()> {
+   |                                       ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (bin "omb-backend") generated 1 warning
+    Finished `release` profile [optimized] target(s) in 21.60s

@@ -1,0 +1,94 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 22
+Progress: resolved 606, reused 606, downloaded 0, added 82
+Progress: resolved 606, reused 606, downloaded 0, added 227
+Progress: resolved 606, reused 606, downloaded 0, added 457
+Progress: resolved 606, reused 606, downloaded 0, added 601
+Progress: resolved 606, reused 606, downloaded 0, added 602
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 8.1s using pnpm v11.25.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ Claude steers a turn while a 12 MiB tool result streams like pinned Node (9633.304084ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10869.669
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:2334:1
+✖ Claude steers a turn while a 12 MiB tool result streams like pinned Node (9633.304084ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      answer: {
+        message: {
+          kind: 'text',
+          role: 'user',
+  ...
+        {
+  +       kind: 'text',
+  -       kind: 'activity',
+          parent: 'row 3',
+          queueId: 'undefined',
+          requestCancelled: undefined,
+          requestPending: undefined,
+  -       role: 'bot',
+  -       sendId: 'undefined',
+  -       steered: undefined,
+  -       text: 'Bash',
+  -       turnTerminal: undefined
+  -     },
+  -     {
+  -       kind: 'text',
+  -       parent: 'row 4',
+  -       queueId: 'undefined',
+  -       requestCancelled: undefined,
+  -       requestPending: undefined,
+          role: 'user',
+          sendId: 'string',
+          steered: true,
+          text: 'Second.',
+          turnTerminal: undefined
+  ...
+          kind: 'text',
+  +       parent: 'row 4',
+  -       parent: 'row 5',
+          queueId: 'undefined',
+          requestCancelled: undefined,
+          requestPending: undefined,
+          role: 'bot',
+          sendId: 'undefined',
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-steer-parity/backend/rust/tests/differential/conversation-writes.test.mjs:2352:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { answer: { status: 202, steered: true, queued: undefined, queueId: 'undefined', message: [Object] }, steers: [ 'Second.' ], rows: [ [Object], [Object], [Object], [Object], [Object], [Object] ] },
+    expected: {
+      answer: { status: 202, steered: true, queued: undefined, queueId: 'undefined', message: [Object] },
+      steers: [ 'Second.' ],
+      rows: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
