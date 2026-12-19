@@ -1,0 +1,35 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 45
+Progress: resolved 606, reused 606, downloaded 0, added 160
+Progress: resolved 606, reused 606, downloaded 0, added 344
+Progress: resolved 606, reused 606, downloaded 0, added 549
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 5.2s using pnpm v11.25.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude completes a turn whose tool result is 12 MiB like pinned Node (5875.793666ms)
+✔ Claude acknowledges an oversized skipped steer replay through the runner (2087.49575ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude steers a turn while a 200-byte tool result streams like pinned Node (7617.435167ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude steers a turn while a 12 MiB tool result streams like pinned Node (5151.303167ms)
+✔ deleting a bot on format 2 with dispatch off removes its owned data and survives Node reopen like pinned Node (10773.764167ms)
+✔ deleting a bot on format 3 with dispatch off removes its owned data and survives Node reopen like pinned Node (9367.242167ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ deleting an active bot settles Stop and removes queued messages like pinned Node (10280.797792ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude writes redacted canonical and native turn journals like pinned Node (4136.307791ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 56156.343208

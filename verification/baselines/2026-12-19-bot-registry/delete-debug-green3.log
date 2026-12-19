@@ -1,0 +1,48 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 314
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.3s using pnpm v11.25.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+Claude dispatch: could not settle the request: missing Claude Stop intent
+Claude dispatch: could not settle the request: missing Claude Stop intent
+✖ deleting a bot on format 2 with dispatch on removes its owned data and survives Node reopen like pinned Node (10524.572541ms)
+✔ deleting a bot on format 2 with dispatch off removes its owned data and survives Node reopen like pinned Node (12924.012708ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+Claude dispatch: could not settle the request: missing Claude Stop intent
+Claude dispatch: could not settle the request: missing Claude Stop intent
+✖ deleting a bot on format 3 with dispatch on removes its owned data and survives Node reopen like pinned Node (11461.539292ms)
+✔ deleting a bot on format 3 with dispatch off removes its owned data and survives Node reopen like pinned Node (12276.093166ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47566.255333
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3540:1
+✖ deleting a bot on format 2 with dispatch on removes its owned data and survives Node reopen like pinned Node (10524.572541ms)
+  TypeError [Error]: Cannot read properties of null (reading 'bots')
+      at TestContext.<anonymous> (file:///private/tmp/omb-bot-registry/backend/rust/tests/differential/conversation-writes.test.mjs:3608:35)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3540:1
+✖ deleting a bot on format 3 with dispatch on removes its owned data and survives Node reopen like pinned Node (11461.539292ms)
+  TypeError [Error]: Cannot read properties of null (reading 'bots')
+      at TestContext.<anonymous> (file:///private/tmp/omb-bot-registry/backend/rust/tests/differential/conversation-writes.test.mjs:3608:35)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

@@ -1,0 +1,11 @@
+--- /tmp/omb-bot-registry-mutants/bot_lifecycle-original.rs	2026-12-19 14:06:14
++++ backend/rust/src/workspace/bot_lifecycle.rs	2026-12-19 14:06:14
+@@ -50,7 +50,7 @@
+         return error(StatusCode::NOT_FOUND, "no such bot");
+     };
+     let name = record["name"].as_str().unwrap_or("");
+-    if record["defaultBot"].as_bool() == Some(true) || record["defaultBot"].is_object() {
++    if false && (record["defaultBot"].as_bool() == Some(true) || record["defaultBot"].is_object()) {
+         return (StatusCode::CONFLICT, Json(json!({"error": format!("{name} can't be deleted or archived. To take it off the sidebar, choose Hide in its menu, or turn off \"Show {name} in the sidebar\" in Settings → General.")}))).into_response();
+     }
+     if record["home"].is_object() {

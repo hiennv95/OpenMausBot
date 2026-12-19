@@ -665,6 +665,9 @@ fn counts_for_you(row: &Map<String, Value>) -> bool {
 }
 
 impl Inbox {
+    pub(super) fn replace_roster(&mut self, bots: &[Value], groups: &[Value]) {
+        self.roster = Roster::new(bots, groups);
+    }
     #[cfg(feature = "contract-fixture")]
     pub(super) fn replace_durable(&mut self, durable: DurableInbox) {
         self.durable = durable;

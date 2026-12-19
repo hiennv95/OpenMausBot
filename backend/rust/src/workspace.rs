@@ -37,6 +37,7 @@ pub(super) async fn drain_turns() {
 mod read_grant;
 mod snapshot_cache;
 use read_grant::ReadGrant;
+mod bot_lifecycle;
 #[cfg(unix)]
 mod engine_fill;
 #[cfg(unix)]
@@ -1255,14 +1256,11 @@ pub(super) async fn owned_reads(
             let messages = history::MessageWriter::open(&rows, &held)?;
             Some((rows, messages))
         }
-        projection::Layout::Inline
-            if std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1") =>
-        {
+        projection::Layout::Inline => {
             let rows = projection::SettledRows::inline();
             let messages = history::MessageWriter::open(&rows, &held)?;
             Some((rows, messages))
         }
-        projection::Layout::Inline => None,
     };
     drop(held);
     let audit = audit::open_owned(&lease, stopping.clone()).await?;
@@ -1294,7 +1292,11 @@ pub(super) async fn owned_reads(
             pending.clone(),
         ));
         let writable = Arc::new(writable::WritableWorkspace::new(
-            rows, messages, lease, pending,
+            rows,
+            messages,
+            lease,
+            pending,
+            audit.clone(),
         ));
         let conversations = writable::ConversationWrites::new(
             app,

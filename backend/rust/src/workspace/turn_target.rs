@@ -43,6 +43,10 @@ pub(super) fn receipt_router(
         )
         .with_state(state.clone())
         .merge(super::bot_profile::router(state.conversations.clone()));
+    let routes = routes.merge(super::bot_lifecycle::router(
+        state.conversations.clone(),
+        state.dispatch.clone(),
+    ));
     if let Some(dispatch) = state.dispatch {
         routes.merge(dispatch.stop_router(state.conversations))
     } else {

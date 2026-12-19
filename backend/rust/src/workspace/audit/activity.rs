@@ -142,7 +142,7 @@ fn entries(
         {
             let mut row: Value = serde_json::from_slice(&bytes)?;
             if matches!(filter, Filter::Decisions) || row["source"] == "user" {
-                redact(&mut row, false);
+                redact(&mut row, false, &[]);
                 entries.push(Entry {
                     data: approval(&row),
                     changes: None,
@@ -322,7 +322,7 @@ fn admin(row: &Value) -> Value {
     entry
 }
 
-fn redact(value: &mut Value, secret: bool) {
+pub(super) fn redact(value: &mut Value, secret: bool, held: &[&str]) {
     match value {
         Value::String(text) => {
             let masked = text
@@ -334,7 +334,7 @@ fn redact(value: &mut Value, secret: bool) {
             *text = if secret && !masked {
                 format!("«redacted {} chars»", text.encode_utf16().count())
             } else {
-                redact_credentials(text, &[])
+                redact_credentials(text, held)
             };
         }
         Value::Array(items) => {
@@ -342,14 +342,14 @@ fn redact(value: &mut Value, secret: bool) {
                 if item["name"].as_str().is_some_and(secret_name)
                     && let Some(value) = item.get_mut("value").filter(|value| value.is_string())
                 {
-                    redact(value, true);
+                    redact(value, true, held);
                 }
-                redact(item, false);
+                redact(item, false, held);
             }
         }
         Value::Object(object) => {
             for (key, value) in object {
-                redact(value, secret_name(key));
+                redact(value, secret_name(key), held);
             }
         }
         _ => (),

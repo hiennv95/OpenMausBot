@@ -1,6 +1,7 @@
 mod activity;
 mod csv;
 mod retention;
+pub(super) mod thread;
 
 use super::timestamp;
 use super::{ReadGrant, folder, now_ms, workspace_grant};
@@ -61,6 +62,7 @@ impl Journal {
 pub(super) struct Audit {
     workspace: File,
     retention: retention::Schedule,
+    threads: std::sync::Mutex<()>,
 }
 
 impl Audit {
@@ -69,6 +71,7 @@ impl Audit {
         let audit = Self {
             workspace: lease.open_root()?,
             retention: retention::Schedule::default(),
+            threads: std::sync::Mutex::default(),
         };
         audit.prune_all();
         Ok(audit)

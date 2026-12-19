@@ -87,6 +87,12 @@ const HELD_SANDBOX: &str =
 const RULE_NOT_SAVED: &str = "Command allowed once, but its allowlist rule could not be saved. Try again from the permissions menu.";
 
 impl Asks {
+    pub(in crate::workspace) fn native(&self, direction: &str, line: &[u8]) {
+        let held: Vec<_> = self.held.iter().map(String::as_str).collect();
+        self.audit
+            .native(&self.turn.target.thread, direction, line, &held);
+    }
+
     pub(in crate::workspace) async fn tool_started(&self, line: &[u8]) -> io::Result<()> {
         let frame: Value = serde_json::from_slice(line)?;
         let tools: Vec<Value> = frame["message"]["content"]

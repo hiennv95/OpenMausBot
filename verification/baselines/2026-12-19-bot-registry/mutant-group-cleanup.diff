@@ -1,0 +1,11 @@
+--- /tmp/omb-bot-registry-mutants/registry-original.rs	2026-12-19 14:06:53
++++ backend/rust/src/registry/write/bot_lifecycle.rs	2026-12-19 14:06:53
+@@ -3,7 +3,7 @@
+ /// Remove an owner before its conversation data, using Node's recoverable registry journal.
+ pub fn delete_bot(lease: &mut WorkspaceLease, bot: &str) -> io::Result<()> {
+     delete(lease, bot, |_| {})?;
+-    if let Err(cause) = prune_groups(lease, bot) {
++    if let Err(cause) = Ok::<_, io::Error>(()) {
+         eprintln!("store: room cleanup will retry on restart: {cause}");
+     }
+     Ok(())

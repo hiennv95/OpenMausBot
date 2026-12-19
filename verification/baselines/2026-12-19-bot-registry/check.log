@@ -1,0 +1,14 @@
+    Checking omb-backend v0.1.0 (/private/tmp/omb-bot-registry/backend/rust)
+error[E0624]: method `delete_bot_data` is private
+  --> src/workspace/bot_lifecycle.rs:45:42
+   |
+45 |         state.writes.writable.messages().delete_bot_data(&held, &bot, &threads.iter().cloned().collect::<Vec<_>>())?;
+   |                                          ^^^^^^^^^^^^^^^ private method
+   |
+  ::: src/workspace/history/bot_lifecycle.rs:4:5
+   |
+ 4 |     pub(super) fn delete_bot_data(&self, held: &WorkspaceLease, bot: &str, threads: &[String]) -> io::Result<()> {
+   |     ------------------------------------------------------------------------------------------------------------ private method defined here
+
+For more information about this error, try `rustc --explain E0624`.
+error: could not compile `omb-backend` (bin "omb-backend") due to 1 previous error

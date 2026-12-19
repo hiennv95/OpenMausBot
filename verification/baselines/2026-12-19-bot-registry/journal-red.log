@@ -1,0 +1,42 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 124
+Progress: resolved 606, reused 606, downloaded 0, added 441
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.9s using pnpm v11.25.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ Claude writes redacted canonical and native turn journals like pinned Node (5005.791416ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5500.624958
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3637:1
+✖ Claude writes redacted canonical and native turn journals like pinned Node (5005.791416ms)
+  AssertionError [ERR_ASSERTION]: rust events journal exists
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-bot-registry/backend/rust/tests/differential/conversation-writes.test.mjs:3655:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
