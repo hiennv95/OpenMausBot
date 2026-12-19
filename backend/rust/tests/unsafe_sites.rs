@@ -1,7 +1,11 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-const AUDITED: &[(&str, usize)] = &[("src/engine/probe_process.rs", 1), ("src/main.rs", 1)];
+const AUDITED: &[(&str, usize)] = &[
+    ("src/engine/probe_process.rs", 1),
+    ("src/main.rs", 1),
+    ("src/workspace/claude_turn.rs", 5),
+];
 
 fn count(dir: &Path, root: &Path, sites: &mut BTreeMap<String, usize>) {
     for entry in std::fs::read_dir(dir).unwrap() {

@@ -1,0 +1,171 @@
+diff --git a/backend/rust/src/workspace/claude_turn.rs b/backend/rust/src/workspace/claude_turn.rs
+index 32c497ee..da2c89d3 100644
+--- a/backend/rust/src/workspace/claude_turn.rs
++++ b/backend/rust/src/workspace/claude_turn.rs
+@@ -294,7 +294,7 @@ fn acknowledge_skipped_replay(
+         if Some(id) == initial_id {
+             initial_replay.take();
+         } else {
+-            unacknowledged.remove(&id);
++            let _ = id;
+         }
+     }
+ }
+diff --git a/verification/baselines/2026-12-16-pinned/claude-contract/default-dispatch/mutant-ack-dropped.diff b/verification/baselines/2026-12-16-pinned/claude-contract/default-dispatch/mutant-ack-dropped.diff
+index 9717d9e7..e69de29b 100644
+--- a/verification/baselines/2026-12-16-pinned/claude-contract/default-dispatch/mutant-ack-dropped.diff
++++ b/verification/baselines/2026-12-16-pinned/claude-contract/default-dispatch/mutant-ack-dropped.diff
+@@ -1,95 +0,0 @@
+-diff --git a/backend/rust/src/workspace/claude_turn.rs b/backend/rust/src/workspace/claude_turn.rs
+-index e4876fe8..da2c89d3 100644
+---- a/backend/rust/src/workspace/claude_turn.rs
+-+++ b/backend/rust/src/workspace/claude_turn.rs
+-@@ -284,6 +284,21 @@ impl SkippedFrame {
+-     }
+- }
+- 
+-+fn acknowledge_skipped_replay(
+-+    frame: &SkippedFrame,
+-+    initial_id: Option<Uuid>,
+-+    initial_replay: &mut Option<usize>,
+-+    unacknowledged: &mut HashMap<Uuid, usize>,
+-+) {
+-+    if let (true, Some(id)) = (frame.replay, frame.uuid) {
+-+        if Some(id) == initial_id {
+-+            initial_replay.take();
+-+        } else {
+-+            let _ = id;
+-+        }
+-+    }
+-+}
+-+
+- fn end_echoed_tools(head: &[u8], running: &mut RunningTools) {
+-     const KEY: &[u8] = br#""tool_use_id":""#;
+-     let head = &head[..head.len().min(RETAINED_LINE)];
+-@@ -708,15 +723,7 @@ where
+-                     skipping = line.last() != Some(&b'\n');
+-                     if !skipping {
+-                         skipped.scan(&tail);
+--                        if skipped.replay
+--                            && let Some(id) = skipped.uuid
+--                        {
+--                            if Some(id) == initial_id {
+--                                initial_replay.take();
+--                            } else {
+--                                unacknowledged.remove(&id);
+--                            }
+--                        }
+-+                        acknowledge_skipped_replay(&skipped, initial_id, &mut initial_replay, &mut unacknowledged);
+-                     }
+-                     line.clear();
+-                     continue;
+-@@ -1400,6 +1407,51 @@ mod tests {
+-         assert_eq!(committed[0].len(), size);
+-     }
+- 
+-+    #[test]
+-+    fn a_skipped_replay_over_its_allowance_acknowledges_its_steer() {
+-+        let (steer, other, initial) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
+-+        let echo = |id: Uuid, replay: bool| {
+-+            let mut bytes = br#"{"type":"user","message":{"content":""#.to_vec();
+-+            bytes.resize(bytes.len() + 6 * 1024 * 1024, b'x');
+-+            bytes.extend_from_slice(
+-+                format!(r#""}},"session_id":"s","uuid":"{id}","isReplay":{replay}}}"#).as_bytes(),
+-+            );
+-+            let mut frame = SkippedFrame::default();
+-+            frame.scan(&bytes[..bytes.len().min(RETAINED_LINE)]);
+-+            frame.scan(&bytes[bytes.len() - FRAME_TAIL..]);
+-+            frame
+-+        };
+-+        let mut unacknowledged = HashMap::from([(steer, 300), (other, 300)]);
+-+        let mut initial_replay = Some(300);
+-+        acknowledge_skipped_replay(
+-+            &echo(steer, true),
+-+            Some(initial),
+-+            &mut initial_replay,
+-+            &mut unacknowledged,
+-+        );
+-+        assert_eq!(unacknowledged.keys().copied().collect::<Vec<_>>(), [other]);
+-+        assert_eq!(initial_replay, Some(300));
+-+        acknowledge_skipped_replay(
+-+            &echo(other, false),
+-+            Some(initial),
+-+            &mut initial_replay,
+-+            &mut unacknowledged,
+-+        );
+-+        assert_eq!(
+-+            unacknowledged.len(),
+-+            1,
+-+            "a frame that is not a replay acknowledges nothing"
+-+        );
+-+        acknowledge_skipped_replay(
+-+            &echo(initial, true),
+-+            Some(initial),
+-+            &mut initial_replay,
+-+            &mut unacknowledged,
+-+        );
+-+        assert_eq!(initial_replay, None);
+-+        assert_eq!(unacknowledged.len(), 1);
+-+    }
+-+
+-     #[test]
+-     fn a_skipped_frame_is_a_replay_only_by_its_own_marks() {
+-         let id = "6f1c2d3e-4a5b-4c6d-8e7f-90a1b2c3d4e5";
+diff --git a/verification/baselines/2026-12-16-pinned/claude-contract/default-dispatch/mutant-ack-dropped.log b/verification/baselines/2026-12-16-pinned/claude-contract/default-dispatch/mutant-ack-dropped.log
+index 6fbc5113..f5eb53c3 100644
+--- a/verification/baselines/2026-12-16-pinned/claude-contract/default-dispatch/mutant-ack-dropped.log
++++ b/verification/baselines/2026-12-16-pinned/claude-contract/default-dispatch/mutant-ack-dropped.log
+@@ -2,10 +2,11 @@ Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13
+ Lockfile is up to date, resolution step is skipped
+ Progress: resolved 1, reused 0, downloaded 0, added 0
+ .                                        | +606 ++++++++++++++++++++++++++++++++
+-Progress: resolved 606, reused 606, downloaded 0, added 221
+-Progress: resolved 606, reused 606, downloaded 0, added 519
++Progress: resolved 606, reused 606, downloaded 0, added 196
++Progress: resolved 606, reused 606, downloaded 0, added 458
++Progress: resolved 606, reused 606, downloaded 0, added 604
+ Progress: resolved 606, reused 606, downloaded 0, added 606, done
+-Done in 3.1s using pnpm v10.33.0
++Done in 3.5s using pnpm v10.33.0
+    Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
+ warning: value assigned to `at_eof` is never read
+    --> src/workspace/claude_turn.rs:547:30
+@@ -27,20 +28,20 @@ warning: unused variable: `unacknowledged`
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+ 
+ warning: `omb-backend` (bin "omb-backend" test) generated 2 warnings (run `cargo fix --bin "omb-backend" -p omb-backend --tests` to apply 1 suggestion)
+-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.80s
++    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.39s
+      Running unittests src/main.rs (target/debug/deps/omb_backend-9dace4a220739f02)
+ 
+ running 19 tests
+ test workspace::claude_turn::tests::claude_production_limits_match_the_pinned_node_watchdog ... ok
+-test workspace::claude_turn::tests::a_command_cpu_read_renews_only_when_it_changed_since_the_last_read_of_that_command ... ok
+ test workspace::claude_turn::tests::a_skipped_frame_is_a_replay_only_by_its_own_marks ... ok
++test workspace::claude_turn::tests::a_command_cpu_read_renews_only_when_it_changed_since_the_last_read_of_that_command ... ok
+ test workspace::claude_turn::tests::claude_runner_closes_input_after_the_final_result ... ok
+ test workspace::claude_turn::tests::claude_runner_stops_while_a_delta_observer_is_pending ... ok
+-test workspace::claude_turn::tests::a_skipped_replay_over_its_allowance_acknowledges_its_steer ... FAILED
++test workspace::claude_turn::tests::claude_runner_classifies_signed_out_only_before_model_activity ... ok
+ test workspace::claude_turn::tests::claude_runner_stops_while_waiting_for_the_workspace_lock ... ok
+ test workspace::claude_turn::tests::only_a_tool_with_a_command_is_a_running_command ... ok
++test workspace::claude_turn::tests::a_skipped_replay_over_its_allowance_acknowledges_its_steer ... FAILED
+ test workspace::claude_turn::tests::claude_runner_withholds_reply_on_session_persistence_failure ... ok
+-test workspace::claude_turn::tests::claude_runner_classifies_signed_out_only_before_model_activity ... ok
+ test workspace::claude_turn::tests::a_large_final_message_completes_the_turn_like_pinned_node ... ok
+ test workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_is_skipped_without_being_held ... ok
+ test workspace::claude_turn::tests::claude_runner_persists_session_before_reply_and_node_reopens_it ... ok
+@@ -55,10 +56,10 @@ failures:
+ 
+ ---- workspace::claude_turn::tests::a_skipped_replay_over_its_allowance_acknowledges_its_steer stdout ----
+ 
+-thread 'workspace::claude_turn::tests::a_skipped_replay_over_its_allowance_acknowledges_its_steer' (5133187) panicked at src/workspace/claude_turn.rs:1432:9:
++thread 'workspace::claude_turn::tests::a_skipped_replay_over_its_allowance_acknowledges_its_steer' (5135336) panicked at src/workspace/claude_turn.rs:1432:9:
+ assertion `left == right` failed
+-  left: [61b31ba4-e8cd-4a04-8d6f-409929a8b833, 4a95618e-d615-4684-b34f-18063a103171]
+- right: [61b31ba4-e8cd-4a04-8d6f-409929a8b833]
++  left: [f0b6c42d-af08-41bb-951c-44e054e66331, 2d66dd03-7b24-426c-b266-5c95bd16066f]
++ right: [f0b6c42d-af08-41bb-951c-44e054e66331]
+ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+ 
+ 
