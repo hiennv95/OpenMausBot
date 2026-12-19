@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/private/tmp/omb-sandbox-audit/verification/sandbox-audit.test.py", line 10, in <module>
+    spec.loader.exec_module(audit)
+  File "<frozen importlib._bootstrap_external>", line 846, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 982, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1039, in get_data
+FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/omb-sandbox-audit/verification/sandbox-audit.py'
