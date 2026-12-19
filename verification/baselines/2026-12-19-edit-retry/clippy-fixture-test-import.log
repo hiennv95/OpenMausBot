@@ -1,0 +1,60 @@
+    Blocking waiting for file lock on build directory
+    Checking omb-backend v0.1.0 (/private/tmp/omb-edit-retry/backend/rust)
+error[E0425]: cannot find function `typed_text` in this scope
+    --> src/workspace/fixture_turn.rs:1519:20
+     |
+1519 |         assert_eq!(typed_text("  Fixture chat  ").unwrap(), "Fixture chat");
+     |                    ^^^^^^^^^^ not found in this scope
+     |
+help: consider importing this function
+     |
+1000 +     use crate::workspace::turn_text::typed_text;
+     |
+
+error[E0425]: cannot find function `typed_text` in this scope
+    --> src/workspace/fixture_turn.rs:1520:20
+     |
+1520 |         assert_eq!(typed_text("hello"), Ok("hello"));
+     |                    ^^^^^^^^^^ not found in this scope
+     |
+help: consider importing this function
+     |
+1000 +     use crate::workspace::turn_text::typed_text;
+     |
+
+error[E0425]: cannot find function `typed_text` in this scope
+    --> src/workspace/fixture_turn.rs:1521:20
+     |
+1521 |         assert_eq!(typed_text("   "), Err("text required"));
+     |                    ^^^^^^^^^^ not found in this scope
+     |
+help: consider importing this function
+     |
+1000 +     use crate::workspace::turn_text::typed_text;
+     |
+
+error[E0425]: cannot find function `typed_text` in this scope
+    --> src/workspace/fixture_turn.rs:1522:20
+     |
+1522 |         assert_eq!(typed_text(""), Err("text required"));
+     |                    ^^^^^^^^^^ not found in this scope
+     |
+help: consider importing this function
+     |
+1000 +     use crate::workspace::turn_text::typed_text;
+     |
+
+error[E0425]: cannot find function `typed_text` in this scope
+    --> src/workspace/fixture_turn.rs:1524:13
+     |
+1524 |             typed_text("null\0byte"),
+     |             ^^^^^^^^^^ not found in this scope
+     |
+help: consider importing this function
+     |
+1000 +     use crate::workspace::turn_text::typed_text;
+     |
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `omb-backend` (bin "omb-backend" test) due to 5 previous errors
+warning: build failed, waiting for other jobs to finish...

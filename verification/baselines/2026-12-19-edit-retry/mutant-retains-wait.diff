@@ -1,0 +1,13 @@
+diff --git a/backend/rust/src/workspace/history/edits.rs b/backend/rust/src/workspace/history/edits.rs
+index 99eae69c..fd4dd6e0 100644
+--- a/backend/rust/src/workspace/history/edits.rs
++++ b/backend/rust/src/workspace/history/edits.rs
+@@ -98,7 +98,7 @@ impl History {
+             {
+                 row["reaction"] = reaction.clone();
+             }
+-            if source.row["automated"] == true && source.repeats(&text.text) {
++            if source.row["automated"] == true {
+                 row["automated"] = json!(true);
+                 if let Some(wait) = source.row["waitId"].as_str().filter(|id| !id.is_empty()) {
+                     row["waitId"] = json!(wait);

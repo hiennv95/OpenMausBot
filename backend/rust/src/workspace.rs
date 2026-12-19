@@ -13,6 +13,7 @@ mod claude_turn;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod compat;
 mod config_audience;
+mod edit_request;
 #[cfg(all(unix, feature = "contract-fixture"))]
 mod fixture_turn;
 #[cfg(unix)]

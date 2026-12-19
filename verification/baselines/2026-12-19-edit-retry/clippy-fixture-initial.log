@@ -1,0 +1,12 @@
+    Checking omb-backend v0.1.0 (/private/tmp/omb-edit-retry/backend/rust)
+error: unused import: `typed_text`
+  --> src/workspace/fixture_turn.rs:23:78
+   |
+23 |     turn_text::{DataContext, FollowUp, Send, TurnText, chat_body, send_text, typed_text},
+   |                                                                              ^^^^^^^^^^
+   |
+   = note: `-D unused-imports` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(unused_imports)]`
+
+error: could not compile `omb-backend` (bin "omb-backend") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...

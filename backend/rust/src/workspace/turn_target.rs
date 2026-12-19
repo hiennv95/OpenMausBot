@@ -182,7 +182,7 @@ async fn replay_receipt(
     Ok(response)
 }
 
-fn no_engine_refusal(workspace: &Workspace, target: &TurnTarget) -> Option<Response> {
+pub(super) fn no_engine_refusal(workspace: &Workspace, target: &TurnTarget) -> Option<Response> {
     let state = workspace.state.lock().expect("workspace lock");
     let bot = state.snapshot["bots"]
         .as_array()?

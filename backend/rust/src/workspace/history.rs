@@ -1,6 +1,5 @@
 mod bot_lifecycle;
 mod branch;
-#[cfg(feature = "contract-fixture")]
 mod edits;
 mod goals;
 mod inbox_reads;
@@ -37,7 +36,6 @@ use axum::{
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 pub(super) use branch::BranchSelection;
-#[cfg(feature = "contract-fixture")]
 pub(super) use edits::EditSource;
 pub(super) use notifications::NotificationEdit;
 use omb_backend::engine::prompt::{Role, TranscriptLine, TurnHistory};

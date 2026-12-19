@@ -20,7 +20,7 @@ use super::{
         ResolvedSend, TurnTarget, hold_message, interrupt_body, interrupt_selection, pause_refusal,
         resolve_send, task_thread,
     },
-    turn_text::{DataContext, FollowUp, Send, TurnText, chat_body, send_text, typed_text},
+    turn_text::{DataContext, FollowUp, Send, TurnText, chat_body, send_text},
 };
 use crate::desktop::FixturePeer;
 use axum::extract::{DefaultBodyLimit, Path, Request, State};
@@ -1516,6 +1516,8 @@ printf '%s\n' '{"type":"result","is_error":false}'"#,
 
     #[test]
     fn typed_text_matches_the_upstream_message_refusal() {
+        use crate::workspace::turn_text::typed_text;
+
         assert_eq!(typed_text("  Fixture chat  ").unwrap(), "Fixture chat");
         assert_eq!(typed_text("hello"), Ok("hello"));
         assert_eq!(typed_text("   "), Err("text required"));

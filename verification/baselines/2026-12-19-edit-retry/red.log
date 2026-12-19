@@ -1,0 +1,30 @@
+✖ editing a request on format 3 reruns a sibling once and Node can retry the Rust receipt (2870.057875ms)
+✖ editing a request on format 2 reruns a sibling once and Node can retry the Rust receipt (2118.264708ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5829.871375
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:4075:1
+✖ editing a request on format 3 reruns a sibling once and Node can retry the Rust receipt (2870.057875ms)
+  SyntaxError [Error]: Unexpected end of JSON input
+      at JSON.parse (<anonymous>)
+      at parseJSONFromBytes (node:internal/deps/undici/undici:3226:19)
+      at successSteps (node:internal/deps/undici/undici:7169:27)
+      at readAllBytes (node:internal/deps/undici/undici:4682:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+test at backend/rust/tests/differential/task-writes.test.mjs:4075:1
+✖ editing a request on format 2 reruns a sibling once and Node can retry the Rust receipt (2118.264708ms)
+  SyntaxError [Error]: Unexpected end of JSON input
+      at JSON.parse (<anonymous>)
+      at parseJSONFromBytes (node:internal/deps/undici/undici:3226:19)
+      at successSteps (node:internal/deps/undici/undici:7169:27)
+      at readAllBytes (node:internal/deps/undici/undici:4682:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
