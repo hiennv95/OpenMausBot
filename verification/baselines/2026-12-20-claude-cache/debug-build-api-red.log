@@ -1,0 +1,15 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-startup-refresh/backend/rust)
+error[E0599]: no method named `insert` found for struct `Entries<V>` in the current scope
+   --> src/workspace/provider_startup.rs:341:17
+    |
+341 |             env.insert(name.to_owned(), value);
+    |                 ^^^^^^
+    |
+help: there is a method `set` with a similar name
+    |
+341 -             env.insert(name.to_owned(), value);
+341 +             env.set(name.to_owned(), value);
+    |
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `omb-backend` (bin "omb-backend") due to 1 previous error

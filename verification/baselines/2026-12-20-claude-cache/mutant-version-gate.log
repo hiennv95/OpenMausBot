@@ -1,0 +1,77 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 62
+Progress: resolved 606, reused 606, downloaded 0, added 365
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3s using pnpm v11.25.0
+✖ the default backend refreshes the bundled Claude catalog at startup like pinned Node (3079.608625ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3477.540792
+
+✖ failing tests:
+
+test at verification/startup-catalog-replay.test.mjs:107:1
+✖ the default backend refreshes the bundled Claude catalog at startup like pinned Node (3079.608625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      default: 'claude-sonnet-5-5',
+      options: [
+        {
+          contextWindow: 1000000,
+          id: 'claude-fable-5-2',
+          label: 'Claude Fable 5.2',
+  -       needsCliUpdate: '2.1.321'
+        },
+        {
+          id: 'claude-fable-5-1',
+          label: 'Claude Fable 5.1'
+        },
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-refresh/verification/startup-catalog-replay.test.mjs:114:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: {
+      default: 'claude-sonnet-5-5',
+      options: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ]
+    },
+    expected: {
+      default: 'claude-sonnet-5-5',
+      options: [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ]
+    },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

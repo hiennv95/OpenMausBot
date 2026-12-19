@@ -139,6 +139,20 @@ fn plausible_email(email: &str) -> bool {
             .is_some_and(|(host, tld)| !host.is_empty() && !tld.is_empty())
 }
 
+pub fn parse_version(version: &str) -> Option<[u32; 3]> {
+    static PATTERN: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let parts = PATTERN
+        .get_or_init(|| {
+            regex::Regex::new(r"([0-9]+)\.([0-9]+)\.([0-9]+)").expect("version pattern")
+        })
+        .captures(version)?;
+    Some([
+        parts[1].parse().ok()?,
+        parts[2].parse().ok()?,
+        parts[3].parse().ok()?,
+    ])
+}
+
 impl CliProbe {
     /// Reads flags from the selected absolute executable using the caller's sealed environment.
     pub async fn read(path: &Path, env: &Entries<String>) -> io::Result<Self> {
@@ -167,18 +181,7 @@ impl CliProbe {
         };
         let help = output(path, "--help", env).await;
         ensure_current()?;
-        let version_pattern =
-            regex::Regex::new(r"([0-9]+)\.([0-9]+)\.([0-9]+)").expect("version pattern");
-        let version = version_pattern
-            .captures(&version)
-            .and_then(|parts| {
-                Some([
-                    parts[1].parse().ok()?,
-                    parts[2].parse().ok()?,
-                    parts[3].parse().ok()?,
-                ])
-            })
-            .map_or(CliVersion::Unparsed, CliVersion::Known);
+        let version = parse_version(&version).map_or(CliVersion::Unparsed, CliVersion::Known);
         let help_pattern =
             regex::Regex::new(r"(?m)^\s*--autocompact\b").expect("help option pattern");
         Ok(Self {

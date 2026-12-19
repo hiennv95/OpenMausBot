@@ -43,9 +43,7 @@ async function replay(base) {
   }
 }
 
-test("the default backend replays the Claude startup catalog refresh like pinned Node", {
-  skip: !binary, timeout: 45_000,
-}, async (t) => {
+async function fixture(t) {
   const owner = randomBytes(32).toString("base64url");
   const root = await mkdtemp(join(tmpdir(), "omb-startup-catalog-sse-"));
   let child;
@@ -83,6 +81,19 @@ test("the default backend replays the Claude startup catalog refresh like pinned
   assert.match(announced, /^openmausbot server on http:\/\/127\.0\.0\.1:[1-9]\d*$/);
   const rust = announced.split(" ").at(-1);
   await waitFor(async () => (await cache(node.info.dataDir)).default !== stale.default, 15_000);
+  return { node, root, rust };
+}
+
+async function catalog(directory) {
+  const { checkedAt: _checkedAt, build: _build, ...models } = await cache(directory);
+  return models;
+}
+
+test("the default backend replays the Claude startup catalog refresh like pinned Node", {
+  skip: !binary, timeout: 45_000,
+}, async (t) => {
+  const { node, root, rust } = await fixture(t);
+  await waitFor(async () => (await cache(root)).default !== stale.default, 3_000);
   const [nodeEvents, rustEvents] = await Promise.all([replay(node.info.url), replay(rust)]);
   assert.ok(nodeEvents.some((frame) => frame.kind === "config"), JSON.stringify(nodeEvents));
   t.diagnostic(JSON.stringify({
@@ -90,9 +101,16 @@ test("the default backend replays the Claude startup catalog refresh like pinned
     rust: { catalog: (await cache(root)).default, events: rustEvents },
   }));
   assert.deepEqual(rustEvents, nodeEvents);
-  const catalog = async (directory) => {
-    const { checkedAt: _checkedAt, build: _build, ...models } = await cache(directory);
-    return models;
-  };
   assert.deepEqual(await catalog(root), await catalog(node.info.dataDir));
+  assert.ok(rustEvents.some(({ kind }) => kind === "config"), JSON.stringify(rustEvents));
+});
+
+test("the default backend refreshes the bundled Claude catalog at startup like pinned Node", {
+  skip: !binary, timeout: 45_000,
+}, async (t) => {
+  const { node, root } = await fixture(t);
+  const nodeCatalog = await catalog(node.info.dataDir);
+  assert.notEqual(nodeCatalog.default, stale.default);
+  await waitFor(async () => (await cache(root)).default !== stale.default, 3_000);
+  assert.deepEqual(await catalog(root), nodeCatalog);
 });
