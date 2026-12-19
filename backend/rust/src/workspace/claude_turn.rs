@@ -1198,6 +1198,40 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn stop_interrupts_a_line_that_is_still_being_skipped() {
+        let script = format!(
+            r#"printf '%s\n' "$1" "$2"; printf '%s' "$3"; {}; sleep 30"#,
+            oversized_body(2 * MAX_ENGINE_LINE)
+        );
+        let mut command = Command::new("/bin/sh");
+        command
+            .arg("-c")
+            .arg(format!("IFS= read -r input; {script}"))
+            .arg("claude-test")
+            .args(OVERSIZED_FRAMES)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped());
+        let started = Instant::now();
+        let end = read_claude_reply(
+            &mut command,
+            "expected",
+            EngineInput {
+                bytes: b"start\n".to_vec(),
+                message_id: None,
+                timeout: Duration::from_secs(60),
+                output_max: PreparedTurnLimits::PRODUCTION.output_max,
+                persist_session: |_: &str, _| std::future::ready(Ok(())),
+            },
+            TurnHooks::default(),
+            tokio::time::sleep(Duration::from_secs(2)),
+            |_| std::future::ready(Ok(())),
+        )
+        .await;
+        assert!(matches!(end, Ok(EngineEnd::Stopped)), "{:?}", end.err());
+        assert!(started.elapsed() < Duration::from_secs(20));
+    }
+
+    #[tokio::test]
     async fn a_frame_the_runner_must_read_fails_the_turn_past_the_line_limit() {
         let reply = format!(
             r#"printf '%s\n' "$1"; printf '%s' "$7"; {}; printf '%s\n' '"}}]}}}}' "$6""#,
