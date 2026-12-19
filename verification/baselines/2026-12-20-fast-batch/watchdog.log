@@ -1,0 +1,10 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.23s
+     Running unittests src/main.rs (backend/rust/target/debug/deps/omb_backend-e622261967ea52c9)
+
+running 2 tests
+test workspace::claude_turn::tests::claude_production_limits_match_the_pinned_node_watchdog ... ok
+test workspace::claude_turn::tests::stop_ends_a_turn_the_cpu_watchdog_keeps_renewing_and_no_process_of_it_survives ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 235 filtered out; finished in 7.01s
+
