@@ -1,0 +1,13 @@
+diff --git a/backend/rust/src/engine/probe_process.rs b/backend/rust/src/engine/probe_process.rs
+index df30e59b..1d571cd5 100644
+--- a/backend/rust/src/engine/probe_process.rs
++++ b/backend/rust/src/engine/probe_process.rs
+@@ -283,7 +283,7 @@ fn cpu_started_since(rows: &[ProcessRow], root: u32, since: SystemTime) -> Optio
+         }
+     }
+     let command = rows.iter().filter(|row| {
+-        row.pid != root && tree.contains(&row.pid) && row.started.is_some_and(|at| at >= from)
++        row.pid != root && tree.contains(&row.pid) && row.started.is_some()
+     });
+     let mut cpu_ms = None;
+     for row in command {
