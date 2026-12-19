@@ -1,0 +1,11 @@
+--- backend/rust/src/engine/prompt/memory.rs
++++ backend/rust/src/engine/prompt/memory.rs
+@@ -205,7 +205,7 @@
+                 .captures(&entry[3])
+                 .is_some_and(|until| &until[1] < today)
+         {
+-            dropped[index..end].fill(true);
++            dropped[index..end].fill(false);
+         }
+         index = end;
+     }

@@ -1,0 +1,11 @@
+--- backend/rust/src/engine/prompt/memory.rs
++++ backend/rust/src/engine/prompt/memory.rs
+@@ -190,7 +190,7 @@
+             out.push_str(&format!(" [MEMORY.md is {count} lines and {} bytes; only the first 200 lines / 24000 bytes are shown above.]", raw.len()));
+         }
+     }
+-    out.push_str(&topic_index(ws, bot)?);
++    let _ = topic_index(ws, bot)?;
+     Ok(out)
+ }
+ 

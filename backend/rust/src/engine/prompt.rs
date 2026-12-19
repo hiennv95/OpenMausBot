@@ -3,6 +3,7 @@
 
 mod clock;
 mod js;
+mod memory;
 mod roster;
 mod text;
 mod workspace;
@@ -344,17 +345,7 @@ fn memory_notes(ws: &PromptWorkspace, bot: &PromptBot) -> Result<String, PromptE
     if !bot.memory_enabled {
         return Ok(String::new());
     }
-    if ws.has_memory_topics(&bot.id) {
-        return Err(PromptError::Unsupported("memory topic notes"));
-    }
-    match ws.memory_text(&bot.id) {
-        Some(memory)
-            if !trim(&memory).is_empty() && !text::MEMORY_SEEDS.contains(&memory.as_str()) =>
-        {
-            Err(PromptError::Unsupported("saved memory notes"))
-        }
-        _ => Ok(String::new()),
-    }
+    memory::notes(ws, bot)
 }
 
 fn skills_section(intro: &str, rule: &str, lines: &[String]) -> String {

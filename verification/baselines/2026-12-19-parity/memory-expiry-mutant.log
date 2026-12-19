@@ -1,0 +1,24 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.44s
+     Running unittests src/lib.rs (backend/rust/target/debug/deps/omb_backend-6709a6aa436e2c82)
+
+running 1 test
+test engine::prompt::memory::tests::expired_entries_hide_their_continuations_but_struck_entries_stay ... FAILED
+
+failures:
+
+---- engine::prompt::memory::tests::expired_entries_hide_their_continuations_but_struck_entries_stay stdout ----
+
+thread 'engine::prompt::memory::tests::expired_entries_hide_their_continuations_but_struck_entries_stay' (5206873) panicked at src/engine/prompt/memory.rs:259:9:
+assertion `left == right` failed
+  left: "# Memory\n- 2000-01-01 · from owner · expired · until 2000-01-02\n  continuation\n```\nquoted\n```\n- 2000-01-01 · ~~struck · until 2000-01-02~~\n"
+ right: "# Memory\n- 2000-01-01 · ~~struck · until 2000-01-02~~\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    engine::prompt::memory::tests::expired_entries_hide_their_continuations_but_struck_entries_stay
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 110 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--lib`

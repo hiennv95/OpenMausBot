@@ -1,0 +1,24 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.62s
+     Running unittests src/lib.rs (backend/rust/target/debug/deps/omb_backend-68105bd9d3bcb6b8)
+
+running 1 test
+test engine::prompt::memory::tests::node_memory_notes_include_core_and_topic_metadata ... FAILED
+
+failures:
+
+---- engine::prompt::memory::tests::node_memory_notes_include_core_and_topic_metadata stdout ----
+
+thread 'engine::prompt::memory::tests::node_memory_notes_include_core_and_topic_metadata' (5199414) panicked at src/engine/prompt/memory.rs:211:9:
+assertion `left == right` failed
+  left: "\n\nYour memory (MEMORY.md):\n# Memory\nThe owner likes figs.\n"
+ right: "\n\nYour memory (MEMORY.md):\n# Memory\nThe owner likes figs.\n\n\nYour topic notes (not loaded; paths are relative to \"/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/.tmpMWbigC/workspaces/fixture\", not your working folder; when a request touches one of these topics, read that file with your file tools before you answer):\n- memory/trip.md — Travel — Upcoming trips (also: holiday, vacation)"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    engine::prompt::memory::tests::node_memory_notes_include_core_and_topic_metadata
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 109 filtered out; finished in 0.33s
+
+error: test failed, to rerun pass `--lib`

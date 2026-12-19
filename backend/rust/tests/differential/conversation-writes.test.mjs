@@ -1830,6 +1830,52 @@ async function claudeAskRig(t, side, { config = {}, env = {}, prepare } = {}) {
   };
 }
 
+test("Claude starts with Node-captured memory and matches its memory prompt", {
+  skip: process.platform === "win32", timeout: 180_000,
+}, async (t) => {
+  const results = [];
+  for (const side of ["node", "rust"]) {
+    const rig = await claudeAskRig(t, side, {
+      prepare: async ({ children, dir, owner, bot, thread }) => {
+        const workspace = join(dir, "workspaces", bot);
+        await mkdir(join(workspace, "memory"), { recursive: true });
+        await writeFile(join(workspace, "MEMORY.md"), "# Memory\nThe owner likes figs.\n- 2000-01-01 · from owner · Expired fixture note. · until 2000-01-02\n  Expired continuation.\n  ```\n  expired fenced text\n  ```\n- 2000-01-01 · ~~Struck fixture note. · until 2000-01-02~~\n");
+        await writeFile(join(workspace, "memory", "trip.md"), "---\ntitle: Travel\ndescription: Upcoming trips\naliases: [holiday, vacation]\n---\nPrivate topic body.\n");
+        const server = await startNode(children, dir, owner);
+        const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
+        try {
+          await stream.until((frame) => frame.kind === "hello");
+          await writeFile(join(dirname(dir), "finish"), "ok");
+          const sent = await call({ ...server, owner }, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Capture fixture memory.", sendId: randomUUID() });
+          assert.equal(sent.status, 202);
+          await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed", 20_000);
+        } finally {
+          stream.close();
+          await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+        }
+        assert.ok((await readdir(join(workspace, "memory"))).length > 1, "Node captured memory beside the seeded topic");
+        await rm(join(dirname(dir), "dump.json"));
+      },
+    });
+    const { api, bot, thread, stream, root, turnLaunch } = rig;
+    const sent = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Recall my notes.", sendId: randomUUID() });
+    assert.equal(sent.status, 202, JSON.stringify(sent.body));
+    await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed", 20_000);
+    await turnLaunch(new Set());
+    const dump = JSON.parse(await readFile(join(root, "dump.json"), "utf8"));
+    const prompt = dump.systemPrompt.replaceAll(`/private${root}`, root).replaceAll(root, "<root>").replaceAll(bot, "<bot>");
+    const memory = prompt.slice(prompt.indexOf("\n\nYour memory (MEMORY.md):"));
+    assert.ok(memory.startsWith("\n\nYour memory (MEMORY.md):\n# Memory\nThe owner likes figs.\n"));
+    assert.ok(memory.includes("- memory/trip.md — Travel — Upcoming trips (also: holiday, vacation)"));
+    assert.ok(!memory.includes("Private topic body."));
+    assert.ok(!memory.includes("Expired fixture note."));
+    assert.ok(!memory.includes("Expired continuation."));
+    assert.ok(memory.includes("Struck fixture note."));
+    results.push(memory);
+  }
+  assert.equal(results[1], results[0]);
+});
+
 async function claudeApprovalTrace(t, side) {
   const {
     bot, thread, api, stream, finish, turnLaunch, askSocket, cardFrame, patchFrame, taskActivity, shape, runtimeShape,
