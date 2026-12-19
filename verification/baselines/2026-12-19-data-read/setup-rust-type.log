@@ -1,0 +1,12 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-phone-data/backend/rust)
+error[E0308]: mismatched types
+  --> examples/data_read_gap.rs:46:47
+   |
+46 |     for (token, expected) in [(&wrong, 403), ("fixture-forged-token", 401)] {
+   |                                               ^^^^^^^^^^^^^^^^^^^^^^ expected `&String`, found `&str`
+   |
+   = note: expected reference `&std::string::String`
+              found reference `&'static str`
+
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `omb-backend` (example "data_read_gap") due to 1 previous error

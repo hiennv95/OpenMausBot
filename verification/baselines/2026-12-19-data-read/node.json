@@ -1,0 +1,188 @@
+{
+  "reference": "verification/upstream.lock",
+  "outcomes": [
+    {
+      "label": "tables",
+      "body": {
+        "method": "tools/call",
+        "params": {
+          "name": "data_describe",
+          "arguments": {}
+        }
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"card\":null,\"cards\":[],\"tables\":[{\"name\":\"sales\",\"sqlName\":\"sales\",\"rowCount\":3}],\"truncated\":false,\"omitted\":[]}"
+          }
+        ],
+        "structuredContent": {
+          "card": null,
+          "cards": [],
+          "tables": [
+            {
+              "name": "sales",
+              "sqlName": "sales",
+              "rowCount": 3
+            }
+          ],
+          "truncated": false,
+          "omitted": []
+        }
+      }
+    },
+    {
+      "label": "schema",
+      "body": {
+        "method": "tools/call",
+        "params": {
+          "name": "data_describe",
+          "arguments": {
+            "target": "sales"
+          }
+        }
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"name\":\"main.sales\",\"rowCount\":3,\"columns\":[{\"name\":\"region\",\"type\":\"VARCHAR\",\"nullPct\":0,\"approxUnique\":2,\"min\":\"north\",\"max\":\"south\",\"sample\":[\"north\",\"south\"]},{\"name\":\"amount\",\"type\":\"INTEGER\",\"nullPct\":33.3,\"approxUnique\":2,\"min\":\"10\",\"max\":\"20\",\"sample\":[\"10\",\"20\"]}],\"elapsedMs\":5}"
+          }
+        ],
+        "structuredContent": {
+          "name": "main.sales",
+          "rowCount": 3,
+          "columns": [
+            {
+              "name": "region",
+              "type": "VARCHAR",
+              "nullPct": 0,
+              "approxUnique": 2,
+              "min": "north",
+              "max": "south",
+              "sample": [
+                "north",
+                "south"
+              ]
+            },
+            {
+              "name": "amount",
+              "type": "INTEGER",
+              "nullPct": 33.3,
+              "approxUnique": 2,
+              "min": "10",
+              "max": "20",
+              "sample": [
+                "10",
+                "20"
+              ]
+            }
+          ],
+          "elapsedMs": 5
+        }
+      }
+    },
+    {
+      "label": "read",
+      "body": {
+        "method": "tools/call",
+        "params": {
+          "name": "data_sql",
+          "arguments": {
+            "sql": "SELECT region, sum(amount)::INTEGER AS total FROM sales GROUP BY ALL ORDER BY region",
+            "limit": 10
+          }
+        }
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"table\":\"omb_results.q_1\",\"columns\":[{\"name\":\"region\",\"type\":\"VARCHAR\"},{\"name\":\"total\",\"type\":\"INTEGER\"}],\"rowCount\":2,\"rows\":[[\"north\",10],[\"south\",20]],\"truncated\":false,\"elapsedMs\":28}"
+          }
+        ],
+        "structuredContent": {
+          "table": "omb_results.q_1",
+          "columns": [
+            {
+              "name": "region",
+              "type": "VARCHAR"
+            },
+            {
+              "name": "total",
+              "type": "INTEGER"
+            }
+          ],
+          "rowCount": 2,
+          "rows": [
+            [
+              "north",
+              10
+            ],
+            [
+              "south",
+              20
+            ]
+          ],
+          "truncated": false,
+          "elapsedMs": 28
+        }
+      }
+    },
+    {
+      "label": "denied-write",
+      "body": {
+        "method": "tools/call",
+        "params": {
+          "name": "data_sql",
+          "arguments": {
+            "sql": "DELETE FROM sales"
+          }
+        }
+      },
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "write_refused: DELETE is not allowed here. Hint: Only SELECT-like statements and CREATE [OR REPLACE] TABLE|VIEW … AS … run here. Load data with data_load; export with data_export."
+          }
+        ],
+        "structuredContent": {
+          "code": "write_refused",
+          "message": "DELETE is not allowed here.",
+          "sql": "DELETE FROM sales",
+          "hint": "Only SELECT-like statements and CREATE [OR REPLACE] TABLE|VIEW … AS … run here. Load data with data_load; export with data_export."
+        }
+      }
+    },
+    {
+      "label": "denied-external",
+      "body": {
+        "method": "tools/call",
+        "params": {
+          "name": "data_sql",
+          "arguments": {
+            "sql": "SELECT * FROM read_csv('/omb-fixture-no-such-grant.csv')"
+          }
+        }
+      },
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "sql_error: IO Error: No files found that match the pattern \"/omb-fixture-no-such-grant.csv\"\n\nLINE 1: CREATE OR REPLACE TABLE omb_results.q_2 AS SELECT * FROM read_csv('/omb-fixture-no-such-grant.csv')\n                                                                 ^ (line 1)"
+          }
+        ],
+        "structuredContent": {
+          "code": "sql_error",
+          "message": "IO Error: No files found that match the pattern \"/omb-fixture-no-such-grant.csv\"\n\nLINE 1: CREATE OR REPLACE TABLE omb_results.q_2 AS SELECT * FROM read_csv('/omb-fixture-no-such-grant.csv')\n                                                                 ^",
+          "sql": "SELECT * FROM read_csv('/omb-fixture-no-such-grant.csv')",
+          "line": 1
+        }
+      }
+    }
+  ]
+}

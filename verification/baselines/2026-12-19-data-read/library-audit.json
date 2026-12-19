@@ -1,0 +1,20 @@
+{
+  "library": "node_modules/.pnpm/@duckdb+node-bindings-darwin-arm64@1.5.6-r.1/node_modules/@duckdb/node-bindings-darwin-arm64/libduckdb.dylib",
+  "bytes": 117008720,
+  "architectures": "Architectures in the fat file: node_modules/.pnpm/@duckdb+node-bindings-darwin-arm64@1.5.6-r.1/node_modules/@duckdb/node-bindings-darwin-arm64/libduckdb.dylib are: x86_64 arm64",
+  "publishedCApiExports": {
+    "duckdb_open_ext": true,
+    "duckdb_close": true,
+    "duckdb_connect": true,
+    "duckdb_disconnect": true,
+    "duckdb_query": true,
+    "duckdb_prepare": true,
+    "duckdb_extract_statements": true,
+    "duckdb_prepare_extracted_statement": true,
+    "duckdb_prepared_statement_type": true,
+    "duckdb_execute_prepared": true,
+    "duckdb_destroy_result": true,
+    "duckdb_interrupt": true,
+    "duckdb_library_version": true
+  }
+}

@@ -1,0 +1,49 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-phone-data/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.40s
+     Running `/tmp/omb-storage-recovery/backend/rust/target/debug/examples/data_read_gap verification/baselines/2026-12-19-data-read/node.json`
+[
+  {
+    "label": "tables",
+    "status": 503,
+    "expectedStatus": 200,
+    "body": {
+      "error": "Data tools are unavailable: the Rust backend has not ported the data engine, so no data tool call runs here"
+    }
+  },
+  {
+    "label": "schema",
+    "status": 503,
+    "expectedStatus": 200,
+    "body": {
+      "error": "Data tools are unavailable: the Rust backend has not ported the data engine, so no data tool call runs here"
+    }
+  },
+  {
+    "label": "read",
+    "status": 503,
+    "expectedStatus": 200,
+    "body": {
+      "error": "Data tools are unavailable: the Rust backend has not ported the data engine, so no data tool call runs here"
+    }
+  },
+  {
+    "label": "denied-write",
+    "status": 503,
+    "expectedStatus": 200,
+    "body": {
+      "error": "Data tools are unavailable: the Rust backend has not ported the data engine, so no data tool call runs here"
+    }
+  },
+  {
+    "label": "denied-external",
+    "status": 503,
+    "expectedStatus": 200,
+    "body": {
+      "error": "Data tools are unavailable: the Rust backend has not ported the data engine, so no data tool call runs here"
+    }
+  }
+]
+
+thread 'main' (5643882) panicked at examples/data_read_gap.rs:71:5:
+functional Data reads and denied-mutation tool results must match pinned Node
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
