@@ -78,10 +78,15 @@ async function fakeCli(root, launchLog, dump) {
 
 async function comparable(dump, dataDir) {
   let text = JSON.stringify(dump);
-  for (const path of [await realpath(dataDir), dataDir]) text = text.split(path).join("<data>");
+  const resolved = await realpath(dataDir);
+  const resolvedPathLeaks = resolved !== dataDir && text.includes(resolved);
+  const promptLead = String(JSON.stringify(dump.prompt ?? "").match(/Current time when this message was sent: [^\\]*/)?.[0] ?? "").replace(/\d/g, "9");
+  for (const path of [resolved, dataDir]) text = text.split(path).join("<data>");
   text = text.replace(/hook-tokens\/[0-9a-f]{24}\/token/g, "hook-tokens/<id>/token");
   const { env, mcpConfig, settings, systemPrompt } = JSON.parse(text);
   return {
+    resolvedPathLeaks,
+    promptLead,
     envKeys: Object.keys(env).filter((key) => !key.startsWith("FAKE_CLAUDE")).sort(),
     env: Object.fromEntries(Object.entries(env).filter(([key]) => !key.startsWith("FAKE_CLAUDE"))),
     mcpServers: Object.keys(mcpConfig?.mcpServers ?? {}).sort(),
@@ -222,11 +227,19 @@ try {
       hookEvents: rustDump.hookEvents,
       nodeSystemPromptBytes: Buffer.byteLength(nodeCompared.systemPrompt),
       systemPromptBytes: Buffer.byteLength(rustDump.systemPrompt),
+      promptLead: { node: nodeCompared.promptLead, rust: rustDump.promptLead },
       systemPromptEqual: nodeCompared.systemPrompt === rustDump.systemPrompt,
       systemPromptFirstDifference: left === right ? null : { offset: first, node: left.slice(Math.max(0, first - 60), first + 140), rust: right.slice(Math.max(0, first - 60), first + 140) },
     };
   }
   await writeFile(output, JSON.stringify(report, null, 2) + "\n");
+  if (defaultBinary && process.env.OMB_ROUND2_FIXTURES === "1") {
+    const failures = [];
+    if (rustDump.resolvedPathLeaks) failures.push("Rust names the data directory's resolved path where Node names the configured one");
+    if (!/^Current time when this message was sent: /.test(nodeCompared.promptLead)) failures.push("pinned Node no longer carries the time line");
+    if (rustDump.promptLead !== nodeCompared.promptLead) failures.push(`time line: Node "${nodeCompared.promptLead}", Rust "${rustDump.promptLead}"`);
+    assert.deepEqual(failures, [], "round 2 fixtures");
+  }
   if (defaultBinary) {
     const { missingEnvKeys, extraEnvKeys, envValueDifferences } = report.rustDefault;
     assert.deepEqual(missingEnvKeys, [], "Claude environment keys Node sets and Rust lacks");
