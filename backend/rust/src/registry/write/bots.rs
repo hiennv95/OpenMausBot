@@ -745,7 +745,7 @@ pub(super) fn save_metadata_and_main(
 ) -> io::Result<Option<Value>> {
     let directory = lease.directory();
     if super::inline::is_inline(directory)? {
-        return super::inline::edit_task_and_main(lease, bot, thread, edit, main);
+        return super::inline::edit_metadata(lease, bot, thread, edit, Some(main));
     }
     let mut db = open_settled_registry(directory)?;
     sql(db.pragma_update(None, "synchronous", "FULL"))?;

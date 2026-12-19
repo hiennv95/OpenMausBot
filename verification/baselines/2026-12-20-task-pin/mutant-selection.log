@@ -1,0 +1,44 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 171
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v11.25.0
+✖ default message pin follows selection and survives Node reopen on format 2 (5460.492208ms)
+conversation edit failed: fixture rejected clearing pin
+✔ default message pin follows selection and survives Node reopen on format 3 (14434.8755ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20695.44975
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:2987:3
+✖ default message pin follows selection and survives Node reopen on format 2 (5460.492208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'ca380b55-90d6-4376-8995-b32a8888ca7a'
+  
+      at messagePinParity (file:///private/tmp/omb-task-pin/backend/rust/tests/differential/task-writes.test.mjs:2933:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'ca380b55-90d6-4376-8995-b32a8888ca7a',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

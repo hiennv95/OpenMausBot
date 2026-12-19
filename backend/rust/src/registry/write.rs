@@ -362,6 +362,9 @@ impl BotThreadMetadata {
         thread: &str,
         new_main: Option<&str>,
     ) -> io::Result<Option<Value>> {
+        if inline::is_inline(lease.directory())? {
+            return inline::edit_metadata(lease, bot, thread, self, new_main);
+        }
         if let Some(main) = new_main {
             return bots::save_metadata_and_main(lease, bot, thread, self, main, |_| {});
         }

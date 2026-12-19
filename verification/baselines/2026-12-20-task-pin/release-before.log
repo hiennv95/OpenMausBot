@@ -1,0 +1,52 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 212
+Progress: resolved 606, reused 606, downloaded 0, added 566
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.8s using pnpm v11.25.0
+✖ default message pin follows selection and survives Node reopen on format 2 (2778.127167ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2256.315917ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5670.635875
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:2955:3
+✖ default message pin follows selection and survives Node reopen on format 2 (2778.127167ms)
+  SyntaxError [Error]: Unexpected end of JSON input
+      at JSON.parse (<anonymous>)
+      at parseJSONFromBytes (node:internal/deps/undici/undici:3226:19)
+      at successSteps (node:internal/deps/undici/undici:7169:27)
+      at readAllBytes (node:internal/deps/undici/undici:4682:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+test at backend/rust/tests/differential/task-writes.test.mjs:2955:3
+✖ default message pin follows selection and survives Node reopen on format 3 (2256.315917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '[{"id":"0f870983-7510-4405-b83d-66e32135fa73","threadId":"83448d0d-955c-463d-ab82-b5cb1e8d580e","name":"Fixture Starter","title":"","description":"","soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","notifications":true,"color":"green","modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"createdAt":1797717515369,"defaultBot":{},"approvalMode":"ask","autoApprove":false,"threadsIn":{"generation":6},"mainThreadKept":{"id":"83448d0d-955c-463d-ab82-b5cb1e8d580e"}}]\n'
+  - '[{"id":"0f870983-7510-4405-b83d-66e32135fa73","threadId":"83448d0d-955c-463d-ab82-b5cb1e8d580e","name":"Fixture Starter","title":"","description":"","soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","notifications":true,"color":"green","modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"createdAt":1797717515369,"defaultBot":{},"approvalMode":"ask","autoApprove":false,"threadsIn":{"generation":5}}]\n'
+  
+      at messagePinParity (file:///private/tmp/omb-task-pin/backend/rust/tests/differential/task-writes.test.mjs:2891:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '[{"id":"0f870983-7510-4405-b83d-66e32135fa73","threadId":"83448d0d-955c-463d-ab82-b5cb1e8d580e","name":"Fixture Starter","title":"","description":"","soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","notifications":true,"color":"green","modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"createdAt":1797717515369,"defaultBot":{},"approvalMode":"ask","autoApprove":false,"threadsIn":{"generation":6},"mainThreadKept":{"id":"83448d0d-955c-463d-ab82-b5cb1e8d580e"}}]\n',
+    expected: '[{"id":"0f870983-7510-4405-b83d-66e32135fa73","threadId":"83448d0d-955c-463d-ab82-b5cb1e8d580e","name":"Fixture Starter","title":"","description":"","soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","notifications":true,"color":"green","modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"createdAt":1797717515369,"defaultBot":{},"approvalMode":"ask","autoApprove":false,"threadsIn":{"generation":5}}]\n',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

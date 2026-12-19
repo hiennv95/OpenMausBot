@@ -2839,19 +2839,33 @@ test("paired phones rename, pin and archive an existing conversation through eit
   assert.deepEqual(savedEdit.dataContext, editInput.dataContext);
 });
 
-test("message pins belong to their conversation and follow its selection through Node rollback", {
-  skip: process.platform === "win32", timeout: 45_000,
-}, async (t) => {
+async function messagePinParity(t, format, executable) {
   const root = await mkdtemp(join(tmpdir(), "omb-message-pin-"));
   let rust;
   t.after(async () => {
     await waitForExit(rust?.child, { signal: "SIGTERM" });
     await removeTempDir(root);
   });
-  const seed = await store(root, "seed-message-pin", randomUUID());
+  const seed = await store(root, format === 2 ? "seed-message-pin-inline" : "seed-message-pin", randomUUID());
   await writeFile(join(root, "environment-id"), randomUUID());
   const owner = randomBytes(32).toString("base64url");
-  const node = (await nodeFixture(t, root, owner)).info.url;
+  const reference = await nodeFixture(t, root, owner);
+  const node = reference.info.url;
+  const env = executable === binary ? {} : { HOME: root, PATH: "/usr/bin:/bin",
+    ...(format === 2 ? { OMB_CLAUDE_DISPATCH: "1" } : {}) };
+  const storedPins = async (dir) => {
+    const record = JSON.parse(await readFile(join(dir, "bots.json"), "utf8")).find(({ id }) => id === seed.bot);
+    let tasks = record.tasks;
+    if (format === 3) {
+      const registry = new DatabaseSync(join(dir, "registry.db"), { readOnly: true });
+      try {
+        tasks = registry.prepare("SELECT record FROM threads WHERE owner_id = ? AND deleted_at IS NULL ORDER BY seq")
+          .all(seed.bot).map(({ record }) => JSON.parse(record));
+      } finally { registry.close(); }
+    }
+    return { active: record.threadId, main: record.mainThreadKept?.id, pinnedMessageId: record.pinnedMessageId,
+      tasks: tasks.map(({ threadId, pinned, pinnedMessageId }) => ({ threadId, pinned, pinnedMessageId })) };
+  };
   const path = (thread) => `/api/bots/${seed.bot}/tasks/${thread}`;
   const patch = (base, thread, body) => request(base, path(thread), {
     method: "PATCH", headers: { origin: base, [tokenHeader]: owner, "content-type": "application/json" },
@@ -2863,7 +2877,7 @@ test("message pins belong to their conversation and follow its selection through
   const beforeNode = await request(node, snapshotPath);
   const initial = beforeNode.body.bots[0].pinnedMessageId;
   assert.equal(beforeNode.body.bots[0].messages.find((message) => message.id === initial)?.text, "Persisted request");
-  rust = await rustFixture(t, root, owner);
+  rust = await rustFixture(t, root, owner, env, undefined, executable);
   const beforeRust = await request(rust.url, snapshotPath);
   assert.equal(beforeRust.status, 200);
   assert.deepEqual(beforeRust.body.bots[0], beforeNode.body.bots[0]);
@@ -2889,7 +2903,15 @@ test("message pins belong to their conversation and follow its selection through
   assert.equal(expected.body.task.pinnedMessageId, other);
   assert.equal(expected.body.bot.pinnedMessageId, initial);
   assert.deepEqual(await patch(rust.url, seed.firstTask, inactive), expected);
-  assert.equal(await readFile(rosterPath, "utf8"), roster);
+  if (executable === binary) {
+    assert.equal(await readFile(rosterPath, "utf8"), roster);
+  } else if (format === 2) {
+    const saved = JSON.parse(await readFile(rosterPath, "utf8"));
+    const task = saved[0].tasks.find((row) => row.threadId === seed.firstTask);
+    assert.equal(task.pinnedMessageId, other);
+    assert.equal(task.pinned, true);
+    assert.equal(saved[0].pinnedMessageId, (await storedPins(reference.info.dataDir)).pinnedMessageId);
+  }
   const [nodeFrame, rustFrame] = await Promise.all(streams.map((stream) => stream.until(
     (frame) => frame.kind === "bot" && frame.bot.tasks.some((task) => task.pinnedMessageId === other),
   )));
@@ -2899,21 +2921,41 @@ test("message pins belong to their conversation and follow its selection through
   const choose = await select(node, seed.firstTask);
   assert.equal(choose.body.bot.pinnedMessageId, other);
   assert.deepEqual(await select(rust.url, seed.firstTask), choose);
-  assert.equal(JSON.parse(await readFile(rosterPath, "utf8"))[0].pinnedMessageId, undefined);
+  const selectedPin = JSON.parse(await readFile(rosterPath, "utf8"))[0].pinnedMessageId;
+  if (format === 3) {
+    assert.equal(selectedPin, undefined);
+  } else {
+    const selectedNode = await waitFor(async () => {
+      const record = await storedPins(reference.info.dataDir);
+      return record.active === seed.firstTask && record;
+    });
+    assert.equal(selectedNode.pinnedMessageId, other);
+    assert.equal(selectedPin, selectedNode.pinnedMessageId);
+  }
   const beforeFailure = await request(rust.url, snapshotPath);
-  const registry = new DatabaseSync(join(root, "registry.db"));
-  try {
-    registry.exec("CREATE TRIGGER reject_pin BEFORE UPDATE OF record ON threads BEGIN SELECT RAISE(ABORT, 'fixture rejected clearing pin'); END;");
-    assert.equal((await patch(rust.url, seed.firstTask, { pinnedMessageId: "" })).status, 500);
-  } finally {
-    registry.exec("DROP TRIGGER reject_pin");
-    registry.close();
+  if (format === 3) {
+    const registry = new DatabaseSync(join(root, "registry.db"));
+    try {
+      registry.exec("CREATE TRIGGER reject_pin BEFORE UPDATE OF record ON threads BEGIN SELECT RAISE(ABORT, 'fixture rejected clearing pin'); END;");
+      assert.equal((await patch(rust.url, seed.firstTask, { pinnedMessageId: "" })).status, 500);
+    } finally {
+      registry.exec("DROP TRIGGER reject_pin");
+      registry.close();
+    }
+  } else {
+    await rename(rosterPath, rosterPath + ".save");
+    try {
+      assert.equal((await patch(rust.url, seed.firstTask, { pinnedMessageId: "" })).status, 500);
+    } finally {
+      await rename(rosterPath + ".save", rosterPath);
+    }
   }
   assert.deepEqual(await request(rust.url, snapshotPath), beforeFailure);
   const cleared = await patch(node, seed.firstTask, { pinnedMessageId: "" });
   assert.equal(cleared.body.bot.pinnedMessageId, undefined);
   assert.equal(cleared.body.task.pinnedMessageId, undefined);
   assert.deepEqual(await patch(rust.url, seed.firstTask, { pinnedMessageId: "" }), cleared);
+  if (format === 2) assert.equal((await storedPins(root)).pinnedMessageId, undefined);
   const reselect = await select(node, seed.active);
   assert.equal(reselect.body.bot.pinnedMessageId, initial);
   assert.deepEqual(await select(rust.url, seed.active), reselect);
@@ -2922,15 +2964,30 @@ test("message pins belong to their conversation and follow its selection through
   assert.deepEqual(await patch(rust.url, seed.firstTask, inactive), await patch(node, seed.firstTask, inactive));
 
   await waitForExit(rust.child, { signal: "SIGTERM" });
-  rust = await rustFixture(t, root, owner);
+  rust = await rustFixture(t, root, owner, env, undefined, executable);
   assert.deepEqual((await request(rust.url, snapshotPath)).body.bots[0], (await request(node, snapshotPath)).body.bots[0]);
   await waitForExit(rust.child, { signal: "SIGTERM" });
+  const lastNodeSnapshot = (await request(node, snapshotPath)).body.bots[0];
+  if (executable !== binary) {
+    const savedNode = await storedPins(reference.info.dataDir);
+    assert.deepEqual(await storedPins(root), savedNode);
+  }
   const reopened = (await nodeFixture(t, root, owner)).info.url;
-  assert.deepEqual((await request(reopened, snapshotPath)).body.bots[0], (await request(node, snapshotPath)).body.bots[0]);
+  assert.deepEqual((await request(reopened, snapshotPath)).body.bots[0], lastNodeSnapshot);
   const continued = await patch(reopened, seed.active, { pinnedMessageId: initial });
   assert.equal(continued.status, 200);
   assert.equal(continued.body.bot.pinnedMessageId, initial);
-});
+}
+test("message pins belong to their conversation and follow its selection through Node rollback", {
+  skip: process.platform === "win32", timeout: 45_000,
+}, (t) => messagePinParity(t, 3, binary));
+
+const productionMessagePin = process.env.OMB_RUST_MESSAGE_PIN_BIN;
+for (const format of [2, 3]) {
+  test(`default message pin follows selection and survives Node reopen on format ${format}`, {
+    skip: process.platform === "win32" || !productionMessagePin, timeout: 45_000,
+  }, (t) => messagePinParity(t, format, productionMessagePin));
+}
 
 test("desktop renames and pins a saved conversation without moving it", {
   skip: process.platform === "win32", timeout: 45_000,

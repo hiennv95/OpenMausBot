@@ -1,0 +1,10 @@
+--- /tmp/omb-task-pin-inline-green.rs	2026-12-20 05:02:35
++++ /tmp/omb-task-pin-inline-mutant.rs	2026-12-20 05:02:35
+@@ -122,7 +122,6 @@
+         thread,
+         main,
+     );
+-    mirror_pin(&mut replacement, task);
+     if replacement == bots[at] {
+         return Ok(());
+     }

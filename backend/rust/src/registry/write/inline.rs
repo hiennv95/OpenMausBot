@@ -122,6 +122,7 @@ pub(super) fn select_task(
         thread,
         main,
     );
+    mirror_pin(&mut replacement, task);
     if replacement == bots[at] {
         return Ok(());
     }
@@ -129,30 +130,39 @@ pub(super) fn select_task(
     write(lease, &bots)
 }
 
-pub(super) fn edit_task_and_main(
+fn mirror_pin(record: &mut Value, task: &Value) {
+    let fields = record.as_object_mut().expect("bot record");
+    if let Some(pin) = task.get("pinnedMessageId") {
+        fields.insert("pinnedMessageId".into(), pin.clone());
+    } else {
+        fields.shift_remove("pinnedMessageId");
+    }
+}
+
+pub(super) fn edit_metadata(
     lease: &WorkspaceLease,
     bot: &str,
     thread: &str,
     edit: &super::BotThreadMetadata,
-    main: &str,
+    main: Option<&str>,
 ) -> io::Result<Option<Value>> {
+    let mut title = None;
     update_turn_record(lease, bot, thread, |task, record| {
-        let row = task.as_object_mut().expect("task record");
-        edit.apply(row);
-        let mut kept = json!({ "id": main });
-        if let Some(choice) = record.get("mainThreadChoice") {
-            kept["under"] = choice.clone();
+        edit.apply(task.as_object_mut().expect("task record"));
+        if edit.message_pin.is_some() && record["threadId"] == thread {
+            mirror_pin(record, task);
         }
-        record["mainThreadKept"] = kept;
+        if let Some(main) = main {
+            let mut kept = json!({ "id": main });
+            if let Some(choice) = record.get("mainThreadChoice") {
+                kept["under"] = choice.clone();
+            }
+            record["mainThreadKept"] = kept;
+        }
+        title = task.get("title").cloned();
         Ok(true)
     })?;
-    let bots = read(lease.directory())?;
-    Ok(bots
-        .iter()
-        .find(|record| record["id"] == bot)
-        .and_then(|record| record["tasks"].as_array())
-        .and_then(|tasks| tasks.iter().find(|task| task["threadId"] == thread))
-        .and_then(|task| task.get("title").cloned()))
+    Ok(title)
 }
 
 pub(super) fn write(lease: &WorkspaceLease, bots: &[Value]) -> io::Result<()> {
