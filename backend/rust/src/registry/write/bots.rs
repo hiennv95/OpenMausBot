@@ -5,6 +5,8 @@ use serde_json::value::RawValue;
 use std::io::BufWriter;
 
 mod node_undo;
+mod profile;
+pub use profile::patch_bot_profile;
 
 const FILE: &str = "bots.json";
 const MAX_BATCH: usize = 200;

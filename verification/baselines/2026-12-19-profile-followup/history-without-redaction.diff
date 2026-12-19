@@ -1,0 +1,15 @@
+--- backend/rust/src/workspace/bot_profile/history.rs
++++ history-without-redaction
+@@ -89,10 +89,10 @@
+             let summary = format!("{field}: {} → {}", json!(before), json!(after));
+             (before, after, summary)
+         };
+-        let redacted_before = redact_credentials(&before, &[]);
++        let redacted_before = before.clone();
+         let can_restore =
+             field == "soul" && before == redacted_before && !before.contains("«redacted ");
+-        let mut row = json!({"id": uuid::Uuid::new_v4().to_string(), "at": at, "actor": "user", "via": "api", "field": field, "summary": redact_credentials(&summary, &[]), "before": redacted_before, "after": redact_credentials(&after, &[]), "canRestore": can_restore});
++        let mut row = json!({"id": uuid::Uuid::new_v4().to_string(), "at": at, "actor": "user", "via": "api", "field": field, "summary": redact_credentials(&summary, &[]), "before": redacted_before, "after": after.clone(), "canRestore": can_restore});
+         if field == "soul" && !can_restore {
+             row["restoreUnavailableReason"] = json!(
+                 "This version is missing exact text or contains redacted sensitive text and cannot be restored."

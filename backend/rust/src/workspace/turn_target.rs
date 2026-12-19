@@ -41,7 +41,8 @@ pub(super) fn receipt_router(
             "/api/bots/{id}/messages",
             post(replay_send).layer(DefaultBodyLimit::max(DATA_MESSAGE_BODY_LIMIT)),
         )
-        .with_state(state.clone());
+        .with_state(state.clone())
+        .merge(super::bot_profile::router(state.conversations.clone()));
     if let Some(dispatch) = state.dispatch {
         routes.merge(dispatch.stop_router(state.conversations))
     } else {

@@ -1753,11 +1753,11 @@ test("Claude discovery allows another thread to confirm its cursor", {
   }
 });
 
-async function claudeAskRig(t, side, { config = {}, env = {}, prepare, companionToken } = {}) {
+async function claudeAskRig(t, side, { config = {}, env = {}, prepare, companionToken, seedMode = "seed-http" } = {}) {
   const { root, children, streams } = await fixture(t, `omb-claude-ask-${side}-`);
   const dir = join(root, "workspace");
   await mkdir(dir);
-  const { bot, active: thread } = await seedWorkspace(dir, "seed-http");
+  const { bot, active: thread } = await seedWorkspace(dir, seedMode);
   const owner = randomBytes(32).toString("base64url");
   const cli = join(root, "claude");
   const launches = join(root, "launches.jsonl");
@@ -1829,7 +1829,7 @@ async function claudeAskRig(t, side, { config = {}, env = {}, prepare, companion
     return event;
   };
   return {
-    root, dir, bot, thread, api, stream, finish, launches, turnLaunch, askSocket, cardFrame, patchFrame, taskActivity, shape, runtimeShape,
+    root, dir, children, bot, thread, api, stream, finish, launches, turnLaunch, askSocket, cardFrame, patchFrame, taskActivity, shape, runtimeShape,
   };
 }
 
@@ -3535,3 +3535,78 @@ test("Claude Ask-mode permission cards match pinned Node", {
   delete rust.stop.completed.cost;
   assert.deepEqual(rust, node);
 });
+
+async function botProfileTrace(t, side, format) {
+  const rig = await claudeAskRig(t, side, {
+    seedMode: format === 2 ? "seed-history-inline" : "seed-http",
+    prepare: async ({ dir }) => {
+      await mkdir(join(dir, "attachments"), { recursive: true });
+      await writeFile(join(dir, "attachments", "profile-avatar.png"), Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII=", "base64"));
+    },
+  });
+  const { api, dir, bot, stream } = rig;
+  const fields = ["name", "title", "description", "soul", "soulHash", "soulDrift", "notifications", "avatarUrl", "avatarCrop", "avatarZoom", "avatarFocusX", "avatarFocusY", "mascotBody", "mascotFaceColor", "mascotBodyColor", "mascotMaterial", "voice", "voicePlaybackRate", "speakReplies", "replyStyle"];
+  const pick = (row) => Object.fromEntries(fields.filter((key) => Object.hasOwn(row, key)).map((key) => [key, row[key]]));
+  const trace = [];
+  const path = `/api/bots/${bot}/profile`;
+  const fakeSensitiveSoul = "Use sk-ant-api03-SECRETSECRETSECRETSECRET privately.";
+  for (const patch of [
+    { avatarUrl: "/api/attachments/profile-avatar.png", mascotBody: "obj-camera", name: "Parity profile", title: "New title", description: "Two\nlines.", soul: "Keep the fixture exact.", notifications: false, avatarCrop: "square", avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotFaceColor: "black", mascotBodyColor: "#123abc", mascotMaterial: "matte", voice: "fixture-voice", voicePlaybackRate: 1.25, speakReplies: true, replyStyle: "conversational" },
+    { soul: "", notifications: true, avatarUrl: null, voicePlaybackRate: null, mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, speakReplies: false },
+    { soul: fakeSensitiveSoul },
+    { soul: "" },
+    { soul: "Keep «redacted note» as literal documentation." },
+    { soul: "" },
+  ]) {
+    const response = await call(api, "PATCH", path, patch);
+    assert.equal(response.status, 200, JSON.stringify(response));
+    const frame = await stream.until((frame) => frame.kind === "bot" && frame.bot.id === bot && Object.entries(patch).every(([key, value]) => key === "voicePlaybackRate" && value === null ? !frame.bot[key] : key === "avatarUrl" && value === null ? !frame.bot[key] : frame.bot[key] === value));
+    assert.deepEqual(pick(frame.bot), pick(response.body.bot));
+    const snapshot = (await call(api, "GET", SNAPSHOT)).body.bots.find((row) => row.id === bot);
+    assert.deepEqual(pick(snapshot), pick(response.body.bot));
+    trace.push(pick(response.body.bot));
+  }
+  const latestProfile = trace.at(-1);
+  for (const patch of [{ name: "" }, { title: "two\nlines" }, { notifications: 1 }, { soul: "x".repeat(24001) }, { name: "x".repeat(101) }, { name: "ok", unknown: true }, { avatarZoom: 0 }, { mascotMaterial: "glass" }, { voicePlaybackRate: 3 }, { avatarUrl: "/api/attachments/missing.png" },
+    null, [], false, 23, "\"literal\"", "{", { name: null }, { title: false }, { description: 4 }, { soul: [] }, { voice: {} },
+    { description: "x".repeat(4001) }, { voice: "x".repeat(201) }, { avatarCrop: null }, { avatarCrop: "bad" },
+    { avatarZoom: 4 }, { avatarZoom: "1" }, { avatarFocusX: -1 }, { avatarFocusY: 2 }, { avatarFocusX: false },
+    { mascotBody: "bad" }, { mascotBody: null }, { mascotFaceColor: 2 }, { mascotBodyColor: "#bad" },
+    { mascotMaterial: 2 }, { voicePlaybackRate: "1" }, { speakReplies: null }, { replyStyle: "brief" },
+  ]) {
+    const response = await call(api, "PATCH", path, patch);
+    assert.equal(response.status, 400, JSON.stringify(response));
+    trace.push(response);
+  }
+  const forbidden = await call({ ...api, owner: "wrong-fixture-owner" }, "PATCH", path, { name: "Forbidden" });
+  assert.equal(forbidden.status, 403);
+  trace.push(forbidden);
+  const missing = await call(api, "PATCH", "/api/bots/missing-bot/profile", { name: "Missing" });
+  assert.equal(missing.status, 404);
+  trace.push(missing);
+  await waitForExit(api.child, { signal: "SIGTERM", graceMs: 10_000 });
+  const disk = JSON.parse(await readFile(join(dir, "bots.json"), "utf8")).find((row) => row.id === bot);
+  trace.push(pick(disk));
+  assert.equal(await readFile(join(dir, "bots", bot, "SOUL.md"), "utf8"), "");
+  const history = (await readFile(join(dir, "bots", bot, "history.ndjson"), "utf8")).trim().split("\n").map(JSON.parse);
+  assert.ok(history.some((row) => row.field === "soul" && row.before === "Keep the fixture exact." && row.after === "" && row.canRestore));
+  assert.ok(!JSON.stringify(history).includes(fakeSensitiveSoul));
+  assert.ok(history.some((row) => row.field === "soul" && row.canRestore === false && row.restoreUnavailableReason));
+  trace.push(history.map(({ id: _id, at: _at, ...row }) => row));
+  const restarted = side === "node" ? await startNode(rig.children, dir, api.owner)
+    : await startRust(rig.children, dir, api.owner, { HOME: rig.root, PATH: process.env.PATH, OMB_CLAUDE_DISPATCH: "1" }, dispatchBinary);
+  const restartedProfile = pick((await call({ ...restarted, owner: api.owner }, "GET", SNAPSHOT)).body.bots.find((row) => row.id === bot));
+  assert.deepEqual(restartedProfile, latestProfile);
+  trace.push(restartedProfile);
+  await waitForExit(restarted.child, { signal: "SIGTERM", graceMs: 10_000 });
+  const reopened = await startNode(rig.children, dir, api.owner);
+  trace.push(pick((await call({ ...reopened, owner: api.owner }, "GET", SNAPSHOT)).body.bots.find((row) => row.id === bot)));
+  return trace;
+}
+
+for (const format of [3, 2]) {
+  test(`bot profile edits, validation, live frames and Node reopen on format ${format} match pinned Node`, { timeout: 180_000 }, async (t) => {
+    const node = await botProfileTrace(t, "node", format);
+    assert.deepEqual(await botProfileTrace(t, "rust", format), node);
+  });
+}

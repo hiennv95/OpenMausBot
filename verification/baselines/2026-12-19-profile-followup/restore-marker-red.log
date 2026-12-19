@@ -1,0 +1,23 @@
+   Compiling ring v0.17.14
+   Compiling snow v0.10.3
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-profile-followup/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.36s
+     Running unittests src/main.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/omb_backend-e622261967ea52c9)
+
+running 1 test
+
+thread 'workspace::bot_profile::history::tests::literal_redaction_words_do_not_disable_exact_soul_restore' (5627637) panicked at src/workspace/bot_profile/history.rs:126:9:
+assertion `left == right` failed
+  left: Bool(false)
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test workspace::bot_profile::history::tests::literal_redaction_words_do_not_disable_exact_soul_restore ... FAILED
+
+failures:
+
+failures:
+    workspace::bot_profile::history::tests::literal_redaction_words_do_not_disable_exact_soul_restore
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 232 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `--bin omb-backend`

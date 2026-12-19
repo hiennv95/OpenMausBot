@@ -1,0 +1,56 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 193
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.6s using pnpm v11.25.0
+✖ bot profile edits, validation, live frames and Node reopen on format 3 match pinned Node (6238.788ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6620.849041
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3606:3
+✖ bot profile edits, validation, live frames and Node reopen on format 3 match pinned Node (6238.788ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      avatarCrop: 'square',
+      avatarFocusX: 0.3,
+      avatarFocusY: 0.8,
+      avatarUrl: null,
+  ...
+      soulDrift: false,
+  +   soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  -   soulHash: 'cb2ac6c99d52a5b738fb3a6dbe10a9b28570372576d2a1e57f108add045cbc6b',
+      speakReplies: false,
+      title: 'New title',
+      voice: 'fixture-voice'
+    }
+  
+      at botProfileTrace (file:///private/tmp/omb-profile-followup/backend/rust/tests/differential/conversation-writes.test.mjs:3597:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-profile-followup/backend/rust/tests/differential/conversation-writes.test.mjs:3608:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+    expected: { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: '', soulHash: 'cb2ac6c99d52a5b738fb3a6dbe10a9b28570372576d2a1e57f108add045cbc6b', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -51,7 +51,7 @@ impl WritableWorkspace {
         }
     }
 
-    fn stored(&self) -> Option<std::sync::MutexGuard<'_, StoredBots>> {
+    pub(super) fn stored(&self) -> Option<std::sync::MutexGuard<'_, StoredBots>> {
         self.stored
             .as_ref()
             .map(|stored| stored.lock().expect("stored bots lock"))
@@ -124,7 +124,7 @@ pub(super) struct ConversationWrites {
 }
 
 #[derive(Clone, Copy)]
-enum Gate {
+pub(super) enum Gate {
     Write,
     ReadMark,
 }
@@ -152,7 +152,11 @@ impl ConversationWrites {
         self
     }
 
-    fn peer(&self, headers: &HeaderMap, companion: bool) -> Result<FixturePeer, Refusal> {
+    pub(super) fn peer(
+        &self,
+        headers: &HeaderMap,
+        companion: bool,
+    ) -> Result<FixturePeer, Refusal> {
         if companion {
             Ok(FixturePeer::Companion)
         } else {
@@ -164,7 +168,11 @@ impl ConversationWrites {
         self.writable.pending.clone().try_acquire_owned().ok()
     }
 
-    fn with_lease<T>(&self, gate: Gate, write: impl FnOnce(&WorkspaceLease) -> T) -> Option<T> {
+    pub(super) fn with_lease<T>(
+        &self,
+        gate: Gate,
+        write: impl FnOnce(&WorkspaceLease) -> T,
+    ) -> Option<T> {
         #[cfg(feature = "contract-fixture")]
         if let Some(live) = &self.live {
             return match gate {

@@ -1,0 +1,11 @@
+--- backend/rust/src/workspace/bot_profile.rs
++++ wrong-json-type
+@@ -181,7 +181,7 @@
+             Value::Bool(_) => "boolean",
+             Value::Number(_) => "number",
+             Value::String(_) => "string",
+-            Value::Array(_) => "array",
++            Value::Array(_) => "null",
+             Value::Object(_) => unreachable!(),
+         };
+         format!("Invalid input: expected object, received {received}")

@@ -1,0 +1,30 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-profile-followup/backend/rust)
+warning: static `REDACTION_MARKER` is never used
+  --> src/workspace/bot_profile/history.rs:11:8
+   |
+11 | static REDACTION_MARKER: LazyLock<regex::Regex> =
+   |        ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (bin "omb-backend" test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.01s
+     Running unittests src/main.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/omb_backend-e622261967ea52c9)
+
+running 1 test
+
+thread 'workspace::bot_profile::history::tests::literal_redaction_words_do_not_disable_exact_soul_restore' (5629565) panicked at src/workspace/bot_profile/history.rs:131:9:
+assertion `left == right` failed
+  left: Bool(false)
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test workspace::bot_profile::history::tests::literal_redaction_words_do_not_disable_exact_soul_restore ... FAILED
+
+failures:
+
+failures:
+    workspace::bot_profile::history::tests::literal_redaction_words_do_not_disable_exact_soul_restore
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 232 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `--bin omb-backend`
