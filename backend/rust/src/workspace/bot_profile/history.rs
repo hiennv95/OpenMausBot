@@ -52,7 +52,8 @@ fn text<'a>(bot: &'a Value, field: &str) -> &'a str {
 
 fn one_line(text: &str) -> String {
     let mut used = 0;
-    text.split_whitespace()
+    text.split(|ch: char| (ch.is_whitespace() && ch != '\u{85}') || ch == '\u{feff}')
+        .filter(|part| !part.is_empty())
         .collect::<Vec<_>>()
         .join(" ")
         .chars()
@@ -118,6 +119,16 @@ fn history(folder: &Path, before: &Value, after: &Value) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn profile_history_uses_ecmascript_whitespace() {
+        assert_eq!(
+            one_line("First\u{feff}second\u{85}last"),
+            "First second\u{85}last"
+        );
+        assert_eq!(one_line("\u{feff}  a\r\n\t b \u{feff}"), "a b");
+        assert_eq!(one_line("\u{85}a\u{85}"), "\u{85}a\u{85}");
+    }
 
     #[test]
     fn literal_redaction_words_do_not_disable_exact_soul_restore() -> io::Result<()> {

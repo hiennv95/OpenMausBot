@@ -3561,6 +3561,7 @@ async function botProfileTrace(t, side, format) {
     { soul: "" },
     { soul: "Keep «redacted note» as literal documentation." },
     { soul: "" },
+    { description: "First\uFEFFsecond\u0085last" },
   ]) {
     const response = await call(api, "PATCH", path, patch);
     assert.equal(response.status, 200, JSON.stringify(response));

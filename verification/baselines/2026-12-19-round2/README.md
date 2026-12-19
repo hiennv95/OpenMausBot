@@ -39,8 +39,9 @@ into codex/rust-backend-replay-baseline. No new PR is created.
 - db14ef71 (agenta6fd114c): profile edits match pinned Node on formats2/3,
   including validation, SSE, persistence, SOUL/history, restart and Node reopen.
   Four behavior mutants caught. Combined release: profile-release.log (2/2).
-  Companion, NEL/BOM history whitespace and surrogate-boundary truncation
-  remain unverified. Evidence: ../2026-12-19-profile-followup/.
+  Companion and surrogate-boundary truncation remain unverified; a subsequent
+  BOM/NEL history fix has separate red/green/mutant evidence in
+  ../2026-12-19-profile-whitespace/. Evidence: ../2026-12-19-profile-followup/.
 - phone-profile-release-build.log: serialized default release build, jobs4.
   phone-mcp-tests.log retains an integration fixture-launch failure: clearing
   PATH to /usr/bin:/bin hid the installed Node executable. Rerun must set

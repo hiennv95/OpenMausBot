@@ -1,0 +1,12 @@
+Diff in /Volumes/CORSAIR/projects/openmuse/backend/rust/src/workspace/bot_profile/history.rs:122:
+ 
+     #[test]
+     fn profile_history_uses_ecmascript_whitespace() {
+-        assert_eq!(one_line("First\u{feff}second\u{85}last"), "First second\u{85}last");
++        assert_eq!(
++            one_line("First\u{feff}second\u{85}last"),
++            "First second\u{85}last"
++        );
+         assert_eq!(one_line("\u{feff}  a\r\n\t b \u{feff}"), "a b");
+         assert_eq!(one_line("\u{85}a\u{85}"), "\u{85}a\u{85}");
+     }

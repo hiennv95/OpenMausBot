@@ -1,0 +1,11 @@
+--- green/history.rs
++++ mutant/history.rs
+@@ -52,7 +52,7 @@
+ 
+ fn one_line(text: &str) -> String {
+     let mut used = 0;
+-    text.split(|ch: char| (ch.is_whitespace() && ch != '\u{85}') || ch == '\u{feff}')
++    text.split(|ch: char| (ch.is_whitespace()) || ch == '\u{feff}')
+         .filter(|part| !part.is_empty())
+         .collect::<Vec<_>>()
+         .join(" ")

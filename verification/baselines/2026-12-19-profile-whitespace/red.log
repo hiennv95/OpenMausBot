@@ -1,0 +1,340 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 190
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.7s using pnpm v11.25.0
+✖ bot profile edits, validation, live frames and Node reopen on format 3 match pinned Node (7729.008042ms)
+✖ bot profile edits, validation, live frames and Node reopen on format 2 match pinned Node (7733.415208ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15886.505875
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3613:3
+✖ bot profile edits, validation, live frames and Node reopen on format 3 match pinned Node (7729.008042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        avatarCrop: 'square',
+        avatarFocusX: 0.3,
+        avatarFocusY: 0.8,
+  ...
+          actor: 'user',
+  +       after: 'First﻿second last',
+  -       after: 'First second\x85last',
+          before: 'Two lines.',
+          canRestore: false,
+          field: 'description',
+  +       summary: 'description: "Two lines." → "First﻿second last"',
+  -       summary: 'description: "Two lines." → "First second\x85last"',
+          via: 'api'
+        }
+      ],
+      {
+        avatarCrop: 'square',
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/conversation-writes.test.mjs:3615:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: 'Keep the fixture exact.', soulHash: 'afa483e797ce8c5379e62032d28fa9dc6d8c4447b9e32e6bc8d303704472fe2d', soulDrift: false, notifications: false, avatarUrl: '/api/attachments/profile-avatar.png', avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: 'black', mascotBodyColor: '#123abc', mascotMaterial: 'matte', voice: 'fixture-voice', voicePlaybackRate: 1.25, speakReplies: true, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: 'Use sk-ant-api03-SECRETSECRETSECRETSECRET privately.', soulHash: '0ab3bcbe4174431de2c0f2a657c1aab2e5e313a68c20eda23f8b36af04d543bb', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: 'Keep «redacted note» as literal documentation.', soulHash: 'd064ca302c485915e23265029fa253fb138ed233f7646a961a5a0c9bb6ec120f', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'First﻿second\x85last', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 403, body: [Object] },
+      { status: 404, body: [Object] },
+      { name: 'Parity profile', title: 'New title', description: 'First﻿second\x85last', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ],
+      { name: 'Parity profile', title: 'New title', description: 'First﻿second\x85last', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'First﻿second\x85last', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' }
+    ],
+    expected: [
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: 'Keep the fixture exact.', soulHash: 'afa483e797ce8c5379e62032d28fa9dc6d8c4447b9e32e6bc8d303704472fe2d', soulDrift: false, notifications: false, avatarUrl: '/api/attachments/profile-avatar.png', avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: 'black', mascotBodyColor: '#123abc', mascotMaterial: 'matte', voice: 'fixture-voice', voicePlaybackRate: 1.25, speakReplies: true, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: 'Use sk-ant-api03-SECRETSECRETSECRETSECRET privately.', soulHash: '0ab3bcbe4174431de2c0f2a657c1aab2e5e313a68c20eda23f8b36af04d543bb', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: 'Keep «redacted note» as literal documentation.', soulHash: 'd064ca302c485915e23265029fa253fb138ed233f7646a961a5a0c9bb6ec120f', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'First﻿second\x85last', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 403, body: [Object] },
+      { status: 404, body: [Object] },
+      { name: 'Parity profile', title: 'New title', description: 'First﻿second\x85last', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ],
+      { name: 'Parity profile', title: 'New title', description: 'First﻿second\x85last', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'First﻿second\x85last', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' }
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3613:3
+✖ bot profile edits, validation, live frames and Node reopen on format 2 match pinned Node (7733.415208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        avatarCrop: 'square',
+        avatarFocusX: 0.3,
+        avatarFocusY: 0.8,
+  ...
+          actor: 'user',
+  +       after: 'First﻿second last',
+  -       after: 'First second\x85last',
+          before: 'Two lines.',
+          canRestore: false,
+          field: 'description',
+  +       summary: 'description: "Two lines." → "First﻿second last"',
+  -       summary: 'description: "Two lines." → "First second\x85last"',
+          via: 'api'
+        }
+      ],
+      {
+        avatarCrop: 'square',
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/conversation-writes.test.mjs:3615:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: 'Keep the fixture exact.', soulHash: 'afa483e797ce8c5379e62032d28fa9dc6d8c4447b9e32e6bc8d303704472fe2d', soulDrift: false, notifications: false, avatarUrl: '/api/attachments/profile-avatar.png', avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: 'black', mascotBodyColor: '#123abc', mascotMaterial: 'matte', voice: 'fixture-voice', voicePlaybackRate: 1.25, speakReplies: true, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: 'Use sk-ant-api03-SECRETSECRETSECRETSECRET privately.', soulHash: '0ab3bcbe4174431de2c0f2a657c1aab2e5e313a68c20eda23f8b36af04d543bb', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: 'Keep «redacted note» as literal documentation.', soulHash: 'd064ca302c485915e23265029fa253fb138ed233f7646a961a5a0c9bb6ec120f', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'First﻿second\x85last', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 403, body: [Object] },
+      { status: 404, body: [Object] },
+      { name: 'Parity profile', title: 'New title', description: 'First﻿second\x85last', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ],
+      { name: 'Parity profile', title: 'New title', description: 'First﻿second\x85last', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'First﻿second\x85last', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' }
+    ],
+    expected: [
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: 'Keep the fixture exact.', soulHash: 'afa483e797ce8c5379e62032d28fa9dc6d8c4447b9e32e6bc8d303704472fe2d', soulDrift: false, notifications: false, avatarUrl: '/api/attachments/profile-avatar.png', avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: 'black', mascotBodyColor: '#123abc', mascotMaterial: 'matte', voice: 'fixture-voice', voicePlaybackRate: 1.25, speakReplies: true, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: 'Use sk-ant-api03-SECRETSECRETSECRETSECRET privately.', soulHash: '0ab3bcbe4174431de2c0f2a657c1aab2e5e313a68c20eda23f8b36af04d543bb', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: 'Keep «redacted note» as literal documentation.', soulHash: 'd064ca302c485915e23265029fa253fb138ed233f7646a961a5a0c9bb6ec120f', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'Two\nlines.', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'First﻿second\x85last', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 400, body: [Object] },
+      { status: 403, body: [Object] },
+      { status: 404, body: [Object] },
+      { name: 'Parity profile', title: 'New title', description: 'First﻿second\x85last', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      [
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object],
+        [Object], [Object]
+      ],
+      { name: 'Parity profile', title: 'New title', description: 'First﻿second\x85last', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' },
+      { name: 'Parity profile', title: 'New title', description: 'First﻿second\x85last', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', soulDrift: false, notifications: true, avatarUrl: null, avatarCrop: 'square', avatarZoom: 2, avatarFocusX: 0.3, avatarFocusY: 0.8, mascotBody: 'obj-camera', mascotFaceColor: null, mascotBodyColor: null, mascotMaterial: null, voice: 'fixture-voice', speakReplies: false, replyStyle: 'conversational' }
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
