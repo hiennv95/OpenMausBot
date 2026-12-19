@@ -22,7 +22,7 @@ import { handFlip, metaOf } from "../../../../server/testing/flipped-folder.ts";
 const [directory, operation, title, extraTasks] = process.argv.slice(2);
 assert.equal(realpathSync(DATA_DIR), realpathSync(directory));
 assert.equal(process.env.HOME, directory);
-const seed = ["seed", "seed-http", "seed-model", "seed-history", "seed-history-inline", "seed-snapshot", "seed-room-switch", "seed-room-chat", "seed-room-multi-chat", "seed-room-mentions", "seed-room-mention-routing", "seed-switched", "seed-archived", "seed-message-pin", "seed-message-pin-inline", "seed-automation-retry", "seed-automation-retry-inline", "seed-bot-api-threads", "seed-search", "seed-conversation-writes", "seed-prompt-soul", "seed-prompt-department", "seed-prompt-skills"].includes(operation);
+const seed = ["seed", "seed-http", "seed-model", "seed-history", "seed-history-inline", "seed-snapshot", "seed-room-switch", "seed-room-chat", "seed-room-multi-chat", "seed-room-mentions", "seed-room-mention-routing", "seed-switched", "seed-switched-inline", "seed-archived", "seed-message-pin", "seed-message-pin-inline", "seed-automation-retry", "seed-automation-retry-inline", "seed-bot-api-threads", "seed-search", "seed-conversation-writes", "seed-prompt-soul", "seed-prompt-department", "seed-prompt-skills"].includes(operation);
 const lease = acquireDataDirLease(DATA_DIR);
 let result;
 try {
@@ -145,7 +145,7 @@ try {
       roomSwitch = { room: room.id, original: originalThread, saved: saved.threadId, leaf: leaf.id, otherThread: other.threadId, responder, named };
     }
     let archived;
-    if (operation === "seed-switched" || operation === "seed-archived") {
+    if (["seed-switched", "seed-switched-inline", "seed-archived"].includes(operation)) {
       const original = bot.threadId;
       assert.equal(store.keepMainThread(bot.id, (chosen) => mainThreadToKeep(store.tasks(bot.id), chosen, bot.threadId)), bot.threadId);
       const selected = store.createTask(bot.id, undefined, false, undefined, undefined, "ask");
@@ -225,7 +225,7 @@ try {
     for (const name of REGISTRY_DB_FILES) rmSync(join(directory, name), { force: true });
     const groups = join(directory, "groups.json");
     if (!existsSync(groups)) writeFileSync(groups, "[]");
-    const inlineHistory = operation === "seed-history-inline" || operation === "seed-automation-retry-inline" || operation === "seed-message-pin-inline";
+    const inlineHistory = operation === "seed-switched-inline" || operation === "seed-history-inline" || operation === "seed-automation-retry-inline" || operation === "seed-message-pin-inline";
     handFlip(directory, inlineHistory ? { layout: "json", stripFiles: false, generationFile: false, userVersion: 2 } : {});
     stampDataFormat(directory, "fixture", { reads: 3, writes: inlineHistory ? 2 : 3 });
     result = { bot: bot.id, active: store.bot(bot.id).threadId, firstTask: task.threadId, archived, automation, apiThreads, roomSwitch, search, conversation };

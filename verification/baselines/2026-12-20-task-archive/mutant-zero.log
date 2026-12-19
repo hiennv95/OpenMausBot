@@ -1,0 +1,197 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 227
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.3s using pnpm v11.25.0
+conversation edit failed: cannot re-project the main thread
+✖ default archive and restore follows Node through restart on format 2 (3801.139125ms)
+conversation edit failed: fixture rejected archive journal
+✖ default archive and restore follows Node through restart on format 3 (2736.542333ms)
+✖ default snooze expiration and clearing matches Node through restart on format 2 (2280.862875ms)
+✖ default snooze expiration and clearing matches Node through restart on format 3 (2106.542625ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11430.507459
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:3265:3
+✖ default archive and restore follows Node through restart on format 2 (3801.139125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        bot: {
+          activeLeafId: '9441604e-9dd5-4933-ba9f-ba530d64204f',
+          activity: 'idle',
+  ...
+              activity: 'idle',
+  +           archivedAt: -0,
+  -           archivedAt: 0,
+              busy: false,
+              createdAt: 1797718287350,
+              followsBotModel: true,
+              lastThreadOrderAt: 1797718287371,
+              modelSelection: {
+  ...
+          activity: 'idle',
+  +       archivedAt: -0,
+  -       archivedAt: 0,
+          busy: false,
+          createdAt: 1797718287350,
+          followsBotModel: true,
+          lastThreadOrderAt: 1797718287371,
+          modelSelection: {
+  
+      at archiveParity (file:///private/tmp/omb-task-snooze/backend/rust/tests/differential/task-writes.test.mjs:3220:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { bot: [Object], task: [Object] } },
+    expected: { status: 200, body: { task: [Object], bot: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/task-writes.test.mjs:3265:3
+✖ default archive and restore follows Node through restart on format 3 (2736.542333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        bot: {
+          activeLeafId: '31279b21-72d3-49b2-94e3-5f058f31dec1',
+          activity: 'idle',
+  ...
+              activity: 'idle',
+  +           archivedAt: -0,
+  -           archivedAt: 0,
+              busy: false,
+              createdAt: 1797718291161,
+              followsBotModel: true,
+              lastThreadOrderAt: 1797718291190,
+              modelSelection: {
+  ...
+          activity: 'idle',
+  +       archivedAt: -0,
+  -       archivedAt: 0,
+          busy: false,
+          createdAt: 1797718291161,
+          followsBotModel: true,
+          lastThreadOrderAt: 1797718291190,
+          modelSelection: {
+  
+      at archiveParity (file:///private/tmp/omb-task-snooze/backend/rust/tests/differential/task-writes.test.mjs:3220:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { bot: [Object], task: [Object] } },
+    expected: { status: 200, body: { task: [Object], bot: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/task-writes.test.mjs:3481:3
+✖ default snooze expiration and clearing matches Node through restart on format 2 (2280.862875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        bot: {
+          activeLeafId: '17a85703-3729-4495-950b-a61d172b81ff',
+          activity: 'idle',
+  ...
+              },
+  +           snoozedUntil: -0,
+  -           snoozedUntil: 0,
+              threadId: 'a3c64778-af2f-4c88-9bc2-1c6f7fbb6e7f',
+              title: 'First Node task',
+              unread: false,
+              updatedAt: 1797718294075,
+              waitingForTeammates: false
+  ...
+          },
+  +       snoozedUntil: -0,
+  -       snoozedUntil: 0,
+          threadId: 'a3c64778-af2f-4c88-9bc2-1c6f7fbb6e7f',
+          title: 'First Node task',
+          unread: false,
+          updatedAt: 1797718294075,
+          waitingForTeammates: false
+  
+      at compare (file:///private/tmp/omb-task-snooze/backend/rust/tests/differential/task-writes.test.mjs:3509:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-task-snooze/backend/rust/tests/differential/task-writes.test.mjs:3525:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { bot: [Object], task: [Object] } },
+    expected: { status: 200, body: { task: [Object], bot: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/task-writes.test.mjs:3481:3
+✖ default snooze expiration and clearing matches Node through restart on format 3 (2106.542625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        bot: {
+          activeLeafId: '83764ccb-bce3-48a3-b863-f05552e26d66',
+          activity: 'idle',
+  ...
+              },
+  +           snoozedUntil: -0,
+  -           snoozedUntil: 0,
+              threadId: '67b18dc6-1128-41d4-9cc7-aff019838db9',
+              title: 'First Node task',
+              unread: false,
+              updatedAt: 1797718296180,
+              waitingForTeammates: false
+  ...
+          },
+  +       snoozedUntil: -0,
+  -       snoozedUntil: 0,
+          threadId: '67b18dc6-1128-41d4-9cc7-aff019838db9',
+          title: 'First Node task',
+          unread: false,
+          updatedAt: 1797718296180,
+          waitingForTeammates: false
+  
+      at compare (file:///private/tmp/omb-task-snooze/backend/rust/tests/differential/task-writes.test.mjs:3509:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-task-snooze/backend/rust/tests/differential/task-writes.test.mjs:3525:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { bot: [Object], task: [Object] } },
+    expected: { status: 200, body: { task: [Object], bot: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

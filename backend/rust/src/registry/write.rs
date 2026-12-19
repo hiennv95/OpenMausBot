@@ -263,10 +263,11 @@ pub struct ThreadTimestamp(serde_json::Number);
 
 impl ThreadTimestamp {
     pub fn new(number: serde_json::Number) -> Option<Self> {
-        number
-            .as_f64()
-            .is_some_and(|at| at.is_finite() && at >= 0.0)
-            .then_some(Self(number))
+        let at = number.as_f64()?;
+        if !at.is_finite() || at < 0.0 {
+            return None;
+        }
+        Some(Self(if at == 0.0 { 0.into() } else { number }))
     }
 }
 

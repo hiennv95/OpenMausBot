@@ -3153,27 +3153,26 @@ test("Rust opens an archived Node conversation without making it main or unread"
   assert.equal(saved.body.bots[0].mainThreadId, seed.firstTask);
 });
 
-test("desktop archives and restores the main conversation across Rust restart and Node switchback", {
-  skip: process.platform === "win32", timeout: 45_000,
-}, async (t) => {
+async function archiveParity(t, format, executable) {
   const root = await mkdtemp(join(tmpdir(), "omb-archive-write-"));
   let rust;
   t.after(async () => {
     await waitForExit(rust?.child, { signal: "SIGTERM" });
     await removeTempDir(root);
   });
-  const seed = await store(root, "seed-switched", randomUUID());
+  const seed = await store(root, format === 2 ? "seed-switched-inline" : "seed-switched", randomUUID());
   await writeFile(join(root, "environment-id"), randomUUID());
   const owner = randomBytes(32).toString("base64url");
   const node = (await nodeFixture(t, root, owner)).info.url;
-  rust = await rustFixture(t, root, owner);
+  const env = format === 2 ? { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: "/usr/bin:/bin" } : {};
+  rust = await rustFixture(t, root, owner, env, undefined, executable);
   const before = await request(rust.url, snapshotPath);
   const main = before.body.bots[0].mainThreadId;
   assert.notEqual(main, seed.firstTask);
   assert.notEqual(main, seed.active);
   const patch = (base, body, thread = main) => request(base, `/api/bots/${seed.bot}/tasks/${thread}`, {
     method: "PATCH", headers: { origin: base, [tokenHeader]: owner, "content-type": "application/json" },
-    body: JSON.stringify(body),
+    body: typeof body === "string" ? body : JSON.stringify(body),
   });
   for (const archivedAt of [-1, "0", false]) {
     const expected = await patch(node, { archivedAt });
@@ -3181,24 +3180,36 @@ test("desktop archives and restores the main conversation across Rust restart an
     assert.deepEqual(await patch(rust.url, { archivedAt }), expected);
   }
 
-  const db = new DatabaseSync(join(root, "registry.db"));
-  try {
-    db.exec(`CREATE TRIGGER reject_archive BEFORE INSERT ON registry_meta WHEN NEW.key = 'undo'
-      BEGIN SELECT RAISE(ABORT, 'fixture rejected archive journal'); END;`);
-    const saved = () => db.prepare("SELECT record FROM threads WHERE thread_id = ?").get(main).record;
-    const original = saved();
-    assert.equal((await patch(rust.url, { archivedAt: 0, pinned: true })).status, 500);
-    assert.equal(saved(), original);
-  } finally {
-    db.exec("DROP TRIGGER reject_archive");
-    db.close();
+  if (format === 3) {
+    const db = new DatabaseSync(join(root, "registry.db"));
+    try {
+      db.exec(`CREATE TRIGGER reject_archive BEFORE INSERT ON registry_meta WHEN NEW.key = 'undo'
+        BEGIN SELECT RAISE(ABORT, 'fixture rejected archive journal'); END;`);
+      const saved = () => db.prepare("SELECT record FROM threads WHERE thread_id = ?").get(main).record;
+      const original = saved();
+      assert.equal((await patch(rust.url, { archivedAt: 0, pinned: true })).status, 500);
+      assert.equal(saved(), original);
+    } finally {
+      db.exec("DROP TRIGGER reject_archive");
+      db.close();
+    }
+  } else {
+    const roster = join(root, "bots.json");
+    const original = await readFile(roster, "utf8");
+    await rename(roster, roster + ".saved");
+    try {
+      assert.equal((await patch(rust.url, { archivedAt: 0, pinned: true })).status, 500);
+    } finally {
+      await rename(roster + ".saved", roster);
+    }
+    assert.equal(await readFile(roster, "utf8"), original);
   }
   assert.deepEqual(await request(rust.url, snapshotPath), before);
 
   const streams = await Promise.all([node, rust.url].map((base) => openSse(base + "/api/events?frames=thread")));
   t.after(() => streams.forEach((stream) => stream.close()));
   await Promise.all(streams.map((stream) => stream.until((frame) => frame.kind === "hello")));
-  const archive = { archivedAt: 0, pinned: true };
+  const archive = executable === binary ? { archivedAt: 0, pinned: true } : '{"archivedAt":-0,"pinned":true}';
   const expected = await patch(node, archive);
   assert.equal(expected.status, 200);
   assert.equal(expected.body.task.archivedAt, 0);
@@ -3214,7 +3225,7 @@ test("desktop archives and restores the main conversation across Rust restart an
   streams.forEach((stream) => stream.close());
 
   await waitForExit(rust.child, { signal: "SIGTERM" });
-  rust = await rustFixture(t, root, owner);
+  rust = await rustFixture(t, root, owner, env, undefined, executable);
   const afterRestart = await request(rust.url, snapshotPath);
   assert.equal(afterRestart.body.bots[0].mainThreadId, seed.firstTask);
 
@@ -3244,7 +3255,17 @@ test("desktop archives and restores the main conversation across Rust restart an
   const saved = await request(reopened.info.url, snapshotPath);
   assert.equal(saved.status, 200);
   assert.deepEqual(saved.body.bots[0], (await request(node, snapshotPath)).body.bots[0]);
-});
+}
+test("desktop archives and restores the main conversation across Rust restart and Node switchback", {
+  skip: process.platform === "win32", timeout: 45_000,
+}, (t) => archiveParity(t, 3, binary));
+
+const productionArchive = process.env.OMB_RUST_ARCHIVE_BIN;
+for (const format of [2, 3]) {
+  test(`default archive and restore follows Node through restart on format ${format}`, {
+    skip: process.platform === "win32" || !productionArchive, timeout: 45_000,
+  }, (t) => archiveParity(t, format, productionArchive));
+}
 
 test("conversation links follow successful replies until the person sets or clears one", {
   skip: process.platform === "win32", timeout: 55_000,
@@ -3455,6 +3476,83 @@ test("conversation snoozes expire in cached snapshots and wake on unread activit
   assert.deepEqual((await request(reopened, snapshotPath)).body.bots[0], (await request(node, snapshotPath)).body.bots[0]);
   assert.equal(task((await patch(reopened, taskPath(seed.firstTask), { snoozedUntil: null })).body.bot, seed.firstTask).snoozedUntil, undefined);
 });
+
+for (const format of [2, 3]) {
+  test(`default snooze expiration and clearing matches Node through restart on format ${format}`, {
+    skip: process.platform === "win32" || !productionArchive, timeout: 45_000,
+  }, async (t) => {
+    const root = await mkdtemp(join(tmpdir(), "omb-default-snooze-"));
+    let rust;
+    t.after(async () => {
+      await waitForExit(rust?.child, { signal: "SIGTERM" });
+      await removeTempDir(root);
+    });
+    const seed = await store(root, format === 2 ? "seed-switched-inline" : "seed-switched", randomUUID());
+    await writeFile(join(root, "environment-id"), randomUUID());
+    const owner = randomBytes(32).toString("base64url");
+    const reference = await nodeFixture(t, root, owner);
+    const node = reference.info.url;
+    const launchRust = () => rustFixture(t, root, owner, {
+      OMB_CLAUDE_DISPATCH: format === 2 ? "1" : "0", HOME: root, PATH: "/usr/bin:/bin",
+    }, undefined, productionArchive);
+    rust = await launchRust();
+    const streams = await Promise.all([node, rust.url].map((base) => openSse(base + "/api/events?frames=thread")));
+    t.after(() => streams.forEach((stream) => stream.close()));
+    await Promise.all(streams.map((stream) => stream.until((frame) => frame.kind === "hello")));
+    const patch = (base, id, text) => request(base, `/api/bots/${seed.bot}/tasks/${id}`, {
+      method: "PATCH", headers: { origin: base, [tokenHeader]: owner, "content-type": "application/json" },
+      body: text,
+    });
+    const compare = async (id, text, status = 200) => {
+      const expected = await patch(node, id, text);
+      assert.equal(expected.status, status);
+      assert.deepEqual(await patch(rust.url, id, text), expected);
+      return expected.body;
+    };
+    const saved = async (dir, id) => {
+      if (format === 2) {
+        const roster = JSON.parse(await readFile(join(dir, "bots.json"), "utf8"));
+        return roster.find((bot) => bot.id === seed.bot).tasks.find((task) => task.threadId === id).snoozedUntil;
+      }
+      const db = new DatabaseSync(join(dir, "registry.db"), { readOnly: true });
+      try {
+        return JSON.parse(db.prepare("SELECT record FROM threads WHERE thread_id = ?").get(id).record).snoozedUntil;
+      } finally { db.close(); }
+    };
+    for (const invalid of [-1, false, "later", {}]) {
+      await compare(seed.active, JSON.stringify({ snoozedUntil: invalid }), 400);
+    }
+    assert.equal((await compare(seed.firstTask, '{"snoozedUntil":-0}')).task.snoozedUntil, 0);
+    assert.equal(await saved(root, seed.firstTask), 0);
+    const until = Date.now() + 2_000;
+    assert.equal((await compare(seed.active, JSON.stringify({ snoozedUntil: until }))).task.snoozedUntil, until);
+    const [oracle, actual] = await Promise.all(streams.map((stream) => stream.until(
+      (frame) => frame.kind === "bot" && frame.bot.tasks.some((task) => task.threadId === seed.active && task.snoozedUntil === until),
+    )));
+    assert.deepEqual({ ...actual, seq: 0 }, { ...oracle, seq: 0 });
+    streams.forEach((stream) => stream.close());
+    const active = (snapshot) => snapshot.body.bots[0].tasks.find((task) => task.threadId === seed.active);
+    const before = await request(rust.url, snapshotPath);
+    assert.equal(active(before).snoozedUntil, until);
+    const expired = await waitFor(async () => {
+      const snapshot = await request(rust.url, snapshotPath);
+      return active(snapshot).snoozedUntil === undefined && snapshot;
+    });
+    assert.equal(expired.body.cursor, before.body.cursor);
+    assert.deepEqual(expired.body.bots[0], (await request(node, snapshotPath)).body.bots[0]);
+    assert.equal(await saved(root, seed.active), until);
+    assert.equal(await saved(reference.info.dataDir, seed.active), until);
+    assert.equal((await compare(seed.active, '{"snoozedUntil":null}')).task.snoozedUntil, undefined);
+    assert.equal(await saved(root, seed.active), undefined);
+    await waitForExit(rust.child, { signal: "SIGTERM" });
+    rust = await launchRust();
+    const expected = (await request(node, snapshotPath)).body.bots[0];
+    assert.deepEqual((await request(rust.url, snapshotPath)).body.bots[0], expected);
+    await waitForExit(rust.child, { signal: "SIGTERM" });
+    const reopened = (await nodeFixture(t, root, owner)).info.url;
+    assert.deepEqual((await request(reopened, snapshotPath)).body.bots[0], expected);
+  });
+}
 
 test("desktop chooses and clears main without switching the active conversation", {
   skip: process.platform === "win32", timeout: 45_000,
