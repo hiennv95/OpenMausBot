@@ -1,0 +1,17 @@
+diff --git a/backend/rust/src/workspace/bot_profile/create.rs b/backend/rust/src/workspace/bot_profile/create.rs
+index ae719930..a18d566c 100644
+--- a/backend/rust/src/workspace/bot_profile/create.rs
++++ b/backend/rust/src/workspace/bot_profile/create.rs
+@@ -178,12 +178,6 @@ fn save(
+         Ok(settings) => settings,
+         Err(refusal) => return *refusal,
+     };
+-    if !stored_avatar_exists(lease.directory(), settings.get("avatarUrl")) {
+-        return error(
+-            StatusCode::BAD_REQUEST,
+-            "avatarUrl must reference an existing stored image",
+-        );
+-    }
+     let blank = |field| {
+         settings
+             .get(field)
