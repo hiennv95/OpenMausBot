@@ -28,15 +28,26 @@ fn unquote(value: &str) -> String {
 }
 
 fn topic_about(head: &str) -> (String, Vec<String>) {
-    static LEAD: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^(?:\s*\r?\n|#{1,6}[ \t]+[^\r\n]*\r?\n)*").unwrap());
+    const JS_SPACE: &str = r"[[\s\u{FEFF}]--\u{0085}]";
+    static LEAD: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(&format!(
+            r"^(?:{JS_SPACE}*\r?\n|#{{1,6}}[ \t]+[^\r\n]*\r?\n)*"
+        ))
+        .unwrap()
+    });
     static HEADING: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"(?m)^#{1,6}[ \t]+([^\r\n]+)").unwrap());
     static BLOCK: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)").unwrap());
-    static FIELD: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^(title|description|aliases|tags)\s*:\s*(.*)$").unwrap());
-    static ITEM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*-\s+").unwrap());
+    static FIELD: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(&format!(
+            r"^(title|description|aliases|tags){JS_SPACE}*:{JS_SPACE}*([^\r\n\u{{2028}}\u{{2029}}]*)$"
+        ))
+        .unwrap()
+    });
+    static ITEM: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(&format!(r"^{JS_SPACE}*-{JS_SPACE}+")).unwrap());
+    static LINES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\r?\n").unwrap());
     let lead = LEAD.find(head).unwrap().as_str();
     let heading = HEADING
         .captures(lead)
@@ -45,10 +56,7 @@ fn topic_about(head: &str) -> (String, Vec<String>) {
     let mut description = None;
     let mut aliases = Vec::new();
     if let Some(block) = BLOCK.captures(&head[lead.len()..]) {
-        let lines: Vec<_> = block[1]
-            .split('\n')
-            .map(|line| line.trim_end_matches('\r'))
-            .collect();
+        let lines: Vec<_> = LINES.split(&block[1]).collect();
         let mut index = 0;
         while index < lines.len() {
             if let Some(field) = FIELD.captures(lines[index]) {
@@ -66,12 +74,10 @@ fn topic_about(head: &str) -> (String, Vec<String>) {
                     _ => {
                         let mut items = Vec::new();
                         if !value.is_empty() {
-                            items.extend(
-                                value
-                                    .trim_start_matches('[')
-                                    .trim_end_matches(']')
-                                    .split(','),
-                            );
+                            let value = value
+                                .strip_prefix('[')
+                                .map_or(value, |value| value.strip_suffix(']').unwrap_or(value));
+                            items.extend(value.split(','));
                         } else {
                             while index + 1 < lines.len() && ITEM.is_match(lines[index + 1]) {
                                 index += 1;
@@ -252,6 +258,28 @@ pub(super) fn notes(ws: &PromptWorkspace, bot: &PromptBot) -> Result<String, Pro
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn topic_headers_match_pinned_node() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../verification/baselines/2026-12-19-memory-headers/headers.json"
+        )))
+        .unwrap();
+        let actual: Vec<_> = fixture["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|case| {
+                let (about, aliases) = topic_about(case["text"].as_str().unwrap());
+                let mut row = case.clone();
+                row["about"] = serde_json::json!(about);
+                row["aliases"] = serde_json::json!(aliases);
+                row
+            })
+            .collect();
+        assert_eq!(serde_json::json!(actual), fixture["cases"]);
+    }
 
     #[test]
     fn expired_entries_hide_their_continuations_but_struck_entries_stay() {

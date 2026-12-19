@@ -1,0 +1,11 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.01s
+     Running unittests src/lib.rs (backend/rust/target/debug/deps/omb_backend-0e0fa86f9b04c64a)
+
+running 3 tests
+test engine::prompt::memory::tests::expired_entries_hide_their_continuations_but_struck_entries_stay ... ok
+test engine::prompt::memory::tests::topic_headers_match_pinned_node ... ok
+test engine::prompt::memory::tests::node_memory_notes_include_core_and_topic_metadata ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 117 filtered out; finished in 0.19s
+

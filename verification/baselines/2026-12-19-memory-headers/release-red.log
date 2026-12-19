@@ -1,0 +1,70 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 227
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.4s using pnpm v11.25.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ Claude starts with Node-captured memory and matches its memory prompt (9299.629708ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9687.92725
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:1909:1
+✖ Claude starts with Node-captured memory and matches its memory prompt (9299.629708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  ... Skipped lines
+  
+    '\n' +
+      '\n' +
+      'Your memory (MEMORY.md):\n' +
+      '# Memory\n' +
+      'The owner likes figs.\n' +
+  ...
+      '- memory/header-block-list.md (also: holiday, trip, weekend)\n' +
+  +   '- memory/header-bom-heading.md\n' +
+  -   '- memory/header-bom-heading.md — Heading\n' +
+      '- memory/header-crlf.md — Heading — Longer (also: holiday)\n' +
+      "- memory/header-duplicate-quoted-aliases.md (also: it's, holiday, weekend)\n" +
+      '- memory/header-fallback-escaping.md — A\\"B\\q\n' +
+      '- memory/header-heading.md — First\n' +
+  +   '- memory/header-nel-heading.md — Heading\n' +
+  +   '- memory/header-nel-key-space.md — Hidden (also: kept)\n' +
+  +   '- memory/header-nel-list-prefix.md (also: hidden)\n' +
+  +   '- memory/header-nested-brackets.md (also: holiday], [[trip)\n' +
+  -   '- memory/header-nel-heading.md\n' +
+  -   '- memory/header-nel-key-space.md (also: kept)\n' +
+  -   '- memory/header-nel-list-prefix.md\n' +
+  -   '- memory/header-nested-brackets.md (also: [holiday], [[trip]])\n' +
+      '- memory/header-ordinary.md — Trips — A long weekend (also: holiday, trip)\n' +
+      '- memory/header-title-nonbreaking-space.md — Trips (also: holiday)\n' +
+  +   '- memory/header-unbalanced-trailing-brackets.md (also: holiday)\n' +
+  -   '- memory/header-unbalanced-trailing-brackets.md (also: holiday]])\n' +
+      '- memory/trip.md — Travel — Upcoming trips (also: holiday, vacation)'
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/conversation-writes.test.mjs:1956:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `\n\nYour memory (MEMORY.md):\n# Memory\nThe owner likes figs.\n- 2000-01-01 · ~~Struck fixture note. · until 2000-01-02~~\n\n\nYour topic notes (not loaded; paths are relative to "<root>/workspace/workspaces/<bot>", not your working folder; when a request touches one of these topics, read that file with your file tools before you answer):\n- memory/header-blank-repeated-title.md — Heading — Fallback heading\n- memory/header-block-list.md (also: holiday, trip, weekend)\n- memory/header-bom-heading.md\n- memory/header-crlf.md — Heading — Longer (also: holiday)\n- memory/header-duplicate-quoted-aliases.md (also: it's, holiday, weekend)\n- memory/header-fallback-escaping.md — A\\"B\\q\n- memory/header-heading.md — First\n- memory/header-nel-heading.md — Heading\n- memory/header-nel-key-space.md — Hidden (also: kept)\n- memory/header-nel-list-prefix.md (also: hidden)\n- memory/header-nested-brackets.md (also: holiday], [[trip)\n- memory/header-ordinary.md — Trips — A long weekend (also: holiday, trip)\n- memory/header-title-nonbreaking-space.md — Trips (also: holiday)\n- memory/header-unbalanced-trailing-brackets.md (also: holiday)\n- memory/trip.md — Travel — Upcoming trips (also: holiday, vacation)`,
+    expected: `\n\nYour memory (MEMORY.md):\n# Memory\nThe owner likes figs.\n- 2000-01-01 · ~~Struck fixture note. · until 2000-01-02~~\n\n\nYour topic notes (not loaded; paths are relative to "<root>/workspace/workspaces/<bot>", not your working folder; when a request touches one of these topics, read that file with your file tools before you answer):\n- memory/header-blank-repeated-title.md — Heading — Fallback heading\n- memory/header-block-list.md (also: holiday, trip, weekend)\n- memory/header-bom-heading.md — Heading\n- memory/header-crlf.md — Heading — Longer (also: holiday)\n- memory/header-duplicate-quoted-aliases.md (also: it's, holiday, weekend)\n- memory/header-fallback-escaping.md — A\\"B\\q\n- memory/header-heading.md — First\n- memory/header-nel-heading.md\n- memory/header-nel-key-space.md (also: kept)\n- memory/header-nel-list-prefix.md\n- memory/header-nested-brackets.md (also: [holiday], [[trip]])\n- memory/header-ordinary.md — Trips — A long weekend (also: holiday, trip)\n- memory/header-title-nonbreaking-space.md — Trips (also: holiday)\n- memory/header-unbalanced-trailing-brackets.md (also: holiday]])\n- memory/trip.md — Travel — Upcoming trips (also: holiday, vacation)`,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

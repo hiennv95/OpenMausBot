@@ -1,0 +1,11 @@
+--- backend/rust/src/engine/prompt/memory.rs
++++ backend/rust/src/engine/prompt/memory.rs
+@@ -41,7 +41,7 @@
+         LazyLock::new(|| Regex::new(r"^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)").unwrap());
+     static FIELD: LazyLock<Regex> = LazyLock::new(|| {
+         Regex::new(&format!(
+-            r"^(title|description|aliases|tags){JS_SPACE}*:{JS_SPACE}*([^\r\n\u{{2028}}\u{{2029}}]*)$"
++            r"^(title|description|aliases|tags){JS_SPACE}*:{JS_SPACE}*(.*)$"
+         ))
+         .unwrap()
+     });

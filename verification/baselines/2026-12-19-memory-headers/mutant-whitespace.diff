@@ -1,0 +1,11 @@
+--- backend/rust/src/engine/prompt/memory.rs
++++ backend/rust/src/engine/prompt/memory.rs
+@@ -28,7 +28,7 @@
+ }
+ 
+ fn topic_about(head: &str) -> (String, Vec<String>) {
+-    const JS_SPACE: &str = r"[[\s\u{FEFF}]--\u{0085}]";
++    const JS_SPACE: &str = r"\s";
+     static LEAD: LazyLock<Regex> = LazyLock::new(|| {
+         Regex::new(&format!(
+             r"^(?:{JS_SPACE}*\r?\n|#{{1,6}}[ \t]+[^\r\n]*\r?\n)*"

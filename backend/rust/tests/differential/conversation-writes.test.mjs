@@ -1917,6 +1917,10 @@ test("Claude starts with Node-captured memory and matches its memory prompt", {
         await mkdir(join(workspace, "memory"), { recursive: true });
         await writeFile(join(workspace, "MEMORY.md"), "# Memory\nThe owner likes figs.\n- 2000-01-01 · from owner · Expired fixture note. · until 2000-01-02\n  Expired continuation.\n  ```\n  expired fenced text\n  ```\n- 2000-01-01 · ~~Struck fixture note. · until 2000-01-02~~\n");
         await writeFile(join(workspace, "memory", "trip.md"), "---\ntitle: Travel\ndescription: Upcoming trips\naliases: [holiday, vacation]\n---\nPrivate topic body.\n");
+        const topicCases = JSON.parse(await readFile(new URL("../../../../verification/baselines/2026-12-19-memory-headers/headers.json", import.meta.url), "utf8")).cases;
+        for (const topic of topicCases) {
+          await writeFile(join(workspace, "memory", `header-${topic.name}.md`), topic.text);
+        }
         const server = await startNode(children, dir, owner);
         const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
         try {

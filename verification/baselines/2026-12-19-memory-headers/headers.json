@@ -1,0 +1,151 @@
+{
+  "revision": "0674580efe916bd6853dcaa52ec452f4b052f10b",
+  "cases": [
+    {
+      "name": "heading",
+      "text": "# First\n## Second\n\nBody.\n",
+      "about": "First",
+      "aliases": []
+    },
+    {
+      "name": "ordinary",
+      "text": "---\ntitle: Trips\ndescription: A long weekend\naliases: [holiday, trip]\n---\nBody.\n",
+      "about": "Trips — A long weekend",
+      "aliases": [
+        "holiday",
+        "trip"
+      ]
+    },
+    {
+      "name": "nested-brackets",
+      "text": "---\naliases: [[holiday], [[trip]]]\n---\n",
+      "about": "",
+      "aliases": [
+        "[holiday]",
+        "[[trip]]"
+      ]
+    },
+    {
+      "name": "unbalanced-trailing-brackets",
+      "text": "---\naliases: holiday]]\n---\n",
+      "about": "",
+      "aliases": [
+        "holiday]]"
+      ]
+    },
+    {
+      "name": "fallback-escaping",
+      "text": "---\ntitle: \"A\\\\\\\"B\\q\"\n---\n",
+      "about": "A\\\"B\\q",
+      "aliases": []
+    },
+    {
+      "name": "blank-repeated-title",
+      "text": "# Heading\n---\ntitle: First\ntitle: \ndescription: Fallback heading\n---\n",
+      "about": "Heading — Fallback heading",
+      "aliases": []
+    },
+    {
+      "name": "duplicate-quoted-aliases",
+      "text": "---\naliases: ['it''s', \"holiday\", holiday]\ntags: [holiday, weekend]\n---\n",
+      "about": "",
+      "aliases": [
+        "it's",
+        "holiday",
+        "weekend"
+      ]
+    },
+    {
+      "name": "block-list",
+      "text": "---\naliases:\n  - holiday\n\t- trip\ntags:\n - weekend\n---\n",
+      "about": "",
+      "aliases": [
+        "holiday",
+        "trip",
+        "weekend"
+      ]
+    },
+    {
+      "name": "title-nonbreaking-space",
+      "text": "---\ntitle:  Trips \naliases: [ holiday ]\n---\n",
+      "about": "Trips",
+      "aliases": [
+        "holiday"
+      ]
+    },
+    {
+      "name": "nel-heading",
+      "text": "\n# Heading\nBody.\n",
+      "about": "",
+      "aliases": []
+    },
+    {
+      "name": "nel-key-space",
+      "text": "---\ntitle: Hidden\naliases: [kept]\n---\n",
+      "about": "",
+      "aliases": [
+        "kept"
+      ]
+    },
+    {
+      "name": "bom-heading",
+      "text": "﻿\n# Heading\nBody.\n",
+      "about": "Heading",
+      "aliases": []
+    },
+    {
+      "name": "nel-list-prefix",
+      "text": "---\naliases:\n- hidden\n---\n",
+      "about": "",
+      "aliases": []
+    },
+    {
+      "name": "embedded-line-separator",
+      "text": "---\ntitle: A B\naliases: [kept]\n---\n",
+      "about": "",
+      "aliases": [
+        "kept"
+      ]
+    },
+    {
+      "name": "embedded-paragraph-separator",
+      "text": "---\ndescription: A B\naliases: [kept]\n---\n",
+      "about": "",
+      "aliases": [
+        "kept"
+      ]
+    },
+    {
+      "name": "alias-line-separator",
+      "text": "---\naliases: [one, two]\n---\n",
+      "about": "",
+      "aliases": []
+    },
+    {
+      "name": "trailing-line-separator",
+      "text": "---\ntitle: Kept \n---\n",
+      "about": "",
+      "aliases": []
+    },
+    {
+      "name": "embedded-carriage-return",
+      "text": "---\ntitle: A\rB\n---\n",
+      "about": "",
+      "aliases": []
+    },
+    {
+      "name": "repeated-carriage-return",
+      "text": "---\ntitle: Hidden\r\r\r\n---\n",
+      "about": "",
+      "aliases": []
+    },
+    {
+      "name": "crlf",
+      "text": "\r\n# Heading\r\n---\r\ndescription: Longer\r\naliases: [holiday]\r\n---\r\n",
+      "about": "Heading — Longer",
+      "aliases": [
+        "holiday"
+      ]
+    }
+  ]
+}

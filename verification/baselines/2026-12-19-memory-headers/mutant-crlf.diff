@@ -1,0 +1,11 @@
+--- backend/rust/src/engine/prompt/memory.rs
++++ backend/rust/src/engine/prompt/memory.rs
+@@ -56,7 +56,7 @@
+     let mut description = None;
+     let mut aliases = Vec::new();
+     if let Some(block) = BLOCK.captures(&head[lead.len()..]) {
+-        let lines: Vec<_> = LINES.split(&block[1]).collect();
++        let lines: Vec<_> = block[1].split('\n').map(|line| line.trim_end_matches('\r')).collect();
+         let mut index = 0;
+         while index < lines.len() {
+             if let Some(field) = FIELD.captures(lines[index]) {

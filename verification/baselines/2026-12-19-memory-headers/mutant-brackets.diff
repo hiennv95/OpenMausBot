@@ -1,0 +1,12 @@
+--- backend/rust/src/engine/prompt/memory.rs
++++ backend/rust/src/engine/prompt/memory.rs
+@@ -75,8 +75,7 @@
+                         let mut items = Vec::new();
+                         if !value.is_empty() {
+                             let value = value
+-                                .strip_prefix('[')
+-                                .map_or(value, |value| value.strip_suffix(']').unwrap_or(value));
++                                .strip_prefix('[').map_or(value, |value| value.trim_end_matches(']'));
+                             items.extend(value.split(','));
+                         } else {
+                             while index + 1 < lines.len() && ITEM.is_match(lines[index + 1]) {
