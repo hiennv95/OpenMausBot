@@ -9,3 +9,5 @@ Pinned reference is unchanged `verification/upstream.lock`. Every executable pho
 - The initial oracle syntax setup error is retained separately.
 
 This does not qualify other OS spawn errors, executable lookup when all candidates are absent, oversized stdout/stderr, claim-network failures or takeover hold/wait/hand-back messages. Those paths remain explicit follow-up work. The default release binary still requires a combined rebuild/rerun after this follow-up; no release build was started in this worktree.
+
+Reproduce with an absolute Node 24+ executable: `OMB_TEST_NODE="$(node -p 'process.execPath')" CARGO_BUILD_JOBS=4 node verification/with-upstream.mjs cargo test --manifest-path backend/rust/Cargo.toml --test phone_discovery`. Omitting that setting can cause a fixture launch ENOENT on Homebrew installations because the oracle clears PATH; it is not a backend parity failure.
