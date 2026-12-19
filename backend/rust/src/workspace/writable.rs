@@ -134,13 +134,27 @@ pub(super) enum Gate {
 }
 
 impl ConversationWrites {
-    pub(super) fn refresh_roster(&self, bots: &[Value], groups: &[Value]) {
+    fn refresh_inbox(&self, bots: &[Value], groups: &[Value]) {
         if let Some(inbox) = &self.followers.inbox {
             inbox
                 .write()
                 .expect("inbox lock")
                 .replace_roster(bots, groups);
         }
+    }
+
+    pub(super) fn register_bot(&self, record: &Value, bots: &[Value], groups: &[Value]) {
+        self.refresh_inbox(bots, groups);
+        if let Some(search) = &self.followers.search {
+            search
+                .write()
+                .expect("search owners lock")
+                .add_personal_bot(record);
+        }
+    }
+
+    pub(super) fn refresh_roster(&self, bots: &[Value], groups: &[Value]) {
+        self.refresh_inbox(bots, groups);
         if let Some(search) = &self.followers.search {
             *search.write().expect("search owners lock") =
                 super::history::search::ThreadOwners::from_roster(bots, groups);

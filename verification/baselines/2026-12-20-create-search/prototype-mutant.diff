@@ -1,0 +1,15 @@
+--- /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-create-search-green.ztv3LkEh5L	2026-12-20 05:07:45
++++ backend/rust/src/workspace/bot_profile/create.rs	2026-12-20 05:07:45
+@@ -316,12 +316,6 @@
+         .as_array_mut()
+         .expect("bots")
+         .insert(0, wire.clone());
+-    writes.refresh_roster(
+-        state.snapshot["bots"].as_array().expect("projected bots"),
+-        state.snapshot["groups"]
+-            .as_array()
+-            .expect("projected groups"),
+-    );
+     if greeting_saved {
+         workspace.publish_frame(
+             &mut state,

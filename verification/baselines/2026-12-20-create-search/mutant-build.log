@@ -1,0 +1,23 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-creation-search/backend/rust)
+warning: method `add_personal_bot` is never used
+  --> src/workspace/history/search.rs:78:33
+   |
+48 | impl ThreadOwners {
+   | ----------------- method in this implementation
+...
+78 |     pub(in crate::workspace) fn add_personal_bot(&mut self, bot: &Value) {
+   |                                 ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `register_bot` is never used
+   --> src/workspace/writable.rs:146:19
+    |
+136 | impl ConversationWrites {
+    | ----------------------- method in this implementation
+...
+146 |     pub(super) fn register_bot(&self, record: &Value, bots: &[Value], groups: &[Value]) {
+    |                   ^^^^^^^^^^^^
+
+warning: `omb-backend` (bin "omb-backend") generated 2 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.01s
