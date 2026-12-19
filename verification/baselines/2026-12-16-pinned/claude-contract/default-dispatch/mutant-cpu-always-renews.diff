@@ -1,0 +1,13 @@
+diff --git a/backend/rust/src/workspace/claude_turn.rs b/backend/rust/src/workspace/claude_turn.rs
+index 40a3e375..c72f9836 100644
+--- a/backend/rust/src/workspace/claude_turn.rs
++++ b/backend/rust/src/workspace/claude_turn.rs
+@@ -551,7 +551,7 @@ where
+                     }
+                     read = async { cpu_read.as_mut().expect("command CPU read").1.as_mut().await }, if cpu_read.is_some() => {
+                         let since = cpu_read.take().expect("command CPU read").0;
+-                        if command_cpu.gained(since, read)
++                        if { let _ = command_cpu.gained(since, read); true }
+                             && !matches!(reply_result, ReplyResult::Finished(_))
+                             && let Some(watchdog) = &watchdog
+                         {

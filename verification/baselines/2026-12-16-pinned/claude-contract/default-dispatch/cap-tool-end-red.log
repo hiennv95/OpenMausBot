@@ -1,0 +1,33 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 188
+Progress: resolved 606, reused 606, downloaded 0, added 400
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.6s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.94s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-9dace4a220739f02)
+
+running 1 test
+test workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_still_ends_its_tool ... FAILED
+
+failures:
+
+---- workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_still_ends_its_tool stdout ----
+
+thread 'workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_still_ends_its_tool' (4972372) panicked at src/workspace/claude_turn.rs:1176:9:
+assertion `left == right` failed: the tool the echo answered still counts as running
+  left: None
+ right: Some(TimedOut)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_still_ends_its_tool
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 219 filtered out; finished in 3.93s
+
+error: test failed, to rerun pass `--bin omb-backend`

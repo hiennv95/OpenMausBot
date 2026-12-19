@@ -1,0 +1,48 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 226
+Progress: resolved 606, reused 606, downloaded 0, added 501
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.3s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.94s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-9dace4a220739f02)
+
+running 1 test
+test workspace::claude_turn::tests::stop_ends_a_turn_the_cpu_watchdog_keeps_renewing_and_no_process_of_it_survives ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 224 filtered out; finished in 4.01s
+
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 204
+Progress: resolved 606, reused 606, downloaded 0, added 421
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.6s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.21s
+     Running unittests src/lib.rs (target/debug/deps/omb_backend-68105bd9d3bcb6b8)
+
+running 14 tests
+test engine::probe_process::tests::an_engine_is_not_recorded_without_both_identity_fields ... ok
+test engine::probe_process::tests::a_group_id_that_names_more_than_one_engine_is_refused ... ok
+test engine::probe_process::tests::a_proc_stat_line_reads_cpu_ticks_parent_and_start ... ok
+test engine::probe_process::tests::a_command_counts_the_processes_its_engine_started_since_it_began ... ok
+test engine::probe_process::tests::ps_cpu_and_elapsed_times_read_like_pinned_node ... ok
+test engine::probe_process::tests::a_ps_table_reads_into_rows_started_that_long_ago ... ok
+test engine::probe_process::tests::only_the_recorded_boot_is_the_same_boot ... ok
+test engine::probe_process::tests::exited_leader_with_no_descendants_preserves_the_exit_status ... ok
+test engine::probe_process::tests::a_ps_that_fails_leaves_the_group_running ... ok
+test engine::probe_process::tests::a_recorded_group_is_ended_only_while_its_leader_is_the_same_process ... ok
+test engine::probe_process::tests::observing_exit_reserves_the_group_leader_until_cleanup ... ok
+test engine::probe_process::tests::a_busy_command_gains_cpu_time_and_an_idle_or_gone_one_reads_nothing ... ok
+test engine::probe_process::tests::cleanup_waits_for_the_zombies_of_its_group_to_be_reaped ... ok
+test engine::probe_process::tests::a_group_nobody_here_can_signal_counts_as_gone ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 100 filtered out; finished in 2.82s
+

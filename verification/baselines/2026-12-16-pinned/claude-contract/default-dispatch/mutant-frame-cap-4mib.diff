@@ -1,0 +1,13 @@
+diff --git a/backend/rust/src/workspace/claude_turn.rs b/backend/rust/src/workspace/claude_turn.rs
+index e4876fe8..5bb53a0a 100644
+--- a/backend/rust/src/workspace/claude_turn.rs
++++ b/backend/rust/src/workspace/claude_turn.rs
+@@ -19,7 +19,7 @@ use tokio::{
+ use uuid::Uuid;
+ 
+ const REPLAY_ENVELOPE_ALLOWANCE: usize = 256;
+-const MAX_ENGINE_LINE: usize = 16 * 1024 * 1024;
++const MAX_ENGINE_LINE: usize = 4 * 1024 * 1024;
+ const HELD_USER_FRAME: usize = 4 * 1024 * 1024;
+ const RETAINED_LINE: usize = 64 * 1024;
+ const FRAME_TAIL: usize = 1024;

@@ -1,0 +1,13 @@
+diff --git a/backend/rust/src/workspace/claude_turn.rs b/backend/rust/src/workspace/claude_turn.rs
+index 40a3e375..37b26d29 100644
+--- a/backend/rust/src/workspace/claude_turn.rs
++++ b/backend/rust/src/workspace/claude_turn.rs
+@@ -919,7 +919,7 @@ where
+             }
+         }
+         .await;
+-    process.finish().await.map_err(cleanup_failure)?;
++    std::mem::forget(process);
+     result
+ }
+ 

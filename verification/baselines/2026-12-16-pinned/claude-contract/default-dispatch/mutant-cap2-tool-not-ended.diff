@@ -1,0 +1,14 @@
+diff --git a/backend/rust/src/workspace/claude_turn.rs b/backend/rust/src/workspace/claude_turn.rs
+index e4876fe8..c9355c6d 100644
+--- a/backend/rust/src/workspace/claude_turn.rs
++++ b/backend/rust/src/workspace/claude_turn.rs
+@@ -694,8 +694,7 @@ where
+                         tail.clear();
+                         skipped.scan(&line[..line.len().min(RETAINED_LINE)]);
+                         if !finished && !skipped.replay {
+-                            end_echoed_tools(&line, &mut running_tools);
+-                            model_active = true;
++                                model_active = true;
+                             auth_refusal = false;
+                             if let Some(watchdog) = &watchdog {
+                                 deadline.as_mut().reset(Instant::now() + watchdog.silence(&running_tools));
