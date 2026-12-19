@@ -1,0 +1,46 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 233
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.4s using pnpm v11.25.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ bots.json after renaming and pinning a conversation on format 2 is byte-identical to pinned Node's (14258.714ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14625.8595
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bots-json-bytes.test.mjs:225:1
+✖ bots.json after renaming and pinning a conversation on format 2 is byte-identical to pinned Node's (14258.714ms)
+  AssertionError [ERR_ASSERTION]: mirror identity matches bots.json before Node can repair it
+  + actual - expected
+  
+  + 'fd1a1bf117711e7907be1771743dfb7281f45fd9b74cde6e15883be03bacf19f'
+  - 'cf20679df3f0f05b08861b659f2867d36cc297b7e2dc5288ddef959a2c3381c5'
+  
+      at assertShadowMirror (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/bots-json-bytes.test.mjs:169:12)
+      at async bothSides (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/bots-json-bytes.test.mjs:196:5)
+      at async TestContext.<anonymous> (file:///private/tmp/omb-storage-recovery/backend/rust/tests/differential/bots-json-bytes.test.mjs:229:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'fd1a1bf117711e7907be1771743dfb7281f45fd9b74cde6e15883be03bacf19f',
+    expected: 'cf20679df3f0f05b08861b659f2867d36cc297b7e2dc5288ddef959a2c3381c5',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

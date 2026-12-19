@@ -7,13 +7,16 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
-import { upstreamPath } from "../../../../verification/upstream-source.mjs";
+import { importUpstream, upstreamPath } from "../../../../verification/upstream-source.mjs";
 import { removeTempDir, waitForExit } from "../../../../server/testing/cleanup.ts";
 import { openSse } from "../../../../server/testing/sse.ts";
 import { freePortBlock } from "../../../../server/testing/ports.ts";
 import { verificationServerArgs, verificationServerEnvironment } from "../../../../scripts/control-omb.ts";
 import { waitFor } from "../../../../companion/test/e2e/wait.ts";
+
+const { scanFileTexts, foldIdentity } = await importUpstream("server/bots-text.ts");
 
 const contractBinary = process.env.OMB_RUST_CONTRACT_BIN ?? fileURLToPath(new URL("../../target/contract-fixture/release/omb-backend", import.meta.url));
 const dispatchBinary = process.env.OMB_RUST_DISPATCH_BIN ?? contractBinary;
@@ -78,11 +81,12 @@ async function startRust(children, dir, owner, env) {
   return { child, url, owner };
 }
 
-async function startNode(children, dir, owner) {
+async function startNode(children, dir, owner, rowsMode) {
   const port = await freePortBlock([0, 1]);
   const env = verificationServerEnvironment({
     OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", OMB_VERIFY_LOOPBACK_ONLY: "1",
   }, dir, port);
+  if (rowsMode) env.OMB_THREAD_ROWS = rowsMode;
   const source = upstreamPath(".");
   const child = spawn(process.execPath, verificationServerArgs(env, source), { cwd: source, env, stdio: ["ignore", "ignore", "inherit"] });
   children.push(child);
@@ -148,9 +152,29 @@ async function nodeWorkspace(t) {
   await turn(node, main.id, second, "Second one.");
   const back = await call(node, "POST", `/api/bots/${main.id}/tasks/${main.threadId}?messages=0`);
   assert.equal(back.status, 200, JSON.stringify(back.body));
+  await waitFor(async () => { try { await assertShadowMirror(dir); return true; } catch { return false; } }, 15_000);
   await stop(node);
   assert.equal(JSON.parse(await readFile(join(dir, "data-format.json"), "utf8")).format, 2);
   return { root, dir, ids: { bot: main.id, main: main.threadId, second } };
+}
+
+async function assertShadowMirror(dir) {
+  const text = await readFile(join(dir, "bots.json"), "utf8");
+  const scan = scanFileTexts(text);
+  let next;
+  do { next = scan.next(); } while (!next.done);
+  const owners = next.value;
+  const db = new DatabaseSync(join(dir, "registry.db"), { readOnly: true });
+  try {
+    assert.equal(db.prepare("PRAGMA user_version").get().user_version, 2);
+    assert.equal(db.prepare("SELECT value FROM registry_meta WHERE key = 'identity.bots'").get().value, foldIdentity(owners), "mirror identity matches bots.json before Node can repair it");
+    assert.equal(db.prepare("SELECT count(*) AS n FROM threads WHERE owner_kind = 'bot'").get().n, owners.reduce((sum, owner) => sum + (owner.tasks?.length ?? 0), 0), "mirror has no extra bot rows");
+    for (const owner of owners) {
+      const rows = db.prepare("SELECT thread_id, record FROM threads WHERE owner_kind = 'bot' AND owner_id = ? ORDER BY seq").all(owner.id);
+      assert.deepEqual(rows.map(({ thread_id, record }) => ({ id: thread_id, record })), (owner.tasks ?? []).map((record, index) => ({ id: owner.ids[index], record })), "mirror rows and order match the saved file");
+    }
+    return db.prepare("SELECT thread_id, owner_kind, owner_id, seq, record FROM threads ORDER BY owner_kind,owner_id,seq").all().map((row) => ({ ...row, record: JSON.parse(row.record) }));
+  } finally { db.close(); }
 }
 
 /** Runs `operate` on a copy of the seed under each backend and answers each copy's `bots.json`, masked. */
@@ -170,8 +194,21 @@ async function bothSides(t, seed, operate) {
       error.message = `${side}: ${error.message}`;
       throw error;
     });
+    if (side === "node") await waitFor(async () => { try { await assertShadowMirror(dir); return true; } catch { return false; } }, 15_000);
     await stop(server);
-    result[side] = { done, bots: masked(await readFile(join(dir, "bots.json"), "utf8"), dir) };
+    const mirror = masked(JSON.stringify(await assertShadowMirror(dir)), dir);
+    const savedBots = masked(await readFile(join(dir, "bots.json"), "utf8"), dir);
+    if (side === "rust") {
+      const restarted = await startRust(children, dir, owner, { HOME: root, PATH: process.env.PATH });
+      await stop(restarted);
+      assert.equal(masked(await readFile(join(dir, "bots.json"), "utf8"), dir), savedBots, "Rust restart preserves the file");
+      assert.equal(masked(JSON.stringify(await assertShadowMirror(dir)), dir), mirror, "Rust restart preserves the mirror");
+    }
+    const reopened = await startNode(children, dir, owner);
+    await waitFor(async () => { try { await assertShadowMirror(dir); return true; } catch { return false; } }, 15_000);
+    await stop(reopened);
+    assert.equal(masked(JSON.stringify(await assertShadowMirror(dir)), dir), mirror, "Node reopens without a mirror repair");
+    result[side] = { done, mirror, bots: savedBots };
   }
   return result;
 }
@@ -179,6 +216,7 @@ async function bothSides(t, seed, operate) {
 const sameBytes = (result) => {
   assert.deepEqual(result.rust.done, result.node.done);
   assert.equal(result.rust.bots, result.node.bots);
+  assert.equal(result.rust.mirror, result.node.mirror);
 };
 
 test("bots.json after a format 2 send is byte-identical to pinned Node's", {
@@ -244,3 +282,33 @@ for (const [name, engine] of [["no engine", false], ["a ready Claude", true]]) {
     for (const file of Object.keys(node)) assert.equal(rust[file], node[file], file);
   });
 }
+
+
+test("format 2 writes leave an existing shadow mirror alone when rows are off like pinned Node", { skip: process.platform === "win32", timeout: 180_000 }, async (t) => {
+  const seed = await nodeWorkspace(t);
+  const outcomes = [];
+  for (const side of ["node", "rust"]) {
+    const { root, children } = await fixture(t, `omb-shadow-off-${side}-`);
+    const dir = join(root, "workspace");
+    await cp(seed.dir, dir, { recursive: true, filter: (path) => path !== join(seed.dir, LEASE_FILE) && !path.endsWith(".sock") });
+    const config = await readFile(join(dir, "config.json"), "utf8");
+    await writeFile(join(dir, "config.json"), config.replaceAll(seed.root, root));
+    await cp(join(seed.root, "claude"), join(root, "claude"));
+    const rows = () => {
+      const db = new DatabaseSync(join(dir, "registry.db"), { readOnly: true });
+      try { return { rows: db.prepare("SELECT * FROM threads ORDER BY thread_id").all(), meta: db.prepare("SELECT * FROM registry_meta ORDER BY key").all() }; }
+      finally { db.close(); }
+    };
+    const before = rows();
+    const owner = randomBytes(32).toString("base64url");
+    const server = side === "node" ? await startNode(children, dir, owner, "off")
+      : await startRust(children, dir, owner, { HOME: root, PATH: process.env.PATH, OMB_THREAD_ROWS: "off" });
+    const result = await call(server, "PATCH", `/api/bots/${seed.ids.bot}/tasks/${seed.ids.second}`, { title: "Rows disabled" });
+    assert.equal(result.status, 200);
+    await stop(server);
+    assert.deepEqual(rows(), before, `${side} leaves the disabled shadow mirror unchanged`);
+    const bots = JSON.parse(await readFile(join(dir, "bots.json"), "utf8"));
+    outcomes.push(bots[0].tasks.find((task) => task.threadId === seed.ids.second).title);
+  }
+  assert.deepEqual(outcomes, ["Rows disabled", "Rows disabled"]);
+});
