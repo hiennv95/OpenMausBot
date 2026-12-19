@@ -69,3 +69,27 @@ pnpm exec oxlint --deny-warnings \
 `lint-red.log` has the four original warnings. `lint-green.log` exits zero.
 `lint-mutant-thenable` and `lint-mutant-unused` contain patches and rejected
 lint runs reintroducing each problem. No lint rule or assertion is disabled.
+
+## Phone Stop label
+
+`phone-stop-native2.log` proves the default-release Rust native paired-phone
+transport and pinned Node Companion send the same full Stop message object,
+live and on refresh. Each also matches its desktop event. Cancellation and
+turn ownership are asserted. The backend already matches; no production wire
+change is justified by this fixture. Android 3.0.2 visual rendering is still open.
+
+```sh
+OMB_RUST_DISPATCH_BIN="$PWD/backend/rust/target/release/omb-backend" \
+  node verification/with-upstream.mjs node --test \
+  --test-name-pattern='phone receives Node' \
+  backend/rust/tests/differential/conversation-writes.test.mjs
+```
+
+`phone-stop-mutant.diff` changes the server's visible Stop label; its debug
+binary is rejected by the same differential (`phone-stop-mutant.log`).
+The earlier `phone-stop-probe*`/`phone-stop-native*` failures are fixture setup:
+legacy Companion-header sends are refused on Rust, and native Companion needs
+its existing host key seeded. The final test uses Node's pairing helper and
+Rust's actual native encrypted transport with a disposable seeded key.
+
+The full repository lint command also passes (`lint-repository-green.log`).

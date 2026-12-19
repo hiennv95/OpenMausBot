@@ -1753,7 +1753,7 @@ test("Claude discovery allows another thread to confirm its cursor", {
   }
 });
 
-async function claudeAskRig(t, side, { config = {}, env = {}, prepare } = {}) {
+async function claudeAskRig(t, side, { config = {}, env = {}, prepare, companionToken } = {}) {
   const { root, children, streams } = await fixture(t, `omb-claude-ask-${side}-`);
   const dir = join(root, "workspace");
   await mkdir(dir);
@@ -1778,10 +1778,13 @@ async function claudeAskRig(t, side, { config = {}, env = {}, prepare } = {}) {
     ...config, instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
   }));
   await mkdir(join(dir, "tmp"), { recursive: true });
+  if (companionToken && side === "rust") await run(process.execPath, [
+    upstreamPath("backend/rust/tests/fixtures/companion-direct.mjs"), "seed-local",
+  ], { env: { HOME: root, OMB_COMPANION_DIR: join(root, "companion") }, timeout: 10_000 });
   await prepare?.({ children, dir, owner, bot, thread });
   const server = side === "node"
-    ? await startNode(children, dir, owner)
-    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+    ? await startNode(children, dir, owner, companionToken)
+    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH, ...(companionToken ? { OMB_COMPANION_DIR: join(root, "companion") } : {}) }, dispatchBinary, companionToken);
   const api = { ...server, owner };
   const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
   streams.push(stream);
@@ -1829,6 +1832,79 @@ async function claudeAskRig(t, side, { config = {}, env = {}, prepare } = {}) {
     root, dir, bot, thread, api, stream, finish, launches, turnLaunch, askSocket, cardFrame, patchFrame, taskActivity, shape, runtimeShape,
   };
 }
+
+test("the phone receives Node's Stop label in live frames and refreshed history", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const [{ pairReferencePhone, replay }, { credentialHash, keyId, psk }, { parseDescriptor }, { TRANSPORT_DIRECT }, { dial }] = await Promise.all([
+    import("../../../../verification/fixtures/mobile-direct.mjs"),
+    importUpstream("companion/src/e2e/credentials.ts"), importUpstream("companion/src/e2e/descriptor.ts"),
+    importUpstream("companion/src/e2e/noise.ts"), importUpstream("companion/src/e2e/phone.ts"),
+  ]);
+  const results = [];
+  for (const side of ["node", "rust"]) {
+    const companionToken = randomBytes(32).toString("base64url");
+    const { api, bot, thread, stream, shape } = await claudeAskRig(t, side, { companionToken });
+    let phone;
+    if (side === "node") {
+      phone = await pairReferencePhone(t, api.url, companionToken);
+    } else {
+      const invitation = await call(api, "POST", "/api/companion/pairing");
+      assert.equal(invitation.status, 201);
+      const remoteStatic = parseDescriptor(invitation.body.e2e.descriptor).transportKey;
+      const connect = (token) => dial({
+        url: api.url.replace(/^http:/, "ws:") + "/v1/e2e", transportByte: TRANSPORT_DIRECT,
+        remoteStatic, psk: psk(credentialHash(token), keyId(remoteStatic)), app: "OpenMausBot",
+      });
+      const pairing = await connect(invitation.body.token);
+      try {
+        const paired = await http(pairing, "POST", "/api/pair", {
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ credential: invitation.body.token, deviceName: "Android fixture" }),
+        });
+        assert.equal(paired.status, 201);
+        phone = { token: json(paired).token, connect };
+      } finally { pairing.shutdown(); }
+    }
+    const session = await phone.connect(phone.token);
+    t.after(() => session.shutdown());
+    const phoneCall = async (method, path, body) => {
+      const response = await http(session, method, path, {
+        token: phone.token, headers: { "content-type": "application/json" },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      return { status: response.status, body: json(response) };
+    };
+    const snapshot = await phoneCall("GET", "/api/bots?messages=200&tail=20");
+    assert.equal(snapshot.status, 200);
+    const sent = await phoneCall("POST", `/api/bots/${bot}/messages`, {
+      threadId: thread, text: "Stop this phone fixture.", sendId: randomUUID(),
+    });
+    assert.equal(sent.status, 202, JSON.stringify(sent.body));
+    const { event: started } = await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.started" && frame.event.threadId === thread);
+    await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "content.delta" && frame.event.threadId === thread);
+    const stopped = await phoneCall("POST", `/api/bots/${bot}/interrupt`, { threadId: thread, turnId: started.turnId });
+    assert.deepEqual(stopped, { status: 200, body: { ok: true } });
+    const frames = await replay(session, phone.token, snapshot.body.cursor,
+      (frame) => frame.kind === "message" && frame.threadId === thread && frame.message.tool?.name?.startsWith("stopped:"));
+    const live = frames.at(-1);
+    assert.equal(live.message.tool.name, "stopped: You stopped this.");
+    await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.completed" && frame.event.turnId === started.turnId);
+    const history = await phoneCall("GET", `/api/threads/${thread}/messages?limit=50`);
+    assert.equal(history.status, 200);
+    const note = history.body.messages.find((row) => row.id === live.message.id);
+    assert.ok(note, "the live Stop note survives a phone refresh");
+    assert.equal(note.turnId, started.turnId);
+    const user = history.body.messages.find((row) => row.id === sent.body.message.id);
+    assert.equal(user.requestCancelled, true);
+    const desktop = stream.frames.find((frame) => frame.kind === "message" && frame.message.id === note.id);
+    assert.ok(desktop, "phone and desktop receive the same Stop row");
+    assert.deepEqual(live.message, desktop.message);
+    assert.deepEqual(live.message, note);
+    results.push({ live: shape(live.message), history: shape(note), cancelled: user.requestCancelled });
+  }
+  assert.deepEqual(results[1], results[0]);
+});
 
 test("Claude starts with Node-captured memory and matches its memory prompt", {
   skip: process.platform === "win32", timeout: 180_000,
