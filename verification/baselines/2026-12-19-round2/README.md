@@ -61,3 +61,18 @@ into codex/rust-backend-replay-baseline. No new PR is created.
 
 All work uses isolated fixtures, pinned Node, fake CLI/devices/tokens. Dispatch
 stays opt-in; #9726 remains open. No real Claude service, credentials or keychain.
+
+## Checkpoint verification
+
+- 29ad8609 matches Node's BOM and NEL profile history handling. The old
+  behavior fails both layout differentials. The restored release passes both,
+  and the test catches a mutant that treats NEL as whitespace.
+- c2bb09bf matches Node's fake ADB startup diagnostic. The old generic message
+  fails the differential and is caught again as a mutant. The merged MCP
+  suites pass 8/8 with an absolute Node path (phone-mcp-errors-tests.log).
+- 6c4fe730 captures real DuckDB results from pinned Node using synthetic data.
+  The Rust Data probe still returns 503. See ../../data-read-dependency-audit.md.
+- The full default cargo test suite, Clippy, and repository lint pass. The
+  release reruns pass 6/6 dispatch checks and 2/2 branch checks.
+- Bot creation, deletion, turn journals, and conversation edit/retry remain
+  in separate worktrees pending verification.

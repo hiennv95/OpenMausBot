@@ -1,0 +1,35 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 6d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 72
+Progress: resolved 606, reused 606, downloaded 0, added 305
+Progress: resolved 606, reused 606, downloaded 0, added 533
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 4.2s using pnpm v11.25.0
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.53s
+     Running tests/harness_mcp.rs (backend/rust/target/debug/deps/harness_mcp-d3be346ca9b1ceaf)
+
+running 3 tests
+test the_release_binary_serves_the_ask_turn_agents_list ... ok
+test native_claude_hook_requires_the_turns_hook_capability ... ok
+test mounted_servers_and_internal_routes_match_pinned_node ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.84s
+
+     Running tests/phone_discovery.rs (backend/rust/target/debug/deps/phone_discovery-51d31200b2eac65b)
+
+running 5 tests
+test authenticated_phone_status_never_runs_adb_after_revocation ... ok
+test phone_claim_is_exclusive_and_releases_on_turn_end ... ok
+test phone_standalone_claim_with_only_one_setting_matches_node ... ok
+test phone_discovery_matches_node_with_only_fixture_adb ... ok
+test phone_status_errors_match_node_with_only_fixture_adb ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.72s
+
