@@ -1,0 +1,31 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Progress: resolved 606, reused 606, downloaded 0, added 234
+Progress: resolved 606, reused 606, downloaded 0, added 455
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.3s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-default-dispatch-c13235/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.98s
+     Running unittests src/main.rs (target/debug/deps/omb_backend-9dace4a220739f02)
+
+running 15 tests
+test workspace::claude_turn::tests::claude_production_limits_match_the_pinned_node_watchdog ... ok
+test workspace::claude_turn::tests::a_command_cpu_read_renews_only_when_it_changed_since_the_last_read_of_that_command ... ok
+test workspace::claude_turn::tests::claude_runner_stops_while_a_delta_observer_is_pending ... ok
+test workspace::claude_turn::tests::claude_runner_stops_while_waiting_for_the_workspace_lock ... ok
+test workspace::claude_turn::tests::only_a_tool_with_a_command_is_a_running_command ... ok
+test workspace::claude_turn::tests::claude_runner_closes_input_after_the_final_result ... ok
+test workspace::claude_turn::tests::claude_runner_withholds_reply_on_session_persistence_failure ... ok
+test workspace::claude_turn::tests::claude_runner_classifies_signed_out_only_before_model_activity ... ok
+test workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_is_skipped_without_being_held ... ok
+test workspace::claude_turn::tests::a_frame_the_runner_must_read_fails_the_turn_past_the_line_limit ... ok
+test workspace::claude_turn::tests::claude_runner_persists_session_before_reply_and_node_reopens_it ... ok
+test workspace::claude_turn::tests::stop_interrupts_a_line_that_is_still_being_skipped ... ok
+test workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_still_ends_its_tool ... ok
+test workspace::claude_turn::tests::claude_runner_renews_a_silent_command_only_while_its_processes_gain_cpu_time ... ok
+test workspace::claude_turn::tests::claude_runner_renews_on_every_engine_event_and_waits_longer_for_a_running_tool ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 209 filtered out; finished in 23.36s
+
