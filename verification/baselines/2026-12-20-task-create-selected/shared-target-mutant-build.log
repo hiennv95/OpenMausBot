@@ -1,0 +1,16 @@
+    Blocking waiting for file lock on build directory
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-selected-ask-next/backend/rust)
+error[E0432]: unresolved import `omb_backend::registry::create_ask_task`
+ --> src/workspace/writable/task_create.rs:8:54
+  |
+8 | use omb_backend::registry::{DesktopSendId, TaskSave, create_ask_task};
+  |                                                      ^^^^^^^^^^^^^^^ no `create_ask_task` in `registry`
+  |
+help: a similar name exists in the module
+  |
+8 - use omb_backend::registry::{DesktopSendId, TaskSave, create_ask_task};
+8 + use omb_backend::registry::{DesktopSendId, TaskSave, create_room_task};
+  |
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `omb-backend` (bin "omb-backend") due to 1 previous error

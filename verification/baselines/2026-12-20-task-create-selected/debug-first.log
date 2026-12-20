@@ -1,0 +1,62 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 92
+Progress: resolved 606, reused 606, downloaded 0, added 314
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.5s using pnpm v11.25.0
+✔ default unselected Ask task creation matches pinned Node (8409.422667ms)
+✔ default unselected Ask task creation matches pinned Node on format 2 (10748.804792ms)
+✖ default selected Ask task creation matches pinned Node on format 2 (3561.234291ms)
+✖ default selected Ask task creation matches pinned Node on format 3 (2773.745625ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26115.604083
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:2776:3
+✖ default selected Ask task creation matches pinned Node on format 2 (3561.234291ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 201
+  
+      at askTaskParity (file:///private/tmp/omb-selected-ask-next/backend/rust/tests/differential/task-writes.test.mjs:2702:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/task-writes.test.mjs:2776:3
+✖ default selected Ask task creation matches pinned Node on format 3 (2773.745625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  400 !== 201
+  
+      at askTaskParity (file:///private/tmp/omb-selected-ask-next/backend/rust/tests/differential/task-writes.test.mjs:2702:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

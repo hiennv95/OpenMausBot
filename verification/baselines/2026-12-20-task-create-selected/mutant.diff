@@ -1,0 +1,11 @@
+--- a/backend/rust/src/workspace/writable/task_create.rs
++++ b/backend/rust/src/workspace/writable/task_create.rs
+@@ -116,7 +116,7 @@
+         .as_str()
+         .expect("projected main thread")
+         .to_owned();
+-    let task = match create_ask_task(lease, bot_id, title, send_id, select.then_some(&main)) {
++    let task = match create_ask_task(lease, bot_id, title, send_id, None) {
+         Ok(TaskSave::Created(task)) => task,
+         Ok(TaskSave::Existing(thread_id)) => {
+             let Some(existing) = projected["tasks"]
