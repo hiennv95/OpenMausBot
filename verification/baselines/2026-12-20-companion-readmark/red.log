@@ -1,0 +1,42 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 8d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 208
+Progress: resolved 606, reused 606, downloaded 0, added 439
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.6s using pnpm v11.25.0
+✖ encrypted Companion read marks preserve the held and selected threads like pinned Node (3075.339542ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3761.053792
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:2023:1
+✖ encrypted Companion read marks preserve the held and selected threads like pinned Node (3075.339542ms)
+  AssertionError [ERR_ASSERTION]: {"error":"forbidden: loopback host required (pair this device to use the server remotely)","errorKey":"serverError.auth.loopbackPair"}
+  
+  403 !== 409
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-companion-edit-next/backend/rust/tests/differential/conversation-writes.test.mjs:2065:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

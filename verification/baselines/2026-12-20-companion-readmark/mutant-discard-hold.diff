@@ -1,0 +1,11 @@
+--- backend/rust/src/workspace/writable/read_mark.rs (fixed)
++++ backend/rust/src/workspace/writable/read_mark.rs (mutated)
+@@ -89,7 +89,7 @@
+     };
+     let held = task["heldUnread"]
+         .as_str()
+-        .filter(|_| body["reason"] == "seen");
++        .filter(|_| body["reason"] == "opened");
+     let cursor = match writes.history.read_position(&thread, held) {
+         Ok(ReadPosition::Held) => return wire_reply(settings(bot), peer),
+         Ok(ReadPosition::Through(cursor)) => cursor,
