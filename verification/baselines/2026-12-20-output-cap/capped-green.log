@@ -1,0 +1,3 @@
+test workspace::claude_turn::tests::claude_runner_persists_session_before_reply_and_node_reopens_it ... FAILED
+thread 'workspace::claude_turn::tests::claude_runner_persists_session_before_reply_and_node_reopens_it' (4132) panicked at src/workspace/claude_turn.rs:2067:18:
+test result: FAILED. 21 passed; 1 failed; 0 ignored; 0 measured; 221 filtered out; finished in 23.36s
