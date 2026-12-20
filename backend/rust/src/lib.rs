@@ -1,5 +1,6 @@
 #[cfg(unix)]
 pub mod companion;
+pub mod data;
 #[cfg(unix)]
 pub mod devices;
 pub mod engine;
