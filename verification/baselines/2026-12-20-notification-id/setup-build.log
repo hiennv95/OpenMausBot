@@ -1,0 +1,16 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-smart-setup/backend/rust)
+error[E0716]: temporary value dropped while borrowed
+  --> src/workspace/writable/notifications.rs:28:22
+   |
+26 |                   Box::new(error(
+   |  __________________________-
+27 | |                     StatusCode::NOT_FOUND,
+28 | |                     &format!("no route: POST {path}"),
+   | |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ creates a temporary value which is freed while still in use
+29 | |                 ))
+   | |                 -- temporary value is freed at the end of this statement
+   | |_________________|
+   |                   argument requires that borrow lasts for `'static`
+
+For more information about this error, try `rustc --explain E0716`.
+error: could not compile `omb-backend` (bin "omb-backend") due to 1 previous error

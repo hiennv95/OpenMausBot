@@ -4016,3 +4016,35 @@ test("desktop notifications retain fractional timestamps like pinned Node", { ti
   const reopened = { ...await startNode(children, rustDir, owner), owner };
   assert.deepEqual(await feed(reopened), after);
 });
+
+test("desktop notification IDs use the same literal URL grammar as pinned Node", { timeout: 45_000 }, async (t) => {
+  const { root, children } = await fixture(t, "omb-notification-id-");
+  const nodeDir = await mkdtemp(join(root, "node-"));
+  const rustDir = join(root, "rust");
+  await seed(nodeDir);
+  await copyWorkspace(nodeDir, rustDir);
+  const owner = randomBytes(32).toString("base64url");
+  const trace = async (server) => {
+    const read = (id) => call(server, "POST", `/api/notifications/${id}/read`, {});
+    const feed = () => call(server, "GET", "/api/notifications");
+    const malformed = await Promise.all(["note%2Dheld", "%FF", "note.held"].map(read));
+    const missing = await read("note-missing");
+    const before = await feed();
+    const valid = await read("note-held");
+    const after = await feed();
+    return { malformed, missing, before, valid, after };
+  };
+  const node = { ...await startNode(children, nodeDir, owner), owner };
+  const expected = await trace(node);
+  assert.deepEqual(expected.malformed.map(({ status }) => status), [404, 404, 404]);
+  assert.equal(expected.missing.body.errorKey, "serverError.notification.missing");
+  assert.equal(expected.before.body.notifications.find(({ id }) => id === "note-held").read, false);
+  assert.deepEqual(expected.valid, { status: 200, body: { ok: true } });
+  assert.equal(expected.after.body.notifications.find(({ id }) => id === "note-held").read, true);
+
+  const rust = { ...await startRust(children, rustDir, owner), owner };
+  assert.deepEqual(await trace(rust), expected);
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+  const reopened = { ...await startNode(children, rustDir, owner), owner };
+  assert.deepEqual(await call(reopened, "GET", "/api/notifications"), expected.after);
+});
