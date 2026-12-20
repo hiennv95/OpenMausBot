@@ -26,3 +26,13 @@ reject an incomplete request, and compares workspace digests.
 See the [release build](second-build.log), [combined run](second-release.log),
 [allowlist rerun](../2026-12-20-task-create/allowlist-green.log),
 [pinned Rust settings tests](settings-status-unit.log), and [Clippy](clippy.log).
+
+## Literal notification read IDs
+
+The regular release passed four differentials, including literal notification ID
+validation, fractional timestamps, saved selection, and desktop write
+switchback. Invalid encoded and malformed IDs do not change the feed.
+
+- `053c4fd2` matches the literal notification ID route. [Red, green, and mutant](../2026-12-20-notification-id/README.md)
+
+See the [release build](third-build.log) and [differential run](third-release.log).
