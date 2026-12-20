@@ -3915,3 +3915,34 @@ for (const format of [3, 2]) {
     assert.deepEqual(await readFile(rosterPath), before);
   });
 }
+
+async function botCreationApprovalRefusals(t, side, format) {
+  const rig = await claudeAskRig(t, side, {
+    dispatch: false,
+    seedMode: format === 2 ? "seed-history-inline" : "seed-http",
+    config: { newBotDefaults: { profile: { approvalMode: "custom" } } },
+  });
+  const { api, dir } = rig;
+  const rosterPath = join(dir, "bots.json");
+  const before = await readFile(rosterPath);
+  const trace = [];
+  for (const [body, status] of [
+    [{}, 403],
+    [{ useDefaults: false, settings: { approvalMode: "custom" } }, 403],
+    [{ useDefaults: false, settings: { approvalMode: "invalid" } }, 400],
+    [{ useDefaults: false, settings: { approvalMode: null } }, 400],
+  ]) {
+    const response = await call(api, "POST", "/api/bots", body);
+    assert.equal(response.status, status, JSON.stringify(response));
+    assert.deepEqual(await readFile(rosterPath), before);
+    trace.push(response);
+  }
+  return trace;
+}
+
+for (const format of [3, 2]) {
+  test(`bot creation refuses invalid approval settings like pinned Node on format ${format}`, { timeout: 60_000 }, async (t) => {
+    const node = await botCreationApprovalRefusals(t, "node", format);
+    assert.deepEqual(await botCreationApprovalRefusals(t, "rust", format), node);
+  });
+}

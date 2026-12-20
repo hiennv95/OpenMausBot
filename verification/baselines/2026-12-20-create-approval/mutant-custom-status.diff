@@ -1,0 +1,11 @@
+--- a/backend/rust/src/workspace/bot_profile/create.rs
++++ b/backend/rust/src/workspace/bot_profile/create.rs
+@@ -184,7 +184,7 @@
+     };
+     if settings.get("approvalMode").and_then(Value::as_str) == Some("custom") {
+         return error(
+-            StatusCode::FORBIDDEN,
++            StatusCode::BAD_REQUEST,
+             "Custom approval requires the desktop permission flow. Use the bot creation dialog or choose another level for API creation.",
+         );
+     }
