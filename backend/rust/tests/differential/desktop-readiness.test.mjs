@@ -888,6 +888,11 @@ async function assertReadOnlySurface(server, bot, owner, { conversationWrites = 
       assert.deepEqual(JSON.parse(text), { error: "message dispatch is unavailable" });
       continue;
     }
+    if (conversationWrites && path.endsWith("/tasks")) {
+      assert.equal(response.status, 400, `${method} ${path}`);
+      assert.deepEqual(JSON.parse(text), { error: "task creation requires select false and approvalMode ask" });
+      continue;
+    }
     assert.ok([404, 405].includes(response.status), `${method} ${path} answered ${response.status}`);
   }
 }
@@ -994,7 +999,7 @@ const DEFAULT_WRITE_ROUTES = [
   "DELETE /api/workspace/banner", "PATCH /api/bots/{id}/tasks/{thread}", "PATCH /api/push/activity",
   "POST /api/auth/logout", "POST /api/auth/pair", "POST /api/auth/pairing", "POST /api/auth/stream-ticket",
   "POST /api/bots/{id}/bot-api", "POST /api/bots/{id}/bot-api/{action}", "POST /api/bots/{id}/messages",
-  "POST /api/bots/{id}/read", "POST /api/bots/{id}/tasks/{thread}", "POST /api/notifications/clear",
+  "POST /api/bots/{id}/read", "POST /api/bots/{id}/tasks", "POST /api/bots/{id}/tasks/{thread}", "POST /api/notifications/clear",
   "POST /api/notifications/read-all", "POST /api/notifications/{id}/read", "POST /api/pair",
   "POST /api/push/activity", "POST /api/stop-line", "PUT /api/push/activity", "PUT /api/time-zone",
   "PUT /api/workspace/banner",
@@ -1063,6 +1068,7 @@ test("the default backend accepts only its allowlisted write routes", {
     const refusal = {
       "/api/push/activity": [403, "Only a paired phone can register for alerts, and only for itself."],
       "/api/bots/{id}/messages": [400, "text required"],
+      "/api/bots/{id}/tasks": [400, "task creation requires select false and approvalMode ask"],
     }[path];
     if (refusal) {
       assert.equal(response.status, refusal[0], route);
