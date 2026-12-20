@@ -22,3 +22,15 @@ See [release build](cache-release-build.log), [differential run](cache-release.l
 The invocation, prompt, and startup catalog Rust tests passed 18/18 through the pinned Node launcher. The first run reached 17 passing tests before the catalog oracle required the launcher.
 
 See [pinned unit run](engine-unit-pinned.log) and [initial setup run](engine-unit.log).
+
+# Bot checks and unopened conversation snapshots
+
+Eleven default release differentials passed against pinned Node. The run covers
+safety-floor configuration, Claude Ask verdicts, snapshot tail paging and
+retention of older person lines, ordinary bot creation, and invalid or
+unsupported approval settings during bot creation.
+
+See [release build](snapshot-release-build.log), [differential run](snapshot-release.log),
+[Ask safety-floor evidence](../2026-12-20-safety-floor-projection/README.md),
+[snapshot evidence](../2026-12-20-snapshot-tail/README.md), and
+[creation approval evidence](../2026-12-20-create-approval/README.md).
