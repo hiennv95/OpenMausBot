@@ -1,0 +1,22 @@
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-startup-refresh/backend/rust)
+error[E0061]: this function takes 4 arguments but 3 arguments were supplied
+   --> src/settings_status/helpers.rs:11:27
+    |
+ 11 |     let key = |name, var| setting(decider, name, var);
+    |                           ^^^^^^^-------------------- argument #4 of type `&_` is missing
+    |
+note: function defined here
+   --> src/settings_credentials.rs:104:15
+    |
+104 | pub(crate) fn setting<'a>(
+    |               ^^^^^^^
+...
+108 |     env: &impl Fn(&str) -> Option<String>,
+    |     -------------------------------------
+help: provide the argument
+    |
+ 11 |     let key = |name, var| setting(decider, name, var, /* env */);
+    |                                                     +++++++++++
+
+For more information about this error, try `rustc --explain E0061`.
+error: could not compile `omb-backend` (lib) due to 1 previous error

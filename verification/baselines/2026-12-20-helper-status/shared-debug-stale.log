@@ -1,0 +1,308 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 162
+Progress: resolved 606, reused 606, downloaded 0, added 500
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3s using pnpm v11.25.0
+✖ standalone helper config matches pinned Node for defaults (3028.23875ms)
+✖ standalone helper config matches pinned Node for OpenRouter shares the engine key (2472.026458ms)
+✖ standalone helper config matches pinned Node for Workers AI and timeout precedence (2397.493833ms)
+✖ standalone helper config matches pinned Node for custom decisions and separate extraction (3613.520708ms)
+✖ standalone helper config matches pinned Node for shared key is withheld from a different URL (3484.437916ms)
+✖ standalone helper config matches pinned Node for helpers are off despite saved keys (2507.888084ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 0
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17917.504166
+
+✖ failing tests:
+
+test at verification/startup-catalog-replay.test.mjs:194:3
+✖ standalone helper config matches pinned Node for defaults (3028.23875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   decider: undefined,
+  +   helpers: undefined
+  -   decider: {
+  -     configured: false,
+  -     enabled: false,
+  -     jobs: {
+  -       roomRouting: true
+  -     },
+  -     provider: 'jev',
+  -     timeouts: {
+  -       roomRoutingMs: 1500,
+  -       turnEffortMs: 1500
+  -     }
+  -   },
+  -   helpers: {
+  -     extraction: {
+  -       ready: false
+  -     },
+  -     own: {
+  -       jev: false,
+  -       openrouter: false,
+  -       workersAi: false
+  -     }
+  -   }
+    }
+
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-refresh/verification/startup-catalog-replay.test.mjs:204:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { decider: undefined, helpers: undefined },
+    expected: { decider: { provider: 'jev', configured: false, enabled: false, jobs: [Object], timeouts: [Object] }, helpers: { own: [Object], extraction: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:194:3
+✖ standalone helper config matches pinned Node for OpenRouter shares the engine key (2472.026458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   decider: undefined,
+  +   helpers: undefined
+  -   decider: {
+  -     api: 'decisions',
+  -     chosen: 'jev',
+  -     configured: true,
+  -     enabled: true,
+  -     jobs: {
+  -       roomRouting: true
+  -     },
+  -     keySource: 'shared',
+  -     model: 'typesafe/jev-1.13',
+  -     provider: 'openrouter',
+  -     sharedKey: true,
+  -     timeouts: {
+  -       roomRoutingMs: 1500,
+  -       turnEffortMs: 1500
+  -     }
+  -   },
+  -   helpers: {
+  -     extraction: {
+  -       provider: 'openrouter',
+  -       ready: true
+  -     },
+  -     own: {
+  -       jev: false,
+  -       openrouter: false,
+  -       workersAi: false
+  -     },
+  -     sharedKey: true
+  -   }
+    }
+
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-refresh/verification/startup-catalog-replay.test.mjs:204:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { decider: undefined, helpers: undefined },
+    expected: { decider: { provider: 'openrouter', chosen: 'jev', model: 'typesafe/jev-1.13', api: 'decisions', configured: true, keySource: 'shared', sharedKey: true, enabled: true, jobs: [Object], timeouts: [Object] }, helpers: { own: [Object], sharedKey: true, extraction: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:194:3
+✖ standalone helper config matches pinned Node for Workers AI and timeout precedence (2397.493833ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   decider: undefined,
+  +   helpers: undefined
+  -   decider: {
+  -     configured: true,
+  -     enabled: true,
+  -     jobs: {
+  -       roomRouting: false,
+  -       turnEffort: true
+  -     },
+  -     provider: 'workersai',
+  -     timeouts: {
+  -       roomRoutingMs: 5050,
+  -       turnEffortMs: 5000
+  -     }
+  -   },
+  -   helpers: {
+  -     extraction: {
+  -       provider: 'workersai',
+  -       ready: true
+  -     },
+  -     own: {
+  -       jev: false,
+  -       openrouter: true,
+  -       workersAi: true
+  -     },
+  -     workersAiAccountId: '0123456789ABCDEF0123456789ABCDEF'
+  -   }
+    }
+
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-refresh/verification/startup-catalog-replay.test.mjs:204:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { decider: undefined, helpers: undefined },
+    expected: { decider: { provider: 'workersai', configured: true, enabled: true, jobs: [Object], timeouts: [Object] }, helpers: { own: [Object], workersAiAccountId: '0123456789ABCDEF0123456789ABCDEF', extraction: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:194:3
+✖ standalone helper config matches pinned Node for custom decisions and separate extraction (3613.520708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   decider: undefined,
+  +   helpers: undefined
+  -   decider: {
+  -     api: 'chat',
+  -     baseUrl: 'http://127.0.0.1:9/v1',
+  -     configured: true,
+  -     enabled: true,
+  -     jobs: {
+  -       roomRouting: true
+  -     },
+  -     model: 'fixture/model',
+  -     provider: 'custom',
+  -     timeouts: {
+  -       roomRoutingMs: 1500,
+  -       turnEffortMs: 1500
+  -     }
+  -   },
+  -   helpers: {
+  -     extraction: {
+  -       provider: 'openrouter',
+  -       ready: true
+  -     },
+  -     own: {
+  -       jev: false,
+  -       openrouter: true,
+  -       workersAi: false
+  -     }
+  -   }
+    }
+
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-refresh/verification/startup-catalog-replay.test.mjs:204:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { decider: undefined, helpers: undefined },
+    expected: { decider: { provider: 'custom', model: 'fixture/model', api: 'chat', baseUrl: 'http://127.0.0.1:9/v1', configured: true, enabled: true, jobs: [Object], timeouts: [Object] }, helpers: { own: [Object], extraction: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:194:3
+✖ standalone helper config matches pinned Node for shared key is withheld from a different URL (3484.437916ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   decider: undefined,
+  +   helpers: undefined
+  -   decider: {
+  -     chosen: 'openrouter',
+  -     configured: true,
+  -     enabled: true,
+  -     jobs: {
+  -       roomRouting: true
+  -     },
+  -     provider: 'gemini',
+  -     timeouts: {
+  -       roomRoutingMs: 1500,
+  -       turnEffortMs: 1500
+  -     }
+  -   },
+  -   helpers: {
+  -     extraction: {
+  -       ready: false
+  -     },
+  -     own: {
+  -       jev: false,
+  -       openrouter: false,
+  -       workersAi: false
+  -     }
+  -   }
+    }
+
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-refresh/verification/startup-catalog-replay.test.mjs:204:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { decider: undefined, helpers: undefined },
+    expected: { decider: { provider: 'gemini', chosen: 'openrouter', configured: true, enabled: true, jobs: [Object], timeouts: [Object] }, helpers: { own: [Object], extraction: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:194:3
+✖ standalone helper config matches pinned Node for helpers are off despite saved keys (2507.888084ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   decider: undefined,
+  +   helpers: undefined
+  -   decider: {
+  -     configured: true,
+  -     enabled: false,
+  -     jobs: {
+  -       roomRouting: true
+  -     },
+  -     provider: 'jev',
+  -     timeouts: {
+  -       roomRoutingMs: 1500,
+  -       turnEffortMs: 1500
+  -     }
+  -   },
+  -   helpers: {
+  -     extraction: {
+  -       provider: 'openrouter',
+  -       ready: false
+  -     },
+  -     own: {
+  -       jev: true,
+  -       openrouter: true,
+  -       workersAi: false
+  -     }
+  -   }
+    }
+
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-refresh/verification/startup-catalog-replay.test.mjs:204:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { decider: undefined, helpers: undefined },
+    expected: { decider: { provider: 'jev', configured: true, enabled: false, jobs: [Object], timeouts: [Object] }, helpers: { own: [Object], extraction: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,26 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 231
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v11.25.0
+✔ standalone helper config matches pinned Node for defaults (3164.485167ms)
+✔ standalone helper config matches pinned Node for OpenRouter shares the engine key (2533.48ms)
+✔ standalone helper config matches pinned Node for Workers AI and timeout precedence (3126.094792ms)
+✔ standalone helper config matches pinned Node for custom decisions and separate extraction (2490.852583ms)
+✔ standalone helper config matches pinned Node for shared key is withheld from a different URL (2338.095542ms)
+✔ standalone helper config matches pinned Node for helpers are off despite saved keys (2417.934542ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16518.230542
