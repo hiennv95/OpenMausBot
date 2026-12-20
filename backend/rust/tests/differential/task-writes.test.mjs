@@ -2650,6 +2650,84 @@ test("owned SQLite snapshot, task POST, SSE and restart match Node", { skip: pro
   assert.equal((await store(root, "read")).active, seed.active);
 });
 
+const productionTaskCreate = process.env.OMB_RUST_TASK_CREATE_BIN;
+
+test("default unselected Ask task creation matches pinned Node", {
+  skip: process.platform === "win32" || !productionTaskCreate, timeout: 45_000,
+}, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "omb-task-create-default-"));
+  let rust;
+  t.after(async () => {
+    await waitForExit(rust?.child, { signal: "SIGTERM" });
+    await removeTempDir(root);
+  });
+  const seededId = randomUUID();
+  const seed = await store(root, "seed-http", seededId);
+  const owner = randomBytes(32).toString("base64url");
+  const reference = await nodeFixture(t, root, owner);
+  const node = reference.info.url;
+  await writeFile(join(root, "environment-id"), randomUUID());
+  const launchRust = () => rustFixture(t, root, owner, { OMB_CLAUDE_DISPATCH: "0", HOME: root, PATH: "/usr/bin:/bin" }, undefined, productionTaskCreate);
+  rust = await launchRust();
+  const path = `/api/bots/${seed.bot}/tasks`;
+  const requestTask = async (base, method, path, body, token = owner) => {
+    const options = {
+      method, headers: { origin: base, [tokenHeader]: token, "content-type": "application/json" },
+      body: JSON.stringify(body), signal: AbortSignal.timeout(5_000),
+    };
+    const response = await fetch(base + path, options);
+    const text = await response.text();
+    return { status: response.status, body: text ? JSON.parse(text) : null };
+  };
+  const post = (base, sendId, title = "A new conversation", token) => requestTask(base, "POST", path,
+    { select: false, approvalMode: "ask", sendId, title }, token);
+  const sendId = randomUUID();
+  for (const [id, token, status] of [[sendId, "bad-fixture-token", 403], [null, owner, 400], [seededId, owner, 200]]) {
+    const expected = await post(node, id, undefined, token);
+    assert.equal(expected.status, status);
+    assert.deepEqual(await post(rust.url, id, undefined, token), expected);
+  }
+  const endpoints = [node, rust.url];
+  const feeds = await Promise.all(endpoints.map((base) => openSse(base + "/api/events?frames=thread")));
+  t.after(() => feeds.forEach((feed) => feed.close()));
+  await Promise.all(feeds.map((feed) => feed.until((frame) => frame.kind === "hello")));
+  const expected = await post(node, sendId);
+  const replies = await Promise.all([post(rust.url, sendId), post(rust.url, sendId)]);
+  const [duplicate, actual] = replies.sort((a, b) => a.status - b.status);
+  assert.equal(expected.status, 201);
+  assert.equal(actual.status, 201);
+  assert.deepEqual(duplicate, { status: 200, body: actual.body });
+  assert.deepEqual(normalize(actual.body, actual.body.task), normalize(expected.body, expected.body.task));
+  assert.equal(actual.body.bot.threadId, seed.active);
+  const tasks = [expected.body.task, actual.body.task];
+  const frames = await Promise.all(feeds.map((feed, index) => feed.until((frame) => frame.kind === "bot" &&
+    frame.bot.tasks.some((task) => task.threadId === tasks[index].threadId))));
+  assert.deepEqual(normalize(frames[1].bot, tasks[1]), normalize(frames[0].bot, tasks[0]));
+  const saved = (dir, thread) => {
+    const db = new DatabaseSync(join(dir, "registry.db"), { readOnly: true });
+    try {
+      return JSON.parse(db.prepare("SELECT record FROM threads WHERE thread_id = ? AND deleted_at IS NULL").get(thread).record);
+    } finally { db.close(); }
+  };
+  const stored = [reference.info.dataDir, root].map((dir, index) => saved(dir, tasks[index].threadId));
+  assert.deepEqual(normalize(stored[1], tasks[1]), normalize(stored[0], tasks[0]));
+  const renamed = await Promise.all(endpoints.map((base, index) => requestTask(base, "PATCH", `${path}/${tasks[index].threadId}`, { title: "Renamed before restart" })));
+  for (const result of renamed) assert.equal(result.status, 200);
+  assert.deepEqual(normalize(renamed[1].body, tasks[1]), normalize(renamed[0].body, tasks[0]));
+  const again = await post(node, sendId, "Ignored on retry");
+  assert.equal(again.status, 200);
+  assert.equal(again.body.task.title, "Renamed before restart");
+  feeds.forEach((feed) => feed.close());
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+  rust = await launchRust();
+  const retry = await post(rust.url, sendId, "Ignored on retry");
+  assert.equal(retry.status, 200);
+  assert.deepEqual(normalize(retry.body, tasks[1]), normalize(again.body, tasks[0]));
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+  const reopened = (await nodeFixture(t, root, owner)).info.url;
+  assert.deepEqual(await post(reopened, sendId, "Ignored on retry"), retry);
+});
+
 test("paired phones rename, pin and archive an existing conversation through either Companion", {
   skip: process.platform === "win32", timeout: 40_000,
 }, async (t) => {

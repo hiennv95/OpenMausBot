@@ -1,0 +1,71 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 155
+Progress: resolved 606, reused 606, downloaded 0, added 582
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.3s using pnpm v11.25.0
+✖ default unselected Ask task creation matches pinned Node (3269.733333ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3979.063375
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:2655:1
+✖ default unselected Ask task creation matches pinned Node (3269.733333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bot: {
+        activeLeafId: '9dbc169b-69d2-4360-bc1a-4fdf26690edd',
+        activity: 'idle',
+        approvalMode: 'ask',
+  ...
+          {
+  -         activity: 'idle',
+            alwaysAllow: [],
+            approvalMode: 'ask',
+            autoApprove: false,
+  -         busy: false,
+            createdAt: 0,
+            creationKey: 'K_3ZQw5z1L22aOWH3fqW3UBAveOcS9pBP7riEc0q08Y',
+            followsBotModel: true,
+            modelSelection: {
+              instanceId: 'claude',
+  ...
+      task: {
+  -     activity: 'idle',
+        alwaysAllow: [],
+        approvalMode: 'ask',
+        autoApprove: false,
+  -     busy: false,
+        createdAt: 0,
+        creationKey: 'K_3ZQw5z1L22aOWH3fqW3UBAveOcS9pBP7riEc0q08Y',
+        followsBotModel: true,
+        modelSelection: {
+          instanceId: 'claude',
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-task-create-parity/backend/rust/tests/differential/task-writes.test.mjs:2716:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { bot: { id: '9e34699b-c4c9-401e-a052-2c68ff901de4', threadId: '4c9d8398-6f95-47de-b574-31c4a2babae1', name: 'Fixture Starter', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'green', modelSelection: [Object], createdAt: 1797741784365, defaultBot: {}, approvalMode: 'ask', autoApprove: false, busy: false, activity: 'idle', unread: false, waitingForTeammates: false, mainThreadId: '4c9d8398-6f95-47de-b574-31c4a2babae1', avatarUrl: null, tasks: [Array], messages: [Array], activeLeafId: '9dbc169b-69d2-4360-bc1a-4fdf26690edd', hasMore: false }, task: { threadId: '<created thread>', title: 'Renamed before restart', createdAt: 0, updatedAt: 0, creationKey: 'K_3ZQw5z1L22aOWH3fqW3UBAveOcS9pBP7riEc0q08Y', approvalMode: 'ask', autoApprove: false, alwaysAllow: [], unread: false, titleMode: 'manual', modelSelection: [Object], followsBotModel: true, waitingForTeammates: false } },
+    expected: { task: { threadId: '<created thread>', title: 'Renamed before restart', createdAt: 0, updatedAt: 0, creationKey: 'K_3ZQw5z1L22aOWH3fqW3UBAveOcS9pBP7riEc0q08Y', approvalMode: 'ask', autoApprove: false, alwaysAllow: [], unread: false, activity: 'idle', busy: false, titleMode: 'manual', modelSelection: [Object], followsBotModel: true, waitingForTeammates: false }, bot: { id: '9e34699b-c4c9-401e-a052-2c68ff901de4', threadId: '4c9d8398-6f95-47de-b574-31c4a2babae1', name: 'Fixture Starter', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'green', modelSelection: [Object], createdAt: 1797741784365, defaultBot: {}, approvalMode: 'ask', autoApprove: false, busy: false, activity: 'idle', unread: false, waitingForTeammates: false, mainThreadId: '4c9d8398-6f95-47de-b574-31c4a2babae1', avatarUrl: null, tasks: [Array], messages: [Array], hasMore: false, activeLeafId: '9dbc169b-69d2-4360-bc1a-4fdf26690edd' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

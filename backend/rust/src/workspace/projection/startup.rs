@@ -199,6 +199,18 @@ impl StoredBots {
         self.bots.insert(0, record);
     }
 
+    pub(in crate::workspace) fn prepend_task(&mut self, id: &str, task: Value) {
+        let bot = self
+            .bots
+            .iter_mut()
+            .find(|bot| bot["id"] == id)
+            .expect("stored bot");
+        bot["tasks"]
+            .as_array_mut()
+            .expect("stored tasks")
+            .insert(0, task);
+    }
+
     pub(in crate::workspace) fn suggest_link(&mut self, id: &str, thread: &str, link: &ThreadLink) {
         if let Some(bot) = self.bots.iter_mut().find(|bot| bot["id"] == id)
             && let Some(task) = tasks_mut(bot).find(|task| task["threadId"] == thread)
