@@ -1,0 +1,7 @@
+MUTANT google-only check drops the non-google pass
+test workspace::claude_dispatch::grants::tests::only_a_bare_google_token_is_a_credential_node_saves ... FAILED
+test workspace::claude_dispatch::grants::tests::a_store_node_would_refuse_still_grants_nothing_and_is_never_overwritten ... FAILED
+thread 'workspace::claude_dispatch::grants::tests::only_a_bare_google_token_is_a_credential_node_saves' (3093) panicked at src/workspace/claude_dispatch/grants.rs:615:13:
+thread 'workspace::claude_dispatch::grants::tests::a_store_node_would_refuse_still_grants_nothing_and_is_never_overwritten' (3092) panicked at src/workspace/claude_dispatch/grants.rs:640:13:
+test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 233 filtered out; finished in 0.02s
+error: test failed, to rerun pass `--bin omb-backend`

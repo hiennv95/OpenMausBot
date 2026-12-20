@@ -317,12 +317,24 @@ fn mask_held(input: &str, held_credentials: &[&str]) -> String {
 }
 
 pub fn redact(input: &str, held_credentials: &[&str]) -> String {
+    redact_with(input, held_credentials, true)
+}
+
+/// Whether the only credential `redact` finds is a Google access token, the one shape pinned Node keeps (#9706).
+/// Any other shape, even inside a Google token, answers false.
+pub fn masks_only_google_tokens(input: &str) -> bool {
+    redact_with(input, &[], false) == input && redact_with(input, &[], true) != input
+}
+
+fn redact_with(input: &str, held_credentials: &[&str], google_tokens: bool) -> String {
     let mut output = mask_held(input, held_credentials);
     if output.encode_utf16().count() < 8 {
         return output;
     }
     output = pem(output);
-    output = mask_glued_google(output);
+    if google_tokens {
+        output = mask_glued_google(output);
+    }
     for pattern in PROVIDER_PATTERNS.iter() {
         output = replace(output, pattern, |captures, _, suffix| {
             prefix_matches(captures, suffix).then(|| mask(&captures[0]))
@@ -393,7 +405,9 @@ pub fn redact(input: &str, held_credentials: &[&str]) -> String {
         |m, _, _| Some(token(m, 2, "@")),
     );
     // Last, so that a token inside a value is masked with the whole value.
-    output = replace(output, google(), |m, _, _| Some(mask(&m[0])));
+    if google_tokens {
+        output = replace(output, google(), |m, _, _| Some(mask(&m[0])));
+    }
     mask_values_whole(output)
 }
 
