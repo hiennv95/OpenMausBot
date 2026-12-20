@@ -207,6 +207,19 @@ impl StoredBots {
         }
     }
 
+    pub(in crate::workspace) fn apply_thread_read(
+        &mut self,
+        id: &str,
+        thread: &str,
+        change: omb_backend::registry::BotReadChange<'_>,
+    ) {
+        if let Some(bot) = self.bots.iter_mut().find(|bot| bot["id"] == id)
+            && let Some(task) = tasks_mut(bot).find(|task| task["threadId"] == thread)
+        {
+            change.apply(task);
+        }
+    }
+
     pub(in crate::workspace) fn profile(&mut self, id: &str, patch: &Record) {
         let record = self
             .bots

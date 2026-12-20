@@ -1002,6 +1002,7 @@ impl RunningTurn {
             &self.target.bot_id,
             &self.target.thread,
             BotReadChange::TurnStarted,
+            Some(&self.conversations.writable),
         );
         self.message(&mut state, "message", user, receipt);
     }
@@ -1313,6 +1314,7 @@ impl RunningTurn {
                     &turn.target.bot_id,
                     &turn.target.thread,
                     BotReadChange::ActivityEnded,
+                    Some(&turn.conversations.writable),
                 );
                 if let Some(provider) = &provider {
                     turn.publish_runtime(
@@ -1446,6 +1448,7 @@ impl RunningTurn {
                             bot_id,
                             thread,
                             BotReadChange::ActivityEnded,
+                            Some(&self.conversations.writable),
                         );
                         self.publish_runtime(&mut state, provider, &self.created_at, event);
                         return Err(cause);
@@ -1480,6 +1483,7 @@ impl RunningTurn {
                 bot_id,
                 thread,
                 BotReadChange::ActivityEnded,
+                Some(&self.conversations.writable),
             );
             if let Some(partial) = partial {
                 self.message(&mut state, "message.patch", &partial, &partial);
@@ -1529,6 +1533,7 @@ impl RunningTurn {
             &self.target.bot_id,
             &self.target.thread,
             BotReadChange::ReplyFinished,
+            Some(&self.conversations.writable),
         );
         self.message(&mut state, "message.patch", &saved.user, &saved.user);
         if let Some(terminal) = &saved.terminal {

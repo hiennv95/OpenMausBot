@@ -534,6 +534,7 @@ async fn run(
             &bot_id,
             &thread,
             omb_backend::registry::BotReadChange::ReplyFinished,
+            None,
         );
         use omb_backend::thread_link::{ThreadLink, last_change_request};
         if let Some(link) = replies

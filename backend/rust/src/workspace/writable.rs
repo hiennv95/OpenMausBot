@@ -223,6 +223,7 @@ pub(super) fn publish_thread_activity_read_state(
     bot_id: &str,
     thread: &str,
     change: BotReadChange<'_>,
+    writable: Option<&WritableWorkspace>,
 ) {
     let Some(bot) = state.snapshot["bots"]
         .as_array_mut()
@@ -234,6 +235,9 @@ pub(super) fn publish_thread_activity_read_state(
     };
     match apply_thread_read(lease, bot, thread, change) {
         Ok(true) => {
+            if let Some(mut stored) = writable.and_then(WritableWorkspace::stored) {
+                stored.apply_thread_read(bot_id, thread, change);
+            }
             let visible = settings(bot);
             workspace.publish(state, visible);
         }
