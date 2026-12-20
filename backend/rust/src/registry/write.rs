@@ -70,14 +70,13 @@ pub struct CreatedTask {
     #[serde(skip_serializing_if = "Option::is_none")]
     creation_key: Option<String>,
     resume_cursors: serde_json::Map<String, Value>,
-    approval_mode: ApprovalMode,
-    auto_approve: bool,
-    always_allow: [(); 0],
+    #[serde(flatten)]
+    pub approval: TaskApproval,
     unread: bool,
 }
 
 impl CreatedTask {
-    fn ask(title: &str, creation_key: Option<String>) -> io::Result<Self> {
+    fn new(title: &str, creation_key: Option<String>, approval: TaskApproval) -> io::Result<Self> {
         let title = thread_title(title, "New thread")?;
         let created_at = timestamp()?;
         Ok(Self {
@@ -87,9 +86,7 @@ impl CreatedTask {
             updated_at: created_at,
             creation_key,
             resume_cursors: serde_json::Map::new(),
-            approval_mode: ApprovalMode::Ask,
-            auto_approve: false,
-            always_allow: [],
+            approval,
             unread: false,
         })
     }
@@ -129,10 +126,24 @@ impl DesktopSendId {
     }
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "lowercase")]
-enum ApprovalMode {
-    Ask,
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskApproval {
+    pub approval_mode: String,
+    #[serde(default)]
+    pub auto_approve: bool,
+    #[serde(default)]
+    pub always_allow: Vec<String>,
+}
+
+impl TaskApproval {
+    pub fn ask() -> Self {
+        Self {
+            approval_mode: "ask".into(),
+            auto_approve: false,
+            always_allow: Vec::new(),
+        }
+    }
 }
 
 /// Get or create an Ask task without changing the bot's selection.
@@ -142,32 +153,42 @@ pub fn create_unselected_ask_task(
     title: &str,
     send_id: Option<DesktopSendId>,
 ) -> io::Result<TaskSave> {
-    create_ask_task(lease, bot, title, send_id, None)
+    create_desktop_task(lease, bot, title, send_id, None, TaskApproval::ask())
 }
 
-pub fn create_ask_task(
+pub fn create_desktop_task(
     lease: &mut WorkspaceLease,
     bot: &str,
     title: &str,
     send_id: Option<DesktopSendId>,
     select_with_main: Option<&str>,
+    approval: TaskApproval,
 ) -> io::Result<TaskSave> {
-    create_ask_task_checkpoint(lease, bot, title, send_id, select_with_main, |_| {})
+    create_desktop_task_checkpoint(
+        lease,
+        bot,
+        title,
+        send_id,
+        select_with_main,
+        approval,
+        |_| {},
+    )
 }
 
-fn create_ask_task_checkpoint(
+fn create_desktop_task_checkpoint(
     lease: &mut WorkspaceLease,
     bot: &str,
     title: &str,
     send_id: Option<DesktopSendId>,
     select_with_main: Option<&str>,
+    approval: TaskApproval,
     checkpoint: impl Fn(bots::Phase),
 ) -> io::Result<TaskSave> {
     lease.ensure_current()?;
     let directory = lease.directory();
     let creation_key = send_id.map(|id| id.creation_key(bot));
     if inline::is_inline(directory)? {
-        return inline::create_ask_task(lease, bot, title, creation_key, select_with_main);
+        return inline::create_task(lease, bot, title, creation_key, select_with_main, approval);
     }
     let mut db = open_settled_registry(directory)?;
     sql(db.pragma_update(None, "synchronous", "FULL"))?;
@@ -187,7 +208,7 @@ fn create_ask_task_checkpoint(
         return Ok(TaskSave::Existing(thread_id));
     }
 
-    let task = CreatedTask::ask(title, creation_key)?;
+    let task = CreatedTask::new(title, creation_key, approval)?;
     prepend_task(&transaction, "bot", bot, &task.thread_id, &task)?;
     if let Some(main) = select_with_main {
         let mut replacement = bots[index].clone();
@@ -924,9 +945,7 @@ mod tests {
             updated_at: 1,
             creation_key: Some("key".to_owned()),
             resume_cursors: serde_json::Map::new(),
-            approval_mode: ApprovalMode::Ask,
-            auto_approve: false,
-            always_allow: [],
+            approval: TaskApproval::ask(),
             unread: false,
         };
         assert_eq!(task.creation_key(), Some("key"));

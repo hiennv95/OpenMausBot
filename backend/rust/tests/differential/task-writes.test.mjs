@@ -2652,7 +2652,7 @@ test("owned SQLite snapshot, task POST, SSE and restart match Node", { skip: pro
 
 const productionTaskCreate = process.env.OMB_RUST_TASK_CREATE_BIN;
 
-async function askTaskParity(t, format, select = false) {
+async function askTaskParity(t, format, select = false, implicit = false) {
   const root = await mkdtemp(join(tmpdir(), "omb-task-create-default-"));
   let rust;
   t.after(async () => {
@@ -2660,7 +2660,9 @@ async function askTaskParity(t, format, select = false) {
     await removeTempDir(root);
   });
   const seededId = randomUUID();
-  const seed = await store(root, format === 2 ? "seed-switched-inline" : select ? "seed-switched" : "seed-http", seededId);
+  const operation = implicit ? format === 2 ? "seed-task-defaults-inline" : "seed-task-defaults"
+    : format === 2 ? "seed-switched-inline" : select ? "seed-switched" : "seed-http";
+  const seed = await store(root, operation, seededId);
   const owner = randomBytes(32).toString("base64url");
   const reference = await nodeFixture(t, root, owner);
   const node = reference.info.url;
@@ -2680,7 +2682,7 @@ async function askTaskParity(t, format, select = false) {
     return { status: response.status, body: text ? JSON.parse(text) : null };
   };
   const post = (base, sendId, title = "A new conversation", token) => requestTask(base, "POST", path,
-    { select, approvalMode: "ask", sendId, title }, token);
+    { ...(implicit ? {} : { select, approvalMode: "ask" }), sendId, title }, token);
   const sendId = randomUUID();
   const checkAdmission = async () => {
     for (const [id, token, status] of [[sendId, "bad-fixture-token", 403], [null, owner, 400], [seededId, owner, 200]]) {
@@ -2690,6 +2692,14 @@ async function askTaskParity(t, format, select = false) {
     }
   };
   await checkAdmission();
+  if (implicit) {
+    for (const badSelect of [null, "false"]) {
+      const body = { select: badSelect, sendId };
+      const rejected = await requestTask(node, "POST", path, body);
+      assert.deepEqual(rejected, { status: 400, body: { error: "select must be a boolean" } });
+      assert.deepEqual(await requestTask(rust.url, "POST", path, body), rejected);
+    }
+  }
   const endpoints = [node, rust.url];
   const feeds = await Promise.all(endpoints.map((base) => openSse(base + "/api/events?frames=thread")));
   t.after(() => feeds.forEach((feed) => feed.close()));
@@ -2704,6 +2714,12 @@ async function askTaskParity(t, format, select = false) {
   assert.deepEqual(normalize(actual.body, actual.body.task), normalize(expected.body, expected.body.task));
   assert.equal(actual.body.bot.threadId, select ? actual.body.task.threadId : seed.active);
   assert.equal(actual.body.bot.mainThreadId, before.mainThreadId);
+  if (implicit) {
+    assert.equal(expected.body.task.approvalMode, "custom");
+    assert.deepEqual(expected.body.task.alwaysAllow, ["Read"]);
+    assert.deepEqual(expected.body.task.modelSelection, before.modelSelection);
+    assert.equal(expected.body.task.followsBotModel, true);
+  }
   if (select) {
     assert.ok(before.messages.some(({ text }) => text === "Already selected in Node"));
     const started = (await request(rust.url, snapshotPath)).body.bots.find(({ id }) => id === seed.bot);
@@ -2783,7 +2799,42 @@ for (const format of [2, 3]) {
   test(`default selected Ask task creation matches pinned Node on format ${format}`, {
     skip: process.platform === "win32" || !productionTaskCreate, timeout: 45_000,
   }, (t) => askTaskParity(t, format, true));
+  test(`default implicit task creation matches pinned Node on format ${format}`, {
+    skip: process.platform === "win32" || !productionTaskCreate, timeout: 45_000,
+  }, (t) => askTaskParity(t, format, true, true));
 }
+
+test("default implicit task creation refuses a saved model pick it cannot honor", {
+  skip: process.platform === "win32" || !productionTaskCreate, timeout: 45_000,
+}, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "omb-task-model-pick-"));
+  let rust;
+  t.after(async () => {
+    await waitForExit(rust?.child, { signal: "SIGTERM" });
+    await removeTempDir(root);
+  });
+  const seed = await store(root, "seed-task-defaults-picked", randomUUID());
+  const owner = randomBytes(32).toString("base64url");
+  const node = (await nodeFixture(t, root, owner)).info.url;
+  await writeFile(join(root, "environment-id"), randomUUID());
+  rust = await rustFixture(t, root, owner, { HOME: root, PATH: "/usr/bin:/bin" }, undefined, productionTaskCreate);
+  const post = (base) => request(base, `/api/bots/${seed.bot}/tasks`, {
+    method: "POST", headers: { origin: base, [tokenHeader]: owner, "content-type": "application/json" },
+    body: JSON.stringify({ title: "Use the saved pick" }),
+  });
+  const expected = await post(node);
+  assert.equal(expected.status, 201);
+  assert.deepEqual(expected.body.task.modelSelection, { instanceId: "claude", model: "claude-opus-5" });
+  const snapshot = async () => (await request(rust.url, snapshotPath)).body.bots;
+  const before = await snapshot();
+  const durable = () => Promise.all(["bots.json", "registry.generation"].map((name) => readFile(join(root, name))));
+  const saved = await durable();
+  assert.deepEqual(await post(rust.url), {
+    status: 409, body: { error: "A saved model pick for new tasks is unsupported" },
+  });
+  assert.deepEqual(await snapshot(), before);
+  assert.deepEqual(await durable(), saved);
+});
 
 test("paired phones rename, pin and archive an existing conversation through either Companion", {
   skip: process.platform === "win32", timeout: 40_000,

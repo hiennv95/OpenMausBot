@@ -1,0 +1,52 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 8d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 106
+Progress: resolved 606, reused 606, downloaded 0, added 287
+Progress: resolved 606, reused 606, downloaded 0, added 492
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 4s using pnpm v11.25.0
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-selected-ask-next/backend/rust)
+error[E0433]: cannot find type `ApprovalMode` in this scope
+   --> src/registry/write.rs:948:28
+    |
+948 |             approval_mode: ApprovalMode::Ask,
+    |                            ^^^^^^^^^^^^ use of undeclared type `ApprovalMode`
+    |
+help: consider importing this enum through its public re-export
+    |
+760 +     use crate::engine::claude_invocation::ApprovalMode;
+    |
+
+error[E0560]: struct `registry::write::CreatedTask` has no field named `approval_mode`
+   --> src/registry/write.rs:948:13
+    |
+948 |             approval_mode: ApprovalMode::Ask,
+    |             ^^^^^^^^^^^^^ `registry::write::CreatedTask` does not have this field
+    |
+    = note: available fields are: `approval`
+
+error[E0560]: struct `registry::write::CreatedTask` has no field named `auto_approve`
+   --> src/registry/write.rs:949:13
+    |
+949 |             auto_approve: false,
+    |             ^^^^^^^^^^^^ `registry::write::CreatedTask` does not have this field
+    |
+    = note: available fields are: `approval`
+
+error[E0560]: struct `registry::write::CreatedTask` has no field named `always_allow`
+   --> src/registry/write.rs:950:13
+    |
+950 |             always_allow: [],
+    |             ^^^^^^^^^^^^ `registry::write::CreatedTask` does not have this field
+    |
+    = note: available fields are: `approval`
+
+Some errors have detailed explanations: E0433, E0560.
+For more information about an error, try `rustc --explain E0433`.
+error: could not compile `omb-backend` (lib test) due to 4 previous errors

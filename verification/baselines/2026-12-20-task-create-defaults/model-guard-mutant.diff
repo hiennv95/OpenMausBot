@@ -1,0 +1,19 @@
+--- a/backend/rust/src/workspace/writable/task_create.rs
++++ b/backend/rust/src/workspace/writable/task_create.rs
+@@ -124,16 +124,6 @@
+         };
+         bot.clone()
+     };
+-    if (select.is_none() || approval_mode.is_none())
+-        && projected
+-            .get("newThreadModel")
+-            .is_some_and(|pick| !pick.is_null() && pick != &projected["modelSelection"])
+-    {
+-        return error(
+-            StatusCode::CONFLICT,
+-            "A saved model pick for new tasks is unsupported",
+-        );
+-    }
+     let select = select.unwrap_or(true);
+     let main = projected["mainThreadId"]
+         .as_str()

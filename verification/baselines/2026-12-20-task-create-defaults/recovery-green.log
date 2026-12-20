@@ -1,0 +1,22 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 8d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 57
+Progress: resolved 606, reused 606, downloaded 0, added 222
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 4s using pnpm v11.25.0
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-selected-ask-next/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.44s
+     Running unittests src/lib.rs (/tmp/omb-selected-ask-target/debug/deps/omb_backend-0e0fa86f9b04c64a)
+
+running 1 test
+test registry::write::bots::tests::either_reader_recovers_selected_ask_task_and_roster_together ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 4.55s
+

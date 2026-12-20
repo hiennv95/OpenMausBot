@@ -1,0 +1,124 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 8d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 188
+Progress: resolved 606, reused 606, downloaded 0, added 559
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.7s using pnpm v11.25.0
+✖ default implicit task creation matches pinned Node on format 2 (3150.815459ms)
+✖ default implicit task creation matches pinned Node on format 3 (2450.838167ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6149.141917
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:2794:3
+✖ default implicit task creation matches pinned Node on format 2 (3150.815459ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bot: {
+        activeLeafId: null,
+        activity: 'idle',
+        alwaysAllow: [
+  ...
+            activity: 'idle',
+  +         alwaysAllow: [],
+  +         approvalMode: 'ask',
+  -         alwaysAllow: [
+  -           'Read'
+  -         ],
+  -         approvalMode: 'custom',
+            autoApprove: false,
+            busy: false,
+            createdAt: 0,
+            creationKey: '03wEzcO0K6kMZhyfVC6d5jxjsvQ4X0Ck4bkv3ZhcQUI',
+            followsBotModel: true,
+  ...
+        activity: 'idle',
+  +     alwaysAllow: [],
+  +     approvalMode: 'ask',
+  -     alwaysAllow: [
+  -       'Read'
+  -     ],
+  -     approvalMode: 'custom',
+        autoApprove: false,
+        busy: false,
+        createdAt: 0,
+        creationKey: '03wEzcO0K6kMZhyfVC6d5jxjsvQ4X0Ck4bkv3ZhcQUI',
+        followsBotModel: true,
+  
+      at askTaskParity (file:///private/tmp/omb-selected-ask-next/backend/rust/tests/differential/task-writes.test.mjs:2706:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { bot: { id: 'f6ef2f9f-984f-4880-a61d-1fb9e602e946', threadId: '<created thread>', name: 'Fixture Starter', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'green', unread: false, modelSelection: [Object], createdAt: 0, defaultBot: {}, approvalMode: 'custom', autoApprove: false, alwaysAllow: [Array], busy: false, activity: 'idle', waitingForTeammates: false, mainThreadId: 'cf08d4ca-e9f3-4fbe-8e45-5ea1ab7b0f86', avatarUrl: null, tasks: [Array], messages: [], hasMore: false, activeLeafId: null }, task: { threadId: '<created thread>', title: 'A new conversation', createdAt: 0, updatedAt: 0, approvalMode: 'ask', autoApprove: false, alwaysAllow: [], unread: false, activity: 'idle', busy: false, modelSelection: [Object], followsBotModel: true, waitingForTeammates: false, creationKey: '03wEzcO0K6kMZhyfVC6d5jxjsvQ4X0Ck4bkv3ZhcQUI' } },
+    expected: { bot: { id: 'f6ef2f9f-984f-4880-a61d-1fb9e602e946', threadId: '<created thread>', name: 'Fixture Starter', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'green', unread: false, modelSelection: [Object], createdAt: 0, defaultBot: {}, approvalMode: 'custom', autoApprove: false, alwaysAllow: [Array], busy: false, activity: 'idle', waitingForTeammates: false, mainThreadId: 'cf08d4ca-e9f3-4fbe-8e45-5ea1ab7b0f86', avatarUrl: null, tasks: [Array], messages: [], hasMore: false, activeLeafId: null }, task: { threadId: '<created thread>', title: 'A new conversation', createdAt: 0, updatedAt: 0, creationKey: '03wEzcO0K6kMZhyfVC6d5jxjsvQ4X0Ck4bkv3ZhcQUI', approvalMode: 'custom', autoApprove: false, alwaysAllow: [Array], unread: false, activity: 'idle', busy: false, modelSelection: [Object], followsBotModel: true, waitingForTeammates: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/task-writes.test.mjs:2794:3
+✖ default implicit task creation matches pinned Node on format 3 (2450.838167ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      bot: {
+        activeLeafId: null,
+        activity: 'idle',
+        alwaysAllow: [
+  ...
+            activity: 'idle',
+  +         alwaysAllow: [],
+  +         approvalMode: 'ask',
+  -         alwaysAllow: [
+  -           'Read'
+  -         ],
+  -         approvalMode: 'custom',
+            autoApprove: false,
+            busy: false,
+            createdAt: 0,
+            creationKey: '8eBTZCcqbdZQhPJyr_OmBDl-q_awDRH0Dr1rGP19r5Q',
+            followsBotModel: true,
+  ...
+        activity: 'idle',
+  +     alwaysAllow: [],
+  +     approvalMode: 'ask',
+  -     alwaysAllow: [
+  -       'Read'
+  -     ],
+  -     approvalMode: 'custom',
+        autoApprove: false,
+        busy: false,
+        createdAt: 0,
+        creationKey: '8eBTZCcqbdZQhPJyr_OmBDl-q_awDRH0Dr1rGP19r5Q',
+        followsBotModel: true,
+  
+      at askTaskParity (file:///private/tmp/omb-selected-ask-next/backend/rust/tests/differential/task-writes.test.mjs:2706:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { bot: { id: '885876e4-043b-4507-b1c3-6c95b3a6ac1d', threadId: '<created thread>', name: 'Fixture Starter', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'green', modelSelection: [Object], createdAt: 0, defaultBot: {}, approvalMode: 'custom', autoApprove: false, alwaysAllow: [Array], busy: false, activity: 'idle', unread: false, waitingForTeammates: false, mainThreadId: 'f87c9cf6-9ca2-4564-9878-263475e237e2', avatarUrl: null, tasks: [Array], messages: [], hasMore: false, activeLeafId: null }, task: { threadId: '<created thread>', title: 'A new conversation', createdAt: 0, updatedAt: 0, approvalMode: 'ask', autoApprove: false, alwaysAllow: [], unread: false, activity: 'idle', busy: false, modelSelection: [Object], followsBotModel: true, waitingForTeammates: false, creationKey: '8eBTZCcqbdZQhPJyr_OmBDl-q_awDRH0Dr1rGP19r5Q' } },
+    expected: { bot: { id: '885876e4-043b-4507-b1c3-6c95b3a6ac1d', threadId: '<created thread>', name: 'Fixture Starter', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'green', modelSelection: [Object], createdAt: 0, defaultBot: {}, approvalMode: 'custom', autoApprove: false, alwaysAllow: [Array], busy: false, activity: 'idle', unread: false, waitingForTeammates: false, mainThreadId: 'f87c9cf6-9ca2-4564-9878-263475e237e2', avatarUrl: null, tasks: [Array], messages: [], hasMore: false, activeLeafId: null }, task: { threadId: '<created thread>', title: 'A new conversation', createdAt: 0, updatedAt: 0, creationKey: '8eBTZCcqbdZQhPJyr_OmBDl-q_awDRH0Dr1rGP19r5Q', approvalMode: 'custom', autoApprove: false, alwaysAllow: [Array], unread: false, activity: 'idle', busy: false, modelSelection: [Object], followsBotModel: true, waitingForTeammates: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,11 @@
+--- a/backend/rust/src/workspace/writable/task_create.rs
++++ b/backend/rust/src/workspace/writable/task_create.rs
+@@ -131,7 +131,7 @@
+     let approval = match approval_mode {
+         Some(ApprovalMode::Ask) => TaskApproval::ask(),
+         None => match TaskApproval::deserialize(&projected) {
+-            Ok(approval) => approval,
++            Ok(_) => TaskApproval::ask(),
+             Err(_) => {
+                 return error(
+                     StatusCode::INTERNAL_SERVER_ERROR,
