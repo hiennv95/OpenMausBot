@@ -204,3 +204,45 @@ for (const [name, settings, provider, extraction] of helperSettings) {
     assert.deepEqual(actual, expected);
   });
 }
+
+const imageSettings = [
+  ["defaults", {}, "openai", false],
+  ["automatic connections use the first available provider", {
+    openai: { key: "fixture-openai-media-credential" },
+    tts: { geminiKey: "fixture-gemini-media-credential" },
+    openrouter: { key: "fixture-router-media-credential" },
+  }, "openai", true],
+  ["a custom fallback is ready with its saved model and no key", {
+    imageGen: {
+      primary: { provider: "modelgo" }, fallback: { provider: "custom" },
+      customUrl: "http://127.0.0.1:9/v1/images/generations/", customModel: " fixture/example-image ",
+      maxPerTurn: 7, complexity: "low",
+    },
+  }, "modelgo", true],
+  ["credential text in saved model fields is suppressed", {
+    imageGen: {
+      primary: { provider: "gemini", model: "fixture-gemini-media-credential" },
+      fallback: { provider: "gemini", model: "sk-fixture-image-model-credential" },
+      geminiKey: "fixture-gemini-media-credential",
+    },
+  }, "gemini", true],
+  ["unsafe remote HTTP is ignored", {
+    imageGen: {
+      primary: { provider: "custom", model: "fixture/example-image" },
+      customUrl: "http://public.example.invalid/v1",
+    },
+  }, "custom", false],
+];
+for (const [name, settings, provider, ready] of imageSettings) {
+  test(`standalone image config matches pinned Node for ${name}`, {
+    skip: !binary, timeout: 45_000,
+  }, async (t) => {
+    const { node, owner, rust } = await fixture(t, (config) => Object.assign(config, settings));
+    const expected = (await readOwnerConfig(node.info.url, owner)).imageGen;
+    assert.equal(expected.provider, provider);
+    assert.equal(expected.ready, ready);
+    const actual = (await readOwnerConfig(rust, owner)).imageGen;
+    assert.doesNotMatch(JSON.stringify(actual) ?? "", /(?:fixture-.*-media-credential|sk-fixture-image-model-credential)/);
+    assert.deepEqual(actual, expected);
+  });
+}

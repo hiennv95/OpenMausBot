@@ -6,7 +6,9 @@ use serde_json::{Map, Value, json};
 mod browser_profiles;
 mod compat_headers;
 mod helpers;
+mod image;
 mod live;
+mod media;
 mod tts;
 mod video;
 mod vps;
@@ -339,6 +341,7 @@ pub fn owner_settings_fields(
     let (decider, helpers) = helpers::status(&config, &env);
     fields.insert("decider".into(), decider);
     fields.insert("helpers".into(), helpers);
+    fields.insert("imageGen".into(), image::status(&config, &env));
     fields.insert("videoGen".into(), video::status(&config, &env));
     fields.get_mut("opencodeGo").expect("credential fields")["providerKeys"] = json!(
         opencode_provider_key_names(&config["opencodeGo"]["providerKeys"])
