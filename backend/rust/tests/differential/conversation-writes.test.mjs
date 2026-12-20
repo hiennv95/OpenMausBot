@@ -1967,52 +1967,58 @@ test("an encrypted Companion edit retries its own thread like pinned Node", {
   assert.deepEqual(comparison[1], comparison[0]);
 });
 
-test("encrypted Companion task metadata preserves the selected thread like pinned Node", {
-  skip: process.platform === "win32", timeout: 120_000,
-}, async (t) => {
-  const comparison = [];
-  const title = "Pinned from the phone";
-  for (const side of ["node", "rust"]) {
-    const companionToken = randomBytes(32).toString("base64url");
-    const { api, bot, thread, firstTask } = await claudeAskRig(t, side, {
-      companionToken, dispatch: false, candidateBinary: binary,
-    });
-    const { callPhone } = await connectFixturePhone(t, side, api, companionToken);
-    const initial = await callPhone("GET", SNAPSHOT);
-    assert.equal(initial.status, 200);
-    const before = initial.body.bots.find(({ id }) => id === bot);
-    assert.equal(before.threadId, thread);
-    const previous = before.tasks.find(({ threadId }) => threadId === firstTask);
-    assert.equal(previous.title, "First Node task");
-    const message = before.messages.find((row) => row.role === "user");
-    assert.ok(message);
-    const path = `/api/bots/${bot}/tasks/${firstTask}`;
+for (const format of [2, 3]) {
+  test(`encrypted Companion task metadata preserves the selected thread on format ${format} like pinned Node`, {
+    skip: process.platform === "win32", timeout: 120_000,
+  }, async (t) => {
+    const comparison = [];
+    const title = "Pinned from the phone";
+    for (const side of ["node", "rust"]) {
+      const companionToken = randomBytes(32).toString("base64url");
+      const { api, bot, thread, firstTask } = await claudeAskRig(t, side, {
+        companionToken, dispatch: false, candidateBinary: binary,
+        seedMode: format === 2 ? "seed-history-inline" : "seed-http",
+        prepare: async ({ dir }) => {
+          assert.equal(JSON.parse(await readFile(join(dir, "data-format.json"), "utf8")).format, format);
+        },
+      });
+      const { callPhone } = await connectFixturePhone(t, side, api, companionToken);
+      const initial = await callPhone("GET", SNAPSHOT);
+      assert.equal(initial.status, 200);
+      const before = initial.body.bots.find(({ id }) => id === bot);
+      assert.equal(before.threadId, thread);
+      const previous = before.tasks.find(({ threadId }) => threadId === firstTask);
+      assert.equal(previous.title, "First Node task");
+      const message = before.messages.find((row) => row.role === "user");
+      assert.ok(message);
+      const path = `/api/bots/${bot}/tasks/${firstTask}`;
 
-    const rejected = await callPhone("PATCH", path, { title: "Must stay unsaved", pinnedMessageId: message.id });
-    assert.deepEqual(rejected, {
-      status: 400, body: { error: "pinnedMessageId must belong to this thread" },
-    });
-    const unchanged = await callPhone("GET", SNAPSHOT);
-    assert.equal(unchanged.status, 200);
-    assert.deepEqual(unchanged.body.bots.find(({ id }) => id === bot), before);
+      const rejected = await callPhone("PATCH", path, { title: "Must stay unsaved", pinnedMessageId: message.id });
+      assert.deepEqual(rejected, {
+        status: 400, body: { error: "pinnedMessageId must belong to this thread" },
+      });
+      const unchanged = await callPhone("GET", SNAPSHOT);
+      assert.equal(unchanged.status, 200);
+      assert.deepEqual(unchanged.body.bots.find(({ id }) => id === bot), before);
 
-    const saved = await callPhone("PATCH", path, { title, pinned: true });
-    assert.equal(saved.status, 200, JSON.stringify(saved.body));
-    assert.equal(saved.body.bot.threadId, thread);
-    assert.equal(saved.body.task.threadId, firstTask);
-    assert.equal(saved.body.task.title, title);
-    assert.equal(saved.body.task.pinned, true);
-    assert.doesNotMatch(JSON.stringify(saved.body), /resumeCursors|fixture-private-provider-cursor/);
-    const reopened = await callPhone("GET", SNAPSHOT);
-    assert.equal(reopened.status, 200);
-    const after = reopened.body.bots.find(({ id }) => id === bot);
-    assert.equal(after.threadId, thread);
-    assert.deepEqual(after.messages, before.messages);
-    const { title: storedTitle, pinned } = after.tasks.find(({ threadId }) => threadId === firstTask);
-    comparison.push({ rejected, storedTitle, pinned });
-  }
-  assert.deepEqual(comparison[1], comparison[0]);
-});
+      const saved = await callPhone("PATCH", path, { title, pinned: true });
+      assert.equal(saved.status, 200, JSON.stringify(saved.body));
+      assert.equal(saved.body.bot.threadId, thread);
+      assert.equal(saved.body.task.threadId, firstTask);
+      assert.equal(saved.body.task.title, title);
+      assert.equal(saved.body.task.pinned, true);
+      assert.doesNotMatch(JSON.stringify(saved.body), /resumeCursors|fixture-private-provider-cursor/);
+      const reopened = await callPhone("GET", SNAPSHOT);
+      assert.equal(reopened.status, 200);
+      const after = reopened.body.bots.find(({ id }) => id === bot);
+      assert.equal(after.threadId, thread);
+      assert.deepEqual(after.messages, before.messages);
+      const { title: storedTitle, pinned } = after.tasks.find(({ threadId }) => threadId === firstTask);
+      comparison.push({ rejected, storedTitle, pinned });
+    }
+    assert.deepEqual(comparison[1], comparison[0]);
+  });
+}
 
 test("Claude starts with Node-captured memory and matches its memory prompt", {
   skip: process.platform === "win32", timeout: 180_000,
