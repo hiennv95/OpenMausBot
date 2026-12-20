@@ -1,0 +1,40 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ the prompt's memory section after a turn that left notes and topics matches pinned Node's (30316.734917ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ the prompt's memory section cuts a long MEMORY.md at the same line and byte as pinned Node (27900.356208ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ the prompt's topic index keeps pinned Node's cap on topics and characters (28316.366416ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 87260.308416
+
+✖ failing tests:
+
+test at tests/differential/bots-json-bytes.test.mjs:294:1
+✖ the prompt's memory section after a turn that left notes and topics matches pinned Node's (30316.734917ms)
+  Error: rust: no matching frame within 20000ms; saw: hello, bot, message, bot, message, ping; rows: [["bot","options",null,"Hey! I'm MausBot. I'm new here. I'm here to be your Chief of Staff. I can manage"],["user","text",null,"Hello again."],["bot","activity","error: Could not start Claude.",null]]
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at tests/differential/bots-json-bytes.test.mjs:298:1
+✖ the prompt's memory section cuts a long MEMORY.md at the same line and byte as pinned Node (27900.356208ms)
+  Error: rust: no matching frame within 20000ms; saw: hello, bot, message, bot, message, ping; rows: [["bot","options",null,"Hey! I'm MausBot. I'm new here. I'm here to be your Chief of Staff. I can manage"],["user","text",null,"Hello again."],["bot","activity","error: Could not start Claude.",null]]
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)
+
+test at tests/differential/bots-json-bytes.test.mjs:305:1
+✖ the prompt's topic index keeps pinned Node's cap on topics and characters (28316.366416ms)
+  Error: rust: no matching frame within 20000ms; saw: hello, bot, message, bot, message, ping; rows: [["bot","options",null,"Hey! I'm MausBot. I'm new here. I'm here to be your Chief of Staff. I can manage"],["user","text",null,"Hello again."],["bot","activity","error: Could not start Claude.",null]]
+      at Timeout._onTimeout (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/server/testing/sse.ts:85:13)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)

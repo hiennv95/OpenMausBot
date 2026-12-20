@@ -3,6 +3,7 @@
 
 mod clock;
 mod js;
+mod memory;
 mod roster;
 mod text;
 mod workspace;
@@ -340,23 +341,6 @@ fn memory_rules(ws: &PromptWorkspace, bot: &PromptBot) -> Result<String, PromptE
     ))
 }
 
-fn memory_notes(ws: &PromptWorkspace, bot: &PromptBot) -> Result<String, PromptError> {
-    if !bot.memory_enabled {
-        return Ok(String::new());
-    }
-    if ws.has_memory_topics(&bot.id) {
-        return Err(PromptError::Unsupported("memory topic notes"));
-    }
-    match ws.memory_text(&bot.id) {
-        Some(memory)
-            if !trim(&memory).is_empty() && !text::MEMORY_SEEDS.contains(&memory.as_str()) =>
-        {
-            Err(PromptError::Unsupported("saved memory notes"))
-        }
-        _ => Ok(String::new()),
-    }
-}
-
 fn skills_section(intro: &str, rule: &str, lines: &[String]) -> String {
     if lines.is_empty() {
         String::new()
@@ -548,6 +532,10 @@ fn build_with_replay(
     } else {
         ""
     };
+    let today = input
+        .clock
+        .as_ref()
+        .map(|clock| clock::date_at(clock.unix_ms, clock.utc_offset_minutes));
     let sections: Vec<(&str, String)> = vec![
         ("persona", persona(bot)),
         (
@@ -622,7 +610,7 @@ fn build_with_replay(
             roster::availability(available_team, &status),
         ),
         ("memory-rules", memory_rules(ws, bot)?),
-        ("memory", memory_notes(ws, bot)?),
+        ("memory", memory::notes(ws, bot, today.as_deref())?),
         ("skills", skills_index(ws, bot)?),
         (
             "reply-habits",

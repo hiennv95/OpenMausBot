@@ -29,6 +29,7 @@ const TIMES = new RegExp(`"(${TIME_KEYS.join("|")})":( ?)(?:\\d+(?:\\.\\d+)?|"\\
 function masked(text, dir) {
   const ids = new Map();
   return text
+    .replaceAll(`/private${dir}`, "<dir>")
     .replaceAll(dir, "<dir>")
     .replace(TIMES, (_, key, space) => `"${key}":${space}"<time>"`)
     .replace(UUID, (id) => {
@@ -135,13 +136,17 @@ async function turn(server, bot, thread, text) {
 
 /** One format 2 workspace made by pinned Node: its bot has a model, a second conversation with a finished turn, and
  * the first conversation selected again. */
-async function nodeWorkspace(t) {
+async function nodeWorkspace(t, { other = true } = {}) {
   const { root, children } = await fixture(t, "omb-bytes-seed-");
   const dir = await claudeWorkspace(root);
   const node = await startNode(children, dir, randomBytes(32).toString("base64url"));
   const main = (await call(node, "GET", "/api/bots")).body.bots[0];
   const set = await call(node, "PATCH", `/api/bots/${main.id}/model`, { instanceId: "claude", model: "claude-opus-5" });
   assert.equal(set.status, 200, JSON.stringify(set.body));
+  if (!other) {
+    await stop(node);
+    return { root, dir, ids: { bot: main.id, main: main.threadId } };
+  }
   const created = await call(node, "POST", `/api/bots/${main.id}/tasks`, {});
   assert.equal(created.status, 201, JSON.stringify(created.body));
   const second = created.body.bot.threadId;
@@ -154,7 +159,7 @@ async function nodeWorkspace(t) {
 }
 
 /** Runs `operate` on a copy of the seed under each backend and answers each copy's `bots.json`, masked. */
-async function bothSides(t, seed, operate) {
+async function bothSides(t, seed, operate, arrange) {
   const result = {};
   for (const side of ["node", "rust"]) {
     const { root, children } = await fixture(t, `omb-bytes-${side}-`);
@@ -163,8 +168,11 @@ async function bothSides(t, seed, operate) {
     const config = await readFile(join(dir, "config.json"), "utf8");
     await writeFile(join(dir, "config.json"), config.replaceAll(seed.root, root));
     await cp(join(seed.root, "claude"), join(root, "claude"));
-    // Rust refuses to prompt a bot whose memory folder has entries (a registry gap), and the seed's finished turn wrote some.
-    await rm(join(dir, "workspaces", seed.ids.bot, "memory"), { recursive: true, force: true });
+    await arrange?.(join(dir, "workspaces", seed.ids.bot));
+    if (arrange) {
+      const cli = await readFile(join(root, "claude"), "utf8");
+      await writeFile(join(root, "claude"), cli.replace("\n", `\nexport FAKE_CLAUDE_DUMP=${join(root, "dump.json")}\n`), { mode: 0o700 });
+    }
     const owner = randomBytes(32).toString("base64url");
     const server = side === "node" ? await startNode(children, dir, owner)
       : await startRust(children, dir, owner, { HOME: root, PATH: process.env.PATH });
@@ -173,7 +181,8 @@ async function bothSides(t, seed, operate) {
       throw error;
     });
     await stop(server);
-    result[side] = { done, bots: masked(await readFile(join(dir, "bots.json"), "utf8"), dir) };
+    const prompt = arrange ? masked(JSON.parse(await readFile(join(root, "dump.json"), "utf8")).systemPrompt, dir) : undefined;
+    result[side] = { done, prompt, bots: masked(await readFile(join(dir, "bots.json"), "utf8"), dir) };
   }
   return result;
 }
@@ -247,3 +256,66 @@ for (const [name, engine] of [["no engine", false], ["a ready Claude", true]]) {
     for (const file of Object.keys(node)) assert.equal(rust[file], node[file], file);
   });
 }
+
+const TOPICS = {
+  "launch.md": "---\ntitle: Launch plan\ndescription: The press kit and the date\naliases: [release, \"go live\"]\n---\n\nbody\n",
+  "Zebra notes.md": "# Heading only\n\nbody\n",
+  "alpha_beta.md": "---\ntitle: 'It''s alpha'\ndescription: \"Say \\\"hi\\\"\"\naliases:\n  - one\n  - two\n---\nbody\n",
+  "archive.md": "---\ntitle: ignored\n---\nold\n",
+  "Apple.md": "no header at all\n",
+  "notes-2.md": "---\ntags: a, b, a\n---\n",
+  "notes_1.md": "\n\n## Late heading\n",
+  "Notes.md": "---\ntitle:\ndescription: only a description\n---\n",
+  "skip.txt": "not a topic\n",
+};
+const FACTS = [
+  "# Memory",
+  "",
+  "- 2026-01-02 · from chat · Asha owns the press kit",
+  "- 2020-01-01 · from chat · Old plan · until 2020-02-01",
+  "  continued line of the expired entry",
+  "- 2026-01-03 · from chat · Allergic to peanuts · until 2999-01-01",
+  "- 2020-01-04 · from chat · ~~Struck fact · until 2020-01-05~~",
+  "A hand-written line",
+].join("\n") + "\n";
+
+const withMemory = (memory, topics = TOPICS) => async (workspace) => {
+  const roster = join(workspace, "..", "..", "bots.json");
+  const bots = JSON.parse(await readFile(roster, "utf8"));
+  for (const bot of bots) for (const record of [bot, ...bot.tasks]) record.approvalMode = "ask";
+  await writeFile(roster, JSON.stringify(bots));
+  await rm(join(workspace, "memory"), { recursive: true, force: true });
+  await mkdir(join(workspace, "memory", "sub"), { recursive: true });
+  if (memory !== undefined) await writeFile(join(workspace, "MEMORY.md"), memory);
+  for (const [name, text] of Object.entries(topics)) await writeFile(join(workspace, "memory", name), text);
+};
+
+async function samePrompt(t, arrange) {
+  const seed = await nodeWorkspace(t, { other: false });
+  const result = await bothSides(t, seed, async (server, { bot, main }) => {
+    await turn(server, bot, main, "Hello again.");
+    return "sent";
+  }, arrange);
+  assert.match(result.node.prompt, /Your memory \(MEMORY\.md\)|Your topic notes/);
+  const [rust, node] = [result.rust.prompt, result.node.prompt];
+  let at = 0;
+  while (at < rust.length && rust[at] === node[at]) at += 1;
+  assert.ok(rust === node, `prompts differ at ${at} of ${rust.length}/${node.length}\nrust: ${JSON.stringify(rust.slice(Math.max(0, at - 120), at + 280))}\nnode: ${JSON.stringify(node.slice(Math.max(0, at - 120), at + 280))}`);
+}
+
+test("the prompt's memory section after a turn that left notes and topics matches pinned Node's", {
+  skip: process.platform === "win32", timeout: 240_000,
+}, (t) => samePrompt(t, withMemory(FACTS)));
+
+test("the prompt's memory section cuts a long MEMORY.md at the same line and byte as pinned Node", {
+  skip: process.platform === "win32", timeout: 240_000,
+}, async (t) => {
+  await samePrompt(t, withMemory(Array.from({ length: 230 }, (_, at) => `- 2026-01-02 · from chat · fact ${at}`).join("\n") + "\n", {}));
+  await samePrompt(t, withMemory("a\n" + Array.from({ length: 150 }, () => "é".repeat(100)).join("\n") + "\n", {}));
+});
+
+test("the prompt's topic index keeps pinned Node's cap on topics and characters", {
+  skip: process.platform === "win32", timeout: 240_000,
+}, (t) => samePrompt(t, withMemory(undefined, Object.fromEntries(
+  Array.from({ length: 55 }, (_, at) => [`topic-${at}.md`, `---\ntitle: ${"Long title ".repeat(4)}${at}\ndescription: ${"detail ".repeat(8)}\n---\n`]),
+))));

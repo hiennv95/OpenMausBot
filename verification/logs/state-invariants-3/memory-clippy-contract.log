@@ -1,0 +1,47 @@
+    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust)
+error: this `if` statement can be collapsed
+   --> src/engine/prompt/memory.rs:297:9
+    |
+297 | /         if !rest.starts_with("~~") {
+298 | |             if let Some(until) = UNTIL_MARK.captures(rest) {
+299 | |                 if expired(&until[1], today)? {
+300 | |                     dropped[at..end].iter_mut().for_each(|line| *line = true);
+...   |
+303 | |         }
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.93.0/index.html#collapsible_if
+    = note: `-D clippy::collapsible-if` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::collapsible_if)]`
+help: collapse nested if block
+    |
+297 ~         if !rest.starts_with("~~")
+298 ~             && let Some(until) = UNTIL_MARK.captures(rest) {
+299 |                 if expired(&until[1], today)? {
+300 |                     dropped[at..end].iter_mut().for_each(|line| *line = true);
+301 |                 }
+302 ~             }
+    |
+
+error: this `if` statement can be collapsed
+   --> src/engine/prompt/memory.rs:298:13
+    |
+298 | /             if let Some(until) = UNTIL_MARK.captures(rest) {
+299 | |                 if expired(&until[1], today)? {
+300 | |                     dropped[at..end].iter_mut().for_each(|line| *line = true);
+301 | |                 }
+302 | |             }
+    | |_____________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.93.0/index.html#collapsible_if
+help: collapse nested if block
+    |
+298 ~             if let Some(until) = UNTIL_MARK.captures(rest)
+299 ~                 && expired(&until[1], today)? {
+300 |                     dropped[at..end].iter_mut().for_each(|line| *line = true);
+301 ~                 }
+    |
+
+error: could not compile `omb-backend` (lib) due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `omb-backend` (lib test) due to 2 previous errors

@@ -315,15 +315,6 @@ impl PromptWorkspace {
         self.data_dir.join("workspaces").join(bot_id)
     }
 
-    pub fn memory_text(&self, bot_id: &str) -> Option<String> {
-        fs::read_to_string(self.workspace_dir(bot_id).join("MEMORY.md")).ok()
-    }
-
-    pub fn has_memory_topics(&self, bot_id: &str) -> bool {
-        fs::read_dir(self.workspace_dir(bot_id).join("memory"))
-            .is_ok_and(|mut entries| entries.any(|entry| entry.is_ok()))
-    }
-
     /// The bot's own skills in name order, from its protected manifest; a skill whose SKILL.md no longer matches its
     /// reviewed hash is listed as disabled.
     pub fn own_skills(&self, bot_id: &str) -> Result<Vec<OwnSkill>, LoadError> {

@@ -67,7 +67,10 @@ pub(super) fn settle(directory: &Path, db: &mut Connection, raw: &str) -> io::Re
         File::open(directory)?.sync_all()?;
         for file in &undo.files {
             let mut history = history_for(&tx, file.file)?;
-            match history.iter_mut().find(|entry| entry.hash == file.pending_hash) {
+            match history
+                .iter_mut()
+                .find(|entry| entry.hash == file.pending_hash)
+            {
                 Some(entry) => entry.state = HashState::Accepted,
                 None => history.push(HashEntry {
                     hash: file.pending_hash.clone(),
@@ -89,7 +92,13 @@ pub(super) fn settle(directory: &Path, db: &mut Connection, raw: &str) -> io::Re
                      VALUES (?1, ?2, ?3, ?4, ?5)
                      ON CONFLICT(thread_id) DO UPDATE SET owner_kind = excluded.owner_kind,
                      owner_id = excluded.owner_id, seq = excluded.seq, record = excluded.record",
-                    (&row.id, prev.kind.as_str(), &prev.owner, prev.seq, &prev.record),
+                    (
+                        &row.id,
+                        prev.kind.as_str(),
+                        &prev.owner,
+                        prev.seq,
+                        &prev.record,
+                    ),
                 ))?,
             };
         }

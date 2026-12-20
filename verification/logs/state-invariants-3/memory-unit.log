@@ -1,0 +1,39 @@
+   Compiling num-traits v0.2.19
+   Compiling tokio v1.54.2
+   Compiling regex-syntax v0.8.11
+   Compiling rand_xorshift v0.4.0
+   Compiling unarray v0.1.4
+   Compiling regex-automata v0.4.18
+   Compiling crypto-bigint v0.7.12
+   Compiling proptest v1.11.0
+   Compiling primefield v0.14.0
+   Compiling wnaf v0.14.1
+   Compiling elliptic-curve v0.14.3
+   Compiling hyper v1.9.0
+   Compiling primeorder v0.14.0
+   Compiling p256 v0.14.0
+   Compiling hyper-util v0.1.20
+   Compiling tower v0.5.3
+   Compiling tokio-tungstenite v0.29.0
+   Compiling regex v1.13.1
+   Compiling axum v0.8.9
+   Compiling snow v0.10.3
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/rust-state-models-67eea5/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.98s
+     Running unittests src/lib.rs (target/debug/deps/omb_backend-e1283bbef62f0cbd)
+
+running 4 tests
+test engine::prompt::tests::clip_counts_utf16_like_node ... ok
+test engine::prompt::tests::turn_clock_matches_pinned_node ... ok
+test engine::prompt::replay_bound_keeps_the_latest_line_and_shortens_at_utf8_boundaries ... ok
+test engine::prompt::tests::arbitrary_records_never_panic ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 105 filtered out; finished in 0.46s
+
+     Running tests/prompt.rs (target/debug/deps/prompt-52a98dac8836340e)
+
+running 1 test
+test prompts_match_pinned_node_goldens ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s
+

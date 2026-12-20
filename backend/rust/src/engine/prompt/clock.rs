@@ -96,6 +96,12 @@ fn spoken(clock: &TurnClock) -> String {
     }
 }
 
+pub(super) fn date_at(unix_ms: i64, utc_offset_minutes: i32) -> String {
+    let local_ms = unix_ms + i64::from(utc_offset_minutes) * 60_000;
+    let (year, month, day) = civil(local_ms.div_euclid(86_400_000));
+    format!("{year:04}-{month:02}-{day:02}")
+}
+
 pub(super) fn turn_clock_line(clock: &TurnClock) -> String {
     let local_ms = clock.unix_ms + i64::from(clock.utc_offset_minutes) * 60_000;
     let days = local_ms.div_euclid(86_400_000);
