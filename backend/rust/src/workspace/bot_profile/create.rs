@@ -141,7 +141,11 @@ fn settings(
     })?;
     for (field, value) in &settings {
         match field.as_str() {
-            "approvalMode" if value != "ask" && value != "full" => return Err(unsupported()),
+            "approvalMode" => match value.as_str() {
+                Some("ask" | "full" | "custom") => (),
+                Some("auto") => return Err(unsupported()),
+                _ => return Err(bad("approvalMode is not valid")),
+            },
             "browser" | "composio" if value != false => return Err(unsupported()),
             "mcpServers" if !value.as_array().is_some_and(Vec::is_empty) => {
                 return Err(unsupported());
@@ -178,6 +182,12 @@ fn save(
         Ok(settings) => settings,
         Err(refusal) => return *refusal,
     };
+    if settings.get("approvalMode").and_then(Value::as_str) == Some("custom") {
+        return error(
+            StatusCode::FORBIDDEN,
+            "Custom approval requires the desktop permission flow. Use the bot creation dialog or choose another level for API creation.",
+        );
+    }
     if !stored_avatar_exists(lease.directory(), settings.get("avatarUrl")) {
         return error(
             StatusCode::BAD_REQUEST,
