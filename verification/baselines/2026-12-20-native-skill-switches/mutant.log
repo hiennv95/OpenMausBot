@@ -1,0 +1,41 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 8d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 157
+Progress: resolved 606, reused 606, downloaded 0, added 457
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3s using pnpm v11.25.0
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: per-bot native skill switches match Node
++ actual - expected
+
+  [
+    'Skill(a-shared)',
+-   'Skill(b-removed)',
+    'Skill(m-imported)',
+    'Skill(z-own)'
+  ]
+
+    at file:///Volumes/CORSAIR/projects/openmuse/verification/engine-invocation.mjs:284:14 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [ 'Skill(a-shared)', 'Skill(m-imported)', 'Skill(z-own)' ],
+  expected: [
+    'Skill(a-shared)',
+    'Skill(b-removed)',
+    'Skill(m-imported)',
+    'Skill(z-own)'
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.13.0

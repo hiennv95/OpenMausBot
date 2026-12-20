@@ -4,6 +4,7 @@ mod control;
 mod edit;
 mod floor;
 mod grants;
+mod native_skills;
 mod prepare;
 mod questions;
 mod queued;

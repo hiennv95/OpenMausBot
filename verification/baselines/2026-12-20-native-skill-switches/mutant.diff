@@ -1,0 +1,11 @@
+--- a/backend/rust/src/workspace/claude_dispatch/native_skills.rs
++++ b/backend/rust/src/workspace/claude_dispatch/native_skills.rs
+@@ -60,7 +60,7 @@
+         (on_ok && listed_ok).then_some(())?;
+         strings(fields.get("off")?)
+     });
+-    let removed = skill_state(root, bot_id, "imported-skills-removed.json")
++    let removed = skill_state(root, bot_id, "unused-skill-state.json")
+         .and_then(|fields| fields.get("removed").map_or(Some(Vec::new()), strings));
+     let mut names: Vec<String> = [native, imported, removed]
+         .into_iter()

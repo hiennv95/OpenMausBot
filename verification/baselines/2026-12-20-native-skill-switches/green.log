@@ -1,0 +1,12 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 8d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 239
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.3s using pnpm v11.25.0
+{"missingInRust":[],"extraInRust":[],"mcpServers":["agents","data","phone"],"rustDefault":{"flags":["--allowedTools","--autocompact","--disallowedTools","--include-partial-messages","--input-format","--mcp-config","--model","--output-format","--permission-mode","--permission-prompt-tool","--session-id","--setting-sources","--settings","--strict-mcp-config","--tools","--verbose"],"missingEnvKeys":[],"extraEnvKeys":[],"envValueDifferences":{"OMB_ENGINE_TAG":{"node":"093fa35f0bc41d95e5b261713aefe0b6","rust":"3743039ab5a05871c538f1d125ca32b4"},"OMB_HOOK_URL":{"node":"http://127.0.0.1:21850","rust":"http://127.0.0.1:54268"},"OMB_MCP_CLOCK_DIR":{"node":"<data>/tmp/omb-claude-4CuFlN/mcp-clock","rust":"<data>/tmp/.tmp4V9iSM/mcp-clock"}},"mcpServers":["agents","phone"],"missingMcpServers":["data"],"nodeHookEvents":["PostToolUse","PostToolUseFailure","PreCompact","SessionStart"],"hookEvents":["PostToolUse","PostToolUseFailure","PreCompact","SessionStart"],"nodeSystemPromptBytes":25268,"systemPromptBytes":25268,"promptLead":{"node":"Current time when this message was sent: Sunday, <date/time> Asia/Saigon (Vietnam time, UTC+07:00).","rust":"Current time when this message was sent: Sunday, <date/time> Asia/Saigon (Vietnam time, UTC+07:00)."},"systemPromptEqual":true,"systemPromptFirstDifference":null}}

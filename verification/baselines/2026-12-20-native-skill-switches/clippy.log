@@ -1,0 +1,8 @@
+    Checking tokio v1.54.2
+    Checking hyper v1.9.0
+    Checking tokio-tungstenite v0.29.0
+    Checking tower v0.5.3
+    Checking hyper-util v0.1.20
+    Checking axum v0.8.9
+    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.87s

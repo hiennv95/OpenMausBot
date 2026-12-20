@@ -236,7 +236,7 @@ fn build(
         user_skills_dir: None,
         tool_search_setting: None,
         settings_deny: Vec::new(),
-        disabled_native_skills: Vec::new(),
+        disabled_native_skills: super::native_skills::disabled_native_skills(&root, &target.bot_id),
     }
     .with_workspace_prompt(&workspace, &input, &thread, &instance)
     .map_err(io::Error::other)?;
