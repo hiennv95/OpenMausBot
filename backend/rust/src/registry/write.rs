@@ -77,7 +77,7 @@ pub struct CreatedTask {
 }
 
 impl CreatedTask {
-    fn unselected_ask(title: &str, creation_key: Option<String>) -> io::Result<Self> {
+    fn ask(title: &str, creation_key: Option<String>) -> io::Result<Self> {
         let title = thread_title(title, "New thread")?;
         let created_at = timestamp()?;
         Ok(Self {
@@ -142,10 +142,32 @@ pub fn create_unselected_ask_task(
     title: &str,
     send_id: Option<DesktopSendId>,
 ) -> io::Result<TaskSave> {
+    create_ask_task(lease, bot, title, send_id, None)
+}
+
+pub fn create_ask_task(
+    lease: &mut WorkspaceLease,
+    bot: &str,
+    title: &str,
+    send_id: Option<DesktopSendId>,
+    select_with_main: Option<&str>,
+) -> io::Result<TaskSave> {
+    create_ask_task_checkpoint(lease, bot, title, send_id, select_with_main, |_| {})
+}
+
+fn create_ask_task_checkpoint(
+    lease: &mut WorkspaceLease,
+    bot: &str,
+    title: &str,
+    send_id: Option<DesktopSendId>,
+    select_with_main: Option<&str>,
+    checkpoint: impl Fn(bots::Phase),
+) -> io::Result<TaskSave> {
+    lease.ensure_current()?;
     let directory = lease.directory();
     let creation_key = send_id.map(|id| id.creation_key(bot));
     if inline::is_inline(directory)? {
-        return inline::create_unselected_ask_task(lease, bot, title, creation_key);
+        return inline::create_ask_task(lease, bot, title, creation_key, select_with_main);
     }
     let mut db = open_settled_registry(directory)?;
     sql(db.pragma_update(None, "synchronous", "FULL"))?;
@@ -155,9 +177,9 @@ pub fn create_unselected_ask_task(
 
     let bots = checked_roster(directory, &transaction, "bots.json", "bot", generation)?;
     checked_roster(directory, &transaction, "groups.json", "group", generation)?;
-    if !bots.iter().any(|record| record["id"] == bot) {
+    let Some(index) = bots.iter().position(|record| record["id"] == bot) else {
         return Err(io::Error::new(io::ErrorKind::NotFound, "bot not found"));
-    }
+    };
 
     if let Some(key) = &creation_key
         && let Some(thread_id) = existing_task(&transaction, "bot", bot, key)?
@@ -165,8 +187,24 @@ pub fn create_unselected_ask_task(
         return Ok(TaskSave::Existing(thread_id));
     }
 
-    let task = CreatedTask::unselected_ask(title, creation_key)?;
+    let task = CreatedTask::ask(title, creation_key)?;
     prepend_task(&transaction, "bot", bot, &task.thread_id, &task)?;
+    if let Some(main) = select_with_main {
+        let mut replacement = bots[index].clone();
+        let fields = replacement.as_object_mut().expect("validated bot roster");
+        apply_bot_thread_selection(fields, &Value::Null, &task.thread_id, main);
+        let staged = bots::stage_selected_task(
+            directory,
+            &transaction,
+            (database, generation),
+            index,
+            replacement,
+            &task.thread_id,
+        )?;
+        sql(transaction.commit())?;
+        staged.finish(directory, &mut db, checkpoint)?;
+        return Ok(TaskSave::Created(task));
+    }
     let next = generation + 1;
     set_generation(&transaction, next)?;
     let staged = Generation::new(database, next).stage(directory)?;

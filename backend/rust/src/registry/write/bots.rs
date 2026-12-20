@@ -984,14 +984,14 @@ fn select_room_task_at(
     staged.finish(directory, &mut db, checkpoint)
 }
 
-struct StagedRosterChange {
+pub(super) struct StagedRosterChange {
     kind: Roster,
     marker: NamedTempFile,
     roster: NamedTempFile,
 }
 
 impl StagedRosterChange {
-    fn finish(
+    pub(super) fn finish(
         self,
         directory: &Path,
         db: &mut Connection,
@@ -1007,6 +1007,27 @@ impl StagedRosterChange {
         checkpoint(Phase::RosterPublished);
         recover_append(directory, db)
     }
+}
+
+pub(super) fn stage_selected_task(
+    directory: &Path,
+    tx: &rusqlite::Transaction<'_>,
+    generation: (String, u64),
+    index: usize,
+    replacement: Value,
+    thread_id: &str,
+) -> io::Result<StagedRosterChange> {
+    stage_roster_change(
+        directory,
+        tx,
+        generation,
+        (Roster::Bots, index),
+        replacement,
+        vec![UndoRow {
+            id: thread_id.into(),
+            prev: None,
+        }],
+    )
 }
 
 fn stage_roster_change(
@@ -1556,10 +1577,11 @@ fn recover_append(directory: &Path, db: &mut Connection) -> io::Result<()> {
         4 => matches!(
             undo.rows.as_slice(),
             [UndoRow {
-                prev: Some(PreviousThread {
-                    kind: ThreadOwnerKind::Bot,
-                    ..
-                }),
+                prev: None
+                    | Some(PreviousThread {
+                        kind: ThreadOwnerKind::Bot,
+                        ..
+                    }),
                 ..
             }]
         ),
@@ -2330,6 +2352,42 @@ mod tests {
     }
 
     #[test]
+    fn either_reader_recovers_selected_ask_task_and_roster_together() {
+        for (phase, published) in [("rows", false), ("roster", true)] {
+            for rust_first in [false, true] {
+                let dir = tempfile::tempdir().unwrap();
+                let seed = node(dir.path(), "seed-switched", "seeded-task-0123456789");
+                crash(dir.path(), phase, "selected-ask");
+                let db = Connection::open(dir.path().join("registry.db")).unwrap();
+                assert!(meta(&db, "undo").unwrap().is_some());
+                if rust_first {
+                    let mut lease = WorkspaceLease::acquire(dir.path()).unwrap();
+                    recover_pending_bot_append(&mut lease).unwrap();
+                    recover_pending_bot_append(&mut lease).unwrap();
+                }
+                let reopened = node(dir.path(), "inspect-bot-roster", "Fixture Starter");
+                assert_eq!(reopened["undo"], Value::Null);
+                let bot = &reopened["bots"][0];
+                let found = bot["tasks"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|task| task["title"] == "Selected after crash");
+                if published {
+                    let task = found.expect("published task is durable");
+                    assert_eq!(bot["threadId"], task["threadId"]);
+                    assert_eq!(bot["resumeCursors"], json!({}));
+                    assert_eq!(reopened["messages"], json!([]));
+                } else {
+                    assert!(found.is_none());
+                    assert_eq!(bot["threadId"], seed["active"]);
+                    assert_eq!(reopened["messages"][0]["text"], "Already selected in Node");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn either_reader_settles_interrupted_room_task_and_selection_together() {
         for (phase, published) in [("rows", false), ("roster", true)] {
             for rust_first in [false, true] {
@@ -2456,6 +2514,21 @@ mod tests {
                 std::process::exit(0);
             }
         };
+        if std::env::var("OMB_BOT_APPEND_MODE").as_deref() == Ok("selected-ask") {
+            let bots =
+                crate::registry::read_leased_part(&lease, crate::registry::Part::Bots).unwrap();
+            let bot = &bots[0];
+            super::super::create_ask_task_checkpoint(
+                &mut lease,
+                bot["id"].as_str().unwrap(),
+                "Selected after crash",
+                None,
+                Some(bot["mainThreadKept"]["id"].as_str().unwrap()),
+                checkpoint,
+            )
+            .unwrap();
+            panic!("the process did not exit at the requested fault point");
+        }
         if std::env::var("OMB_BOT_APPEND_MODE").as_deref() == Ok("resume-cursor") {
             let bots =
                 crate::registry::read_leased_part(&lease, crate::registry::Part::Bots).unwrap();

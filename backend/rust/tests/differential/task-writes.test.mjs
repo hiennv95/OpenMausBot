@@ -2652,7 +2652,7 @@ test("owned SQLite snapshot, task POST, SSE and restart match Node", { skip: pro
 
 const productionTaskCreate = process.env.OMB_RUST_TASK_CREATE_BIN;
 
-async function unselectedAskTaskParity(t, format) {
+async function askTaskParity(t, format, select = false) {
   const root = await mkdtemp(join(tmpdir(), "omb-task-create-default-"));
   let rust;
   t.after(async () => {
@@ -2660,7 +2660,7 @@ async function unselectedAskTaskParity(t, format) {
     await removeTempDir(root);
   });
   const seededId = randomUUID();
-  const seed = await store(root, format === 2 ? "seed-switched-inline" : "seed-http", seededId);
+  const seed = await store(root, format === 2 ? "seed-switched-inline" : select ? "seed-switched" : "seed-http", seededId);
   const owner = randomBytes(32).toString("base64url");
   const reference = await nodeFixture(t, root, owner);
   const node = reference.info.url;
@@ -2680,17 +2680,21 @@ async function unselectedAskTaskParity(t, format) {
     return { status: response.status, body: text ? JSON.parse(text) : null };
   };
   const post = (base, sendId, title = "A new conversation", token) => requestTask(base, "POST", path,
-    { select: false, approvalMode: "ask", sendId, title }, token);
+    { select, approvalMode: "ask", sendId, title }, token);
   const sendId = randomUUID();
-  for (const [id, token, status] of [[sendId, "bad-fixture-token", 403], [null, owner, 400], [seededId, owner, 200]]) {
-    const expected = await post(node, id, undefined, token);
-    assert.equal(expected.status, status);
-    assert.deepEqual(await post(rust.url, id, undefined, token), expected);
-  }
+  const checkAdmission = async () => {
+    for (const [id, token, status] of [[sendId, "bad-fixture-token", 403], [null, owner, 400], [seededId, owner, 200]]) {
+      const expected = await post(node, id, undefined, token);
+      assert.equal(expected.status, status);
+      assert.deepEqual(await post(rust.url, id, undefined, token), expected);
+    }
+  };
+  await checkAdmission();
   const endpoints = [node, rust.url];
   const feeds = await Promise.all(endpoints.map((base) => openSse(base + "/api/events?frames=thread")));
   t.after(() => feeds.forEach((feed) => feed.close()));
   await Promise.all(feeds.map((feed) => feed.until((frame) => frame.kind === "hello")));
+  const before = (await request(node, snapshotPath)).body.bots.find(({ id }) => id === seed.bot);
   const expected = await post(node, sendId);
   const replies = await Promise.all([post(rust.url, sendId), post(rust.url, sendId)]);
   const [duplicate, actual] = replies.sort((a, b) => a.status - b.status);
@@ -2698,7 +2702,14 @@ async function unselectedAskTaskParity(t, format) {
   assert.equal(actual.status, 201);
   assert.deepEqual(duplicate, { status: 200, body: actual.body });
   assert.deepEqual(normalize(actual.body, actual.body.task), normalize(expected.body, expected.body.task));
-  assert.equal(actual.body.bot.threadId, seed.active);
+  assert.equal(actual.body.bot.threadId, select ? actual.body.task.threadId : seed.active);
+  assert.equal(actual.body.bot.mainThreadId, before.mainThreadId);
+  if (select) {
+    assert.ok(before.messages.some(({ text }) => text === "Already selected in Node"));
+    const started = (await request(rust.url, snapshotPath)).body.bots.find(({ id }) => id === seed.bot);
+    assert.equal(started.threadId, actual.body.task.threadId);
+    assert.deepEqual(started.messages, []);
+  }
   const tasks = [expected.body.task, actual.body.task];
   const frames = await Promise.all(feeds.map((feed, index) => feed.until((frame) => frame.kind === "bot" &&
     frame.bot.tasks.some((task) => task.threadId === tasks[index].threadId))));
@@ -2712,13 +2723,21 @@ async function unselectedAskTaskParity(t, format) {
   };
   const stored = [await waitFor(() => saved(reference.info.dataDir, tasks[0].threadId), 10_000), saved(root, tasks[1].threadId)];
   assert.deepEqual(normalize(stored[1], tasks[1]), normalize(stored[0], tasks[0]));
+  const readBots = async (dir) => JSON.parse(await readFile(join(dir, "bots.json"), "utf8"));
+  if (select) {
+    for (const [index, dir] of [reference.info.dataDir, root].entries()) {
+      const record = (await readBots(dir)).find(({ id }) => id === seed.bot);
+      assert.equal(record.threadId, tasks[index].threadId);
+      if (format === 2) assert.deepEqual(record.resumeCursors, {});
+      else assert.equal(Object.hasOwn(record, "resumeCursors"), false);
+    }
+  }
   if (format === 2) {
-    const readBots = async (dir) => JSON.parse(await readFile(join(dir, "bots.json"), "utf8"));
     const rosters = await Promise.all([reference.info.dataDir, root].map(readBots));
     assert.deepEqual(normalize(rosters[1], tasks[1]), normalize(rosters[0], tasks[0]));
     for (const [index, roster] of rosters.entries()) {
       const bot = roster.find(({ id }) => id === seed.bot);
-      assert.equal(bot.threadId, seed.active);
+      assert.equal(bot.threadId, select ? tasks[index].threadId : seed.active);
       assert.deepEqual(bot.tasks[0], stored[index]);
       assert.deepEqual(Object.keys(bot.tasks[0]), Object.keys(stored[index]));
     }
@@ -2731,6 +2750,12 @@ async function unselectedAskTaskParity(t, format) {
   const renamed = await Promise.all(endpoints.map((base, index) => requestTask(base, "PATCH", `${path}/${tasks[index].threadId}`, { title: "Renamed before restart" })));
   for (const result of renamed) assert.equal(result.status, 200);
   assert.deepEqual(normalize(renamed[1].body, tasks[1]), normalize(renamed[0].body, tasks[0]));
+  if (select) {
+    const switched = await Promise.all(endpoints.map((base) =>
+      requestTask(base, "POST", `${path}/${seed.active}?seen=0`, {})));
+    for (const result of switched) assert.equal(result.status, 200);
+    assert.deepEqual(normalize(switched[1].body, tasks[1]), normalize(switched[0].body, tasks[0]));
+  }
   const again = await post(node, sendId, "Ignored on retry");
   assert.equal(again.status, 200);
   assert.equal(again.body.task.title, "Renamed before restart");
@@ -2739,6 +2764,7 @@ async function unselectedAskTaskParity(t, format) {
   rust = await launchRust();
   const retry = await post(rust.url, sendId, "Ignored on retry");
   assert.equal(retry.status, 200);
+  if (select) assert.equal(retry.body.bot.threadId, seed.active);
   assert.deepEqual(normalize(retry.body, tasks[1]), normalize(again.body, tasks[0]));
   await waitForExit(rust.child, { signal: "SIGTERM" });
   const reopened = (await nodeFixture(t, root, owner)).info.url;
@@ -2747,11 +2773,17 @@ async function unselectedAskTaskParity(t, format) {
 
 test("default unselected Ask task creation matches pinned Node", {
   skip: process.platform === "win32" || !productionTaskCreate, timeout: 45_000,
-}, (t) => unselectedAskTaskParity(t, 3));
+}, (t) => askTaskParity(t, 3));
 
 test("default unselected Ask task creation matches pinned Node on format 2", {
   skip: process.platform === "win32" || !productionTaskCreate, timeout: 45_000,
-}, (t) => unselectedAskTaskParity(t, 2));
+}, (t) => askTaskParity(t, 2));
+
+for (const format of [2, 3]) {
+  test(`default selected Ask task creation matches pinned Node on format ${format}`, {
+    skip: process.platform === "win32" || !productionTaskCreate, timeout: 45_000,
+  }, (t) => askTaskParity(t, format, true));
+}
 
 test("paired phones rename, pin and archive an existing conversation through either Companion", {
   skip: process.platform === "win32", timeout: 40_000,
