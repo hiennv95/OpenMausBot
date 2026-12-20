@@ -1,0 +1,57 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 158
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.6s using pnpm v11.25.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ bots.json after a format 2 send is byte-identical to pinned Node's (23517.697792ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ bots.json after marking a conversation read on format 2 is byte-identical to pinned Node's (16306.878292ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ bots.json after renaming and pinning a conversation on format 2 is byte-identical to pinned Node's (16244.415583ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ bots.json after switching conversations on format 2 is byte-identical to pinned Node's (16248.865ms)
+✔ first-boot files with no engine are byte-identical to pinned Node's (1498.705ms)
+✔ first-boot files with a ready Claude are byte-identical to pinned Node's (2360.175583ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ format 2 writes leave an existing shadow mirror alone when rows are off like pinned Node (8455.402333ms)
+✔ the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it (8289.892958ms)
+✔ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (2633.917417ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (639.614167ms)
+✔ default unselected Ask task creation matches pinned Node (5282.575041ms)
+✔ default unselected Ask task creation matches pinned Node on format 2 (10132.780292ms)
+✔ standalone helper config matches pinned Node for defaults (3462.3525ms)
+✔ standalone helper config matches pinned Node for OpenRouter shares the engine key (3241.270625ms)
+✔ standalone helper config matches pinned Node for Workers AI and timeout precedence (3350.376583ms)
+✔ standalone helper config matches pinned Node for custom decisions and separate extraction (2672.639833ms)
+✔ standalone helper config matches pinned Node for shared key is withheld from a different URL (2559.627417ms)
+✔ standalone helper config matches pinned Node for helpers are off despite saved keys (2380.134666ms)
+✔ standalone image config matches pinned Node for defaults (2309.861375ms)
+✔ standalone image config matches pinned Node for automatic connections use the first available provider (2276.551167ms)
+✔ standalone image config matches pinned Node for a custom fallback is ready with its saved model and no key (2287.353833ms)
+✔ standalone image config matches pinned Node for credential text in saved model fields is suppressed (2301.618125ms)
+✔ standalone image config matches pinned Node for unsafe remote HTTP is ignored (2258.971208ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 85144.748125

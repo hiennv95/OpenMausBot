@@ -1,0 +1,10 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.46s
+     Running unittests src/lib.rs (backend/rust/target/debug/deps/omb_backend-0e0fa86f9b04c64a)
+
+running 2 tests
+test settings_status::video::tests::video_provider_choice_uses_its_own_connection ... ok
+test settings_status::video::tests::video_connections_fall_back_without_exposing_keys ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 119 filtered out; finished in 0.00s
+

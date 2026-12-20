@@ -36,3 +36,18 @@ switchback. Invalid encoded and malformed IDs do not change the feed.
 - `053c4fd2` matches the literal notification ID route. [Red, green, and mutant](../2026-12-20-notification-id/README.md)
 
 See the [release build](third-build.log) and [differential run](third-release.log).
+
+## Inline task creation and image settings
+
+The default release passed 23 pinned-Node differential cases. The run covers
+unselected Ask creation and retries on formats 2 and 3, standalone helper and
+image settings, format 2 byte comparisons, and default desktop readiness.
+
+- `32fca4bb` projects standalone image generation settings. [Red, green, and mutant](../2026-12-20-image-status/README.md)
+- `4e576b11` enables unselected Ask creation on format 2. [Red, green, and mutant](../2026-12-20-task-create-inline/README.md)
+
+See the [release build](fourth-build.log), [differential run](fourth-release.log),
+[237 passing binary tests](default-bin-unit.log), [two video status tests](video-unit.log),
+and [Clippy](final-clippy.log). The separate [full startup replay](full-startup-replay-red.log)
+still records nine Node config events and zero Rust config events with matching
+Claude model catalogs.
