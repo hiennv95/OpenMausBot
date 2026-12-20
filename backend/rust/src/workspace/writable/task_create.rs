@@ -1,9 +1,10 @@
 use super::{ConversationWrites, error, settings};
 use crate::workspace::turn_text::{parse_send_id, present_value};
-use axum::Json;
-use axum::extract::{FromRequest, Path, Request, State};
+use axum::extract::{DefaultBodyLimit, FromRequest, Path, Request, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
+use axum::routing::post;
+use axum::{Json, Router};
 use omb_backend::registry::{DesktopSendId, TaskSave, create_unselected_ask_task};
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde::Deserialize;
@@ -24,6 +25,15 @@ struct CreateTask {
 #[serde(rename_all = "lowercase")]
 enum ApprovalMode {
     Ask,
+}
+
+pub(in crate::workspace) fn router(writes: ConversationWrites) -> Router {
+    Router::new()
+        .route(
+            "/api/bots/{id}/tasks",
+            post(create).layer(DefaultBodyLimit::max(8192)),
+        )
+        .with_state(writes)
 }
 
 pub(in crate::workspace) async fn create(

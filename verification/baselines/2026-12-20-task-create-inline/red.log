@@ -1,0 +1,52 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 120
+Progress: resolved 606, reused 606, downloaded 0, added 275
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.8s using pnpm v11.25.0
+✔ default unselected Ask task creation matches pinned Node (4551.653166ms)
+✖ default unselected Ask task creation matches pinned Node on format 2 (2330.421833ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8006.112167
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:2747:1
+✖ default unselected Ask task creation matches pinned Node on format 2 (2330.421833ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     error: 'forbidden: this change must come from the desktop app or a paired device',
+  -     errorKey: 'serverError.auth.desktopOrPaired'
+  -   },
+  -   status: 403
+    }
+  
+      at unselectedAskTaskParity (file:///private/tmp/omb-task-create-parity/backend/rust/tests/differential/task-writes.test.mjs:2688:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 403, body: { error: 'forbidden: this change must come from the desktop app or a paired device', errorKey: 'serverError.auth.desktopOrPaired' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

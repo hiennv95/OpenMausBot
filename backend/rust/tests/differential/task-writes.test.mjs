@@ -2652,9 +2652,7 @@ test("owned SQLite snapshot, task POST, SSE and restart match Node", { skip: pro
 
 const productionTaskCreate = process.env.OMB_RUST_TASK_CREATE_BIN;
 
-test("default unselected Ask task creation matches pinned Node", {
-  skip: process.platform === "win32" || !productionTaskCreate, timeout: 45_000,
-}, async (t) => {
+async function unselectedAskTaskParity(t, format) {
   const root = await mkdtemp(join(tmpdir(), "omb-task-create-default-"));
   let rust;
   t.after(async () => {
@@ -2662,12 +2660,14 @@ test("default unselected Ask task creation matches pinned Node", {
     await removeTempDir(root);
   });
   const seededId = randomUUID();
-  const seed = await store(root, "seed-http", seededId);
+  const seed = await store(root, format === 2 ? "seed-switched-inline" : "seed-http", seededId);
   const owner = randomBytes(32).toString("base64url");
   const reference = await nodeFixture(t, root, owner);
   const node = reference.info.url;
   await writeFile(join(root, "environment-id"), randomUUID());
-  const launchRust = () => rustFixture(t, root, owner, { OMB_CLAUDE_DISPATCH: "0", HOME: root, PATH: "/usr/bin:/bin" }, undefined, productionTaskCreate);
+  const launchRust = (dispatch = "0") => rustFixture(t, root, owner, {
+    OMB_CLAUDE_DISPATCH: dispatch, HOME: root, PATH: "/usr/bin:/bin",
+  }, undefined, productionTaskCreate);
   rust = await launchRust();
   const path = `/api/bots/${seed.bot}/tasks`;
   const requestTask = async (base, method, path, body, token = owner) => {
@@ -2706,11 +2706,28 @@ test("default unselected Ask task creation matches pinned Node", {
   const saved = (dir, thread) => {
     const db = new DatabaseSync(join(dir, "registry.db"), { readOnly: true });
     try {
-      return JSON.parse(db.prepare("SELECT record FROM threads WHERE thread_id = ? AND deleted_at IS NULL").get(thread).record);
+      const row = db.prepare("SELECT record FROM threads WHERE thread_id = ? AND deleted_at IS NULL").get(thread);
+      return row && JSON.parse(row.record);
     } finally { db.close(); }
   };
-  const stored = [reference.info.dataDir, root].map((dir, index) => saved(dir, tasks[index].threadId));
+  const stored = [await waitFor(() => saved(reference.info.dataDir, tasks[0].threadId), 10_000), saved(root, tasks[1].threadId)];
   assert.deepEqual(normalize(stored[1], tasks[1]), normalize(stored[0], tasks[0]));
+  if (format === 2) {
+    const readBots = async (dir) => JSON.parse(await readFile(join(dir, "bots.json"), "utf8"));
+    const rosters = await Promise.all([reference.info.dataDir, root].map(readBots));
+    assert.deepEqual(normalize(rosters[1], tasks[1]), normalize(rosters[0], tasks[0]));
+    for (const [index, roster] of rosters.entries()) {
+      const bot = roster.find(({ id }) => id === seed.bot);
+      assert.equal(bot.threadId, seed.active);
+      assert.deepEqual(bot.tasks[0], stored[index]);
+      assert.deepEqual(Object.keys(bot.tasks[0]), Object.keys(stored[index]));
+    }
+    assert.deepEqual(Object.keys(stored[1]), Object.keys(stored[0]));
+    feeds[1].close();
+    await waitForExit(rust.child, { signal: "SIGTERM" });
+    rust = await launchRust("1");
+    endpoints[1] = rust.url;
+  }
   const renamed = await Promise.all(endpoints.map((base, index) => requestTask(base, "PATCH", `${path}/${tasks[index].threadId}`, { title: "Renamed before restart" })));
   for (const result of renamed) assert.equal(result.status, 200);
   assert.deepEqual(normalize(renamed[1].body, tasks[1]), normalize(renamed[0].body, tasks[0]));
@@ -2726,7 +2743,15 @@ test("default unselected Ask task creation matches pinned Node", {
   await waitForExit(rust.child, { signal: "SIGTERM" });
   const reopened = (await nodeFixture(t, root, owner)).info.url;
   assert.deepEqual(await post(reopened, sendId, "Ignored on retry"), retry);
-});
+}
+
+test("default unselected Ask task creation matches pinned Node", {
+  skip: process.platform === "win32" || !productionTaskCreate, timeout: 45_000,
+}, (t) => unselectedAskTaskParity(t, 3));
+
+test("default unselected Ask task creation matches pinned Node on format 2", {
+  skip: process.platform === "win32" || !productionTaskCreate, timeout: 45_000,
+}, (t) => unselectedAskTaskParity(t, 2));
 
 test("paired phones rename, pin and archive an existing conversation through either Companion", {
   skip: process.platform === "win32", timeout: 40_000,

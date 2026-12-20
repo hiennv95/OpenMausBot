@@ -888,7 +888,7 @@ async function assertReadOnlySurface(server, bot, owner, { conversationWrites = 
       assert.deepEqual(JSON.parse(text), { error: "message dispatch is unavailable" });
       continue;
     }
-    if (conversationWrites && path.endsWith("/tasks")) {
+    if (path.endsWith("/tasks")) {
       assert.equal(response.status, 400, `${method} ${path}`);
       assert.deepEqual(JSON.parse(text), { error: "task creation requires select false and approvalMode ask" });
       continue;

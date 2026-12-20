@@ -415,14 +415,7 @@ pub(super) fn publish_selected_branch(
 }
 
 pub(super) fn router(writes: ConversationWrites) -> Router {
-    let mut routes = routes();
-    if writes.writable.stored.is_some() {
-        routes = routes.route(
-            "/api/bots/{id}/tasks",
-            post(task_create::create).layer(DefaultBodyLimit::max(8192)),
-        );
-    }
-    routes.with_state(writes)
+    routes().with_state(writes)
 }
 
 pub(super) fn routes<S>() -> Router<S>
