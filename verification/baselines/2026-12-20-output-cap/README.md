@@ -27,3 +27,5 @@ Under CPU load the two skip tests failed now and then (2 of 40 runs alone; peak 
 | [capped-mutant-no-allowance.log](capped-mutant-no-allowance.log) | Ignoring the allowance: caught by four tests |
 
 `cargo mutants` on `read_line_capped`, round one ([cargo-mutants-round1.log](cargo-mutants-round1.log)): 14 caught, 1 timeout (an endless loop) and 4 missed. The test then gained three cases: a buffer whose doubling would pass the allowance, frames that fit the spare room exactly or with room left, and a short frame after existing bytes. All four missed mutants are now caught ([capped-mutants-round2.log](capped-mutants-round2.log)).
+
+Round two of `cargo mutants` on `read_line_capped` ([cargo-mutants-round2.log](cargo-mutants-round2.log)): no mutant missed; the one timeout is the endless loop from `<` to `<=` in the read loop.

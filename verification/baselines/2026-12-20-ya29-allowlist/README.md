@@ -17,3 +17,9 @@ Rust now keeps such a rule as Node wrote it and never lets it grant. Any other c
 | [node-verdicts.jsonl](node-verdicts.jsonl) | Pinned Node `server/redact.ts` run directly under Node 26.13.0; `same: true` means Node saves the command |
 
 The Node oracle integration tests (`upstream_redaction_gaps`) could not run here: the oracle needs the pinned dependencies, and their install needs `cdn.sheetjs.com`, which this environment's network refuses.
+
+## Store validation coverage (cargo-mutants)
+
+`cargo mutants` on the store functions (`load`, `covers`, `shaped`, `checked`, `save_command`, `command_saved`) left 14 mutants alive in validation code that predates this change ([before](cargo-mutants-store-before.log)): the rule id, duplicate id, bot id and per-bot count checks, a missing store, and the 200-rule and 8 MiB save limits. Four tests now cover them, each against pinned Node's `CommandAllowlistStore` rules: a store Node reads as unreadable (bad id, duplicate id, bad bot id, 201 rules for a bot, a symlink, a directory) grants nothing and is not written; a missing store takes its first rule; a bot keeps at most 200 rules; and a store may reach exactly 8 MiB but not pass it.
+
+[After](cargo-mutants-store-after.log): 72 caught, 2 unviable, 2 missed. Both are equivalent here: `folder::read` opens with `O_NOFOLLOW` and refuses anything but a regular file, so `metadata.is_file()` is a second guard; and the `NotFound` guard differs only on another metadata error, which a test cannot produce as root. [bin-suite.log](bin-suite.log): 239 pass; the same 7 fail on the base commit, all for want of the pinned Node packages.

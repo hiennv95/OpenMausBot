@@ -1,0 +1,9 @@
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 246 filtered out; finished in 0.01s
+standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields --- FAILED
+workspace::claude_turn::tests::claude_runner_persists_session_before_reply_and_node_reopens_it --- FAILED
+workspace::inbox::tests::malformed_excessive_and_non_regular_files_list_no_lines --- FAILED
+workspace::inbox::tests::pinned_node_reads_the_same_durable_lines --- FAILED
+workspace::projection::tests::reads_a_pinned_inline_workspace_with_the_same_phone_snapshot --- FAILED
+workspace::tests::owned_reads_settle_a_bot_append_that_a_kill_interrupted --- FAILED
+workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events --- FAILED
+test result: FAILED. 239 passed; 7 failed; 1 ignored; 0 measured; 0 filtered out; finished in 29.66s

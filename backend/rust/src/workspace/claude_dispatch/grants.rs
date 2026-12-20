@@ -647,6 +647,172 @@ mod tests {
         }
     }
 
+    fn uuid(index: usize) -> String {
+        format!("{index:08x}-0000-4000-8000-{index:012x}")
+    }
+
+    fn rules(bot: &str, count: usize, from: usize) -> Vec<Value> {
+        (from..from + count)
+            .map(|index| {
+                json!({"command": format!("echo {index}"), "cwd": "/work", "providerInstanceId": "claude",
+                       "id": uuid(index), "botId": bot})
+            })
+            .collect()
+    }
+
+    /// Pinned Node's `CommandAllowlistStore` reads each of these as unreadable: no rule grants and none is saved.
+    fn assert_damaged(workspace: &tempfile::TempDir, lease: &WorkspaceLease, case: &str) {
+        let path = workspace.path().join(STORE);
+        let before = std::fs::symlink_metadata(&path).map(|meta| (meta.len(), meta.file_type()));
+        let echo = CommandScope::checked("echo 0", "/work", "claude", &[]).unwrap();
+        assert!(
+            !command_saved(lease, "bot-1", &echo),
+            "{case}: a rule granted"
+        );
+        let other = CommandScope::checked("cargo check", "/work", "claude", &[]).unwrap();
+        assert!(
+            save_command(lease, "bot-1", &other).is_err(),
+            "{case}: saved over it"
+        );
+        assert_eq!(
+            std::fs::symlink_metadata(&path)
+                .map(|meta| (meta.len(), meta.file_type()))
+                .ok(),
+            before.ok(),
+            "{case}: changed"
+        );
+    }
+
+    #[test]
+    fn a_missing_store_grants_nothing_and_takes_the_first_rule() {
+        let workspace = tempfile::tempdir().unwrap();
+        let lease = WorkspaceLease::acquire(workspace.path()).unwrap();
+        let echo = CommandScope::checked("echo 0", "/work", "claude", &[]).unwrap();
+        assert!(!command_saved(&lease, "bot-1", &echo));
+        save_command(&lease, "bot-1", &echo).unwrap();
+        assert!(command_saved(&lease, "bot-1", &echo));
+        assert!(
+            !command_saved(&lease, "bot-2", &echo),
+            "a rule is the saving bot's alone"
+        );
+    }
+
+    #[test]
+    fn a_store_node_reads_as_unreadable_is_damaged_in_rust_too() {
+        let mut bad_id = rules("bot-1", 1, 0);
+        bad_id[0]["id"] = json!("not-a-uuid");
+        let mut duplicate = rules("bot-1", 2, 0);
+        duplicate[1]["id"] = duplicate[0]["id"].clone();
+        let mut bad_bot = rules("bot-1", 1, 0);
+        bad_bot[0]["botId"] = json!("bot 1");
+        let mut too_many = rules("bot-1", MAX_RULES_PER_BOT, 0);
+        too_many.extend(rules("bot-1", 1, MAX_RULES_PER_BOT));
+        for (case, rows) in [
+            ("bad id", bad_id),
+            ("duplicate id", duplicate),
+            ("bad bot id", bad_bot),
+            ("201 rules for one bot", too_many),
+        ] {
+            let (workspace, lease) = store_with(json!(rows));
+            assert_damaged(&workspace, &lease, case);
+        }
+
+        for case in ["symlink", "directory"] {
+            let workspace = tempfile::tempdir().unwrap();
+            let target = workspace.path().join("elsewhere.json");
+            std::fs::write(
+                &target,
+                serde_json::to_vec(&json!({"version": 1, "rules": rules("bot-1", 1, 0)})).unwrap(),
+            )
+            .unwrap();
+            if case == "symlink" {
+                std::os::unix::fs::symlink(&target, workspace.path().join(STORE)).unwrap();
+            } else {
+                std::fs::create_dir(workspace.path().join(STORE)).unwrap();
+            }
+            let lease = WorkspaceLease::acquire(workspace.path()).unwrap();
+            assert_damaged(&workspace, &lease, case);
+        }
+    }
+
+    #[test]
+    fn each_bot_keeps_at_most_200_rules() {
+        let mut rows = rules("bot-1", MAX_RULES_PER_BOT, 0);
+        rows.extend(rules("bot-2", MAX_RULES_PER_BOT - 1, MAX_RULES_PER_BOT));
+        let (workspace, lease) = store_with(json!(rows));
+        let echo = CommandScope::checked("echo 0", "/work", "claude", &[]).unwrap();
+        assert!(
+            command_saved(&lease, "bot-1", &echo),
+            "200 rules for a bot are a valid store"
+        );
+        let new = CommandScope::checked("cargo check", "/work", "claude", &[]).unwrap();
+        assert!(
+            save_command(&lease, "bot-1", &new).is_err(),
+            "a bot's 201st rule"
+        );
+        save_command(&lease, "bot-2", &new).unwrap();
+        assert!(
+            command_saved(&lease, "bot-2", &new),
+            "another bot's 200th rule"
+        );
+        assert!(
+            save_command(&lease, "bot 3", &new).is_err(),
+            "an invalid bot id"
+        );
+        let saved: Value =
+            serde_json::from_slice(&std::fs::read(workspace.path().join(STORE)).unwrap()).unwrap();
+        assert_eq!(
+            saved["rules"].as_array().unwrap().len(),
+            2 * MAX_RULES_PER_BOT
+        );
+    }
+
+    #[test]
+    fn a_store_may_reach_8_mib_but_not_pass_it() {
+        // Every rule pretty-prints to the same size, so the store's size is exact arithmetic.
+        let command = |index: usize, pad: usize| {
+            format!("echo {index:05} {}{}", "x".repeat(16_000), "y".repeat(pad))
+        };
+        let row = |index: usize, pad: usize| {
+            let mut row = rules(&format!("bot-{}", index / MAX_RULES_PER_BOT), 1, index).remove(0);
+            row["command"] = json!(command(index, pad));
+            row
+        };
+        let size = |rows: &[Value]| {
+            serde_json::to_vec_pretty(&json!({"version": 1, "rules": rows}))
+                .unwrap()
+                .len()
+        };
+        let one = size(&[row(0, 0)]);
+        let per_row = size(&[row(0, 0), row(1, 0)]) - one;
+        let base = one - per_row;
+        let stored = (MAX_STORE_BYTES - base) / per_row - 1;
+        let headroom = 16_384 - command(0, 0).len();
+        let mut pad = MAX_STORE_BYTES - (base + (stored + 1) * per_row);
+        let rows: Vec<Value> = (0..stored)
+            .map(|index| {
+                let taken = pad.min(headroom);
+                pad -= taken;
+                row(index, taken)
+            })
+            .collect();
+        assert_eq!(pad, 0);
+        let (workspace, lease) = store_with(json!(rows));
+        let fits = CommandScope::checked(&command(stored, 0), "/work", "claude", &[]).unwrap();
+        save_command(&lease, "bot-x", &fits).unwrap();
+        let full = std::fs::read(workspace.path().join(STORE)).unwrap();
+        assert_eq!(
+            full.len(),
+            MAX_STORE_BYTES,
+            "a store of exactly 8 MiB is saved"
+        );
+        assert!(command_saved(&lease, "bot-x", &fits));
+        let over = CommandScope::checked(&command(stored + 1, 0), "/work", "claude", &[]).unwrap();
+        let refused = save_command(&lease, "bot-x", &over).unwrap_err();
+        assert_eq!(refused.kind(), io::ErrorKind::FileTooLarge);
+        assert_eq!(std::fs::read(workspace.path().join(STORE)).unwrap(), full);
+    }
+
     #[test]
     fn outbound_names_ask_and_reads_do_not() {
         for tool in [

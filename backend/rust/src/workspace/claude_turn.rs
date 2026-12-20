@@ -1467,16 +1467,24 @@ mod tests {
         for start in [1_000, 3 * 1024 * 1024] {
             let mut output = BufReader::with_capacity(40_000, &body[..]);
             let mut line = Vec::with_capacity(start);
-            read_line_capped(&mut output, &mut line, allowance).await.unwrap();
+            read_line_capped(&mut output, &mut line, allowance)
+                .await
+                .unwrap();
             assert_eq!(line.len(), allowance);
-            assert!(line.capacity() <= allowance, "capacity {} from {start}", line.capacity());
+            assert!(
+                line.capacity() <= allowance,
+                "capacity {} from {start}",
+                line.capacity()
+            );
         }
 
         // A short frame grows the buffer by doubling, not toward its large allowance.
         let mut output = BufReader::with_capacity(64 * 1024, &body[..2048]);
         let mut line = Vec::with_capacity(1024);
         line.extend_from_slice(&[b'x'; 1024]);
-        read_line_capped(&mut output, &mut line, allowance).await.unwrap();
+        read_line_capped(&mut output, &mut line, allowance)
+            .await
+            .unwrap();
         assert_eq!(line.len(), 3072);
         assert!(line.capacity() < 64 * 1024, "capacity {}", line.capacity());
 
@@ -1484,7 +1492,9 @@ mod tests {
         for spare in [6, 64 * 1024] {
             let mut output = BufReader::with_capacity(64 * 1024, &b"short\nnext"[..]);
             let mut line = Vec::with_capacity(spare);
-            read_line_capped(&mut output, &mut line, allowance).await.unwrap();
+            read_line_capped(&mut output, &mut line, allowance)
+                .await
+                .unwrap();
             assert_eq!(line.capacity(), spare);
         }
 
