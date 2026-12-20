@@ -208,11 +208,7 @@ fn time_value(value: Option<&Value>) -> Option<f64> {
     match value {
         Some(Value::Number(n)) => {
             let f = n.as_f64()?;
-            if f.is_finite() {
-                Some(f)
-            } else {
-                None
-            }
+            if f.is_finite() { Some(f) } else { None }
         }
         _ => None,
     }

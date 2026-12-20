@@ -1,0 +1,29 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.01s
+     Running unittests src/lib.rs (backend/rust/target/debug/deps/omb_backend-65a43c9fe403f0ec)
+
+running 22 tests
+test announcements::tests::now_constant_matches_node ... ok
+test announcements::tests::route_pass_405_and_disabled_body ... ok
+test caches::tests::clear_off_maps_to_409_with_exact_node_message ... ok
+test caches::tests::any_state_shape_reads_as_counters_never_an_error ... ok
+test caches::tests::post_is_a_dry_run_unless_body_says_dry_run_false ... ok
+test announcements::tests::card_vectors ... ok
+test caches::tests::cap_is_smaller_of_10gib_and_15_percent_unless_overridden ... ok
+test caches::tests::routes_pass_when_unavailable_and_dispatch_when_available ... ok
+test caches::tests::standalone_availability_is_always_off ... ok
+test announcements::tests::route_enabled_body ... ok
+test caches::tests::switch_is_on_only_on_a_cloud_home_that_sets_it ... ok
+test announcements::tests::urls_images_versions_and_localized ... ok
+test announcements::tests::prompts_vectors ... ok
+test announcements::tests::feed_skips_bad_duplicate_and_expired_keeps_good ... ok
+test perf_diagnostics::tests::performance_answers_text_and_passes_every_other_request ... ok
+test perf_diagnostics::tests::launch_posts_answer_or_404_and_passes_get ... ok
+test perf_diagnostics::tests::bots_answers_report_or_null_and_passes_post ... ok
+test perf_diagnostics::tests::storage_answers_report_or_null_without_now_dependency ... ok
+test perf_diagnostics::tests::storage_measure_posts_answer_or_404_fallback ... ok
+test perf_diagnostics::tests::storage_carries_now_measure_and_server_only_beside_a_report ... ok
+test announcements::tests::releases_vectors ... ok
+test announcements::tests::feed_outer_and_limits ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 128 filtered out; finished in 0.01s
