@@ -1,0 +1,32 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 247
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.4s using pnpm v11.25.0
+thread selection failed: workspace lease owner changed
+✔ desktop selection persists a different conversation in the default Rust backend (4138.972833ms)
+✔ Claude dispatch stays off unless OMB_CLAUDE_DISPATCH is 1 (506.142833ms)
+✔ a Rust write survives SIGKILL and both backends reopen the same workspace (2086.238666ms)
+✔ a send with no model answers 409 and writes nothing like pinned Node (1563.542875ms)
+✔ a send to a removed provider is refused before storage on format 2 (2361.656542ms)
+✔ a send to a removed provider is refused before storage on format 3 (2456.970125ms)
+✔ desktop notifications retain fractional timestamps like pinned Node (4671.030917ms)
+✔ editing a request on format 3 reruns a sibling once and Node can retry the Rust receipt (5167.775625ms)
+✔ editing a request on format 2 reruns a sibling once and Node can retry the Rust receipt (4639.336584ms)
+✔ retry on format 3 keeps an automation line and its wait identity only when the words match (7326.319583ms)
+✔ retry on format 2 keeps an automation line and its wait identity only when the words match (7204.217333ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24830.273625
