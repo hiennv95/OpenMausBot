@@ -4,7 +4,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { connect } from "node:net";
 import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile, symlink } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
@@ -391,8 +391,8 @@ async function seedWorkspace(root, mode) {
   return JSON.parse(stdout.trim().split("\n").at(-1));
 }
 
-async function seed(root) {
-  const seeded = await seedWorkspace(root, "seed-conversation-writes");
+async function seed(root, mode = "seed-conversation-writes") {
+  const seeded = await seedWorkspace(root, mode);
   const { held, unread } = seeded.conversation;
   const now = Date.now();
   const line = (fields) => ({ at: now - 60_000, kind: "message", from: "Fixture Starter", botId: seeded.bot, ...fields });
@@ -2020,75 +2020,82 @@ for (const format of [2, 3]) {
   });
 }
 
-test("encrypted Companion read marks preserve the held and selected threads like pinned Node", {
-  skip: process.platform === "win32", timeout: 90_000,
-}, async (t) => {
-  const { root, children } = await fixture(t, "omb-companion-read-");
-  const nodeDir = join(root, "node");
-  const rustDir = join(root, "rust");
-  await mkdir(nodeDir);
-  const { bot, active, conversation: { held, heldReply, unread, unreadReply } } = await seed(nodeDir);
-  await copyWorkspace(nodeDir, rustDir);
-  const companionDir = join(root, "companion");
-  await run(process.execPath, [upstreamPath("backend/rust/tests/fixtures/companion-direct.mjs"), "seed-local"], {
-    env: { HOME: root, OMB_COMPANION_DIR: companionDir }, timeout: 10_000,
-  });
-  const owner = randomBytes(32).toString("base64url");
-  const companionToken = randomBytes(32).toString("base64url");
-  const answers = [];
-  for (const [side, directory] of [["node", nodeDir], ["rust", rustDir]]) {
-    const server = side === "node"
-      ? await startNode(children, directory, owner, companionToken)
-      : await startRust(children, directory, owner, {
-        HOME: root, PATH: process.env.PATH, OMB_COMPANION_DIR: companionDir, OMB_CLAUDE_DISPATCH: "0",
-      }, binary, companionToken);
-    const { callPhone } = await connectFixturePhone(t, side, { ...server, owner }, companionToken);
-    const stored = (threadId) => {
-      const db = new DatabaseSync(join(directory, "registry.db"), { readOnly: true });
-      try {
-        const row = db.prepare("SELECT record FROM threads WHERE owner_kind = 'bot' AND owner_id = ? AND thread_id = ?").get(bot, threadId);
-        return JSON.parse(row.record);
-      } finally {
-        db.close();
-      }
-    };
-    const path = `/api/bots/${bot}/read`;
-    const before = withoutCursor(await callPhone("GET", SNAPSHOT));
-    assert.equal(before.status, 200);
-    const selected = stored(active);
-    const heldBefore = stored(held);
-    const unreadBefore = stored(unread);
-    assert.equal(heldBefore.unread, true);
-    assert.equal(heldBefore.heldUnread, heldReply);
-    assert.equal(unreadBefore.unread, true);
-    const ambiguous = await callPhone("POST", path, {});
-    assert.equal(ambiguous.status, 409, JSON.stringify(ambiguous.body));
-    assert.match(ambiguous.body.error, /Update the OpenMausBot app on this device.*choose a thread/);
-    const seen = await callPhone("POST", path, { threadId: held, reason: "seen" });
-    assert.equal(seen.status, 200, JSON.stringify(seen.body));
-    assert.equal(seen.body.bot.tasks.find(({ threadId }) => threadId === held).unread, true);
-    assert.deepEqual(withoutCursor(await callPhone("GET", SNAPSHOT)), before);
-    assert.deepEqual(stored(unread), unreadBefore);
-    assert.deepEqual(stored(held), heldBefore);
-    assert.deepEqual(stored(active), selected);
+for (const format of [2, 3]) {
+  test(`encrypted Companion read marks preserve the held and selected threads on format ${format} like pinned Node`, {
+    skip: process.platform === "win32", timeout: 90_000,
+  }, async (t) => {
+    const { root, children } = await fixture(t, "omb-companion-read-");
+    const nodeDir = join(root, "node");
+    const rustDir = join(root, "rust");
+    await mkdir(nodeDir);
+    const { bot, active, conversation: { held, heldReply, unread, unreadReply } } = await seed(nodeDir, format === 2 ? "seed-conversation-writes-inline" : undefined);
+    assert.equal(JSON.parse(await readFile(join(nodeDir, "data-format.json"), "utf8")).format, format);
+    await copyWorkspace(nodeDir, rustDir);
+    const companionDir = join(root, "companion");
+    await run(process.execPath, [upstreamPath("backend/rust/tests/fixtures/companion-direct.mjs"), "seed-local"], {
+      env: { HOME: root, OMB_COMPANION_DIR: companionDir }, timeout: 10_000,
+    });
+    const owner = randomBytes(32).toString("base64url");
+    const companionToken = randomBytes(32).toString("base64url");
+    const answers = [];
+    for (const [side, directory] of [["node", nodeDir], ["rust", rustDir]]) {
+      const server = side === "node"
+        ? await startNode(children, directory, owner, companionToken)
+        : await startRust(children, directory, owner, {
+          HOME: root, PATH: process.env.PATH, OMB_COMPANION_DIR: companionDir, OMB_CLAUDE_DISPATCH: "0",
+        }, binary, companionToken);
+      const { callPhone } = await connectFixturePhone(t, side, { ...server, owner }, companionToken);
+      const stored = (threadId) => {
+        if (format === 2) {
+          const roster = JSON.parse(readFileSync(join(directory, "bots.json"), "utf8"));
+          return roster.find(({ id }) => id === bot).tasks.find((task) => task.threadId === threadId);
+        }
+        const db = new DatabaseSync(join(directory, "registry.db"), { readOnly: true });
+        try {
+          const row = db.prepare("SELECT record FROM threads WHERE owner_kind = 'bot' AND owner_id = ? AND thread_id = ?").get(bot, threadId);
+          return JSON.parse(row.record);
+        } finally {
+          db.close();
+        }
+      };
+      const path = `/api/bots/${bot}/read`;
+      const before = withoutCursor(await callPhone("GET", SNAPSHOT));
+      assert.equal(before.status, 200);
+      const selected = stored(active);
+      const heldBefore = stored(held);
+      const unreadBefore = stored(unread);
+      assert.equal(heldBefore.unread, true);
+      assert.equal(heldBefore.heldUnread, heldReply);
+      assert.equal(unreadBefore.unread, true);
+      const ambiguous = await callPhone("POST", path, {});
+      assert.equal(ambiguous.status, 409, JSON.stringify(ambiguous.body));
+      assert.match(ambiguous.body.error, /Update the OpenMausBot app on this device.*choose a thread/);
+      const seen = await callPhone("POST", path, { threadId: held, reason: "seen" });
+      assert.equal(seen.status, 200, JSON.stringify(seen.body));
+      assert.equal(seen.body.bot.tasks.find(({ threadId }) => threadId === held).unread, true);
+      assert.deepEqual(withoutCursor(await callPhone("GET", SNAPSHOT)), before);
+      assert.deepEqual(stored(unread), unreadBefore);
+      assert.deepEqual(stored(held), heldBefore);
+      assert.deepEqual(stored(active), selected);
 
-    const marked = await callPhone("POST", path, { threadId: unread, reason: "seen" });
-    assert.equal(marked.status, 200, JSON.stringify(marked.body));
-    assert.equal(marked.body.bot.threadId, active);
-    assert.equal(marked.body.bot.tasks.find(({ threadId }) => threadId === unread).unread, false);
-    assert.doesNotMatch(JSON.stringify(marked.body), /resumeCursors|fixture-private-provider-cursor/);
-    await waitFor(() => stored(unread).lastReadMessageId === unreadReply, 3_000);
-    const saved = stored(unread);
-    assert.deepEqual(saved, { ...unreadBefore, unread: false, lastReadMessageId: unreadReply });
-    assert.deepEqual(stored(held), heldBefore);
-    assert.deepEqual(stored(active), selected);
-    const after = withoutCursor(await callPhone("GET", SNAPSHOT));
-    assert.equal(after.status, 200);
-    assert.deepEqual(after.body.bots.find(({ id }) => id === bot).messages, before.body.bots.find(({ id }) => id === bot).messages);
-    answers.push({ ambiguous, seen, marked, after, saved });
-  }
-  assert.deepEqual(answers[1], answers[0]);
-});
+      const marked = await callPhone("POST", path, { threadId: unread, reason: "seen" });
+      assert.equal(marked.status, 200, JSON.stringify(marked.body));
+      assert.equal(marked.body.bot.threadId, active);
+      assert.equal(marked.body.bot.tasks.find(({ threadId }) => threadId === unread).unread, false);
+      assert.doesNotMatch(JSON.stringify(marked.body), /resumeCursors|fixture-private-provider-cursor/);
+      await waitFor(() => stored(unread).lastReadMessageId === unreadReply, 3_000);
+      const saved = stored(unread);
+      assert.deepEqual(saved, { ...unreadBefore, unread: false, lastReadMessageId: unreadReply });
+      assert.deepEqual(stored(held), heldBefore);
+      assert.deepEqual(stored(active), selected);
+      const after = withoutCursor(await callPhone("GET", SNAPSHOT));
+      assert.equal(after.status, 200);
+      assert.deepEqual(after.body.bots.find(({ id }) => id === bot).messages, before.body.bots.find(({ id }) => id === bot).messages);
+      answers.push({ ambiguous, seen, marked, after, saved });
+    }
+    assert.deepEqual(answers[1], answers[0]);
+  });
+}
 
 test("Claude starts with Node-captured memory and matches its memory prompt", {
   skip: process.platform === "win32", timeout: 180_000,
