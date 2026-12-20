@@ -298,3 +298,20 @@ test("a stale isolated Claude catalog publishes one startup config event", {
   assert.deepEqual(rustWarm, nodeWarm);
   assert.deepEqual(rustCold, nodeCold);
 });
+
+for (const [name, features, mode] of [
+  ["the library is off", { skillsLibrary: false, shareLearnedSkills: "auto" }, "off"],
+  ["the library has no saved mode", { skillsLibrary: true }, "ask"],
+  ["the saved mode is automatic", { skillsLibrary: true, shareLearnedSkills: "auto" }, "auto"],
+  ["the saved mode is invalid", { skillsLibrary: true, shareLearnedSkills: "invalid" }, "ask"],
+]) {
+  test(`standalone skill sharing config matches pinned Node when ${name}`, {
+    skip: !binary, timeout: 45_000,
+  }, async (t) => {
+    const { node, owner, rust } = await fixture(t, (config) => Object.assign(config.features, features));
+    const status = (config) => config.features.shareLearnedSkills;
+    const expected = status(await readOwnerConfig(node.info.url, owner));
+    assert.equal(expected, mode);
+    assert.equal(status(await readOwnerConfig(rust, owner)), expected);
+  });
+}
