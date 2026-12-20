@@ -1409,6 +1409,28 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_12_mib_tool_result_echo_is_streamed_past_under_a_fixed_heap_bound() {
+        // Fixed sizes on purpose: the test above scales with HELD_USER_FRAME, so raising
+        // that constant would hold a 12 MiB tool result whole and still pass there.
+        let body = 12 * 1024 * 1024;
+        let script = format!(
+            r#"printf '%s\n' "$1" "$2"; printf '%s' "$3"; {}; printf '%s\n' "$4" "$5" "$6""#,
+            oversized_body(body)
+        );
+        let (end, committed, peak) = run_oversized(&script, &OVERSIZED_FRAMES).await;
+        assert!(
+            matches!(end, Ok(EngineEnd::Completed(_))),
+            "{:?}",
+            end.err()
+        );
+        assert_eq!(committed, ["reply"]);
+        assert!(
+            peak <= 9 * 1024 * 1024,
+            "peak heap {peak} for a {body}-byte tool result echo"
+        );
+    }
+
+    #[tokio::test]
     async fn a_tool_result_echo_over_the_line_limit_still_ends_its_tool() {
         let script = format!(
             r#"printf '%s\n' "$1" "$2"; printf '%s' "$3"; {}; printf '%s\n' "$4"; sleep 3.5; printf '%s\n' "$5" "$6""#,
