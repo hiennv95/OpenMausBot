@@ -6,11 +6,11 @@ Progress: resolved 1, reused 0, downloaded 0, added 0
 Packages are cloned from the content-addressable store to the virtual store.
   Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
   Virtual store is at:             node_modules/.pnpm
-Progress: resolved 606, reused 606, downloaded 0, added 156
-Progress: resolved 606, reused 606, downloaded 0, added 434
+Progress: resolved 606, reused 606, downloaded 0, added 139
+Progress: resolved 606, reused 606, downloaded 0, added 445
 Progress: resolved 606, reused 606, downloaded 0, added 606, done
-Done in 3.4s using pnpm v11.25.0
-✖ default unselected Ask task creation matches pinned Node on format 2 (2712.089083ms)
+Done in 3.1s using pnpm v11.25.0
+✖ default unselected Ask task creation matches pinned Node on format 2 (3733.020291ms)
 ℹ tests 1
 ℹ suites 0
 ℹ pass 0
@@ -18,34 +18,34 @@ Done in 3.4s using pnpm v11.25.0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 3323.993917
+ℹ duration_ms 4667.546875
 
 ✖ failing tests:
 
-test at backend/rust/tests/differential/task-writes.test.mjs:2748:1
-✖ default unselected Ask task creation matches pinned Node on format 2 (2712.089083ms)
+test at backend/rust/tests/differential/task-writes.test.mjs:2752:1
+✖ default unselected Ask task creation matches pinned Node on format 2 (3733.020291ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
   ... Skipped lines
-  
+
     {
       body: {
         bot: {
-          activeLeafId: '891a1de0-74ed-4829-85f6-7132c2e61f7f',
+          activeLeafId: '52765f80-ecd0-4fb2-a600-0f8da80aec16',
           activity: 'idle',
   ...
               busy: false,
-  +           createdAt: 1797742166918,
-  +           creationKey: 'wSQiEFDCYGXM6XgrKWWazI3MkqU-PZexaDSfgFnS_KU',
+  +           createdAt: 1797742279720,
+  +           creationKey: 'b-oGtrZQnbj4_UWHd2f4i7BCRgfum10clw1qqAkFDHk',
   +           followsBotModel: true,
   +           modelSelection: {
   +             instanceId: 'claude',
   +             model: 'claude-sonnet-5'
   +           },
-  +           threadId: '2964dd1c-7345-40ea-a905-42c1c1345b40',
+  +           threadId: '4ad49748-0090-4bc4-b8e2-8b6bec435067',
   +           title: 'A new conversation',
   +           unread: false,
-  +           updatedAt: 1797742166918,
+  +           updatedAt: 1797742279720,
   +           waitingForTeammates: false
   +         },
   +         {
@@ -54,35 +54,35 @@ test at backend/rust/tests/differential/task-writes.test.mjs:2748:1
   +           approvalMode: 'ask',
   +           autoApprove: false,
   +           busy: false,
-              createdAt: 1797742164687,
+              createdAt: 1797742276853,
               followsBotModel: true,
-              lastThreadOrderAt: 1797742164695,
+              lastThreadOrderAt: 1797742276863,
               modelSelection: {
                 instanceId: 'claude',
   ...
           busy: false,
-  +       createdAt: 1797742166918,
-  -       createdAt: 1797742164670,
-          creationKey: 'wSQiEFDCYGXM6XgrKWWazI3MkqU-PZexaDSfgFnS_KU',
+  +       createdAt: 1797742279720,
+  -       createdAt: 1797742276829,
+          creationKey: 'b-oGtrZQnbj4_UWHd2f4i7BCRgfum10clw1qqAkFDHk',
           followsBotModel: true,
           modelSelection: {
             instanceId: 'claude',
             model: 'claude-sonnet-5'
           },
-  +       threadId: '2964dd1c-7345-40ea-a905-42c1c1345b40',
+  +       threadId: '4ad49748-0090-4bc4-b8e2-8b6bec435067',
   +       title: 'A new conversation',
-  -       threadId: 'cd8afe6d-9d9c-4b9c-9836-518fa500a2cf',
+  -       threadId: '35e2de08-ffbc-46d6-b392-267aa8b9013f',
   -       title: 'First Node task',
           unread: false,
-  +       updatedAt: 1797742166918,
-  -       updatedAt: 1797742164670,
+  +       updatedAt: 1797742279720,
+  -       updatedAt: 1797742276829,
           waitingForTeammates: false
         }
       },
   +   status: 201
   -   status: 200
     }
-  
+
       at unselectedAskTaskParity (file:///private/tmp/omb-task-create-parity/backend/rust/tests/differential/task-writes.test.mjs:2688:12)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)

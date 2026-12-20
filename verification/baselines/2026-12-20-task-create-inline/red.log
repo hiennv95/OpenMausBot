@@ -28,7 +28,7 @@ test at backend/rust/tests/differential/task-writes.test.mjs:2747:1
 ✖ default unselected Ask task creation matches pinned Node on format 2 (2330.421833ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
     {
   +   body: null,
   +   status: 404
@@ -38,7 +38,7 @@ test at backend/rust/tests/differential/task-writes.test.mjs:2747:1
   -   },
   -   status: 403
     }
-  
+
       at unselectedAskTaskParity (file:///private/tmp/omb-task-create-parity/backend/rust/tests/differential/task-writes.test.mjs:2688:12)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1409:7)

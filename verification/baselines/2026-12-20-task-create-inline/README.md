@@ -16,6 +16,9 @@ again for the creation retry and then reopens the workspace in Node.
   assertion reads the shadow immediately.
 - `mutant.log` records removing the inline creation-key check. The fixture
   catches the duplicate 201 for a task already created by Node.
+- `allowlist-red.log` records the old format 2 route response. In
+  `allowlist-green.log` both formats return the exact malformed-request
+  response and leave each workspace unchanged.
 
 Run with Node 26 and select the regular Rust binary.
 
