@@ -1,0 +1,11 @@
+--- a/backend/rust/src/settings_status.rs
++++ b/backend/rust/src/settings_status.rs
+@@ -211,7 +211,7 @@
+ 
+ pub fn safety_floor_enabled(config: &Value, setting: Option<&str>) -> bool {
+     !cfg!(windows)
+-        && (setting.is_some_and(|value| trim(value) == "1")
++        && (setting.is_some_and(|value| value.trim() == "1")
+             || config["safetyFloor"]["enabled"] == true)
+ }
+ 

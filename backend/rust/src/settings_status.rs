@@ -209,6 +209,12 @@ fn privacy_status(config: &Value, env: &impl Fn(&str) -> Option<String>) -> Valu
     status
 }
 
+pub fn safety_floor_enabled(config: &Value, setting: Option<&str>) -> bool {
+    !cfg!(windows)
+        && (setting.is_some_and(|value| trim(value) == "1")
+            || config["safetyFloor"]["enabled"] == true)
+}
+
 fn default_thread_limit(env: &impl Fn(&str) -> Option<String>) -> Option<u32> {
     #[cfg(target_os = "macos")]
     {
@@ -373,6 +379,9 @@ pub fn owner_settings_fields(
         ("browserProfiles".into(), json!(browser_profiles::status(&config["browserProfiles"]))),
         ("billing".into(), billing(&config["billing"])),
         ("privacy".into(), privacy_status(&config["privacy"], &env)),
+        ("safetyFloor".into(), json!({
+            "enabled": safety_floor_enabled(&config, env("OMB_SAFETY_FLOOR").as_deref()),
+        })),
         ("decisions".into(), json!({
             "retentionDays": decision_retention_days(env("OMB_DECISION_RETENTION_DAYS").as_deref(), || config["decisions"]["retentionDays"].as_f64()),
         })),

@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { waitFor } from "../companion/test/e2e/wait.ts";
 import { removeTempDir, waitForExit } from "../server/testing/cleanup.ts";
 import { openSse } from "../server/testing/sse.ts";
@@ -43,7 +44,7 @@ async function replay(base) {
   }
 }
 
-async function fixture(t) {
+async function fixture(t, configure, rustEnv) {
   const owner = randomBytes(32).toString("base64url");
   const root = await mkdtemp(join(tmpdir(), "omb-startup-catalog-sse-"));
   let child;
@@ -57,7 +58,8 @@ async function fixture(t) {
   });
   const node = await launchVerificationServer({
     OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0",
-  }, undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (_config, dir) => {
+  }, undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (config, dir) => {
+    configure?.(config);
     copyVerificationWorkspace(root, dir);
     const path = join(dir, cachePath);
     mkdirSync(dirname(path), { recursive: true });
@@ -68,7 +70,7 @@ async function fixture(t) {
   await writeFile(join(root, cachePath), JSON.stringify(stale));
   for (const path of ["config.json", "environment-id"]) await copyFile(join(node.info.dataDir, path), join(root, path));
   child = spawn(binary, [], {
-    env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: root, HOME: root, PATH: [dirname(process.execPath), "/usr/bin", "/bin"].join(delimiter) },
+    env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: root, HOME: root, PATH: [dirname(process.execPath), "/usr/bin", "/bin"].join(delimiter), ...rustEnv },
     stdio: ["pipe", "pipe", "inherit"],
   });
   child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
@@ -81,7 +83,7 @@ async function fixture(t) {
   assert.match(announced, /^openmausbot server on http:\/\/127\.0\.0\.1:[1-9]\d*$/);
   const rust = announced.split(" ").at(-1);
   await waitFor(async () => (await cache(node.info.dataDir)).default !== stale.default, 15_000);
-  return { node, root, rust };
+  return { node, owner, root, rust };
 }
 
 async function catalog(directory) {
@@ -113,4 +115,46 @@ test("the default backend refreshes the bundled Claude catalog at startup like p
   assert.notEqual(nodeCatalog.default, stale.default);
   await waitFor(async () => (await cache(root)).default !== stale.default, 3_000);
   assert.deepEqual(await catalog(root), nodeCatalog);
+});
+
+async function readSafetyFloor(base, owner) {
+  const response = await fetch(base + "/api/config", {
+    headers: { origin: base, "x-openmausbot-desktop-owner": owner },
+    signal: AbortSignal.timeout(5_000),
+  });
+  assert.equal(response.status, 200);
+  return (await response.json()).safetyFloor;
+}
+
+for (const enabled of [undefined, true]) {
+  test(`standalone safety-floor config matches pinned Node when ${enabled ? "enabled" : "unset"}`, {
+    skip: !binary, timeout: 45_000,
+  }, async (t) => {
+    const { node, owner, rust } = await fixture(t, (config) => {
+      if (enabled) config.safetyFloor = { enabled };
+    });
+    const oracle = await readSafetyFloor(node.info.url, owner);
+    assert.deepEqual(oracle, { enabled: Boolean(enabled) });
+    assert.deepEqual(await readSafetyFloor(rust, owner), oracle);
+  });
+}
+
+test("standalone safety-floor config matches pinned Node's environment override", {
+  skip: !binary, timeout: 45_000,
+}, async (t) => {
+  const env = { OMB_SAFETY_FLOOR: "\uFEFF 1 \u00A0" };
+  const safetyFloor = { enabled: false };
+  const { owner, root, rust } = await fixture(t, (config) => {
+    config.safetyFloor = safetyFloor;
+  }, env);
+  const oracle = execFileSync(process.execPath, ["--input-type=module", "--eval", `
+    const { safetyFloorEnabled } = await import(process.argv[1]);
+    process.stdout.write(JSON.stringify({ enabled: safetyFloorEnabled({ safetyFloor: { enabled: false } }) }));
+  `, pathToFileURL(upstreamPath("server/safety-floor-gate.ts")).href], {
+    env: { HOME: root, OMB_DATA_DIR: root, PATH: dirname(process.execPath), ...env },
+    encoding: "utf8",
+    timeout: 5_000,
+  });
+  assert.deepEqual(JSON.parse(oracle), { enabled: true });
+  assert.deepEqual(await readSafetyFloor(rust, owner), JSON.parse(oracle));
 });

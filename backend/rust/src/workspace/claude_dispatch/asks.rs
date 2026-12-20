@@ -9,6 +9,7 @@ use crate::workspace::{OrderedState, audit, provider_settings};
 use omb_backend::{
     engine::claude_stream::EngineControl,
     registry::{Part, read_leased_part},
+    settings_status::safety_floor_enabled,
     template_privacy::redact_credentials,
     workspace_lease::WorkspaceLease,
 };
@@ -389,8 +390,8 @@ impl Asks {
             };
             judged.source = source;
             judged.approve = Some(reason);
-            let floor_on = std::env::var("OMB_SAFETY_FLOOR").is_ok_and(|value| value.trim() == "1")
-                || config["safetyFloor"]["enabled"] == true;
+            let floor_on =
+                safety_floor_enabled(&config, std::env::var("OMB_SAFETY_FLOOR").ok().as_deref());
             if let Some(line) = line.filter(|_| floor_on) {
                 let home = host_home();
                 let host = floor::Host {
