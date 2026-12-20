@@ -1,0 +1,10 @@
+--- a/backend/rust/src/settings_status/helpers.rs
++++ b/backend/rust/src/settings_status/helpers.rs
+@@ -5,2 +4,0 @@
+-
+-const OPENROUTER_URL: &str = "https://openrouter.ai/api/v1";
+@@ -25,3 +23 @@
+-    let router_url = text("openrouterBaseUrl");
+-    let shared_router = (router_url.is_empty() || router_url == OPENROUTER_URL)
+-        && has("openrouter", "key", "OMB_OPENROUTER_API_KEY");
++    let shared_router = has("openrouter", "key", "OMB_OPENROUTER_API_KEY");

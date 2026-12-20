@@ -117,13 +117,13 @@ test("the default backend refreshes the bundled Claude catalog at startup like p
   assert.deepEqual(await catalog(root), nodeCatalog);
 });
 
-async function readSafetyFloor(base, owner) {
+async function readOwnerConfig(base, owner) {
   const response = await fetch(base + "/api/config", {
     headers: { origin: base, "x-openmausbot-desktop-owner": owner },
     signal: AbortSignal.timeout(5_000),
   });
   assert.equal(response.status, 200);
-  return (await response.json()).safetyFloor;
+  return response.json();
 }
 
 for (const enabled of [undefined, true]) {
@@ -133,9 +133,9 @@ for (const enabled of [undefined, true]) {
     const { node, owner, rust } = await fixture(t, (config) => {
       if (enabled) config.safetyFloor = { enabled };
     });
-    const oracle = await readSafetyFloor(node.info.url, owner);
+    const oracle = (await readOwnerConfig(node.info.url, owner)).safetyFloor;
     assert.deepEqual(oracle, { enabled: Boolean(enabled) });
-    assert.deepEqual(await readSafetyFloor(rust, owner), oracle);
+    assert.deepEqual((await readOwnerConfig(rust, owner)).safetyFloor, oracle);
   });
 }
 
@@ -156,5 +156,51 @@ test("standalone safety-floor config matches pinned Node's environment override"
     timeout: 5_000,
   });
   assert.deepEqual(JSON.parse(oracle), { enabled: true });
-  assert.deepEqual(await readSafetyFloor(rust, owner), JSON.parse(oracle));
+  assert.deepEqual((await readOwnerConfig(rust, owner)).safetyFloor, JSON.parse(oracle));
 });
+
+const helperSettings = [
+  ["defaults", {}, "jev", undefined],
+  ["OpenRouter shares the engine key", {
+    decider: { provider: "jev", enabled: true },
+    openrouter: { key: "fixture-route-key" },
+  }, "openrouter", "openrouter"],
+  ["Workers AI and timeout precedence", {
+    decider: {
+      provider: "openrouter", enabled: true, workersAiToken: "fixture-workers-key",
+      workersAiAccountId: "0123456789ABCDEF0123456789ABCDEF", openrouterKey: "fixture-route-key",
+      workersAiBaseUrl: "http://127.0.0.1:9", jobs: { roomRouting: false, turnEffort: true },
+      timeouts: { roomRoutingMs: 5050 },
+    },
+  }, "workersai", "workersai"],
+  ["custom decisions and separate extraction", {
+    decider: {
+      provider: "custom", enabled: true, customKey: "fixture-custom-key",
+      customBaseUrl: " http://127.0.0.1:9/v1 ", customModel: " fixture/model ", customApi: "chat",
+      openrouterKey: "fixture-route-key", openrouterBaseUrl: "http://127.0.0.1:9",
+    },
+  }, "custom", "openrouter"],
+  ["shared key is withheld from a different URL", {
+    decider: { provider: "openrouter", openrouterBaseUrl: "http://127.0.0.1:9", enabled: true },
+    openrouter: { key: "fixture-route-key" },
+    tts: { geminiKey: "fixture-gemini-key" },
+  }, "gemini", undefined],
+  ["helpers are off despite saved keys", {
+    decider: { provider: "off", key: "fixture-jev-key", openrouterKey: "fixture-route-key" },
+  }, "jev", "openrouter"],
+];
+
+for (const [name, settings, provider, extraction] of helperSettings) {
+  test(`standalone helper config matches pinned Node for ${name}`, {
+    skip: !binary, timeout: 45_000,
+  }, async (t) => {
+    const { node, owner, rust } = await fixture(t, (config) => Object.assign(config, settings));
+    const select = ({ decider, helpers }) => ({ decider, helpers });
+    const expected = select(await readOwnerConfig(node.info.url, owner));
+    assert.equal(expected.decider.provider, provider);
+    assert.equal(expected.helpers.extraction.provider, extraction);
+    const actual = select(await readOwnerConfig(rust, owner));
+    assert.doesNotMatch(JSON.stringify(actual), /fixture-(route|custom|gemini|jev|workers)-key/);
+    assert.deepEqual(actual, expected);
+  });
+}
