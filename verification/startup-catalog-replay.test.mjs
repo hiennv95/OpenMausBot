@@ -22,7 +22,7 @@ const stale = {
   checkedAt: 0,
   build: "fixture-old-build",
 };
-const cache = async (root) => JSON.parse(await readFile(join(root, cachePath), "utf8"));
+const cache = async (root, path = cachePath) => JSON.parse(await readFile(join(root, path), "utf8"));
 
 async function replay(base) {
   const response = await fetch(base + "/api/bots", { signal: AbortSignal.timeout(5_000) });
@@ -44,7 +44,7 @@ async function replay(base) {
   }
 }
 
-async function fixture(t, configure, rustEnv) {
+async function fixture(t, configure, rustEnv, { path = cachePath, initialCatalog = stale } = {}) {
   const owner = randomBytes(32).toString("base64url");
   const root = await mkdtemp(join(tmpdir(), "omb-startup-catalog-sse-"));
   let child;
@@ -61,13 +61,13 @@ async function fixture(t, configure, rustEnv) {
   }, undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (config, dir) => {
     configure?.(config);
     copyVerificationWorkspace(root, dir);
-    const path = join(dir, cachePath);
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, JSON.stringify(stale));
+    const catalogFile = join(dir, path);
+    mkdirSync(dirname(catalogFile), { recursive: true });
+    writeFileSync(catalogFile, JSON.stringify(initialCatalog));
   });
   t.after(() => node.close());
-  await mkdir(join(root, dirname(cachePath)), { recursive: true });
-  await writeFile(join(root, cachePath), JSON.stringify(stale));
+  await mkdir(join(root, dirname(path)), { recursive: true });
+  await writeFile(join(root, path), JSON.stringify(initialCatalog));
   for (const path of ["config.json", "environment-id"]) await copyFile(join(node.info.dataDir, path), join(root, path));
   child = spawn(binary, [], {
     env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: root, HOME: root, PATH: [dirname(process.execPath), "/usr/bin", "/bin"].join(delimiter), ...rustEnv },
@@ -82,7 +82,9 @@ async function fixture(t, configure, rustEnv) {
   ]);
   assert.match(announced, /^openmausbot server on http:\/\/127\.0\.0\.1:[1-9]\d*$/);
   const rust = announced.split(" ").at(-1);
-  await waitFor(async () => (await cache(node.info.dataDir)).default !== stale.default, 15_000);
+  if (initialCatalog === stale) {
+    await waitFor(async () => (await cache(node.info.dataDir, path)).default !== stale.default, 15_000);
+  }
   return { node, owner, root, rust };
 }
 
@@ -277,3 +279,22 @@ for (const [name, changes, reviewSteps] of [
     assert.deepEqual(select(await readOwnerConfig(rust, owner)), expected);
   });
 }
+
+test("a stale isolated Claude catalog publishes one startup config event", {
+  skip: !binary, timeout: 45_000,
+}, async (t) => {
+  const path = "providers/engine-models/fixture-Claude.json";
+  const configure = (config) => { config.instances = { "fixture-Claude": config.instances.claude }; };
+  const build = JSON.parse(await readFile(upstreamPath("package.json"), "utf8")).version;
+  const warm = await fixture(t, configure, undefined, { path, initialCatalog: { ...stale, build, checkedAt: Date.now() } });
+  const cold = await fixture(t, configure, undefined, { path });
+  await waitFor(async () => (await cache(cold.root, path)).default !== stale.default, 3_000);
+  const [nodeWarm, nodeCold, rustWarm, rustCold] = await Promise.all([
+    replay(warm.node.info.url), replay(cold.node.info.url), replay(warm.rust), replay(cold.rust),
+  ]);
+  t.diagnostic(JSON.stringify({ nodeWarm, nodeCold, rustWarm, rustCold }));
+  assert.deepEqual(nodeWarm, []);
+  assert.deepEqual(nodeCold, [{ kind: "config", seq: 1 }]);
+  assert.deepEqual(rustWarm, nodeWarm);
+  assert.deepEqual(rustCold, nodeCold);
+});
