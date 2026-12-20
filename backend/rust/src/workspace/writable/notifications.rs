@@ -1,25 +1,37 @@
 use super::{ConversationWrites, Gate, error};
 use crate::workspace::history::NotificationEdit;
 use axum::Json;
-use axum::extract::{Path, Query, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::extract::{Query, State};
+use axum::http::{HeaderMap, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use serde_json::json;
 
 pub(super) async fn read_one(
     State(writes): State<ConversationWrites>,
     headers: HeaderMap,
-    Path(id): Path<String>,
+    uri: Uri,
 ) -> Response {
     write(writes, &headers, move || {
-        if id.is_empty()
-            || !id
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
-        {
-            return Err(StatusCode::NOT_FOUND.into_response().into());
-        }
-        Ok(NotificationEdit::ReadOne(id))
+        let path = uri.path();
+        let id = path
+            .strip_prefix("/api/notifications/")
+            .and_then(|tail| tail.strip_suffix("/read"))
+            .filter(|id| {
+                !id.is_empty()
+                    && id
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+            })
+            .ok_or_else(|| {
+                Box::new(
+                    (
+                        StatusCode::NOT_FOUND,
+                        Json(json!({ "error": format!("no route: POST {path}") })),
+                    )
+                        .into_response(),
+                )
+            })?;
+        Ok(NotificationEdit::ReadOne(id.to_owned()))
     })
     .await
 }

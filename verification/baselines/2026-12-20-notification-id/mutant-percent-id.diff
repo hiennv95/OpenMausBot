@@ -1,0 +1,11 @@
+--- a/backend/rust/src/workspace/writable/notifications.rs
++++ b/backend/rust/src/workspace/writable/notifications.rs
+@@ -20,7 +20,7 @@
+                 !id.is_empty()
+                     && id
+                         .bytes()
+-                        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
++                        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'%'))
+             })
+             .ok_or_else(|| {
+                 Box::new(
