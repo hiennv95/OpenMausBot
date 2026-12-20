@@ -20,6 +20,7 @@ const reply = "Engine invocation fixture reply";
 const phoneFixtures = process.env.OMB_PHONE_MCP_FIXTURES === "1";
 const nativeToolsFixtures = process.env.OMB_NATIVE_TOOLS_FIXTURES === "1";
 const nativeSkillFixtures = process.env.OMB_NATIVE_SKILL_FIXTURES === "1";
+const toolSearchFixture = process.env.OMB_TOOL_SEARCH_FIXTURE === "1";
 const engine = { FAKE_CLAUDE_TOOL_CALLS: phoneFixtures ? JSON.stringify([{server:"phone",name:"status",input:{}}]) : "[]", FAKE_CLAUDE_REPLIES: JSON.stringify([reply]) };
 const ownerHeader = "x-openmausbot-desktop-owner";
 const fixtureBinary = process.env.OMB_RUST_CONTRACT_BIN
@@ -98,6 +99,8 @@ async function comparable(dump, dataDir) {
     env: Object.fromEntries(Object.entries(env).filter(([key]) => !key.startsWith("FAKE_CLAUDE"))),
     mcpServers: Object.keys(mcpConfig?.mcpServers ?? {}).sort(),
     hookEvents: Object.keys(settings?.hooks ?? {}).sort(),
+    toolSearch: settings?.env?.ENABLE_TOOL_SEARCH,
+    agentsDeferTools: mcpConfig?.mcpServers?.agents?.env?.OMB_AGENTS_DEFER_TOOLS,
     systemPrompt: systemPrompt ?? "",
   };
 }
@@ -122,6 +125,12 @@ function seedNativeSkills(dir, bot) {
   }
 }
 
+function seedToolSearch(home) {
+  const settings = join(home, ".claude");
+  mkdirSync(settings, { recursive: true });
+  writeFileSync(join(settings, "settings.json"), JSON.stringify({ env: { ENABLE_TOOL_SEARCH: "off" } }));
+}
+
 const root = await mkdtemp(join(tmpdir(), "omb-engine-invocation-"));
 const logs = await mkdtemp(join(tmpdir(), "omb-engine-invocation-logs-"));
 try {
@@ -144,6 +153,7 @@ try {
   }, undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (config, dir) => {
     copyVerificationWorkspace(root, dir);
     if (skillBot) seedNativeSkills(dir, skillBot);
+    if (toolSearchFixture) seedToolSearch(dir);
     Object.assign(config.instances.claude.config, instanceTools);
     if (phoneFixtures) config.instances.claude.config.cli = nodePhoneCli;
   });
@@ -162,6 +172,7 @@ try {
     const rustRoot = await mkdtemp(join(tmpdir(), "omb-engine-invocation-rust-"));
     copyVerificationWorkspace(root, rustRoot);
     if (skillBot) seedNativeSkills(rustRoot, skillBot);
+    if (toolSearchFixture) seedToolSearch(rustRoot);
     await writeFile(join(rustRoot, "environment-id"), randomUUID());
     const launchLog = join(logs, "rust-launches.jsonl"), dump = join(logs, "rust-dump.json");
     const cli = await fakeCli(rustRoot, launchLog, dump, instanceEnvironment);
@@ -278,6 +289,12 @@ try {
   }
   if (defaultBinary) {
     const { missingEnvKeys, extraEnvKeys, envValueDifferences } = report.rustDefault;
+    if (toolSearchFixture) {
+      assert.equal(nodeCompared.toolSearch, "off", "Node honors the fixture home's tool search opt-out");
+      assert.equal(rustDump.toolSearch, nodeCompared.toolSearch, "Claude tool search setting matches Node");
+      assert.equal(nodeCompared.agentsDeferTools, undefined, "Node sends agents tools eagerly");
+      assert.equal(rustDump.agentsDeferTools, nodeCompared.agentsDeferTools, "agents tool loading matches Node");
+    }
     if (nativeSkillFixtures) {
       const skills = (options) => String(options["--disallowedTools"] ?? "").match(/Skill\([^)]+\)/g) ?? [];
       assert.deepEqual(skills(nodeFlags), ["Skill(a-shared)", "Skill(b-removed)", "Skill(m-imported)", "Skill(z-own)"]);
