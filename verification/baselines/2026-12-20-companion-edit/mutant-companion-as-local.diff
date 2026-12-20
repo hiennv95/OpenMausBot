@@ -1,0 +1,11 @@
+--- backend/rust/src/workspace/claude_dispatch/edit.rs (fixed)
++++ backend/rust/src/workspace/claude_dispatch/edit.rs (mutated)
+@@ -28,7 +28,7 @@
+     #[cfg(not(feature = "companion-direct"))]
+     let paired = false;
+     let peer = if paired {
+-        FixturePeer::Companion
++        FixturePeer::Local
+     } else {
+         match conversations
+             .app

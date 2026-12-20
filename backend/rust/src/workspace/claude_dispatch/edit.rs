@@ -1,4 +1,5 @@
 use super::{Dispatch, Launch, error, recover_stop};
+use crate::desktop::FixturePeer;
 use crate::workspace::{
     edit_request,
     history::History,
@@ -19,13 +20,24 @@ pub(super) async fn edit(
     Path((bot, message)): Path<(String, String)>,
     request: Request,
 ) -> Response {
-    let peer = match conversations
-        .app
-        .desktop
-        .authorize_fixture_mutation(request.headers())
-    {
-        Ok(peer) => peer,
-        Err(refusal) => return crate::protocol::refusal_response(refusal),
+    #[cfg(feature = "companion-direct")]
+    let paired = request
+        .extensions()
+        .get::<omb_backend::companion::direct::origin::CompanionEdit>()
+        .is_some();
+    #[cfg(not(feature = "companion-direct"))]
+    let paired = false;
+    let peer = if paired {
+        FixturePeer::Companion
+    } else {
+        match conversations
+            .app
+            .desktop
+            .authorize_fixture_mutation(request.headers())
+        {
+            Ok(peer) => peer,
+            Err(refusal) => return crate::protocol::refusal_response(refusal),
+        }
     };
     let Some(slot) = conversations.slot() else {
         return error(
