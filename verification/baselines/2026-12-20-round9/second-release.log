@@ -1,0 +1,35 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 46
+Progress: resolved 606, reused 606, downloaded 0, added 216
+Progress: resolved 606, reused 606, downloaded 0, added 414
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 4.2s using pnpm v11.25.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ the phone receives Node's Stop label in live frames and refreshed history (6759.209792ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ an encrypted Companion edit retries its own thread like pinned Node (6402.26725ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude completes a turn whose tool result is 12 MiB like pinned Node (4378.535375ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude steers a turn while a 12 MiB tool result streams like pinned Node (5330.0845ms)
+✔ the default backend refreshes the bundled Claude catalog at startup like pinned Node (4226.8365ms)
+✔ standalone feature config matches pinned Node for defaults (3362.394084ms)
+✔ standalone feature config matches pinned Node for configured flags and review steps (3322.228375ms)
+✔ standalone feature config matches pinned Node for review steps below the minimum (4244.030958ms)
+✔ standalone feature config matches pinned Node for review steps above the maximum (3624.410292ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23485.278333

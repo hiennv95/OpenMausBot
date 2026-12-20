@@ -1,0 +1,93 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 44
+Progress: resolved 606, reused 606, downloaded 0, added 143
+Progress: resolved 606, reused 606, downloaded 0, added 309
+Progress: resolved 606, reused 606, downloaded 0, added 602
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 5.7s using pnpm v11.25.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ bots.json after a format 2 send is byte-identical to pinned Node's (28557.770541ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ bots.json after marking a conversation read on format 2 is byte-identical to pinned Node's (23906.936583ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ bots.json after renaming and pinning a conversation on format 2 is byte-identical to pinned Node's (20162.978666ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ bots.json after switching conversations on format 2 is byte-identical to pinned Node's (18727.517959ms)
+✔ first-boot files with no engine are byte-identical to pinned Node's (1529.402ms)
+✔ first-boot files with a ready Claude are byte-identical to pinned Node's (2446.487584ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ the phone receives Node's Stop label in live frames and refreshed history (6158.166125ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ an encrypted Companion edit retries its own thread like pinned Node (8903.195166ms)
+✔ encrypted Companion task metadata preserves the selected thread like pinned Node (4377.539375ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ format 2 desktop task metadata, read and selection match pinned Node with dispatch off (13546.932834ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (1655.884917ms)
+✔ default unselected Ask task creation matches pinned Node (5837.722ms)
+✔ default unselected Ask task creation matches pinned Node on format 2 (11552.635084ms)
+✖ default selected Ask task creation matches pinned Node on format 2 (3579.115292ms)
+✔ default selected Ask task creation matches pinned Node on format 3 (5993.760667ms)
+✔ the default backend refreshes the bundled Claude catalog at startup like pinned Node (3621.189875ms)
+✔ standalone helper config matches pinned Node for defaults (3879.334791ms)
+✔ standalone helper config matches pinned Node for OpenRouter shares the engine key (6532.112833ms)
+✔ standalone helper config matches pinned Node for Workers AI and timeout precedence (3583.190667ms)
+✔ standalone helper config matches pinned Node for custom decisions and separate extraction (3418.935208ms)
+✔ standalone helper config matches pinned Node for shared key is withheld from a different URL (3620.7735ms)
+✔ standalone helper config matches pinned Node for helpers are off despite saved keys (3752.553959ms)
+✔ standalone image config matches pinned Node for defaults (3478.180291ms)
+✔ standalone image config matches pinned Node for automatic connections use the first available provider (2940.560708ms)
+✔ standalone image config matches pinned Node for a custom fallback is ready with its saved model and no key (5546.349916ms)
+✔ standalone image config matches pinned Node for credential text in saved model fields is suppressed (3990.968042ms)
+✔ standalone image config matches pinned Node for unsafe remote HTTP is ignored (4728.174167ms)
+✔ standalone feature config matches pinned Node for defaults (4416.759917ms)
+✔ standalone feature config matches pinned Node for configured flags and review steps (4239.592625ms)
+✔ standalone feature config matches pinned Node for review steps below the minimum (2699.660667ms)
+✔ standalone feature config matches pinned Node for review steps above the maximum (3978.26475ms)
+✔ standalone skill sharing config matches pinned Node when the library is off (2418.933875ms)
+✔ standalone skill sharing config matches pinned Node when the library has no saved mode (2366.852292ms)
+✔ standalone skill sharing config matches pinned Node when the saved mode is automatic (2385.373458ms)
+✔ standalone skill sharing config matches pinned Node when the saved mode is invalid (2322.654917ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 34
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 95905.920041
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:2783:3
+✖ default selected Ask task creation matches pinned Node on format 2 (3579.115292ms)
+  Error: verification server exited before it was ready; see /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/openmausbot-verification-evidence/server-1797748429277-40640.log
+  [doctor] secret-modes: Others can read config.json (0644), groups.json (0644). Fixed: Made config.json, groups.json owner-only.
+  bot box: off (not-cloud)
+  openmausbot webhook receiver unavailable: listen EADDRINUSE: address already in use 127.0.0.1:22083
+  openmausbot open-source edition
+  local requests: owner trust (desktop app)
+  brand: default
+  
+      at launchVerificationServer (file:///Volumes/CORSAIR/projects/openmuse/scripts/control-omb.ts:458:15)
+      at async nodeFixture (file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/task-writes.test.mjs:83:18)
+      at async askTaskParity (file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/task-writes.test.mjs:2665:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

@@ -13,3 +13,19 @@ The default binary now serves desktop read marks, task metadata edits and task s
 - [Red](format2-metadata-red.log) shows the old release leaving the selected task, title, pin and unread state unchanged. The log from calibrating Node reopen and the initial empty-body failure are retained alongside it.
 - [Release build](first-release-build.log), [eight passing differentials](format2-metadata-release.log) and [lint](metadata-lint.log).
 - [Mutant](format2-metadata-mutant.diff) changes the selection method from POST to PUT. The [test catches the missing selection](format2-metadata-mutant.log).
+
+## Combined release
+
+| Commit | Behavior | Red, green, and mutant evidence |
+| --- | --- | --- |
+| `1f6a131a` | Standalone feature config matches 15 pinned Node fields. | [Feature config](../2026-12-20-startup-feature-status/README.md) |
+| `81cd48c7` | Native encrypted Companion edits use the phone's explicit thread and retain the retry receipt. | [Companion edit](../2026-12-20-companion-edit/README.md) |
+| `5beb9d88` | Explicit selected Ask creation selects and creates atomically on formats 2 and 3. | [Task creation](../2026-12-20-task-create-selected/README.md) |
+| `f3c5ae40` | Encrypted Companion can rename and pin an unselected conversation on settled format 3 with dispatch off. | [Companion metadata](../2026-12-20-companion-metadata/README.md) |
+| `6bf7c4d7` | Standalone skill sharing reports the saved mode only when the library is enabled. | [Skill sharing](../2026-12-20-skill-sharing-status/README.md) |
+
+The [second release run](second-release.log) passed nine checks, including the 12 MiB tool result with and without a steer. The [third release run](third-release.log) passed 34 of 35 checks. The remaining format 2 creation case stopped at pinned Node startup due to a port collision. The [isolated rerun](selected-format2-release-rerun.log) uses the same release artifact.
+
+The release passed [20 Claude runner unit tests](runner-release-unit.log), including both watchdog checks, and the [selected task crash test](selected-recovery-release.log), which covers four cut point and reopen combinations. [Repository lint](final-lint.log) passed.
+
+The [startup replay differentials](startup-release-red.log) still fail. Pinned Node emits nine config events for the product fleet and one for an isolated Claude with a stale cache. Rust emits zero in both fixtures. The isolated warm cache emits zero on both backends. See the [migration plan](../../rust-migration-plan.md) for what remains.
