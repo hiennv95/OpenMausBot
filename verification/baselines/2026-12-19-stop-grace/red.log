@@ -1,0 +1,28 @@
+   Compiling ring v0.17.14
+   Compiling axum v0.8.9
+   Compiling snow v0.10.3
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-stop-grace/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 24.93s
+     Running unittests src/lib.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/omb_backend-0e0fa86f9b04c64a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 117 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (/tmp/omb-invocation-task4/backend/rust/target/debug/deps/omb_backend-e622261967ea52c9)
+
+running 1 test
+
+thread 'workspace::claude_turn::tests::stop_ends_a_turn_the_cpu_watchdog_keeps_renewing_and_no_process_of_it_survives' (5376118) panicked at src/workspace/claude_turn.rs:1827:9:
+14.007120625s
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test workspace::claude_turn::tests::stop_ends_a_turn_the_cpu_watchdog_keeps_renewing_and_no_process_of_it_survives ... FAILED
+
+failures:
+
+failures:
+    workspace::claude_turn::tests::stop_ends_a_turn_the_cpu_watchdog_keeps_renewing_and_no_process_of_it_survives
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 230 filtered out; finished in 14.01s
+
+error: test failed, to rerun pass `--bin omb-backend`
