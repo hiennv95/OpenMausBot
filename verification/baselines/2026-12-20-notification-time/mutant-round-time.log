@@ -1,0 +1,65 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 136
+Progress: resolved 606, reused 606, downloaded 0, added 412
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.4s using pnpm v11.25.0
+✖ desktop notifications retain fractional timestamps like pinned Node (4985.938542ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5651.623208
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3950:1
+✖ desktop notifications retain fractional timestamps like pinned Node (4985.938542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+
+    {
+      body: {
+        notifications: [
+          {
+            at: 1700000009000,
+  ...
+          {
+  +         at: 1700000000004,
+  -         at: 1700000000003.5,
+            avatarUrl: '/api/avatar.png',
+            body: 'Body note-unread-b',
+            botId: '60a1be3d-9262-4189-b0b0-0e5723ecc888',
+            botName: 'Fixture Starter',
+            id: 'note-unread-b',
+  ...
+          {
+  +         at: 1700000000003,
+  -         at: 1700000000003.25,
+            body: 'Body note-unread-a',
+            botId: '60a1be3d-9262-4189-b0b0-0e5723ecc888',
+            botName: 'Fixture Starter',
+            id: 'note-unread-a',
+            kind: 'done',
+
+      at TestContext.<anonymous> (file:///private/tmp/omb-smart-setup/backend/rust/tests/differential/conversation-writes.test.mjs:3982:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { notifications: [Array] } },
+    expected: { status: 200, body: { notifications: [Array] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

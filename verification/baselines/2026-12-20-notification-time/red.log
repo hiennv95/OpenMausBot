@@ -1,0 +1,116 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 240
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.3s using pnpm v11.25.0
+✖ desktop notifications retain fractional timestamps like pinned Node (3154.870417ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3551.65975
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3950:1
+✖ desktop notifications retain fractional timestamps like pinned Node (3154.870417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+      body: {
+  +     error: "couldn't read notifications"
+  -     notifications: [
+  -       {
+  -         at: 1700000009000,
+  -         body: 'Body note-recent',
+  -         botId: 'ab726c33-f399-4e4e-a32d-30c28e8d0da6',
+  -         botName: 'Fixture Starter',
+  -         id: 'note-recent',
+  -         kind: 'done',
+  -         read: false,
+  -         threadId: '67382156-1d9d-4931-90f7-b9dddd7fc8a5',
+  -         title: 'Title note-recent'
+  -       },
+  -       {
+  -         at: 1700000000005,
+  -         body: 'Body note-other',
+  -         botId: 'ab726c33-f399-4e4e-a32d-30c28e8d0da6',
+  -         botName: 'Fixture Starter',
+  -         id: 'note-other',
+  -         kind: 'done',
+  -         read: false,
+  -         threadId: '67382156-1d9d-4931-90f7-b9dddd7fc8a5',
+  -         title: 'Title note-other'
+  -       },
+  -       {
+  -         at: 1700000000004,
+  -         body: 'Body note-main',
+  -         botId: 'ab726c33-f399-4e4e-a32d-30c28e8d0da6',
+  -         botName: 'Fixture Starter',
+  -         id: 'note-main',
+  -         kind: 'done',
+  -         read: false,
+  -         threadId: 'e620642b-e0da-4d9e-ba77-0a7c4e858bdd',
+  -         title: 'Title note-main'
+  -       },
+  -       {
+  -         at: 1700000000003.5,
+  -         avatarUrl: '/api/avatar.png',
+  -         body: 'Body note-unread-b',
+  -         botId: 'ab726c33-f399-4e4e-a32d-30c28e8d0da6',
+  -         botName: 'Fixture Starter',
+  -         id: 'note-unread-b',
+  -         kind: 'done',
+  -         read: false,
+  -         threadId: 'a6177d1f-d1a5-4da7-a56e-793c44cff402',
+  -         title: 'Title note-unread-b'
+  -       },
+  -       {
+  -         at: 1700000000003.25,
+  -         body: 'Body note-unread-a',
+  -         botId: 'ab726c33-f399-4e4e-a32d-30c28e8d0da6',
+  -         botName: 'Fixture Starter',
+  -         id: 'note-unread-a',
+  -         kind: 'done',
+  -         read: false,
+  -         threadId: 'a6177d1f-d1a5-4da7-a56e-793c44cff402',
+  -         title: 'Title note-unread-a'
+  -       },
+  -       {
+  -         at: 1700000000001,
+  -         body: 'Body note-held',
+  -         botId: 'ab726c33-f399-4e4e-a32d-30c28e8d0da6',
+  -         botName: 'Fixture Starter',
+  -         id: 'note-held',
+  -         kind: 'done',
+  -         read: false,
+  -         threadId: '5f509e47-f262-43a7-ab92-d12afe929cf7',
+  -         title: 'Title note-held'
+  -       }
+  -     ]
+      },
+  +   status: 500
+  -   status: 200
+    }
+
+      at TestContext.<anonymous> (file:///private/tmp/omb-smart-setup/backend/rust/tests/differential/conversation-writes.test.mjs:3982:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 500, body: { error: "couldn't read notifications" } },
+    expected: { status: 200, body: { notifications: [Array] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

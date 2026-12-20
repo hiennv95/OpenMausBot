@@ -1,0 +1,11 @@
+--- a/backend/rust/src/workspace/history/notifications.rs
++++ b/backend/rust/src/workspace/history/notifications.rs
+@@ -142,7 +142,7 @@
+ fn wire_entry(row: &Row<'_>, mut budget: usize) -> io::Result<Value> {
+     let mut text = |index| bounded_text(row, index, &mut budget);
+     let at = match sql(row.get_ref(1))? {
+-        ValueRef::Real(at) => json!(at),
++        ValueRef::Real(at) => json!(at.round()),
+         _ => json!(sql(row.get::<_, i64>(1))?),
+     };
+     let mut entry = json!({
