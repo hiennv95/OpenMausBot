@@ -15,3 +15,7 @@ New tests in `credentials.rs`: `pins_the_jwt_glued_google_and_key_lead_boundarie
 - `<` to `<=` on both sides of the glued test in `mask_glued_google`: a Google token's greedy body absorbs any following letter or digit, and `\b` before `ya29` needs a non-word character, so a shape cannot end exactly where a token starts or start exactly where it ends.
 
 Found, not changed: in `sk-proj-abcdefghijklmnopya29.a0…`, the `sk-` shape takes `ya29` and stops at the dot, and the Google pattern needs a word boundary before `ya29`, so the token's body after the dot stays visible. Pinned Node keeps the whole Google token, so Rust still shows less than Node.
+
+## Ask decisions (`claude_dispatch/asks.rs`)
+
+[cargo-mutants-asks.log](cargo-mutants-asks.log): 131 mutants against the binary's `workspace::claude_dispatch` tests: 43 caught, 67 missed, 21 unviable. The misses are spread through `Asks::permission`, `Asks::judge`, `Asks::mcp`, the ordered card writer and the card helpers. These paths need a running turn with a held workspace lease, and their behaviour is checked by the ask-grants differential against pinned Node, which this environment cannot run. Nothing was changed here. Running the same command beside the differential on the Mac would show which of the 67 that suite catches; a Rust harness for a running turn would be needed to pin the rest without Node.

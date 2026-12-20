@@ -1,0 +1,69 @@
+Found 131 mutants to test
+MISSED   src/workspace/claude_dispatch/asks.rs:29:54: replace * with + in 3s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:29:54: replace * with / in 3s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:92:9: replace Asks::native with () in 11s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:98:9: replace Asks::tool_started -> io::Result<()> with Ok(()) in 12s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:103:43: replace == with != in Asks::tool_started in 12s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:165:17: replace == with != in Asks::permission in 7s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:180:12: delete ! in Asks::permission in 8s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:190:13: delete match arm "outbound-guard" in Asks::permission in 7s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:191:13: delete match arm "explicit-approval-block" in Asks::permission in 8s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:256:34: replace match guard vote.allow with true in Asks::permission in 7s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:256:34: replace match guard vote.allow with false in Asks::permission in 8s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:260:24: delete ! in Asks::permission in 7s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:262:24: delete ! in Asks::permission in 7s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:278:39: delete ! in Asks::permission in 8s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:317:51: replace && with || in Asks::permission in 8s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:340:43: replace && with || in Asks::judge in 8s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:340:33: replace == with != in Asks::judge in 4s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:340:81: replace == with != in Asks::judge in 3s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:343:47: replace && with || in Asks::judge in 3s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:343:37: replace == with != in Asks::judge in 4s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:343:50: delete ! in Asks::judge in 7s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:345:42: replace && with || in Asks::judge in 7s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:345:32: delete ! in Asks::judge in 7s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:345:45: delete ! in Asks::judge in 3s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:470:45: replace != with == in Asks::mcp in 7s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:476:17: delete match arm Some("initialize") in Asks::mcp in 8s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:477:17: delete match arm Some("tools/list") in Asks::mcp in 8s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:478:39: replace match guard message["params"]["name"] == questions::ASK_USER_TOOL with true in Asks::mcp in 8s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:478:39: replace match guard message["params"]["name"] == questions::ASK_USER_TOOL with false in Asks::mcp in 11s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:478:65: replace == with != in Asks::mcp in 11s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:480:35: delete ! in Asks::mcp in 7s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:542:9: replace Asks::question -> io::Result<Option<Vote>> with Ok(None) in 11s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:609:9: replace Asks::settle_question -> io::Result<()> with Ok(()) in 10s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:615:76: delete ! in Asks::settle_question in 10s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:689:39: replace == with != in Asks::alone in 7s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:711:26: replace && with || in Asks::alone in 7s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:728:9: replace Asks::save -> io::Result<()> with Ok(()) in 10s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:743:9: replace Asks::blocking -> io::Result<()> with Ok(()) in 12s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:762:9: replace Asks::open -> io::Result<Value> with Ok(Default::default()) in 11s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:766:19: replace == with != in Asks::open in 8s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:773:9: replace Asks::row -> io::Result<Value> with Ok(Default::default()) in 10s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:812:9: replace Asks::close -> io::Result<()> with Ok(()) in 12s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:820:19: replace == with != in Asks::close in 11s build + 11s test
+MISSED   src/workspace/claude_dispatch/asks.rs:840:23: replace != with == in Asks::close in 7s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:852:5: replace activity -> io::Result<()> with Ok(()) in 10s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:872:5: replace read_config -> io::Result<Value> with Ok(Default::default()) in 10s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:887:5: replace record with () in 9s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:899:35: replace == with != in record in 11s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:916:19: replace == with != in record in 4s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:927:5: replace set_waiting with () in 11s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:932:39: replace == with != in set_waiting in 11s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:940:67: replace == with != in set_waiting in 3s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:962:5: replace write_reply -> io::Result<()> with Ok(()) in 8s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:979:5: replace redacted -> Value with Default::default() in 9s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:993:5: replace tool_text -> Value with Default::default() in 10s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:1006:5: replace write_mcp -> io::Result<()> with Ok(()) in 10s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:1024:50: replace > with == in reply_frame in 3s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:1024:50: replace > with >= in reply_frame in 3s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:1079:18: replace > with >= in utf16_prefix in 3s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:1119:32: replace match guard number.is_f64() && value.fract() == 0.0 && value.abs() < 1e21 with true in Ordered::write in 6s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:1119:72: replace && with || in Ordered::write in 5s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:1119:48: replace && with || in Ordered::write in 3s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:1119:87: replace < with <= in Ordered::write in 4s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:1130:30: replace > with == in Ordered::write in 3s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:1130:30: replace > with < in Ordered::write in 4s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:1130:30: replace > with >= in Ordered::write in 3s build + 10s test
+MISSED   src/workspace/claude_dispatch/asks.rs:1160:17: replace <impl Deserialize<'de> for Ordered>::deserialize::<impl Visitor<'de> for OrderedVisitor>::expecting -> fmt::Result with Ok(Default::default()) in 3s build + 10s test
+131 mutants tested in 33m: 67 missed, 43 caught, 21 unviable
