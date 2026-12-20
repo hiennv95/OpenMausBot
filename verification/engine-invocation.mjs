@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:net";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, readdir, realpath, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, readlink, realpath, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -19,6 +19,7 @@ const run = promisify(execFile);
 const reply = "Engine invocation fixture reply";
 const phoneFixtures = process.env.OMB_PHONE_MCP_FIXTURES === "1";
 const nativeToolsFixtures = process.env.OMB_NATIVE_TOOLS_FIXTURES === "1";
+const userSkillFixtures = process.env.OMB_USER_SKILL_FIXTURES === "1";
 const nativeSkillFixtures = process.env.OMB_NATIVE_SKILL_FIXTURES === "1";
 const engine = { FAKE_CLAUDE_TOOL_CALLS: phoneFixtures ? JSON.stringify([{server:"phone",name:"status",input:{}}]) : "[]", FAKE_CLAUDE_REPLIES: JSON.stringify([reply]) };
 const ownerHeader = "x-openmausbot-desktop-owner";
@@ -122,6 +123,23 @@ function seedNativeSkills(dir, bot) {
   }
 }
 
+function seedUserSkills(dir) {
+  const skill = join(dir, ".claude", "skills", "fixture-skill");
+  mkdirSync(skill, { recursive: true });
+  writeFileSync(join(skill, "SKILL.md"), "Personal skill fixture");
+}
+
+async function userSkillLaunch(argv, dir) {
+  const addedDir = flags(argv)["--add-dir"];
+  if (!addedDir) return null;
+  const link = join(addedDir, ".claude", "skills");
+  return {
+    expectedPath: await realpath(addedDir) === await realpath(join(dir, "claude-user-skills")),
+    linksFixtureHome: await realpath(await readlink(link)) === await realpath(join(dir, ".claude", "skills")),
+    skill: await readFile(join(link, "fixture-skill", "SKILL.md"), "utf8"),
+  };
+}
+
 const root = await mkdtemp(join(tmpdir(), "omb-engine-invocation-"));
 const logs = await mkdtemp(join(tmpdir(), "omb-engine-invocation-logs-"));
 try {
@@ -144,28 +162,35 @@ try {
   }, undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (config, dir) => {
     copyVerificationWorkspace(root, dir);
     if (skillBot) seedNativeSkills(dir, skillBot);
+    if (userSkillFixtures) {
+      seedUserSkills(dir);
+      config.features = { ...config.features, claudeUserSkills: true };
+    }
     Object.assign(config.instances.claude.config, instanceTools);
     if (phoneFixtures) config.instances.claude.config.cli = nodePhoneCli;
   });
-  let nodeDump, nodeCompared;
+  let nodeDump, nodeCompared, nodeUserSkill;
   try {
     await sendAndAwait(node.info.url, owner);
     nodeDump = JSON.parse(await readFile(phoneFixtures ? nodePhoneDump : join(node.info.dataDir, "fake-claude-dump.json"), "utf8"));
+    if (userSkillFixtures) nodeUserSkill = await userSkillLaunch(turnProcess(launches(await readFile(nodeLaunches, "utf8"))), node.info.dataDir);
     if (defaultBinary) nodeCompared = await comparable(nodeDump, node.info.dataDir);
     if (phoneFixtures) assert.equal(await readFile(adbCalls,"utf8"),"called\n","Node invokes fixture adb through phone MCP");
   } finally {
     await node.close();
   }
 
-  let rustArgv, rustDump;
+  let rustArgv, rustDump, rustUserSkill;
   if (defaultBinary) {
     const rustRoot = await mkdtemp(join(tmpdir(), "omb-engine-invocation-rust-"));
     copyVerificationWorkspace(root, rustRoot);
     if (skillBot) seedNativeSkills(rustRoot, skillBot);
+    if (userSkillFixtures) seedUserSkills(rustRoot);
     await writeFile(join(rustRoot, "environment-id"), randomUUID());
     const launchLog = join(logs, "rust-launches.jsonl"), dump = join(logs, "rust-dump.json");
     const cli = await fakeCli(rustRoot, launchLog, dump, instanceEnvironment);
     await writeFile(join(rustRoot, "config.json"), JSON.stringify({
+      ...(userSkillFixtures ? { features: { claudeUserSkills: true } } : {}),
       instances: { claude: { driver: "claudeAgent", config: { cli, ...instanceTools } } },
     }));
     const port = await new Promise((done) => {
@@ -183,6 +208,7 @@ try {
       const [line] = await once(lines, "line", { signal: AbortSignal.timeout(10_000) });
       await sendAndAwait(line.split(" ").at(-1), owner);
       rustArgv = turnProcess(launches(await readFile(launchLog, "utf8")));
+      if (userSkillFixtures) rustUserSkill = await userSkillLaunch(rustArgv, rustRoot);
       rustDump = await comparable(JSON.parse(await readFile(dump, "utf8")), rustRoot);
       if (phoneFixtures) assert.equal(await readFile(adbCalls,"utf8"),"called\ncalled\n","Rust invokes fixture adb through phone MCP");
     } finally {
@@ -278,6 +304,10 @@ try {
   }
   if (defaultBinary) {
     const { missingEnvKeys, extraEnvKeys, envValueDifferences } = report.rustDefault;
+    if (userSkillFixtures) {
+      assert.deepEqual(nodeUserSkill, { expectedPath: true, linksFixtureHome: true, skill: "Personal skill fixture" });
+      assert.deepEqual(rustUserSkill, nodeUserSkill, "personal skill directory matches pinned Node");
+    }
     if (nativeSkillFixtures) {
       const skills = (options) => String(options["--disallowedTools"] ?? "").match(/Skill\([^)]+\)/g) ?? [];
       assert.deepEqual(skills(nodeFlags), ["Skill(a-shared)", "Skill(b-removed)", "Skill(m-imported)", "Skill(z-own)"]);
