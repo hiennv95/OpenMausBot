@@ -560,7 +560,7 @@ impl Running {
     fn finish(&self, state: &mut OrderedState, outcome: io::Result<EngineEnd>) -> bool {
         let outcome = match outcome {
             Ok(EngineEnd::Completed(completion)) => Some(LiveOutcome::Answered(completion)),
-            Ok(EngineEnd::Stopped) => Some(LiveOutcome::Stopped),
+            Ok(EngineEnd::Stopped(_)) => Some(LiveOutcome::Stopped),
             Err(_) => None,
         };
         let saved = self.turn.settle(&self.lease, outcome.as_ref());

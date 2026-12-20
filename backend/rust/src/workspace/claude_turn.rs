@@ -89,7 +89,8 @@ pub(super) enum EngineText {
 
 pub(super) enum EngineEnd {
     Completed(Completion),
-    Stopped,
+    /// The cost the engine reported for the stopped turn, when it answered the interrupt.
+    Stopped(Option<f64>),
 }
 
 #[derive(Debug)]
@@ -414,7 +415,7 @@ pub(super) async fn run_prepared<F: Future<Output = io::Result<()>>>(
     let mut stop = std::pin::pin!(stop);
     let guard = tokio::select! {
         biased;
-        _ = &mut stop => return Ok(EngineEnd::Stopped),
+        _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
         _ = sleep_until(expires) => return Err(io::ErrorKind::TimedOut.into()),
         guard = lease.lock() => guard,
     };
@@ -508,24 +509,27 @@ where
     let mut stop = std::pin::pin!(stop);
     let expires = Instant::now() + startup.timeout;
     let mut deadline = std::pin::pin!(tokio::time::sleep_until(expires));
+    let mut stdin = None;
+    let mut output = None;
+    let mut line = Vec::new();
+    let mut interruptible = false;
     let result = async {
-            let mut stdin = process.take_stdin().expect("engine input pipe");
+            let input_pipe = stdin.insert(process.take_stdin().expect("engine input pipe"));
             let input = startup.bytes;
             let initial_id = startup.message_id;
             let mut persist_session = Some(startup.persist_session);
             let mut initial_replay = initial_id.map(|_| input.len() + REPLAY_ENVELOPE_ALLOWANCE);
             tokio::select! {
                 biased;
-                _ = &mut stop => return Ok(EngineEnd::Stopped),
+                _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
                 _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
-                result = stdin.write_all(&input) => result?,
+                result = input_pipe.write_all(&input) => result?,
             }
-            let mut stdin = Some(stdin);
+            interruptible = true;
             drop(input);
-            let mut output = BufReader::new(process.take_stdout().expect("engine output pipe"));
+            let output = output.insert(BufReader::new(process.take_stdout().expect("engine output pipe")));
             let mut cleanup = std::pin::pin!(async { process.cleanup_on_exit().await.map_err(cleanup_failure) });
             let mut exit = None;
-            let mut line = Vec::new();
             let mut skipping = false;
             let mut skipped = SkippedFrame::default();
             let mut tail = Vec::<u8>::new();
@@ -559,7 +563,7 @@ where
                 let cap_of = |line: &[u8]| if line.starts_with(USER_FRAME) { user_cap } else { line_cap };
                 tokio::select! {
                     biased;
-                    _ = &mut stop => return Ok(EngineEnd::Stopped),
+                    _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
                     _ = async { sleep_until(start_by.expect("steer start deadline")).await }, if start_by.is_some() => {
                         if let ReplyResult::Held { result, .. } = reply_result
                             && saw_reply
@@ -603,7 +607,7 @@ where
                         } else {
                             cap_of(&line).saturating_sub(line.len()) + 1
                         };
-                        (&mut output).take(allowance as u64).read_until(b'\n', &mut line).await
+                        (&mut *output).take(allowance as u64).read_until(b'\n', &mut line).await
                     } => { at_eof = result? == 0; },
                     request = async {
                         if let Some(direct) = direct.as_mut()
@@ -802,7 +806,7 @@ where
                                 .permission(&request_id, request, &line, input, stop.as_mut(), unwatched)
                                 .await?;
                             if matches!(asked, super::claude_dispatch::asks::Asked::Stopped) {
-                                return Ok(EngineEnd::Stopped);
+                                return Ok(EngineEnd::Stopped(None));
                             }
                             if let Some(watchdog) = &watchdog {
                                 quiet_since = Instant::now();
@@ -824,7 +828,7 @@ where
                             };
                             let Some(vote) = voted else {
                                 recorder.close_approval(card, None).await?;
-                                return Ok(EngineEnd::Stopped);
+                                return Ok(EngineEnd::Stopped(None));
                             };
                             let written = async {
                                 let response = response_frame(request, &request_id, Some(fixture_reply(vote.decision)))?;
@@ -840,7 +844,7 @@ where
                             let _ = vote.delivered.send(delivered && closed.is_ok());
                             closed?;
                             if !written? {
-                                return Ok(EngineEnd::Stopped);
+                                return Ok(EngineEnd::Stopped(None));
                             }
                             line.clear();
                             continue;
@@ -848,7 +852,7 @@ where
                         let response = response_frame(request, &request_id, None)?;
                         tokio::select! {
                             biased;
-                            _ = &mut stop => return Ok(EngineEnd::Stopped),
+                            _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
                             _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
                             result = input.write_all(&response) => result?,
                         }
@@ -876,7 +880,7 @@ where
                             if !saw_delta {
                                 tokio::select! {
                                     biased;
-                                    _ = &mut stop => return Ok(EngineEnd::Stopped),
+                                    _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
                                     _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
                                     result = observe(EngineText::Delta(text.clone())) => result?,
                                 }
@@ -897,7 +901,7 @@ where
                         saw_delta = true;
                         tokio::select! {
                             biased;
-                            _ = &mut stop => return Ok(EngineEnd::Stopped),
+                            _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
                             _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
                             result = observe(EngineText::Delta(text)) => result?,
                         }
@@ -909,6 +913,7 @@ where
                         queued_turn_count,
                         ..
                     } => {
+                        interruptible = false;
                         let result = merge_native_result(reply_result, Completion {
                             usage: usage.map(TurnUsage::from),
                             cost: total_cost_usd,
@@ -931,7 +936,7 @@ where
                             let model = model.filter(|value| value.is_string());
                             tokio::select! {
                                 biased;
-                                _ = &mut stop => return Ok(EngineEnd::Stopped),
+                                _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
                                 _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
                                 result = persist_session(expected_session, model) => result?,
                             }
@@ -962,7 +967,7 @@ where
                 Some(status) => status,
                 None => tokio::select! {
                     biased;
-                    _ = &mut stop => return Ok(EngineEnd::Stopped),
+                    _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
                     _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
                     status = &mut cleanup => status?,
                 },
@@ -979,8 +984,48 @@ where
             }
         }
         .await;
+    let result = match (result, stdin.as_mut(), output.as_mut()) {
+        (Ok(EngineEnd::Stopped(None)), Some(input), Some(output)) if interruptible => {
+            Ok(EngineEnd::Stopped(interrupted_cost(input, output, &mut line).await))
+        }
+        (result, ..) => result,
+    };
     process.finish().await.map_err(cleanup_failure)?;
     result
+}
+
+/// Claude Code 2.1 answers an `interrupt` control request with the turn's `result`, whose `total_cost_usd` pinned Node
+/// reports as the stopped turn's cost. Pinned Node ends a CLI that has not answered within 10 s.
+async fn interrupted_cost(
+    input: &mut (impl tokio::io::AsyncWrite + Unpin),
+    output: &mut (impl tokio::io::AsyncBufRead + Unpin),
+    line: &mut Vec<u8>,
+) -> Option<f64> {
+    const INTERRUPT_SETTLE: Duration = Duration::from_secs(10);
+    let request = json!({
+        "type": "control_request", "request_id": Uuid::new_v4().to_string(), "request": { "subtype": "interrupt" },
+    });
+    let mut frame = serde_json::to_vec(&request).ok()?;
+    frame.push(b'\n');
+    tokio::time::timeout(INTERRUPT_SETTLE, async {
+        input.write_all(&frame).await.ok()?;
+        loop {
+            if !line.ends_with(b"\n") {
+                let allowance = MAX_ENGINE_LINE.checked_sub(line.len())? as u64;
+                if (&mut *output).take(allowance).read_until(b'\n', line).await.ok()? == 0 {
+                    return None;
+                }
+            }
+            if let Ok(EngineFrame::Result { total_cost_usd, .. }) = serde_json::from_slice(line) {
+                return Some(total_cost_usd);
+            }
+            line.clear();
+        }
+    })
+    .await
+    .ok()
+    .flatten()
+    .flatten()
 }
 
 #[cfg(test)]
@@ -1763,7 +1808,7 @@ mod tests {
             |_| async { panic!("reply emitted before the session was persisted") },
         )
         .await;
-        assert!(matches!(result, Ok(EngineEnd::Stopped)));
+        assert!(matches!(result, Ok(EngineEnd::Stopped(_))));
         drop(held);
     }
 
@@ -1806,7 +1851,7 @@ mod tests {
         let result = tokio::time::timeout(Duration::from_secs(2), reply)
             .await
             .expect("Stop must interrupt the pending delta observer");
-        assert!(matches!(result, Ok(EngineEnd::Stopped)));
+        assert!(matches!(result, Ok(EngineEnd::Stopped(_))));
     }
 
     #[tokio::test]
