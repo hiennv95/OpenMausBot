@@ -1,0 +1,13 @@
+diff --git a/backend/rust/src/workspace/claude_dispatch/user_skills.rs b/backend/rust/src/workspace/claude_dispatch/user_skills.rs
+index ab5bef4f..a7f00446 100644
+--- a/backend/rust/src/workspace/claude_dispatch/user_skills.rs
++++ b/backend/rust/src/workspace/claude_dispatch/user_skills.rs
+@@ -127,7 +127,7 @@ pub(super) fn user_skills_dir(
+         let wanted: Vec<String> = fs::read_dir(&source)
+             .ok()?
+             .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+-            .filter(|name| !name.starts_with('.') && !shadowed.contains(name))
++            .filter(|name| !name.starts_with('.'))
+             .collect();
+         for entry in entries(&skills).ok()? {
+             let target = readlinkat(&skills, entry.as_str(), Vec::new())
