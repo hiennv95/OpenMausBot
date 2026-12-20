@@ -10,6 +10,7 @@ mod questions;
 mod queued;
 mod reply;
 pub(super) mod steer;
+mod user_skills;
 
 use super::{
     OrderedState, audit,

@@ -243,7 +243,13 @@ fn build(
             data,
             ..Integrations::default()
         },
-        user_skills_dir: None,
+        user_skills_dir: super::user_skills::user_skills_dir(
+            &root,
+            lease.configured_directory(),
+            &config,
+            Path::new(&host.home),
+            cwd,
+        ),
         tool_search_setting: None,
         settings_deny: Vec::new(),
         disabled_native_skills: super::native_skills::disabled_native_skills(&root, &target.bot_id),
