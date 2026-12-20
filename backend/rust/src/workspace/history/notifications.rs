@@ -5,6 +5,7 @@ use axum::extract::{Extension, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use omb_backend::workspace_lease::WorkspaceLease;
+use rusqlite::types::ValueRef;
 use rusqlite::{Connection, Row};
 use serde_json::{Value, json};
 use std::io;
@@ -140,8 +141,12 @@ fn bounded_text<'a>(
 
 fn wire_entry(row: &Row<'_>, mut budget: usize) -> io::Result<Value> {
     let mut text = |index| bounded_text(row, index, &mut budget);
+    let at = match sql(row.get_ref(1))? {
+        ValueRef::Real(at) => json!(at),
+        _ => json!(sql(row.get::<_, i64>(1))?),
+    };
     let mut entry = json!({
-        "id": text(0)?, "at": sql(row.get::<_, i64>(1))?, "kind": text(2)?,
+        "id": text(0)?, "at": at, "kind": text(2)?,
         "botId": text(3)?, "botName": text(4)?, "threadId": text(5)?,
         "title": text(6)?, "body": text(7)?, "read": sql(row.get::<_, i64>(8))? != 0,
     });

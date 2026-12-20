@@ -3976,3 +3976,43 @@ for (const format of [3, 2]) {
     assert.deepEqual(await botCreationApprovalRefusals(t, "rust", format), node);
   });
 }
+
+test("desktop notifications retain fractional timestamps like pinned Node", { timeout: 45_000 }, async (t) => {
+  const { root, children } = await fixture(t, "omb-notification-time-");
+  const nodeDir = await mkdtemp(join(root, "node-"));
+  const rustDir = join(root, "rust");
+  await seed(nodeDir);
+  const cutoff = 1_700_000_000_003.5;
+  const db = new DatabaseSync(join(nodeDir, "messages.db"));
+  try {
+    const setAt = db.prepare("UPDATE notification_log SET at = ? WHERE id = ?");
+    assert.equal(setAt.run(cutoff - 0.25, "note-unread-a").changes, 1);
+    assert.equal(setAt.run(cutoff, "note-unread-b").changes, 1);
+    db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  } finally {
+    db.close();
+  }
+  await copyWorkspace(nodeDir, rustDir);
+  const owner = randomBytes(32).toString("base64url");
+  const node = { ...await startNode(children, nodeDir, owner), owner };
+  const feed = (server) => call(server, "GET", "/api/notifications");
+  const clear = (server) => call(server, "POST", `/api/notifications/clear?before=${cutoff}`, {});
+  const before = await feed(node);
+  assert.equal(before.status, 200);
+  assert.deepEqual(before.body.notifications.filter(({ id }) => id.startsWith("note-unread-")).map(({ id, at }) => [id, at]), [
+    ["note-unread-b", cutoff], ["note-unread-a", cutoff - 0.25],
+  ]);
+  const cleared = await clear(node);
+  assert.deepEqual(cleared, { status: 200, body: { ok: true } });
+  const after = await feed(node);
+  assert.equal(after.status, 200);
+  assert.deepEqual(after.body.notifications, before.body.notifications.filter(({ at }) => at >= cutoff));
+
+  const rust = { ...await startRust(children, rustDir, owner), owner };
+  assert.deepEqual(await feed(rust), before);
+  assert.deepEqual(await clear(rust), cleared);
+  assert.deepEqual(await feed(rust), after);
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+  const reopened = { ...await startNode(children, rustDir, owner), owner };
+  assert.deepEqual(await feed(reopened), after);
+});
