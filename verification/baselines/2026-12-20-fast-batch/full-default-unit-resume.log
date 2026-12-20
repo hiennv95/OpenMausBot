@@ -1,0 +1,174 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 237
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.3s using pnpm v11.25.0
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.38s
+     Running tests/phone_discovery.rs (backend/rust/target/debug/deps/phone_discovery-51d31200b2eac65b)
+
+running 5 tests
+test phone_claim_is_exclusive_and_releases_on_turn_end ... ok
+test authenticated_phone_status_never_runs_adb_after_revocation ... ok
+test phone_standalone_claim_with_only_one_setting_matches_node ... ok
+test phone_discovery_matches_node_with_only_fixture_adb ... ok
+test phone_status_errors_match_node_with_only_fixture_adb ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.89s
+
+     Running tests/prompt.rs (backend/rust/target/debug/deps/prompt-f653f8afd156ae68)
+
+running 2 tests
+test provider_switch_replays_transcript_even_with_a_claude_cursor ... ok
+test prompts_match_pinned_node_goldens ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/provider_fleet.rs (backend/rust/target/debug/deps/provider_fleet-22f4684eeb6f39c0)
+
+running 2 tests
+test malformed_explicit_fleet_does_not_select_default_codex ... ok
+test ordered_fleet_and_instance_identity_match_the_pinned_workspace_loader ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+
+     Running tests/registry.rs (backend/rust/target/debug/deps/registry-4d932eda2ac2856d)
+
+running 2 tests
+test inline_workspace_refuses_ambiguous_or_incomplete_layouts ... ok
+test detached_registry_matches_the_node_reader_without_writing ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/secret_properties.rs (backend/rust/target/debug/deps/secret_properties-974429f4a7514754)
+
+running 5 tests
+test a_bearer_token_holding_a_key_is_one_mask ... ok
+test a_secret_that_starts_inside_a_bearer_token_is_masked_whole ... ok
+test no_key_survives_inside_a_dotted_run_of_keys ... ok
+test a_provider_key_never_survives_redaction ... ok
+test redaction_matches_pinned_node_on_arbitrary_transcripts ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.09s
+
+     Running tests/settings_credentials.rs (backend/rust/target/debug/deps/settings_credentials-0dfc56483e913ad9)
+
+running 2 tests
+test presence_and_owner_hint_boundaries ... ok
+test credential_status_matches_pinned_node ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/settings_status.rs (backend/rust/target/debug/deps/settings_status-ec178d8be016454c)
+
+running 2 tests
+test workspace_tts_status_omits_inline_endpoint_credentials ... ok
+test workspace_settings_fields_match_the_pinned_owner_endpoint ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.70s
+
+     Running tests/sqlite_version.rs (backend/rust/target/debug/deps/sqlite_version-f46547f851600b2c)
+
+running 1 test
+test linked_sqlite_includes_the_wal_page_cache_fix ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sse_replay.rs (backend/rust/target/debug/deps/sse_replay-81da8ff25e0d30d3)
+
+running 1 test
+test every_replay_prefix_matches_the_typescript_backend ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/startup_catalog.rs (backend/rust/target/debug/deps/startup_catalog-e2b0d37ab9492737)
+
+running 3 tests
+test cancelled_official_publication_unlinks_stage_and_preserves_previous_catalog ... ok
+test unsafe_paths_and_failed_replacement_preserve_other_data ... ok
+test cache_switchback_and_freshness_match_pinned_node ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/task_rollback.rs (backend/rust/target/debug/deps/task_rollback-a62b676e1a518786)
+
+running 4 tests
+test task_writer_before_abrupt_exit ... ignored, fixture subprocess
+test refuses_unfinished_recovery_and_rolls_back_a_failed_transaction ... ok
+test leased_registry_reads_preserve_a_committed_node_wal ... ok
+test node_reopens_the_rust_commit_and_continues_writing ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.30s
+
+     Running tests/template_privacy.rs (backend/rust/target/debug/deps/template_privacy-3c23458beed7c258)
+
+running 1 test
+test template_text_matches_the_upstream_credential_and_privacy_passes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+     Running tests/unsafe_sites.rs (backend/rust/target/debug/deps/unsafe_sites-b21f2bb28c115a59)
+
+running 1 test
+test unsafe_code_stays_in_audited_sites ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/upstream_redaction_gaps.rs (backend/rust/target/debug/deps/upstream_redaction_gaps-85a7d2f3a3606d65)
+
+running 6 tests
+test a_prefix_in_a_basic_value_or_a_slashed_password_goes_with_its_token ... ok
+test a_google_access_token_holding_another_key_is_masked_whole ... ok
+test a_google_access_token_behind_another_key_is_masked ... ok
+test a_secret_pinned_node_leaves_in_fragments_is_masked_whole ... ok
+test a_google_access_token_inside_a_value_takes_its_prefix_with_it ... ok
+test a_google_access_token_is_masked_where_pinned_node_keeps_it ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/wal_properties.rs (backend/rust/target/debug/deps/wal_properties-ab634e4807b47c9c)
+
+running 1 test
+test a_registry_read_sees_wal_rows_without_checkpointing_them ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+
+     Running tests/wire_properties.rs (backend/rust/target/debug/deps/wire_properties-65b031406700beba)
+
+running 1 test
+test forwarded_json_keeps_the_bytes_pinned_node_would_write ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+
+     Running tests/workspace_lease.rs (backend/rust/target/debug/deps/workspace_lease-493331c0970dbc00)
+
+running 14 tests
+test delegated_lease_worker ... ignored, fixture subprocess
+test electron_can_delegate_directly_but_not_through_the_node_utility_process ... ignored, requires OMB_TEST_ELECTRON_BINARY and a desktop session
+test lease_crash_worker ... ignored, fixture subprocess
+test release_preserves_a_changed_owner_record ... ok
+test corrupt_and_delegated_leases_are_never_claimed_by_rust ... ok
+
+running 1 test
+test delegated_lease_worker ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.01s
+
+test rust_rejects_valid_delegation_from_a_live_process_that_is_not_its_parent ... ok
+test rust_preserves_foreign_and_unverifiable_lease_records ... ok
+test node_reclaims_the_complete_lease_left_after_rust_crashes ... ok
+test simultaneous_node_and_rust_recovery_admit_one_writer ... ok
+test rust_reclaims_a_node_crash_and_excludes_competing_writers ... ok
+test rust_and_node_exclude_each_other_and_release_for_switchback ... ok
+test orphaned_rust_child_blocks_new_workspace_owners_until_it_releases ... ok
+test rust_waits_for_a_node_reaper_and_recovers_its_interrupted_election ... ok
+test pinned_node_parent_and_rust_child_preserve_exclusion_and_recover_each_other ... ok
+
+test result: ok. 11 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.69s
+

@@ -47,3 +47,17 @@ Clippy passed on all targets with the contract fixture enabled after the
 remaining fixture callers supplied the new argument. See [initial
 compiler diagnostics](clippy-contract-first.log) and [passing
 Clippy run](clippy-contract.log).
+
+# Final regression runs
+
+The default release passed four further snapshot and reconnect differentials
+across formats 2 and 3. See [snapshot regressions](snapshot-regressions.log).
+
+The default Rust test matrix finished with 439 passing, zero failing, and 11
+ignored across its target summaries. The first run stopped at phone discovery
+because its isolated PATH could not locate Node. The second run supplied the
+absolute Node 26 executable, passed all five phone tests with fixture ADB, and
+completed the remaining targets. Nested fixture subprocess totals are excluded.
+
+See [initial suite](full-default-unit.log), [remaining test targets](full-default-unit-resume.log),
+and [documentation tests](full-default-doc.log).
