@@ -1,0 +1,33 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 198
+Progress: resolved 606, reused 606, downloaded 0, added 593
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.9s using pnpm v11.25.0
+node:internal/child_process:315
+      const err = new ErrnoException(exitCode, syscall);
+                  ^
+
+Error: spawn -- ENOENT
+    at ChildProcess._handle.onexit (node:internal/child_process:315:19)
+    at onErrorNT (node:internal/child_process:553:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'spawn --',
+  path: '--',
+  spawnargs: [
+    'node',
+    '--test',
+    '--test-name-pattern=encrypted Companion edit',
+    'backend/rust/tests/differential/conversation-writes.test.mjs'
+  ]
+}
+
+Node.js v26.13.0
