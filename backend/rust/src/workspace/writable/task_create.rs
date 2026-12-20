@@ -5,9 +5,9 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
-use omb_backend::registry::{DesktopSendId, TaskSave, create_ask_task};
+use omb_backend::registry::{DesktopSendId, TaskApproval, TaskSave, create_desktop_task};
 use omb_backend::workspace_lease::WorkspaceLease;
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 use serde_json::{Value, json};
 use std::io;
 
@@ -15,8 +15,10 @@ use std::io;
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct CreateTask {
     title: Option<String>,
-    select: bool,
-    approval_mode: ApprovalMode,
+    #[serde(default, deserialize_with = "present_value")]
+    select: Option<Value>,
+    #[serde(default, deserialize_with = "present_approval_mode")]
+    approval_mode: Option<ApprovalMode>,
     #[serde(default, deserialize_with = "present_value")]
     send_id: Option<Value>,
 }
@@ -25,6 +27,12 @@ struct CreateTask {
 #[serde(rename_all = "lowercase")]
 enum ApprovalMode {
     Ask,
+}
+
+fn present_approval_mode<'de, D: Deserializer<'de>>(
+    input: D,
+) -> Result<Option<ApprovalMode>, D::Error> {
+    ApprovalMode::deserialize(input).map(Some)
 }
 
 pub(in crate::workspace) fn router(writes: ConversationWrites) -> Router {
@@ -51,14 +59,16 @@ pub(in crate::workspace) async fn create(
     let Ok(Json(CreateTask {
         title,
         select,
-        approval_mode: ApprovalMode::Ask,
+        approval_mode,
         send_id,
     })) = Json::<CreateTask>::from_request(request, &()).await
     else {
-        return error(
-            StatusCode::BAD_REQUEST,
-            "task creation requires select false and approvalMode ask",
-        );
+        return error(StatusCode::BAD_REQUEST, "unsupported task creation request");
+    };
+    let select = match select {
+        None => None,
+        Some(Value::Bool(select)) => Some(select),
+        Some(_) => return error(StatusCode::BAD_REQUEST, "select must be a boolean"),
     };
     let Ok(send_id) = parse_send_id(send_id) else {
         return error(
@@ -82,6 +92,7 @@ pub(in crate::workspace) async fn create(
             title.as_deref().unwrap_or_default(),
             send_id,
             select,
+            approval_mode,
         )
     })
     .await
@@ -99,7 +110,8 @@ fn persist(
     bot_id: &str,
     title: &str,
     send_id: Option<DesktopSendId>,
-    select: bool,
+    select: Option<bool>,
+    approval_mode: Option<ApprovalMode>,
 ) -> Response {
     let workspace = &writes.app.workspace;
     let mut projected = {
@@ -112,11 +124,41 @@ fn persist(
         };
         bot.clone()
     };
+    if (select.is_none() || approval_mode.is_none())
+        && projected
+            .get("newThreadModel")
+            .is_some_and(|pick| !pick.is_null() && pick != &projected["modelSelection"])
+    {
+        return error(
+            StatusCode::CONFLICT,
+            "A saved model pick for new tasks is unsupported",
+        );
+    }
+    let select = select.unwrap_or(true);
     let main = projected["mainThreadId"]
         .as_str()
         .expect("projected main thread")
         .to_owned();
-    let task = match create_ask_task(lease, bot_id, title, send_id, select.then_some(&main)) {
+    let approval = match approval_mode {
+        Some(ApprovalMode::Ask) => TaskApproval::ask(),
+        None => match TaskApproval::deserialize(&projected) {
+            Ok(approval) => approval,
+            Err(_) => {
+                return error(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "couldn't create that task",
+                );
+            }
+        },
+    };
+    let task = match create_desktop_task(
+        lease,
+        bot_id,
+        title,
+        send_id,
+        select.then_some(&main),
+        approval,
+    ) {
         Ok(TaskSave::Created(task)) => task,
         Ok(TaskSave::Existing(thread_id)) => {
             let Some(existing) = projected["tasks"]
@@ -149,7 +191,8 @@ fn persist(
     };
     let mut wire = json!({
         "threadId": task.thread_id, "title": task.title, "createdAt": task.created_at, "updatedAt": task.created_at,
-        "approvalMode": "ask", "autoApprove": false, "alwaysAllow": [], "unread": false,
+        "approvalMode": task.approval.approval_mode, "autoApprove": task.approval.auto_approve,
+        "alwaysAllow": task.approval.always_allow, "unread": false,
         "activity": "idle", "busy": false, "modelSelection": projected["modelSelection"],
         "followsBotModel": true, "waitingForTeammates": false,
     });
@@ -215,6 +258,9 @@ mod tests {
         for raw in [
             r#"{"select":false,"approvalMode":"ask"}"#,
             r#"{"select":true,"approvalMode":"ask"}"#,
+            r#"{}"#,
+            r#"{"select":false}"#,
+            r#"{"approvalMode":"ask"}"#,
             r#"{"title":"t","select":false,"approvalMode":"ask"}"#,
             r#"{"select":false,"approvalMode":"ask","sendId":"0123456789abcdef"}"#,
         ] {
@@ -225,10 +271,8 @@ mod tests {
         }
         for raw in [
             r#"{"select":false,"approvalMode":"full"}"#,
-            r#"{"select":false}"#,
-            r#"{"approvalMode":"ask"}"#,
+            r#"{"select":false,"approvalMode":null}"#,
             r#"{"select":false,"approvalMode":"ask","extra":1}"#,
-            r#"{"select":"false","approvalMode":"ask"}"#,
             r#"{"select":false,"approvalMode":"ask","title":7}"#,
             r#"[]"#,
         ] {

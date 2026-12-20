@@ -1,0 +1,179 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 8d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 144
+Progress: resolved 606, reused 606, downloaded 0, added 329
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.3s using pnpm v11.25.0
+✖ default implicit task creation refuses a saved model pick it cannot honor (3043.086958ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3611.075208
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:2807:1
+✖ default implicit task creation refuses a saved model pick it cannot honor (3043.086958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     bot: {
+  +       activeLeafId: null,
+  +       activity: 'idle',
+  +       alwaysAllow: [
+  +         'Read'
+  +       ],
+  +       approvalMode: 'custom',
+  +       autoApprove: false,
+  +       avatarUrl: null,
+  +       busy: false,
+  +       color: 'green',
+  +       createdAt: 1797758788467,
+  +       defaultBot: {},
+  +       description: '',
+  +       hasMore: false,
+  +       id: '38070eff-5a2d-431f-8350-168e2703807f',
+  +       mainThreadId: 'd4186e4c-5312-4509-9654-ff4bc08b90b3',
+  +       messages: [],
+  +       modelSelection: {
+  +         instanceId: 'claude',
+  +         model: 'claude-sonnet-5'
+  +       },
+  +       name: 'Fixture Starter',
+  +       newThreadModel: {
+  +         instanceId: 'claude',
+  +         model: 'claude-opus-5'
+  +       },
+  +       notifications: true,
+  +       soul: '',
+  +       soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  +       tasks: [
+  +         {
+  +           activity: 'idle',
+  +           alwaysAllow: [
+  +             'Read'
+  +           ],
+  +           approvalMode: 'custom',
+  +           autoApprove: false,
+  +           busy: false,
+  +           createdAt: 1797758791039,
+  +           followsBotModel: true,
+  +           modelSelection: {
+  +             instanceId: 'claude',
+  +             model: 'claude-sonnet-5'
+  +           },
+  +           threadId: '8a8e9b72-2421-4d35-bfaa-8cc9b5b4eb2b',
+  +           title: 'Use the saved pick',
+  +           unread: false,
+  +           updatedAt: 1797758791039,
+  +           waitingForTeammates: false
+  +         },
+  +         {
+  +           activity: 'idle',
+  +           alwaysAllow: [],
+  +           approvalMode: 'ask',
+  +           autoApprove: false,
+  +           busy: false,
+  +           createdAt: 1797758788502,
+  +           followsBotModel: true,
+  +           lastThreadOrderAt: 1797758788509,
+  +           modelSelection: {
+  +             instanceId: 'claude',
+  +             model: 'claude-sonnet-5'
+  +           },
+  +           threadId: '19833194-ff24-4438-8a3f-7602da691e9c',
+  +           title: 'New thread',
+  +           unread: false,
+  +           updatedAt: 1797758788509,
+  +           waitingForTeammates: false
+  +         },
+  +         {
+  +           activity: 'idle',
+  +           alwaysAllow: [],
+  +           approvalMode: 'ask',
+  +           autoApprove: false,
+  +           busy: false,
+  +           createdAt: 1797758788477,
+  +           creationKey: 'yXvQUOOILx0HpdQH5Ofr0bV-sxFTq-paqK6Kjv2UQbw',
+  +           followsBotModel: true,
+  +           modelSelection: {
+  +             instanceId: 'claude',
+  +             model: 'claude-sonnet-5'
+  +           },
+  +           threadId: 'da6e7eb2-d190-4dcb-aeff-62c719e26137',
+  +           title: 'First Node task',
+  +           unread: false,
+  +           updatedAt: 1797758788477,
+  +           waitingForTeammates: false
+  +         },
+  +         {
+  +           activity: 'idle',
+  +           busy: false,
+  +           createdAt: 1797758788467,
+  +           followsBotModel: true,
+  +           lastThreadOrderAt: 1797758788492,
+  +           modelSelection: {
+  +             instanceId: 'claude',
+  +             model: 'claude-sonnet-5'
+  +           },
+  +           threadId: 'd4186e4c-5312-4509-9654-ff4bc08b90b3',
+  +           title: 'Main',
+  +           unread: false,
+  +           updatedAt: 1797758788492,
+  +           waitingForTeammates: false
+  +         }
+  +       ],
+  +       threadId: '8a8e9b72-2421-4d35-bfaa-8cc9b5b4eb2b',
+  +       title: '',
+  +       unread: false,
+  +       waitingForTeammates: false
+  +     },
+  +     task: {
+  +       activity: 'idle',
+  +       alwaysAllow: [
+  +         'Read'
+  +       ],
+  +       approvalMode: 'custom',
+  +       autoApprove: false,
+  +       busy: false,
+  +       createdAt: 1797758791039,
+  +       followsBotModel: true,
+  +       modelSelection: {
+  +         instanceId: 'claude',
+  +         model: 'claude-sonnet-5'
+  +       },
+  +       threadId: '8a8e9b72-2421-4d35-bfaa-8cc9b5b4eb2b',
+  +       title: 'Use the saved pick',
+  +       unread: false,
+  +       updatedAt: 1797758791039,
+  +       waitingForTeammates: false
+  +     }
+  -     error: 'A saved model pick for new tasks is unsupported'
+      },
+  +   status: 201
+  -   status: 409
+    }
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-selected-ask-next/backend/rust/tests/differential/task-writes.test.mjs:2830:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 201, body: { bot: [Object], task: [Object] } },
+    expected: { status: 409, body: { error: 'A saved model pick for new tasks is unsupported' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

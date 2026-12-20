@@ -2518,12 +2518,13 @@ mod tests {
             let bots =
                 crate::registry::read_leased_part(&lease, crate::registry::Part::Bots).unwrap();
             let bot = &bots[0];
-            super::super::create_ask_task_checkpoint(
+            super::super::create_desktop_task_checkpoint(
                 &mut lease,
                 bot["id"].as_str().unwrap(),
                 "Selected after crash",
                 None,
                 Some(bot["mainThreadKept"]["id"].as_str().unwrap()),
+                super::super::TaskApproval::ask(),
                 checkpoint,
             )
             .unwrap();

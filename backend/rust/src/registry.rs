@@ -8,9 +8,9 @@ pub(crate) use write::confirm_bot_turn_cursor;
 pub use write::{
     ApprovalSuggestion, BotDraft, BotReadChange, BotThreadMetadata, CreatedBot, DesktopSendId,
     FilePackage, MessagePin, ModelChoice, RequiredApp, RoomDraft, RoomResponder, RoomTaskSave,
-    TaskSave, TeamBatch, ThreadArchive, ThreadLinkChange, ThreadSnooze, ThreadTimestamp,
-    add_personal_bots, add_team, apply_bot_thread_selection, bots_without_model,
-    change_bot_thread_read, create_ask_task, create_personal_bot, create_room_task,
+    TaskApproval, TaskSave, TeamBatch, ThreadArchive, ThreadLinkChange, ThreadSnooze,
+    ThreadTimestamp, add_personal_bots, add_team, apply_bot_thread_selection, bots_without_model,
+    change_bot_thread_read, create_desktop_task, create_personal_bot, create_room_task,
     create_unselected_ask_task, department_names, give_bots_a_model, invalidate_bot_thread_resume,
     note_bot_thread_asked, note_bot_thread_usage, patch_bot_profile, pin_bot_turn_folder,
     read_bot_turn_records, recover_pending_bot_append, save_bot_resume_cursor, select_bot_thread,

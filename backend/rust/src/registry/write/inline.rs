@@ -19,12 +19,13 @@ fn read(directory: &Path) -> io::Result<Vec<Value>> {
     Ok(serde_json::from_slice(&fs::read(directory.join(FILE))?)?)
 }
 
-pub(super) fn create_ask_task(
+pub(super) fn create_task(
     lease: &WorkspaceLease,
     bot: &str,
     title: &str,
     creation_key: Option<String>,
     select_with_main: Option<&str>,
+    approval: TaskApproval,
 ) -> io::Result<TaskSave> {
     lease.ensure_current()?;
     let mut bots = read(lease.directory())?;
@@ -45,7 +46,7 @@ pub(super) fn create_ask_task(
             .ok_or_else(|| invalid("no thread ID"))?;
         return Ok(TaskSave::Existing(thread.into()));
     }
-    let task = CreatedTask::ask(title, creation_key)?;
+    let task = CreatedTask::new(title, creation_key, approval)?;
     let stored = serde_json::to_value(&task)?;
     tasks.insert(0, stored.clone());
     if let Some(main) = select_with_main {

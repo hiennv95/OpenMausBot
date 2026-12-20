@@ -873,7 +873,7 @@ async function assertReadOnlySurface(server, bot, owner, { conversationWrites = 
   ];
   for (const [method, path, body] of [
     ["POST", `/api/bots/${bot.id}/messages`, { text: "hello", threadId: bot.threadId }],
-    ["POST", `/api/bots/${bot.id}/tasks`, { title: "new" }],
+    ["POST", `/api/bots/${bot.id}/tasks`, { title: "new", select: "invalid" }],
     ["PATCH", `/api/bots/${bot.id}`, { title: "renamed" }],
     ...conversationWrites ? [] : conversation,
   ]) {
@@ -888,7 +888,7 @@ async function assertReadOnlySurface(server, bot, owner, { conversationWrites = 
     }
     if (path.endsWith("/tasks")) {
       assert.equal(response.status, 400, `${method} ${path}`);
-      assert.deepEqual(JSON.parse(text), { error: "task creation requires select false and approvalMode ask" });
+      assert.deepEqual(JSON.parse(text), { error: "select must be a boolean" });
       continue;
     }
     assert.ok([404, 405].includes(response.status), `${method} ${path} answered ${response.status}`);
@@ -1078,7 +1078,7 @@ test("the default backend accepts only its allowlisted write routes", {
     const refusal = {
       "/api/push/activity": [403, "Only a paired phone can register for alerts, and only for itself."],
       "/api/bots/{id}/messages": [400, "text required"],
-      "/api/bots/{id}/tasks": [400, "task creation requires select false and approvalMode ask"],
+      "/api/bots/{id}/tasks": [404, "no such bot"],
     }[path];
     if (refusal) {
       assert.equal(response.status, refusal[0], route);
