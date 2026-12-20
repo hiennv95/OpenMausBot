@@ -1,0 +1,15 @@
+diff --git a/backend/rust/src/workspace/writable.rs b/backend/rust/src/workspace/writable.rs
+index a86f231b..b5bd099d 100644
+--- a/backend/rust/src/workspace/writable.rs
++++ b/backend/rust/src/workspace/writable.rs
+@@ -235,7 +235,9 @@ pub(super) fn publish_thread_activity_read_state(
+     };
+     match apply_thread_read(lease, bot, thread, change) {
+         Ok(true) => {
+-            if let Some(mut stored) = writable.and_then(WritableWorkspace::stored) {
++            if let Some(mut stored) = writable.and_then(WritableWorkspace::stored)
++                && matches!(change, BotReadChange::TurnStarted)
++            {
+                 stored.apply_thread_read(bot_id, thread, change);
+             }
+             let visible = settings(bot);

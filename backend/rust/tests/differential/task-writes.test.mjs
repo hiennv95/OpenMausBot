@@ -3601,6 +3601,71 @@ for (const format of [2, 3]) {
   });
 }
 
+for (const format of [2, 3]) {
+  test(`default snooze wakes on a successful reply and stays awake after renaming on format ${format}`, {
+    skip: process.platform === "win32" || !productionArchive, timeout: 45_000,
+  }, async (t) => {
+    const root = await mkdtemp(join(tmpdir(), "omb-snooze-wake-"));
+    let rust;
+    t.after(async () => {
+      await waitForExit(rust?.child, { signal: "SIGTERM" });
+      await removeTempDir(root);
+    });
+    const seed = await store(root, format === 2 ? "seed-switched-inline" : "seed-switched", randomUUID());
+    await writeFile(join(root, "environment-id"), randomUUID());
+    const owner = randomBytes(32).toString("base64url");
+    const release = [join(root, "release-node"), join(root, "release-rust")];
+    const reference = await nodeFixture(t, root, owner, {
+      FAKE_CLAUDE_MODE: "hang", FAKE_CLAUDE_RELEASE: release[0], FAKE_CLAUDE_TOOL_CALLS: "[]",
+    });
+    const cli = join(root, "claude");
+    const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+    await writeFile(cli, `#!/bin/sh\nexport FAKE_CLAUDE_TOOL_CALLS='[]'\nexport FAKE_CLAUDE_MODE=hang\nexport FAKE_CLAUDE_RELEASE=${quote(release[1])}\nexec ${quote(process.execPath)} ${quote(upstreamPath("server/testing/fake-claude-cli.ts"))} "$@"\n`, { mode: 0o700 });
+    await writeFile(join(root, "config.json"), JSON.stringify({ instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } } }));
+    const launchRust = () => rustFixture(t, root, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: "/usr/bin:/bin" }, undefined, productionArchive);
+    rust = await launchRust();
+    const botPath = `/api/bots/${seed.bot}`;
+    const taskPath = `${botPath}/tasks/${seed.active}`;
+    const active = (bot) => bot.tasks.find(({ threadId }) => threadId === seed.active);
+    const view = async (base) => active((await request(base, snapshotPath)).body.bots[0]);
+    const call = (base, path, method, body) => request(base, path, {
+      method, headers: { origin: base, [tokenHeader]: owner, "content-type": "application/json" }, body: JSON.stringify(body),
+    });
+    const endpoints = [reference.info.url, rust.url];
+    const streams = await Promise.all(endpoints.map((base) => openSse(base + "/api/events?frames=thread")));
+    t.after(() => streams.forEach((stream) => stream.close()));
+    await Promise.all(streams.map((stream) => stream.until((frame) => frame.kind === "hello")));
+    const awake = (task) => ({ unread: task.unread, snoozedUntil: task.snoozedUntil });
+    for (const [index, base] of endpoints.entries()) {
+      const sent = await call(base, `${botPath}/messages`, "POST", { threadId: seed.active, text: "Wake for the reply", sendId: randomUUID() });
+      assert.equal(sent.status, 202);
+      await streams[index].until((frame) => frame.kind === "runtime" && frame.event.type === "turn.started");
+      const snoozed = await call(base, taskPath, "PATCH", { snoozedUntil: 0 });
+      assert.equal(snoozed.status, 200);
+      assert.equal(snoozed.body.task.snoozedUntil, 0);
+      await writeFile(release[index], "release");
+      await streams[index].until((frame) => frame.kind === "runtime" && frame.event.type === "turn.completed" && frame.event.ok);
+      const expected = { unread: true, snoozedUntil: undefined };
+      const snapshot = await waitFor(async () => {
+        const task = await view(base);
+        return task.unread === true && task;
+      }, 3_000);
+      assert.deepEqual(awake(snapshot), expected);
+      const renamed = await call(base, taskPath, "PATCH", { title: "Already awake" });
+      assert.equal(renamed.status, 200);
+      assert.deepEqual(awake(renamed.body.task), expected);
+      assert.deepEqual(awake(await view(base)), expected);
+    }
+    const expected = awake(await view(reference.info.url));
+    await waitForExit(rust.child, { signal: "SIGTERM" });
+    rust = await launchRust();
+    assert.deepEqual(awake(await view(rust.url)), expected);
+    await waitForExit(rust.child, { signal: "SIGTERM" });
+    const reopened = (await nodeFixture(t, root, owner)).info.url;
+    assert.deepEqual(awake(await view(reopened)), expected);
+  });
+}
+
 test("desktop chooses and clears main without switching the active conversation", {
   skip: process.platform === "win32", timeout: 45_000,
 }, async (t) => {
