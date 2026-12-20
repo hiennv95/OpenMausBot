@@ -506,6 +506,7 @@ async fn run_one(
             &current.bot_id,
             &current.thread,
             BotReadChange::TurnStarted,
+            None,
         );
     })
     .await;
@@ -651,6 +652,7 @@ impl Recorder {
                         &recorder.target.bot_id,
                         &recorder.target.thread,
                         BotReadChange::ReleaseHold,
+                        None,
                     );
                     Ok::<_, io::Error>(row)
                 })
@@ -717,6 +719,7 @@ impl Recorder {
                 &self.target.bot_id,
                 &self.target.thread,
                 BotReadChange::ActivityEnded,
+                None,
             );
             return false;
         };
@@ -727,6 +730,7 @@ impl Recorder {
             &self.target.bot_id,
             &self.target.thread,
             BotReadChange::ReplyFinished,
+            None,
         );
         if matches!(outcome, Some(LiveOutcome::Answered(_)))
             && let Some(link) = self
