@@ -327,7 +327,7 @@ async fn handle(
         (&Method::GET, None) => Change::View,
         (&Method::POST, Some("new-key")) => Change::Rotate,
         (&Method::POST, control @ (Some("acts-as-owner") | None)) => {
-            let Ok(bytes) = to_bytes(request.into_body(), 8192).await else {
+            let Ok(bytes) = to_bytes(request.into_body(), 1_000_000).await else {
                 return error(StatusCode::PAYLOAD_TOO_LARGE, "body too large");
             };
             let enabled = match switch(&bytes) {

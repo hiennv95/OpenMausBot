@@ -4591,6 +4591,12 @@ test("desktop Bot API switch validation matches pinned Node", {
       assert.equal(expected.status, 400, JSON.stringify(expected));
       assert.deepEqual(await invalid(rust.url, suffix, body), expected);
     }
+    for (const [size, status] of [[1_000_000, 400], [1_000_001, 413]]) {
+      const body = "{}".padEnd(size);
+      const expected = await invalid(node, suffix, body);
+      assert.equal(expected.status, status, JSON.stringify(expected));
+      assert.deepEqual(await invalid(rust.url, suffix, body), expected, `${suffix || "/"} at ${size} bytes`);
+    }
   }
 });
 
