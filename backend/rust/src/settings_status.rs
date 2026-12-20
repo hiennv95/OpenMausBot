@@ -326,6 +326,15 @@ pub fn owner_settings_fields(
     let keep_warm = &config["cacheKeepWarm"];
     let vm = &config["localVm"];
     let features = &config["features"];
+    let skills_library = features["skillsLibrary"] == true;
+    let share_learned_skills = if skills_library {
+        features["shareLearnedSkills"]
+            .as_str()
+            .filter(|mode| matches!(*mode, "off" | "ask" | "auto"))
+            .unwrap_or("ask")
+    } else {
+        "off"
+    };
     let effort = config["newBots"]["effort"]
         .as_str()
         .filter(|effort| EFFORT_LEVELS.contains(effort));
@@ -422,7 +431,8 @@ pub fn owner_settings_fields(
             "skillAuthoring": features["skillAuthoring"] != false,
             "skillReview": features["skillReview"] == true,
             "skillReviewSteps": bounded_int(&features["skillReviewSteps"], 3, 100).unwrap_or(10),
-            "skillsLibrary": features["skillsLibrary"] == true,
+            "skillsLibrary": skills_library,
+            "shareLearnedSkills": share_learned_skills,
             "browser": features["browser"] != false,
             "sharedComputers": features["sharedComputers"] == true,
             "claudeUserMcp": features["claudeUserMcp"] == true,
