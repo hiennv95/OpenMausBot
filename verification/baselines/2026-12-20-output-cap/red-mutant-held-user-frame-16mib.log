@@ -1,0 +1,8 @@
+MUTANT HELD_USER_FRAME=16MiB
+-const HELD_USER_FRAME: usize = 4 * 1024 * 1024;
++const HELD_USER_FRAME: usize = 16 * 1024 * 1024;
+test workspace::claude_turn::tests::a_12_mib_tool_result_echo_is_streamed_past_under_a_fixed_heap_bound ... FAILED
+thread 'workspace::claude_turn::tests::a_12_mib_tool_result_echo_is_streamed_past_under_a_fixed_heap_bound' (5254) panicked at src/workspace/claude_turn.rs:1427:9:
+peak heap 29591312 for a 12582912-byte tool result echo
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 238 filtered out; finished in 0.08s
+error: test failed, to rerun pass `--bin omb-backend`

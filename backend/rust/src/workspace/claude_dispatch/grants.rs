@@ -2,7 +2,10 @@
 //! grants and a bot's plain reads of its own files. Each rule matches pinned Node or is stricter.
 
 use crate::workspace::folder;
-use omb_backend::{template_privacy::redact_credentials, workspace_lease::WorkspaceLease};
+use omb_backend::{
+    template_privacy::{masks_only_google_tokens, redact_credentials},
+    workspace_lease::WorkspaceLease,
+};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -37,13 +40,23 @@ pub(super) struct CommandScope {
 impl CommandScope {
     /// Security invariant: the command is never rewritten, and one holding a credential is never saved.
     pub(super) fn checked(command: &str, cwd: &str, instance: &str, held: &[&str]) -> Option<Self> {
+        (Self::shaped(command, cwd, instance) && redact_credentials(command, held) == command).then(
+            || Self {
+                command: command.to_owned(),
+                cwd: cwd.to_owned(),
+                provider_instance_id: instance.to_owned(),
+            },
+        )
+    }
+
+    /// Pinned Node's checks of a saved rule other than its credential check.
+    fn shaped(command: &str, cwd: &str, instance: &str) -> bool {
         let odd = |text: &str| text.chars().any(char::is_control);
-        let valid = !command.trim().is_empty()
+        !command.trim().is_empty()
             && command.len() <= 16_384
             && !command
                 .chars()
                 .any(|c| c.is_control() && !matches!(c, '\t' | '\r' | '\n'))
-            && redact_credentials(command, held) == command
             && !cwd.is_empty()
             && cwd.len() <= 4_096
             && !odd(cwd)
@@ -52,12 +65,7 @@ impl CommandScope {
             && !instance.is_empty()
             && instance.trim() == instance
             && instance.encode_utf16().count() <= 200
-            && !odd(instance);
-        valid.then(|| Self {
-            command: command.to_owned(),
-            cwd: cwd.to_owned(),
-            provider_instance_id: instance.to_owned(),
-        })
+            && !odd(instance)
     }
 }
 
@@ -76,6 +84,10 @@ struct Rule {
     provider_instance_id: String,
     id: String,
     bot_id: String,
+    /// A rule pinned Node saved whose command holds a Google access token, which Node keeps and Rust masks.
+    /// It is written back unchanged and never grants.
+    #[serde(skip)]
+    masked: bool,
 }
 
 fn bot_id(id: &str) -> bool {
@@ -98,7 +110,7 @@ fn load(lease: &WorkspaceLease) -> io::Result<Store> {
         Err(error) => return Err(error),
     }
     let bytes = folder::read(&lease.open_root()?, STORE, MAX_STORE_BYTES)?;
-    let store: Store = serde_json::from_slice(&bytes)?;
+    let mut store: Store = serde_json::from_slice(&bytes)?;
     let mut ids = std::collections::HashSet::new();
     let mut counts = HashMap::new();
     for rule in &store.rules {
@@ -110,11 +122,18 @@ fn load(lease: &WorkspaceLease) -> io::Result<Store> {
             || !ids.insert(rule.id.as_str())
             || !bot_id(&rule.bot_id)
             || *count > MAX_RULES_PER_BOT
-            || CommandScope::checked(&rule.command, &rule.cwd, &rule.provider_instance_id, &[])
-                .is_none()
+            || !CommandScope::shaped(&rule.command, &rule.cwd, &rule.provider_instance_id)
         {
             return Err(damaged());
         }
+        if redact_credentials(&rule.command, &[]) != rule.command
+            && !masks_only_google_tokens(&rule.command)
+        {
+            return Err(damaged());
+        }
+    }
+    for rule in &mut store.rules {
+        rule.masked = redact_credentials(&rule.command, &[]) != rule.command;
     }
     if store.version != 1 {
         return Err(damaged());
@@ -124,7 +143,8 @@ fn load(lease: &WorkspaceLease) -> io::Result<Store> {
 
 impl Rule {
     fn covers(&self, bot: &str, scope: &CommandScope) -> bool {
-        self.bot_id == bot
+        !self.masked
+            && self.bot_id == bot
             && self.command == scope.command
             && self.cwd == scope.cwd
             && self.provider_instance_id == scope.provider_instance_id
@@ -156,6 +176,7 @@ pub(super) fn save_command(
         provider_instance_id: scope.provider_instance_id.clone(),
         id: Uuid::new_v4().to_string(),
         bot_id: bot.to_owned(),
+        masked: false,
     });
     let bytes = serde_json::to_vec_pretty(&store)?;
     if bytes.len() > MAX_STORE_BYTES {
@@ -529,6 +550,267 @@ mod tests {
                 "{command:?} {cwd:?} {instance:?}"
             );
         }
+    }
+
+    /// Pinned Node's `redactSecretsInText` keeps a `ya29.` token, so Node can save this command. Rust masks it.
+    const NODE_SAVED_YA29: &str = "echo got ya29.a0AfH6SMsynthetic-token-value-1234567890 ok";
+
+    fn store_with(rules: Value) -> (tempfile::TempDir, WorkspaceLease) {
+        let workspace = tempfile::tempdir().unwrap();
+        std::fs::write(
+            workspace.path().join(STORE),
+            serde_json::to_vec_pretty(&json!({"version": 1, "rules": rules})).unwrap(),
+        )
+        .unwrap();
+        let lease = WorkspaceLease::acquire(workspace.path()).unwrap();
+        (workspace, lease)
+    }
+
+    #[test]
+    fn a_node_saved_rule_rust_masks_grants_nothing_and_keeps_the_store_usable() {
+        let rule = |id: &str, command: &str| json!({"command": command, "cwd": "/work", "providerInstanceId": "claude", "id": id, "botId": "bot-1"});
+        let ya29 = rule("3f1c2d3e-4a5b-4c6d-8e7f-90a1b2c3d4e5", NODE_SAVED_YA29);
+        let (workspace, lease) = store_with(json!([
+            ya29.clone(),
+            rule("6f1c2d3e-4a5b-4c6d-8e7f-90a1b2c3d4e5", "git status"),
+        ]));
+        let scope = |command: &str| CommandScope {
+            command: command.to_owned(),
+            cwd: "/work".to_owned(),
+            provider_instance_id: "claude".to_owned(),
+        };
+        assert!(
+            CommandScope::checked(NODE_SAVED_YA29, "/work", "claude", &[]).is_none(),
+            "Rust never saves or matches a command it masks"
+        );
+        assert!(command_saved(&lease, "bot-1", &scope("git status")));
+        assert!(!command_saved(&lease, "bot-1", &scope(NODE_SAVED_YA29)));
+        save_command(&lease, "bot-1", &scope("cargo check")).unwrap();
+        let saved: Value =
+            serde_json::from_slice(&std::fs::read(workspace.path().join(STORE)).unwrap()).unwrap();
+        let rules = saved["rules"].as_array().unwrap();
+        assert_eq!(rules.len(), 3);
+        assert_eq!(rules[0], ya29, "Node's rule is kept as Node wrote it");
+        assert!(command_saved(&lease, "bot-1", &scope("cargo check")));
+    }
+
+    /// Each verdict was read from pinned Node's `redactSecretsInText` (`same` means Node saves the command).
+    #[test]
+    fn only_a_bare_google_token_is_a_credential_node_saves() {
+        for (command, node_saves) in [
+            (NODE_SAVED_YA29, true),
+            (
+                "echo ya29.abc.sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123 ok",
+                false,
+            ),
+            (
+                "export TOKEN=ya29.a0AfH6SMsynthetic-token-value-1234567890",
+                false,
+            ),
+            (
+                "curl -H 'Authorization: Bearer ya29.a0AfH6SMsynthetic-token-value-1234567890' https://x.test",
+                false,
+            ),
+        ] {
+            assert_eq!(masks_only_google_tokens(command), node_saves, "{command}");
+        }
+        assert!(
+            !masks_only_google_tokens("git status"),
+            "a command holding nothing is not masked"
+        );
+    }
+
+    #[test]
+    fn a_store_node_would_refuse_still_grants_nothing_and_is_never_overwritten() {
+        for command in [
+            "",
+            "echo \u{1b}",
+            "export TOKEN=sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789",
+            "echo ya29.abc.sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123 ok",
+            "export TOKEN=ya29.a0AfH6SMsynthetic-token-value-1234567890",
+        ] {
+            let (workspace, lease) = store_with(json!([
+                {"command": command, "cwd": "/work", "providerInstanceId": "claude",
+                 "id": "3f1c2d3e-4a5b-4c6d-8e7f-90a1b2c3d4e5", "botId": "bot-1"},
+                {"command": "git status", "cwd": "/work", "providerInstanceId": "claude",
+                 "id": "6f1c2d3e-4a5b-4c6d-8e7f-90a1b2c3d4e5", "botId": "bot-1"},
+            ]));
+            let before = std::fs::read(workspace.path().join(STORE)).unwrap();
+            let status = CommandScope::checked("git status", "/work", "claude", &[]).unwrap();
+            assert!(!command_saved(&lease, "bot-1", &status), "{command:?}");
+            let other = CommandScope::checked("cargo check", "/work", "claude", &[]).unwrap();
+            assert!(
+                save_command(&lease, "bot-1", &other).is_err(),
+                "{command:?}"
+            );
+            assert_eq!(std::fs::read(workspace.path().join(STORE)).unwrap(), before);
+        }
+    }
+
+    fn uuid(index: usize) -> String {
+        format!("{index:08x}-0000-4000-8000-{index:012x}")
+    }
+
+    fn rules(bot: &str, count: usize, from: usize) -> Vec<Value> {
+        (from..from + count)
+            .map(|index| {
+                json!({"command": format!("echo {index}"), "cwd": "/work", "providerInstanceId": "claude",
+                       "id": uuid(index), "botId": bot})
+            })
+            .collect()
+    }
+
+    /// Pinned Node's `CommandAllowlistStore` reads each of these as unreadable: no rule grants and none is saved.
+    fn assert_damaged(workspace: &tempfile::TempDir, lease: &WorkspaceLease, case: &str) {
+        let path = workspace.path().join(STORE);
+        let before = std::fs::symlink_metadata(&path).map(|meta| (meta.len(), meta.file_type()));
+        let echo = CommandScope::checked("echo 0", "/work", "claude", &[]).unwrap();
+        assert!(
+            !command_saved(lease, "bot-1", &echo),
+            "{case}: a rule granted"
+        );
+        let other = CommandScope::checked("cargo check", "/work", "claude", &[]).unwrap();
+        assert!(
+            save_command(lease, "bot-1", &other).is_err(),
+            "{case}: saved over it"
+        );
+        assert_eq!(
+            std::fs::symlink_metadata(&path)
+                .map(|meta| (meta.len(), meta.file_type()))
+                .ok(),
+            before.ok(),
+            "{case}: changed"
+        );
+    }
+
+    #[test]
+    fn a_missing_store_grants_nothing_and_takes_the_first_rule() {
+        let workspace = tempfile::tempdir().unwrap();
+        let lease = WorkspaceLease::acquire(workspace.path()).unwrap();
+        let echo = CommandScope::checked("echo 0", "/work", "claude", &[]).unwrap();
+        assert!(!command_saved(&lease, "bot-1", &echo));
+        save_command(&lease, "bot-1", &echo).unwrap();
+        assert!(command_saved(&lease, "bot-1", &echo));
+        assert!(
+            !command_saved(&lease, "bot-2", &echo),
+            "a rule is the saving bot's alone"
+        );
+    }
+
+    #[test]
+    fn a_store_node_reads_as_unreadable_is_damaged_in_rust_too() {
+        let mut bad_id = rules("bot-1", 1, 0);
+        bad_id[0]["id"] = json!("not-a-uuid");
+        let mut duplicate = rules("bot-1", 2, 0);
+        duplicate[1]["id"] = duplicate[0]["id"].clone();
+        let mut bad_bot = rules("bot-1", 1, 0);
+        bad_bot[0]["botId"] = json!("bot 1");
+        let mut too_many = rules("bot-1", MAX_RULES_PER_BOT, 0);
+        too_many.extend(rules("bot-1", 1, MAX_RULES_PER_BOT));
+        for (case, rows) in [
+            ("bad id", bad_id),
+            ("duplicate id", duplicate),
+            ("bad bot id", bad_bot),
+            ("201 rules for one bot", too_many),
+        ] {
+            let (workspace, lease) = store_with(json!(rows));
+            assert_damaged(&workspace, &lease, case);
+        }
+
+        for case in ["symlink", "directory"] {
+            let workspace = tempfile::tempdir().unwrap();
+            let target = workspace.path().join("elsewhere.json");
+            std::fs::write(
+                &target,
+                serde_json::to_vec(&json!({"version": 1, "rules": rules("bot-1", 1, 0)})).unwrap(),
+            )
+            .unwrap();
+            if case == "symlink" {
+                std::os::unix::fs::symlink(&target, workspace.path().join(STORE)).unwrap();
+            } else {
+                std::fs::create_dir(workspace.path().join(STORE)).unwrap();
+            }
+            let lease = WorkspaceLease::acquire(workspace.path()).unwrap();
+            assert_damaged(&workspace, &lease, case);
+        }
+    }
+
+    #[test]
+    fn each_bot_keeps_at_most_200_rules() {
+        let mut rows = rules("bot-1", MAX_RULES_PER_BOT, 0);
+        rows.extend(rules("bot-2", MAX_RULES_PER_BOT - 1, MAX_RULES_PER_BOT));
+        let (workspace, lease) = store_with(json!(rows));
+        let echo = CommandScope::checked("echo 0", "/work", "claude", &[]).unwrap();
+        assert!(
+            command_saved(&lease, "bot-1", &echo),
+            "200 rules for a bot are a valid store"
+        );
+        let new = CommandScope::checked("cargo check", "/work", "claude", &[]).unwrap();
+        assert!(
+            save_command(&lease, "bot-1", &new).is_err(),
+            "a bot's 201st rule"
+        );
+        save_command(&lease, "bot-2", &new).unwrap();
+        assert!(
+            command_saved(&lease, "bot-2", &new),
+            "another bot's 200th rule"
+        );
+        assert!(
+            save_command(&lease, "bot 3", &new).is_err(),
+            "an invalid bot id"
+        );
+        let saved: Value =
+            serde_json::from_slice(&std::fs::read(workspace.path().join(STORE)).unwrap()).unwrap();
+        assert_eq!(
+            saved["rules"].as_array().unwrap().len(),
+            2 * MAX_RULES_PER_BOT
+        );
+    }
+
+    #[test]
+    fn a_store_may_reach_8_mib_but_not_pass_it() {
+        // Every rule pretty-prints to the same size, so the store's size is exact arithmetic.
+        let command = |index: usize, pad: usize| {
+            format!("echo {index:05} {}{}", "x".repeat(16_000), "y".repeat(pad))
+        };
+        let row = |index: usize, pad: usize| {
+            let mut row = rules(&format!("bot-{}", index / MAX_RULES_PER_BOT), 1, index).remove(0);
+            row["command"] = json!(command(index, pad));
+            row
+        };
+        let size = |rows: &[Value]| {
+            serde_json::to_vec_pretty(&json!({"version": 1, "rules": rows}))
+                .unwrap()
+                .len()
+        };
+        let one = size(&[row(0, 0)]);
+        let per_row = size(&[row(0, 0), row(1, 0)]) - one;
+        let base = one - per_row;
+        let stored = (MAX_STORE_BYTES - base) / per_row - 1;
+        let headroom = 16_384 - command(0, 0).len();
+        let mut pad = MAX_STORE_BYTES - (base + (stored + 1) * per_row);
+        let rows: Vec<Value> = (0..stored)
+            .map(|index| {
+                let taken = pad.min(headroom);
+                pad -= taken;
+                row(index, taken)
+            })
+            .collect();
+        assert_eq!(pad, 0);
+        let (workspace, lease) = store_with(json!(rows));
+        let fits = CommandScope::checked(&command(stored, 0), "/work", "claude", &[]).unwrap();
+        save_command(&lease, "bot-x", &fits).unwrap();
+        let full = std::fs::read(workspace.path().join(STORE)).unwrap();
+        assert_eq!(
+            full.len(),
+            MAX_STORE_BYTES,
+            "a store of exactly 8 MiB is saved"
+        );
+        assert!(command_saved(&lease, "bot-x", &fits));
+        let over = CommandScope::checked(&command(stored + 1, 0), "/work", "claude", &[]).unwrap();
+        let refused = save_command(&lease, "bot-x", &over).unwrap_err();
+        assert_eq!(refused.kind(), io::ErrorKind::FileTooLarge);
+        assert_eq!(std::fs::read(workspace.path().join(STORE)).unwrap(), full);
     }
 
     #[test]

@@ -1,0 +1,7 @@
+Found 19 mutants to test
+TIMEOUT  src/workspace/claude_turn.rs:480:22: replace < with <= in read_line_capped in 7s build + 300s test
+MISSED   src/workspace/claude_turn.rs:491:41: replace < with == in read_line_capped in 8s build + 2s test
+MISSED   src/workspace/claude_turn.rs:491:41: replace < with > in read_line_capped in 7s build + 2s test
+MISSED   src/workspace/claude_turn.rs:491:41: replace < with <= in read_line_capped in 7s build + 2s test
+MISSED   src/workspace/claude_turn.rs:495:33: replace + with * in read_line_capped in 7s build + 2s test
+19 mutants tested in 13m: 4 missed, 14 caught, 1 timeouts

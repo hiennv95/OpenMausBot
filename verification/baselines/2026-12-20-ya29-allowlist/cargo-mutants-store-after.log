@@ -1,0 +1,4 @@
+Found 76 mutants to test
+MISSED   src/workspace/claude_dispatch/grants.rs:102:25: replace match guard metadata.is_file() with true in load in 3s build + 10s test
+MISSED   src/workspace/claude_dispatch/grants.rs:104:23: replace match guard error.kind() == io::ErrorKind::NotFound with true in load in 10s build + 10s test
+76 mutants tested in 12m: 2 missed, 72 caught, 2 unviable

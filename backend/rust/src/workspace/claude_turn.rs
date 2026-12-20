@@ -466,6 +466,46 @@ pub(super) async fn run_prepared<F: Future<Output = io::Result<()>>>(
     .await
 }
 
+/// Appends at most `allowance` bytes, through the next newline, to `line`, and returns how many it read;
+/// zero only at the end of output. The buffer grows by doubling but never past the allowance, so a frame
+/// that fills its cap does not reallocate to twice the cap while the old buffer is still held.
+/// Cancel safe: bytes are moved out of the reader only together with their append.
+async fn read_line_capped(
+    output: &mut (impl tokio::io::AsyncBufRead + Unpin),
+    line: &mut Vec<u8>,
+    allowance: usize,
+) -> io::Result<usize> {
+    let limit = line.len().saturating_add(allowance);
+    let mut read = 0;
+    while line.len() < limit {
+        let available = output.fill_buf().await?;
+        if available.is_empty() {
+            break;
+        }
+        let room = &available[..available.len().min(limit - line.len())];
+        let (chunk, ended) = match room.iter().position(|byte| *byte == b'\n') {
+            Some(end) => (&room[..=end], true),
+            None => (room, false),
+        };
+        let taken = chunk.len();
+        if line.capacity() - line.len() < taken {
+            let grown = line
+                .capacity()
+                .saturating_mul(2)
+                .max(line.len() + taken)
+                .min(limit);
+            line.reserve_exact(grown - line.len());
+        }
+        line.extend_from_slice(chunk);
+        output.consume(taken);
+        read += taken;
+        if ended {
+            break;
+        }
+    }
+    Ok(read)
+}
+
 #[cfg(any(test, feature = "contract-fixture"))]
 pub(super) async fn read_claude_reply<F, P>(
     command: &mut Command,
@@ -628,7 +668,7 @@ where
                         } else {
                             cap_of(&line).saturating_sub(line.len()) + 1
                         };
-                        (&mut *output).take(allowance as u64).read_until(b'\n', &mut line).await
+                        read_line_capped(&mut *output, &mut line, allowance).await
                     } => { at_eof = result? == 0; },
                     request = async {
                         if let Some(direct) = direct.as_mut()
@@ -1405,6 +1445,104 @@ mod tests {
         assert!(
             peak <= 2 * HELD_USER_FRAME + 1024 * 1024,
             "peak heap {peak} for a {body}-byte line"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_capped_line_never_grows_past_its_allowance() {
+        // Whole pipe-sized chunks double the buffer from 64 KiB to exactly 4 MiB, so one byte more
+        // would reallocate to 8 MiB while the old 4 MiB is still held.
+        let allowance = HELD_USER_FRAME + 1;
+        let body = vec![b'x'; 2 * HELD_USER_FRAME];
+        let mut output = BufReader::with_capacity(64 * 1024, &body[..]);
+        let mut line = Vec::with_capacity(64 * 1024);
+        let (read, peak) =
+            with_peak_heap(read_line_capped(&mut output, &mut line, allowance)).await;
+        assert_eq!(read.unwrap(), allowance);
+        assert_eq!(line.len(), allowance);
+        assert!(line.capacity() <= allowance, "capacity {}", line.capacity());
+        assert!(peak <= 2 * allowance, "peak heap {peak}");
+
+        // A buffer whose doubling would pass the allowance grows only to the allowance.
+        for start in [1_000, 3 * 1024 * 1024] {
+            let mut output = BufReader::with_capacity(40_000, &body[..]);
+            let mut line = Vec::with_capacity(start);
+            read_line_capped(&mut output, &mut line, allowance)
+                .await
+                .unwrap();
+            assert_eq!(line.len(), allowance);
+            assert!(
+                line.capacity() <= allowance,
+                "capacity {} from {start}",
+                line.capacity()
+            );
+        }
+
+        // A short frame grows the buffer by doubling, not toward its large allowance.
+        let mut output = BufReader::with_capacity(64 * 1024, &body[..2048]);
+        let mut line = Vec::with_capacity(1024);
+        line.extend_from_slice(&[b'x'; 1024]);
+        read_line_capped(&mut output, &mut line, allowance)
+            .await
+            .unwrap();
+        assert_eq!(line.len(), 3072);
+        assert!(line.capacity() < 64 * 1024, "capacity {}", line.capacity());
+
+        // A frame that fits the spare room, exactly or with room left, does not grow the buffer.
+        for spare in [6, 64 * 1024] {
+            let mut output = BufReader::with_capacity(64 * 1024, &b"short\nnext"[..]);
+            let mut line = Vec::with_capacity(spare);
+            read_line_capped(&mut output, &mut line, allowance)
+                .await
+                .unwrap();
+            assert_eq!(line.capacity(), spare);
+        }
+
+        let mut output = BufReader::with_capacity(64 * 1024, &b"short\nnext"[..]);
+        let mut line = Vec::new();
+        assert_eq!(
+            read_line_capped(&mut output, &mut line, allowance)
+                .await
+                .unwrap(),
+            6
+        );
+        assert_eq!(line, b"short\n");
+        line.clear();
+        assert_eq!(
+            read_line_capped(&mut output, &mut line, 2).await.unwrap(),
+            2
+        );
+        assert_eq!(line, b"ne");
+        assert_eq!(
+            read_line_capped(&mut output, &mut line, 9).await.unwrap(),
+            2
+        );
+        assert_eq!(line, b"next");
+        assert_eq!(
+            read_line_capped(&mut output, &mut line, 9).await.unwrap(),
+            0
+        );
+    }
+
+    #[tokio::test]
+    async fn a_12_mib_tool_result_echo_is_streamed_past_under_a_fixed_heap_bound() {
+        // Fixed sizes on purpose: the test above scales with HELD_USER_FRAME, so raising
+        // that constant would hold a 12 MiB tool result whole and still pass there.
+        let body = 12 * 1024 * 1024;
+        let script = format!(
+            r#"printf '%s\n' "$1" "$2"; printf '%s' "$3"; {}; printf '%s\n' "$4" "$5" "$6""#,
+            oversized_body(body)
+        );
+        let (end, committed, peak) = run_oversized(&script, &OVERSIZED_FRAMES).await;
+        assert!(
+            matches!(end, Ok(EngineEnd::Completed(_))),
+            "{:?}",
+            end.err()
+        );
+        assert_eq!(committed, ["reply"]);
+        assert!(
+            peak <= 9 * 1024 * 1024,
+            "peak heap {peak} for a {body}-byte tool result echo"
         );
     }
 

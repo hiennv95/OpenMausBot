@@ -1,0 +1,13 @@
+MUTANT ignores the allowance
+test workspace::claude_turn::tests::a_capped_line_never_grows_past_its_allowance ... FAILED
+test workspace::claude_turn::tests::a_12_mib_tool_result_echo_is_streamed_past_under_a_fixed_heap_bound ... FAILED
+test workspace::claude_turn::tests::a_frame_the_runner_must_read_fails_the_turn_past_the_line_limit ... FAILED
+test workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_is_skipped_without_being_held ... FAILED
+thread 'workspace::claude_turn::tests::a_capped_line_never_grows_past_its_allowance' (7917) panicked at src/workspace/claude_turn.rs:1456:9:
+thread 'workspace::claude_turn::tests::a_12_mib_tool_result_echo_is_streamed_past_under_a_fixed_heap_bound' (7916) panicked at src/workspace/claude_turn.rs:1489:9:
+peak heap 12593253 for a 12582912-byte tool result echo
+thread 'workspace::claude_turn::tests::a_frame_the_runner_must_read_fails_the_turn_past_the_line_limit' (7919) panicked at src/workspace/claude_turn.rs:1671:9:
+peak heap 50340765
+thread 'workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_is_skipped_without_being_held' (7933) panicked at src/workspace/claude_turn.rs:1441:9:
+peak heap 12592029 for a 12582912-byte line
+test result: FAILED. 5 passed; 4 failed; 0 ignored; 0 measured; 234 filtered out; finished in 2.18s

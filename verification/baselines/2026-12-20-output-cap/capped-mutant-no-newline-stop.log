@@ -1,0 +1,14 @@
+MUTANT does not stop at a newline
+test workspace::claude_turn::tests::a_capped_line_never_grows_past_its_allowance ... FAILED
+test workspace::claude_turn::tests::a_large_final_message_completes_the_turn_like_pinned_node ... FAILED
+test workspace::claude_turn::tests::a_12_mib_tool_result_echo_is_streamed_past_under_a_fixed_heap_bound ... FAILED
+test workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_is_skipped_without_being_held ... FAILED
+test workspace::claude_turn::tests::a_frame_the_runner_must_read_fails_the_turn_past_the_line_limit ... FAILED
+test workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_still_ends_its_tool ... FAILED
+thread 'workspace::claude_turn::tests::a_capped_line_never_grows_past_its_allowance' (7120) panicked at src/workspace/claude_turn.rs:1460:9:
+thread 'workspace::claude_turn::tests::a_large_final_message_completes_the_turn_like_pinned_node' (7123) panicked at src/workspace/claude_turn.rs:1585:9:
+thread 'workspace::claude_turn::tests::a_12_mib_tool_result_echo_is_streamed_past_under_a_fixed_heap_bound' (7119) panicked at src/workspace/claude_turn.rs:1480:9:
+thread 'workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_is_skipped_without_being_held' (7136) panicked at src/workspace/claude_turn.rs:1432:9:
+thread 'workspace::claude_turn::tests::a_frame_the_runner_must_read_fails_the_turn_past_the_line_limit' (7122) panicked at src/workspace/claude_turn.rs:1678:9:
+thread 'workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_still_ends_its_tool' (7140) panicked at src/workspace/claude_turn.rs:1532:9:
+test result: FAILED. 3 passed; 6 failed; 0 ignored; 0 measured; 234 filtered out; finished in 3.72s

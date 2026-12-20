@@ -1,0 +1,10 @@
+test workspace::claude_dispatch::grants::tests::a_reading_command_keeps_every_character_the_shell_reads ... ok
+test workspace::claude_dispatch::grants::tests::a_name_beginning_with_two_dots_is_outside_as_node_reads_it ... ok
+test workspace::claude_dispatch::grants::tests::only_built_in_tools_that_send_nothing_have_a_grant_key ... ok
+test workspace::claude_dispatch::grants::tests::outbound_names_ask_and_reads_do_not ... ok
+test workspace::claude_dispatch::grants::tests::own_file_reads_stay_inside_the_bot_folders ... ok
+test workspace::claude_dispatch::grants::tests::a_saved_command_scope_is_exact_and_holds_no_credential ... ok
+test workspace::claude_dispatch::grants::tests::a_node_saved_rule_rust_masks_grants_nothing_and_keeps_the_store_usable ... FAILED
+test workspace::claude_dispatch::grants::tests::a_store_node_would_refuse_still_grants_nothing_and_is_never_overwritten ... ok
+thread 'workspace::claude_dispatch::grants::tests::a_node_saved_rule_rust_masks_grants_nothing_and_keeps_the_store_usable' (840) panicked at src/workspace/claude_dispatch/grants.rs:567:9:
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 233 filtered out; finished in 0.03s

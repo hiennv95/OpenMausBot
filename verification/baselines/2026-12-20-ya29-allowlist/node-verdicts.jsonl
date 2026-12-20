@@ -1,0 +1,7 @@
+{"text":"echo got ya29.a0AfH6SMsynthetic-token-value-1234567890 ok","same":true}
+{"text":"echo ya29.abc.sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123 ok","same":false}
+{"text":"export TOKEN=ya29.a0AfH6SMsynthetic-token-value-1234567890","same":false}
+{"text":"curl -H 'Authorization: Bearer ya29.a0AfH6SMsynthetic-token-value-1234567890' https://x.test","same":false}
+{"text":"export TOKEN=sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789","same":false}
+{"text":"git status","same":true}
+{"text":"cargo check","same":true}

@@ -1,0 +1,5 @@
+Found 95 mutants to test
+TIMEOUT  src/workspace/claude_turn.rs:480:22: replace < with <= in read_line_capped in 7s build + 120s test
+MISSED   src/workspace/claude_dispatch/grants.rs:104:23: replace match guard error.kind() == io::ErrorKind::NotFound with true in load in 10s build + 2s test
+MISSED   src/workspace/claude_dispatch/grants.rs:104:23: replace match guard error.kind() == io::ErrorKind::NotFound with false in load in 4s build + 2s test
+95 mutants tested in 18m: 14 missed, 78 caught, 2 unviable, 1 timeouts

@@ -1,0 +1,5 @@
+test workspace::claude_turn::tests::a_capped_line_never_grows_past_its_allowance ... FAILED
+thread 'workspace::claude_turn::tests::a_capped_line_never_grows_past_its_allowance' (3805) panicked at src/workspace/claude_turn.rs:1431:9:
+capacity 8388608
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 242 filtered out; finished in 0.01s
+error: test failed, to rerun pass `--bin omb-backend`

@@ -1,0 +1,6 @@
+MUTANT covers ignores masked
+4
+test workspace::claude_dispatch::grants::tests::a_node_saved_rule_rust_masks_grants_nothing_and_keeps_the_store_usable ... FAILED
+thread 'workspace::claude_dispatch::grants::tests::a_node_saved_rule_rust_masks_grants_nothing_and_keeps_the_store_usable' (2533) panicked at src/workspace/claude_dispatch/grants.rs:586:9:
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 233 filtered out; finished in 0.03s
+error: test failed, to rerun pass `--bin omb-backend`

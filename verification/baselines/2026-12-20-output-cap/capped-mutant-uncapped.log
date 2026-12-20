@@ -1,0 +1,8 @@
+MUTANT growth not capped at the allowance
+test workspace::claude_turn::tests::a_capped_line_never_grows_past_its_allowance ... FAILED
+test workspace::claude_turn::tests::a_frame_the_runner_must_read_fails_the_turn_past_the_line_limit ... FAILED
+thread 'workspace::claude_turn::tests::a_capped_line_never_grows_past_its_allowance' (6448) panicked at src/workspace/claude_turn.rs:1458:9:
+capacity 8388608
+thread 'workspace::claude_turn::tests::a_frame_the_runner_must_read_fails_the_turn_past_the_line_limit' (6450) panicked at src/workspace/claude_turn.rs:1671:9:
+peak heap 50159578
+test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 234 filtered out; finished in 2.16s
