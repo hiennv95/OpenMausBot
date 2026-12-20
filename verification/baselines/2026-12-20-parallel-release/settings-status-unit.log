@@ -1,0 +1,23 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 125
+Progress: resolved 606, reused 606, downloaded 0, added 349
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.4s using pnpm v11.25.0
+    Blocking waiting for file lock on build directory
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.75s
+     Running tests/settings_status.rs (backend/rust/target/debug/deps/settings_status-ec178d8be016454c)
+
+running 2 tests
+test workspace_tts_status_omits_inline_endpoint_credentials ... ok
+test workspace_settings_fields_match_the_pinned_owner_endpoint ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.18s
+

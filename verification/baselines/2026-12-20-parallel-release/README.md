@@ -10,3 +10,19 @@ selection, crash persistence, edit, and retry.
 - `2f455446` preserves fractional notification timestamps and the clear cutoff. [Red, green, and mutant](../2026-12-20-notification-time/README.md)
 
 See the [release build](first-build.log) and [differential run](first-release.log).
+
+## Helper status and unselected Ask task creation
+
+The regular release passed 13 differential cases for helper status, scoped
+startup behavior, snapshots, and format 3 task creation. The same release
+passed the deployment allowlist rerun. The first combined run exposed four
+already shipped routes missing from the test's expected list. The updated test
+continues to compare the full exact route set, expects the new task endpoint to
+reject an incomplete request, and compares workspace digests.
+
+- `104b7f85` projects decision and extraction config status. [Red, green, and mutant](../2026-12-20-helper-status/README.md)
+- `efba64bb` mounts the existing unselected Ask task write for format 3. [Red, green, and mutant](../2026-12-20-task-create/README.md)
+
+See the [release build](second-build.log), [combined run](second-release.log),
+[allowlist rerun](../2026-12-20-task-create/allowlist-green.log),
+[pinned Rust settings tests](settings-status-unit.log), and [Clippy](clippy.log).

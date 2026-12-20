@@ -1,0 +1,76 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 238
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.5s using pnpm v11.25.0
+✔ the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it (6088.466ms)
+✔ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (3043.937208ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✖ the default backend accepts only its allowlisted write routes (649.563333ms)
+✔ default unselected Ask task creation matches pinned Node (4414.147833ms)
+✔ the default backend refreshes the bundled Claude catalog at startup like pinned Node (2933.904708ms)
+✔ standalone safety-floor config matches pinned Node when unset (2506.261ms)
+✔ standalone safety-floor config matches pinned Node when enabled (3094.669125ms)
+✔ standalone safety-floor config matches pinned Node's environment override (2940.385709ms)
+✔ standalone helper config matches pinned Node for defaults (2553.796875ms)
+✔ standalone helper config matches pinned Node for OpenRouter shares the engine key (5282.261667ms)
+✔ standalone helper config matches pinned Node for Workers AI and timeout precedence (4228.3345ms)
+✔ standalone helper config matches pinned Node for custom decisions and separate extraction (2474.340375ms)
+✔ standalone helper config matches pinned Node for shared key is withheld from a different URL (2790.562958ms)
+✔ standalone helper config matches pinned Node for helpers are off despite saved keys (2792.911042ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 13
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32030.936709
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/desktop-readiness.test.mjs:1031:1
+✖ the default backend accepts only its allowlisted write routes (649.563333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'DELETE /api/auth/pairing/{id}',
+      'DELETE /api/auth/sessions/{id}',
+  +   'DELETE /api/bots/{id}',
+      'DELETE /api/push/activity',
+      'DELETE /api/workspace/banner',
+  +   'PATCH /api/bots/{id}/profile',
+      'PATCH /api/bots/{id}/tasks/{thread}',
+      'PATCH /api/push/activity',
+      'POST /api/auth/logout',
+      'POST /api/auth/pair',
+      'POST /api/auth/pairing',
+      'POST /api/auth/stream-ticket',
+  +   'POST /api/bots',
+  +   'POST /api/bots/{id}/active-branch',
+      'POST /api/bots/{id}/bot-api',
+      'POST /api/bots/{id}/bot-api/{action}',
+      'POST /api/bots/{id}/messages',
+      'POST /api/bots/{id}/read',
+      'POST /api/bots/{id}/tasks',
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/desktop-readiness.test.mjs:1082:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'DELETE /api/auth/pairing/{id}', 'DELETE /api/auth/sessions/{id}', 'DELETE /api/bots/{id}', 'DELETE /api/push/activity', 'DELETE /api/workspace/banner', 'PATCH /api/bots/{id}/profile', 'PATCH /api/bots/{id}/tasks/{thread}', 'PATCH /api/push/activity', 'POST /api/auth/logout', 'POST /api/auth/pair', 'POST /api/auth/pairing', 'POST /api/auth/stream-ticket', 'POST /api/bots', 'POST /api/bots/{id}/active-branch', 'POST /api/bots/{id}/bot-api', 'POST /api/bots/{id}/bot-api/{action}', 'POST /api/bots/{id}/messages', 'POST /api/bots/{id}/read', 'POST /api/bots/{id}/tasks', 'POST /api/bots/{id}/tasks/{thread}', 'POST /api/notifications/clear', 'POST /api/notifications/read-all', 'POST /api/notifications/{id}/read', 'POST /api/pair', 'POST /api/push/activity', 'POST /api/stop-line', 'PUT /api/push/activity', 'PUT /api/time-zone', 'PUT /api/workspace/banner' ],
+    expected: [ 'DELETE /api/auth/pairing/{id}', 'DELETE /api/auth/sessions/{id}', 'DELETE /api/push/activity', 'DELETE /api/workspace/banner', 'PATCH /api/bots/{id}/tasks/{thread}', 'PATCH /api/push/activity', 'POST /api/auth/logout', 'POST /api/auth/pair', 'POST /api/auth/pairing', 'POST /api/auth/stream-ticket', 'POST /api/bots/{id}/bot-api', 'POST /api/bots/{id}/bot-api/{action}', 'POST /api/bots/{id}/messages', 'POST /api/bots/{id}/read', 'POST /api/bots/{id}/tasks', 'POST /api/bots/{id}/tasks/{thread}', 'POST /api/notifications/clear', 'POST /api/notifications/read-all', 'POST /api/notifications/{id}/read', 'POST /api/pair', 'POST /api/push/activity', 'POST /api/stop-line', 'PUT /api/push/activity', 'PUT /api/time-zone', 'PUT /api/workspace/banner' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
