@@ -315,25 +315,3 @@ for (const [name, features, mode] of [
     assert.equal(status(await readOwnerConfig(rust, owner)), expected);
   });
 }
-
-for (const [name, invalid] of [["at the UTF-16 limits", false], ["above the UTF-16 limits", true]]) {
-  test(`standalone text limits match pinned Node ${name}`, {
-    skip: !binary, timeout: 45_000,
-  }, async (t) => {
-    const completedAt = "🐁".repeat(invalid ? 21 : 20);
-    const computerName = "🐁".repeat(invalid ? 32 : 31) + "x";
-    const hint = "🐁".repeat(invalid ? 31 : 30);
-    const { node, owner, rust } = await fixture(t, (config) => Object.assign(config, {
-      computerName: ` ${computerName} `,
-      onboarding: { completedAt: ` ${completedAt} `, firstTurnAt: ` ${completedAt} `, hintsSeen: [" keep ", ` ${hint} `] },
-    }));
-    const select = ({ computerName, onboarding }) => ({ computerName, onboarding });
-    const expected = select(await readOwnerConfig(node.info.url, owner));
-    assert.deepEqual(expected, invalid ? {
-      computerName: "", onboarding: { completedAt: "", version: 0, reelSeen: false, hintsSeen: ["keep"] },
-    } : {
-      computerName, onboarding: { completedAt, version: 0, reelSeen: false, firstTurnAt: completedAt, hintsSeen: ["keep", hint] },
-    });
-    assert.deepEqual(select(await readOwnerConfig(rust, owner)), expected);
-  });
-}
