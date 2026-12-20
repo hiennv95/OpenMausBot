@@ -5,7 +5,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
-use omb_backend::registry::{DesktopSendId, TaskSave, create_unselected_ask_task};
+use omb_backend::registry::{DesktopSendId, TaskSave, create_ask_task};
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -50,7 +50,7 @@ pub(in crate::workspace) async fn create(
     }
     let Ok(Json(CreateTask {
         title,
-        select: false,
+        select,
         approval_mode: ApprovalMode::Ask,
         send_id,
     })) = Json::<CreateTask>::from_request(request, &()).await
@@ -81,6 +81,7 @@ pub(in crate::workspace) async fn create(
             &bot_id,
             title.as_deref().unwrap_or_default(),
             send_id,
+            select,
         )
     })
     .await
@@ -98,6 +99,7 @@ fn persist(
     bot_id: &str,
     title: &str,
     send_id: Option<DesktopSendId>,
+    select: bool,
 ) -> Response {
     let workspace = &writes.app.workspace;
     let mut projected = {
@@ -110,7 +112,11 @@ fn persist(
         };
         bot.clone()
     };
-    let task = match create_unselected_ask_task(lease, bot_id, title, send_id) {
+    let main = projected["mainThreadId"]
+        .as_str()
+        .expect("projected main thread")
+        .to_owned();
+    let task = match create_ask_task(lease, bot_id, title, send_id, select.then_some(&main)) {
         Ok(TaskSave::Created(task)) => task,
         Ok(TaskSave::Existing(thread_id)) => {
             let Some(existing) = projected["tasks"]
@@ -154,12 +160,24 @@ fn persist(
         .as_array_mut()
         .expect("validated task array")
         .insert(0, wire.clone());
+    if select {
+        projected["threadId"] = json!(task.thread_id);
+        projected["messages"] = json!([]);
+        projected["hasMore"] = json!(false);
+        projected["activeLeafId"] = Value::Null;
+        crate::workspace::projection::mirror_active_task(&mut projected);
+    }
     let mut state = workspace.state.lock().expect("workspace lock");
     if let Some(mut stored) = writes.writable.stored() {
         let mut record = serde_json::to_value(&task).expect("serializable task");
         record["activity"] = wire["activity"].clone();
         record["busy"] = wire["busy"].clone();
         stored.prepend_task(bot_id, record);
+        if select {
+            stored
+                .select(bot_id, &task.thread_id, &main, || Ok(()))
+                .expect("new stored task");
+        }
     }
     let bots = state.snapshot["bots"]
         .as_array_mut()
@@ -174,7 +192,12 @@ fn persist(
         state.snapshot["bots"].as_array().expect("bots"),
         state.snapshot["groups"].as_array().expect("groups"),
     );
-    workspace.publish(&mut state, settings(&projected));
+    let event = if select {
+        projected.clone()
+    } else {
+        settings(&projected)
+    };
+    workspace.publish(&mut state, event);
 
     (
         StatusCode::CREATED,
@@ -187,13 +210,11 @@ fn persist(
 mod tests {
     use super::*;
 
-    // The fixture contract only accepts an explicit unselected Ask task:
-    // anything else fails the same 400 the differential asserts for
-    // approvalMode full, without depending on the Node policy behind it.
     #[test]
     fn create_task_body_matches_the_fixture_contract() {
         for raw in [
             r#"{"select":false,"approvalMode":"ask"}"#,
+            r#"{"select":true,"approvalMode":"ask"}"#,
             r#"{"title":"t","select":false,"approvalMode":"ask"}"#,
             r#"{"select":false,"approvalMode":"ask","sendId":"0123456789abcdef"}"#,
         ] {
@@ -202,8 +223,6 @@ mod tests {
                 "accept {raw}"
             );
         }
-        // select:true parses but the create handler's `select: false`
-        // pattern turns it into the same 400; serde cannot see that layer.
         for raw in [
             r#"{"select":false,"approvalMode":"full"}"#,
             r#"{"select":false}"#,
