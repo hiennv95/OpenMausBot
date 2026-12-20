@@ -11,6 +11,9 @@ pub const MAX_LINE_BYTES: usize = 1_048_576;
 pub enum StdioServer {
     Agents,
     Phone,
+    /// Forwards to the backend's Data endpoint, as pinned Node's harness proxy does.
+    #[cfg(unix)]
+    Data,
 }
 
 impl StdioServer {
@@ -18,6 +21,8 @@ impl StdioServer {
         match name {
             "agents" => Some(Self::Agents),
             "phone" => Some(Self::Phone),
+            #[cfg(unix)]
+            "data" => Some(Self::Data),
             _ => None,
         }
     }
@@ -192,6 +197,8 @@ pub fn serve(
     mut output: impl Write,
 ) -> io::Result<()> {
     let server = match kind {
+        #[cfg(unix)]
+        StdioServer::Data => return super::proxy::serve(env, input, output),
         StdioServer::Agents => Server::Agents(agents_tools(env).map_err(|unported| {
             io::Error::new(
                 io::ErrorKind::Unsupported,

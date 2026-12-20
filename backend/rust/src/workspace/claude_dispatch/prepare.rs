@@ -5,9 +5,9 @@ use crate::workspace::{
 use omb_backend::{
     engine::{
         claude_invocation::{
-            ApprovalMode, BotRecord, ClaudeInstance, Entries, Host, Integrations,
-            PHONE_TOKEN_PLACEHOLDER, StdioMount, SystemPrompt, ThreadRecord, TurnContext,
-            TurnRequest, resolve_claude_instance,
+            ApprovalMode, BotRecord, ClaudeInstance, DATA_TOKEN_PLACEHOLDER, Entries, Host,
+            Integrations, PHONE_TOKEN_PLACEHOLDER, StdioMount, SystemPrompt, ThreadRecord,
+            TurnContext, TurnRequest, resolve_claude_instance,
         },
         prompt::{Departments, HostPlatform, PromptBot, PromptConfig, PromptWorkspace, TurnInput},
     },
@@ -199,6 +199,14 @@ fn build(
             .unwrap_or(24_000),
     )?;
     let prompt = text.prompt();
+    let data = data_mount(host, places.hook_url, bot_row);
+    let data_guide = data_guide(
+        data.is_some(),
+        lease,
+        &target.bot_id,
+        &target.thread,
+        &prompt,
+    );
     let input = TurnInput {
         bot_id: &target.bot_id,
         thread_id: &target.thread,
@@ -212,6 +220,7 @@ fn build(
         text: &prompt,
         history,
         busy_teammates: Vec::new(),
+        data_guide,
     };
     let context = TurnContext {
         cwd: host.home.clone(),
@@ -231,6 +240,7 @@ fn build(
             )),
             hook_url: (env::var("OMB_HOOKS").as_deref() != Ok("0"))
                 .then(|| places.hook_url.to_owned()),
+            data,
             ..Integrations::default()
         },
         user_skills_dir: None,
@@ -269,6 +279,45 @@ fn build(
         cwd: selected,
         pinned,
     })
+}
+
+/// Pinned Node's `dataIntegration`: the Data server on every turn unless the bot turned Data off. Only a backend built
+/// with the `data` feature has the engine behind it.
+fn data_mount(host: &Host, harness_url: &str, bot: &Value) -> Option<StdioMount> {
+    if !cfg!(feature = "data") {
+        return None;
+    }
+    let off = bot["toolsOff"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|group| group == "data");
+    (!off).then(|| StdioMount {
+        command: host.backend_executable.clone(),
+        args: vec!["mcp".into(), "data".into()],
+        env: [
+            ("OMB_HARNESS_URL", harness_url.to_owned()),
+            ("OMB_MCP_TOKEN_DATA", DATA_TOKEN_PLACEHOLDER.to_owned()),
+        ]
+        .into_iter()
+        .map(|(key, value)| (key.to_owned(), value))
+        .collect(),
+    })
+}
+
+/// Pinned Node's `dataPrompts`: the guide where the bot has used Data or the person asks for Data work, else the pointer.
+fn data_guide(
+    mounted: bool,
+    lease: &WorkspaceLease,
+    bot_id: &str,
+    thread_id: &str,
+    text: &str,
+) -> bool {
+    mounted
+        && omb_backend::data::data_guide(thread_id, || {
+            omb_backend::data::bot_has_data(&lease.directory().join("bots").join(bot_id))
+                || omb_backend::data::mentions_data_work(text)
+        })
 }
 
 fn phone_mount(host: &Host, harness_url: &str, config: &Value) -> io::Result<Option<StdioMount>> {
@@ -454,6 +503,63 @@ mod tests {
             super::phone_mount(&host, "http://127.0.0.1:1234", &json!({}))
                 .unwrap()
                 .is_none()
+        );
+    }
+
+    /// The servers a desktop Claude turn mounts, against pinned Node's invocation summary (`agents`, `data`, `phone`).
+    #[cfg(feature = "data")]
+    #[test]
+    fn a_desktop_turn_mounts_data_beside_phone_like_pinned_node() {
+        use omb_backend::engine::claude_invocation::{
+            ApprovalMode, DATA_TOKEN_PLACEHOLDER, Entries, Host,
+        };
+        let host = Host {
+            data_dir: "/fixture".into(),
+            home: "/fixture".into(),
+            env: Entries::default(),
+            augmented_path: "/fixture/bin".into(),
+            backend_executable: "/fixture/backend".into(),
+            engine_tag: None,
+            default_approval: ApprovalMode::Ask,
+        };
+        let summary: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../../verification/baselines/2026-12-14-pinned/claude-invocation.json"
+        ))
+        .unwrap();
+        let data = super::data_mount(
+            &host,
+            "http://127.0.0.1:1234",
+            &json!({"toolsOff": ["pages"]}),
+        )
+        .unwrap();
+        assert_eq!(
+            (data.command.as_str(), data.args.clone()),
+            (
+                "/fixture/backend",
+                vec!["mcp".to_owned(), "data".to_owned()]
+            )
+        );
+        assert_eq!(
+            data.env.get("OMB_MCP_TOKEN_DATA").unwrap(),
+            DATA_TOKEN_PLACEHOLDER
+        );
+        assert_eq!(
+            data.env.get("OMB_HARNESS_URL").unwrap(),
+            "http://127.0.0.1:1234"
+        );
+        let phone = super::phone_mount(&host, "http://127.0.0.1:1234", &json!({})).unwrap();
+        let mut mounted = vec!["agents"];
+        mounted.extend(phone.map(|_| "phone"));
+        mounted.push("data");
+        mounted.sort_unstable();
+        assert_eq!(json!(mounted), summary["node"]["mcpServers"]);
+        assert!(
+            super::data_mount(
+                &host,
+                "http://127.0.0.1:1234",
+                &json!({"toolsOff": ["data"]})
+            )
+            .is_none()
         );
     }
 

@@ -1,0 +1,60 @@
+## write gate lets DELETE through
+src/data/sql.rs: '    Ok(SqlClass::Refused { verb })\n}\n\n/// `write_refused`' -> '    Ok(SqlClass::Read { materialisable: true })\n}\n\n/// `write_refused`'
+caught=True
+thread 'data_reads_and_refusals_match_pinned_node' (11319) panicked at tests/data_mcp.rs:89:9:
+assertion `left == right` failed: "denied-write"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+error: test failed, to rerun pass `--test data_mcp`
+
+## results kept outside omb_results
+src/data/engine.rs: 'let table = format!("{DATA_RESULTS_SCHEMA}.{name}");' -> 'let table = format!("main.{name}");'
+caught=True
+thread 'data_reads_and_refusals_match_pinned_node' (11968) panicked at tests/data_mcp.rs:89:9:
+assertion `left == right` failed: "read"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+error: test failed, to rerun pass `--test data_mcp`
+
+## null percentage rounded to whole numbers
+src/data/engine.rs: '((row_count - non_null.min(row_count)) as f64 / row_count as f64) * 1000.0) / 10.0' -> '((row_count - non_null.min(row_count)) as f64 / row_count as f64) * 100.0) / 1.0'
+caught=True
+thread 'data_reads_and_refusals_match_pinned_node' (12617) panicked at tests/data_mcp.rs:89:9:
+assertion `left == right` failed: "schema"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+error: test failed, to rerun pass `--test data_mcp`
+
+## one database for every bot
+src/data/engine.rs: '    data_dir.join("bots").join(bot_id)' -> '    data_dir.join("bots").join("shared")'
+caught=True
+thread 'data_reads_and_refusals_match_pinned_node' (13266) panicked at tests/data_mcp.rs:89:9:
+assertion `left == right` failed: "tables"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+error: test failed, to rerun pass `--test data_mcp`
+
+## result names skip a number
+src/data/sheet.rs: '        let seq = self.stored["seq"].as_u64().unwrap_or(0) + 1;' -> '        let seq = self.stored["seq"].as_u64().unwrap_or(0) + 2;'
+caught=True
+thread 'data_reads_and_refusals_match_pinned_node' (13916) panicked at tests/data_mcp.rs:89:9:
+assertion `left == right` failed: "read"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+error: test failed, to rerun pass `--test data_mcp`
+
+## router stops checking the turn (service check remains)
+src/harness_mcp/routes.rs: '    if !harness.capabilities.is_active(capability) {\n        return error(StatusCode::UNAUTHORIZED, TURN_ENDED_REFUSAL);\n    }\n    if let Some(refusal) = body_identity_refusal(&body, capability) {\n        return error(StatusCode::FORBIDDEN, refusal);\n    }\n    if body.get("method")' -> '    if let Some(refusal) = body_identity_refusal(&body, capability) {\n        return error(StatusCode::FORBIDDEN, refusal);\n    }\n    if body.get("method")'
+caught=False
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+## a result is returned after the turn ended
+src/data/tools.rs: '        let (result, ()) = tokio::join!(work, watcher);\n        drop(stop);\n        let result = result.map_err(|error| RpcRefusal::Unavailable(error.to_string()))?;\n        if !is_active() {\n            return Err(RpcRefusal::TurnEnded);\n        }' -> '        let (result, ()) = tokio::join!(work, watcher);\n        drop(stop);\n        let result = result.map_err(|error| RpcRefusal::Unavailable(error.to_string()))?;'
+caught=True
+thread 'a_turn_that_ends_mid_statement_interrupts_it_and_gets_no_result' (15993) panicked at tests/data_mcp.rs:155:5:
+assertion `left == right` failed: {"result":{"isError":true,"content":[{"type":"text","text":"cancelled: INTERRUPT Error: Interrupted!"}],"structuredContent":{"code":"cancelled","message":"INTERRUPT Error: Interrupted!","sql":"SELECT count(*) FROM range(1000000000000) a"}}}
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+error: test failed, to rerun pass `--test data_mcp`
+
+## revocation never interrupts DuckDB
+src/data/tools.rs: '                    if watch.cause().is_some() {\n                        // DuckDB' -> '                    if watch.cause().is_some() && false {\n                        // DuckDB'
+caught=True
+thread 'a_turn_that_ends_mid_statement_interrupts_it_and_gets_no_result' (16677) panicked at tests/data_mcp.rs:153:10:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.35s
+error: test failed, to rerun pass `--test data_mcp`
+

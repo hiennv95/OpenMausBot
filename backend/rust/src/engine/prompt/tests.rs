@@ -197,6 +197,7 @@ fn arbitrary_records_never_panic() {
                 ..TurnHistory::default()
             },
             busy_teammates: Vec::new(),
+            data_guide: false,
         };
         match build(&ws, &input) {
             Ok(_) => built += 1,

@@ -152,6 +152,8 @@ pub struct TurnInput<'a> {
     pub history: TurnHistory,
     /// Teammates that are not free right now; every other teammate is available.
     pub busy_teammates: Vec<(String, PeerStatus)>,
+    /// The turn mounts the Data server and this conversation gets its full guide rather than the one-line pointer.
+    pub data_guide: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -567,7 +569,15 @@ fn build_with_replay(
             ),
         ),
         ("computer-selection", text::COMPUTER_SELECTION.to_owned()),
-        ("data", text::DATA_TOOLS.to_owned()),
+        (
+            "data",
+            if input.data_guide {
+                text::DATA_GUIDE
+            } else {
+                text::DATA_TOOLS
+            }
+            .to_owned(),
+        ),
         ("email", text::NO_MAILBOX.to_owned()),
         ("meetings", text::MEETINGS_UNAVAILABLE.to_owned()),
         (

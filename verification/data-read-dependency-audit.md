@@ -1,6 +1,8 @@
 # Data read migration: dependency and fixture audit
 
-Status: not implemented. No dependency, SQL engine, dynamic loader or runtime Data mount is added by this audit. Rust still returns HTTP 503 for functional Data calls. Claude dispatch remains opt-in under #9726.
+Update 2026-12-20: the read slice is implemented behind the opt-in `data` cargo feature with the bundled `duckdb` crate pinned to `=1.10506.1` (DuckDB 1.5.6); the default release is unchanged and still answers 503. See `verification/baselines/2026-12-20-data-mount/README.md`. The paragraphs below describe the state before that change.
+
+Status (2026-12-19): not implemented. No dependency, SQL engine, dynamic loader or runtime Data mount is added by this audit. Rust still returns HTTP 503 for functional Data calls. Claude dispatch remains opt-in under #9726.
 
 The installed pinned Node package `@duckdb/node-api` 1.5.6-r.1 includes `libduckdb.dylib`. It is a universal x86_64/arm64 library and exports the public C client API, including prepared-statement classification, extraction, query, interrupt and cleanup functions. Exact path, byte size, architectures and symbol-presence verdicts are recorded in `verification/baselines/2026-12-19-data-read/library-audit.json`. These commands inspect only repository dependencies. Rust currently depends on neither `duckdb`, `libduckdb-sys` nor `libloading`.
 

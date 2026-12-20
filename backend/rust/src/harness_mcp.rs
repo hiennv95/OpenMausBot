@@ -8,6 +8,8 @@ mod hook;
 mod json;
 #[cfg(unix)]
 mod phone;
+#[cfg(unix)]
+mod proxy;
 mod routes;
 mod stdio;
 
@@ -17,5 +19,15 @@ pub use capability::{
     ORPHAN_LIFETIME,
 };
 pub use json::Json;
+
+/// The Data tools pinned Node advertises, in its order.
+pub fn data_tools() -> Vec<serde_json::Value> {
+    catalog::catalog()
+        .data
+        .tools
+        .iter()
+        .filter_map(|tool| serde_json::to_value(tool).ok())
+        .collect()
+}
 pub use routes::{Harness, MAX_BODY_BYTES, TURN_ENDED_REFUSAL, router};
 pub use stdio::{MAX_LINE_BYTES, StdioServer, serve};

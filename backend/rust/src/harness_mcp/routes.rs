@@ -21,6 +21,8 @@ const DATA_NOT_PORTED: &str = "Data tools are unavailable: the Rust backend has 
 pub struct Harness {
     pub capabilities: Arc<Capabilities>,
     bot_exists: Box<dyn Fn(&str) -> bool + Send + Sync>,
+    #[cfg(feature = "data")]
+    data: Option<Arc<crate::data::tools::DataService>>,
 }
 
 impl Harness {
@@ -35,7 +37,16 @@ impl Harness {
         Self {
             capabilities,
             bot_exists: Box::new(bot_exists),
+            #[cfg(feature = "data")]
+            data: None,
         }
+    }
+
+    /// The bots' Data databases: without it every Data tool call is refused as unavailable.
+    #[cfg(feature = "data")]
+    pub fn with_data(mut self, data: Arc<crate::data::tools::DataService>) -> Self {
+        self.data = Some(data);
+        self
     }
 }
 
@@ -197,6 +208,36 @@ async fn data_mcp(harness: &Harness, capability: &Capability, body: Body) -> Res
             StatusCode::OK,
             &Json::Object(vec![("result".to_owned(), result)]),
         );
+    }
+    #[cfg(feature = "data")]
+    if let Some(data) = &harness.data {
+        let request: serde_json::Value = serde_json::to_value(&body).unwrap_or_default();
+        let capabilities = harness.capabilities.clone();
+        let turn = capability.clone();
+        let is_active: Arc<dyn Fn() -> bool + Send + Sync> =
+            Arc::new(move || capabilities.is_active(&turn));
+        return match data.call(&capability.bot_id, &request, is_active).await {
+            Ok(result) => {
+                let text = serde_json::to_string(&serde_json::json!({ "result": result }))
+                    .unwrap_or_default();
+                (
+                    StatusCode::OK,
+                    [(header::CONTENT_TYPE, "application/json")],
+                    text,
+                )
+                    .into_response()
+            }
+            Err(crate::data::tools::RpcRefusal::TurnEnded) => {
+                error(StatusCode::UNAUTHORIZED, TURN_ENDED_REFUSAL)
+            }
+            Err(crate::data::tools::RpcRefusal::BadRequest(message)) => {
+                error(StatusCode::BAD_REQUEST, message)
+            }
+            Err(crate::data::tools::RpcRefusal::Unavailable(message)) => error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                &format!("Data tools are unavailable: {message}"),
+            ),
+        };
     }
     error(StatusCode::SERVICE_UNAVAILABLE, DATA_NOT_PORTED)
 }

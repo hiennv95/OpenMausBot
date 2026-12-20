@@ -148,6 +148,16 @@ async fn main() -> io::Result<()> {
             },
         )
     };
+    #[cfg(all(unix, feature = "data"))]
+    let harness = match &workspace_lease {
+        Some(lease) => harness.with_data(std::sync::Arc::new(
+            omb_backend::data::tools::DataService::new(
+                lease.lock().await.directory().to_owned(),
+                |name| std::env::var(name).ok(),
+            ),
+        )),
+        None => harness,
+    };
     #[cfg(not(unix))]
     let harness = omb_backend::harness_mcp::Harness::new(|_| false);
     let router = router.merge(omb_backend::harness_mcp::router(std::sync::Arc::new(
@@ -211,7 +221,7 @@ async fn main() -> io::Result<()> {
     result
 }
 
-/// `omb-backend mcp agents|phone`: the stdio MCP server an engine starts for a turn, configured by its environment.
+/// `omb-backend mcp agents|phone|data`: the stdio MCP server an engine starts for a turn, configured by its environment.
 fn mcp_server_argument() -> Option<omb_backend::harness_mcp::StdioServer> {
     let mut args = std::env::args().skip(1);
     if args.next().as_deref() != Some("mcp") {
@@ -221,7 +231,7 @@ fn mcp_server_argument() -> Option<omb_backend::harness_mcp::StdioServer> {
         .as_deref()
         .and_then(omb_backend::harness_mcp::StdioServer::parse)
         .or_else(|| {
-            eprintln!("usage: omb-backend mcp agents|phone");
+            eprintln!("usage: omb-backend mcp agents|phone|data");
             std::process::exit(2)
         })
 }
