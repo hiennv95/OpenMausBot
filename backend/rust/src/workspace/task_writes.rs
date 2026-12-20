@@ -12,7 +12,7 @@ use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use omb_backend::registry::recover_pending_bot_append;
 use omb_backend::workspace_lease::WorkspaceLease;
-use serde_json::{Value, json};
+use serde_json::json;
 use std::io;
 use std::path::Path as FsPath;
 use std::sync::Arc;
@@ -181,6 +181,7 @@ pub(super) fn router(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::Value;
 
     fn id(len: usize) -> Value {
         Value::String("a".repeat(len))
