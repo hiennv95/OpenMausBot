@@ -17,6 +17,7 @@ use axum::{
     routing::post,
 };
 use omb_backend::companion::{DATA_MESSAGE_BODY_LIMIT, MESSAGE_BODY_ERROR};
+use omb_backend::engine::provider_fleet::provider_fleet;
 use omb_backend::{registry::DesktopSendId, workspace_lease::WorkspaceLease};
 use serde_json::{Value, json};
 use std::io;
@@ -134,7 +135,8 @@ async fn replay_receipt(
                     {
                         return refusal;
                     }
-                    if let Some(refusal) = no_engine_refusal(&conversations.app.workspace, &target)
+                    if let Some(refusal) =
+                        no_engine_refusal(&conversations.app.workspace, &held, &target)
                     {
                         return refusal;
                     }
@@ -181,17 +183,41 @@ async fn replay_receipt(
     Ok(response)
 }
 
-pub(super) fn no_engine_refusal(workspace: &Workspace, target: &TurnTarget) -> Option<Response> {
-    let state = workspace.state.lock().expect("workspace lock");
-    let bot = state.snapshot["bots"]
-        .as_array()?
-        .iter()
-        .find(|bot| bot["id"] == target.bot_id)?;
-    (bot["modelSelection"]["instanceId"].as_str() == Some("")).then(|| {
-        error(
+pub(super) fn no_engine_refusal(
+    workspace: &Workspace,
+    lease: &WorkspaceLease,
+    target: &TurnTarget,
+) -> Option<Response> {
+    let instance = {
+        let state = workspace.state.lock().expect("workspace lock");
+        let bot = state.snapshot["bots"]
+            .as_array()?
+            .iter()
+            .find(|bot| bot["id"] == target.bot_id)?;
+        let task = bot["tasks"]
+            .as_array()?
+            .iter()
+            .find(|task| task["threadId"] == target.thread)?;
+        task["modelSelection"]["instanceId"]
+            .as_str()
+            .or_else(|| bot["modelSelection"]["instanceId"].as_str())?
+            .to_owned()
+    };
+    let unavailable = instance.is_empty()
+        || lease
+            .open_root()
+            .and_then(|root| super::provider_settings::read_config(&root))
+            .ok()
+            .and_then(|config| provider_fleet(&config).ok())
+            .is_some_and(|fleet| fleet.instances.iter().all(|entry| entry.id != instance));
+    unavailable.then(|| {
+        (
             StatusCode::CONFLICT,
-            "provider instance \"\" is unavailable — pick another model in settings",
+            Json(json!({
+                "error": format!("provider instance \"{instance}\" is unavailable — pick another model in settings"),
+            })),
         )
+            .into_response()
     })
 }
 

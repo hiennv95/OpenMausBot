@@ -1,0 +1,19 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+error[E0716]: temporary value dropped while borrowed
+   --> src/workspace/turn_target.rs:216:14
+    |
+214 | /          error(
+215 | |              StatusCode::CONFLICT,
+216 | |              &format!(
+    | | ______________^
+217 | ||                 "provider instance \"{instance}\" is unavailable — pick another model in settings"
+218 | ||             ),
+    | ||_____________^ creates a temporary value which is freed while still in use
+219 | |          )
+    | |          -
+    | |          |
+    | |__________temporary value is freed at the end of this statement
+    |            argument requires that borrow lasts for `'static`
+
+For more information about this error, try `rustc --explain E0716`.
+error: could not compile `omb-backend` (bin "omb-backend") due to 1 previous error

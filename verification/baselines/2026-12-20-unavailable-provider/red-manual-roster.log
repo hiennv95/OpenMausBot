@@ -1,0 +1,105 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 170
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.6s using pnpm v11.25.0
+✖ a send to a removed provider is refused before storage on format 2 (2450.823833ms)
+thread rows: bots.json is not a file this server wrote; its conversations come from registry.db, its other settings are taken from it, and a copy is kept at /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-claude-ask-node-9U4AFX/workspace/bots.json.unaccepted-1797741661567
+✖ a send to a removed provider is refused before storage on format 3 (2400.781875ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5238.078375
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3112:3
+✖ a send to a removed provider is refused before storage on format 2 (2450.823833ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      response: {
+        body: {
+  +       message: {
+  +         at: 1797741659775,
+  +         id: 'b3761fc5-79ce-46f7-9d6e-a8e207e51efc',
+  +         kind: 'text',
+  +         parentId: '4980ca32-cf72-4466-b744-a5f106fc82d4',
+  +         role: 'user',
+  +         sendId: '03b77050-b2f1-45ad-a0ec-9cf3f5f15520',
+  +         text: 'Refuse the removed provider'
+  +       },
+  +       ok: true,
+  +       threadId: '636cd21f-0194-43f3-b284-f145b545212d'
+  -       error: 'provider instance "removed-fixture-provider" is unavailable — pick another model in settings'
+        },
+  +     status: 202
+  -     status: 409
+      },
+  +   unchanged: false
+  -   unchanged: true
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/conversation-writes.test.mjs:3137:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { response: { status: 202, body: [Object] }, unchanged: false },
+    expected: { response: { status: 409, body: [Object] }, unchanged: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3112:3
+✖ a send to a removed provider is refused before storage on format 3 (2400.781875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      response: {
+        body: {
+  +       message: {
+  +         at: 1797741662160,
+  +         id: 'e4d088dc-6711-4df7-955e-df5a43116625',
+  +         kind: 'text',
+  +         parentId: '8ad2483d-ef05-4909-ae24-8a8ed422bb55',
+  +         role: 'user',
+  +         sendId: '7b6063f7-e9c2-43e7-9fe9-67da8de46947',
+  +         text: 'Refuse the removed provider'
+  +       },
+  +       ok: true,
+  +       threadId: '9613d515-5396-467e-85ad-840b90682b0b'
+  -       error: 'provider instance "removed-fixture-provider" is unavailable — pick another model in settings'
+        },
+  +     status: 202
+  -     status: 409
+      },
+  +   unchanged: false
+  -   unchanged: true
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/conversation-writes.test.mjs:3137:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { response: { status: 202, body: [Object] }, unchanged: false },
+    expected: { response: { status: 409, body: [Object] }, unchanged: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

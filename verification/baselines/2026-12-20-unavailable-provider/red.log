@@ -1,0 +1,104 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 155
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.6s using pnpm v11.25.0
+✖ a send to a removed provider is refused before storage on format 2 (2735.004125ms)
+✖ a send to a removed provider is refused before storage on format 3 (2623.225458ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5745.445875
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3112:3
+✖ a send to a removed provider is refused before storage on format 2 (2735.004125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      response: {
+        body: {
+  +       message: {
+  +         at: 1797741749080,
+  +         id: 'e21c10d7-4af2-4bee-bdad-1c6288a37f55',
+  +         kind: 'text',
+  +         parentId: '68d7e200-7cef-4281-b5cf-92a84de0c142',
+  +         role: 'user',
+  +         sendId: 'bf9f5759-a22d-4da1-bf6d-4e3ae313ca35',
+  +         text: 'Refuse the removed provider'
+  +       },
+  +       ok: true,
+  +       threadId: 'f0d82a62-c630-4283-bc4e-f5e0805de6fc'
+  -       error: 'provider instance "claude" is unavailable — pick another model in settings'
+        },
+  +     status: 202
+  -     status: 409
+      },
+  +   unchanged: false
+  -   unchanged: true
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/conversation-writes.test.mjs:3137:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { response: { status: 202, body: [Object] }, unchanged: false },
+    expected: { response: { status: 409, body: [Object] }, unchanged: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3112:3
+✖ a send to a removed provider is refused before storage on format 3 (2623.225458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      response: {
+        body: {
+  +       message: {
+  +         at: 1797741751695,
+  +         id: 'e12d47e5-8203-439a-9340-ffaa986a301b',
+  +         kind: 'text',
+  +         parentId: 'ba0329b3-793a-45a5-ba1c-48307436fec1',
+  +         role: 'user',
+  +         sendId: '135fdc76-4a9e-4418-81f7-98ddda0d5db3',
+  +         text: 'Refuse the removed provider'
+  +       },
+  +       ok: true,
+  +       threadId: 'd402020b-b739-473f-b1f9-767dffce5a7f'
+  -       error: 'provider instance "claude" is unavailable — pick another model in settings'
+        },
+  +     status: 202
+  -     status: 409
+      },
+  +   unchanged: false
+  -   unchanged: true
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/conversation-writes.test.mjs:3137:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { response: { status: 202, body: [Object] }, unchanged: false },
+    expected: { response: { status: 409, body: [Object] }, unchanged: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -61,6 +61,7 @@ pub(super) async fn edit(
         }
         if let Some(refusal) = crate::workspace::turn_target::no_engine_refusal(
             &conversations.app.workspace,
+            &held,
             &prepared.target,
         ) {
             return refusal;

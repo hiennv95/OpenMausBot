@@ -1,0 +1,11 @@
+--- a/backend/rust/src/workspace/turn_target.rs
++++ b/backend/rust/src/workspace/turn_target.rs
+@@ -209,7 +209,7 @@
+             .and_then(|root| super::provider_settings::read_config(&root))
+             .ok()
+             .and_then(|config| provider_fleet(&config).ok())
+-            .is_some_and(|fleet| fleet.instances.iter().all(|entry| entry.id != instance));
++            .is_some_and(|fleet| fleet.instances.is_empty());
+     unavailable.then(|| {
+         (
+             StatusCode::CONFLICT,

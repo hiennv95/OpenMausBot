@@ -3108,6 +3108,36 @@ test("a send with no model answers 409 and writes nothing like pinned Node", { t
   assert.deepEqual(rust, node);
 });
 
+for (const format of [2, 3]) {
+  test(`a send to a removed provider is refused before storage on format ${format}`, {
+    skip: process.platform === "win32", timeout: 45_000,
+  }, async (t) => {
+    const attempt = async (side) => {
+      const { api, bot, thread } = await claudeAskRig(t, side, {
+        seedMode: format === 2 ? "seed-history-inline" : "seed-http",
+        prepare: async ({ dir }) => {
+          const path = join(dir, "config.json");
+          const config = JSON.parse(await readFile(path, "utf8"));
+          config.instances = { replacement: config.instances.claude };
+          await writeFile(path, JSON.stringify(config));
+        },
+      });
+      const page = `/api/threads/${thread}/messages`;
+      const before = await call(api, "GET", page);
+      const response = await call(api, "POST", `/api/bots/${bot}/messages`, {
+        threadId: thread, text: "Refuse the removed provider", sendId: randomUUID(),
+      });
+      return { response, unchanged: JSON.stringify(await call(api, "GET", page)) === JSON.stringify(before) };
+    };
+    const expected = await attempt("node");
+    assert.deepEqual(expected, {
+      response: { status: 409, body: { error: 'provider instance "claude" is unavailable — pick another model in settings' } },
+      unchanged: true,
+    });
+    assert.deepEqual(await attempt("rust"), expected);
+  });
+}
+
 test("a send on a fresh data directory with a ready Claude matches pinned Node", {
   skip: process.platform === "win32", timeout: 240_000,
 }, async (t) => {
