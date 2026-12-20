@@ -1,0 +1,3 @@
+    Blocking waiting for file lock on build directory
+   Compiling omb-backend v0.1.0 (/private/tmp/omb-startup-next/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 25.43s

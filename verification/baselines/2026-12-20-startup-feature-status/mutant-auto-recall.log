@@ -1,0 +1,104 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 186
+Progress: resolved 606, reused 606, downloaded 0, added 511
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.8s using pnpm v11.25.0
+✖ standalone feature config matches pinned Node for defaults (3902.287792ms)
+✔ standalone feature config matches pinned Node for configured flags and review steps (4251.187583ms)
+✖ standalone feature config matches pinned Node for review steps below the minimum (2464.094917ms)
+✖ standalone feature config matches pinned Node for review steps above the maximum (3923.971542ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 1
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15007.032292
+
+✖ failing tests:
+
+test at verification/startup-catalog-replay.test.mjs:262:3
+✖ standalone feature config matches pinned Node for defaults (3902.287792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   autoRecall: false,
+  -   autoRecall: true,
+      browser: true,
+      claudeUserMcp: false,
+      claudeUserSkills: false,
+      continueAfterLimit: false,
+      parallelRoomJobs: true,
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-next/verification/startup-catalog-replay.test.mjs:277:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { skillAuthoring: true, skillReview: false, skillReviewSteps: 10, skillsLibrary: false, browser: true, sharedComputers: false, claudeUserMcp: false, continueAfterLimit: false, claudeUserSkills: false, autoRecall: false, roomMemoryCapture: false, parallelRoomJobs: true, savedSteps: true, skillBurger: true, usbPhoneTakeover: false },
+    expected: { skillAuthoring: true, skillReview: false, skillReviewSteps: 10, skillsLibrary: false, browser: true, sharedComputers: false, claudeUserMcp: false, continueAfterLimit: false, claudeUserSkills: false, autoRecall: true, roomMemoryCapture: false, parallelRoomJobs: true, savedSteps: true, skillBurger: true, usbPhoneTakeover: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:262:3
+✖ standalone feature config matches pinned Node for review steps below the minimum (2464.094917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   autoRecall: false,
+  -   autoRecall: true,
+      browser: true,
+      claudeUserMcp: false,
+      claudeUserSkills: false,
+      continueAfterLimit: false,
+      parallelRoomJobs: true,
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-next/verification/startup-catalog-replay.test.mjs:277:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { skillAuthoring: true, skillReview: false, skillReviewSteps: 10, skillsLibrary: false, browser: true, sharedComputers: false, claudeUserMcp: false, continueAfterLimit: false, claudeUserSkills: false, autoRecall: false, roomMemoryCapture: false, parallelRoomJobs: true, savedSteps: true, skillBurger: true, usbPhoneTakeover: false },
+    expected: { skillAuthoring: true, skillReview: false, skillReviewSteps: 10, skillsLibrary: false, browser: true, sharedComputers: false, claudeUserMcp: false, continueAfterLimit: false, claudeUserSkills: false, autoRecall: true, roomMemoryCapture: false, parallelRoomJobs: true, savedSteps: true, skillBurger: true, usbPhoneTakeover: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:262:3
+✖ standalone feature config matches pinned Node for review steps above the maximum (3923.971542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   autoRecall: false,
+  -   autoRecall: true,
+      browser: true,
+      claudeUserMcp: false,
+      claudeUserSkills: false,
+      continueAfterLimit: false,
+      parallelRoomJobs: true,
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-next/verification/startup-catalog-replay.test.mjs:277:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { skillAuthoring: true, skillReview: false, skillReviewSteps: 10, skillsLibrary: false, browser: true, sharedComputers: false, claudeUserMcp: false, continueAfterLimit: false, claudeUserSkills: false, autoRecall: false, roomMemoryCapture: false, parallelRoomJobs: true, savedSteps: true, skillBurger: true, usbPhoneTakeover: false },
+    expected: { skillAuthoring: true, skillReview: false, skillReviewSteps: 10, skillsLibrary: false, browser: true, sharedComputers: false, claudeUserMcp: false, continueAfterLimit: false, claudeUserSkills: false, autoRecall: true, roomMemoryCapture: false, parallelRoomJobs: true, savedSteps: true, skillBurger: true, usbPhoneTakeover: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
