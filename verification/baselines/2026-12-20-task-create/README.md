@@ -14,6 +14,9 @@ Rust and Node.
 - `debug-green.log` records the full differential passing.
 - `mutant.log` records a disabled task-cache update caught on same-process
   rename after creation succeeded.
+- `contract-green.log` records the existing task differential passing,
+  including the injected SQLite rollback. `contract-check.log` records the
+  fixture build check.
 
 Run with Node 26 and select the regular Rust binary.
 
