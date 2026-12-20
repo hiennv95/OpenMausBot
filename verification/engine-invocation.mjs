@@ -3,6 +3,7 @@ import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:net";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, readdir, realpath, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,6 +19,7 @@ const run = promisify(execFile);
 const reply = "Engine invocation fixture reply";
 const phoneFixtures = process.env.OMB_PHONE_MCP_FIXTURES === "1";
 const nativeToolsFixtures = process.env.OMB_NATIVE_TOOLS_FIXTURES === "1";
+const nativeSkillFixtures = process.env.OMB_NATIVE_SKILL_FIXTURES === "1";
 const engine = { FAKE_CLAUDE_TOOL_CALLS: phoneFixtures ? JSON.stringify([{server:"phone",name:"status",input:{}}]) : "[]", FAKE_CLAUDE_REPLIES: JSON.stringify([reply]) };
 const ownerHeader = "x-openmausbot-desktop-owner";
 const fixtureBinary = process.env.OMB_RUST_CONTRACT_BIN
@@ -105,6 +107,21 @@ const shellWrapperKeys = new Set(["PWD", "SHLVL", "_"]);
 const machineSpecific = new Set(["OMB_HOOK_URL", "OMB_MCP_CLOCK_DIR", "OMB_ENGINE_TAG"]);
 const difference = (left, right) => left.filter((item) => !right.includes(item));
 
+function seedNativeSkills(dir, bot) {
+  for (const [id, files] of [
+    [bot, {
+      "native-skills.json": { off: ["z-own", "a-shared", "invalid*", "a-shared"] },
+      "imported-skills.json": { off: ["m-imported", "a-shared"] },
+      "imported-skills-removed.json": { removed: ["b-removed"] },
+    }],
+    ["unrelated-bot", { "native-skills.json": { off: ["other-bot-only"] } }],
+  ]) {
+    const state = join(dir, "skill-state", id);
+    mkdirSync(state, { recursive: true });
+    for (const [name, value] of Object.entries(files)) writeFileSync(join(state, name), JSON.stringify(value));
+  }
+}
+
 const root = await mkdtemp(join(tmpdir(), "omb-engine-invocation-"));
 const logs = await mkdtemp(join(tmpdir(), "omb-engine-invocation-logs-"));
 try {
@@ -112,6 +129,7 @@ try {
     env: { HOME: root, OMB_DATA_DIR: root, OMB_THREAD_ROWS: "off", PATH: process.env.PATH }, timeout: 120_000,
   });
   await writeFile(join(root, "environment-id"), randomUUID());
+  const skillBot = nativeSkillFixtures ? JSON.parse(await readFile(join(root, "bots.json"), "utf8"))[0].id : null;
 
   const owner = randomBytes(32).toString("base64url");
   const nodeLaunches = join(logs, "node-launches.jsonl");
@@ -125,6 +143,7 @@ try {
     OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", ...engine, FAKE_CLAUDE_LAUNCHES: nodeLaunches,
   }, undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (config, dir) => {
     copyVerificationWorkspace(root, dir);
+    if (skillBot) seedNativeSkills(dir, skillBot);
     Object.assign(config.instances.claude.config, instanceTools);
     if (phoneFixtures) config.instances.claude.config.cli = nodePhoneCli;
   });
@@ -142,6 +161,7 @@ try {
   if (defaultBinary) {
     const rustRoot = await mkdtemp(join(tmpdir(), "omb-engine-invocation-rust-"));
     copyVerificationWorkspace(root, rustRoot);
+    if (skillBot) seedNativeSkills(rustRoot, skillBot);
     await writeFile(join(rustRoot, "environment-id"), randomUUID());
     const launchLog = join(logs, "rust-launches.jsonl"), dump = join(logs, "rust-dump.json");
     const cli = await fakeCli(rustRoot, launchLog, dump, instanceEnvironment);
@@ -258,6 +278,11 @@ try {
   }
   if (defaultBinary) {
     const { missingEnvKeys, extraEnvKeys, envValueDifferences } = report.rustDefault;
+    if (nativeSkillFixtures) {
+      const skills = (options) => String(options["--disallowedTools"] ?? "").match(/Skill\([^)]+\)/g) ?? [];
+      assert.deepEqual(skills(nodeFlags), ["Skill(a-shared)", "Skill(b-removed)", "Skill(m-imported)", "Skill(z-own)"]);
+      assert.deepEqual(skills(rustFlags), skills(nodeFlags), "per-bot native skill switches match Node");
+    }
     assert.equal(rustFlags["--tools"],nodeFlags["--tools"],"native tools match Node");
     assert.equal(rustFlags["--disallowedTools"],nodeFlags["--disallowedTools"],"disallowed tools match Node");
     if (phoneFixtures) {
