@@ -1,0 +1,136 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 227
+Progress: resolved 606, reused 606, downloaded 0, added 523
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.7s using pnpm v11.25.0
+✔ default unselected Ask task creation matches pinned Node (5962.23925ms)
+✔ default unselected Ask task creation matches pinned Node on format 2 (9224.629875ms)
+✖ default selected Ask task creation matches pinned Node on format 2 (2188.933333ms)
+✖ default selected Ask task creation matches pinned Node on format 3 (2224.431334ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20242.810042
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/task-writes.test.mjs:2776:3
+✖ default selected Ask task creation matches pinned Node on format 2 (2188.933333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        bot: {
+          activeLeafId: null,
+          activity: 'idle',
+  ...
+              busy: false,
+  +           createdAt: 1797748143101,
+  -           createdAt: 1797748143088,
+              creationKey: 'SiDaPbw1zPpYK3SatnmRjYo43cdPUO1r79YjVU-ZLiA',
+              followsBotModel: true,
+              modelSelection: {
+                instanceId: 'claude',
+                model: 'claude-sonnet-5'
+              },
+  +           threadId: 'a242708c-fb05-4c64-b011-fe65e8f5aca5',
+  -           threadId: '29361984-0753-4274-80b0-2c310a65d2a9',
+              title: 'A new conversation',
+              unread: false,
+  +           updatedAt: 1797748143101,
+  -           updatedAt: 1797748143088,
+              waitingForTeammates: false
+            },
+            {
+              activity: 'idle',
+              alwaysAllow: [],
+  ...
+          ],
+  +       threadId: 'a242708c-fb05-4c64-b011-fe65e8f5aca5',
+  -       threadId: '29361984-0753-4274-80b0-2c310a65d2a9',
+          title: '',
+          unread: false,
+          waitingForTeammates: false
+        },
+        task: {
+  
+      at checkAdmission (file:///private/tmp/omb-selected-ask-next/backend/rust/tests/differential/task-writes.test.mjs:2689:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async askTaskParity (file:///private/tmp/omb-selected-ask-next/backend/rust/tests/differential/task-writes.test.mjs:2703:15)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { bot: [Object], task: [Object] } },
+    expected: { status: 200, body: { bot: [Object], task: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/task-writes.test.mjs:2776:3
+✖ default selected Ask task creation matches pinned Node on format 3 (2224.431334ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        bot: {
+          activeLeafId: null,
+          activity: 'idle',
+  ...
+              busy: false,
+  +           createdAt: 1797748145302,
+  -           createdAt: 1797748145273,
+              creationKey: 'OY0w-kh_Xm-k3CmpsotcgdmUwI9Pn4Ngfmr3WL6ZyVU',
+              followsBotModel: true,
+              modelSelection: {
+                instanceId: 'claude',
+                model: 'claude-sonnet-5'
+              },
+  +           threadId: 'e93bddee-f6af-471d-aabc-dea23e63a7ef',
+  -           threadId: '1276340e-6150-4b36-88b3-a27436573701',
+              title: 'A new conversation',
+              unread: false,
+  +           updatedAt: 1797748145302,
+  -           updatedAt: 1797748145273,
+              waitingForTeammates: false
+            },
+            {
+              activity: 'idle',
+              alwaysAllow: [],
+  ...
+          ],
+  +       threadId: 'e93bddee-f6af-471d-aabc-dea23e63a7ef',
+  -       threadId: '1276340e-6150-4b36-88b3-a27436573701',
+          title: '',
+          unread: false,
+          waitingForTeammates: false
+        },
+        task: {
+  
+      at checkAdmission (file:///private/tmp/omb-selected-ask-next/backend/rust/tests/differential/task-writes.test.mjs:2689:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async askTaskParity (file:///private/tmp/omb-selected-ask-next/backend/rust/tests/differential/task-writes.test.mjs:2703:15)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { bot: [Object], task: [Object] } },
+    expected: { status: 200, body: { bot: [Object], task: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
