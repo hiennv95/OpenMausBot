@@ -1,0 +1,238 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 83
+Progress: resolved 606, reused 606, downloaded 0, added 241
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 3.2s using pnpm v11.25.0
+✖ standalone image config matches pinned Node for defaults (2918.070583ms)
+✖ standalone image config matches pinned Node for automatic connections use the first available provider (2378.439042ms)
+✖ standalone image config matches pinned Node for a custom fallback is ready with its saved model and no key (3324.953417ms)
+✖ standalone image config matches pinned Node for credential text in saved model fields is suppressed (2455.03625ms)
+✖ standalone image config matches pinned Node for unsafe remote HTTP is ignored (2482.669459ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 0
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14097.116208
+
+✖ failing tests:
+
+test at verification/startup-catalog-replay.test.mjs:237:3
+✖ standalone image config matches pinned Node for defaults (2918.070583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + undefined
+  - {
+  -   auto: true,
+  -   configured: false,
+  -   connections: {
+  -     gemini: false,
+  -     modelgo: false,
+  -     openai: false,
+  -     openrouter: false,
+  -     xai: false
+  -   },
+  -   customKeyConfigured: false,
+  -   customModel: '',
+  -   customUrl: '',
+  -   fallback: null,
+  -   geminiConfigured: false,
+  -   maxPerTurn: 4,
+  -   model: 'gpt-image-2',
+  -   openaiConfigured: false,
+  -   openrouterConfigured: false,
+  -   primary: {
+  -     configured: false,
+  -     model: 'gpt-image-2',
+  -     provider: 'openai'
+  -   },
+  -   provider: 'openai',
+  -   ready: false,
+  -   xaiConfigured: false
+  - }
+
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-refresh/verification/startup-catalog-replay.test.mjs:246:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { provider: 'openai', configured: false, model: 'gpt-image-2', primary: { provider: 'openai', model: 'gpt-image-2', configured: false }, fallback: null, ready: false, auto: true, maxPerTurn: 4, customUrl: '', customModel: '', openaiConfigured: false, xaiConfigured: false, customKeyConfigured: false, geminiConfigured: false, openrouterConfigured: false, connections: { openai: false, gemini: false, openrouter: false, xai: false, modelgo: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:237:3
+✖ standalone image config matches pinned Node for automatic connections use the first available provider (2378.439042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + undefined
+  - {
+  -   auto: true,
+  -   configured: true,
+  -   connections: {
+  -     gemini: true,
+  -     modelgo: false,
+  -     openai: true,
+  -     openrouter: true,
+  -     xai: false
+  -   },
+  -   customKeyConfigured: false,
+  -   customModel: '',
+  -   customUrl: '',
+  -   fallback: null,
+  -   geminiConfigured: false,
+  -   maxPerTurn: 4,
+  -   model: 'gpt-image-2',
+  -   openaiConfigured: false,
+  -   openrouterConfigured: true,
+  -   primary: {
+  -     configured: true,
+  -     model: 'gpt-image-2',
+  -     provider: 'openai'
+  -   },
+  -   provider: 'openai',
+  -   ready: true,
+  -   xaiConfigured: false
+  - }
+
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-refresh/verification/startup-catalog-replay.test.mjs:246:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { provider: 'openai', configured: true, model: 'gpt-image-2', primary: { provider: 'openai', model: 'gpt-image-2', configured: true }, fallback: null, ready: true, auto: true, maxPerTurn: 4, customUrl: '', customModel: '', openaiConfigured: false, xaiConfigured: false, customKeyConfigured: false, geminiConfigured: false, openrouterConfigured: true, connections: { openai: true, gemini: true, openrouter: true, xai: false, modelgo: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:237:3
+✖ standalone image config matches pinned Node for a custom fallback is ready with its saved model and no key (3324.953417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + undefined
+  - {
+  -   auto: false,
+  -   complexity: 'low',
+  -   configured: false,
+  -   connections: {
+  -     gemini: false,
+  -     modelgo: false,
+  -     openai: false,
+  -     openrouter: false,
+  -     xai: false
+  -   },
+  -   customKeyConfigured: false,
+  -   customModel: 'fixture/example-image',
+  -   customUrl: 'http://127.0.0.1:9/v1',
+  -   fallback: {
+  -     configured: true,
+  -     model: 'fixture/example-image',
+  -     provider: 'custom'
+  -   },
+  -   geminiConfigured: false,
+  -   maxPerTurn: 7,
+  -   model: 'gpt-image-2',
+  -   openaiConfigured: false,
+  -   openrouterConfigured: false,
+  -   primary: {
+  -     configured: false,
+  -     model: 'gpt-image-2',
+  -     provider: 'modelgo'
+  -   },
+  -   provider: 'modelgo',
+  -   ready: true,
+  -   xaiConfigured: false
+  - }
+
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-refresh/verification/startup-catalog-replay.test.mjs:246:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { provider: 'modelgo', configured: false, model: 'gpt-image-2', primary: { provider: 'modelgo', model: 'gpt-image-2', configured: false }, fallback: { provider: 'custom', model: 'fixture/example-image', configured: true }, ready: true, auto: false, maxPerTurn: 7, complexity: 'low', customUrl: 'http://127.0.0.1:9/v1', customModel: 'fixture/example-image', openaiConfigured: false, xaiConfigured: false, customKeyConfigured: false, geminiConfigured: false, openrouterConfigured: false, connections: { openai: false, gemini: false, openrouter: false, xai: false, modelgo: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:237:3
+✖ standalone image config matches pinned Node for credential text in saved model fields is suppressed (2455.03625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + undefined
+  - {
+  -   auto: false,
+  -   configured: true,
+  -   connections: {
+  -     gemini: true,
+  -     modelgo: false,
+  -     openai: false,
+  -     openrouter: false,
+  -     xai: false
+  -   },
+  -   customKeyConfigured: false,
+  -   customModel: '',
+  -   customUrl: '',
+  -   fallback: null,
+  -   geminiConfigured: true,
+  -   maxPerTurn: 4,
+  -   model: 'gemini-2.5-flash-image',
+  -   openaiConfigured: false,
+  -   openrouterConfigured: false,
+  -   primary: {
+  -     configured: true,
+  -     model: 'gemini-2.5-flash-image',
+  -     provider: 'gemini'
+  -   },
+  -   provider: 'gemini',
+  -   ready: true,
+  -   xaiConfigured: false
+  - }
+
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-refresh/verification/startup-catalog-replay.test.mjs:246:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { provider: 'gemini', configured: true, model: 'gemini-2.5-flash-image', primary: { provider: 'gemini', model: 'gemini-2.5-flash-image', configured: true }, fallback: null, ready: true, auto: false, maxPerTurn: 4, customUrl: '', customModel: '', openaiConfigured: false, xaiConfigured: false, customKeyConfigured: false, geminiConfigured: true, openrouterConfigured: false, connections: { openai: false, gemini: true, openrouter: false, xai: false, modelgo: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:237:3
+✖ standalone image config matches pinned Node for unsafe remote HTTP is ignored (2482.669459ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  'custom' !== 'openai'
+
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-refresh/verification/startup-catalog-replay.test.mjs:242:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'custom',
+    expected: 'openai',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

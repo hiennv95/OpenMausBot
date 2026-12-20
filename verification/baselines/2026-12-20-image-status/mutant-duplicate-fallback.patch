@@ -1,0 +1,9 @@
+--- a/backend/rust/src/settings_status/image.rs
++++ b/backend/rust/src/settings_status/image.rs
+@@ -96,5 +96 @@
+-    let fallback = stored_slot("fallback")
+-        .filter(|candidate| {
+-            candidate["provider"] != primary["provider"] || candidate["model"] != primary["model"]
+-        })
+-        .unwrap_or(Value::Null);
++    let fallback = stored_slot("fallback").unwrap_or(Value::Null);

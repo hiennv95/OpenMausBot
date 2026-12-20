@@ -1,0 +1,60 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 129
+Progress: resolved 606, reused 606, downloaded 0, added 452
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.9s using pnpm v11.25.0
+✖ standalone image config matches pinned Node for credential text in saved model fields is suppressed (3081.339042ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3449.677542
+
+✖ failing tests:
+
+test at verification/startup-catalog-replay.test.mjs:237:3
+✖ standalone image config matches pinned Node for credential text in saved model fields is suppressed (3081.339042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+
+    {
+      auto: false,
+      configured: true,
+      connections: {
+        gemini: true,
+  ...
+      customUrl: '',
+  +   fallback: {
+  +     configured: true,
+  +     model: 'gemini-2.5-flash-image',
+  +     provider: 'gemini'
+  +   },
+  -   fallback: null,
+      geminiConfigured: true,
+      maxPerTurn: 4,
+      model: 'gemini-2.5-flash-image',
+      openaiConfigured: false,
+      openrouterConfigured: false,
+
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-refresh/verification/startup-catalog-replay.test.mjs:246:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { provider: 'gemini', configured: true, model: 'gemini-2.5-flash-image', primary: { provider: 'gemini', model: 'gemini-2.5-flash-image', configured: true }, fallback: { provider: 'gemini', model: 'gemini-2.5-flash-image', configured: true }, ready: true, auto: false, maxPerTurn: 4, customUrl: '', customModel: '', openaiConfigured: false, xaiConfigured: false, customKeyConfigured: false, geminiConfigured: true, openrouterConfigured: false, connections: { openai: false, gemini: true, openrouter: false, xai: false, modelgo: false } },
+    expected: { provider: 'gemini', configured: true, model: 'gemini-2.5-flash-image', primary: { provider: 'gemini', model: 'gemini-2.5-flash-image', configured: true }, fallback: null, ready: true, auto: false, maxPerTurn: 4, customUrl: '', customModel: '', openaiConfigured: false, xaiConfigured: false, customKeyConfigured: false, geminiConfigured: true, openrouterConfigured: false, connections: { openai: false, gemini: true, openrouter: false, xai: false, modelgo: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

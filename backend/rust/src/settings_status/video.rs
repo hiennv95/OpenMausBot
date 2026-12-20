@@ -1,5 +1,5 @@
+use super::media::Connections;
 use crate::js_data::trim;
-use crate::settings_credentials::{credential_configured, setting};
 use serde_json::{Value, json};
 
 const PROVIDERS: [(&str, &str); 4] = [
@@ -10,17 +10,7 @@ const PROVIDERS: [(&str, &str); 4] = [
 ];
 
 pub(super) fn status(config: &Value, env: &impl Fn(&str) -> Option<String>) -> Value {
-    let has = |section: &str, field: &str, name: &str| {
-        credential_configured(setting(&config[section], field, name, env).as_deref())
-    };
-    let connections = json!({
-        "openai": has("openai", "key", "OMB_OPENAI_API_KEY"),
-        "gemini": has("tts", "geminiKey", "OMB_GEMINI_API_KEY") ||
-            has("imageGen", "geminiKey", "OMB_GEMINI_IMAGE_KEY"),
-        "openrouter": has("openrouter", "key", "OMB_OPENROUTER_API_KEY"),
-        "xai": has("xai", "key", "XAI_API_KEY"),
-        "modelgo": has("modelgo", "key", "OMB_MODELGO_API_KEY"),
-    });
+    let connections = Connections::read(config, env).status();
     let video = &config["videoGen"];
     let chosen_provider = video["provider"]
         .as_str()
