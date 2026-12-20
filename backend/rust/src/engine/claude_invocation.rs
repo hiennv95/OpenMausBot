@@ -396,6 +396,7 @@ impl PreparedLaunch<'_> {
                 "Claude executable changed before launch",
             ));
         }
+        crate::sandbox::refuse_while_unwired()?;
         Ok(self.invocation.command())
     }
 

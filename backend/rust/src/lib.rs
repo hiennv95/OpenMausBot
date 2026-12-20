@@ -8,6 +8,8 @@ pub mod harness_mcp;
 pub mod js_data;
 pub mod registry;
 #[cfg(unix)]
+pub mod sandbox;
+#[cfg(unix)]
 pub mod settings_credentials;
 #[cfg(unix)]
 pub mod settings_status;
