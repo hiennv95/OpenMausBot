@@ -246,3 +246,34 @@ for (const [name, settings, provider, ready] of imageSettings) {
     assert.deepEqual(actual, expected);
   });
 }
+
+for (const [name, changes, reviewSteps] of [
+  ["defaults", {}, 10],
+  ["configured flags and review steps", {
+    skillAuthoring: false, skillReview: true, skillReviewSteps: 7,
+    skillsLibrary: true, browser: false, sharedComputers: true,
+    claudeUserMcp: true, continueAfterLimit: true, claudeUserSkills: true,
+    autoRecall: false, roomMemoryCapture: true, parallelRoomJobs: false,
+    savedSteps: false, skillBurger: false, usbPhoneTakeover: true,
+  }, 7],
+  ["review steps below the minimum", { skillReviewSteps: 1 }, 10],
+  ["review steps above the maximum", { skillReviewSteps: 101 }, 10],
+]) {
+  test(`standalone feature config matches pinned Node for ${name}`, {
+    skip: !binary, timeout: 45_000,
+  }, async (t) => {
+    const { node, owner, rust } = await fixture(t, (config) => Object.assign(config.features, changes));
+    const fields = [
+      "skillAuthoring", "skillReview", "skillReviewSteps", "skillsLibrary", "browser", "sharedComputers",
+      "claudeUserMcp", "continueAfterLimit", "claudeUserSkills", "autoRecall", "roomMemoryCapture",
+      "parallelRoomJobs", "savedSteps", "skillBurger", "usbPhoneTakeover",
+    ];
+    const select = ({ features }) => Object.fromEntries(fields.map((key) => [key, features[key]]));
+    const expected = select(await readOwnerConfig(node.info.url, owner));
+    assert.equal(expected.skillReviewSteps, reviewSteps);
+    for (const [key, value] of Object.entries(changes)) {
+      if (key !== "skillReviewSteps") assert.equal(expected[key], value);
+    }
+    assert.deepEqual(select(await readOwnerConfig(rust, owner)), expected);
+  });
+}

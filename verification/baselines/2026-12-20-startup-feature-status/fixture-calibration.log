@@ -1,0 +1,130 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 212
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.6s using pnpm v11.25.0
+✖ standalone feature config matches pinned Node for defaults (2644.02175ms)
+✖ standalone feature config matches pinned Node for configured flags and rounded review steps (2774.098333ms)
+✖ standalone feature config matches pinned Node for review steps below the minimum (2353.617208ms)
+✖ standalone feature config matches pinned Node for review steps above the maximum (3186.98675ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11403.56925
+
+✖ failing tests:
+
+test at verification/startup-catalog-replay.test.mjs:262:3
+✖ standalone feature config matches pinned Node for defaults (2644.02175ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   autoRecall: undefined,
+  +   browser: undefined,
+  +   claudeUserMcp: undefined,
+  +   claudeUserSkills: undefined,
+  +   continueAfterLimit: undefined,
+  +   parallelRoomJobs: undefined,
+  +   roomMemoryCapture: undefined,
+  +   savedSteps: undefined,
+  +   sharedComputers: undefined,
+  +   skillAuthoring: undefined,
+  +   skillBurger: undefined,
+  +   skillReview: undefined,
+  +   skillReviewSteps: undefined,
+  +   skillsLibrary: undefined,
+  +   usbPhoneTakeover: undefined
+  -   autoRecall: true,
+  -   browser: true,
+  -   claudeUserMcp: false,
+  -   claudeUserSkills: false,
+  -   continueAfterLimit: false,
+  -   parallelRoomJobs: true,
+  -   roomMemoryCapture: false,
+  -   savedSteps: true,
+  -   sharedComputers: false,
+  -   skillAuthoring: true,
+  -   skillBurger: true,
+  -   skillReview: false,
+  -   skillReviewSteps: 10,
+  -   skillsLibrary: false,
+  -   usbPhoneTakeover: false
+    }
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-next/verification/startup-catalog-replay.test.mjs:277:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { skillAuthoring: undefined, skillReview: undefined, skillReviewSteps: undefined, skillsLibrary: undefined, browser: undefined, sharedComputers: undefined, claudeUserMcp: undefined, continueAfterLimit: undefined, claudeUserSkills: undefined, autoRecall: undefined, roomMemoryCapture: undefined, parallelRoomJobs: undefined, savedSteps: undefined, skillBurger: undefined, usbPhoneTakeover: undefined },
+    expected: { skillAuthoring: true, skillReview: false, skillReviewSteps: 10, skillsLibrary: false, browser: true, sharedComputers: false, claudeUserMcp: false, continueAfterLimit: false, claudeUserSkills: false, autoRecall: true, roomMemoryCapture: false, parallelRoomJobs: true, savedSteps: true, skillBurger: true, usbPhoneTakeover: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:262:3
+✖ standalone feature config matches pinned Node for configured flags and rounded review steps (2774.098333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  10 !== 7
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-next/verification/startup-catalog-replay.test.mjs:273:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 10,
+    expected: 7,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:262:3
+✖ standalone feature config matches pinned Node for review steps below the minimum (2353.617208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  10 !== 3
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-next/verification/startup-catalog-replay.test.mjs:273:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 10,
+    expected: 3,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:262:3
+✖ standalone feature config matches pinned Node for review steps above the maximum (3186.98675ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  10 !== 100
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-next/verification/startup-catalog-replay.test.mjs:273:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 10,
+    expected: 100,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
