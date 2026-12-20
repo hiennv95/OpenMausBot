@@ -23,12 +23,12 @@ pub(super) async fn patch(
     Path((bot, thread)): Path<(String, String)>,
     request: Request,
 ) -> Response {
-    #[cfg(feature = "contract-fixture")]
+    #[cfg(feature = "companion-direct")]
     let companion = request
         .extensions()
         .get::<omb_backend::companion::direct::origin::CompanionThreadMetadata>()
         .is_some();
-    #[cfg(not(feature = "contract-fixture"))]
+    #[cfg(not(feature = "companion-direct"))]
     let companion = false;
     let peer = match writes.peer(request.headers(), companion) {
         Ok(peer) => peer,

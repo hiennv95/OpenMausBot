@@ -1,0 +1,11 @@
+--- backend/rust/src/workspace/writable/thread_metadata.rs (fixed)
++++ backend/rust/src/workspace/writable/thread_metadata.rs (mutated)
+@@ -113,7 +113,7 @@
+     if body.contains_key("pinned") && pinned.is_none() {
+         return error(StatusCode::BAD_REQUEST, "pinned must be a boolean");
+     }
+-    let Ok(mut edit) = BotThreadMetadata::new(title, pinned) else {
++    let Ok(mut edit) = BotThreadMetadata::new(title, None) else {
+         return error(
+             StatusCode::BAD_REQUEST,
+             "title ends in a split UTF-16 character",
