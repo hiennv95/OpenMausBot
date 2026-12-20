@@ -21,6 +21,7 @@ mod branch;
 mod notifications;
 mod read_mark;
 mod selection;
+pub(super) mod task_create;
 mod thread_metadata;
 
 pub(super) use read_mark::failed;
@@ -414,7 +415,14 @@ pub(super) fn publish_selected_branch(
 }
 
 pub(super) fn router(writes: ConversationWrites) -> Router {
-    routes().with_state(writes)
+    let mut routes = routes();
+    if writes.writable.stored.is_some() {
+        routes = routes.route(
+            "/api/bots/{id}/tasks",
+            post(task_create::create).layer(DefaultBodyLimit::max(8192)),
+        );
+    }
+    routes.with_state(writes)
 }
 
 pub(super) fn routes<S>() -> Router<S>
