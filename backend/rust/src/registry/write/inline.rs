@@ -19,6 +19,37 @@ fn read(directory: &Path) -> io::Result<Vec<Value>> {
     Ok(serde_json::from_slice(&fs::read(directory.join(FILE))?)?)
 }
 
+pub(super) fn create_unselected_ask_task(
+    lease: &WorkspaceLease,
+    bot: &str,
+    title: &str,
+    creation_key: Option<String>,
+) -> io::Result<TaskSave> {
+    lease.ensure_current()?;
+    let mut bots = read(lease.directory())?;
+    let record = bots
+        .iter_mut()
+        .find(|record| record["id"] == bot)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such bot"))?;
+    let tasks = record["tasks"]
+        .as_array_mut()
+        .ok_or_else(|| invalid("no task array"))?;
+    if let Some(key) = &creation_key
+        && let Some(existing) = tasks
+            .iter()
+            .find(|task| task["creationKey"] == key.as_str())
+    {
+        let thread = existing["threadId"]
+            .as_str()
+            .ok_or_else(|| invalid("no thread ID"))?;
+        return Ok(TaskSave::Existing(thread.into()));
+    }
+    let task = CreatedTask::unselected_ask(title, creation_key)?;
+    tasks.insert(0, serde_json::to_value(&task)?);
+    write(lease, &bots)?;
+    Ok(TaskSave::Created(task))
+}
+
 fn locate<'a>(
     bots: &'a mut [Value],
     bot: &str,

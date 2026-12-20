@@ -77,6 +77,23 @@ pub struct CreatedTask {
 }
 
 impl CreatedTask {
+    fn unselected_ask(title: &str, creation_key: Option<String>) -> io::Result<Self> {
+        let title = thread_title(title, "New thread")?;
+        let created_at = timestamp()?;
+        Ok(Self {
+            thread_id: Uuid::new_v4().to_string(),
+            title,
+            created_at,
+            updated_at: created_at,
+            creation_key,
+            resume_cursors: serde_json::Map::new(),
+            approval_mode: ApprovalMode::Ask,
+            auto_approve: false,
+            always_allow: [],
+            unread: false,
+        })
+    }
+
     pub fn creation_key(&self) -> Option<&str> {
         self.creation_key.as_deref()
     }
@@ -118,7 +135,7 @@ enum ApprovalMode {
     Ask,
 }
 
-/// Get or create an Ask task in a settled format-3 workspace without changing the bot's selection.
+/// Get or create an Ask task without changing the bot's selection.
 pub fn create_unselected_ask_task(
     lease: &mut WorkspaceLease,
     bot: &str,
@@ -126,6 +143,10 @@ pub fn create_unselected_ask_task(
     send_id: Option<DesktopSendId>,
 ) -> io::Result<TaskSave> {
     let directory = lease.directory();
+    let creation_key = send_id.map(|id| id.creation_key(bot));
+    if inline::is_inline(directory)? {
+        return inline::create_unselected_ask_task(lease, bot, title, creation_key);
+    }
     let mut db = open_settled_registry(directory)?;
     sql(db.pragma_update(None, "synchronous", "FULL"))?;
     sql(db.pragma_update(None, "fullfsync", true))?;
@@ -138,27 +159,13 @@ pub fn create_unselected_ask_task(
         return Err(io::Error::new(io::ErrorKind::NotFound, "bot not found"));
     }
 
-    let creation_key = send_id.map(|id| id.creation_key(bot));
     if let Some(key) = &creation_key
         && let Some(thread_id) = existing_task(&transaction, "bot", bot, key)?
     {
         return Ok(TaskSave::Existing(thread_id));
     }
 
-    let title = thread_title(title, "New thread")?;
-    let created_at = timestamp()?;
-    let task = CreatedTask {
-        thread_id: Uuid::new_v4().to_string(),
-        title,
-        created_at,
-        updated_at: created_at,
-        creation_key,
-        resume_cursors: serde_json::Map::new(),
-        approval_mode: ApprovalMode::Ask,
-        auto_approve: false,
-        always_allow: [],
-        unread: false,
-    };
+    let task = CreatedTask::unselected_ask(title, creation_key)?;
     prepend_task(&transaction, "bot", bot, &task.thread_id, &task)?;
     let next = generation + 1;
     set_generation(&transaction, next)?;
