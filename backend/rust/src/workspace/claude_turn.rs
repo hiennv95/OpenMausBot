@@ -533,7 +533,7 @@ where
             let mut skipping = false;
             let mut skipped = SkippedFrame::default();
             let mut tail = Vec::<u8>::new();
-            let mut at_eof = false;
+            let mut at_eof;
             let mut consumed = 0;
             let mut saw_delta = false;
             let mut running_tools = RunningTools::new();
@@ -985,9 +985,9 @@ where
         }
         .await;
     let result = match (result, stdin.as_mut(), output.as_mut()) {
-        (Ok(EngineEnd::Stopped(None)), Some(input), Some(output)) if interruptible => {
-            Ok(EngineEnd::Stopped(interrupted_cost(input, output, &mut line).await))
-        }
+        (Ok(EngineEnd::Stopped(None)), Some(input), Some(output)) if interruptible => Ok(
+            EngineEnd::Stopped(interrupted_cost(input, output, &mut line).await),
+        ),
         (result, ..) => result,
     };
     process.finish().await.map_err(cleanup_failure)?;
@@ -1012,7 +1012,13 @@ async fn interrupted_cost(
         loop {
             if !line.ends_with(b"\n") {
                 let allowance = MAX_ENGINE_LINE.checked_sub(line.len())? as u64;
-                if (&mut *output).take(allowance).read_until(b'\n', line).await.ok()? == 0 {
+                if (&mut *output)
+                    .take(allowance)
+                    .read_until(b'\n', line)
+                    .await
+                    .ok()?
+                    == 0
+                {
                     return None;
                 }
             }
@@ -1424,7 +1430,7 @@ mod tests {
             |_| std::future::ready(Ok(())),
         )
         .await;
-        assert!(matches!(end, Ok(EngineEnd::Stopped)), "{:?}", end.err());
+        assert!(matches!(end, Ok(EngineEnd::Stopped(_))), "{:?}", end.err());
         assert!(started.elapsed() < Duration::from_secs(20));
     }
 
@@ -1747,7 +1753,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let pid_file = dir.path().join("busy.pid");
         let (end, elapsed) = busy_command_turn(&pid_file, Duration::from_secs(4)).await;
-        assert!(matches!(end, Ok(EngineEnd::Stopped)), "{:?}", end.err());
+        assert!(matches!(end, Ok(EngineEnd::Stopped(_))), "{:?}", end.err());
         assert!(elapsed < Duration::from_secs(8), "{elapsed:?}");
         let busy: i32 = std::fs::read_to_string(&pid_file)
             .unwrap()

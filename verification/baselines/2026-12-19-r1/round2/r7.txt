@@ -1,0 +1,7 @@
+clippy exit 0
+bin tests exit 101
+invocation+prompt exit 0
+release exit 0
+differential exit 0
+stop-cost exit 0
+DONE

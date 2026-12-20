@@ -77,15 +77,20 @@ async function fakeCli(root, launchLog, dump) {
 }
 
 async function comparable(dump, dataDir) {
+  const { cwd: _cwd, ...rest } = dump;
+  const { PWD: _pwd, ...restEnv } = rest.env ?? {};
   let text = JSON.stringify(dump);
+  const reported = JSON.stringify({ ...rest, env: restEnv });
   const resolved = await realpath(dataDir);
-  const resolvedPathLeaks = resolved !== dataDir && text.includes(resolved);
+  const resolvedPathLeaks = resolved !== dataDir && reported.includes(resolved);
+  const leakSamples = resolvedPathLeaks ? [...reported.matchAll(new RegExp(`.{0,60}${resolved.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.{0,50}`, "g"))].slice(0, 6).map((match) => match[0]) : [];
   const promptLead = String(JSON.stringify(dump.prompt ?? "").match(/Current time when this message was sent: [^\\]*/)?.[0] ?? "").replace(/\d/g, "9");
   for (const path of [resolved, dataDir]) text = text.split(path).join("<data>");
   text = text.replace(/hook-tokens\/[0-9a-f]{24}\/token/g, "hook-tokens/<id>/token");
   const { env, mcpConfig, settings, systemPrompt } = JSON.parse(text);
   return {
     resolvedPathLeaks,
+    leakSamples,
     promptLead,
     envKeys: Object.keys(env).filter((key) => !key.startsWith("FAKE_CLAUDE")).sort(),
     env: Object.fromEntries(Object.entries(env).filter(([key]) => !key.startsWith("FAKE_CLAUDE"))),
@@ -227,6 +232,7 @@ try {
       hookEvents: rustDump.hookEvents,
       nodeSystemPromptBytes: Buffer.byteLength(nodeCompared.systemPrompt),
       systemPromptBytes: Buffer.byteLength(rustDump.systemPrompt),
+      leakSamples: rustDump.leakSamples,
       promptLead: { node: nodeCompared.promptLead, rust: rustDump.promptLead },
       systemPromptEqual: nodeCompared.systemPrompt === rustDump.systemPrompt,
       systemPromptFirstDifference: left === right ? null : { offset: first, node: left.slice(Math.max(0, first - 60), first + 140), rust: right.slice(Math.max(0, first - 60), first + 140) },

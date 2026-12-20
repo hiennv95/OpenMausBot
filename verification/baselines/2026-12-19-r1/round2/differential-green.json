@@ -31,7 +31,7 @@
       "--strict-mcp-config": true,
       "--permission-mode": "default",
       "--include-partial-messages": true,
-      "--session-id": "d1e4aba3-e8d0-4d35-95f7-864a5d84a58e",
+      "--session-id": "12b62053-2555-4686-9ecf-2ddafeaf84b4",
       "--autocompact": "200000",
       "--mcp-config": "<data dir path>",
       "--settings": "<data dir path>"
@@ -128,16 +128,16 @@
     ],
     "envValueDifferences": {
       "OMB_ENGINE_TAG": {
-        "node": "44638d6ddf0e51f6759ee766a4b1f46c",
-        "rust": "4d5a5f774327fe571f4150e9f36690fa"
+        "node": "9e59a21d1481f12ea7dc5de338a12b3f",
+        "rust": "ad979500932e7de8a16e6a49b87ff4a3"
       },
       "OMB_HOOK_URL": {
-        "node": "http://127.0.0.1:20482",
-        "rust": "http://127.0.0.1:60018"
+        "node": "http://127.0.0.1:22527",
+        "rust": "http://127.0.0.1:52298"
       },
       "OMB_MCP_CLOCK_DIR": {
-        "node": "<data>/tmp/omb-claude-kz2T7j/mcp-clock",
-        "rust": "<data>/tmp/.tmpkMZVlS/mcp-clock"
+        "node": "<data>/tmp/omb-claude-b5MZFL/mcp-clock",
+        "rust": "<data>/tmp/.tmpYhRkAw/mcp-clock"
       }
     },
     "mcpServers": [
@@ -161,9 +161,10 @@
     ],
     "nodeSystemPromptBytes": 25268,
     "systemPromptBytes": 25110,
+    "leakSamples": [],
     "promptLead": {
       "node": "Current time when this message was sent: Saturday, 9999-99-99 99:99 Asia/Saigon (Vietnam time, UTC+99:99).",
-      "rust": ""
+      "rust": "Current time when this message was sent: Saturday, 9999-99-99 99:99 Asia/Saigon (Vietnam time, UTC+99:99)."
     },
     "systemPromptEqual": false,
     "systemPromptFirstDifference": {

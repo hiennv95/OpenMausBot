@@ -352,7 +352,7 @@ fn host(lease: &WorkspaceLease) -> io::Result<Host> {
     }
     Ok(Host {
         data_dir: lease
-            .directory()
+            .configured_directory()
             .to_str()
             .ok_or_else(|| invalid("workspace path is not UTF-8"))?
             .to_owned(),

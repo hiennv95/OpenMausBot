@@ -110,7 +110,8 @@ fn turn_clock_at(
 ) -> omb_backend::engine::prompt::TurnClock {
     let (zone, generic_name, offset) = match jiff::tz::TimeZone::get(zone) {
         Ok(found) => {
-            let at = jiff::Timestamp::from_millisecond(unix_ms).unwrap_or(jiff::Timestamp::UNIX_EPOCH);
+            let at =
+                jiff::Timestamp::from_millisecond(unix_ms).unwrap_or(jiff::Timestamp::UNIX_EPOCH);
             (zone, generic_name, found.to_offset(at).seconds())
         }
         Err(_) => ("UTC", None, 0),
@@ -126,9 +127,14 @@ fn turn_clock_at(
 pub(crate) fn turn_clock() -> omb_backend::engine::prompt::TurnClock {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |since| i64::try_from(since.as_millis()).unwrap_or(i64::MAX));
+        .map_or(0, |since| {
+            i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
+        });
     let env_zone = std::env::var("TZ").ok();
-    turn_clock_at(now, host_zone(env_zone.as_deref(), localtime_target().as_deref()))
+    turn_clock_at(
+        now,
+        host_zone(env_zone.as_deref(), localtime_target().as_deref()),
+    )
 }
 
 #[cfg(test)]

@@ -1218,7 +1218,9 @@ impl RunningTurn {
                     .writable
                     .messages
                     .confirm_stop_runner_exit(&held, &turn.target, &turn.turn_id, &turn.request_id)
-                    .and_then(|()| turn.finish(&held, provider.as_deref(), Ok(EngineEnd::Stopped(cost))))
+                    .and_then(|()| {
+                        turn.finish(&held, provider.as_deref(), Ok(EngineEnd::Stopped(cost)))
+                    })
             } else if stop_requested {
                 end.map(drop)
             } else {
@@ -1237,7 +1239,12 @@ impl RunningTurn {
                     BotReadChange::ActivityEnded,
                 );
                 if let Some(provider) = &provider {
-                    turn.publish_runtime(&mut state, provider, &turn.created_at, stopped_event(cost));
+                    turn.publish_runtime(
+                        &mut state,
+                        provider,
+                        &turn.created_at,
+                        stopped_event(cost),
+                    );
                 }
             }
             if let Err(cause) = History::release_dispatched(&held, &turn.queue_ids) {
