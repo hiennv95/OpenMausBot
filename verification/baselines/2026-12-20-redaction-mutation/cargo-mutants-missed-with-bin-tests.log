@@ -1,0 +1,29 @@
+Found 39 mutants to test
+MISSED   src/template_privacy/credentials.rs:65:51: delete ! in mask_values_whole in 11s build + 34s test
+MISSED   src/template_privacy/credentials.rs:111:22: replace - with + in jwt_spans in 10s build + 35s test
+MISSED   src/template_privacy/credentials.rs:115:23: replace - with + in jwt_spans in 11s build + 34s test
+MISSED   src/template_privacy/credentials.rs:119:23: replace > with >= in jwt_spans in 9s build + 34s test
+MISSED   src/template_privacy/credentials.rs:119:32: replace + with - in jwt_spans in 10s build + 36s test
+MISSED   src/template_privacy/credentials.rs:119:32: replace + with * in jwt_spans in 11s build + 34s test
+MISSED   src/template_privacy/credentials.rs:122:20: replace - with + in jwt_spans in 10s build + 35s test
+MISSED   src/template_privacy/credentials.rs:208:53: replace && with || in mask_glued_google in 9s build + 35s test
+MISSED   src/template_privacy/credentials.rs:208:41: replace < with == in mask_glued_google in 10s build + 34s test
+MISSED   src/template_privacy/credentials.rs:208:41: replace < with > in mask_glued_google in 11s build + 34s test
+MISSED   src/template_privacy/credentials.rs:208:41: replace < with <= in mask_glued_google in 9s build + 35s test
+MISSED   src/template_privacy/credentials.rs:208:68: replace < with == in mask_glued_google in 9s build + 34s test
+MISSED   src/template_privacy/credentials.rs:208:68: replace < with > in mask_glued_google in 10s build + 34s test
+MISSED   src/template_privacy/credentials.rs:208:68: replace < with <= in mask_glued_google in 9s build + 34s test
+MISSED   src/template_privacy/credentials.rs:213:50: replace || with && in mask_glued_google in 9s build + 34s test
+MISSED   src/template_privacy/credentials.rs:219:18: replace >= with < in mask_glued_google in 9s build + 34s test
+TIMEOUT  src/template_privacy/credentials.rs:246:40: replace + with * in shape_matches in 10s build + 120s test
+MISSED   src/template_privacy/credentials.rs:268:5: replace holds_credential -> bool with true in 18s build + 34s test
+MISSED   src/template_privacy/credentials.rs:268:5: replace holds_credential -> bool with false in 9s build + 34s test
+MISSED   src/template_privacy/credentials.rs:270:9: replace || with && in holds_credential in 18s build + 34s test
+MISSED   src/template_privacy/credentials.rs:269:9: replace || with && in holds_credential in 8s build + 34s test
+MISSED   src/template_privacy/credentials.rs:288:9: replace || with && in secret_name in 10s build + 34s test
+MISSED   src/template_privacy/credentials.rs:287:9: replace || with && in secret_name in 11s build + 34s test
+MISSED   src/template_privacy/credentials.rs:286:9: replace || with && in secret_name in 8s build + 34s test
+MISSED   src/template_privacy/credentials.rs:331:38: replace < with == in redact_with in 9s build + 34s test
+MISSED   src/template_privacy/credentials.rs:331:38: replace < with <= in redact_with in 10s build + 34s test
+MISSED   src/template_privacy/credentials.rs:385:56: replace == with != in redact_with in 8s build + 34s test
+39 mutants tested in 31m: 26 missed, 12 caught, 1 timeouts
