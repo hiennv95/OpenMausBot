@@ -1,0 +1,16 @@
+GREEN
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 242 filtered out; finished in 0.05s
+MUTANT s/if line\.capacity\(\) - line\.len\(\) < taken/if line.capacity() - line.len() == taken/
+capacity 6291456 from 3145728
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 242 filtered out; finished in 0.05s
+MUTANT s/if line\.capacity\(\) - line\.len\(\) < taken/if line.capacity() - line.len() > taken/
+  left: 131072
+ right: 65536
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 242 filtered out; finished in 0.05s
+MUTANT s/if line\.capacity\(\) - line\.len\(\) < taken/if line.capacity() - line.len() <= taken/
+  left: 12
+ right: 6
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 242 filtered out; finished in 0.05s
+MUTANT s/max\(line\.len\(\) \+ taken\)/max(line.len() * taken)/
+capacity 2097152
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 242 filtered out; finished in 0.05s
