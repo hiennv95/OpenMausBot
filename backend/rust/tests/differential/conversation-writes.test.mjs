@@ -3032,7 +3032,7 @@ test("/api/instances reads the Claude CLI once until a fresh read", { timeout: 1
   assert.equal(rust.afterFresh, 1);
 });
 
-test("a snapshot with a tail above 20 pages each unopened bot like pinned Node", { timeout: 240_000 }, async (t) => {
+async function snapshotTail(t, sparse) {
   const read = async (side) => {
     const { root, dir, children, owner } = await inlineDir(t, side);
     const prepared = await startNode(children, dir, owner);
@@ -3045,7 +3045,8 @@ test("a snapshot with a tail above 20 pages each unopened bot like pinned Node",
       let parent = last.id;
       for (let index = 0; index < 120; index++) {
         const id = `bulk-${String(index).padStart(3, "0")}`;
-        const row = { id, at: last.at + 1 + index, role: index % 3 === 2 ? "user" : "bot", kind: "text", text: `Line ${index}`, parentId: parent };
+        const person = sparse ? index === 0 : index % 3 === 2;
+        const row = { id, at: last.at + 1 + index, role: person ? "user" : "bot", kind: "text", text: `Line ${index}`, parentId: parent };
         insert.run(first.threadId, id, row.at, row.role, row.text, JSON.stringify(row));
         parent = id;
       }
@@ -3059,14 +3060,24 @@ test("a snapshot with a tail above 20 pages each unopened bot like pinned Node",
     const seen = {};
     for (const query of ["messages=200&tail=50", "messages=100&tail=40", `messages=200&tail=50&open=${first.id}`, "messages=200&tail=20"]) {
       const { status, body } = await call({ ...server, owner }, "GET", `/api/bots?${query}`);
-      seen[query.replace(first.id, "BOT")] = { status, count: body.bots?.[0]?.messages?.length, hasMore: body.bots?.[0]?.hasMore, last: body.bots?.[0]?.messages?.at(-1)?.id };
+      const rows = body.bots?.[0]?.messages;
+      seen[query.replace(first.id, "BOT")] = { status, count: rows?.length, hasMore: body.bots?.[0]?.hasMore, first: rows?.[0]?.id?.startsWith("bulk-") ? rows[0].id : undefined, last: rows?.at(-1)?.id };
     }
     await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
     return seen;
   };
-  const node = await read("node");
-  const rust = await read("rust");
+  return [await read("node"), await read("rust")];
+}
+
+test("a snapshot with a tail above 20 pages each unopened bot like pinned Node", { timeout: 240_000 }, async (t) => {
+  const [node, rust] = await snapshotTail(t, false);
   assert.deepEqual(Object.values(node).map(({ status, count }) => [status, count]), [[200, 50], [200, 40], [200, 121], [200, 20]]);
+  assert.deepEqual(rust, node);
+});
+
+test("an unopened bot snapshot retains an older person line like pinned Node", { timeout: 240_000 }, async (t) => {
+  const [node, rust] = await snapshotTail(t, true);
+  assert.deepEqual(Object.values(node).map(({ status, count }) => [status, count]), [[200, 120], [200, 40], [200, 121], [200, 120]]);
   assert.deepEqual(rust, node);
 });
 

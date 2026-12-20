@@ -40,7 +40,7 @@ pub(super) fn js_slice(text: &str, units: usize) -> io::Result<String> {
     Ok(out)
 }
 
-pub(super) fn truthy(value: Option<&Value>) -> bool {
+pub(in crate::workspace) fn truthy(value: Option<&Value>) -> bool {
     match value {
         None | Some(Value::Null) => false,
         Some(Value::Bool(flag)) => *flag,

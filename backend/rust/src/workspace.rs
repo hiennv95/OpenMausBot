@@ -607,7 +607,7 @@ async fn snapshot(
         && query.messages.is_some()
         && let Some(source) = app.snapshot_history
     {
-        return snapshot_without_tail(
+        return paged_snapshot(
             app.workspace,
             source,
             reader,
@@ -618,9 +618,6 @@ async fn snapshot(
     }
     #[cfg(unix)]
     if query.tail.is_some()
-        && tail >= SNAPSHOT_TAIL
-        && messages >= tail
-        && (messages, tail) != (MESSAGE_PAGE_MAX, SNAPSHOT_TAIL)
         && let Some(source) = app.snapshot_history
     {
         let open = query
@@ -630,65 +627,10 @@ async fn snapshot(
             .split(',')
             .map(str::to_owned)
             .collect();
-        return snapshot_without_tail(app.workspace, source, reader, (messages, tail), open).await;
+        return paged_snapshot(app.workspace, source, reader, (messages, tail), open).await;
     }
     if (messages, tail) != (MESSAGE_PAGE_MAX, SNAPSHOT_TAIL) {
         return StatusCode::NOT_IMPLEMENTED.into_response();
-    }
-    #[cfg(unix)]
-    if let Some(open) = query.open
-        && !open.is_empty()
-        && let Some(source) = app.snapshot_history
-        && let Ok(lease) = source.lease.try_lock_owned()
-    {
-        let workspace = app.workspace;
-        return tokio::task::spawn_blocking(move || {
-            let _lease = lease;
-            let open: std::collections::HashSet<_> = open.split(',').collect();
-            let mut budget = SNAPSHOT_HISTORY_BYTES;
-            let wants_page = |bot: &Value| {
-                bot["hasMore"] == true && bot["id"].as_str().is_some_and(|id| open.contains(id))
-            };
-            let (mut projection, sequence) = {
-                let mut state = workspace.state.lock().expect("workspace lock");
-                let sequence = state.sequence;
-                if !state.snapshot["bots"]
-                    .as_array()
-                    .expect("projected bots")
-                    .iter()
-                    .any(wants_page)
-                {
-                    return snapshot_response(
-                        &reader,
-                        reader.encode(&mut state.snapshot, sequence, || workspace.cursor(sequence)),
-                    );
-                }
-                ((*state.snapshot).clone(), sequence)
-            };
-            let bots = projection["bots"].as_array_mut().expect("projected bots");
-            for bot in bots.iter_mut().filter(|bot| wants_page(bot)) {
-                let thread = bot["threadId"].as_str().expect("projected thread");
-                let Ok(Some(page)) = source.history.page_with_budget(
-                    thread,
-                    MESSAGE_PAGE_MAX,
-                    history::Anchor::Latest,
-                    &mut budget,
-                ) else {
-                    break;
-                };
-                bot["messages"] = json!(page.messages);
-                bot["hasMore"] = json!(page.has_more);
-                bot["activeLeafId"] = json!(page.active_leaf_id);
-            }
-            snapshot_response(
-                &reader,
-                reader.encode(&mut Snapshot::new(projection), sequence, || {
-                    workspace.cursor(sequence)
-                }),
-            )
-        })
-        .await
-        .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response());
     }
     #[cfg(not(unix))]
     let _ = query.open;
@@ -748,7 +690,7 @@ async fn full_snapshot(
 }
 
 #[cfg(unix)]
-async fn snapshot_without_tail(
+async fn paged_snapshot(
     workspace: Arc<Workspace>,
     source: SnapshotHistory,
     reader: ReadGrant,
@@ -756,39 +698,55 @@ async fn snapshot_without_tail(
     open: std::collections::HashSet<String>,
 ) -> Response {
     const CONVERSATIONS: [&str; 2] = ["bots", "groups"];
-    let limit_of = move |key: &str, item: &Value| {
-        let opened = item["id"].as_str().is_some_and(|id| open.contains(id));
-        if key == "bots" && !opened {
-            tail
-        } else {
-            messages
-        }
+    let use_tail = move |key: &str, item: &Value| {
+        key == "bots" && tail < messages && item["id"].as_str().is_none_or(|id| !open.contains(id))
     };
-    let page_limit = limit_of.clone();
-    let needs_page = move |key: &str, item: &Value| {
+    let needs_page = move |item: &Value| {
         item["hasMore"] == true
             && item["messages"]
                 .as_array()
-                .is_some_and(|rows| rows.len() < page_limit(key, item))
+                .is_some_and(|rows| rows.len() < messages)
     };
-    let (mut snapshot, sequence, lease) = {
-        let state = workspace.state.lock().expect("workspace lock");
+    let default_tail = (messages, tail) == (MESSAGE_PAGE_MAX, SNAPSHOT_TAIL);
+    let (mut snapshot, sequence, lease, visibility) = {
+        let mut state = workspace.state.lock().expect("workspace lock");
         let sequence = state.sequence;
-        let mut snapshot = state.snapshot.with_message_limit(messages);
-        if !CONVERSATIONS.iter().any(|key| {
-            snapshot[*key]
-                .as_array()
-                .is_some_and(|items| items.iter().any(|item| needs_page(key, item)))
-        }) {
+        let visibility = reader.visibility(&state.snapshot);
+        let needs_disk = CONVERSATIONS.iter().any(|&key| {
+            state.snapshot[key].as_array().is_some_and(|items| {
+                items.iter().any(|item| {
+                    item["id"].as_str().is_some_and(|id| match key {
+                        "bots" => visibility.bot(id),
+                        _ => visibility.group(id),
+                    }) && item["threadId"]
+                        .as_str()
+                        .is_some_and(|thread| visibility.thread(thread))
+                        && needs_page(item)
+                })
+            })
+        });
+        let lease = needs_disk.then(|| source.lease.try_lock_owned());
+        if matches!(lease, Some(Err(_))) {
+            if default_tail {
+                return snapshot_response(
+                    &reader,
+                    reader.encode(&mut state.snapshot, sequence, || workspace.cursor(sequence)),
+                );
+            }
+            return reader.response(StatusCode::SERVICE_UNAVAILABLE.into_response());
+        }
+        if default_tail && !needs_disk {
             return snapshot_response(
                 &reader,
-                reader.encode(&mut snapshot, sequence, || workspace.cursor(sequence)),
+                reader.encode(&mut state.snapshot, sequence, || workspace.cursor(sequence)),
             );
         }
-        let Ok(lease) = source.lease.try_lock_owned() else {
-            return StatusCode::SERVICE_UNAVAILABLE.into_response();
-        };
-        (snapshot, sequence, lease)
+        (
+            state.snapshot.with_message_limit(messages),
+            sequence,
+            lease,
+            visibility,
+        )
     };
     tokio::task::spawn_blocking(move || {
         let _lease = lease;
@@ -797,20 +755,36 @@ async fn snapshot_without_tail(
             let Some(items) = snapshot.get_mut(key).and_then(Value::as_array_mut) else {
                 continue;
             };
-            for item in items.iter_mut().filter(|item| needs_page(key, item)) {
-                let thread = item["threadId"].as_str().expect("projected thread");
-                let limit = limit_of(key, item);
-                let Ok(Some(page)) = source.history.page_with_budget(
-                    thread,
-                    limit,
-                    history::Anchor::Latest,
-                    &mut budget,
-                ) else {
-                    return StatusCode::SERVICE_UNAVAILABLE.into_response();
+            for item in items {
+                let visible = item["id"].as_str().is_some_and(|id| match key {
+                    "bots" => visibility.bot(id),
+                    _ => visibility.group(id),
+                });
+                let Some(thread) = item["threadId"]
+                    .as_str()
+                    .filter(|thread| visible && visibility.thread(thread))
+                else {
+                    continue;
                 };
-                item["messages"] = json!(page.messages);
-                item["hasMore"] = json!(page.has_more);
-                item["activeLeafId"] = json!(page.active_leaf_id);
+                if needs_page(item) {
+                    let Ok(Some(page)) = source.history.page_with_budget(
+                        thread,
+                        messages,
+                        history::Anchor::Latest,
+                        &mut budget,
+                    ) else {
+                        if default_tail {
+                            return cached_snapshot(&workspace, reader);
+                        }
+                        return reader.response(StatusCode::SERVICE_UNAVAILABLE.into_response());
+                    };
+                    item["messages"] = json!(page.messages);
+                    item["hasMore"] = json!(page.has_more);
+                    item["activeLeafId"] = json!(page.active_leaf_id);
+                }
+                if use_tail(key, item) {
+                    snapshot_cache::hold_bot_tail(item, tail);
+                }
             }
         }
         snapshot_response(

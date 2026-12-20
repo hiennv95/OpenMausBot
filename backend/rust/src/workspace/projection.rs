@@ -24,6 +24,8 @@ mod departments;
 mod js;
 mod startup;
 
+#[cfg(unix)]
+pub(super) use js::truthy;
 pub(super) use startup::{StoredBots, wire_bot};
 
 #[cfg(feature = "contract-fixture")]

@@ -3,6 +3,8 @@ use axum::body::Bytes;
 #[cfg(unix)]
 use omb_backend::companion::scrub;
 use serde_json::{Map, Value};
+#[cfg(unix)]
+use std::collections::{HashMap, HashSet};
 use std::ops::{Deref, DerefMut};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -161,6 +163,111 @@ pub(super) fn limit_messages(item: &Value, limit: usize) -> Value {
         };
     expire_bot_snoozes(&mut output, now_ms());
     output
+}
+
+#[cfg(unix)]
+pub(super) fn hold_bot_tail(bot: &mut Value, floor: usize) {
+    let Some(rows) = bot["messages"].as_array() else {
+        return;
+    };
+    if rows.len() <= floor {
+        return;
+    }
+    let by_id: HashMap<_, _> = rows
+        .iter()
+        .enumerate()
+        .filter_map(|(index, row)| Some((row["id"].as_str()?, index)))
+        .collect();
+    let leaf = bot["activeLeafId"]
+        .as_str()
+        .and_then(|id| by_id.get(id))
+        .copied();
+    let mut branch = Vec::new();
+    let mut on_branch = HashSet::new();
+    let mut next = leaf;
+    while let Some(index) = next.filter(|index| on_branch.insert(*index)) {
+        branch.push(index);
+        next = rows[index]["parentId"]
+            .as_str()
+            .and_then(|id| by_id.get(id))
+            .copied();
+    }
+    if leaf.is_none() {
+        branch.extend((0..rows.len()).rev());
+    }
+    let parents: HashSet<_> = rows
+        .iter()
+        .filter_map(|row| row["parentId"].as_str())
+        .collect();
+    let cursor = bot["tasks"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|task| task["threadId"] == bot["threadId"])
+        .and_then(|task| task["lastReadMessageId"].as_str());
+    let not_receipt = |row: &Value| {
+        !matches!(
+            row["kind"].as_str(),
+            Some("digest" | "compaction" | "call" | "subagent")
+        )
+    };
+    let previewable = |row: &Value| not_receipt(row) && row["kind"] != "screen";
+    let on_path =
+        |test: &dyn Fn(&Value) -> bool| branch.iter().copied().find(|&index| test(&rows[index]));
+    let last_person = on_path(&person_line);
+    let read_cursor = cursor.and_then(|id| on_path(&|row| row["id"] == id));
+    let other_end = leaf.and_then(|_| {
+        rows.iter().enumerate().position(|(index, row)| {
+            !on_branch.contains(&index)
+                && row["id"].as_str().is_some_and(|id| !parents.contains(id))
+        })
+    });
+    let start = [
+        on_path(&previewable),
+        on_path(&|row| row["role"] == "user" || (previewable(row) && row["kind"] != "activity")),
+        last_person.max(read_cursor),
+        rows.iter().rposition(|row| row["role"] == "user"),
+        rows.iter().rposition(|row| {
+            row["kind"] == "activity" && super::projection::truthy(row.get("tool"))
+        }),
+        rows.iter().rposition(not_receipt),
+        on_path(&not_receipt),
+        leaf,
+        other_end,
+    ]
+    .into_iter()
+    .flatten()
+    .fold(rows.len() - floor, usize::min);
+    if start > 0 {
+        bot["messages"]
+            .as_array_mut()
+            .expect("projected rows")
+            .drain(..start);
+        bot["hasMore"] = Value::Bool(true);
+    }
+}
+
+#[cfg(unix)]
+fn person_line(row: &Value) -> bool {
+    if row["role"] != "user" {
+        return false;
+    }
+    if let Some(name) = row["peerAsk"]["name"].as_str() {
+        return name.is_empty();
+    }
+    static PEER_NOTE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let note = PEER_NOTE.get_or_init(|| regex::Regex::new(
+        r"^\[(?:From @([^·\]]+?) \(bot\) · (?:message|assignment) · |(?:Message from|Delegated by|Thread opened by) @([^,\]]+), another bot in this OpenMausBot workspace)[^\]]*\]"
+    ).expect("peer note pattern"));
+    !row["text"]
+        .as_str()
+        .and_then(|text| note.captures(text))
+        .is_some_and(|parts| {
+            parts
+                .get(1)
+                .or_else(|| parts.get(2))
+                .is_some_and(|name| !name.as_str().trim().is_empty())
+        })
 }
 
 fn snooze_deadline(task: &Value) -> Option<f64> {

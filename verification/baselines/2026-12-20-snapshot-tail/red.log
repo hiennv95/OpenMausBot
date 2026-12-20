@@ -1,0 +1,70 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 189
+Progress: resolved 606, reused 606, downloaded 0, added 603
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.8s using pnpm v11.25.0
+✔ a snapshot with a tail above 20 pages each unopened bot like pinned Node (6071.65725ms)
+✖ an unopened bot snapshot retains an older person line like pinned Node (5596.3015ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12356.174791
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3078:1
+✖ an unopened bot snapshot retains an older person line like pinned Node (5596.3015ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      'messages=100&tail=40': {
+        count: 40,
+        first: 'bulk-080',
+        hasMore: true,
+  ...
+      'messages=200&tail=20': {
+  +     count: 20,
+  +     first: 'bulk-100',
+  -     count: 120,
+  -     first: 'bulk-000',
+        hasMore: true,
+        last: 'bulk-119',
+        status: 200
+      },
+      'messages=200&tail=50&open=BOT': {
+  ...
+      'messages=200&tail=50': {
+  +     count: 50,
+  +     first: 'bulk-070',
+  -     count: 120,
+  -     first: 'bulk-000',
+        hasMore: true,
+        last: 'bulk-119',
+        status: 200
+      }
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/conversation-writes.test.mjs:3081:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { 'messages=200&tail=50': { status: 200, count: 50, hasMore: true, first: 'bulk-070', last: 'bulk-119' }, 'messages=100&tail=40': { status: 200, count: 40, hasMore: true, first: 'bulk-080', last: 'bulk-119' }, 'messages=200&tail=50&open=BOT': { status: 200, count: 121, hasMore: false, first: undefined, last: 'bulk-119' }, 'messages=200&tail=20': { status: 200, count: 20, hasMore: true, first: 'bulk-100', last: 'bulk-119' } },
+    expected: { 'messages=200&tail=50': { status: 200, count: 120, hasMore: true, first: 'bulk-000', last: 'bulk-119' }, 'messages=100&tail=40': { status: 200, count: 40, hasMore: true, first: 'bulk-080', last: 'bulk-119' }, 'messages=200&tail=50&open=BOT': { status: 200, count: 121, hasMore: false, first: undefined, last: 'bulk-119' }, 'messages=200&tail=20': { status: 200, count: 120, hasMore: true, first: 'bulk-000', last: 'bulk-119' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
