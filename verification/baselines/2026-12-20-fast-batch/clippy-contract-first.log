@@ -1,0 +1,125 @@
+    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/backend/rust)
+error[E0061]: this function takes 7 arguments but 6 arguments were supplied
+   --> src/workspace/fixture_turn/live.rs:502:9
+    |
+502 |           publish_thread_activity_read_state(
+    |  _________^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-
+503 | |             &workspace,
+504 | |             &mut state,
+505 | |             &owner,
+...   |
+508 | |             BotReadChange::TurnStarted,
+509 | |         );
+    | |_________- argument #7 of type `std::option::Option<&workspace::writable::WritableWorkspace>` is missing
+    |
+note: function defined here
+   --> src/workspace/writable.rs:219:15
+    |
+219 | pub(super) fn publish_thread_activity_read_state(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+226 |     writable: Option<&WritableWorkspace>,
+    |     ------------------------------------
+help: provide the argument
+    |
+502 |         publish_thread_activity_read_state(
+...
+508 |             BotReadChange::TurnStarted,
+509 ~             /* std::option::Option<&workspace::writable::WritableWorkspace> */,
+510 ~         );
+    |
+
+error[E0061]: this function takes 7 arguments but 6 arguments were supplied
+   --> src/workspace/fixture_turn/live.rs:647:21
+    |
+647 |                       publish_thread_activity_read_state(
+    |  _____________________^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-
+648 | |                         workspace,
+649 | |                         &mut state,
+650 | |                         &recorder.lease,
+...   |
+653 | |                         BotReadChange::ReleaseHold,
+654 | |                     );
+    | |_____________________- argument #7 of type `std::option::Option<&workspace::writable::WritableWorkspace>` is missing
+    |
+note: function defined here
+   --> src/workspace/writable.rs:219:15
+    |
+219 | pub(super) fn publish_thread_activity_read_state(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+226 |     writable: Option<&WritableWorkspace>,
+    |     ------------------------------------
+help: provide the argument
+    |
+647 |                     publish_thread_activity_read_state(
+...
+653 |                         BotReadChange::ReleaseHold,
+654 ~                         /* std::option::Option<&workspace::writable::WritableWorkspace> */,
+655 ~                     );
+    |
+
+error[E0061]: this function takes 7 arguments but 6 arguments were supplied
+   --> src/workspace/fixture_turn/live.rs:713:13
+    |
+713 |               publish_thread_activity_read_state(
+    |  _____________^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-
+714 | |                 workspace,
+715 | |                 &mut state,
+716 | |                 &self.lease,
+...   |
+719 | |                 BotReadChange::ActivityEnded,
+720 | |             );
+    | |_____________- argument #7 of type `std::option::Option<&workspace::writable::WritableWorkspace>` is missing
+    |
+note: function defined here
+   --> src/workspace/writable.rs:219:15
+    |
+219 | pub(super) fn publish_thread_activity_read_state(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+226 |     writable: Option<&WritableWorkspace>,
+    |     ------------------------------------
+help: provide the argument
+    |
+713 |             publish_thread_activity_read_state(
+...
+719 |                 BotReadChange::ActivityEnded,
+720 ~                 /* std::option::Option<&workspace::writable::WritableWorkspace> */,
+721 ~             );
+    |
+
+error[E0061]: this function takes 7 arguments but 6 arguments were supplied
+   --> src/workspace/fixture_turn/live.rs:723:9
+    |
+723 |           publish_thread_activity_read_state(
+    |  _________^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-
+724 | |             workspace,
+725 | |             &mut state,
+726 | |             &self.lease,
+...   |
+729 | |             BotReadChange::ReplyFinished,
+730 | |         );
+    | |_________- argument #7 of type `std::option::Option<&workspace::writable::WritableWorkspace>` is missing
+    |
+note: function defined here
+   --> src/workspace/writable.rs:219:15
+    |
+219 | pub(super) fn publish_thread_activity_read_state(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+226 |     writable: Option<&WritableWorkspace>,
+    |     ------------------------------------
+help: provide the argument
+    |
+723 |         publish_thread_activity_read_state(
+...
+729 |             BotReadChange::ReplyFinished,
+730 ~             /* std::option::Option<&workspace::writable::WritableWorkspace> */,
+731 ~         );
+    |
+
+For more information about this error, try `rustc --explain E0061`.
+error: could not compile `omb-backend` (bin "omb-backend") due to 4 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `omb-backend` (bin "omb-backend" test) due to 4 previous errors

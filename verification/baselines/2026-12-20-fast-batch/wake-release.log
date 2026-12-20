@@ -1,0 +1,38 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 60
+Progress: resolved 606, reused 606, downloaded 0, added 157
+Progress: resolved 606, reused 606, downloaded 0, added 439
+Progress: resolved 606, reused 606, downloaded 0, added 604
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 5.1s using pnpm v11.25.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ the phone receives Node's Stop label in live frames and refreshed history (5477.001084ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude completes a turn whose tool result is 12 MiB like pinned Node (2976.0325ms)
+✔ Claude acknowledges an oversized skipped steer replay through the runner (1409.771334ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude steers a turn while a 200-byte tool result streams like pinned Node (5405.280208ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude steers a turn while a 12 MiB tool result streams like pinned Node (5766.384083ms)
+✔ default conversation links follow successful replies through restart on format 2 (7945.289542ms)
+✔ default conversation links follow successful replies through restart on format 3 (6632.331125ms)
+✔ default snooze expiration and clearing matches Node through restart on format 2 (6904.872917ms)
+✔ default snooze expiration and clearing matches Node through restart on format 3 (6386.423458ms)
+✔ default snooze wakes on a successful reply and stays awake after renaming on format 2 (5125.353583ms)
+✔ default snooze wakes on a successful reply and stays awake after renaming on format 3 (5118.518875ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 38936.593125

@@ -34,3 +34,16 @@ See [release build](snapshot-release-build.log), [differential run](snapshot-rel
 [Ask safety-floor evidence](../2026-12-20-safety-floor-projection/README.md),
 [snapshot evidence](../2026-12-20-snapshot-tail/README.md), and
 [creation approval evidence](../2026-12-20-create-approval/README.md).
+
+# Snooze wake and dispatch checks
+
+The default release passed all eleven selected differentials with pinned Node.
+They cover snooze wake and expiry, links, phone Stop, 200-byte and 12 MiB steer,
+a 12 MiB tool result, and skipped-replay acknowledgement.
+
+See [release build](wake-release-build.log), [differential run](wake-release.log),
+and [snooze red, green and mutant](../2026-12-20-snooze-wake/README.md).
+Clippy passed on all targets with the contract fixture enabled after the
+remaining fixture callers supplied the new argument. See [initial
+compiler diagnostics](clippy-contract-first.log) and [passing
+Clippy run](clippy-contract.log).
