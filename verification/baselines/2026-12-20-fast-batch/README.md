@@ -12,3 +12,13 @@ See [release build](first-release-build.log), [differential run](first-release.l
 The default release passed nine pinned-Node differential tests. They cover automatic links on formats 2 and 3, opt-in dispatch, the phone's Stop label, Stop cost, a 12 MiB tool result, steer with 200-byte and 12 MiB results, and skipped-replay acknowledgement. The two CPU watchdog tests passed on the debug test target. Lint passed.
 
 See [release build](link-release-build.log), [differential run](link-release.log), [watchdog run](watchdog.log), [lint](lint.log), and [task-link red, green and mutant](../2026-12-20-task-link/README.md).
+
+# Bot API body limit and bundled Claude startup cache
+
+The default release passed three differentials against pinned Node, including the two desktop Bot API key tests and startup refresh of a stale bundled Claude catalog. Full startup SSE replay is still red.
+
+See [release build](cache-release-build.log), [differential run](cache-release.log), [Bot API limit red, green and mutant](../2026-12-20-bot-api-limit/README.md), and [Claude cache red, green and mutant](../2026-12-20-claude-cache/README.md).
+
+The invocation, prompt, and startup catalog Rust tests passed 18/18 through the pinned Node launcher. The first run reached 17 passing tests before the catalog oracle required the launcher.
+
+See [pinned unit run](engine-unit-pinned.log) and [initial setup run](engine-unit.log).

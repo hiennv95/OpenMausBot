@@ -1,0 +1,49 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 260
+Progress: resolved 606, reused 606, downloaded 0, added 605
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.3s using pnpm v11.25.0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running tests/claude_invocation.rs (backend/rust/target/debug/deps/claude_invocation-39b33326b0bf1688)
+
+running 13 tests
+test replay_uses_a_fresh_session_even_with_a_saved_cursor ... ok
+test a_deny_rule_that_may_cover_ask_user_keeps_ask_user_question ... ok
+test a_resumed_thread_resumes_the_first_turns_session ... ok
+test task_folder_pins_preserve_legacy_cursor_context ... ok
+test prior_provider_and_legacy_cursors_control_session_reuse ... ok
+test matches_the_pinned_invocation_summary_field_by_field ... ok
+test engine_credentials_never_reach_the_cli ... ok
+test reproduces_the_pinned_node_invocations ... ok
+test invocation_delivers_the_pinned_startup_stream_to_a_child ... ok
+test workspace_replay_reaches_claude_startup_input ... ok
+test prepared_claude_launch_checks_the_discovered_executable ... ok
+test claude_probe_reads_flags_and_rejects_a_replaced_executable ... ok
+test arbitrary_records_never_panic_the_builder ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s
+
+     Running tests/prompt.rs (backend/rust/target/debug/deps/prompt-f653f8afd156ae68)
+
+running 2 tests
+test provider_switch_replays_transcript_even_with_a_claude_cursor ... ok
+test prompts_match_pinned_node_goldens ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/startup_catalog.rs (backend/rust/target/debug/deps/startup_catalog-e2b0d37ab9492737)
+
+running 3 tests
+test cancelled_official_publication_unlinks_stage_and_preserves_previous_catalog ... ok
+test unsafe_paths_and_failed_replacement_preserve_other_data ... ok
+test cache_switchback_and_freshness_match_pinned_node ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
