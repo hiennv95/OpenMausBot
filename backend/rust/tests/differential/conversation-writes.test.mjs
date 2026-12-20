@@ -3190,7 +3190,7 @@ test("boot model fill ranks native engines using current tested-ai results", {
   }
 });
 
-async function inlineEdits(t, side, operate) {
+async function inlineEdits(t, side, operate, { dispatch = true, reopen = false } = {}) {
   const { root, dir, children, streams, owner } = await inlineDir(t, side);
   const prepared = await startNode(children, dir, owner);
   const node = { ...prepared, owner };
@@ -3214,25 +3214,37 @@ async function inlineEdits(t, side, operate) {
   if (side === "rust") await writeFile(join(dir, "environment-id"), randomUUID() + "\n");
   const server = side === "node"
     ? await startNode(children, dir, owner)
-    : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+    : await startRust(children, dir, owner, {
+        ...(dispatch ? { OMB_CLAUDE_DISPATCH: "1" } : {}), HOME: root, PATH: process.env.PATH,
+      }, dispatch ? dispatchBinary : binary);
   const api = { ...server, owner };
   const done = await operate(api, { bot, main: main.threadId, second });
   await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
   const bots = JSON.parse(await readFile(join(dir, "bots.json"), "utf8"));
   const record = bots.find((row) => row.id === bot);
   const pick = (task) => ({ title: task.title, pinned: task.pinned, unread: task.unread, read: task.lastReadMessageId !== undefined });
+  let reopenedTasks;
+  if (reopen) {
+    const resumed = await startNode(children, dir, owner);
+    const snapshot = await call({ ...resumed, owner }, "GET", "/api/bots");
+    assert.equal(snapshot.status, 200, JSON.stringify(snapshot.body));
+    const reopened = snapshot.body.bots.find((row) => row.id === bot);
+    assert.equal(reopened.threadId, record.threadId);
+    reopenedTasks = reopened.tasks.map(pick);
+  }
   return {
     done,
     selected: record.threadId === second ? "second" : record.threadId === main.threadId ? "main" : "other",
     kept: record.mainThreadKept?.id === main.threadId ? "main" : record.mainThreadKept?.id === second ? "second" : null,
     tasks: Object.fromEntries(record.tasks.map((task) => [task.threadId === second ? "second" : "main", pick(task)])),
+    ...(reopen ? { reopenedTasks } : {}),
   };
 }
 
 const edited = async (api, ids, method, path, body) => {
   const { status, body: answer } = await call(api, method, path, body);
   const name = (id) => (id === ids.main ? "main" : id === ids.second ? "second" : id);
-  return { status, thread: name(answer.bot?.threadId), error: answer.error, task: answer.task && { title: answer.task.title, pinned: answer.task.pinned } };
+  return { status, thread: name(answer?.bot?.threadId), error: answer?.error, task: answer?.task && { title: answer.task.title, pinned: answer.task.pinned } };
 };
 
 test("marking a conversation read on a format 2 directory matches pinned Node", {
@@ -3286,6 +3298,31 @@ test("switching a conversation on a format 2 directory and back matches pinned N
   const rust = await inlineEdits(t, "rust", operate);
   assert.equal(node.selected, "second");
   assert.equal(node.done.back.thread, node.done.back.thread);
+  assert.deepEqual(rust, node);
+});
+
+test("format 2 desktop task metadata, read and selection match pinned Node with dispatch off", {
+  skip: process.platform === "win32", timeout: 240_000,
+}, async (t) => {
+  const operate = async (api, ids) => {
+    const { bot, second } = ids;
+    const path = `/api/bots/${bot}/tasks/${second}`;
+    const task = async () => (await call(api, "GET", "/api/bots")).body.bots[0].tasks.find((row) => row.threadId === second);
+    const before = (await task()).unread;
+    const patch = await edited(api, ids, "PATCH", path, { title: "Dispatch off", pinned: true });
+    const mark = await edited(api, ids, "POST", `/api/bots/${bot}/read`, { threadId: second });
+    const after = (await task()).unread;
+    const selection = await edited(api, ids, "POST", `${path}?messages=0`);
+    return { before, patch, mark, after, selection };
+  };
+  const options = { dispatch: false, reopen: true };
+  const node = await inlineEdits(t, "node", operate, options);
+  const rust = await inlineEdits(t, "rust", operate, options);
+  assert.equal(node.done.before, true);
+  assert.equal(node.done.after, false);
+  assert.equal(node.selected, "second");
+  assert.equal(node.tasks.second.title, "Dispatch off");
+  assert.equal(node.tasks.second.pinned, true);
   assert.deepEqual(rust, node);
 });
 

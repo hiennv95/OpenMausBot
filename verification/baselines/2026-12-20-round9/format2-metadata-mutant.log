@@ -1,0 +1,69 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 236
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.3s using pnpm v11.25.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ format 2 desktop task metadata, read and selection match pinned Node with dispatch off (9862.682541ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10241.56925
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:3304:1
+✖ format 2 desktop task metadata, read and selection match pinned Node with dispatch off (9862.682541ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      done: {
+        after: false,
+        before: true,
+        mark: {
+  ...
+          error: undefined,
+  +       status: 405,
+  -       status: 200,
+          task: undefined,
+  +       thread: undefined
+  -       thread: 'second'
+        }
+      },
+      kept: 'main',
+      reopenedTasks: [
+        {
+  ...
+      ],
+  +   selected: 'main',
+  -   selected: 'second',
+      tasks: {
+        main: {
+          pinned: undefined,
+          read: false,
+          title: 'New thread',
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/backend/rust/tests/differential/conversation-writes.test.mjs:3326:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { done: { before: true, patch: [Object], mark: [Object], after: false, selection: [Object] }, selected: 'main', kept: 'main', tasks: { second: [Object], main: [Object] }, reopenedTasks: [ [Object], [Object] ] },
+    expected: { done: { before: true, patch: [Object], mark: [Object], after: false, selection: [Object] }, selected: 'second', kept: 'main', tasks: { second: [Object], main: [Object] }, reopenedTasks: [ [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

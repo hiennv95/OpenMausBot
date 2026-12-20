@@ -1,0 +1,11 @@
+--- a/backend/rust/src/workspace/writable.rs
++++ b/backend/rust/src/workspace/writable.rs
+@@ -453,7 +453,7 @@
+         .route(
+             "/api/bots/{id}/tasks/{thread}",
+             patch(thread_metadata::patch)
+-                .post(selection::switch)
++                .put(selection::switch)
+                 .layer(DefaultBodyLimit::max(8192)),
+         )
+ }

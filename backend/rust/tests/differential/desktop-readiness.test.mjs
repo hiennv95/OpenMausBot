@@ -868,8 +868,6 @@ async function assertReadOnlySurface(server, bot, owner, { conversationWrites = 
   const headers = { [ownerHeader]: owner, "content-type": "application/json" };
   const conversation = [
     ["POST", `/api/bots/${bot.id}/bot-api`, { enabled: true }],
-    ["POST", `/api/bots/${bot.id}/read`, {}],
-    ["PATCH", `/api/bots/${bot.id}/tasks/${bot.threadId}`, { title: "renamed" }],
     ["POST", "/api/notifications/read-all", {}],
     ["POST", "/api/notifications/clear", {}],
   ];
@@ -894,6 +892,18 @@ async function assertReadOnlySurface(server, bot, owner, { conversationWrites = 
       continue;
     }
     assert.ok([404, 405].includes(response.status), `${method} ${path} answered ${response.status}`);
+  }
+  for (const [method, path, body] of [
+    ["POST", `/api/bots/${bot.id}/read`, { threadId: bot.threadId }],
+    ["PATCH", `/api/bots/${bot.id}/tasks/${bot.threadId}`, { title: "renamed" }],
+    ["POST", `/api/bots/${bot.id}/tasks/${bot.threadId}`, {}],
+  ]) {
+    const response = await fetch(server.url + path, {
+      method, headers: { ...headers, origin: "http://127.0.0.1:1" },
+      body: JSON.stringify(body), signal: AbortSignal.timeout(3_000),
+    });
+    assert.equal(response.status, 403, `${method} ${path}`);
+    assert.equal((await response.json()).errorKey, "serverError.auth.crossOrigin", `${method} ${path}`);
   }
 }
 

@@ -1297,7 +1297,9 @@ pub(super) async fn owned_reads(
                 ))
                 .merge(writable::router(conversations))
         } else {
-            routes.merge(bot_lifecycle::router(conversations, None))
+            routes
+                .merge(writable::thread_router(conversations.clone()))
+                .merge(bot_lifecycle::router(conversations, None))
         };
     }
     Ok((routes, Some(workspace)))

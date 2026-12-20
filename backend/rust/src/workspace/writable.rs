@@ -418,16 +418,34 @@ pub(super) fn router(writes: ConversationWrites) -> Router {
     routes().with_state(writes)
 }
 
+pub(super) fn thread_router(writes: ConversationWrites) -> Router {
+    thread_routes().with_state(writes)
+}
+
 pub(super) fn routes<S>() -> Router<S>
 where
     S: Clone + Send + Sync + 'static,
     ConversationWrites: axum::extract::FromRef<S>,
 {
-    Router::new()
+    thread_routes()
         .route(
             "/api/bots/{id}/active-branch",
             post(branch::select).layer(DefaultBodyLimit::max(8192)),
         )
+        .route("/api/notifications/read-all", post(notifications::read_all))
+        .route("/api/notifications/clear", post(notifications::clear))
+        .route(
+            "/api/notifications/{id}/read",
+            post(notifications::read_one),
+        )
+}
+
+fn thread_routes<S>() -> Router<S>
+where
+    S: Clone + Send + Sync + 'static,
+    ConversationWrites: axum::extract::FromRef<S>,
+{
+    Router::new()
         .route(
             "/api/bots/{id}/read",
             post(read_mark::mark).layer(DefaultBodyLimit::max(8192)),
@@ -437,11 +455,5 @@ where
             patch(thread_metadata::patch)
                 .post(selection::switch)
                 .layer(DefaultBodyLimit::max(8192)),
-        )
-        .route("/api/notifications/read-all", post(notifications::read_all))
-        .route("/api/notifications/clear", post(notifications::clear))
-        .route(
-            "/api/notifications/{id}/read",
-            post(notifications::read_one),
         )
 }
