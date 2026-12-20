@@ -1,0 +1,226 @@
+Preparing upstream OSS 0674580efe916bd6853dcaa52ec452f4b052f10b with Node v26.13.0
+✓ Lockfile passes supply-chain policies (verified 7d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +606 ++++++++++++++++++++++++++++++++
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/zoe/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 606, reused 606, downloaded 0, added 179
+Progress: resolved 606, reused 606, downloaded 0, added 457
+Progress: resolved 606, reused 606, downloaded 0, added 606, done
+Done in 2.9s using pnpm v11.25.0
+✖ standalone feature config matches pinned Node for defaults (2485.696166ms)
+✖ standalone feature config matches pinned Node for configured flags and review steps (2262.028584ms)
+✖ standalone feature config matches pinned Node for review steps below the minimum (2249.9935ms)
+✖ standalone feature config matches pinned Node for review steps above the maximum (2883.528666ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10379.723708
+
+✖ failing tests:
+
+test at verification/startup-catalog-replay.test.mjs:262:3
+✖ standalone feature config matches pinned Node for defaults (2485.696166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   autoRecall: undefined,
+  +   browser: undefined,
+  +   claudeUserMcp: undefined,
+  +   claudeUserSkills: undefined,
+  +   continueAfterLimit: undefined,
+  +   parallelRoomJobs: undefined,
+  +   roomMemoryCapture: undefined,
+  +   savedSteps: undefined,
+  +   sharedComputers: undefined,
+  +   skillAuthoring: undefined,
+  +   skillBurger: undefined,
+  +   skillReview: undefined,
+  +   skillReviewSteps: undefined,
+  +   skillsLibrary: undefined,
+  +   usbPhoneTakeover: undefined
+  -   autoRecall: true,
+  -   browser: true,
+  -   claudeUserMcp: false,
+  -   claudeUserSkills: false,
+  -   continueAfterLimit: false,
+  -   parallelRoomJobs: true,
+  -   roomMemoryCapture: false,
+  -   savedSteps: true,
+  -   sharedComputers: false,
+  -   skillAuthoring: true,
+  -   skillBurger: true,
+  -   skillReview: false,
+  -   skillReviewSteps: 10,
+  -   skillsLibrary: false,
+  -   usbPhoneTakeover: false
+    }
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-next/verification/startup-catalog-replay.test.mjs:277:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { skillAuthoring: undefined, skillReview: undefined, skillReviewSteps: undefined, skillsLibrary: undefined, browser: undefined, sharedComputers: undefined, claudeUserMcp: undefined, continueAfterLimit: undefined, claudeUserSkills: undefined, autoRecall: undefined, roomMemoryCapture: undefined, parallelRoomJobs: undefined, savedSteps: undefined, skillBurger: undefined, usbPhoneTakeover: undefined },
+    expected: { skillAuthoring: true, skillReview: false, skillReviewSteps: 10, skillsLibrary: false, browser: true, sharedComputers: false, claudeUserMcp: false, continueAfterLimit: false, claudeUserSkills: false, autoRecall: true, roomMemoryCapture: false, parallelRoomJobs: true, savedSteps: true, skillBurger: true, usbPhoneTakeover: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:262:3
+✖ standalone feature config matches pinned Node for configured flags and review steps (2262.028584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   autoRecall: undefined,
+  +   browser: undefined,
+  +   claudeUserMcp: undefined,
+  +   claudeUserSkills: undefined,
+  +   continueAfterLimit: undefined,
+  +   parallelRoomJobs: undefined,
+  +   roomMemoryCapture: undefined,
+  +   savedSteps: undefined,
+  +   sharedComputers: undefined,
+  +   skillAuthoring: undefined,
+  +   skillBurger: undefined,
+  +   skillReview: undefined,
+  +   skillReviewSteps: undefined,
+  +   skillsLibrary: undefined,
+  +   usbPhoneTakeover: undefined
+  -   autoRecall: false,
+  -   browser: false,
+  -   claudeUserMcp: true,
+  -   claudeUserSkills: true,
+  -   continueAfterLimit: true,
+  -   parallelRoomJobs: false,
+  -   roomMemoryCapture: true,
+  -   savedSteps: false,
+  -   sharedComputers: true,
+  -   skillAuthoring: false,
+  -   skillBurger: false,
+  -   skillReview: true,
+  -   skillReviewSteps: 7,
+  -   skillsLibrary: true,
+  -   usbPhoneTakeover: true
+    }
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-next/verification/startup-catalog-replay.test.mjs:277:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { skillAuthoring: undefined, skillReview: undefined, skillReviewSteps: undefined, skillsLibrary: undefined, browser: undefined, sharedComputers: undefined, claudeUserMcp: undefined, continueAfterLimit: undefined, claudeUserSkills: undefined, autoRecall: undefined, roomMemoryCapture: undefined, parallelRoomJobs: undefined, savedSteps: undefined, skillBurger: undefined, usbPhoneTakeover: undefined },
+    expected: { skillAuthoring: false, skillReview: true, skillReviewSteps: 7, skillsLibrary: true, browser: false, sharedComputers: true, claudeUserMcp: true, continueAfterLimit: true, claudeUserSkills: true, autoRecall: false, roomMemoryCapture: true, parallelRoomJobs: false, savedSteps: false, skillBurger: false, usbPhoneTakeover: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:262:3
+✖ standalone feature config matches pinned Node for review steps below the minimum (2249.9935ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   autoRecall: undefined,
+  +   browser: undefined,
+  +   claudeUserMcp: undefined,
+  +   claudeUserSkills: undefined,
+  +   continueAfterLimit: undefined,
+  +   parallelRoomJobs: undefined,
+  +   roomMemoryCapture: undefined,
+  +   savedSteps: undefined,
+  +   sharedComputers: undefined,
+  +   skillAuthoring: undefined,
+  +   skillBurger: undefined,
+  +   skillReview: undefined,
+  +   skillReviewSteps: undefined,
+  +   skillsLibrary: undefined,
+  +   usbPhoneTakeover: undefined
+  -   autoRecall: true,
+  -   browser: true,
+  -   claudeUserMcp: false,
+  -   claudeUserSkills: false,
+  -   continueAfterLimit: false,
+  -   parallelRoomJobs: true,
+  -   roomMemoryCapture: false,
+  -   savedSteps: true,
+  -   sharedComputers: false,
+  -   skillAuthoring: true,
+  -   skillBurger: true,
+  -   skillReview: false,
+  -   skillReviewSteps: 10,
+  -   skillsLibrary: false,
+  -   usbPhoneTakeover: false
+    }
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-next/verification/startup-catalog-replay.test.mjs:277:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { skillAuthoring: undefined, skillReview: undefined, skillReviewSteps: undefined, skillsLibrary: undefined, browser: undefined, sharedComputers: undefined, claudeUserMcp: undefined, continueAfterLimit: undefined, claudeUserSkills: undefined, autoRecall: undefined, roomMemoryCapture: undefined, parallelRoomJobs: undefined, savedSteps: undefined, skillBurger: undefined, usbPhoneTakeover: undefined },
+    expected: { skillAuthoring: true, skillReview: false, skillReviewSteps: 10, skillsLibrary: false, browser: true, sharedComputers: false, claudeUserMcp: false, continueAfterLimit: false, claudeUserSkills: false, autoRecall: true, roomMemoryCapture: false, parallelRoomJobs: true, savedSteps: true, skillBurger: true, usbPhoneTakeover: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:262:3
+✖ standalone feature config matches pinned Node for review steps above the maximum (2883.528666ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   autoRecall: undefined,
+  +   browser: undefined,
+  +   claudeUserMcp: undefined,
+  +   claudeUserSkills: undefined,
+  +   continueAfterLimit: undefined,
+  +   parallelRoomJobs: undefined,
+  +   roomMemoryCapture: undefined,
+  +   savedSteps: undefined,
+  +   sharedComputers: undefined,
+  +   skillAuthoring: undefined,
+  +   skillBurger: undefined,
+  +   skillReview: undefined,
+  +   skillReviewSteps: undefined,
+  +   skillsLibrary: undefined,
+  +   usbPhoneTakeover: undefined
+  -   autoRecall: true,
+  -   browser: true,
+  -   claudeUserMcp: false,
+  -   claudeUserSkills: false,
+  -   continueAfterLimit: false,
+  -   parallelRoomJobs: true,
+  -   roomMemoryCapture: false,
+  -   savedSteps: true,
+  -   sharedComputers: false,
+  -   skillAuthoring: true,
+  -   skillBurger: true,
+  -   skillReview: false,
+  -   skillReviewSteps: 10,
+  -   skillsLibrary: false,
+  -   usbPhoneTakeover: false
+    }
+  
+      at TestContext.<anonymous> (file:///private/tmp/omb-startup-next/verification/startup-catalog-replay.test.mjs:277:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { skillAuthoring: undefined, skillReview: undefined, skillReviewSteps: undefined, skillsLibrary: undefined, browser: undefined, sharedComputers: undefined, claudeUserMcp: undefined, continueAfterLimit: undefined, claudeUserSkills: undefined, autoRecall: undefined, roomMemoryCapture: undefined, parallelRoomJobs: undefined, savedSteps: undefined, skillBurger: undefined, usbPhoneTakeover: undefined },
+    expected: { skillAuthoring: true, skillReview: false, skillReviewSteps: 10, skillsLibrary: false, browser: true, sharedComputers: false, claudeUserMcp: false, continueAfterLimit: false, claudeUserSkills: false, autoRecall: true, roomMemoryCapture: false, parallelRoomJobs: true, savedSteps: true, skillBurger: true, usbPhoneTakeover: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
