@@ -4,7 +4,7 @@ use serde_json::Value;
 use std::{
     fs,
     io::{self, Read},
-    path::Path,
+    path::{Component, Path, PathBuf},
 };
 
 const MAX_BYTES: u64 = 1024 * 1024;
@@ -15,6 +15,69 @@ const MANAGED: &str = "/etc/claude-code/managed-settings.json";
 
 pub(super) fn may_deny_ask_user(cwd: &Path, home: &Path) -> bool {
     settings_may_deny(cwd, home, Path::new(MANAGED))
+}
+
+pub(super) fn tool_search_setting(cwd: &Path, home: &Path) -> Option<String> {
+    let local = cwd
+        .ancestors()
+        .find_map(checkout_root)
+        .filter(|root| root != home)
+        .unwrap_or_else(|| cwd.to_owned());
+    [
+        local.join(".claude/settings.local.json"),
+        cwd.join(".claude/settings.local.json"),
+        cwd.join(".claude/settings.json"),
+        home.join(".claude/settings.json"),
+    ]
+    .into_iter()
+    .find_map(|path| {
+        read_settings(&path).ok()?["env"]["ENABLE_TOOL_SEARCH"]
+            .as_str()
+            .map(str::to_owned)
+    })
+}
+
+fn checkout_root(folder: &Path) -> Option<PathBuf> {
+    let git = folder.join(".git");
+    let metadata = fs::metadata(&git).ok()?;
+    if metadata.is_file()
+        && let Some(root) = linked_checkout_root(folder, &git)
+    {
+        return Some(root);
+    }
+    Some(folder.to_owned())
+}
+
+fn linked_checkout_root(folder: &Path, git: &Path) -> Option<PathBuf> {
+    let pointer = String::from_utf8(read_bounded(git).ok()?).ok()?;
+    let git_dir = pointer.lines().find_map(|line| {
+        line.strip_prefix("gitdir:")
+            .map(str::trim)
+            .filter(|dir| !dir.is_empty())
+    })?;
+    let worktree = resolve_git_path(&folder.join(git_dir));
+    let common = String::from_utf8(read_bounded(&worktree.join("commondir")).ok()?).ok()?;
+    let common = common.trim();
+    if common.is_empty() {
+        return None;
+    }
+    let common = resolve_git_path(&worktree.join(common));
+    (common.file_name()? == ".git")
+        .then(|| common.parent().map(Path::to_owned))
+        .flatten()
+}
+
+fn resolve_git_path(path: &Path) -> PathBuf {
+    let mut resolved = PathBuf::new();
+    for part in path.components() {
+        match part {
+            Component::ParentDir => {
+                resolved.pop();
+            }
+            other => resolved.push(other),
+        }
+    }
+    resolved
 }
 
 fn settings_may_deny(cwd: &Path, home: &Path, managed: &Path) -> bool {
@@ -67,6 +130,10 @@ fn file_may_deny(path: &Path) -> bool {
 }
 
 fn read_settings(path: &Path) -> io::Result<Value> {
+    Ok(serde_json::from_slice(&read_bounded(path)?)?)
+}
+
+fn read_bounded(path: &Path) -> io::Result<Vec<u8>> {
     if !fs::metadata(path)?.is_file() {
         return Err(io::ErrorKind::InvalidData.into());
     }
@@ -84,12 +151,48 @@ fn read_settings(path: &Path) -> io::Result<Value> {
     if bytes.len() as u64 > MAX_BYTES {
         return Err(io::ErrorKind::InvalidData.into());
     }
-    Ok(serde_json::from_slice(&bytes)?)
+    Ok(bytes)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tool_search_reads_main_checkout_then_launch_folder_then_home() -> io::Result<()> {
+        let fixture = tempfile::tempdir()?;
+        let main = fixture.path().join("main");
+        let worktree = fixture.path().join("worktree");
+        let cwd = worktree.join("nested");
+        let home = fixture.path().join("home");
+        let gitdir = main.join(".git/worktrees/linked");
+        fs::create_dir_all(&gitdir)?;
+        fs::create_dir_all(&cwd)?;
+        fs::write(
+            worktree.join(".git"),
+            "gitdir: ../main/.git/worktrees/linked\n",
+        )?;
+        fs::write(gitdir.join("commondir"), "../..\n")?;
+        let files = [
+            (main.join(".claude/settings.local.json"), "false"),
+            (cwd.join(".claude/settings.local.json"), "off"),
+            (cwd.join(".claude/settings.json"), "auto:100"),
+            (home.join(".claude/settings.json"), "0"),
+        ];
+        for (path, value) in &files {
+            fs::create_dir_all(path.parent().unwrap())?;
+            fs::write(
+                path,
+                format!(r#"{{"env":{{"ENABLE_TOOL_SEARCH":"{value}"}}}}"#),
+            )?;
+        }
+        for (path, value) in files {
+            assert_eq!(tool_search_setting(&cwd, &home).as_deref(), Some(value));
+            fs::write(path, r#"{"env":{"ENABLE_TOOL_SEARCH":42}}"#)?;
+        }
+        assert_eq!(tool_search_setting(&cwd, &home), None);
+        Ok(())
+    }
 
     #[test]
     fn reads_project_home_and_managed_policy_with_conservative_errors() -> io::Result<()> {

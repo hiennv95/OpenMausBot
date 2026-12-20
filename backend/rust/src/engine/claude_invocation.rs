@@ -704,14 +704,25 @@ impl ClaudeInvocation {
             .find_map(|key| env.get(key).filter(|value| !value.is_empty()))
             .unwrap_or(&host.home)
             .clone();
-        let settings_may_deny = tokio::task::spawn_blocking(move || {
-            settings::may_deny_ask_user(std::path::Path::new(&cwd), std::path::Path::new(&home))
+        let (settings_may_deny, tool_search_setting) = tokio::task::spawn_blocking(move || {
+            let (cwd, home) = (Path::new(&cwd), Path::new(&home));
+            (
+                settings::may_deny_ask_user(cwd, home),
+                settings::tool_search_setting(cwd, home),
+            )
         })
         .await?;
-        let mut prepared =
-            Self::build_with_settings(request, instance, host, &flags, launch, settings_may_deny)
-                .map_err(io::Error::other)?
-                .prepare_launch(directory, capabilities, request)?;
+        let mut prepared = Self::build_with_settings(
+            request,
+            instance,
+            host,
+            &flags,
+            launch,
+            settings_may_deny,
+            tool_search_setting.as_deref(),
+        )
+        .map_err(io::Error::other)?
+        .prepare_launch(directory, capabilities, request)?;
         prepared.executable = Some(executable);
         Ok(prepared)
     }
@@ -811,7 +822,7 @@ impl ClaudeInvocation {
         probe: &CliProbe,
         launch: &LaunchIds,
     ) -> Result<Self, InvocationError> {
-        Self::build_with_settings(request, instance, host, probe, launch, false)
+        Self::build_with_settings(request, instance, host, probe, launch, false, None)
     }
 
     fn build_with_settings(
@@ -821,6 +832,7 @@ impl ClaudeInvocation {
         probe: &CliProbe,
         launch: &LaunchIds,
         settings_may_deny: bool,
+        tool_search_setting: Option<&str>,
     ) -> Result<Self, InvocationError> {
         if cfg!(windows) {
             return Err(InvocationError::Unsupported(
@@ -931,6 +943,7 @@ impl ClaudeInvocation {
             context
                 .tool_search_setting
                 .as_deref()
+                .or(tool_search_setting)
                 .or(env.get("ENABLE_TOOL_SEARCH").map(String::as_str)),
         );
         let mut mcp_servers: Entries<Mount> = Entries::default();

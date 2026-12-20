@@ -1,0 +1,25 @@
+    Blocking waiting for file lock on build directory
+   Compiling omb-backend v0.1.0 (/tmp/omb-tool-search-mutant.MCXz3E/tree/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.25s
+     Running unittests src/lib.rs (backend/rust/target/debug/deps/omb_backend-0e0fa86f9b04c64a)
+
+running 1 test
+test engine::claude_invocation::settings::tests::tool_search_reads_main_checkout_then_launch_folder_then_home ... FAILED
+
+failures:
+
+---- engine::claude_invocation::settings::tests::tool_search_reads_main_checkout_then_launch_folder_then_home stdout ----
+
+thread 'engine::claude_invocation::settings::tests::tool_search_reads_main_checkout_then_launch_folder_then_home' (6876103) panicked at src/engine/claude_invocation/settings.rs:190:13:
+assertion `left == right` failed
+  left: Some("off")
+ right: Some("false")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    engine::claude_invocation::settings::tests::tool_search_reads_main_checkout_then_launch_folder_then_home
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 127 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--lib`
