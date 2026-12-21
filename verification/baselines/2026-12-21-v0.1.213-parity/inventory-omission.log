@@ -1,0 +1,71 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 309
+Progress: resolved 613, reused 613, downloaded 0, added 610
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.5s using pnpm v10.33.0
+✔ the upstream reference is a full commit present in Git (12.634292ms)
+✔ the upstream reference is v0.1.213 and has the expected tree (10.807625ms)
+✖ feature records cite sources and tests from the pinned upstream tree (18.864334ms)
+✖ every pinned server route, Companion and phone protocol module is represented in the inventory (13.050292ms)
+✔ the inventory covers the pinned desktop bridge, CLI declarations and MCP stdio tools (66.471583ms)
+✔ the inventory names every pinned config.json field and feature switch (22.538583ms)
+✔ the inventory names every data-directory entry the pinned code joins by literal name (81.537084ms)
+✔ the inventory names every OMB_ environment variable in pinned product code (373.558417ms)
+✔ pinned MCP stdio advertises all inventoried tools (148.445833ms)
+✔ every registered upstream provider has a source and an explicit disposition (35.680541ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 8
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1206.216667
+
+✖ failing tests:
+
+test at verification/upstream.test.mjs:28:1
+✖ feature records cite sources and tests from the pinned upstream tree (18.864334ms)
+  AssertionError [ERR_ASSERTION]: conversation-edit-and-retry: server/routes/put-back-gone.ts is missing at 7e949472abb5b3d55549423665845e325070de2a
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/upstream.test.mjs:43:16)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at verification/upstream.test.mjs:53:1
+✖ every pinned server route, Companion and phone protocol module is represented in the inventory (13.050292ms)
+  AssertionError [ERR_ASSERTION]: server/routes
+  + actual - expected
+  
+  + [
+  +   'server/routes/put-back-files.ts'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/upstream.test.mjs:60:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'server/routes/put-back-files.ts' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

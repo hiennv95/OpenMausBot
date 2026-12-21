@@ -1,0 +1,220 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 403
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+✔ the pinned standalone server pairs, scopes, and revokes a native phone session (2251.952792ms)
+pairing refused from 127.0.0.1: exchange refused
+▶ the default Rust standalone typed-code session matches pinned Node over HTTP
+  ✔ paired (0.092625ms)
+  ✔ identity (0.030042ms)
+  ✔ administrative (0.025166ms)
+  ✔ reused (0.024166ms)
+  ✔ revoked (0.020666ms)
+  ✔ ended (0.021667ms)
+  ✔ invalid (0.022333ms)
+  ✖ workspace (0.759042ms)
+  ✖ startup (0.150125ms)
+  ✔ rePair (0.026083ms)
+  ✔ logout (0.024875ms)
+  ✔ endedWorkspace (0.016542ms)
+✖ the default Rust standalone typed-code session matches pinned Node over HTTP (2254.590625ms)
+✔ the default Rust backend projects hidden providers and config by session scope (2759.801125ms)
+✖ the default backend replays the Claude startup catalog refresh like pinned Node (2881.696458ms)
+ℹ {"node":{"catalog":"claude-sonnet-5-5","events":[{"kind":"config","seq":1},{"kind":"config","seq":2},{"kind":"config","seq":3},{"kind":"config","seq":4},{"kind":"config","seq":5},{"kind":"config","seq":6},{"kind":"config","seq":7},{"kind":"config","seq":8},{"kind":"config","seq":9}]},"rust":{"catalog":"claude-sonnet-5-5","events":[{"kind":"config","seq":1}]}}
+✔ the default backend refreshes the bundled Claude catalog at startup like pinned Node (2504.894125ms)
+✔ standalone safety-floor config matches pinned Node when unset (2525.428958ms)
+✔ standalone safety-floor config matches pinned Node when enabled (2469.404083ms)
+✔ standalone safety-floor config matches pinned Node's environment override (2658.437875ms)
+✔ standalone helper config matches pinned Node for defaults (2435.614667ms)
+✔ standalone helper config matches pinned Node for OpenRouter shares the engine key (2471.028541ms)
+✔ standalone helper config matches pinned Node for Workers AI and timeout precedence (2463.037709ms)
+✔ standalone helper config matches pinned Node for custom decisions and separate extraction (2436.390708ms)
+✔ standalone helper config matches pinned Node for shared key is withheld from a different URL (2465.054291ms)
+✔ standalone helper config matches pinned Node for helpers are off despite saved keys (2459.699375ms)
+✔ standalone connected-service config matches pinned Node for defaults (2438.975959ms)
+✔ standalone connected-service config matches pinned Node for saved service keys (2468.835541ms)
+✔ standalone connected-service config matches pinned Node for a personal Composio key without its organization (2470.21675ms)
+✔ standalone connected-service config matches pinned Node for a personal Composio key with its organization (2465.464833ms)
+✔ standalone connected-service config matches pinned Node for a personal Composio key whose organization has no name (2438.828792ms)
+✔ standalone image config matches pinned Node for defaults (2439.162833ms)
+✔ standalone image config matches pinned Node for automatic connections use the first available provider (2463.622916ms)
+✔ standalone image config matches pinned Node for a custom fallback is ready with its saved model and no key (2435.071ms)
+✔ standalone image config matches pinned Node for credential text in saved model fields is suppressed (2468.29875ms)
+✔ standalone image config matches pinned Node for unsafe remote HTTP is ignored (2433.393875ms)
+✔ standalone feature config matches pinned Node for defaults (2428.602958ms)
+✔ standalone feature config matches pinned Node for configured flags and review steps (2429.141834ms)
+✔ standalone feature config matches pinned Node for review steps below the minimum (2463.28225ms)
+✔ standalone feature config matches pinned Node for review steps above the maximum (2429.622125ms)
+✔ a stale isolated Claude catalog publishes one startup config event (4316.460584ms)
+ℹ {"nodeWarm":[],"nodeCold":[{"kind":"config","seq":1}],"rustWarm":[],"rustCold":[{"kind":"config","seq":1}]}
+✔ standalone skill sharing config matches pinned Node when the library is off (2466.790666ms)
+✔ standalone skill sharing config matches pinned Node when the library has no saved mode (2432.192916ms)
+✔ standalone skill sharing config matches pinned Node when the saved mode is automatic (2443.033917ms)
+✔ standalone skill sharing config matches pinned Node when the saved mode is invalid (2438.883833ms)
+ℹ tests 45
+ℹ suites 0
+ℹ pass 41
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 76531.912208
+
+✖ failing tests:
+
+test at verification/mobile-standalone-baseline.test.mjs:332:13
+✖ workspace (0.759042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        botQueuedMessages: {},
+        bots: [
+          {
+  ...
+        },
+  +     cursor: 'stream-epoch:0',
+  -     cursor: 'stream-epoch:9',
+        departmentMeta: {
+          coordination: {
+            enabled: false,
+            mode: 'all'
+          },
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/mobile-standalone-baseline.test.mjs:332:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/mobile-standalone-baseline.test.mjs:332:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { bots: [Array], botQueuedMessages: {}, sections: [], departmentMeta: [Object], groups: [], computerControl: [Object], together: [Object], cursor: 'stream-epoch:0' }, cookie: null },
+    expected: { status: 200, body: { cursor: 'stream-epoch:9', bots: [Array], botQueuedMessages: {}, sections: [], departmentMeta: [Object], groups: [], computerControl: [Object], together: [Object] }, cookie: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/mobile-standalone-baseline.test.mjs:332:13
+✖ startup (0.150125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 2
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 3
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 4
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 5
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 6
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 7
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 8
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 9
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/mobile-standalone-baseline.test.mjs:332:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/mobile-standalone-baseline.test.mjs:332:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 }, { kind: 'config', seq: 2 }, { kind: 'config', seq: 3 }, { kind: 'config', seq: 4 }, { kind: 'config', seq: 5 }, { kind: 'config', seq: 6 }, { kind: 'config', seq: 7 }, { kind: 'config', seq: 8 }, { kind: 'config', seq: 9 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:96:1
+✖ the default backend replays the Claude startup catalog refresh like pinned Node (2881.696458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+        kind: 'config',
+        seq: 1
+      },
+  -   {
+  -     kind: 'config',
+  -     seq: 2
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 3
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 4
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 5
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 6
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 7
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 8
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 9
+  -   }
+    ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/startup-catalog-replay.test.mjs:107:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { kind: 'config', seq: 1 } ],
+    expected: [ { kind: 'config', seq: 1 }, { kind: 'config', seq: 2 }, { kind: 'config', seq: 3 }, { kind: 'config', seq: 4 }, { kind: 'config', seq: 5 }, { kind: 'config', seq: 6 }, { kind: 'config', seq: 7 }, { kind: 'config', seq: 8 }, { kind: 'config', seq: 9 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,10 @@
+[]
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.10s
+[--features contract-fixture]
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.94s
+[--features data]
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 49s
+[--all-features]
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.96s
+[--no-default-features]
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.05s

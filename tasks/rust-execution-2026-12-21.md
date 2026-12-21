@@ -36,10 +36,12 @@ CARGO_BUILD_JOBS=4 cargo build --manifest-path backend/rust/Cargo.toml --locked 
 ## Chuẩn bị và kiểm chứng xuyên suốt
 
 - [ ] **P0 · Build sạch và chuẩn đối chiếu.** Xác nhận lệnh trên và tập test Rust thuần chạy từ checkout sạch với thư mục Cargo target mới, không có Node, pnpm hay node_modules. Ghi lệnh test đã kiểm chứng để dùng lại ở R1. Trên CI, dựng Node OSS độc lập từ [upstream.lock](../verification/upstream.lock) tại `7e949472abb5b3d55549423665845e325070de2a`. Dùng lại artifact bất biến theo SHA, lockfile, toolchain, cấu hình và nền tảng. Kiểm tra digest trước khi dùng, dựng lại khi đầu vào đổi hoặc kiểm tra thất bại. Xác nhận riêng binary Node tiền nhiệm 0.1.204. Theo [quy trình fixture](../docs/verification/README.md), chỉ dùng dữ liệu tạm, tách từng workspace. Kiểm tra dung lượng trước build.
+  Tiến độ 22/12: đã build và chạy test Rust thuần không có Node trên macOS và CI Linux, đã khóa SHA nguồn và artifact ([bằng chứng](../verification/baselines/2026-12-21-v0.1.213-parity/README.md)). Còn: xác nhận binary 0.1.204 (chưa tải), ghi fixture HTTP, SSE và SQLite.
 
   Ghi fixture HTTP, SSE và trạng thái SQLite từ dữ liệu giả trên CI, bắt đầu với A1 và B1. Gắn phiên bản nguồn và kịch bản, loại bí mật, giữ quan hệ ID và thứ tự sự kiện. Tạo lại khi nguồn hoặc kịch bản đổi, duyệt chênh lệch trước khi cập nhật. Dùng bản sao riêng cho mỗi test ghi.
 
 - [ ] **P1 · Kiểm kê.** Người độc lập đối chiếu cây upstream với [55 nhóm](../verification/upstream-features.json), gồm route, IPC, CLI, cấu hình, file động, driver, tool và đích mạng. Thử bỏ một module để chứng minh bộ kiểm kê phát hiện thiếu. Đối chiếu từng sai khác còn mở với test mới nhất. [WIP đã nhập](../verification/baselines/2026-12-21-wip-merge/README.md), bỏ bước nhập lại nhánh cũ.
+  Tiến độ 22/12: bộ kiểm kê khớp cây v0.1.213 và báo lỗi khi đổi tên một module ([bằng chứng](../verification/baselines/2026-12-21-v0.1.213-parity/README.md)). Còn: người độc lập đối chiếu, xác nhận từng nhóm với test mới nhất.
 - [ ] **P2 · App phát hành.** Theo [kịch bản thiết bị](../verification/physical-device-protocol.md), dùng cùng bản app, chọn “I already use MausBot on my computer”. So Node + Node Companion, Rust + Node Companion, Rust + Rust Companion. Thử pair, chat, tệp, delta trước khi hoàn tất, Stop giữa stream, duyệt, đổi mạng, khóa màn hình, reconnect, revoke và standalone trực tiếp. Khi thiếu máy thật dùng emulator để tìm lỗi, giữ nghiệm thu máy thật mở. Loại hai luồng chào mừng Cloud và Sign in khỏi phạm vi.
 - [ ] **P3 · Đo trước khi tối ưu.** Chốt workload, ngưỡng, số mẫu và chu kỳ lấy mẫu trước khi đo. Chạy xen kẽ Node/Rust cùng máy, dữ liệu và phản hồi provider. Đo startup, idle, chat, stream, Stop, Noise pairing, reconnect, truyền tệp, import, lịch, tải dài và phục hồi. Ghi RSS đồng thời, CPU, throughput, độ phản hồi và p50/p95/p99/p99.9. Áp dụng khoảng tin cậy bootstrap 95% trong kế hoạch gốc.
 
@@ -48,6 +50,7 @@ CARGO_BUILD_JOBS=4 cargo build --manifest-path backend/rust/Cargo.toml --locked 
 Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng mục, kiểm tra toàn bộ behavior, callers, contracts và acceptanceTests liên quan. Trạng thái ban đầu gồm 54 mục `unverified` và 1 mục `enterprise-excluded`. Ô trống nghĩa là chưa chốt bằng chứng cuối cho toàn gói. Tận dụng test đã xanh, chỉ sửa phần còn lệch.
 
 - [ ] **A1 · Khởi động và SSE** — Tách dữ liệu config của owner và client. Phát khi từng nguồn hoàn tất. So toàn bộ payload, thứ tự, cursor, reconnect, snapshot lớn và giới hạn client chậm với Node.
+  Tiến độ 22/12: Rust đã phát config sau khi làm mới cache Claude. Còn: làm mới các engine khác, cursor và frame khởi động của standalone, giới hạn luồng mặc định trên Linux.
 
   `live-events`, `workspace-configuration`
 
@@ -72,6 +75,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `conversation-branch`, `conversation-edit-and-retry`, `conversation-assets-and-search`
 
 - [ ] **C1 · Companion** — Tách quyền thiết bị và server. Kiểm tra pair mới/cũ, direct standalone, revoke, lọc trường, body chậm, read mark khi đang stream, chỉnh task và reconnect mã hóa.
+  Tiến độ 22/12: đã có timeline T1, T2 và T3 bằng client tham chiếu. Điện thoại qua Companion của Node giờ gửi, dừng, duyệt và hủy hàng đợi được trên Rust ([bằng chứng](../verification/baselines/2026-12-21-v0.1.213-parity/README.md)). Còn: app phát hành trên máy thật, revoke khi đang stream, đổi mạng, đọc engine trong lúc mở thẻ duyệt.
 
   `mobile-direct`, `mobile-standalone-pairing`, `mobile-data-boundary`
 
@@ -80,6 +84,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `mobile-hosted-delivery`
 
 - [ ] **D1 · Cách ly bot** — Thực thi sandbox từ lúc spawn cho cả cây tiến trình. Tách HOME, temp, config, session và secret. Đạt đủ 12 tình huống trong quyết định #9726, kể cả từ chối chạy khi sandbox lỗi.
+  Tiến độ 22/12: Rust loại thêm hai biến môi trường chứa khóa mà v0.1.213 mới có, test đối chiếu trực tiếp danh sách của Node. Sandbox vẫn chỉ ghi log, #9726 còn mở, dispatch Claude vẫn tắt mặc định.
 
   `credentials-and-sandbox`
 

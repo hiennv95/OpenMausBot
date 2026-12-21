@@ -1,0 +1,122 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 391
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+✔ standalone connected-service config matches pinned Node for defaults (2631.260042ms)
+✔ standalone connected-service config matches pinned Node for saved service keys (2468.39675ms)
+✖ standalone connected-service config matches pinned Node for a personal Composio key without its organization (2442.577417ms)
+✖ standalone connected-service config matches pinned Node for a personal Composio key with its organization (2435.441292ms)
+✖ standalone connected-service config matches pinned Node for a personal Composio key whose organization has no name (2436.799584ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 2
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12794.896042
+
+✖ failing tests:
+
+test at verification/startup-catalog-replay.test.mjs:228:3
+✖ standalone connected-service config matches pinned Node for a personal Composio key without its organization (2442.577417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      box: {
+        configured: false
+      },
+      composio: {
+  +     configured: true,
+  -     configured: false,
+        last4: '-key',
+  +     mode: 'self-hosted',
+  -     mode: 'unavailable',
+        personal: {
+          choose: true,
+          orgName: ''
+        }
+      },
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/startup-catalog-replay.test.mjs:237:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { waitingForRoom: false, fleet: { available: false }, managedPolicy: null, hindsight: { configured: false, enabled: false }, composio: { configured: true, last4: '-key', personal: [Object], mode: 'self-hosted' }, box: { configured: false }, threadTitles: { model: null, followUp: false } },
+    expected: { waitingForRoom: false, fleet: { available: false }, managedPolicy: null, hindsight: { configured: false, enabled: false }, composio: { last4: '-key', configured: false, mode: 'unavailable', personal: [Object] }, box: { configured: false }, threadTitles: { model: null, followUp: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:228:3
+✖ standalone connected-service config matches pinned Node for a personal Composio key with its organization (2435.441292ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      box: {
+        configured: false
+      },
+      composio: {
+  +     configured: false,
+  -     configured: true,
+        last4: '-key',
+  +     mode: 'unavailable',
+  -     mode: 'self-hosted',
+        personal: {
+          orgName: 'Fixture'
+        }
+      },
+      fleet: {
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/startup-catalog-replay.test.mjs:237:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { waitingForRoom: false, fleet: { available: false }, managedPolicy: null, hindsight: { configured: false, enabled: false }, composio: { configured: false, last4: '-key', personal: [Object], mode: 'unavailable' }, box: { configured: false }, threadTitles: { model: null, followUp: false } },
+    expected: { waitingForRoom: false, fleet: { available: false }, managedPolicy: null, hindsight: { configured: false, enabled: false }, composio: { last4: '-key', configured: true, mode: 'self-hosted', personal: [Object] }, box: { configured: false }, threadTitles: { model: null, followUp: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:228:3
+✖ standalone connected-service config matches pinned Node for a personal Composio key whose organization has no name (2436.799584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      box: {
+        configured: false
+      },
+      composio: {
+  +     configured: false,
+  -     configured: true,
+        last4: '-key',
+  +     mode: 'unavailable',
+  -     mode: 'self-hosted',
+        personal: {
+          orgName: 'org-1'
+        }
+      },
+      fleet: {
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/startup-catalog-replay.test.mjs:237:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { waitingForRoom: false, fleet: { available: false }, managedPolicy: null, hindsight: { configured: false, enabled: false }, composio: { configured: false, last4: '-key', personal: [Object], mode: 'unavailable' }, box: { configured: false }, threadTitles: { model: null, followUp: false } },
+    expected: { waitingForRoom: false, fleet: { available: false }, managedPolicy: null, hindsight: { configured: false, enabled: false }, composio: { last4: '-key', configured: true, mode: 'self-hosted', personal: [Object] }, box: { configured: false }, threadTitles: { model: null, followUp: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

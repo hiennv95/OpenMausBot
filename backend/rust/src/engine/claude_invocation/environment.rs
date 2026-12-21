@@ -5,7 +5,7 @@ use super::{CLAUDE_AGENT_SDK_VERSION, InvocationError};
 pub(super) type Env = Entries<String>;
 
 /// Workspace credentials and app-owned pointers that no engine CLI inherits (`server/credential-env.ts`).
-const WORKSPACE_CREDENTIAL_ENV: [&str; 48] = [
+const WORKSPACE_CREDENTIAL_ENV: [&str; 50] = [
     "XAI_API_KEY",
     "MISTRAL_API_KEY",
     "OMB_MINIMAX_API_KEY",
@@ -25,6 +25,7 @@ const WORKSPACE_CREDENTIAL_ENV: [&str; 48] = [
     "OMB_OPENROUTER_API_KEY",
     "BOX_TOKEN",
     "OMB_BOAT_SIGN_IN",
+    "OMB_MCP_SIGN_IN_KEY",
     "OPENCODE_API_KEY",
     "OMB_TTS_KEY",
     "OMB_FISH_AUDIO_API_KEY",
@@ -40,6 +41,7 @@ const WORKSPACE_CREDENTIAL_ENV: [&str; 48] = [
     "OMB_OPENAI_LIVE_KEY",
     "OMB_TREG_KEY",
     "OMB_POSTIZ_API_KEY",
+    "OMB_HINDSIGHT_API_KEY",
     "COMPOSIO_API_KEY",
     "OMB_COMPOSIO_BROKER_TOKEN",
     "OMB_CLOUD_BOAT_TOKEN",
@@ -138,5 +140,37 @@ pub(super) fn with_sdk_environment(env: &mut Env) {
         env.set("DEBUG", "1".to_owned());
     } else {
         env.remove("DEBUG");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_engine_inherits_no_credential_pinned_node_strips() {
+        let source =
+            std::fs::read_to_string(crate::test_upstream::root().join("server/credential-env.ts"))
+                .unwrap();
+        let mut names = Vec::new();
+        for list in ["WORKSPACE_CREDENTIAL_ENV = [", "CONTROL_PLANE_ENV = ["] {
+            let (_, rest) = source.split_once(list).expect("pinned credential list");
+            let (body, _) = rest.split_once("] as const").unwrap();
+            names.extend(body.lines().flat_map(|line| {
+                let line = line.split("//").next().unwrap();
+                line.split('"').skip(1).step_by(2)
+            }));
+        }
+        assert!(names.len() > 40, "{names:?}");
+        let mut host = Env::default();
+        for &name in &names {
+            host.set(name, "secret".to_owned());
+        }
+        let env = claude_environment(&host, "/usr/bin").unwrap();
+        let kept: Vec<_> = names
+            .iter()
+            .filter(|name| env.get(name).is_some())
+            .collect();
+        assert!(kept.is_empty(), "{kept:?}");
     }
 }

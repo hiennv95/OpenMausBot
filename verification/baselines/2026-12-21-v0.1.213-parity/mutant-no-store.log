@@ -1,0 +1,242 @@
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 158 filtered out; finished in 0.00s
+
+
+running 1 test
+test protocol::tests::only_api_json_is_private_and_untyped_guesses_are_refused ... FAILED
+
+failures:
+
+---- protocol::tests::only_api_json_is_private_and_untyped_guesses_are_refused stdout ----
+
+thread 'protocol::tests::only_api_json_is_private_and_untyped_guesses_are_refused' (7903338) panicked at src/protocol.rs:1028:13:
+assertion `left == right` failed: /data.json
+  left: Some("no-store")
+ right: None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    protocol::tests::only_api_json_is_private_and_untyped_guesses_are_refused
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 357 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 401
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/backend/rust)
+warning: unused variable: `api`
+   --> src/protocol.rs:935:9
+    |
+935 |     let api = path.starts_with("/api/") || path.starts_with("/.well-known/");
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_api`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (bin "omb-backend") generated 1 warning (run `cargo fix --bin "omb-backend" -p omb-backend` to apply 1 suggestion)
+warning: `omb-backend` (bin "omb-backend" test) generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.18s
+     Running unittests src/lib.rs (backend/rust/target/unit/debug/deps/omb_backend-db8f5bf67e1c7142)
+     Running unittests src/main.rs (backend/rust/target/unit/debug/deps/omb_backend-b3954fe761254f28)
+error: test failed, to rerun pass `--bin omb-backend`
+     Running tests/claude_hook.rs (backend/rust/target/unit/debug/deps/claude_hook-63b0d9139b16a14e)
+     Running tests/claude_invocation.rs (backend/rust/target/unit/debug/deps/claude_invocation-2c277c7568abc42c)
+     Running tests/codex_catalog.rs (backend/rust/target/unit/debug/deps/codex_catalog-ea45fff5b17e0898)
+     Running tests/codex_login.rs (backend/rust/target/unit/debug/deps/codex_login-39763da5cc0ba318)
+     Running tests/companion_direct.rs (backend/rust/target/unit/debug/deps/companion_direct-82c5b854613bae87)
+     Running tests/companion_noise.rs (backend/rust/target/unit/debug/deps/companion_noise-44fce63815686cc0)
+     Running tests/data_mcp.rs (backend/rust/target/unit/debug/deps/data_mcp-5ac443e4d2fe757b)
+     Running tests/device_store.rs (backend/rust/target/unit/debug/deps/device_store-e5a5cd6fd984ba8e)
+     Running tests/engine_member_view.rs (backend/rust/target/unit/debug/deps/engine_member_view-86ad37a054ced9fa)
+     Running tests/engine_status.rs (backend/rust/target/unit/debug/deps/engine_status-583f146d599ceb3c)
+     Running tests/harness_mcp.rs (backend/rust/target/unit/debug/deps/harness_mcp-a0977cb9af729ee4)
+     Running tests/json_input.rs (backend/rust/target/unit/debug/deps/json_input-f1a01a1dd7df3601)
+     Running tests/json_numbers.rs (backend/rust/target/unit/debug/deps/json_numbers-85b3d328bcf81d2b)
+     Running tests/lease_model.rs (backend/rust/target/unit/debug/deps/lease_model-71578a3696b1f152)
+     Running tests/outside_json.rs (backend/rust/target/unit/debug/deps/outside_json-88e146121861ba5a)
+     Running tests/phone_discovery.rs (backend/rust/target/unit/debug/deps/phone_discovery-1e60252658786fa1)
+     Running tests/prompt.rs (backend/rust/target/unit/debug/deps/prompt-cf3ac347c4d88f5e)
+     Running tests/provider_fleet.rs (backend/rust/target/unit/debug/deps/provider_fleet-15f369a62420961d)
+     Running tests/registry.rs (backend/rust/target/unit/debug/deps/registry-c4bb589ca5eac6d5)
+     Running tests/secret_properties.rs (backend/rust/target/unit/debug/deps/secret_properties-a576d466b1cebe85)
+     Running tests/settings_credentials.rs (backend/rust/target/unit/debug/deps/settings_credentials-86330d64259c2ba6)
+     Running tests/settings_status.rs (backend/rust/target/unit/debug/deps/settings_status-db03b722b2204a7f)
+     Running tests/sqlite_version.rs (backend/rust/target/unit/debug/deps/sqlite_version-d1b7dddca43686aa)
+     Running tests/sse_replay.rs (backend/rust/target/unit/debug/deps/sse_replay-faf40c6553b600f4)
+     Running tests/startup_catalog.rs (backend/rust/target/unit/debug/deps/startup_catalog-925579b4502bd253)
+     Running tests/task_rollback.rs (backend/rust/target/unit/debug/deps/task_rollback-3059d3843fd61575)
+     Running tests/template_privacy.rs (backend/rust/target/unit/debug/deps/template_privacy-2ca05598b1340113)
+     Running tests/unsafe_sites.rs (backend/rust/target/unit/debug/deps/unsafe_sites-a0fc4a51531c6d98)
+     Running tests/upstream_redaction_gaps.rs (backend/rust/target/unit/debug/deps/upstream_redaction_gaps-b691e808ce363d9b)
+     Running tests/wal_properties.rs (backend/rust/target/unit/debug/deps/wal_properties-68e15168dc941ae1)
+     Running tests/wire_properties.rs (backend/rust/target/unit/debug/deps/wire_properties-90ae87e5e4a839cc)
+     Running tests/workspace_lease.rs (backend/rust/target/unit/debug/deps/workspace_lease-a322c899bd5d93d6)
+error: 1 target failed:
+    `--bin omb-backend`

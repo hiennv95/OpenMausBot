@@ -1,0 +1,4 @@
+test engine::claude_invocation::environment::tests::an_engine_inherits_no_credential_pinned_node_strips ... FAILED
+thread 'engine::claude_invocation::environment::tests::an_engine_inherits_no_credential_pinned_node_strips' (8135065) panicked at src/engine/claude_invocation/environment.rs:172:9:
+["OMB_MCP_SIGN_IN_KEY", "OMB_HINDSIGHT_API_KEY"]
+error: test failed, to rerun pass `--lib`
