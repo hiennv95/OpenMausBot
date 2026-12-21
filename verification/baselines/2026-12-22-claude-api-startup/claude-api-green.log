@@ -1,0 +1,18 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 404
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+✔ a stale catalog of a Claude that needs an API key it lacks refreshes at startup like pinned Node (2857.481583ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"claude-sonnet-5-5","options":[{"id":"claude-fable-5-2","label":"Claude Fable 5.2","contextWindow":1000000,"needsCliUpdate":"2.1.321"},{"id":"claude-fable-5-1","label":"Claude Fable 5.1"},{"id":"claude-fable-5","label":"Claude Fable 5"},{"id":"claude-opus-5-5","label":"Claude Opus 5.5","contextWindow":1000000},{"id":"claude-opus-5-5[1m]","label":"Claude Opus 5.5 (1M)","contextWindow":1000000},{"id":"claude-opus-5","label":"Claude Opus 5"},{"id":"claude-sonnet-5-5","label":"Claude Sonnet 5.5","contextWindow":1000000},{"id":"claude-sonnet-5-5[1m]","label":"Claude Sonnet 5.5 (1M)","contextWindow":1000000},{"id":"claude-sonnet-5","label":"Claude Sonnet 5"},{"id":"claude-haiku-5-5","label":"Claude Haiku 5.5","contextWindow":1000000},{"id":"claude-haiku-4-5","label":"Claude Haiku 4.5"},{"id":"claude-opus-4-8","label":"Claude Opus 4.8"},{"id":"claude-opus-4-7","label":"Claude Opus 4.7"},{"id":"claude-opus-4-6","label":"Claude Opus 4.6"},{"id":"claude-opus-4-5","label":"Claude Opus 4.5"},{"id":"claude-sonnet-4-6","label":"Claude Sonnet 4.6"}],"confirmed":true}}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3237.638375

@@ -654,7 +654,6 @@ async fn refresh_claude(
                 let settings = &instance["config"];
                 if instance["driver"] != "claudeAgent"
                     || instance["enabled"] == false
-                    || instance["hidden"] == true
                     || !instance["environment"].is_null()
                     || [
                         "managed",
@@ -662,7 +661,6 @@ async fn refresh_claude(
                         "endpointModels",
                         "configDir",
                         "bedrock",
-                        "requireApiKey",
                     ]
                     .iter()
                     .any(|key| !settings[key].is_null())

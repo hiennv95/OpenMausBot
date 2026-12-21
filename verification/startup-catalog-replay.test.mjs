@@ -611,3 +611,27 @@ for (const initialCatalog of [{ ...stale, checkedAt: 1 }]) {
     assert.deepEqual(await saved(root), expected);
   });
 }
+
+test("a stale catalog of a Claude that needs an API key it lacks refreshes at startup like pinned Node", {
+  skip: !binary, timeout: 45_000,
+}, async (t) => {
+  const path = "providers/engine-models/fixture-ClaudeApi.json";
+  const { node, root, rust } = await fixture(t, (config) => {
+    config.instances = { "fixture-ClaudeApi": { ...config.instances.claude, hidden: true, config: { ...config.instances.claude.config, requireApiKey: true } } };
+  }, undefined, { path, initialCatalog: { ...stale, checkedAt: 1 } });
+  const refreshed = (directory) => waitFor(async () => (await cache(directory, path)).checkedAt !== 1, 20_000);
+  await Promise.all([refreshed(node.info.dataDir), refreshed(root)]);
+  const published = (base) => waitFor(async () => {
+    const events = await replay(base);
+    return events.length > 0 && events;
+  }, 3_000).catch(() => replay(base));
+  const [nodeEvents, rustEvents] = await Promise.all([published(node.info.url), published(rust)]);
+  const saved = async (directory) => {
+    const { build: _build, checkedAt, ...rest } = await cache(directory, path);
+    return { ...rest, confirmed: checkedAt !== 0 };
+  };
+  const expected = await saved(node.info.dataDir);
+  t.diagnostic(JSON.stringify({ nodeEvents, rustEvents, expected }));
+  assert.deepEqual(rustEvents, nodeEvents);
+  assert.deepEqual(await saved(root), expected);
+});
