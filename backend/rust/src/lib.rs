@@ -1,4 +1,5 @@
 #[cfg(unix)]
+pub mod bot_move_files;
 pub mod companion;
 pub mod data;
 #[cfg(unix)]

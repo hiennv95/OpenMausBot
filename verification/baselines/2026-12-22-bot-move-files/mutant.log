@@ -1,0 +1,4 @@
+"github": Rust [false, true, false, true], Node [true, true, false, false]
+"github/a.txt": Rust [false, true, false, true], Node [true, true, false, false]
+"github/x": Rust [false, true, false, true], Node [true, true, false, false]
+"github/catalog.json": Rust [false, true, false, true], Node [true, true, false, false]
