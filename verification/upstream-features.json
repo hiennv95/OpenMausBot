@@ -97,7 +97,8 @@
       "packages/phone-protocol/src/profile-request.ts",
       "packages/phone-protocol/src/sign-in-request.ts",
       "server/sessions.ts",
-      "server/host/access-requests.ts"
+      "server/host/access-requests.ts",
+      "server/routes/bot-access-bulk.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -113,7 +114,7 @@
       "server/request-auth.e2e.test.ts",
       "server/live-config-auth.e2e.test.ts"
     ],
-    "status": "The Rust desktop probe matches selected pinned Node local CLI and browser authorization. Integrated standalone client reads now use a typed live session grant, preserve bearer/cookie precedence and browser binding, narrow snapshots/history/inbox/search/notifications by pinned standalone visibility, and terminate idle SSE after committed revocation. Standalone session stream tickets now issue and redeem over the production HTTP routes. The pinned differential checks the outstanding cap, bearer precedence, one-time use, route binding and refusal after revocation. The same differential checks typed-code cookie issuance and standalone logout for cookie and bearer sessions, including origin, cookie clearing, active SSE closure and survival of a sibling session. The differential also verifies that same-origin browser re-pairing closes the previous stream, invalidates the old cookie and retains pairedAgainAt on the new row. A failed publication preserves the previous grant and invitation. Scoped route, privacy and nonrenewing grant regressions pass, and seven controlled security mutations are caught. Full standalone HTTP parity still fails environment move/link capabilities and initial cursor comparison; hosted/member account authority, full production ingress and original-app qualification remain open.",
+    "status": "The Rust desktop probe matches selected pinned Node local CLI and browser authorization. Integrated standalone client reads now use a typed live session grant, preserve bearer/cookie precedence and browser binding, narrow snapshots/history/inbox/search/notifications by pinned standalone visibility, and terminate idle SSE after committed revocation. Standalone session stream tickets now issue and redeem over the production HTTP routes. The pinned differential checks the outstanding cap, bearer precedence, one-time use, route binding and refusal after revocation. The same differential checks typed-code cookie issuance and standalone logout for cookie and bearer sessions, including origin, cookie clearing, active SSE closure and survival of a sibling session. The differential also verifies that same-origin browser re-pairing closes the previous stream, invalidates the old cookie and retains pairedAgainAt on the new row. A failed publication preserves the previous grant and invitation. Scoped route, privacy and nonrenewing grant regressions pass, and seven controlled security mutations are caught. Full standalone HTTP parity still fails environment move/link capabilities and initial cursor comparison; hosted/member account authority, full production ingress and original-app qualification remain open. Added from 0.1.213, not yet verified against Rust: server/routes/bot-access-bulk.ts.",
     "disposition": "unverified",
     "referenceEvidence": [
       "backend/rust/tests/differential/desktop-readiness.test.mjs",
@@ -243,7 +244,7 @@
       "server/routes/bots-create.test.ts",
       "server/routes/bot-patch.test.ts"
     ],
-    "status": "Rust fixture only",
+    "status": "Rust fixture only Added from 0.1.213, not yet verified against Rust: OMB_MAX_WORKSPACE_BOTS.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [
@@ -275,7 +276,8 @@
       ],
       "environment": [
         "OMB_BOTS_FULL_SAVE",
-        "OMB_BOTS_SAVE_CHECK"
+        "OMB_BOTS_SAVE_CHECK",
+        "OMB_MAX_WORKSPACE_BOTS"
       ]
     },
     "referenceEvidence": [
@@ -416,7 +418,8 @@
       "server/index.ts",
       "server/store.ts",
       "server/message-db.ts",
-      "shared/data-context.ts"
+      "shared/data-context.ts",
+      "server/routes/put-back-files.ts"
     ],
     "callers": [
       "src/state/store.tsx",
@@ -434,7 +437,7 @@
       "server/store.test.ts",
       "shared/data-context.test.ts"
     ],
-    "status": "Plain-text forks, automation markers, Data card context and send receipts verified in the Rust fixture. Bot API retry remains open",
+    "status": "Plain-text forks, automation markers, Data card context and send receipts verified in the Rust fixture. Bot API retry remains open Added from 0.1.213, not yet verified against Rust: server/routes/put-back-files.ts.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [
@@ -482,11 +485,14 @@
       "server/bot-api-as-owner.e2e.test.ts",
       "server/admin-activity.test.ts"
     ],
-    "status": "Rust fixture preserves existing API transcripts and queues. The default desktop-parent backend manages keys on settled workspaces, records their lifecycle in Settings Activity, and round-trips credentials and activity with Node. Public ingress, remote management, owner authority grants, and confined execution remain open.",
+    "status": "Rust fixture preserves existing API transcripts and queues. The default desktop-parent backend manages keys on settled workspaces, records their lifecycle in Settings Activity, and round-trips credentials and activity with Node. Public ingress, remote management, owner authority grants, and confined execution remain open. Added from 0.1.213, not yet verified against Rust: OMB_PLATFORM_ADMIN_ORIGIN.",
     "disposition": "unverified",
     "contracts": {
       "durableFiles": [
         "bot-api.json"
+      ],
+      "environment": [
+        "OMB_PLATFORM_ADMIN_ORIGIN"
       ]
     },
     "referenceEvidence": [
@@ -624,7 +630,8 @@
       "companion/src/origin.ts",
       "companion/src/state.ts",
       "packages/phone-protocol/src/phone-jobs.ts",
-      "packages/phone-protocol/src/phone-steps.ts"
+      "packages/phone-protocol/src/phone-steps.ts",
+      "server/routes/auth-sessions.ts"
     ],
     "callers": [
       "companion/src/index.ts",
@@ -646,7 +653,7 @@
       "server/phone-claim.e2e.test.ts",
       "companion/test/e2e/interop.test.ts"
     ],
-    "status": "Published Android 3.0.2 completed encrypted chat over isolated USB against pinned Node, Node Companion with the Rust fixture and the integrated Rust fixture. The integrated run covered app relaunch and device revocation. Production Companion, LAN/VPN and iOS remain open. Audit gap: companion/src/e2e/gen-vectors.ts and interop-server.ts are test tooling.",
+    "status": "Published Android 3.0.2 completed encrypted chat over isolated USB against pinned Node, Node Companion with the Rust fixture and the integrated Rust fixture. The integrated run covered app relaunch and device revocation. Production Companion, LAN/VPN and iOS remain open. Audit gap: companion/src/e2e/gen-vectors.ts and interop-server.ts are test tooling. Added from 0.1.213, not yet verified against Rust: server/routes/auth-sessions.ts.",
     "disposition": "unverified",
     "referenceEvidence": [
       "verification/baselines/2026-12-14-pinned/published-android.txt"
@@ -1115,7 +1122,7 @@
       "server/skills-index.test.ts",
       "server/routes/bot-messages-mcp.test.ts"
     ],
-    "status": "Upstream evidence identified",
+    "status": "Upstream evidence identified Added from 0.1.213, not yet verified against Rust: OMB_MCP_SIGN_IN_KEY.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [
@@ -1135,6 +1142,7 @@
       ],
       "environment": [
         "OMB_AGENTS_TOOL_BRIDGE",
+        "OMB_MCP_SIGN_IN_KEY",
         "OMB_MCP_TOKEN_COMPUTER"
       ]
     }
@@ -1252,7 +1260,8 @@
       "server/routines.ts",
       "server/waits.ts",
       "server/host/proactive.ts",
-      "server/saved-steps/saved-steps.ts"
+      "server/saved-steps/saved-steps.ts",
+      "server/routes/bot-pending.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1271,13 +1280,14 @@
       "server/routine-unattended-approval.e2e.test.ts",
       "server/routes/waits.test.ts"
     ],
-    "status": "Upstream evidence identified",
+    "status": "Upstream evidence identified Added from 0.1.213, not yet verified against Rust: server/routes/bot-pending.ts, automation-queues.db.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
         "routines"
       ],
       "durableFiles": [
+        "automation-queues.db",
         "bursts.db",
         "owner-routines.json",
         "routine-computers.json",
@@ -1392,7 +1402,8 @@
       "server/routes/desktop-viewer.ts",
       "server/routes/phone-screen.ts",
       "server/routes/web-panels.ts",
-      "packages/phone-protocol/src/computer-ask.ts"
+      "packages/phone-protocol/src/computer-ask.ts",
+      "server/routes/shared-computer-control.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1411,7 +1422,7 @@
       "server/routes/computer-frames-recovery.test.ts",
       "companion/test/browser-revocation.test.ts"
     ],
-    "status": "Upstream evidence identified",
+    "status": "Upstream evidence identified Added from 0.1.213, not yet verified against Rust: server/routes/shared-computer-control.ts.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -1581,7 +1592,9 @@
       "server/routes/x-research.ts",
       "packages/phone-protocol/src/connector-card.ts",
       "packages/phone-protocol/src/connector-scopes.ts",
-      "electron/managed-composio.mjs"
+      "electron/managed-composio.mjs",
+      "server/routes/icloud-calendar.ts",
+      "packages/phone-protocol/src/icloud-calendar.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1600,13 +1613,14 @@
       "server/chat-apps-mcp.e2e.test.ts",
       "server/mcp-oauth-refresh-races.test.ts"
     ],
-    "status": "Upstream evidence identified The packaged desktop auto-registers with the vendor Composio broker on launch unless the user has an own key or OMB_COMPOSIO_BROKER=off; remote website icons load from a third party. Proposed: broker off by default, user-owned Composio key preserved. Hosted dependency audit: verification/hosted-dependencies.md.",
+    "status": "Upstream evidence identified The packaged desktop auto-registers with the vendor Composio broker on launch unless the user has an own key or OMB_COMPOSIO_BROKER=off; remote website icons load from a third party. Proposed: broker off by default, user-owned Composio key preserved. Hosted dependency audit: verification/hosted-dependencies.md. Added from 0.1.213, not yet verified against Rust: server/routes/icloud-calendar.ts, google-sign-in.json, packages/phone-protocol/src/icloud-calendar.ts.",
     "disposition": "unverified",
     "contracts": {
       "durableFiles": [
         "composio-auth-configs.json",
         "composio-users.json",
         "github",
+        "google-sign-in.json",
         "mcp-bot-servers.json",
         "mcp-health.json",
         "mcp-lists",
@@ -1688,7 +1702,7 @@
       "server/cloud-connections.e2e.test.ts",
       "server/cloud-home-server.test.ts"
     ],
-    "status": "Upstream evidence identified Hosted OTP sign-in has an administrator SMTP replacement (OMB_SIGNIN_SMTP_URL); Cloud account, plan-offer fetch, checkout, clock check and org portal default are hosted-only and stay off in the standalone distribution. Hosted dependency audit: verification/hosted-dependencies.md.",
+    "status": "Upstream evidence identified Hosted OTP sign-in has an administrator SMTP replacement (OMB_SIGNIN_SMTP_URL); Cloud account, plan-offer fetch, checkout, clock check and org portal default are hosted-only and stay off in the standalone distribution. Hosted dependency audit: verification/hosted-dependencies.md. Added from 0.1.213, not yet verified against Rust: OMB_SLACK_RELAY_TOKEN.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -1758,6 +1772,7 @@
         "OMB_HOSTED_MODEL_TOKEN",
         "OMB_HOSTED_MODEL_URL",
         "OMB_PUBLIC_URL",
+        "OMB_SLACK_RELAY_TOKEN",
         "OMB_SYNC_ROOT",
         "OMB_TREG_URL",
         "OMB_TTS_DEFAULT_VOICE",
@@ -1993,7 +2008,7 @@
       "server/routes/video-tools-direct.test.ts",
       "server/routes/tts.test.ts"
     ],
-    "status": "Pinned entry points and tests identified. Production candidate evidence is open. Audit gap: enumerate image(7)/video(4)/tts(9)/live providers.",
+    "status": "Pinned entry points and tests identified. Production candidate evidence is open. Audit gap: enumerate image(7)/video(4)/tts(9)/live providers. Added from 0.1.213, not yet verified against Rust: OMB_POINT_DEV_INPUT, OMB_POINT_SIMULATED, OMB_POINT_VOICE_FILE.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -2027,6 +2042,9 @@
         "OMB_GEMINI_TTS_API",
         "OMB_LIVE_PROVIDER",
         "OMB_OPENAI_LIVE_URL",
+        "OMB_POINT_DEV_INPUT",
+        "OMB_POINT_SIMULATED",
+        "OMB_POINT_VOICE_FILE",
         "OMB_XAI_TTS_API"
       ]
     }
@@ -2255,7 +2273,8 @@
       "docs/memory.md",
       "server/memory-store.ts",
       "server/memory-journal.ts",
-      "server/memory-upkeep.ts"
+      "server/memory-upkeep.ts",
+      "server/routes/internal-memory.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -2270,7 +2289,7 @@
       "server/memory-store.test.ts",
       "server/memory-layer.e2e.test.ts"
     ],
-    "status": "Pinned source and upstream tests identified. Production acceptance evidence is open.",
+    "status": "Pinned source and upstream tests identified. Production acceptance evidence is open. Added from 0.1.213, not yet verified against Rust: server/routes/internal-memory.ts, OMB_HINDSIGHT_API_KEY, OMB_HINDSIGHT_API_URL.",
     "disposition": "unverified",
     "contracts": {
       "durableFiles": [
@@ -2279,6 +2298,10 @@
         "memory-upkeep.json",
         "profile-learned.json",
         "team-memory.json"
+      ],
+      "environment": [
+        "OMB_HINDSIGHT_API_KEY",
+        "OMB_HINDSIGHT_API_URL"
       ]
     }
   },
@@ -2622,7 +2645,11 @@
       "server/runtime-coordinator.ts",
       "server/incidents.ts",
       "server/host/team-presence-host.ts",
-      "server/host/team-away-host.ts"
+      "server/host/team-away-host.ts",
+      "server/routes/direct-messages.ts",
+      "server/routes/internal-team-setup.ts",
+      "server/routes/room-plan.ts",
+      "server/routes/team-map.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -2639,7 +2666,7 @@
       "server/routes/team-connections.test.ts",
       "server/routes/team-owner-handoff.test.ts"
     ],
-    "status": "Pinned route and test references classified. Production candidate evidence is open.",
+    "status": "Pinned route and test references classified. Production candidate evidence is open. Added from 0.1.213, not yet verified against Rust: server/routes/direct-messages.ts, server/routes/internal-team-setup.ts, server/routes/room-plan.ts, server/routes/team-map.ts, room-plans, OMB_HANDOFF_DECIDE_WAIT_MS, OMB_TEST_POST_TITLE_FAILS.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [
@@ -2662,17 +2689,20 @@
         "person-names.json",
         "remote-teammate-work.json",
         "remote-teammates.json",
+        "room-plans",
         "runtime.db",
         "section-contexts.json"
       ],
       "environment": [
         "OMB_CHIEF_INCIDENT_TURNS_PER_HOUR",
         "OMB_GOAL_WAIT_MAX_MS",
+        "OMB_HANDOFF_DECIDE_WAIT_MS",
         "OMB_HANDOFF_MAX_FAILURES",
         "OMB_HANDOFF_MAX_TURNS",
         "OMB_ROOM_SESSIONS",
         "OMB_TEAM_AWAY_WINDOW_MS",
-        "OMB_TEAM_PRESENCE_GRACE_MS"
+        "OMB_TEAM_PRESENCE_GRACE_MS",
+        "OMB_TEST_POST_TITLE_FAILS"
       ]
     }
   },
@@ -2719,7 +2749,8 @@
       "server/routes/shared-computers.ts",
       "packages/phone-protocol/src/cloud-hints.ts",
       "packages/phone-protocol/src/handoff-status.ts",
-      "packages/phone-protocol/src/place-view.ts"
+      "packages/phone-protocol/src/place-view.ts",
+      "server/routes/cloud-computer-aside.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -2736,7 +2767,7 @@
       "server/routes/bot-cloud-computer.test.ts",
       "server/cloud-send-memory.test.ts"
     ],
-    "status": "Default Rust release matches the pinned Node bot-move size estimate for desktop main in an isolated HTTP differential, including portable files and persisted transcript row counts. Paired owner authority and the full Bot Link, move and botMove workflows remain open. The standalone descriptor differential remains a failing gate. Production placement, transfer, failure and recovery evidence is open.",
+    "status": "Default Rust release matches the pinned Node bot-move size estimate for desktop main in an isolated HTTP differential, including portable files and persisted transcript row counts. Paired owner authority and the full Bot Link, move and botMove workflows remain open. The standalone descriptor differential remains a failing gate. Production placement, transfer, failure and recovery evidence is open. Added from 0.1.213, not yet verified against Rust: server/routes/cloud-computer-aside.ts, cloud-computer-lifecycle.json.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [
@@ -2745,6 +2776,7 @@
         "computers sleep"
       ],
       "durableFiles": [
+        "cloud-computer-lifecycle.json",
         "lending-memory.json",
         "lending-routines.json",
         "lent-computers.json",
@@ -2769,7 +2801,8 @@
       "electron/extension-grants.mjs",
       "electron/extension-login-host.mjs",
       "server/browser/extensions.ts",
-      "shared/extension-login.ts"
+      "shared/extension-login.ts",
+      "server/routes/extension-link.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -2785,7 +2818,7 @@
       "server/routes/extension-login.test.ts",
       "server/routes/pair-extension.test.ts"
     ],
-    "status": "Pinned route and test references classified. Production candidate evidence is open.",
+    "status": "Pinned route and test references classified. Production candidate evidence is open. Added from 0.1.213, not yet verified against Rust: server/routes/extension-link.ts.",
     "disposition": "unverified"
   },
   {
@@ -2814,7 +2847,9 @@
       "packages/phone-protocol/src/widget-chart.ts",
       "packages/phone-protocol/src/widget-input.ts",
       "packages/phone-protocol/src/widget-text.ts",
-      "packages/phone-protocol/src/widget.ts"
+      "packages/phone-protocol/src/widget.ts",
+      "server/routes/home-widgets.ts",
+      "packages/phone-protocol/src/home-widget.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -2832,12 +2867,18 @@
       "server/routes/app-hosting.test.ts",
       "server/routes/published-apps.test.ts"
     ],
-    "status": "Pinned route and test references classified. Production candidate evidence is open.",
+    "status": "Pinned route and test references classified. Production candidate evidence is open. Added from 0.1.213, not yet verified against Rust: server/routes/home-widgets.ts, app-file-downloads, app-file-origins.json, home-widgets.json, OMB_TEST_APP_FILES_DISK, packages/phone-protocol/src/home-widget.ts.",
     "disposition": "unverified",
     "contracts": {
       "durableFiles": [
+        "app-file-downloads",
+        "app-file-origins.json",
+        "home-widgets.json",
         "local-apps-removed.json",
         "local-apps.json"
+      ],
+      "environment": [
+        "OMB_TEST_APP_FILES_DISK"
       ]
     }
   },
@@ -2953,7 +2994,10 @@
       "server/routes/internal-models.ts",
       "server/routes/internal-threads.ts",
       "server/routes/internal-tools.ts",
-      "server/routes/pass.ts"
+      "server/routes/pass.ts",
+      "server/routes/internal-profile-model.ts",
+      "server/routes/internal-session-history.ts",
+      "server/routes/internal-tool-results.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -2967,7 +3011,7 @@
       "server/routes/internal-mcp.test.ts",
       "server/routes/internal-threads.test.ts"
     ],
-    "status": "Pinned route and test references classified. Production candidate evidence is open.",
+    "status": "Pinned route and test references classified. Production candidate evidence is open. Added from 0.1.213, not yet verified against Rust: server/routes/internal-profile-model.ts, server/routes/internal-session-history.ts, server/routes/internal-tool-results.ts.",
     "disposition": "unverified"
   },
   {
