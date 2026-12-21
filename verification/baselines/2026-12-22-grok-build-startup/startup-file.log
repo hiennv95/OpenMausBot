@@ -1,0 +1,126 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 401
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+✖ the default backend replays the Claude startup catalog refresh like pinned Node (2514.779333ms)
+ℹ {"node":{"catalog":"claude-sonnet-5-5","events":[{"kind":"config","seq":1},{"kind":"config","seq":2},{"kind":"config","seq":3},{"kind":"config","seq":4},{"kind":"config","seq":5},{"kind":"config","seq":6},{"kind":"config","seq":7},{"kind":"config","seq":8},{"kind":"config","seq":9}]},"rust":{"catalog":"claude-sonnet-5-5","events":[{"kind":"config","seq":1},{"kind":"config","seq":2},{"kind":"config","seq":3},{"kind":"config","seq":4},{"kind":"config","seq":5},{"kind":"config","seq":6}]}}
+✔ the default backend refreshes the bundled Claude catalog at startup like pinned Node (2425.833708ms)
+✔ standalone safety-floor config matches pinned Node when unset (2432.3375ms)
+✔ standalone safety-floor config matches pinned Node when enabled (2436.292459ms)
+✔ standalone safety-floor config matches pinned Node's environment override (2685.05825ms)
+✔ standalone helper config matches pinned Node for defaults (2467.328792ms)
+✔ standalone helper config matches pinned Node for OpenRouter shares the engine key (2458.384958ms)
+✔ standalone helper config matches pinned Node for Workers AI and timeout precedence (2460.43725ms)
+✔ standalone helper config matches pinned Node for custom decisions and separate extraction (2455.933125ms)
+✔ standalone helper config matches pinned Node for shared key is withheld from a different URL (2462.905167ms)
+✔ standalone helper config matches pinned Node for helpers are off despite saved keys (2489.093542ms)
+✔ standalone connected-service config matches pinned Node for defaults (2434.816083ms)
+✔ standalone connected-service config matches pinned Node for saved service keys (2466.064417ms)
+✔ standalone connected-service config matches pinned Node for a personal Composio key without its organization (2493.487167ms)
+✔ standalone connected-service config matches pinned Node for a personal Composio key with its organization (2438.059708ms)
+✔ standalone connected-service config matches pinned Node for a personal Composio key whose organization has no name (2467.54475ms)
+✔ standalone image config matches pinned Node for defaults (2434.978833ms)
+✔ standalone image config matches pinned Node for automatic connections use the first available provider (2461.745916ms)
+✔ standalone image config matches pinned Node for a custom fallback is ready with its saved model and no key (2429.47825ms)
+✔ standalone image config matches pinned Node for credential text in saved model fields is suppressed (2439.141417ms)
+✔ standalone image config matches pinned Node for unsafe remote HTTP is ignored (2463.992292ms)
+✔ standalone feature config matches pinned Node for defaults (2444.173125ms)
+✔ standalone feature config matches pinned Node for configured flags and review steps (2462.318292ms)
+✔ standalone feature config matches pinned Node for review steps below the minimum (2471.873625ms)
+✔ standalone feature config matches pinned Node for review steps above the maximum (2470.130125ms)
+✔ a stale isolated Claude catalog publishes one startup config event (4320.086458ms)
+ℹ {"nodeWarm":[],"nodeCold":[{"kind":"config","seq":1}],"rustWarm":[],"rustCold":[{"kind":"config","seq":1}]}
+✔ standalone skill sharing config matches pinned Node when the library is off (2439.625833ms)
+✔ standalone skill sharing config matches pinned Node when the library has no saved mode (2432.84075ms)
+✔ standalone skill sharing config matches pinned Node when the saved mode is automatic (2462.887458ms)
+✔ standalone skill sharing config matches pinned Node when the saved mode is invalid (2462.276208ms)
+✔ a stale Pi catalog refreshes at startup like pinned Node when Pi lists its models (2535.264458ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"openai/gpt-4o","options":[{"id":"openai/gpt-4o","label":"gpt-4o","custom":true,"provider":"openai"},{"id":"ollama-cloud/glm-5.2","label":"glm-5.2","custom":true,"provider":"ollama-cloud"}],"confirmed":true}}
+✔ a stale Pi catalog refreshes at startup like pinned Node when Pi sends its list in omp pieces (2447.121ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"openai/gpt-4o","options":[{"id":"openai/gpt-4o","label":"gpt-4o","custom":true,"provider":"openai"}],"confirmed":true}}
+✔ a stale Pi catalog refreshes at startup like pinned Node when Pi lists none (2534.107084ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✔ a stale Pi catalog refreshes at startup like pinned Node when Pi is not installed (1943.554791ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✔ a stale Kimi catalog refreshes at startup like pinned Node when Kimi has no config.toml (2102.62275ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"kimi-code/k3","options":[{"id":"kimi-code/k3","label":"Kimi K3"},{"id":"kimi-code/k3-256k","label":"Kimi K3 256K"},{"id":"kimi-code/kimi-for-coding","label":"Kimi for Coding"},{"id":"kimi-code/kimi-for-coding-highspeed","label":"Kimi for Coding Highspeed"}],"confirmed":true}}
+✔ a stale Kimi catalog refreshes at startup like pinned Node when Kimi names its own models (2102.050542ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"kimi-code/k3","options":[{"id":"kimi-code/k3","label":"Kimi K3"},{"id":"kimi-code/k3-256k","label":"Kimi K3 256K"},{"id":"kimi-code/kimi-for-coding","label":"Kimi for Coding"},{"id":"kimi-code/kimi-for-coding-highspeed","label":"Kimi for Coding Highspeed"},{"id":"fixture-own","label":"Fixture own model","custom":true},{"id":"fixture-plain","label":"fixture-plain","custom":true}],"confirmed":true}}
+✔ a stale Qwen catalog refreshes at startup like pinned Node when Qwen has no settings (2102.829625ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✔ a stale Qwen catalog refreshes at startup like pinned Node when Qwen names models (1935.425292ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"gpt-x(openai)","options":[{"id":"gpt-x(openai)","label":"gpt-x — Fixture GPT","custom":true,"provider":"openai"},{"id":"qwen-route:v1:HEbXbwsUAwVyxiiU","label":"same — First","custom":true,"provider":"openai"},{"id":"qwen-route:v1:ulu7efvlcJhBqGM-","label":"same — Second","custom":true,"provider":"openai"},{"id":"routed(openai)","label":"routed","custom":true,"provider":"proxy"},{"id":"claude-x(anthropic)","label":"claude-x","custom":true,"provider":"anthropic"}],"confirmed":true}}
+✔ a stale Qwen catalog refreshes at startup like pinned Node when Qwen names an unreachable endpoint (1934.985292ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✔ a stale catalog of a Cline nobody set up refreshes at startup like pinned Node (2098.412917ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"cline-default","options":[{"id":"cline-default","label":"Cline default (configured)"}],"confirmed":true}}
+✔ a stale catalog of a Droid that is not installed stays for the next start like pinned Node (1928.679541ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✔ a stale Grok catalog refreshes at startup like pinned Node when Grok has no config.toml (2097.958875ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"grok-4.7","options":[{"id":"grok-4.7","label":"Grok 4.7","contextWindow":500000},{"id":"grok-4.6","label":"Grok 4.6"},{"id":"grok-4.5","label":"Grok 4.5"}],"confirmed":true}}
+✔ a stale Grok catalog refreshes at startup like pinned Node when Grok names its own models (2110.457167ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"fixture-own","options":[{"id":"grok-4.7","label":"Grok 4.7","contextWindow":500000},{"id":"grok-4.6","label":"Grok 4.6"},{"id":"grok-4.5","label":"Grok 4.5"},{"id":"fixture-own","label":"Fixture \"own\" model","custom":true},{"id":"quoted.id","label":"quoted.id","custom":true},{"id":"grok-4","label":"duplicate","custom":true}],"confirmed":true}}
+✔ a signed-out Grok Build keeps its saved list at startup like pinned Node (2097.99975ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✖ a signed-out Grok Build saves its bundled list at startup like pinned Node (17093.527542ms)
+ℹ tests 45
+ℹ suites 0
+ℹ pass 43
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 123238.169875
+
+✖ failing tests:
+
+test at verification/startup-catalog-replay.test.mjs:100:1
+✖ the default backend replays the Claude startup catalog refresh like pinned Node (2514.779333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        kind: 'config',
+        seq: 1
+      },
+  ...
+      },
+  -   {
+  -     kind: 'config',
+  -     seq: 7
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 8
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 9
+  -   }
+    ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/startup-catalog-replay.test.mjs:111:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { kind: 'config', seq: 1 }, { kind: 'config', seq: 2 }, { kind: 'config', seq: 3 }, { kind: 'config', seq: 4 }, { kind: 'config', seq: 5 }, { kind: 'config', seq: 6 } ],
+    expected: [ { kind: 'config', seq: 1 }, { kind: 'config', seq: 2 }, { kind: 'config', seq: 3 }, { kind: 'config', seq: 4 }, { kind: 'config', seq: 5 }, { kind: 'config', seq: 6 }, { kind: 'config', seq: 7 }, { kind: 'config', seq: 8 }, { kind: 'config', seq: 9 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:588:3
+✖ a signed-out Grok Build saves its bundled list at startup like pinned Node (17093.527542ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/companion/test/e2e/wait.ts:7:38)
+      at async fixture (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/startup-catalog-replay.test.mjs:90:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/startup-catalog-replay.test.mjs:592:34)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

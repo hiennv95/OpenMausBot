@@ -583,3 +583,31 @@ for (const [name, config] of [["has no config.toml", null], ["names its own mode
     assert.deepEqual(await saved(root), expected);
   });
 }
+
+for (const initialCatalog of [{ ...stale, checkedAt: 1 }]) {
+  test(`a signed-out Grok Build ${initialCatalog ? "keeps its saved list" : "saves its bundled list"} at startup like pinned Node`, {
+    skip: !binary, timeout: 45_000,
+  }, async (t) => {
+    const path = "providers/engine-models/fixture-GrokBuild.json";
+    const { node, root, rust } = await fixture(t, (config) => {
+      config.instances = { "fixture-GrokBuild": { driver: "grokBuild" } };
+    }, undefined, { path, ...(initialCatalog ? { initialCatalog } : {}) });
+    const refreshed = (directory) => waitFor(async () => {
+      try { return (await cache(directory, path)).checkedAt !== 1; } catch { return false; }
+    }, 20_000);
+    await Promise.all([refreshed(node.info.dataDir), refreshed(root)]);
+    const published = (base) => waitFor(async () => {
+      const events = await replay(base);
+      return events.length > 0 && events;
+    }, 3_000).catch(() => replay(base));
+    const [nodeEvents, rustEvents] = await Promise.all([published(node.info.url), published(rust)]);
+    const saved = async (directory) => {
+      const { build: _build, checkedAt, ...rest } = await cache(directory, path);
+      return { ...rest, confirmed: checkedAt !== 0 };
+    };
+    const expected = await saved(node.info.dataDir);
+    t.diagnostic(JSON.stringify({ nodeEvents, rustEvents, expected }));
+    assert.deepEqual(rustEvents, nodeEvents);
+    assert.deepEqual(await saved(root), expected);
+  });
+}

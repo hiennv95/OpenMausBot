@@ -10,6 +10,7 @@ use omb_backend::engine::{
 };
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::fs::{File, Metadata};
@@ -300,6 +301,7 @@ async fn refresh_listed(
                         | "clineAgent"
                         | "droidAgent"
                         | "grokAgent"
+                        | "grokBuild"
                 ) && entry.enabled
                     && !entry.hidden
                     && config["instances"][&entry.id]["environment"].is_null()
@@ -345,6 +347,45 @@ async fn refresh_listed(
             saved
         };
         if entry.driver == "clineAgent" && !cline_unconfigured(&env) {
+            continue;
+        }
+        if entry.driver == "grokBuild" {
+            // Grok Build reads its models from its account, which this backend does not ask. Signed out, Node's read
+            // fails, so the saved list, else the bundled one, stays for the next start.
+            let signed_in = ["GROK_BUILD_API_KEY", "CURSOR_API_KEY"]
+                .iter()
+                .any(|name| std::env::var(name).is_ok_and(|value| !value.trim().is_empty()))
+                || workspace
+                    .join("providers/grok-build")
+                    .join(format!("{:x}", Sha256::digest(&entry.id)))
+                    .join("credentials.json")
+                    .symlink_metadata()
+                    .is_ok();
+            if signed_in {
+                continue;
+            }
+            let refreshed = saved
+                .map(|saved| saved.catalog)
+                .or_else(|| provider_view::bundled_engine_catalog("grokBuild"))
+                .map(|catalog| pi_catalog::Refreshed {
+                    catalog,
+                    confirmed: false,
+                });
+            if !save_refresh(
+                lease,
+                &stopping,
+                workspace_events,
+                &workspace,
+                &config_bytes,
+                &entry.id,
+                refreshed,
+                observed_at,
+                &build,
+            )
+            .await
+            {
+                return;
+            }
             continue;
         }
         if entry.driver == "droidAgent" {
