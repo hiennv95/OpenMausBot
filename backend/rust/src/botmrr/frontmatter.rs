@@ -77,7 +77,9 @@ fn node<'i, I: saphyr_parser::Input>(
                 let Event::Scalar(key, _, _, None) = next(parser)? else {
                     return Err(PreviewError::Invalid);
                 };
-                if values.contains_key(key.as_ref()) {
+                if values.contains_key(key.as_ref())
+                    || key == omb_backend::json_input::RAW_VALUE_KEY
+                {
                     return Err(PreviewError::Invalid);
                 }
                 values.insert(key.into_owned(), node(parser, depth + 1, budget)?);
@@ -162,6 +164,13 @@ mod tests {
         assert_eq!(parsed["quoted"], json!("7"));
         assert_eq!(parsed["list"], json!([1, "two"]));
         assert_eq!(parsed["inner"], json!({ "k": "v" }));
+    }
+
+    #[test]
+    fn a_key_serde_json_reserves_is_refused() {
+        let key = "$serde_json::private::RawValue";
+        assert!(read(&format!("---\n'{key}': 1\n---\n")).is_err());
+        assert!(read(&format!("---\nouter:\n  '{key}': x\n---\n")).is_err());
     }
 
     #[test]

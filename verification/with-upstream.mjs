@@ -3,7 +3,6 @@ import { once } from "node:events";
 import { constants, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 
 const [command, ...args] = process.argv.slice(2);
@@ -13,32 +12,20 @@ const repository = fileURLToPath(new URL("..", import.meta.url));
 const revision = readFileSync(new URL("upstream.lock", import.meta.url), "utf8").trim();
 if (!/^[a-f0-9]{40}$/.test(revision)) throw new Error("Expected a full Git commit in verification/upstream.lock");
 
-async function requireSuccess(child) {
-  const [exitCode, signal] = await once(child, "close");
-  if (exitCode !== 0) throw new Error(`${child.spawnfile} failed (${exitCode ?? signal})`);
-}
-
-async function extractReference(source) {
-  const archive = spawn("git", ["archive", revision, "--", ".", ":(exclude)enterprise"], {
-    cwd: repository, stdio: ["ignore", "pipe", "inherit"],
+function extractReference(directory, source) {
+  const archive = join(directory, "source.tar");
+  execFileSync("git", ["archive", "--output", archive, revision, "--", ".", ":(exclude)enterprise"], {
+    cwd: repository, stdio: ["ignore", "ignore", "inherit"],
   });
-  const extract = spawn("tar", ["-xf", "-", "-C", source], {
-    stdio: ["pipe", "ignore", "inherit"],
-  });
-  const results = await Promise.allSettled([
-    requireSuccess(archive),
-    requireSuccess(extract),
-    pipeline(archive.stdout, extract.stdin),
-  ]);
-  const failures = results.filter((result) => result.status === "rejected").map((result) => result.reason);
-  if (failures.length > 0) throw new AggregateError(failures, "Could not extract pinned upstream archive");
+  execFileSync("tar", ["-xf", archive, "-C", source], { stdio: ["ignore", "ignore", "inherit"] });
+  rmSync(archive);
 }
 
 const directory = mkdtempSync(join(tmpdir(), "omb-pinned-upstream-"));
 try {
   const source = join(directory, "source");
   mkdirSync(source);
-  await extractReference(source);
+  extractReference(directory, source);
   console.error(`Preparing upstream OSS ${revision} with Node ${process.version}`);
   execFileSync("pnpm", ["--filter", ".", "install", "--frozen-lockfile", "--prod", "--ignore-scripts"], {
     cwd: source, stdio: ["ignore", 2, 2],

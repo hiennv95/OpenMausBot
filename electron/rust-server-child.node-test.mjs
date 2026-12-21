@@ -7,7 +7,7 @@ import { PassThrough } from "node:stream";
 import test from "node:test";
 import { createLoginHandoffClient } from "./cloud-logins.mjs";
 import { createManagedDesktopRelay } from "./managed-desktop.mjs";
-import { RUST_BRIDGE_UNSUPPORTED, RUST_MISSING_BRIDGES, desktopServerBackend, ensureEnvironmentId, rustServerBinary, spawnRustServer } from "./rust-server-child.mjs";
+import { RUST_BRIDGE_UNSUPPORTED, RUST_MISSING_BRIDGES, desktopServerBackend, ensureEnvironmentId, rustServerBinary, spawnRustServer, startServerChild } from "./rust-server-child.mjs";
 
 test("the Rust backend is the default and OMB_DESKTOP_BACKEND=node rolls back", () => {
   assert.equal(desktopServerBackend({}), "rust");
@@ -54,6 +54,33 @@ test("the owner token goes to stdin as one JSON line and other host messages thr
   assert.match(written[0], /\n$/);
   assert.equal(logs.length, 1);
   assert.match(logs[0], /phone credential entry/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("the server child is Rust when a binary exists, else the Node fork with a log line", () => {
+  const logs = [];
+  const base = { resourcesPath: "/r", env: {}, dataDir: "/d", log: (m) => logs.push(m), forkNode: () => "node-child", spawnRust: (options) => ({ rust: options.binary }) };
+  assert.deepEqual(startServerChild({ ...base, backend: "rust", binaryFor: () => "/r/omb-backend" }), { rust: "/r/omb-backend" });
+  assert.equal(logs.length, 0);
+  assert.equal(startServerChild({ ...base, backend: "rust", binaryFor: () => null }), "node-child");
+  assert.match(logs.join("\n"), /omb-backend not found/);
+  logs.length = 0;
+  assert.equal(startServerChild({ ...base, backend: "node", binaryFor: () => assert.fail("not consulted") }), "node-child");
+  assert.equal(logs.length, 0);
+});
+
+test("a binary that cannot start is logged and reported as an exit, not thrown", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omb-rust-child-"));
+  const fake = new EventEmitter();
+  fake.stdin = new PassThrough();
+  const logs = [];
+  const exits = [];
+  const child = spawnRustServer({ binary: "/missing/omb-backend", env: {}, dataDir: dir, spawn: () => fake, log: (m) => logs.push(m) });
+  child.on("exit", (code) => exits.push(code));
+  assert.doesNotThrow(() => child.emit("error", Object.assign(new Error("spawn /missing/omb-backend ENOENT"), { code: "ENOENT" })));
+  assert.equal(exits.length, 1);
+  assert.notEqual(exits[0], 0);
+  assert.match(logs.join("\n"), /ENOENT/);
   fs.rmSync(dir, { recursive: true, force: true });
 });
 

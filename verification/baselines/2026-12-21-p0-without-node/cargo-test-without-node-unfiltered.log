@@ -1,0 +1,1359 @@
+   Compiling omb-backend v0.1.0 (/home/claude/p0/src/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 25.27s
+     Running unittests src/lib.rs (/home/claude/p0/target-sqlite354/debug/deps/omb_backend-353de14e7192cbef)
+
+running 151 tests
+test announcements::tests::now_constant_matches_node ... ok
+test announcements::tests::prompts_vectors ... ok
+test announcements::tests::card_vectors ... ok
+test announcements::tests::route_pass_405_and_disabled_body ... ok
+test announcements::tests::feed_skips_bad_duplicate_and_expired_keeps_good ... ok
+test announcements::tests::releases_vectors ... ok
+test caches::tests::cap_is_smaller_of_10gib_and_15_percent_unless_overridden ... ok
+test announcements::tests::urls_images_versions_and_localized ... ok
+test caches::tests::clear_off_maps_to_409_with_exact_node_message ... ok
+test caches::tests::standalone_availability_is_always_off ... ok
+test caches::tests::any_state_shape_reads_as_counters_never_an_error ... ok
+test caches::tests::routes_pass_when_unavailable_and_dispatch_when_available ... ok
+test caches::tests::switch_is_on_only_on_a_cloud_home_that_sets_it ... ok
+test announcements::tests::route_enabled_body ... ok
+test companion::direct::origin::tests::attachment_paths_match_the_pinned_companion_allowlist ... ok
+test companion::direct::origin::tests::an_early_http_refusal_is_drained_after_the_origin_stops_reading ... ok
+test announcements::tests::feed_outer_and_limits ... ok
+test caches::tests::post_is_a_dry_run_unless_body_says_dry_run_false ... ok
+test companion::direct::tests::only_the_expected_pong_clears_the_deadline_and_preserves_ping_cadence ... ok
+test companion::tests::a_match_does_not_skip_later_credentials_or_the_candidate_limit ... FAILED
+test companion::tests::client_json_matches_utf16_and_canonical_conn_rules ... ok
+test companion::tests::ephemeral_generation_rejects_out_of_range_scalars ... FAILED
+test companion::tests::pinned_invalid_client_handshakes_emit_no_response ... FAILED
+test companion::tests::pinned_relay_and_direct_handshakes_with_exact_records ... FAILED
+test companion::tests::record_errors_permanently_close_both_directions ... FAILED
+test companion::tests::resolver_only_offers_p256 ... FAILED
+test companion::tests::shared_handshake_keys_are_bound_to_the_first_messages_point ... FAILED
+test companion::yamux::tests::control_frames_and_bad_opens_are_refused ... ok
+test companion::yamux::tests::draining_refuses_new_streams_and_consuming_cannot_mint_credit ... ok
+test companion::yamux::tests::pinned_computer_sessions_match_frame_sequences ... FAILED
+test companion::tests::standalone_host_key_file_is_strict ... FAILED
+test companion::yamux::tests::pinned_valid_and_invalid_frames ... FAILED
+test companion::yamux::tests::write_credit_and_half_closes_are_independent_per_stream ... ok
+test data::sheet::tests::a_missing_or_misshapen_sheet_starts_empty ... ok
+test data::sheet::tests::result_names_continue_after_the_highest_card_and_survive_a_reload ... ok
+test data::sql::tests::a_query_relation_drops_the_terminator ... ok
+test data::sql::tests::table_identifiers_accept_names_and_refuse_expressions ... ok
+test data::sql::tests::reads_creates_and_refusals_are_judged_like_pinned_node ... ok
+test devices::tests::dropping_the_owner_unlocks_even_with_an_inherited_descriptor ... ok
+test devices::tests::labels_are_cleaned_and_truncated ... ok
+test devices::tests::store_guards_reject_bad_files_and_times ... ok
+test companion::direct::origin::tests::a_response_stalled_without_yamux_credit_resets_its_pipe ... ok
+test engine::claude_invocation::hook_tests::windows_hook_passes_the_subcommand_without_shell_quoting ... ok
+test companion::direct::tests::pairing_replay_expires_without_another_request ... ok
+test companion::direct::origin::tests::upload_routes_reach_the_fixture_as_uploads ... ok
+test engine::claude_invocation::provider::tests::chooses_the_same_instance_as_turn_preparation ... ok
+test engine::claude_invocation::sdk::tests::values_that_start_with_a_dash_keep_the_equals_form ... ok
+test engine::claude_invocation::tools::tests::autocompact_windows ... ok
+test engine::claude_invocation::tools::tests::deny_rules_that_may_reach_ask_user ... ok
+test companion::direct::origin::tests::a_lost_pairing_receipt_expires_and_closes_only_its_own_sessions ... ok
+test engine::default_selection::tests::a_claude_account_ranks_before_a_chatgpt_plan_and_ties_keep_their_order ... ok
+test companion::direct::origin::tests::compat_routes_reach_the_fixture_through_noise ... ok
+test engine::default_selection::tests::a_custom_endpoint_and_free_fallback_follow_native_plans ... ok
+test engine::claude_invocation::tools::tests::tool_search_follows_claude_code_readings ... ok
+test companion::direct::origin::tests::upload_forward_streams_before_eof_and_refuses_revocation ... ok
+test engine::default_selection::tests::a_signed_out_engine_yields_to_a_ready_one_and_is_never_picked_alone ... ok
+test engine::default_selection::tests::an_unavailable_unverified_disabled_or_modelless_engine_is_never_picked ... ok
+test engine::probe_process::tests::a_command_counts_the_processes_its_engine_started_since_it_began ... ok
+test devices::tests::authentication_and_updates_roundtrip ... ok
+test engine::probe_process::tests::a_group_id_that_names_more_than_one_engine_is_refused ... ok
+test engine::probe_process::tests::a_proc_stat_line_reads_cpu_ticks_parent_and_start ... ok
+test engine::probe_process::tests::a_ps_table_reads_into_rows_started_that_long_ago ... ok
+test engine::probe_process::tests::an_engine_is_not_recorded_without_both_identity_fields ... ok
+test engine::claude_invocation::settings::tests::tool_search_reads_main_checkout_then_launch_folder_then_home ... ok
+test engine::probe_process::tests::exited_leader_with_no_descendants_preserves_the_exit_status ... ok
+test engine::probe_process::tests::only_the_recorded_boot_is_the_same_boot ... ok
+test engine::probe_process::tests::ps_cpu_and_elapsed_times_read_like_pinned_node ... ok
+test engine::claude_invocation::settings::tests::reads_project_home_and_managed_policy_with_conservative_errors ... ok
+test engine::prompt::memory::tests::expired_entries_hide_their_continuations_but_struck_entries_stay ... ok
+test engine::prompt::memory::tests::topic_headers_match_pinned_node ... ok
+test engine::prompt::replay_bound_keeps_the_latest_line_and_shortens_at_utf8_boundaries ... ok
+test engine::prompt::tests::clip_counts_utf16_like_node ... ok
+test engine::probe_process::tests::a_ps_that_fails_leaves_the_group_running ... FAILED
+test engine::prompt::tests::turn_clock_matches_pinned_node ... ok
+test events::tests::person_frames_reach_only_that_persons_streams ... ok
+test events::tests::eviction_keeps_the_upstream_frame_and_char_budgets ... ok
+test harness_mcp::capability::tests::a_record_past_its_orphan_lifetime_is_refused_and_dropped ... ok
+test harness_mcp::capability::tests::a_turn_cannot_mint_for_a_generation_that_is_not_live ... ok
+test harness_mcp::stdio::tests::a_listed_tool_is_refused_as_not_ported_and_an_unlisted_one_as_unknown ... ok
+test harness_mcp::agents::tests::a_bound_counts_as_stated_only_where_it_stands_alone ... ok
+test harness_mcp::stdio::tests::an_oversized_frame_ends_the_session ... ok
+test perf_diagnostics::tests::launch_posts_answer_or_404_and_passes_get ... ok
+test perf_diagnostics::tests::performance_answers_text_and_passes_every_other_request ... ok
+test perf_diagnostics::tests::storage_answers_report_or_null_without_now_dependency ... ok
+test perf_diagnostics::tests::storage_carries_now_measure_and_server_only_beside_a_report ... ok
+test perf_diagnostics::tests::storage_measure_posts_answer_or_404_fallback ... ok
+test registry::write::bots::tests::a_rejected_row_or_result_leaves_the_roster_and_database_unchanged ... FAILED
+test perf_diagnostics::tests::bots_answers_report_or_null_and_passes_post ... ok
+test registry::write::bots::tests::both_readers_settle_rooms_and_bots_as_one_import ... FAILED
+test registry::write::bots::tests::both_readers_settle_the_department_with_its_roster ... FAILED
+test registry::write::bots::tests::batch_guards_reject_bad_drafts_models_and_teams ... FAILED
+test registry::write::bots::tests::crash_bot_append ... ignored, fixture subprocess
+test registry::write::bots::tests::either_backend_recovers_interrupted_archive_and_replacement_main_together ... FAILED
+test registry::write::bots::tests::confirmed_rewind_replaces_cursors_in_the_task_and_selected_bot ... FAILED
+test registry::write::bots::tests::either_backend_recovers_interrupted_resume_cursor_write ... FAILED
+test registry::write::bots::tests::either_reader_recovers_selected_ask_task_and_roster_together ... FAILED
+test registry::write::bots::tests::either_reader_settles_interrupted_room_task_and_selection_together ... FAILED
+test registry::write::bots::tests::either_backend_recovers_interrupted_selection_without_losing_threads ... FAILED
+test registry::write::bots::tests::node_reads_folder_move_with_only_the_moved_thread_cursors_cleared ... FAILED
+test registry::write::bots::tests::node_reads_rust_resume_cursors_with_selected_thread_mirror ... FAILED
+test registry::write::bots::tests::inline_turn_records_usage_context_and_node_field_order ... ok
+test registry::write::bots::tests::node_resolves_both_crash_points_from_rust ... FAILED
+test registry::write::bots::tests::owner_deletion_recovers_at_each_commit_point_in_either_backend ... FAILED
+test registry::write::bots::tests::room_switch_recovers_selection_and_read_cursor_together_in_both_backends ... FAILED
+test registry::write::bots::tests::rust_can_resume_each_commit_point_and_refuses_a_diverged_roster ... FAILED
+test registry::write::bots::tests::validator_edges_match_the_batch_rules ... ok
+test registry::write::departments::tests::catalog_guards_reject_bad_files ... ok
+test registry::write::departments::tests::invalid_departments_and_names_fail ... ok
+test registry::write::bots::tests::node_reads_the_batch_and_continues_writing_the_new_bot ... FAILED
+test registry::write::departments::tests::registration_roundtrip_and_conflicts ... ok
+test registry::write::inline::mirror::tests::a_shadow_write_failure_keeps_json_authoritative_and_the_next_save_retries ... ok
+test registry::write::inline::mirror::tests::flipped_and_unknown_shadow_schemas_are_never_written ... ok
+test engine::probe_process::tests::observing_exit_reserves_the_group_leader_until_cleanup ... ok
+test registry::write::tests::compensation_removes_only_the_failed_save_and_advances_generation ... ok
+test registry::write::tests::created_task_exposes_its_creation_key ... ok
+test registry::write::tests::desktop_send_id_bounds_match_the_wire_rule ... ok
+test registry::write::tests::ask_task_create_retry_and_guards ... ok
+test registry::write::tests::roster_guards_reject_duplicates_and_mismatches ... ok
+test settings_status::video::tests::video_connections_fall_back_without_exposing_keys ... ok
+test settings_status::video::tests::video_provider_choice_uses_its_own_connection ... ok
+test registry::write::tests::settled_workspace_guards_reject_bad_states ... ok
+test template_privacy::credentials::tests::a_credential_shape_or_secret_name_is_recognised_on_its_own ... ok
+test template_privacy::credentials::tests::pins_the_jwt_glued_google_and_key_lead_boundaries ... ok
+test template_privacy::credentials::tests::removes_secrets_outside_the_publication_patterns ... ok
+test engine::prompt::memory::tests::node_memory_notes_include_core_and_topic_metadata ... ok
+test template_privacy::tests::upstream_publication_vectors_are_idempotent ... FAILED
+test template_privacy::tests::windows_user_is_removed_even_if_prose_looks_like_a_second_name ... ok
+test workspace_lease::smt::prove_dead_matches_the_smt_model ... ignored, needs z3
+test workspace_lease::smt::validate_parent_matches_the_smt_model ... ignored, needs z3
+test workspace_lease::tests::a_claim_that_fails_its_post_link_check_removes_its_own_record ... ok
+test template_privacy::tests::publication_fields_remove_credentials_and_count_repeated_people_once ... ok
+test workspace_lease::tests::dead_owner_is_retired_and_live_owner_is_not ... ok
+test workspace_lease::tests::delegated_and_invalid_records_are_refused ... ok
+test workspace_lease::tests::delegation_requires_canonical_pid_and_token ... ok
+test workspace_lease::tests::identity_helpers_match_their_rules ... ok
+test workspace_lease::tests::concurrent_child_slot_recovery_uses_claim_because_acquire_delegated_requires_a_live_parent_and_leaves_a_single_replacement_owner ... ok
+test workspace_lease::tests::record_bytes_reject_directories_and_symlinks ... ok
+test workspace_lease::tests::record_validation_matrix ... ok
+test workspace_lease::tests::lease_roundtrip_and_live_owner_refusal ... ok
+test workspace_lease::tests::recovery_continues_past_a_reaper_that_crashed ... ok
+test workspace_lease::tests::recovery_waits_for_a_live_reaper ... ok
+test workspace_lease::tests::release_only_unlinks_within_the_original_directory ... ok
+test workspace_lease::tests::root_acquisition_refuses_while_a_live_child_slot_record_exists ... ok
+test write_deadline::tests::a_partial_write_renews_the_deadline ... ok
+test engine::prompt::tests::arbitrary_records_never_panic ... ok
+test workspace_lease::tests::recovery_stops_at_the_generation_limit_without_touching_the_stale_record ... ok
+test engine::probe_process::tests::a_busy_command_gains_cpu_time_and_an_idle_or_gone_one_reads_nothing ... ok
+test engine::probe_process::tests::a_recorded_group_is_ended_only_while_its_leader_is_the_same_process ... ok
+test template_privacy::credentials::tests::scales_on_the_inputs_that_used_to_stall_the_node_server ... ok
+test engine::probe_process::tests::a_group_nobody_here_can_signal_counts_as_gone ... ok
+test registry::write::departments::tests::non_regular_catalog_and_stage_limit_fail ... ok
+
+failures:
+
+---- companion::tests::a_match_does_not_skip_later_credentials_or_the_candidate_limit stdout ----
+
+thread 'companion::tests::a_match_does_not_skip_later_credentials_or_the_candidate_limit' (29434) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- companion::tests::ephemeral_generation_rejects_out_of_range_scalars stdout ----
+
+thread 'companion::tests::ephemeral_generation_rejects_out_of_range_scalars' (29436) panicked at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/std/src/sync/lazy_lock.rs:415:5:
+LazyLock instance has previously been poisoned
+
+---- companion::tests::pinned_invalid_client_handshakes_emit_no_response stdout ----
+
+thread 'companion::tests::pinned_invalid_client_handshakes_emit_no_response' (29437) panicked at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/std/src/sync/lazy_lock.rs:415:5:
+LazyLock instance has previously been poisoned
+
+---- companion::tests::pinned_relay_and_direct_handshakes_with_exact_records stdout ----
+
+thread 'companion::tests::pinned_relay_and_direct_handshakes_with_exact_records' (29438) panicked at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/std/src/sync/lazy_lock.rs:415:5:
+LazyLock instance has previously been poisoned
+
+---- companion::tests::record_errors_permanently_close_both_directions stdout ----
+
+thread 'companion::tests::record_errors_permanently_close_both_directions' (29439) panicked at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/std/src/sync/lazy_lock.rs:415:5:
+LazyLock instance has previously been poisoned
+
+---- companion::tests::resolver_only_offers_p256 stdout ----
+
+thread 'companion::tests::resolver_only_offers_p256' (29440) panicked at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/std/src/sync/lazy_lock.rs:415:5:
+LazyLock instance has previously been poisoned
+
+---- companion::tests::shared_handshake_keys_are_bound_to_the_first_messages_point stdout ----
+
+thread 'companion::tests::shared_handshake_keys_are_bound_to_the_first_messages_point' (29441) panicked at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/std/src/sync/lazy_lock.rs:415:5:
+LazyLock instance has previously been poisoned
+
+---- companion::yamux::tests::pinned_computer_sessions_match_frame_sequences stdout ----
+
+thread 'companion::yamux::tests::pinned_computer_sessions_match_frame_sequences' (29445) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- companion::tests::standalone_host_key_file_is_strict stdout ----
+
+thread 'companion::tests::standalone_host_key_file_is_strict' (29442) panicked at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/std/src/sync/lazy_lock.rs:415:5:
+LazyLock instance has previously been poisoned
+
+---- companion::yamux::tests::pinned_valid_and_invalid_frames stdout ----
+
+thread 'companion::yamux::tests::pinned_valid_and_invalid_frames' (29446) panicked at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/std/src/sync/lazy_lock.rs:415:5:
+LazyLock instance has previously been poisoned
+
+---- engine::probe_process::tests::a_ps_that_fails_leaves_the_group_running stdout ----
+
+thread 'engine::probe_process::tests::a_ps_that_fails_leaves_the_group_running' (29476) panicked at src/engine/probe_process.rs:477:9:
+assertion failed: started(PS, i32::MAX).is_err()
+
+---- registry::write::bots::tests::a_rejected_row_or_result_leaves_the_roster_and_database_unchanged stdout ----
+
+thread 'registry::write::bots::tests::a_rejected_row_or_result_leaves_the_roster_and_database_unchanged' (29521) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- registry::write::bots::tests::both_readers_settle_rooms_and_bots_as_one_import stdout ----
+
+thread 'registry::write::bots::tests::both_readers_settle_rooms_and_bots_as_one_import' (29523) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- registry::write::bots::tests::both_readers_settle_the_department_with_its_roster stdout ----
+
+thread 'registry::write::bots::tests::both_readers_settle_the_department_with_its_roster' (29524) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- registry::write::bots::tests::batch_guards_reject_bad_drafts_models_and_teams stdout ----
+
+thread 'registry::write::bots::tests::batch_guards_reject_bad_drafts_models_and_teams' (29522) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- registry::write::bots::tests::either_backend_recovers_interrupted_archive_and_replacement_main_together stdout ----
+
+thread 'registry::write::bots::tests::either_backend_recovers_interrupted_archive_and_replacement_main_together' (29526) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- registry::write::bots::tests::confirmed_rewind_replaces_cursors_in_the_task_and_selected_bot stdout ----
+
+thread 'registry::write::bots::tests::confirmed_rewind_replaces_cursors_in_the_task_and_selected_bot' (29525) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- registry::write::bots::tests::either_backend_recovers_interrupted_resume_cursor_write stdout ----
+
+thread 'registry::write::bots::tests::either_backend_recovers_interrupted_resume_cursor_write' (29527) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- registry::write::bots::tests::either_reader_recovers_selected_ask_task_and_roster_together stdout ----
+
+thread 'registry::write::bots::tests::either_reader_recovers_selected_ask_task_and_roster_together' (29529) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- registry::write::bots::tests::either_reader_settles_interrupted_room_task_and_selection_together stdout ----
+
+thread 'registry::write::bots::tests::either_reader_settles_interrupted_room_task_and_selection_together' (29530) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- registry::write::bots::tests::either_backend_recovers_interrupted_selection_without_losing_threads stdout ----
+
+thread 'registry::write::bots::tests::either_backend_recovers_interrupted_selection_without_losing_threads' (29528) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- registry::write::bots::tests::node_reads_folder_move_with_only_the_moved_thread_cursors_cleared stdout ----
+
+thread 'registry::write::bots::tests::node_reads_folder_move_with_only_the_moved_thread_cursors_cleared' (29532) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- registry::write::bots::tests::node_reads_rust_resume_cursors_with_selected_thread_mirror stdout ----
+
+thread 'registry::write::bots::tests::node_reads_rust_resume_cursors_with_selected_thread_mirror' (29533) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- registry::write::bots::tests::node_resolves_both_crash_points_from_rust stdout ----
+
+thread 'registry::write::bots::tests::node_resolves_both_crash_points_from_rust' (29535) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- registry::write::bots::tests::owner_deletion_recovers_at_each_commit_point_in_either_backend stdout ----
+
+thread 'registry::write::bots::tests::owner_deletion_recovers_at_each_commit_point_in_either_backend' (29536) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- registry::write::bots::tests::room_switch_recovers_selection_and_read_cursor_together_in_both_backends stdout ----
+
+thread 'registry::write::bots::tests::room_switch_recovers_selection_and_read_cursor_together_in_both_backends' (29537) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- registry::write::bots::tests::rust_can_resume_each_commit_point_and_refuses_a_diverged_roster stdout ----
+
+thread 'registry::write::bots::tests::rust_can_resume_each_commit_point_and_refuses_a_diverged_roster' (29538) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- registry::write::bots::tests::node_reads_the_batch_and_continues_writing_the_new_bot stdout ----
+
+thread 'registry::write::bots::tests::node_reads_the_batch_and_continues_writing_the_new_bot' (29534) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- template_privacy::tests::upstream_publication_vectors_are_idempotent stdout ----
+
+thread 'template_privacy::tests::upstream_publication_vectors_are_idempotent' (29560) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+
+failures:
+    companion::tests::a_match_does_not_skip_later_credentials_or_the_candidate_limit
+    companion::tests::ephemeral_generation_rejects_out_of_range_scalars
+    companion::tests::pinned_invalid_client_handshakes_emit_no_response
+    companion::tests::pinned_relay_and_direct_handshakes_with_exact_records
+    companion::tests::record_errors_permanently_close_both_directions
+    companion::tests::resolver_only_offers_p256
+    companion::tests::shared_handshake_keys_are_bound_to_the_first_messages_point
+    companion::tests::standalone_host_key_file_is_strict
+    companion::yamux::tests::pinned_computer_sessions_match_frame_sequences
+    companion::yamux::tests::pinned_valid_and_invalid_frames
+    engine::probe_process::tests::a_ps_that_fails_leaves_the_group_running
+    registry::write::bots::tests::a_rejected_row_or_result_leaves_the_roster_and_database_unchanged
+    registry::write::bots::tests::batch_guards_reject_bad_drafts_models_and_teams
+    registry::write::bots::tests::both_readers_settle_rooms_and_bots_as_one_import
+    registry::write::bots::tests::both_readers_settle_the_department_with_its_roster
+    registry::write::bots::tests::confirmed_rewind_replaces_cursors_in_the_task_and_selected_bot
+    registry::write::bots::tests::either_backend_recovers_interrupted_archive_and_replacement_main_together
+    registry::write::bots::tests::either_backend_recovers_interrupted_resume_cursor_write
+    registry::write::bots::tests::either_backend_recovers_interrupted_selection_without_losing_threads
+    registry::write::bots::tests::either_reader_recovers_selected_ask_task_and_roster_together
+    registry::write::bots::tests::either_reader_settles_interrupted_room_task_and_selection_together
+    registry::write::bots::tests::node_reads_folder_move_with_only_the_moved_thread_cursors_cleared
+    registry::write::bots::tests::node_reads_rust_resume_cursors_with_selected_thread_mirror
+    registry::write::bots::tests::node_reads_the_batch_and_continues_writing_the_new_bot
+    registry::write::bots::tests::node_resolves_both_crash_points_from_rust
+    registry::write::bots::tests::owner_deletion_recovers_at_each_commit_point_in_either_backend
+    registry::write::bots::tests::room_switch_recovers_selection_and_read_cursor_together_in_both_backends
+    registry::write::bots::tests::rust_can_resume_each_commit_point_and_refuses_a_diverged_roster
+    template_privacy::tests::upstream_publication_vectors_are_idempotent
+
+test result: FAILED. 119 passed; 29 failed; 3 ignored; 0 measured; 0 filtered out; finished in 57.08s
+
+error: test failed, to rerun pass `--lib`
+     Running unittests src/main.rs (/home/claude/p0/target-sqlite354/debug/deps/omb_backend-621f99dd96fb373a)
+
+running 248 tests
+test banner_check::tests::format_and_size_refusals_come_first ... ok
+test banner_check::tests::png_keeps_picture_chunks_and_drops_text ... ok
+test banner_check::tests::webp_reads_lossless_size_and_drops_metadata ... ok
+test banner_check::tests::jpeg_drops_metadata_segments_and_reads_the_frame ... ok
+test botmrr::frontmatter::tests::block_extraction_requires_both_fences ... ok
+test botmrr::tests::id_and_text_bounds_hold ... ok
+test banner_check::tests::real_encoder_samples_match_the_node_golden ... FAILED
+test botmrr::frontmatter::tests::scalars_sequences_and_nested_maps_convert ... ok
+test botmrr::frontmatter::tests::malformed_documents_fail ... ok
+test botmrr::tests::deep_frontmatter_hits_the_node_budget ... ok
+test botmrr::tests::malformed_uploads_fail_without_panicking ... ok
+test botmrr::tests::safe_path_rejects_escapes ... ok
+test botmrr::tests::skill_fields_unquote_like_yaml ... ok
+test botmrr::tests::prefixed_folder_and_legacy_manifests_preview ... ok
+test botmrr::tests::bot_preview_carries_soul_avatar_and_rejects_bad_assets ... ok
+test botmrr::tests::team_preview_expands_skills_routines_rooms_and_apps ... ok
+test botmrr::tests::legacy_markdown_and_json_packages_preview ... ok
+test botmrr::tests::team_preview_rejects_broken_references ... ok
+test botmrr::tests::valid_bot_previews ... ok
+test botmrr::tests::skill_sidecars_are_screened ... ok
+test community_catalog::manifests::tests::manifest_guards_reject_bad_teams ... ok
+test community_catalog::manifests::tests::v2_manifest_wires_members_and_details ... ok
+test community_catalog::manifests::tests::v1_manifest_requires_and_wires_a_room ... ok
+test community_catalog::tests::helper_bounds_match_their_rules ... ok
+test botmrr::tests::upload_key_flood_fails ... ok
+test community_catalog::tests::pictures_need_magic_bytes_and_bounds ... ok
+test botmrr::tests::oversized_brief_and_skill_fail ... ok
+test community_catalog::manifests::tests::retained_http_payloads_count_toward_the_preview_limit ... ok
+test companion_host::tests::lan_admission_uses_only_pinned_ipv4_ranges ... ok
+test desktop::tests::browsers_need_the_desktop_owner_on_their_own_page ... ok
+test community_catalog::manifests::tests::preview_refuses_unknown_unavailable_and_symlinked_teams ... ok
+test community_catalog::tests::valid_catalog_opens ... ok
+test community_catalog::tests::rich_entries_carry_every_optional_field ... ok
+test community_catalog::tests::invalid_optional_fields_fail_or_drop ... ok
+test desktop::tests::loopback_without_origin_reads ... ok
+test desktop::tests::token_and_authority_shapes_are_strict ... ok
+test desktop::tests::desktop_settings_validate_the_environment_identity ... ok
+test environment::tests::descriptor_matches_the_desktop_contract ... ok
+test desktop::tests::refusal_wire_matrix_is_stable ... ok
+test desktop::tests::refusal_matrix_matches_the_differential_oracle ... ok
+test protocol::tests::fallback_stays_inside_the_static_root_after_index_replacement ... ok
+test environment::tests::label_version_and_platform_fallbacks ... ok
+test protocol::tests::environment_descriptor_is_public_and_desktop_shaped ... ok
+test protocol::tests::catalog_route_serves_an_open_catalog ... ok
+test protocol::tests::health_session_and_edition_match_the_desktop_contract ... ok
+test protocol::tests::route_guards_and_banner_refusals_match ... ok
+test protocol::tests::static_helpers_match_the_node_rules ... ok
+test protocol::tests::static_responses_carry_the_upstream_cache_headers ... ok
+test protocol::tests::large_static_body_yields_bounded_chunks ... ok
+test protocol::tests::team_preview_without_a_catalog_is_unavailable ... ok
+test protocol::tests::standalone_pairing_served_over_a_real_socket ... ok
+test protocol::tests::time_zone_keeps_the_computer_zone_like_the_node_route ... ok
+test protocol::tests::standalone_pairing_redeems_lists_and_revokes ... ok
+test seats::tests::counts_people_once_each_like_the_node_oracle ... ok
+test seats::tests::paired_owner_counts_once_unless_known_by_address ... ok
+test seats::tests::properties_never_count_domains_tokens_or_duplicates ... ok
+test protocol::tests::workspace_banner_roundtrips_through_the_route ... ok
+test protocol::tests::template_preview_answers_and_refuses ... ok
+test standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields ... FAILED
+test standalone_sessions::tests::existing_session_fields_survive_and_keep_their_restrictions ... ok
+test botmrr::tests::legacy_packages_reject_broken_definitions ... ok
+test protocol::tests::stop_line_answers_and_refuses_like_the_node_route ... ok
+test standalone_sessions::tests::expired_sessions_do_not_authenticate ... ok
+test standalone_sessions::tests::future_session_timestamps_do_not_panic_or_discard_state ... ok
+test community_catalog::tests::malformed_catalogs_fail_without_panicking ... ok
+test protocol::tests::router_serves_the_desktop_surface_over_a_real_socket ... ok
+test standalone_sessions::tests::installation_scoped_sessions_list_under_a_group_key ... ok
+test standalone_sessions::tests::loopback_mutations_require_the_desktop_owner_proof ... ok
+test standalone_sessions::tests::pairing_code_redeems_once_then_reports_wrong ... ok
+test standalone_sessions::tests::pairing_source_uses_the_verified_peer_and_ignores_forwarding_headers ... ok
+test standalone_sessions::tests::other_http_reads_can_renew_a_live_grant_without_changing_its_viewer ... ok
+test standalone_sessions::tests::refusing_admin_reads_preserves_client_expiry_and_registry_bytes ... ok
+test standalone_sessions::tests::account_and_scoped_sessions_are_preserved_without_local_authority ... ok
+test standalone_sessions::tests::logout_preserves_other_sessions_and_open_codes_for_the_same_installation ... ok
+test standalone_sessions::tests::pairing_again_rolls_back_until_the_session_store_is_published ... ok
+test standalone_sessions::tests::repeated_wrong_codes_lock_a_named_source ... ok
+test standalone_sessions::tests::removing_an_installation_blocks_renewal_but_not_fresh_sign_in ... ok
+test standalone_sessions::tests::invalid_and_revoked_bearers_finish_in_both_session_entry_points ... ok
+test standalone_sessions::tests::removing_one_persons_installation_preserves_the_other_person_and_codes ... ok
+test standalone_sessions::tests::revocation_write_failure_preserves_state_and_can_be_retried ... ok
+test standalone_sessions::tests::session_read_live_is_nonrenewing_and_tracks_authority_and_expiry ... ok
+test standalone_sessions::tests::revoked_sessions_stop_authenticating_and_report_revoked ... ok
+test standalone_sessions::tests::stalled_pairing_body_has_a_deadline ... ok
+test standalone_sessions::tests::session_identity_keeps_person_keys_and_owner_labels_stable ... ok
+test standalone_sessions::tests::sessions_persist_without_secrets_and_reopen ... ok
+test standalone_sessions::tests::socket_peer_survives_the_plain_and_deadline_listeners ... ok
+test standalone_sessions::tests::typed_code_redeems_regardless_of_dashes_and_case ... ok
+test standalone_sessions::tests::unreadable_or_invalid_registry_is_preserved_and_refuses_open ... ok
+test standalone_sessions::tests::wrong_input_kinds_report_their_own_code ... ok
+test standalone_sessions::tests::upstream_tombstones_keep_their_reasons_timestamps_and_person_scope ... ok
+test standalone_sessions::tests::unnamed_sources_burn_open_codes_instead_of_locking ... ok
+test standalone_sessions::tests::stream_tickets_expire_and_redeeming_does_not_renew_the_session ... ok
+test standalone_sessions::tests::session_read_preserves_credential_precedence_and_browser_boundaries ... ok
+test standalone_sessions::tests::session_read_notifies_committed_revocation_but_not_failed_publication ... ok
+test stop_line::tests::masked_stop_words_never_stop ... ok
+test stop_line::tests::everyone_tags_match_and_other_tags_do_not ... ok
+test stop_line::tests::plain_stop_words_match_the_node_oracle ... ok
+test time_zone::tests::current_zone_prefers_a_known_env_zone_then_the_computer_zone ... ok
+test time_zone::tests::known_zones_match_the_node_oracle ... ok
+test time_zone::tests::pattern_rejects_unknown_and_malformed_names ... ok
+test time_zone::tests::properties_reject_unsafe_or_shapeless_names_for_any_input ... ok
+test workspace::audit::retention::tests::a_successful_write_throttles_only_its_own_journal ... ok
+test time_zone::tests::turn_clock_resolves_node_icu_aliases_and_offsets ... ok
+test workspace::audit::retention::tests::keeps_a_month_until_its_end_at_the_utc_cutoff ... ok
+test workspace::audit::retention::tests::idle_retention_uses_the_workspace_lease ... ok
+test stop_line::tests::localized_stop_words_match_the_node_oracle ... ok
+test stop_line::tests::sentences_with_a_stop_word_are_not_stops ... ok
+test workspace::bot_profile::history::tests::profile_history_uses_ecmascript_whitespace ... ok
+test workspace::claude_dispatch::asks::tests::duplicate_keys_keep_first_position_and_last_value ... ok
+test workspace::claude_dispatch::asks::tests::reply_carries_only_a_valid_tool_use_id ... ok
+test workspace::claude_dispatch::asks::tests::summary_follows_node_field_order_and_limits ... ok
+test workspace::bot_profile::history::tests::literal_redaction_words_do_not_disable_exact_soul_restore ... ok
+test workspace::audit::thread::tests::thread_log_rotation_retains_recent_whole_records_in_private_files ... ok
+test workspace::claude_dispatch::control::tests::dropped_guard_reports_failed_settlement_and_releases_thread ... ok
+test workspace::claude_dispatch::control::tests::stop_waits_for_exact_turn_and_leaves_other_threads_running ... ok
+test workspace::audit::thread::tests::native_journal_redacts_keys_held_values_and_inline_data_and_skips_fragments ... ok
+
+running 1 test
+test workspace::claude_dispatch::grants::tests::a_missing_store_grants_nothing_and_takes_the_first_rule ... ok
+test workspace::claude_dispatch::grants::tests::a_name_beginning_with_two_dots_is_outside_as_node_reads_it ... ok
+test workspace::claude_dispatch::grants::tests::a_reading_command_keeps_every_character_the_shell_reads ... ok
+test workspace::claude_dispatch::asks::tests::the_floor_knows_the_home_directory_without_the_variable ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 247 filtered out; finished in 0.01s
+
+test workspace::claude_dispatch::asks::tests::the_floor_knows_the_home_directory_without_the_variable ... ok
+test workspace::claude_dispatch::grants::tests::a_node_saved_rule_rust_masks_grants_nothing_and_keeps_the_store_usable ... ok
+test workspace::claude_dispatch::grants::tests::a_saved_command_scope_is_exact_and_holds_no_credential ... ok
+test workspace::claude_dispatch::grants::tests::a_store_node_would_refuse_still_grants_nothing_and_is_never_overwritten ... ok
+test stop_line::tests::properties_hold_over_generated_lines ... ok
+test workspace::claude_dispatch::grants::tests::only_a_bare_google_token_is_a_credential_node_saves ... ok
+test workspace::claude_dispatch::grants::tests::a_store_node_reads_as_unreadable_is_damaged_in_rust_too ... ok
+test workspace::claude_dispatch::grants::tests::only_built_in_tools_that_send_nothing_have_a_grant_key ... ok
+test stop_line::tests::arbitrary_bytes_never_panic_and_stay_deterministic ... ok
+test workspace::claude_dispatch::grants::tests::own_file_reads_stay_inside_the_bot_folders ... ok
+test workspace::claude_dispatch::grants::tests::outbound_names_ask_and_reads_do_not ... ok
+test workspace::claude_dispatch::prepare::tests::only_the_requested_threads_cursor_can_invalidate_preparation ... ok
+test workspace::claude_dispatch::prepare::tests::phone_read_ack_preserves_launch_roster ... ok
+test workspace::claude_dispatch::prepare::tests::the_claude_host_environment_leaves_out_the_dispatch_switch_and_tags_the_run ... ok
+test workspace::claude_dispatch::questions::tests::answers_are_read_back_by_question_text ... ok
+test workspace::claude_dispatch::prepare::tests::desktop_phone_mount_keeps_the_turn_token_and_refuses_unsupported_takeover ... ok
+test botmrr::tests::oversized_asset_fails ... ok
+test workspace::claude_dispatch::prepare::tests::another_threads_first_question_keeps_the_launch_roster ... ok
+test workspace::claude_dispatch::grants::tests::each_bot_keeps_at_most_200_rules ... ok
+test workspace::claude_dispatch::floor::tests::readings_match_the_recorded_pinned_node_corpus ... ok
+test standalone_sessions::properties::logout_ends_exactly_one_session_and_expiry_ends_each ... ok
+test workspace::claude_dispatch::reply::properties::a_saved_reply_shows_no_part_of_overlapping_held_credentials ... ok
+test workspace::claude_dispatch::reply::tests::a_long_provider_candidate_stays_masked_until_its_delimiter ... ok
+test workspace::claude_dispatch::reply::tests::a_valid_fixed_key_does_not_hide_adjacent_long_prose ... ok
+test workspace::claude_dispatch::reply::tests::ambiguous_suffix_is_released_on_mismatch_and_discarded_at_item_boundary ... ok
+test workspace::claude_dispatch::reply::tests::finished_replies_hide_private_envelopes_and_credentials ... ok
+test workspace::claude_dispatch::reply::tests::fragments_and_overlaps_do_not_reach_live_replies ... ok
+test workspace::claude_dispatch::reply::tests::independent_live_keys_receive_independent_masks ... ok
+test workspace::claude_dispatch::reply::tests::live_replies_skip_split_envelopes_and_keep_surrounding_text ... ok
+test workspace::claude_dispatch::reply::tests::ordinary_words_and_near_misses_remain_visible ... ok
+test workspace::claude_dispatch::reply::tests::overlapping_held_and_provider_credentials_are_masked_together ... ok
+test workspace::claude_dispatch::reply::tests::overlong_impossible_exact_tokens_stay_visible ... ok
+test workspace::claude_dispatch::reply::tests::oversized_gitlab_key_with_a_dot_at_the_cap_stays_masked ... ok
+test workspace::claude_dispatch::reply::tests::provider_keys_and_jwts_are_redacted_across_every_split ... ok
+test workspace::claude_dispatch::reply::tests::repeated_prefix_retains_a_bounded_suffix ... ok
+test workspace::claude_dispatch::user_skills::tests::user_skills_link_the_persons_folder_leave_out_shadowed_names_and_go_when_off ... ok
+test workspace::claude_turn::tests::a_12_mib_tool_result_echo_is_streamed_past_under_a_fixed_heap_bound ... ok
+test workspace::claude_turn::tests::a_capped_line_never_grows_past_its_allowance ... ok
+test workspace::claude_turn::tests::a_command_cpu_read_renews_only_when_it_changed_since_the_last_read_of_that_command ... ok
+test workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published ... ok
+test workspace::claude_turn::tests::a_large_final_message_completes_the_turn_like_pinned_node ... ok
+test workspace::claude_turn::tests::a_skipped_frame_is_a_replay_only_by_its_own_marks ... ok
+test workspace::claude_turn::tests::a_skipped_replay_over_its_allowance_acknowledges_its_steer ... ok
+test workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_is_skipped_without_being_held ... ok
+test workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published ... ok
+test workspace::claude_turn::tests::claude_production_limits_match_the_pinned_node_watchdog ... ok
+test workspace::claude_turn::tests::claude_runner_classifies_signed_out_only_before_model_activity ... ok
+test workspace::claude_turn::tests::claude_runner_closes_input_after_the_final_result ... ok
+test workspace::claude_turn::tests::claude_runner_persists_session_before_reply_and_node_reopens_it ... FAILED
+test workspace::claude_turn::tests::a_frame_the_runner_must_read_fails_the_turn_past_the_line_limit ... ok
+test workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published ... ok
+test workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_still_ends_its_tool ... ok
+test workspace::claude_turn::tests::claude_runner_stops_while_a_delta_observer_is_pending ... ok
+test workspace::claude_turn::tests::claude_runner_stops_while_waiting_for_the_workspace_lock ... ok
+test workspace::claude_turn::tests::claude_runner_withholds_reply_on_session_persistence_failure ... ok
+test workspace::claude_turn::tests::interrupt_preserves_the_cli_zero_cost_result ... ok
+test workspace::claude_turn::tests::only_a_tool_with_a_command_is_a_running_command ... ok
+test workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published ... ok
+test workspace::folder::tests::read_guards_reject_non_files_symlinks_and_overflow ... ok
+test workspace::folder::tests::selection_matrix_matches_the_picker_rules ... ok
+test workspace::history::active_branch_follows_the_selected_leaf_instead_of_row_order ... ok
+test workspace::history::move_size::tests::excluded_entries_count_toward_the_scan_limit ... ok
+test workspace::history::prompt_branch_tests::claude_replays_the_selected_ancestry_without_loading_large_sibling_branches ... ok
+test workspace::history::properties::concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused ... ok
+test workspace::history::queue::tests::a_cancelled_followup_leaves_the_queue_once ... ok
+test workspace::history::queue::tests::a_rejected_queue_batch_leaves_every_receipt_pending ... ok
+test workspace::history::queue::tests::only_a_definite_steer_refusal_returns_the_batch_to_the_queue ... ok
+test workspace::history::queue::tests::queued_chips_keep_row_validation_and_order_without_rendering_prompts ... ok
+test workspace::history::replay_digest_renders_structured_activity_in_node_order ... ok
+test workspace::history::replay_starts_after_the_latest_fresh_divider_on_the_selected_branch ... ok
+test workspace::history::search::tests::active_path_chains_rows_without_parents_and_skips_other_branches ... ok
+test workspace::history::search::tests::limits_follow_javascript_number_coercion ... ok
+test workspace::history::search::tests::patterns_longer_than_sqlite_allows_fail_like_node ... ok
+test workspace::history::search::tests::query_text_never_reaches_the_sql_as_syntax ... ok
+test workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published ... ok
+test workspace::history::search::tests::scoped_search_filters_hidden_threads_before_the_result_limit ... ok
+test workspace::history::search::tests::snippets_count_javascript_string_indices ... ok
+test workspace::history::search::tests::the_first_owner_of_a_thread_names_the_hit ... ok
+test workspace::inbox::js::tests::clip_counts_utf16_units_and_never_splits_a_pair ... ok
+test workspace::inbox::js::tests::values_follow_javascript_truthiness_and_arithmetic ... ok
+test workspace::inbox::person_wait::tests::a_direct_question_is_passed_once_the_person_writes_after_it ... ok
+test workspace::inbox::person_wait::tests::a_room_question_is_passed_only_by_a_reply_a_mention_or_that_bot_speaking_later ... ok
+test workspace::inbox::person_wait::tests::a_routine_question_rests_until_a_later_report_or_the_person_settles_it ... ok
+test workspace::inbox::person_wait::tests::waits_follow_each_card_kind_and_its_settlement ... ok
+test workspace::inbox::tests::cards_left_open_rest_on_the_person_within_the_window ... ok
+test workspace::inbox::tests::durable_lines_keep_guests_out_and_settle_by_tab ... ok
+test workspace::inbox::tests::malformed_excessive_and_non_regular_files_list_no_lines ... FAILED
+test workspace::inbox::tests::open_questions_follow_the_conversation_and_its_owner ... ok
+test workspace::inbox::tests::pinned_node_reads_the_same_durable_lines ... FAILED
+test workspace::inbox::tests::the_view_keeps_active_rows_first_and_stops_at_its_limit ... ok
+test workspace::inbox::tests::titles_fall_back_from_room_to_task_to_bot_and_text_is_clipped ... ok
+test workspace::limit_resets::tests::zero_account_checks_cache_and_refresh_at_the_pinned_intervals ... ok
+test workspace::projection::startup::tests::a_pending_elevation_is_revoked_and_unknown_levels_fall_back ... ok
+test workspace::projection::startup::tests::main_thread_follows_the_saved_choice_then_the_latest_person_line ... ok
+test workspace::projection::tests::reads_a_pinned_inline_workspace_with_the_same_phone_snapshot ... FAILED
+test workspace::properties::a_stream_yields_exactly_the_frames_its_person_may_see ... ok
+test workspace::provider_settings::held_bots_resolves_selections_in_roster_order ... ok
+test workspace::read_grant::tests::duplicate_visible_holders_cannot_expose_a_hidden_first_owners_transcript ... ok
+test workspace::read_grant::tests::explicit_cross_department_rooms_keep_the_pinned_exception ... ok
+test workspace::read_grant::tests::nested_inbox_origins_spend_and_hidden_computer_help_are_filtered ... ok
+test workspace::read_grant::tests::permission_changes_invalidate_scoped_replay_without_invalidating_ordinary_edits ... ok
+test workspace::read_grant::tests::pinned_standalone_member_visibility_filters_every_owned_surface ... ok
+test workspace::read_grant::tests::restricted_bot_transitions_withdraw_old_copy_and_never_replay_hidden_words ... ok
+test workspace::snapshot_cache::tests::benchmark_cursor_only_snapshot_encoding ... ignored, snapshot encoding benchmark
+test workspace::snapshot_cache::tests::cursor_changes_preserve_each_audience_projection ... ok
+test workspace::snapshot_cache::tests::large_snapshots_are_served_without_retaining_the_encoded_body ... ok
+test workspace::tests::an_empty_workspace_keeps_the_callers_lease_without_mounting_roster_reads ... ok
+test workspace::tests::companion_advances_past_private_and_unclassified_frames ... ok
+test workspace::tests::companion_delivers_scrubbed_runtime_delta ... ok
+test workspace::tests::heartbeat_intervals_match_node_timer_bounds ... ok
+test workspace::tests::owned_read_router_holds_the_lease_and_mounts_only_reads ... ok
+test workspace::tests::owned_reads_settle_a_bot_append_that_a_kill_interrupted ... FAILED
+test workspace::tests::parked_streams_wake_only_for_frames_they_may_see ... ok
+test workspace::tests::person_frames_reach_only_the_named_person ... ok
+test workspace::tests::provider_refresh_with_incomplete_status_leaves_replay_unchanged ... ok
+test workspace::tests::resume_prefers_last_event_id_and_rejects_uncovered_cursors ... ok
+test workspace::tests::resume_rejects_a_cursor_pushed_out_of_replay ... ok
+test workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events ... FAILED
+test workspace::tests::scoped_sessions_read_narrowed_snapshots_and_idle_streams_end_on_revoke ... ok
+test workspace::tests::snapshot_bytes_stay_separate_and_follow_updates ... ok
+test workspace::tests::stalled_subscriber_releases_its_slot_when_replay_evicts_its_cursor ... ok
+test workspace::writable::task_create::tests::create_task_body_matches_the_fixture_contract ... ok
+test workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published ... ok
+test workspace::history::search::tests::random_queries_scan_without_errors_and_agree_with_unicode_lowercase ... ok
+test workspace::claude_dispatch::grants::tests::a_store_may_reach_8_mib_but_not_pass_it ... ok
+test workspace::claude_turn::tests::stop_ends_a_turn_the_cpu_watchdog_keeps_renewing_and_no_process_of_it_survives ... ok
+test workspace::claude_turn::tests::stop_interrupts_a_line_that_is_still_being_skipped ... ok
+test workspace::claude_turn::tests::claude_runner_renews_a_silent_command_only_while_its_processes_gain_cpu_time ... ok
+test workspace::claude_turn::tests::claude_runner_renews_on_every_engine_event_and_waits_longer_for_a_running_tool ... ok
+
+failures:
+
+---- banner_check::tests::real_encoder_samples_match_the_node_golden stdout ----
+
+thread 'banner_check::tests::real_encoder_samples_match_the_node_golden' (29724) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields stdout ----
+
+thread 'standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields' (29792) panicked at src/standalone_sessions/../../tests/support/node_oracle.rs:14:14:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- workspace::claude_turn::tests::claude_runner_persists_session_before_reply_and_node_reopens_it stdout ----
+
+thread 'workspace::claude_turn::tests::claude_runner_persists_session_before_reply_and_node_reopens_it' (29936) panicked at src/workspace/claude_turn.rs:2121:18:
+run through verification/with-upstream.mjs
+
+---- workspace::inbox::tests::malformed_excessive_and_non_regular_files_list_no_lines stdout ----
+
+thread 'workspace::inbox::tests::malformed_excessive_and_non_regular_files_list_no_lines' (29992) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- workspace::inbox::tests::pinned_node_reads_the_same_durable_lines stdout ----
+
+thread 'workspace::inbox::tests::pinned_node_reads_the_same_durable_lines' (29994) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- workspace::projection::tests::reads_a_pinned_inline_workspace_with_the_same_phone_snapshot stdout ----
+
+thread 'workspace::projection::tests::reads_a_pinned_inline_workspace_with_the_same_phone_snapshot' (30000) panicked at src/workspace/projection.rs:845:14:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- workspace::tests::owned_reads_settle_a_bot_append_that_a_kill_interrupted stdout ----
+
+thread 'workspace::tests::owned_reads_settle_a_bot_append_that_a_kill_interrupted' (30019) panicked at src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events stdout ----
+
+thread 'workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events' (30025) panicked at src/workspace.rs:1923:14:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+
+failures:
+    banner_check::tests::real_encoder_samples_match_the_node_golden
+    standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields
+    workspace::claude_turn::tests::claude_runner_persists_session_before_reply_and_node_reopens_it
+    workspace::inbox::tests::malformed_excessive_and_non_regular_files_list_no_lines
+    workspace::inbox::tests::pinned_node_reads_the_same_durable_lines
+    workspace::projection::tests::reads_a_pinned_inline_workspace_with_the_same_phone_snapshot
+    workspace::tests::owned_reads_settle_a_bot_append_that_a_kill_interrupted
+    workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events
+
+test result: FAILED. 239 passed; 8 failed; 1 ignored; 0 measured; 0 filtered out; finished in 25.99s
+
+error: test failed, to rerun pass `--bin omb-backend`
+     Running tests/claude_hook.rs (/home/claude/p0/target-sqlite354/debug/deps/claude_hook-305cd5fd878ffcb3)
+
+running 1 test
+test hook_forwards_current_token_and_exits_with_open_stdin ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/claude_invocation.rs (/home/claude/p0/target-sqlite354/debug/deps/claude_invocation-b7b1111e152f55dc)
+
+running 13 tests
+test a_resumed_thread_resumes_the_first_turns_session ... ok
+test engine_credentials_never_reach_the_cli ... ok
+test matches_the_pinned_invocation_summary_field_by_field ... ok
+test a_deny_rule_that_may_cover_ask_user_keeps_ask_user_question ... ok
+test prior_provider_and_legacy_cursors_control_session_reuse ... ok
+test replay_uses_a_fresh_session_even_with_a_saved_cursor ... ok
+test task_folder_pins_preserve_legacy_cursor_context ... ok
+test invocation_delivers_the_pinned_startup_stream_to_a_child ... ok
+test reproduces_the_pinned_node_invocations ... ok
+test workspace_replay_reaches_claude_startup_input ... ok
+test claude_probe_reads_flags_and_rejects_a_replaced_executable ... ok
+test prepared_claude_launch_checks_the_discovered_executable ... ok
+test arbitrary_records_never_panic_the_builder ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.74s
+
+     Running tests/codex_catalog.rs (/home/claude/p0/target-sqlite354/debug/deps/codex_catalog-c880b91e745a7f67)
+
+running 4 tests
+test installed_codex_matches_the_pinned_model_discovery ... ignored, requires an installed Codex CLI and a network-denied test environment
+test pages_tiers_effort_and_default_match_pinned_node ... FAILED
+test cancelling_model_discovery_stops_the_child_and_its_process_group ... ok
+test exhausted_read_and_output_budgets_stop_the_probe ... ok
+
+failures:
+
+---- pages_tiers_effort_and_default_match_pinned_node stdout ----
+
+thread 'pages_tiers_effort_and_default_match_pinned_node' (30106) panicked at tests/codex_catalog.rs:104:10:
+called `Result::unwrap()` on an `Err` value: Os { code: 32, kind: BrokenPipe, message: "Broken pipe" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    pages_tiers_effort_and_default_match_pinned_node
+
+test result: FAILED. 2 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+error: test failed, to rerun pass `--test codex_catalog`
+     Running tests/codex_login.rs (/home/claude/p0/target-sqlite354/debug/deps/codex_login-032ffd6211943fd0)
+
+running 3 tests
+test installed_codex_login_matches_pinned_node_in_isolated_homes ... ignored, requires an installed Codex CLI and a network-denied test environment
+test login_results_and_held_sign_in_match_the_pinned_reader ... FAILED
+test deadline_and_cancellation_remain_inconclusive ... FAILED
+
+failures:
+
+---- login_results_and_held_sign_in_match_the_pinned_reader stdout ----
+
+thread 'login_results_and_held_sign_in_match_the_pinned_reader' (30116) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- deadline_and_cancellation_remain_inconclusive stdout ----
+
+thread 'deadline_and_cancellation_remain_inconclusive' (30115) panicked at tests/codex_login.rs:155:5:
+assertion failed: timed.busy
+
+
+failures:
+    deadline_and_cancellation_remain_inconclusive
+    login_results_and_held_sign_in_match_the_pinned_reader
+
+test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test codex_login`
+     Running tests/companion_direct.rs (/home/claude/p0/target-sqlite354/debug/deps/companion_direct-7d59100c3a98f903)
+
+running 1 test
+test default_binary_admits_only_paired_phones_and_owner_pairing ... FAILED
+
+failures:
+
+---- default_binary_admits_only_paired_phones_and_owner_pairing stdout ----
+
+thread 'default_binary_admits_only_paired_phones_and_owner_pairing' (30119) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    default_binary_admits_only_paired_phones_and_owner_pairing
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test companion_direct`
+     Running tests/companion_noise.rs (/home/claude/p0/target-sqlite354/debug/deps/companion_noise-5cc588c13002211e)
+
+running 2 tests
+test node_phone_authenticates_with_existing_device_and_multiplexes_http_bytes ... FAILED
+test unreadable_host_identity_does_not_rotate_or_follow_links ... ok
+
+failures:
+
+---- node_phone_authenticates_with_existing_device_and_multiplexes_http_bytes stdout ----
+
+thread 'node_phone_authenticates_with_existing_device_and_multiplexes_http_bytes' (30121) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    node_phone_authenticates_with_existing_device_and_multiplexes_http_bytes
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test companion_noise`
+     Running tests/data_mcp.rs (/home/claude/p0/target-sqlite354/debug/deps/data_mcp-28c124630a693ec0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/device_store.rs (/home/claude/p0/target-sqlite354/debug/deps/device_store-57608d74ff052a88)
+
+running 7 tests
+test pairing_windows_and_retry_transitions_match_node ... FAILED
+test pairing_replacement_is_atomic_and_node_can_reopen_the_receipt ... FAILED
+test a_node_label_at_the_utf16_limit_keeps_the_device_and_label ... FAILED
+test failed_writes_preserve_the_current_fleet_and_retry_the_encryption_ratchet ... FAILED
+test node_and_rust_share_paired_device_records_across_switchback ... FAILED
+test corrupt_and_oversized_device_stores_are_refused_and_left_intact ... ok
+test device_trust_matches_every_reachable_ratchet_transition ... ok
+
+failures:
+
+---- pairing_windows_and_retry_transitions_match_node stdout ----
+
+thread 'pairing_windows_and_retry_transitions_match_node' (30131) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- pairing_replacement_is_atomic_and_node_can_reopen_the_receipt stdout ----
+
+thread 'pairing_replacement_is_atomic_and_node_can_reopen_the_receipt' (30130) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- a_node_label_at_the_utf16_limit_keeps_the_device_and_label stdout ----
+
+thread 'a_node_label_at_the_utf16_limit_keeps_the_device_and_label' (30125) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- failed_writes_preserve_the_current_fleet_and_retry_the_encryption_ratchet stdout ----
+
+thread 'failed_writes_preserve_the_current_fleet_and_retry_the_encryption_ratchet' (30128) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- node_and_rust_share_paired_device_records_across_switchback stdout ----
+
+thread 'node_and_rust_share_paired_device_records_across_switchback' (30129) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+
+failures:
+    a_node_label_at_the_utf16_limit_keeps_the_device_and_label
+    failed_writes_preserve_the_current_fleet_and_retry_the_encryption_ratchet
+    node_and_rust_share_paired_device_records_across_switchback
+    pairing_replacement_is_atomic_and_node_can_reopen_the_receipt
+    pairing_windows_and_retry_transitions_match_node
+
+test result: FAILED. 2 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `--test device_store`
+     Running tests/engine_member_view.rs (/home/claude/p0/target-sqlite354/debug/deps/engine_member_view-d8fc20b03bfd4def)
+
+running 1 test
+test client_engine_description_matches_the_pinned_route_without_settings_secrets ... FAILED
+
+failures:
+
+---- client_engine_description_matches_the_pinned_route_without_settings_secrets stdout ----
+
+thread 'client_engine_description_matches_the_pinned_route_without_settings_secrets' (30133) panicked at tests/engine_member_view.rs:13:10:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    client_engine_description_matches_the_pinned_route_without_settings_secrets
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test engine_member_view`
+     Running tests/engine_status.rs (/home/claude/p0/target-sqlite354/debug/deps/engine_status-d936e9d6d6aa9300)
+
+running 2 tests
+test saved_status_matches_the_pinned_reader_on_node_written_and_legacy_files ... FAILED
+test saved_status_refuses_linked_provider_paths_and_oversized_files ... ok
+
+failures:
+
+---- saved_status_matches_the_pinned_reader_on_node_written_and_legacy_files stdout ----
+
+thread 'saved_status_matches_the_pinned_reader_on_node_written_and_legacy_files' (30136) panicked at tests/engine_status.rs:21:10:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    saved_status_matches_the_pinned_reader_on_node_written_and_legacy_files
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `--test engine_status`
+     Running tests/harness_mcp.rs (/home/claude/p0/target-sqlite354/debug/deps/harness_mcp-49f9218496ea405a)
+
+running 3 tests
+test mounted_servers_and_internal_routes_match_pinned_node ... FAILED
+test the_release_binary_serves_the_ask_turn_agents_list ... ok
+test native_claude_hook_requires_the_turns_hook_capability ... ok
+
+failures:
+
+---- mounted_servers_and_internal_routes_match_pinned_node stdout ----
+
+thread 'mounted_servers_and_internal_routes_match_pinned_node' (30140) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    mounted_servers_and_internal_routes_match_pinned_node
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `--test harness_mcp`
+     Running tests/lease_model.rs (/home/claude/p0/target-sqlite354/debug/deps/lease_model-914aa257d0b569ce)
+
+running 2 tests
+test model_lease_worker ... ignored, fixture subprocess
+test random_owner_sequences_keep_one_holder_and_stay_recoverable ... FAILED
+
+failures:
+
+---- random_owner_sequences_keep_one_holder_and_stay_recoverable stdout ----
+
+thread 'random_owner_sequences_keep_one_holder_and_stay_recoverable' (30153) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    random_owner_sequences_keep_one_holder_and_stay_recoverable
+
+test result: FAILED. 0 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test lease_model`
+     Running tests/phone_discovery.rs (/home/claude/p0/target-sqlite354/debug/deps/phone_discovery-372d22e661524c00)
+
+running 5 tests
+test phone_discovery_matches_node_with_only_fixture_adb ... FAILED
+test phone_standalone_claim_with_only_one_setting_matches_node ... FAILED
+test phone_status_errors_match_node_with_only_fixture_adb ... FAILED
+test phone_claim_is_exclusive_and_releases_on_turn_end ... FAILED
+test authenticated_phone_status_never_runs_adb_after_revocation ... ok
+
+failures:
+
+---- phone_discovery_matches_node_with_only_fixture_adb stdout ----
+
+thread 'phone_discovery_matches_node_with_only_fixture_adb' (30157) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- phone_standalone_claim_with_only_one_setting_matches_node stdout ----
+
+thread 'phone_standalone_claim_with_only_one_setting_matches_node' (30158) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- phone_status_errors_match_node_with_only_fixture_adb stdout ----
+
+thread 'phone_status_errors_match_node_with_only_fixture_adb' (30159) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- phone_claim_is_exclusive_and_releases_on_turn_end stdout ----
+
+thread 'phone_claim_is_exclusive_and_releases_on_turn_end' (30156) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+
+failures:
+    phone_claim_is_exclusive_and_releases_on_turn_end
+    phone_discovery_matches_node_with_only_fixture_adb
+    phone_standalone_claim_with_only_one_setting_matches_node
+    phone_status_errors_match_node_with_only_fixture_adb
+
+test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test phone_discovery`
+     Running tests/prompt.rs (/home/claude/p0/target-sqlite354/debug/deps/prompt-f0b83fc35ef471af)
+
+running 2 tests
+test provider_switch_replays_transcript_even_with_a_claude_cursor ... ok
+test prompts_match_pinned_node_goldens ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/provider_fleet.rs (/home/claude/p0/target-sqlite354/debug/deps/provider_fleet-99c54d4d434cd54a)
+
+running 2 tests
+test ordered_fleet_and_instance_identity_match_the_pinned_workspace_loader ... FAILED
+test malformed_explicit_fleet_does_not_select_default_codex ... ok
+
+failures:
+
+---- ordered_fleet_and_instance_identity_match_the_pinned_workspace_loader stdout ----
+
+thread 'ordered_fleet_and_instance_identity_match_the_pinned_workspace_loader' (30167) panicked at tests/provider_fleet.rs:16:10:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    ordered_fleet_and_instance_identity_match_the_pinned_workspace_loader
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test provider_fleet`
+     Running tests/registry.rs (/home/claude/p0/target-sqlite354/debug/deps/registry-8750bfc810f1df19)
+
+running 2 tests
+test detached_registry_matches_the_node_reader_without_writing ... FAILED
+test inline_workspace_refuses_ambiguous_or_incomplete_layouts ... ok
+
+failures:
+
+---- detached_registry_matches_the_node_reader_without_writing stdout ----
+
+thread 'detached_registry_matches_the_node_reader_without_writing' (30170) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    detached_registry_matches_the_node_reader_without_writing
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test registry`
+     Running tests/secret_properties.rs (/home/claude/p0/target-sqlite354/debug/deps/secret_properties-863f7a40b256c170)
+
+running 5 tests
+test redaction_matches_pinned_node_on_arbitrary_transcripts ... FAILED
+test a_bearer_token_holding_a_key_is_one_mask ... ok
+test a_secret_that_starts_inside_a_bearer_token_is_masked_whole ... ok
+test no_key_survives_inside_a_dotted_run_of_keys ... ok
+test a_provider_key_never_survives_redaction ... ok
+
+failures:
+
+---- redaction_matches_pinned_node_on_arbitrary_transcripts stdout ----
+
+thread 'redaction_matches_pinned_node_on_arbitrary_transcripts' (30177) panicked at tests/support/node_oracle.rs:14:14:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    redaction_matches_pinned_node_on_arbitrary_transcripts
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.87s
+
+error: test failed, to rerun pass `--test secret_properties`
+     Running tests/settings_credentials.rs (/home/claude/p0/target-sqlite354/debug/deps/settings_credentials-72b88ef40698dc3b)
+
+running 2 tests
+test credential_status_matches_pinned_node ... FAILED
+test presence_and_owner_hint_boundaries ... ok
+
+failures:
+
+---- credential_status_matches_pinned_node stdout ----
+
+thread 'credential_status_matches_pinned_node' (30179) panicked at tests/settings_credentials.rs:12:10:
+run through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    credential_status_matches_pinned_node
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test settings_credentials`
+     Running tests/settings_status.rs (/home/claude/p0/target-sqlite354/debug/deps/settings_status-eddc7cbe797b5370)
+
+running 2 tests
+test workspace_settings_fields_match_the_pinned_owner_endpoint ... FAILED
+test workspace_tts_status_omits_inline_endpoint_credentials ... ok
+
+failures:
+
+---- workspace_settings_fields_match_the_pinned_owner_endpoint stdout ----
+
+thread 'workspace_settings_fields_match_the_pinned_owner_endpoint' (30182) panicked at tests/settings_status.rs:11:10:
+run through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace_settings_fields_match_the_pinned_owner_endpoint
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test settings_status`
+     Running tests/sqlite_version.rs (/home/claude/p0/target-sqlite354/debug/deps/sqlite_version-29be8e3faa375537)
+
+running 1 test
+test linked_sqlite_includes_the_wal_page_cache_fix ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sse_replay.rs (/home/claude/p0/target-sqlite354/debug/deps/sse_replay-a2e5943990851531)
+
+running 1 test
+test every_replay_prefix_matches_the_typescript_backend ... FAILED
+
+failures:
+
+---- every_replay_prefix_matches_the_typescript_backend stdout ----
+
+thread 'every_replay_prefix_matches_the_typescript_backend' (30187) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_replay_prefix_matches_the_typescript_backend
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test sse_replay`
+     Running tests/startup_catalog.rs (/home/claude/p0/target-sqlite354/debug/deps/startup_catalog-66326c1a9aa34c85)
+
+running 3 tests
+test cancelled_official_publication_unlinks_stage_and_preserves_previous_catalog ... ok
+test unsafe_paths_and_failed_replacement_preserve_other_data ... ok
+test cache_switchback_and_freshness_match_pinned_node ... FAILED
+
+failures:
+
+---- cache_switchback_and_freshness_match_pinned_node stdout ----
+
+thread 'cache_switchback_and_freshness_match_pinned_node' (30189) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cache_switchback_and_freshness_match_pinned_node
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test startup_catalog`
+     Running tests/task_rollback.rs (/home/claude/p0/target-sqlite354/debug/deps/task_rollback-c42c4b0af4f94ae0)
+
+running 4 tests
+test task_writer_before_abrupt_exit ... ignored, fixture subprocess
+test leased_registry_reads_preserve_a_committed_node_wal ... FAILED
+test refuses_unfinished_recovery_and_rolls_back_a_failed_transaction ... FAILED
+test node_reopens_the_rust_commit_and_continues_writing ... FAILED
+
+failures:
+
+---- leased_registry_reads_preserve_a_committed_node_wal stdout ----
+
+thread 'leased_registry_reads_preserve_a_committed_node_wal' (30193) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- refuses_unfinished_recovery_and_rolls_back_a_failed_transaction stdout ----
+
+thread 'refuses_unfinished_recovery_and_rolls_back_a_failed_transaction' (30195) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- node_reopens_the_rust_commit_and_continues_writing stdout ----
+
+thread 'node_reopens_the_rust_commit_and_continues_writing' (30194) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+
+failures:
+    leased_registry_reads_preserve_a_committed_node_wal
+    node_reopens_the_rust_commit_and_continues_writing
+    refuses_unfinished_recovery_and_rolls_back_a_failed_transaction
+
+test result: FAILED. 0 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test task_rollback`
+     Running tests/template_privacy.rs (/home/claude/p0/target-sqlite354/debug/deps/template_privacy-be11b81df3134e20)
+
+running 1 test
+test template_text_matches_the_upstream_credential_and_privacy_passes ... FAILED
+
+failures:
+
+---- template_text_matches_the_upstream_credential_and_privacy_passes stdout ----
+
+thread 'template_text_matches_the_upstream_credential_and_privacy_passes' (30197) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    template_text_matches_the_upstream_credential_and_privacy_passes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test template_privacy`
+     Running tests/unsafe_sites.rs (/home/claude/p0/target-sqlite354/debug/deps/unsafe_sites-8d3652ec721e21e8)
+
+running 1 test
+test unsafe_code_stays_in_audited_sites ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/upstream_redaction_gaps.rs (/home/claude/p0/target-sqlite354/debug/deps/upstream_redaction_gaps-fc9083eddcdc5b45)
+
+running 6 tests
+test a_google_access_token_inside_a_value_takes_its_prefix_with_it ... FAILED
+test a_secret_pinned_node_leaves_in_fragments_is_masked_whole ... FAILED
+test a_google_access_token_is_masked_where_pinned_node_keeps_it ... FAILED
+test a_prefix_in_a_basic_value_or_a_slashed_password_goes_with_its_token ... ok
+test a_google_access_token_holding_another_key_is_masked_whole ... ok
+test a_google_access_token_behind_another_key_is_masked ... ok
+
+failures:
+
+---- a_google_access_token_inside_a_value_takes_its_prefix_with_it stdout ----
+
+thread 'a_google_access_token_inside_a_value_takes_its_prefix_with_it' (30203) panicked at tests/support/node_oracle.rs:14:14:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- a_secret_pinned_node_leaves_in_fragments_is_masked_whole stdout ----
+
+thread 'a_secret_pinned_node_leaves_in_fragments_is_masked_whole' (30206) panicked at tests/support/node_oracle.rs:14:14:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- a_google_access_token_is_masked_where_pinned_node_keeps_it stdout ----
+
+thread 'a_google_access_token_is_masked_where_pinned_node_keeps_it' (30204) panicked at tests/support/node_oracle.rs:14:14:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_google_access_token_inside_a_value_takes_its_prefix_with_it
+    a_google_access_token_is_masked_where_pinned_node_keeps_it
+    a_secret_pinned_node_leaves_in_fragments_is_masked_whole
+
+test result: FAILED. 3 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+error: test failed, to rerun pass `--test upstream_redaction_gaps`
+     Running tests/wal_properties.rs (/home/claude/p0/target-sqlite354/debug/deps/wal_properties-ad58d4eaada2cd48)
+
+running 1 test
+test a_registry_read_sees_wal_rows_without_checkpointing_them ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/wire_properties.rs (/home/claude/p0/target-sqlite354/debug/deps/wire_properties-218c17c0840a94c5)
+
+running 1 test
+test forwarded_json_keeps_the_bytes_pinned_node_would_write ... FAILED
+
+failures:
+
+---- forwarded_json_keeps_the_bytes_pinned_node_would_write stdout ----
+
+thread 'forwarded_json_keeps_the_bytes_pinned_node_would_write' (30210) panicked at tests/support/node_oracle.rs:14:14:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    forwarded_json_keeps_the_bytes_pinned_node_would_write
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test wire_properties`
+     Running tests/workspace_lease.rs (/home/claude/p0/target-sqlite354/debug/deps/workspace_lease-bae6ff5efc288368)
+
+running 14 tests
+test delegated_lease_worker ... ignored, fixture subprocess
+test electron_can_delegate_directly_but_not_through_the_node_utility_process ... ignored, requires OMB_TEST_ELECTRON_BINARY and a desktop session
+test lease_crash_worker ... ignored, fixture subprocess
+test pinned_node_parent_and_rust_child_preserve_exclusion_and_recover_each_other ... FAILED
+test rust_reclaims_a_node_crash_and_excludes_competing_writers ... FAILED
+test orphaned_rust_child_blocks_new_workspace_owners_until_it_releases ... FAILED
+test rust_and_node_exclude_each_other_and_release_for_switchback ... FAILED
+test rust_waits_for_a_node_reaper_and_recovers_its_interrupted_election ... FAILED
+test rust_preserves_foreign_and_unverifiable_lease_records ... FAILED
+test rust_rejects_valid_delegation_from_a_live_process_that_is_not_its_parent ... FAILED
+test corrupt_and_delegated_leases_are_never_claimed_by_rust ... ok
+test release_preserves_a_changed_owner_record ... ok
+test simultaneous_node_and_rust_recovery_admit_one_writer ... FAILED
+test node_reclaims_the_complete_lease_left_after_rust_crashes ... FAILED
+
+failures:
+
+---- pinned_node_parent_and_rust_child_preserve_exclusion_and_recover_each_other stdout ----
+
+thread 'pinned_node_parent_and_rust_child_preserve_exclusion_and_recover_each_other' (30215) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- rust_reclaims_a_node_crash_and_excludes_competing_writers stdout ----
+
+thread 'rust_reclaims_a_node_crash_and_excludes_competing_writers' (30219) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- orphaned_rust_child_blocks_new_workspace_owners_until_it_releases stdout ----
+
+thread 'orphaned_rust_child_blocks_new_workspace_owners_until_it_releases' (30214) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- rust_and_node_exclude_each_other_and_release_for_switchback stdout ----
+
+thread 'rust_and_node_exclude_each_other_and_release_for_switchback' (30217) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- rust_waits_for_a_node_reaper_and_recovers_its_interrupted_election stdout ----
+
+thread 'rust_waits_for_a_node_reaper_and_recovers_its_interrupted_election' (30222) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- rust_preserves_foreign_and_unverifiable_lease_records stdout ----
+
+thread 'rust_preserves_foreign_and_unverifiable_lease_records' (30218) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- rust_rejects_valid_delegation_from_a_live_process_that_is_not_its_parent stdout ----
+
+thread 'rust_rejects_valid_delegation_from_a_live_process_that_is_not_its_parent' (30221) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- simultaneous_node_and_rust_recovery_admit_one_writer stdout ----
+
+thread 'simultaneous_node_and_rust_recovery_admit_one_writer' (30223) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+---- node_reclaims_the_complete_lease_left_after_rust_crashes stdout ----
+
+thread 'node_reclaims_the_complete_lease_left_after_rust_crashes' (30213) panicked at tests/../src/test_upstream.rs:5:10:
+run Cargo tests through node verification/with-upstream.mjs
+
+
+failures:
+    node_reclaims_the_complete_lease_left_after_rust_crashes
+    orphaned_rust_child_blocks_new_workspace_owners_until_it_releases
+    pinned_node_parent_and_rust_child_preserve_exclusion_and_recover_each_other
+    rust_and_node_exclude_each_other_and_release_for_switchback
+    rust_preserves_foreign_and_unverifiable_lease_records
+    rust_reclaims_a_node_crash_and_excludes_competing_writers
+    rust_rejects_valid_delegation_from_a_live_process_that_is_not_its_parent
+    rust_waits_for_a_node_reaper_and_recovers_its_interrupted_election
+    simultaneous_node_and_rust_recovery_admit_one_writer
+
+test result: FAILED. 2 passed; 9 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test workspace_lease`
+   Doc-tests omb_backend
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 24 targets failed:
+    `--lib`
+    `--bin omb-backend`
+    `--test codex_catalog`
+    `--test codex_login`
+    `--test companion_direct`
+    `--test companion_noise`
+    `--test device_store`
+    `--test engine_member_view`
+    `--test engine_status`
+    `--test harness_mcp`
+    `--test lease_model`
+    `--test phone_discovery`
+    `--test provider_fleet`
+    `--test registry`
+    `--test secret_properties`
+    `--test settings_credentials`
+    `--test settings_status`
+    `--test sse_replay`
+    `--test startup_catalog`
+    `--test task_rollback`
+    `--test template_privacy`
+    `--test upstream_redaction_gaps`
+    `--test wire_properties`
+    `--test workspace_lease`
+EXIT 101 SECONDS 114

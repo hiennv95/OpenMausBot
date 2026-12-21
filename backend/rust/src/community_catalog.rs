@@ -82,6 +82,7 @@ struct Face<'a> {
 impl Catalog {
     pub(super) fn open(path: &Path) -> io::Result<Self> {
         let contents = read_regular_file(open_catalog(path)?, MAX_BYTES)?;
+        omb_backend::json_input::check(&contents).map_err(io::Error::other)?;
         let index: Index<'_> = serde_json::from_slice(&contents).map_err(io::Error::other)?;
         if index.format != FORMAT || index.version != 1.0 || index.teams.len() > MAX_TEAMS {
             return Err(invalid(

@@ -1,0 +1,14 @@
+CARGO_BUILD_JOBS=4
+CARGO_TARGET_DIR=/home/claude/p0/target-sqlite354
+PATH=/root/.cargo/bin:/home/claude/p0/bin:/usr/sbin:/usr/bin:/sbin:/bin
+SQLITE3_INCLUDE_DIR=/nix/store/v8zncgj163gw9760psha1a34l2jafgcr-sqlite-3.54.1-dev/include
+SQLITE3_LIB_DIR=/nix/store/jbsdxp9ad8mrkfxjrbqxnqgl9fkd00hv-sqlite-3.54.1/lib
+SQLITE3_NO_PKG_CONFIG=1
+SQLITE3_STATIC=1
+node: absent
+npm: absent
+npx: absent
+pnpm: absent
+bun: absent
+b4f1e5888f5a6a73c5383e45ff2edd792f0e9c7e
+0

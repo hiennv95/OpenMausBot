@@ -362,7 +362,8 @@ pub(crate) enum InstallTemplate {
 
 impl InstallTemplate {
     pub(crate) fn uploaded(body: &[u8]) -> Result<Self, PreviewError> {
-        let upload: Upload = serde_json::from_slice(body).map_err(|_| PreviewError::Invalid)?;
+        let upload: Upload =
+            omb_backend::json_input::from_slice(body).map_err(|_| PreviewError::Invalid)?;
         let (kind, content, files) = folder(&upload)?;
         Self::parse(kind, content, &mut |path, limit| {
             let content = files.get(path).ok_or(PreviewError::Invalid)?;

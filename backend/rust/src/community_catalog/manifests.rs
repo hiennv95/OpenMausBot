@@ -189,6 +189,7 @@ struct Responder<'a> {
 }
 
 pub(crate) fn parse_manifest(bytes: &[u8]) -> io::Result<Value> {
+    omb_backend::json_input::check(bytes).map_err(io::Error::other)?;
     let manifest: Manifest<'_> = serde_json::from_slice(bytes).map_err(io::Error::other)?;
     if manifest.format != FORMAT || !matches!(manifest.version, 1.0 | 2.0) {
         return Err(invalid("unsupported team manifest"));

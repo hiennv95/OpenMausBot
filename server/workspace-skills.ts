@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { z } from "zod";
 
-import { DESCRIPTION_MAX, isSkillName, parseSkillMd, SKILL_FILE_MAX_BYTES, SKILL_NAME_MAX } from "../shared/skill-md.ts";
+import { DESCRIPTION_MAX, isSkillName, isTruthyFrontmatterFlag, parseSkillMd, readSkillFrontmatter, SKILL_FILE_MAX_BYTES, SKILL_NAME_MAX } from "../shared/skill-md.ts";
 import {
   ALL_BOTS_SCOPE,
   normalizeSkillScope,
@@ -27,11 +27,13 @@ import {
   writeSkillFolder,
   type SkillFolderFile,
 } from "./skill-folder.ts";
+import { librarySkillDirectory, readSkillLibraryIndex, skillsLibraryRoot } from "./skill-library.ts";
 import { entryExistsWithoutFollowing } from "./skill-storage.ts";
 import { skillUsageFor } from "./skill-usage.ts";
 import { listSkills, readSkillFile, scanSkillText, type SkillListing } from "./skills.ts";
 import { ownSkillFiles } from "./skill-side-files.ts";
 import { buildScriptSkillMd, ensureSkillFrontmatter, slugifySkillName } from "./workspace-skills-archive.ts";
+import { librarySnapshotItems } from "./workspace-skills-library.ts";
 import {
   computerLocationSpecs,
   listRelativeFiles,
@@ -93,6 +95,7 @@ export interface WorkspaceBotSummary {
   name: string;
   section?: string;
   hidden?: boolean;
+  assignedSkills?: readonly string[];
 }
 
 export function workspaceSkillsRoot(dataDir: string = DATA_DIR): string {
@@ -252,6 +255,7 @@ export function listWorkspaceSkillsSnapshot(
   const wsItems = Object.values(wsIndex)
     .map((entry) => workspaceItemFromEntry(entry, dataDir, usage[entry.name]))
     .sort((a, b) => a.name.localeCompare(b.name));
+  const libraryItems = librarySnapshotItems(bots, dataDir, usage);
 
   const botItems: WorkspaceSkillItem[] = [];
   for (const bot of bots) {
@@ -285,7 +289,7 @@ export function listWorkspaceSkillsSnapshot(
     : { locations: [], skills: [] };
 
   return {
-    skills: [...wsItems, ...botItems, ...linked.skills, ...computer.skills],
+    skills: [...wsItems, ...libraryItems, ...botItems, ...linked.skills, ...computer.skills],
     computerLocations: computer.locations,
     linkedFolders: linked.folders,
     ...(options.devices ? { devices: options.devices } : {}),
@@ -570,6 +574,12 @@ export function readSkillItemFile(
     const full = join(workspaceSkillDir(name, dataDir), rel);
     return readFileNoFollow(full, SKILL_FOLDER_LIMITS.fileBytes)?.toString("utf8") ?? null;
   }
+  if (id.startsWith("library:")) {
+    const name = id.slice(8);
+    if (!isSkillName(name)) return null;
+    const full = join(librarySkillDirectory(skillsLibraryRoot(dataDir), name), rel);
+    return readFileNoFollow(full, SKILL_FOLDER_LIMITS.fileBytes)?.toString("utf8") ?? null;
+  }
   if (id.startsWith("bot:")) {
     const [, botId, name] = id.split(":");
     if (!botId || !name || !isSkillName(name)) return null;
@@ -694,6 +704,15 @@ export function copyExternalSkillToWorkspace(
     folderPath = item.diskPath;
     sourceLabel = item.source;
     sourceKind = item.sourceKind;
+  } else if (sourceId.startsWith("library:")) {
+    const name = sourceId.slice(8);
+    if (!isSkillName(name)) return { error: "Invalid library skill." };
+    const root = skillsLibraryRoot(dataDir);
+    const entry = readSkillLibraryIndex(root)[name];
+    if (!entry) return { error: "That library skill was not found." };
+    folderPath = librarySkillDirectory(root, name);
+    sourceLabel = entry.source;
+    sourceKind = entry.github ? "github" : "local";
   } else if (sourceId.startsWith("linked:")) {
     const linked = scanLinkedFolderItems(dataDir);
     const disk = linked.diskById.get(sourceId);
@@ -803,6 +822,13 @@ export interface WorkspaceSkillBot {
   deviceIds?: readonly string[];
 }
 
+/** `disable-model-invocation: true` in the skill's SKILL.md: only a person runs it, as `/name`. */
+// Read on its own, not through parseSkillMd: a linked SKILL.md may leave out the name and description the scanner fills in.
+const modelOff = (file: string): { disableModelInvocation?: true } => {
+  const text = readFileNoFollow(file, SKILL_FILE_MAX_BYTES)?.toString("utf8");
+  return text && isTruthyFrontmatterFlag(readSkillFrontmatter(text)?.fields["disable-model-invocation"]) ? { disableModelInvocation: true } : {};
+};
+
 export function workspaceSkillsForBot(
   bot: WorkspaceSkillBot,
   shadowed: ReadonlySet<string>,
@@ -820,7 +846,7 @@ export function workspaceSkillsForBot(
     const file = join(folder, "SKILL.md");
     if (!existsSync(file)) continue;
     seen.add(name);
-    out.push({ name, description: entry.description, folder, file });
+    out.push({ name, description: entry.description, folder, file, ...modelOff(file) });
   }
 
   const linked = scanLinkedFolderItems(dataDir);
@@ -828,7 +854,8 @@ export function workspaceSkillsForBot(
     if (seen.has(skill.name) || !skill.enabled || !skill.diskPath) continue;
     if (!skillAppliesToBot(skill.scope, bot, skill.botOff, bot.deviceIds)) continue;
     seen.add(skill.name);
-    out.push({ name: skill.name, description: skill.description, folder: skill.diskPath, file: join(skill.diskPath, "SKILL.md") });
+    const file = join(skill.diskPath, "SKILL.md");
+    out.push({ name: skill.name, description: skill.description, folder: skill.diskPath, file, ...modelOff(file) });
   }
   return out;
 }
@@ -862,6 +889,7 @@ export function workspaceSkillListingsForBot(
       origin: "all-bots",
       ...(scope.allBots ? { allBots: true as const } : {}),
       workspaceId: `ws:${name}`,
+      ...modelOff(join(workspaceSkillDir(name, dataDir), "SKILL.md")),
     });
   }
 
@@ -884,6 +912,7 @@ export function workspaceSkillListingsForBot(
       origin: "all-bots",
       ...(skill.scope.allBots ? { allBots: true as const } : {}),
       workspaceId: skill.id,
+      ...(skill.diskPath ? modelOff(join(skill.diskPath, "SKILL.md")) : {}),
     });
   }
   return out;

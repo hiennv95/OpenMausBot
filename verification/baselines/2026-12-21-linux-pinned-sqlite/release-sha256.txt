@@ -1,0 +1,1 @@
+58768c63da708b25491bf0572f4e146ed7c5ad0889a639ad63b3c550be45f859  backend/rust/target/release/omb-backend

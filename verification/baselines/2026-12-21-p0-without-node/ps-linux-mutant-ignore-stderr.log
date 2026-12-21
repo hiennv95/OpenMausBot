@@ -1,0 +1,19 @@
+
+running 1 test
+engine::probe_process::tests::a_ps_that_fails_leaves_the_group_running --- FAILED
+
+failures:
+
+---- engine::probe_process::tests::a_ps_that_fails_leaves_the_group_running stdout ----
+
+thread 'engine::probe_process::tests::a_ps_that_fails_leaves_the_group_running' (31650) panicked at src/engine/probe_process.rs:483:13:
+assertion failed: started(PS, 0).is_err()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    engine::probe_process::tests::a_ps_that_fails_leaves_the_group_running
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--lib`

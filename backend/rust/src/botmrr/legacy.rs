@@ -60,6 +60,7 @@ struct JsonEnvelope<'a> {
 }
 
 pub(super) fn preview_json(content: &str) -> Result<Value, PreviewError> {
+    omb_backend::json_input::check(content.as_bytes()).map_err(|_| PreviewError::Invalid)?;
     let envelope: JsonEnvelope =
         serde_json::from_str(content).map_err(|_| PreviewError::Invalid)?;
     match (envelope.format, envelope.version) {

@@ -1,0 +1,26 @@
+# omb-backend fuzz targets
+
+libFuzzer targets for the parsers that read input from outside the backend. None needs Node.
+
+| Target | Input |
+| --- | --- |
+| `yamux_frames` | Companion multiplexer frames from a paired phone, with flow-control accounting |
+| `companion_handshake` | Noise NKpsk0 first message, raw and with a valid handshake around a fuzzed hello |
+| `device_store` | `devices.json`, then save and reload |
+| `harness_json` | Harness MCP request JSON |
+| `redact_credentials` | Text and held credentials passed to credential redaction |
+| `sse_replay` | Frames pushed into the SSE replay buffer |
+| `registry_roster` | `bots.json` and `groups.json` beside a row-backed `registry.db` |
+| `manifest_frontmatter` | YAML front matter of a bot manifest (the binary's `botmrr/frontmatter.rs`) |
+
+```sh
+rustup toolchain install nightly --profile minimal
+cargo install cargo-fuzz --locked
+cd backend/rust/fuzz
+cargo +nightly fuzz run -O yamux_frames -- -max_total_time=600 -rss_limit_mb=2048
+```
+
+`./smoke.sh [seconds]` runs every target in turn (60 seconds each by default).
+
+A crash is written to `artifacts/<target>/`; replay it with
+`cargo +nightly fuzz run -O <target> artifacts/<target>/<file>`.

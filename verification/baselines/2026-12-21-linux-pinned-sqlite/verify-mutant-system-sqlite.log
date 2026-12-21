@@ -1,0 +1,1 @@
+pinned-sqlite: /home/claude/sq/target-system/release/omb-backend loads a shared SQLite:  0x0000000000000001 (NEEDED)             Shared library: [libsqlite3.so.0]

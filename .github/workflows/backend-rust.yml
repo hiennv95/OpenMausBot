@@ -75,6 +75,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Require the pinned upstream commit and tree
+        working-directory: .
+        run: |
+          revision="$(tr -d '[:space:]' < verification/upstream.lock)"
+          git cat-file -e "$revision^{commit}"
+          test "$(git rev-parse "$revision^{tree}")" = 004bfd646aa7339c0e9b8b7f2262b62ce4c8b2b0
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
           toolchain: stable
@@ -84,8 +90,8 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - name: Verify system SQLite development files
-        run: pkg-config --modversion sqlite3
+      - name: Build the pinned static SQLite
+        run: ./pinned-sqlite.sh run env | grep '^SQLITE3_' >> "$GITHUB_ENV"
       - run: cargo fmt --check
       - name: Clippy for every supported feature set
         run: |
@@ -114,6 +120,8 @@ jobs:
             node backend/rust/benchmarks/mobile-direct.mjs --runs 1 --reads 10 --devices 20 --pairing legacy
             node --test verification/packaged-switchback.mjs
           '
+      - name: Check the SQLite the release binary runs
+        run: ./pinned-sqlite.sh verify target/release/omb-backend
       - name: Run workspace storage regression tests
         working-directory: .
         run: >-

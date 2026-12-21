@@ -1,0 +1,6 @@
+v22.24.0 run1 exit=1 premature=2 extracted_and_prepared=0
+v22.24.0 run2 exit=1 premature=2 extracted_and_prepared=0
+v22.24.0 run3 exit=1 premature=2 extracted_and_prepared=0
+v26.13.0 run1 exit=1 premature=2 extracted_and_prepared=0
+v26.13.0 run2 exit=1 premature=2 extracted_and_prepared=0
+v26.13.0 run3 exit=1 premature=2 extracted_and_prepared=0

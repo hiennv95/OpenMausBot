@@ -780,12 +780,7 @@ fn commit_image(
         cleanup_partials_for_upload(&directory, id);
         let target = dir.join(format!("{id}{extension}"));
         if target.is_file() {
-            let existing = read_image(&target).map_err(|_| {
-                reject(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "couldn't save that image",
-                )
-            })?;
+            let existing = read_image(&target).map_err(|_| not_regular())?;
             if existing != bytes {
                 return Err(reject(
                     StatusCode::CONFLICT,
@@ -839,12 +834,7 @@ fn commit_image(
         Err(link) if link.kind() == io::ErrorKind::AlreadyExists => {
             let existing = read_image(&target);
             remove_upload(&directory, &partial);
-            let existing = existing.map_err(|_| {
-                reject(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "couldn't save that image",
-                )
-            })?;
+            let existing = existing.map_err(|_| not_regular())?;
             if existing != bytes {
                 return Err(reject(
                     StatusCode::CONFLICT,
@@ -1055,7 +1045,7 @@ async fn retry_file(
     if bytes == 0 {
         return Err(bad_request("empty file"));
     }
-    let (existing_bytes, current) = digest(target).map_err(|_| failed_save())?;
+    let (existing_bytes, current) = digest(target).map_err(|_| not_regular())?;
     let incoming = format!("{:x}", hash.finalize());
     if existing_bytes != bytes || current != incoming {
         return Err(conflict(
@@ -1078,6 +1068,10 @@ fn file_too_large_body() -> Rejection {
 
 fn conflict(message: &str) -> Rejection {
     reject(StatusCode::CONFLICT, message)
+}
+
+fn not_regular() -> Rejection {
+    conflict("attachment target exists and is not a regular file")
 }
 
 struct PartialUpload {
@@ -1196,7 +1190,7 @@ async fn receive_new(
             .await
             .unwrap_or_else(|_| Err(io::Error::other("join failed")));
             remove_upload(directory, &partial);
-            let (existing_bytes, current) = existing.map_err(|_| failed_save())?;
+            let (existing_bytes, current) = existing.map_err(|_| not_regular())?;
             if existing_bytes != bytes || current != format!("{:x}", hash.finalize()) {
                 return Err(conflict(
                     "uploadId was already used for different file bytes",
@@ -1691,11 +1685,7 @@ mod tests {
             assert_ne!(body, bytes);
             let (status, _, _, _) =
                 respond(router.clone(), owned("POST", uri, mime, bytes.to_vec())).await;
-            assert_eq!(
-                status,
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "retry {extension}"
-            );
+            assert_eq!(status, StatusCode::CONFLICT, "retry {extension}");
             assert!(
                 std::fs::symlink_metadata(&target)
                     .unwrap()
@@ -1705,6 +1695,48 @@ mod tests {
             assert_eq!(std::fs::read(&secret).unwrap(), bytes);
         }
         assert_eq!(std::fs::read_dir(&attachments).unwrap().count(), 2);
+    }
+
+    #[tokio::test]
+    async fn uploads_conflict_when_the_stored_name_is_not_a_regular_file() {
+        let root = tempfile::tempdir().expect("temp dir");
+        let (router, attachments) = state(root.path());
+        std::fs::create_dir(&attachments).unwrap();
+        let bytes = b"new bytes";
+        for (id, extension, mime, uri) in [
+            (
+                "21234567-89ab-4def-8aaa-0123456789ab",
+                "png",
+                "image/png",
+                "/api/attachments?uploadId=21234567-89ab-4def-8aaa-0123456789ab",
+            ),
+            (
+                "31234567-89ab-4def-8aaa-0123456789ab",
+                "mp3",
+                "audio/mpeg",
+                "/api/files?name=clip.mp3&uploadId=31234567-89ab-4def-8aaa-0123456789ab",
+            ),
+        ] {
+            let target = attachments.join(format!("{id}.{extension}"));
+            for kind in ["directory", "dangling"] {
+                match kind {
+                    "directory" => std::fs::create_dir(&target).unwrap(),
+                    _ => std::os::unix::fs::symlink(root.path().join("missing"), &target).unwrap(),
+                }
+                let (status, _, _, _) =
+                    respond(router.clone(), owned("POST", uri, mime, bytes.to_vec())).await;
+                assert_eq!(status, StatusCode::CONFLICT, "{kind} {extension}");
+                let kept = std::fs::symlink_metadata(&target).unwrap().file_type();
+                assert_eq!(kept.is_dir(), kind == "directory", "{kind} {extension}");
+                assert_eq!(kept.is_symlink(), kind == "dangling", "{kind} {extension}");
+                if kind == "directory" {
+                    std::fs::remove_dir(&target).unwrap();
+                } else {
+                    std::fs::remove_file(&target).unwrap();
+                }
+            }
+        }
+        assert_eq!(std::fs::read_dir(&attachments).unwrap().count(), 0);
     }
 
     #[tokio::test]

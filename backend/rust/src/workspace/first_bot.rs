@@ -7,7 +7,7 @@ use std::{
 use uuid::Uuid;
 
 /// Pinned Node's `package.json` version; its data-format marker records who wrote the folder.
-const WRITTEN_BY: &str = "0.1.204";
+const WRITTEN_BY: &str = "0.1.213";
 const MESSAGES_SCHEMA: &str = include_str!("first_bot_messages.sql");
 const GREETING: &str = "I'm here to be your Chief of Staff. I can manage your other bots. Task me with anything. I'll make sure it gets to the right bot. I'm taking a look around to see if there's anything I can pick up for you. I'll follow up in a moment.";
 
@@ -132,4 +132,17 @@ fn jiff_free_timestamp(millis: u128) -> String {
         rest % 60,
         millis % 1000
     )
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn written_by_is_the_package_version() {
+        let package = include_str!("../../../../package.json");
+        let version = package
+            .split_once("\"version\": \"")
+            .and_then(|(_, rest)| rest.split_once('"'))
+            .map(|(version, _)| version);
+        assert_eq!(Some(super::WRITTEN_BY), version);
+    }
 }

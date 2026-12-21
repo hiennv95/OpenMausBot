@@ -61,6 +61,18 @@ The Rust device store is a storage contract for the Companion port. Stop the Nod
 
 The default build includes the `companion-direct` feature. A desktop-parented default binary mounts the phone transport at `/v1/e2e` only when `OMB_COMPANION_DIR` names an existing standalone Companion directory, the same directory and `e2e-key.json` and `devices.json` files that Node Companion uses. A missing host key stops startup; Rust never creates one. `OMB_COMPANION_LAN` adds a listener on a private or link-local IPv4 address and admits only private peers. The desktop owner opens pairing with `POST /api/companion/pairing` and revokes a phone with `DELETE /api/companion/devices/{id}`, both under the desktop write authorization. Paired phones read the snapshot, transcript pages and assets, SSE, inbox and search with Node Companion's route refusals and scrubbing. Revocation closes the device's sessions and streams. The listener allows 64 concurrent sessions and 16 pending handshakes, and SIGTERM stops every listener. The [default-binary mobile differential](../../verification/mobile-direct-baseline.test.mjs) compares these reads with pinned Node and Node Companion. Stop Node Companion before Rust opens the same directory.
 
+## Develop without Node
+
+The default release build and the Rust-only tests need Rust, a C compiler and SQLite 3.54.0 or newer with its development files. `tests/sqlite_version.rs` refuses an older SQLite. On macOS the system SQLite qualifies. On Linux, where Ubuntu 24.04 ships 3.45.1, run every Cargo command through `pinned-sqlite.sh run`: it downloads the SQLite 3.54.1 source, stops unless its SHA-256 matches, builds a static library and points Cargo at it. `PINNED_SQLITE_ARCHIVE` names a local copy of the same archive instead of the download. `pinned-sqlite.sh verify` fails unless a binary has no shared SQLite and reports the pinned version and source ID through `omb-backend sqlite-version`. CI uses the same script, and a Linux package must take its binary from this build.
+
+```sh
+CARGO_BUILD_JOBS=4 backend/rust/pinned-sqlite.sh run cargo build --manifest-path backend/rust/Cargo.toml --locked --release
+backend/rust/pinned-sqlite.sh verify backend/rust/target/release/omb-backend
+CARGO_BUILD_JOBS=4 backend/rust/pinned-sqlite.sh run backend/rust/test-without-node.sh
+```
+
+The script skips the tests in [`tests/needs-node.txt`](tests/needs-node.txt), which run Node or read the pinned upstream tree, and stops when that list names a test that no longer exists. A line that starts with `contract-fixture` names a test that only that feature builds; it is checked when the run enables `contract-fixture` or `--all-features`. It refuses to run with `OMB_VERIFY_UPSTREAM_SOURCE` set. A new test that needs Node fails this run until it is added to the list; run those tests with the commands below.
+
 ## Run the current contracts
 
 Run these commands from the repository root with Rust, Node 24 or newer, the repository's pnpm version, and system SQLite development files visible to `pkg-config`. The registry contract uses SQLite's JSON functions.

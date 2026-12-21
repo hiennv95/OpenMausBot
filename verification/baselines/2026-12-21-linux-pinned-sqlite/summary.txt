@@ -1,0 +1,10 @@
+diff-check exit=0 seconds=0
+fmt exit=0 seconds=1
+clippy-default exit=0 seconds=1
+clippy-all exit=0 seconds=0
+default-release exit=0 seconds=1
+verify-release exit=0 seconds=0
+without-node exit=0 seconds=89
+without-node-all exit=0 seconds=89
+deny exit=0 seconds=1
+DONE

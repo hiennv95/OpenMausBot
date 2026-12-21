@@ -17,6 +17,17 @@ public enum PointGeometry {
         return box
     }
 
+    /// A dragged box smaller than this either way is a click, not a box.
+    public static let smallestArea: CGFloat = 8
+
+    /// The box dragged from `start` to `end`, kept inside the display it began on, or nil when it is too small to be one.
+    public static func area(from start: CGPoint, to end: CGPoint, in display: CGRect) -> CGRect? {
+        let box = CGRect(x: min(start.x, end.x), y: min(start.y, end.y), width: abs(end.x - start.x), height: abs(end.y - start.y))
+        let kept = display.isEmpty ? box : box.intersection(display)
+        guard !kept.isNull, kept.width >= smallestArea, kept.height >= smallestArea else { return nil }
+        return kept
+    }
+
     public static func isGeneric(role: String?, rect: CGRect, window: CGRect?) -> Bool {
         if rect.width < 1 || rect.height < 1 { return true }
         guard let role, genericRoles.contains(role) else { return false }
@@ -24,15 +35,5 @@ public enum PointGeometry {
         let shared = rect.intersection(window)
         guard !shared.isNull else { return true }
         return shared.width * shared.height > genericShare * window.width * window.height
-    }
-
-    /// Where the app chip sits: just above the outline's left edge, below it where the display has no room above,
-    /// and always inside the display. Top-left coordinates.
-    public static func chipOrigin(outline: CGRect, chip: CGSize, display: CGRect, gap: CGFloat = 6) -> CGPoint {
-        var y = outline.minY - gap - chip.height
-        if y < display.minY { y = outline.maxY + gap }
-        if y + chip.height > display.maxY { y = max(display.minY, outline.minY + gap) }
-        let x = min(max(outline.minX, display.minX + gap), display.maxX - chip.width - gap)
-        return CGPoint(x: x, y: y)
     }
 }

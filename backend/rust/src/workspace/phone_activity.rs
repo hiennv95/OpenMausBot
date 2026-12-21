@@ -107,7 +107,7 @@ async fn as_phone(
             else {
                 return failure(StatusCode::BAD_REQUEST, "Invalid activity registration");
             };
-            let Ok(mut input) = serde_json::from_slice::<Value>(&bytes) else {
+            let Ok(mut input) = omb_backend::json_input::from_slice::<Value>(&bytes) else {
                 return failure(StatusCode::BAD_REQUEST, "Invalid activity registration");
             };
             if !activity_valid(&input) {

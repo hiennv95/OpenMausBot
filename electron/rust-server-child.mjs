@@ -43,6 +43,12 @@ export function rustServerBinary({ resourcesPath, env = process.env, exists = fs
   return exists(bundled) ? bundled : null;
 }
 
+export function startServerChild({ resourcesPath, env, dataDir, log, forkNode, backend = desktopServerBackend(), binaryFor = rustServerBinary, spawnRust = spawnRustServer }) {
+  const binary = backend === "rust" ? binaryFor({ resourcesPath }) : null;
+  if (backend === "rust" && !binary) log("omb-backend not found; starting the Node server");
+  return binary ? spawnRust({ binary, env, dataDir, log }) : forkNode();
+}
+
 export function ensureEnvironmentId(dataDir) {
   const file = path.join(dataDir, "environment-id");
   if (fs.existsSync(file)) return;
@@ -59,6 +65,11 @@ export function spawnRustServer({ binary, env, dataDir, spawn = spawnProcess, lo
   ensureEnvironmentId(dataDir);
   const child = spawn(binary, [], { env, stdio: ["pipe", "pipe", "pipe"] });
   child.stdin.on("error", (error) => log(`rust server stdin: ${error?.message ?? error}`));
+  // Node 26.13 emits only "error" then "close" when the binary cannot start; no "exit" ever follows.
+  child.on("error", (error) => {
+    log(`rust server: ${error?.message ?? error}`);
+    if (child.pid === undefined) child.emit("exit", 1, null);
+  });
   child.postMessage = (message) => {
     if (message?.type !== OWNER_MESSAGE) {
       const error = unsupported(message?.type);

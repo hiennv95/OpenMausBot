@@ -11,6 +11,7 @@ export interface RoutineIntervalWindow {
 }
 
 export type RoutineSchedule =
+  | { type: "event" }
   | RoutineCronSchedule
   | LimitResetSchedule
   | { type: "once"; at: number }
@@ -28,7 +29,7 @@ export type RoutineSchedule =
   };
 
 export type RoutineScheduleInput =
-  | Extract<RoutineSchedule, { type: "once" | "daily" | "cron" }>
+  | Extract<RoutineSchedule, { type: "once" | "daily" | "cron" | "event" }>
   | LimitResetScheduleInput
   | {
     type: "interval";
@@ -44,7 +45,7 @@ export type RoutineScheduleInput =
 
 export type RoutineRunOn = "maus" | "cloud";
 
-export type RoutineTarget = "bot" | "room-goal";
+export type RoutineTarget = "bot" | "room-goal" | "room-message";
 export type RoutineGoalStatus =
   | "completed"
   | "needs-input"
@@ -92,6 +93,8 @@ export interface RoutineScript {
 
 /** What a routine's script did last, and what it keeps for its next run. */
 export interface RoutineScriptRun {
+  /** A parked script resumes on a matching delivery or its absolute deadline. */
+  resume?: { types: string[]; key?: string; at?: number; token: string; external?: boolean };
   state?: RoutineScriptJson;
   /** Runs that ended without an error. */
   runs: number;
@@ -186,8 +189,11 @@ export interface Routine {
   botId: string;
   /** Present when a routine runs for several bots; the primary bot is first. */
   botIds?: string[];
-  /** The room a "room-goal" runs in; none runs the goal in the bot's own one-on-one chat, a room of one. */
+  /** The room a room target runs in; a room goal without one runs in the bot's own one-on-one chat. */
   groupId?: string;
+  /** The bots picked from the @ list for a room message's words, so a name several bots share reaches the one meant.
+   * A pick never adds a bot the words do not name. */
+  mentions?: string[];
   runOn: RoutineRunOn;
   /** May use the computer the person lends this server; on only when they saved it on, on a server only they use. */
   useLentComputer?: true;
@@ -260,6 +266,8 @@ export interface RoutineRun {
   target: RoutineTarget;
   goalStatus?: RoutineGoalStatus;
   botId: string;
+  /** Its lane's occurrence id when its routine ran for several bots; kept when the bots change. */
+  laneId?: string;
   groupId?: string;
   runOn: RoutineRunOn;
   /** The routine's opt-in as it stood when the run started; absent means this run lends nothing. */
@@ -327,7 +335,12 @@ export interface RoutineInput {
   prompt: string;
   target?: RoutineTarget;
   botId: string;
+  /** Bots it runs for, `botId` first. Omitted on an update, they stay; null or a list of `botId` alone clears the others. */
+  botIds?: string[] | null;
   groupId?: string | null;
+  /** The bots picked from the @ list for a room message's words. `null` clears them; omission preserves them on an
+   * update that keeps the words. */
+  mentions?: string[] | null;
   runOn?: RoutineRunOn;
   /** May use the person's lent computer; only a bot routine on a server only they use can. */
   useLentComputer?: boolean;

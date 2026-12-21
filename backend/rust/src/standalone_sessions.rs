@@ -2103,8 +2103,8 @@ async fn read_json_body(request: Request) -> Result<Value, Box<Response>> {
     if body.is_empty() {
         return Ok(Value::Object(Default::default()));
     }
-    match serde_json::from_slice::<Value>(&body) {
-        Ok(Value::Object(_)) => Ok(serde_json::from_slice(&body).expect("object body")),
+    match omb_backend::json_input::from_slice::<Value>(&body) {
+        Ok(object @ Value::Object(_)) => Ok(object),
         Ok(_) => Ok(Value::Object(Default::default())),
         Err(_) => Err(Box::new(
             (

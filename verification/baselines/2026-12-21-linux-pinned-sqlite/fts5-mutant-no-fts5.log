@@ -1,0 +1,20 @@
+
+running 3 tests
+. 1/3
+linked_sqlite_has_the_full_text_search_pinned_node_creates --- FAILED
+.
+failures:
+
+---- linked_sqlite_has_the_full_text_search_pinned_node_creates stdout ----
+
+thread 'linked_sqlite_has_the_full_text_search_pinned_node_creates' (22166) panicked at tests/sqlite_version.rs:43:6:
+called `Result::unwrap()` on an `Err` value: SqliteFailure(Error { code: Unknown, extended_code: 1 }, Some("no such module: fts5"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    linked_sqlite_has_the_full_text_search_pinned_node_creates
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test sqlite_version`

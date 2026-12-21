@@ -49,9 +49,10 @@ fn prune_groups(lease: &WorkspaceLease, bot: &str) -> io::Result<()> {
     if inline::is_inline(directory)? {
         let mut groups: Vec<Value> =
             serde_json::from_slice(&fs::read(directory.join("groups.json"))?)?;
-        let changed = groups.iter_mut().fold(false, |changed, group| {
-            prune_bot_from_group(group, bot) || changed
-        });
+        let mut changed = false;
+        for group in &mut groups {
+            changed |= prune_bot_from_group(group, bot);
+        }
         if changed {
             let mut staged = NamedTempFile::new_in(directory)?;
             staged.write_all(&serde_json::to_vec(&groups)?)?;
@@ -194,4 +195,34 @@ pub(super) fn delete(
     }
     checkpoint(Phase::RosterPublished);
     recover_append(directory, &mut db)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deleting_a_bot_leaves_it_in_no_room_of_an_inline_workspace() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("data-format.json"), r#"{"format":2}"#).unwrap();
+        let rooms = json!([
+            {"id": "first", "memberIds": ["gone", "a"]},
+            {"id": "second", "memberIds": ["b", "gone"]},
+            {"id": "untouched", "memberIds": ["c"]},
+        ]);
+        fs::write(dir.path().join("groups.json"), rooms.to_string()).unwrap();
+        let lease = WorkspaceLease::acquire(dir.path()).unwrap();
+
+        prune_groups(&lease, "gone").unwrap();
+
+        let saved: Value =
+            serde_json::from_slice(&fs::read(dir.path().join("groups.json")).unwrap()).unwrap();
+        let members: Vec<&Value> = saved
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|room| &room["memberIds"])
+            .collect();
+        assert_eq!(members, [&json!(["a"]), &json!(["b"]), &json!(["c"])]);
+    }
 }

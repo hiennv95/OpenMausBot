@@ -467,7 +467,7 @@ async fn active(State(presence): State<Presence>, request: Request) -> Response 
     let body = if bytes.is_empty() {
         Value::Null
     } else {
-        match serde_json::from_slice::<Value>(&bytes) {
+        match omb_backend::json_input::from_slice::<Value>(&bytes) {
             Ok(body) => body,
             Err(_) => return error(StatusCode::BAD_REQUEST, "invalid JSON body"),
         }
