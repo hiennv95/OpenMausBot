@@ -1,6 +1,6 @@
 use super::{
-    history::{EditSource, History, SendReceipt},
-    turn_target::{TurnTarget, task_thread},
+    history::{EditSource, History, ReplyTarget, SendReceipt},
+    turn_target::{TurnTarget, reply_target_gone, task_thread},
     turn_text::{DataContext, TurnText, parse_send_id, typed_text},
     writable::{error, failed, is_task_id, unpinned_client_refusal},
 };
@@ -75,7 +75,8 @@ pub(super) async fn inspect(
         id.to_owned(),
     );
     let send_id_input = body.get("sendId").cloned();
-    let (source, send_id, receipt) = tokio::task::spawn_blocking(move || {
+    let words = text.to_owned();
+    let (source, reply, send_id, receipt) = tokio::task::spawn_blocking(move || {
         let source = history
             .edit_source(&lookup_thread, &lookup_message)
             .map_err(|_| failed())?
@@ -92,7 +93,12 @@ pub(super) async fn inspect(
                 .map_err(|_| failed())?,
             None => SendReceipt::New,
         };
-        Ok::<_, Box<Response>>((source, send_id, receipt))
+        let reply = source
+            .reply_to(&words)
+            .map(|id| history.reply_target(&lookup_thread, id))
+            .transpose()
+            .map_err(|_| failed())?;
+        Ok::<_, Box<Response>>((source, reply, send_id, receipt))
     })
     .await
     .map_err(|_| failed())??;
@@ -126,6 +132,14 @@ pub(super) async fn inspect(
             .into());
     }
     let target = target.ok_or_else(api_thread_refusal)?;
+    let reply = match reply {
+        None => None,
+        Some(ReplyTarget::Found(reply)) => Some(reply),
+        Some(ReplyTarget::Missing) => return Err(reply_target_gone().into()),
+        Some(ReplyTarget::Unsupported) => {
+            return Err(error(StatusCode::CONFLICT, "this reply requires Node").into());
+        }
+    };
     if source.requires_api_retry(text) {
         return Err(error(StatusCode::CONFLICT, "this retry requires Node").into());
     }
@@ -143,6 +157,7 @@ pub(super) async fn inspect(
         text: TurnText {
             text: text.to_owned(),
             context,
+            reply,
         },
         send_id,
         source,

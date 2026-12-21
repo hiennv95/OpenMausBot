@@ -38,4 +38,4 @@ Node stores `answeredBy` on an answered card and sends it in a second frame. Rus
 | [conversations-answered-by.log](conversations-answered-by.log) | Conversation and state sequence suites: 125 tests, 120 passed, 0 failed, 3 skipped, 2 expected failures |
 | [unit-answered-by.log](unit-answered-by.log) | 609 passed, 0 failed, 12 ignored |
 
-The full comparison was not repeated for this change. A late answer to a question still returns `unavailable`: Node delivers it as a reply to the card, and Rust sends cannot carry `replyToId` yet.
+The full comparison was not repeated for this change. Late answers are covered in [2026-12-22-replies](../2026-12-22-replies/README.md).

@@ -894,7 +894,7 @@ impl Asks {
     }
 }
 
-fn by_person(row: &Value) -> Value {
+pub(super) fn by_person(row: &Value) -> Value {
     let mut row = row.clone();
     row["card"]["answeredBy"] = json!({ "kind": "loopback" });
     row

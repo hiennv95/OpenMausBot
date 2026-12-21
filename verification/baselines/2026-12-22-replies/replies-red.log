@@ -1,0 +1,12 @@
+✖ Claude question cards match pinned Node (15120.397209ms)
+✔ Claude Stop preserves a reply already marked terminal on disk (1482.623833ms)
+✔ running Claude failure before any committed reply (2936.87025ms)
+✔ running Claude failure after committed reply when SQLite rejects its digest (1446.244458ms)
+✔ Claude completes a long streamed reply like pinned Node (5796.887958ms)
+✔ Claude completes a reply that starts after 33 seconds like pinned Node (34438.043625ms)
+✖ replies quote their message in the prompt and in later replays like pinned Node (61544.034333ms)
+✖ a reply sent with followUp steer while a turn runs quotes its message like pinned Node (61522.5525ms)
+✖ a reply sent with followUp queue while a turn runs quotes its message like pinned Node (61503.752459ms)
+ℹ tests 9
+ℹ pass 5
+ℹ fail 4

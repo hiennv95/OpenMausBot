@@ -63,25 +63,58 @@ fn config(cases: u32) -> ProptestConfig {
     }
 }
 
+/// What comes before a value that is masked for its place rather than its shape.
+const LEADS: [&str; 5] = [
+    r"(?-u:\b)Bearer\s+",
+    r#"(?i:Authorization["']?\s*[:=]\s*["']?Basic\s+)"#,
+    r#"(?i:(?:api[_-]?key|apikey|secret|token|password|passwd|authorization|auth[_-]?token|access[_-]?key|private[_-]?key)s?["']?\s*[=:]\s*["']?)"#,
+    r#"(?i:[_-]keys?=["']?)"#,
+    r#"(?i:--(?:token|password|passwd|api-key|apikey|secret|access-key|auth-token)(?:=|\s+)["']?)"#,
+];
+
 /// Deliberate deviation `value-whole-mask` (verification/deviation-registry.md): a value that holds
 /// another shape gets one mask over its whole length, where Node's value leaves the text around the
 /// inner mask. https://github.com/milind-soni/OpenMausBot/issues/9950
-fn values_whole(node: &str) -> String {
-    let values = Regex::new(
-        r#"(?x)(
-    (?-u:\b)Bearer\s+
-    |(?i:Authorization["']?\s*[:=]\s*["']?Basic\s+)
-    |(?i:(?:api[_-]?key|apikey|secret|token|password|passwd|authorization|auth[_-]?token|access[_-]?key|private[_-]?key)s?["']?\s*[=:]\s*["']?)
-    |(?i:[_-]keys?=["']?)
-    |(?i:--(?:token|password|passwd|api-key|apikey|secret|access-key|auth-token)(?:=|\s+)["']?)
-)((?:[A-Za-z0-9._~+/=-]|«redacted\ [0-9]+\ chars»)+)"#,
-    )
+fn values_whole(node: &str, text: &str) -> String {
+    let values = Regex::new(&format!(
+        "({})((?:[A-Za-z0-9._~+/=-]|«redacted [0-9]+ chars»)+)",
+        LEADS.join("|")
+    ))
     .unwrap();
     let url = Regex::new(
         r#"(?i)([a-z][a-z0-9+.-]{0,31}://[^\s/:@'"]+:)((?:[^\s@'"«»]|«redacted [0-9]+ chars»)+)@"#,
     )
     .unwrap();
-    one_mask_per_value(&one_mask_per_value(node, &values, "", ""), &url, "@", "//")
+    let whole = one_mask_per_value(&one_mask_per_value(node, &values, "", ""), &url, "@", "//");
+    // A lead can itself be masked, as `Bearer` is after `--token`. Only the text still shows it.
+    let led = LEADS.map(|lead| {
+        // The name of a key opens a value only where a word starts.
+        let start = if lead == LEADS[2] {
+            "(?:^|[^A-Za-z0-9])"
+        } else {
+            ""
+        };
+        Regex::new(&format!("{start}{lead}([A-Za-z0-9._~+/=-]+)")).unwrap()
+    });
+    let values: Vec<&str> = led
+        .iter()
+        .flat_map(|led| led.captures_iter(text))
+        .map(|found| found.get(1).unwrap().as_str())
+        .collect();
+    Regex::new(r#"(»["'\s=:]+)«redacted ([0-9]+) chars»([._~+/=-]+)"#)
+        .unwrap()
+        .replace_all(&whole, |found: &regex::Captures| {
+            let length = found[2].parse::<usize>().unwrap() + found[3].len();
+            if values
+                .iter()
+                .any(|value| value.len() == length && value.ends_with(&found[3]))
+            {
+                format!("{}«redacted {length} chars»", &found[1])
+            } else {
+                found[0].to_owned()
+            }
+        })
+        .into_owned()
 }
 
 fn one_mask_per_value(text: &str, values: &Regex, after: &str, not_after_lead: &str) -> String {
@@ -122,10 +155,20 @@ fn redaction_matches_pinned_node_on_arbitrary_transcripts() {
                 .ask(&json!({"op": "redact", "text": text}));
             let node = node.as_str().unwrap();
             let rust = redact_credentials(&text, &[]);
-            prop_assert_eq!(rust, values_whole(node));
+            prop_assert_eq!(rust, values_whole(node, &text));
             Ok(())
         })
         .unwrap();
+}
+
+#[test]
+fn a_bearer_token_after_a_flag_is_one_mask() {
+    let text = "--token Bearer sk-aaA0AAa00A00AA0A.";
+    let whole = "--token «redacted 6 chars» «redacted 20 chars»";
+    assert_eq!(redact_credentials(text, &[]), whole);
+    let node = "--token «redacted 6 chars» «redacted 19 chars».";
+    assert_eq!(values_whole(node, text), whole);
+    assert_eq!(values_whole(node, "sk-aaA0AAa00A00AA0A."), node);
 }
 
 #[test]

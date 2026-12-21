@@ -188,7 +188,7 @@ const QUESTION_ASKS = [
 ];
 
 async function claudeQuestionTrace(t, side) {
-  const { dir, bot, thread, api, stream, turnLaunch, askSocket, taskActivity, shape, runtimeShape } = await claudeAskRig(t, side);
+  const { dir, finish, bot, thread, api, stream, turnLaunch, askSocket, taskActivity, shape, runtimeShape } = await claudeAskRig(t, side);
   const used = new Set();
   const next = async (matches) => {
     const frame = await stream.until((candidate) => !used.has(candidate) && matches(candidate));
@@ -256,15 +256,30 @@ async function claudeQuestionTrace(t, side) {
       .map(JSON.parse).map(({ at: _at, threadId: _thread, botId: _bot, requestId, ...row }) => ({ ...row, requestId: /^[0-9a-f-]{36}$/.test(requestId) ? "<request>" : requestId }));
     return rows.length > QUESTION_ASKS.length && rows;
   }, 5_000);
-  const late = await respond(opened.requestId, { behavior: "answer", message: "Yes" });
-  return { trace, late };
+  await writeFile(finish, "finish");
+  const unanswered = await respond(opened.requestId, { behavior: "answer", dismiss: true });
+  const blank = await respond(opened.requestId, { behavior: "answer", message: "  " });
+  const late = await respond(opened.requestId, { behavior: "answer", message: " Yes " });
+  const { event: lateDone } = await runtime("turn.completed");
+  const repeated = await respond(opened.requestId, { behavior: "answer", message: "Yes" });
+  const changed = await respond(opened.requestId, { behavior: "answer", message: "No" });
+  const closed = await respond(opened.requestId, { behavior: "answer", dismiss: true });
+  const page = (await call(api, "GET", `/api/threads/${thread}/messages`)).body.messages;
+  const said = page.findLast((message) => message.role === "user");
+  trace.late = unnamed({
+    unanswered, blank, late, repeated, changed, closed, ok: lateDone.ok,
+    card: shape(page.find((message) => message.id === card.id)),
+    said: { text: said.text, replies: said.replyToId === card.id, sendId: said.sendId.replace(/[0-9a-f]{32}$/, "<digest>") },
+    after: await (async () => { await new Promise((resolve) => setTimeout(resolve, 2_000)); return taskActivity(); })(),
+  }, opened.requestId);
+  return trace;
 }
 
 test("Claude question cards match pinned Node", {
   skip: process.platform === "win32", timeout: 90_000,
 }, async (t) => {
-  const { trace: node, late: nodeLate } = await claudeQuestionTrace(t, "node");
-  const { trace: rust, late: rustLate } = await claudeQuestionTrace(t, "rust");
+  const node = await claudeQuestionTrace(t, "node");
+  const rust = await claudeQuestionTrace(t, "rust");
   assert.equal(node.asks.native.card.card.requestType, "question");
   assert.equal(node.asks.native.settled.card.answered, "answer");
   assert.deepEqual(node.asks.native.answer.updatedInput.answers, { "Which day?": "Friday", "Which extras?": "Tea, cake" });
@@ -273,10 +288,9 @@ test("Claude question cards match pinned Node", {
   assert.equal(node.stop.dismiss.status, 409);
   assert.deepEqual(node.asks.native.settled.card.answeredBy, { kind: "loopback" });
   for (const id of Object.keys(node.asks)) assert.deepEqual(rust.asks[id], node.asks[id], id);
+  assert.deepEqual(node.late.late.body, { ok: true, outcome: "answered", late: true });
+  assert.deepEqual(rust.late, node.late);
   assert.deepEqual(rust, node);
-  // Known gap: Node delivers an answer given after Stop as a new message. The dispatch does not yet.
-  assert.deepEqual(nodeLate.body, { ok: true, outcome: "answered", late: true });
-  assert.deepEqual(rustLate.body, { ok: true, outcome: "unavailable" });
 });
 
 // Where the dispatch is deliberately stricter than the pinned source. Each case pins what Node does, then what differs.
@@ -2674,6 +2688,85 @@ test("Claude sends with an idle follow-up flag or Data context match pinned Node
   assert.deepEqual(rust, node);
 });
 
+test("replies quote their message in the prompt and in later replays like pinned Node", {
+  skip: process.platform === "win32", timeout: 180_000,
+}, async (t) => {
+  const trace = async (side) => {
+    const { root, children, streams } = await fixture(t, `omb-claude-reply-${side}-`);
+    const dir = join(root, "workspace");
+    await mkdir(dir);
+    const { bot, active: thread } = await seedWorkspace(dir, "seed-http");
+    const owner = randomBytes(32).toString("base64url");
+    const cli = join(root, "claude");
+    const prompts = join(root, "prompts");
+    const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+    await writeFile(cli, [
+      "#!/bin/sh",
+      `export FAKE_CLAUDE_STREAM_CADENCE=8:1 FAKE_CLAUDE_TOOL_CALLS='[]' FAKE_CLAUDE_PROMPTS=${quote(prompts)}`,
+      `exec ${[process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ")} "$@"`,
+      "",
+    ].join("\n"), { mode: 0o700 });
+    await writeFile(join(dir, "config.json"), JSON.stringify({
+      profile: { name: "  Ada " }, instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } },
+    }));
+    await mkdir(join(dir, "tmp"), { recursive: true });
+    const server = side === "node"
+      ? await startNode(children, dir, owner)
+      : await startRust(children, dir, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: process.env.PATH }, dispatchBinary);
+    const api = { ...server, owner };
+    const stream = await openSse(server.url + "/api/events?frames=thread", { [ownerHeader]: owner, "sec-fetch-site": "same-origin" });
+    streams.push(stream);
+    const used = new Set();
+    const settled = async () => {
+      const frame = await stream.until((entry) => !used.has(entry) && entry.kind === "runtime" && entry.event.type === "turn.completed", 60_000);
+      used.add(frame);
+    };
+    const history = async () => (await call(api, "GET", `/api/threads/${thread}/messages`)).body.messages;
+    const outcomes = [];
+    const post = async (body, turn = true) => {
+      const sent = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, sendId: randomUUID(), ...body });
+      outcomes.push({ status: sent.status, error: sent.body.error, quoted: typeof sent.body.message?.replyToId, text: sent.body.message?.text });
+      if (turn) await settled();
+      return sent.body.message;
+    };
+    const long = await post({ text: `Look  at\n<attached-image path="/a b.png" name="x" />, <attached-file path="/c"/>${" café 🎉".repeat(150)}` });
+    const answer = (await history()).findLast((row) => row.role === "bot" && row.kind === "text");
+    const sendId = randomUUID();
+    const reply = await post({ text: "Why that?", replyToId: answer.id, sendId });
+    await post({ text: "Why that?", replyToId: answer.id, sendId }, false);
+    await post({ text: "Why that?", sendId }, false);
+    await post({ text: "Why that?", replyToId: long.id, sendId }, false);
+    await post({ text: "And mine?", replyToId: long.id, dataContext: { cardId: "c_1" } });
+    await post({ text: "Gone.", replyToId: "missing" }, false);
+    await post({ text: "Number.", replyToId: 4 }, false);
+    await post({ text: "Empty.", replyToId: "" });
+    const edited = await call(api, "POST", `/api/bots/${bot}/messages/${reply.id}/edit`, { threadId: thread, text: "Why this?", sendId: randomUUID() });
+    outcomes.push({ status: edited.status, error: edited.body.error, quoted: typeof edited.body.message?.replyToId });
+    await settled();
+    const last = (await history()).findLast((row) => row.role === "user");
+    const again = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, sendId: randomUUID(), text: "Next." });
+    outcomes.push({ status: again.status });
+    await settled();
+    const after = await call(api, "POST", `/api/bots/${bot}/messages/${again.body.message.id}/edit`, { threadId: thread, text: "Next again.", sendId: randomUUID() });
+    outcomes.push({ status: after.status, parent: typeof after.body.message?.parentId, last: last.text });
+    await settled();
+    stream.close();
+    await waitForExit(server.child, { signal: "SIGTERM", graceMs: 10_000 });
+    const asked = (await readFile(prompts, "utf8")).trim().split("\n").map((line) => JSON.parse(line).message.content
+      .replaceAll(`/private${root}`, root).replace(/Current time when this message was sent:[^\n]*\n\n/g, "")
+      .replaceAll(root, "<root>").replaceAll(bot, "<bot>").replaceAll(thread, "<thread>")
+      // Rust starts a new engine for each turn, so it repeats the per-turn instructions Node sends once.
+      .replace(/^<system-reminder>[\s\S]*?<\/system-reminder>\n\n/, ""));
+    return { outcomes, asked };
+  };
+  const [node, rust] = await Promise.all(["node", "rust"].map(trace));
+  assert.deepEqual(node.outcomes.map(({ status }) => status), [202, 202, 202, 409, 409, 202, 404, 400, 202, 202, 202, 202], JSON.stringify(node.outcomes));
+  assert.match(node.asked[1], /reply to an earlier message from Assistant/);
+  assert.match(node.asked[2], /reply to an earlier message from Ada\.[\s\S]*\[image\], \[file\]/);
+  assert.match(node.asked.at(-1), /\[replying to Assistant: “/);
+  assert.deepEqual(rust, node);
+});
+
 async function claudeBusyTrace(t, side, { second, settle, tailOnly = false, bash, replayPadding = false }) {
   const { root, children, streams } = await fixture(t, `omb-claude-busy-${side}-`);
   const dir = join(root, "workspace");
@@ -2731,7 +2824,7 @@ async function claudeBusyTrace(t, side, { second, settle, tailOnly = false, bash
   await waitFor(() => rows().some((row) => bash
     ? row.kind === "activity" && row.tool?.name === "Bash"
     : row.role === "bot" && row.kind === "text" && row.text === "hello from fake claude"), 20_000);
-  const answer = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, sendId: randomUUID(), ...second });
+  const answer = await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, sendId: randomUUID(), ...(typeof second === "function" ? second(rows()) : second) });
   if (bash) await writeFile(toolRelease, "release");
   const context = { api, bot, thread, finish, prompts, steers, rows, stream };
   await settle(context);
@@ -2770,6 +2863,7 @@ async function claudeBusyTrace(t, side, { second, settle, tailOnly = false, bash
       turnTerminal: row.turnTerminal,
       sendId: typeof row.sendId,
       queueId: typeof row.queueId,
+      replyTo: label.get(row.replyToId),
       parent: label.get(row.parentId) ?? null,
     })),
     steers: (await lines(steers)).map((line) => normalize(typeof line === "string" ? line : JSON.stringify(line))),
@@ -2791,6 +2885,26 @@ for (const [name, second] of [["a plain send", { text: "Second." }], ["followUp 
     assert.equal(node.answer.status, 202, JSON.stringify(node));
     assert.equal(node.answer.steered, true, JSON.stringify(node));
     assert.deepEqual(node.rows.filter((row) => row.steered).map((row) => row.text), ["Second."]);
+    assert.deepEqual(rust, node);
+  });
+}
+
+for (const followUp of ["steer", "queue"]) {
+  test(`a reply sent with followUp ${followUp} while a turn runs quotes its message like pinned Node`, {
+    skip: process.platform === "win32", timeout: 180_000,
+  }, async (t) => {
+    const second = (rows) => ({ text: "About that.", followUp, replyToId: rows.findLast((row) => row.role === "bot" && row.kind === "text").id });
+    const settle = async ({ finish, steers, stream, thread, rows }) => {
+      if (followUp === "steer") await waitFor(() => existsSync(steers), 60_000);
+      await writeFile(finish, "ok");
+      if (followUp === "steer") await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed", 60_000);
+      else await waitFor(() => rows().filter((row) => row.role === "bot" && row.turnTerminal === true).length === 2, 60_000);
+    };
+    const [node, rust] = await Promise.all(["node", "rust"].map((side) => claudeBusyTrace(t, side, { second, settle, tailOnly: true })));
+    assert.equal(node.answer.status, 202, JSON.stringify(node.answer));
+    assert.ok(node.rows.some((row) => row.text === "About that." && row.replyTo), JSON.stringify(node.rows));
+    const delivered = followUp === "steer" ? node.steers[0] : node.prompts.at(-1);
+    assert.match(delivered, /reply to an earlier message from Assistant[\s\S]*hello from fake claude[\s\S]*About that\.$/);
     assert.deepEqual(rust, node);
   });
 }

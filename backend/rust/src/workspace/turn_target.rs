@@ -1,7 +1,7 @@
 use super::claude_dispatch::SendOrigin;
 use super::{
     Workspace,
-    history::StoredReceipt,
+    history::{ReplyTarget, StoredReceipt},
     turn_text::{
         DataContext, FollowUp, Send, TurnText, chat_body, is_companion_send, parse_send_id,
         send_text,
@@ -93,9 +93,17 @@ async fn replay_receipt(
     })?;
     let context = DataContext::parse(body.data_context.as_ref())
         .map_err(|message| error(StatusCode::BAD_REQUEST, message))?;
-    let text = TurnText {
+    let reply_to = match body.reply_to_id.as_ref() {
+        None | Some(Value::Null) => None,
+        Some(Value::String(id)) => Some(id.clone()).filter(|id| !id.is_empty()),
+        Some(_) => {
+            return Err(error(StatusCode::BAD_REQUEST, "replyToId must be a message id").into());
+        }
+    };
+    let mut text = TurnText {
         text: text.to_owned(),
         context,
+        reply: None,
     };
     let ResolvedSend {
         thread,
@@ -104,6 +112,13 @@ async fn replay_receipt(
     } = resolve_send(&app.workspace, &bot, &body, &peer)?;
     let response = tokio::task::spawn_blocking(move || {
         let _slot = slot;
+        if let Some(id) = reply_to {
+            text.reply = match conversations.history.reply_target(&thread, &id) {
+                Ok(ReplyTarget::Found(reply)) => Some(reply),
+                Ok(ReplyTarget::Missing) => return reply_target_gone(),
+                Ok(ReplyTarget::Unsupported) | Err(_) => return dispatch_unavailable(),
+            };
+        }
         let receipt = match send_id.as_ref() {
             Some(id) => conversations
                 .history
@@ -178,6 +193,13 @@ async fn replay_receipt(
     Ok(response)
 }
 
+pub(super) fn reply_target_gone() -> Response {
+    error(
+        StatusCode::NOT_FOUND,
+        "the message being replied to is no longer available",
+    )
+}
+
 pub(super) fn no_engine_refusal(
     workspace: &Workspace,
     lease: &WorkspaceLease,
@@ -231,6 +253,7 @@ pub(super) fn dispatch_unavailable() -> Response {
     )
 }
 
+#[derive(Clone)]
 pub(super) struct TurnTarget {
     pub(super) bot_id: String,
     pub(super) thread: String,

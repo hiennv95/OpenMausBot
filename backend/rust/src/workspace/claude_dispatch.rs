@@ -4,6 +4,7 @@ mod control;
 mod edit;
 mod floor;
 mod grants;
+mod late;
 mod native_skills;
 mod prepare;
 mod questions;
@@ -347,6 +348,7 @@ impl Dispatch {
             let text = TurnText {
                 text: prompt,
                 context: None,
+                reply: None,
             };
             let launch = Launch {
                 edited: false,
@@ -861,9 +863,10 @@ async fn answer(
     thread: Option<String>,
     request: Request,
 ) -> Response {
-    if let Err(refusal) = conversations.peer(request.headers(), paired_approval(&request)) {
-        return crate::protocol::refusal_response(refusal);
-    }
+    let peer = match conversations.peer(request.headers(), paired_approval(&request)) {
+        Ok(peer) => peer,
+        Err(refusal) => return crate::protocol::refusal_response(refusal),
+    };
     let Ok(Json(body)) = Json::<Respond>::from_request(request, &()).await else {
         return error(StatusCode::BAD_REQUEST, "invalid approval response");
     };
@@ -937,6 +940,13 @@ async fn answer(
     }
     let words = allow.is_none();
     let allow = allow.unwrap_or(false);
+    let late = late::LateAnswer {
+        request_id: body.request_id.clone(),
+        message: body.message.clone(),
+        dismiss: body.dismiss == true,
+        words,
+        peer,
+    };
     let (delivered, ack) = oneshot::channel();
     let vote = asks::Vote {
         allow,
@@ -947,25 +957,32 @@ async fn answer(
         words,
         delivered,
     };
-    if matches!(
+    let open = !matches!(
         dispatch
             .active
             .answer(&bot, &thread, &body.request_id, vote),
         control::Answered::NotOpen
-    ) {
-        return answered("unavailable");
-    }
-    match ack.await {
-        Ok(true) => answered(match (words, allow) {
+    );
+    let ack = if open { ack.await.ok() } else { None };
+    match ack {
+        Some(true) => answered(match (words, allow) {
             (true, _) => "answered",
             (false, true) => "allowed-once",
             (false, false) => "rejected",
         }),
-        Ok(false) => error(
+        Some(false) => error(
             StatusCode::INTERNAL_SERVER_ERROR,
             "couldn't save that conversation",
         ),
-        Err(_) => answered("unavailable"),
+        None => {
+            let target = TurnTarget {
+                bot_id: bot,
+                thread,
+            };
+            tokio::task::spawn_blocking(move || dispatch.answer_late(conversations, target, late))
+                .await
+                .unwrap_or_else(|_| dispatch_unavailable())
+        }
     }
 }
 

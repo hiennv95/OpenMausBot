@@ -9,6 +9,7 @@ mod newest;
 mod notifications;
 mod queue;
 mod queued;
+mod quote;
 mod read_position;
 #[cfg(feature = "contract-fixture")]
 mod room_queue;
@@ -46,6 +47,7 @@ pub(super) use queue::QueueRecovery;
 pub(super) use queue::QueuedSend;
 pub(super) use queue::StartedTurn;
 pub(super) use queue::{QueueCancellation, SteerClaim, SteeringBatch};
+pub(super) use quote::ReplyTarget;
 pub(super) use read_position::ReadPosition;
 use rusqlite::config::DbConfig;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
@@ -736,6 +738,7 @@ impl History {
             RowView::Full,
         )?;
         normalize_parents(&mut rows.messages, None);
+        self.quote_replies(&tx, thread, &mut rows.messages)?;
         Page {
             messages: rows.messages,
             active_leaf_id,
@@ -1650,7 +1653,7 @@ fn insert_request(
     if pending {
         user["requestPending"] = json!(true);
     }
-    text.apply_context(&mut user);
+    text.apply_to(&mut user);
     insert_text(tx, thread, &id, at, "user", &text.text, &user)?;
     set_leaf(tx, thread, &id)?;
     Ok(user)

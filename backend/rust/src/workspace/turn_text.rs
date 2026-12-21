@@ -71,9 +71,34 @@ impl DataContext {
 
 #[cfg(unix)]
 #[derive(Clone)]
+pub(super) struct Reply {
+    pub id: String,
+    /// What the engine reads before the message: the quote of what it answers. Empty for a card.
+    pub lead: String,
+}
+
+#[cfg(unix)]
+impl Reply {
+    pub(super) const TO_MESSAGE: &str = "The current message is a reply to an earlier message from";
+
+    /// Reads back a stored reply, or `None` when its prompt holds more than a quoted message.
+    pub(super) fn stored(id: &str, prompt: &str, body: &str) -> Option<Self> {
+        let lead = prompt.strip_suffix(body)?;
+        (lead.is_empty()
+            || (lead.starts_with(Self::TO_MESSAGE) && lead.ends_with("\nCurrent message:\n")))
+        .then(|| Self {
+            id: id.to_owned(),
+            lead: lead.to_owned(),
+        })
+    }
+}
+
+#[cfg(unix)]
+#[derive(Clone)]
 pub(super) struct TurnText {
     pub text: String,
     pub context: Option<DataContext>,
+    pub reply: Option<Reply>,
 }
 
 #[cfg(unix)]
@@ -82,7 +107,7 @@ impl TurnText {
         row["role"] == "user"
             && row["kind"] == "text"
             && row["text"] == self.text.as_str()
-            && row.get("replyToId").is_none()
+            && row["replyToId"].as_str() == self.reply.as_ref().map(|reply| reply.id.as_str())
             && (row.get("channelMode").is_none() || row["channelMode"] == "chat")
             && row["dataContext"] == serde_json::json!(self.context)
     }
@@ -91,6 +116,14 @@ impl TurnText {
 #[cfg(unix)]
 impl TurnText {
     pub(super) fn prompt(&self) -> Cow<'_, str> {
+        let body = self.body();
+        match &self.reply {
+            Some(reply) if !reply.lead.is_empty() => Cow::Owned(format!("{}{body}", reply.lead)),
+            _ => body,
+        }
+    }
+
+    pub(super) fn body(&self) -> Cow<'_, str> {
         let Some(context) = &self.context else {
             return Cow::Borrowed(&self.text);
         };
@@ -112,7 +145,10 @@ impl TurnText {
         ))
     }
 
-    pub(super) fn apply_context(&self, row: &mut Value) {
+    pub(super) fn apply_to(&self, row: &mut Value) {
+        if let Some(reply) = &self.reply {
+            row["replyToId"] = json!(reply.id);
+        }
         if let Some(context) = &self.context {
             row["dataContext"] = json!(context);
         }
@@ -125,6 +161,7 @@ impl From<&str> for TurnText {
         Self {
             text: text.to_owned(),
             context: None,
+            reply: None,
         }
     }
 }
@@ -212,6 +249,7 @@ pub(super) struct Send {
     pub(super) send_id: Option<Value>,
     pub(super) follow_up: Option<Value>,
     pub(super) data_context: Option<Value>,
+    pub(super) reply_to_id: Option<Value>,
 }
 
 #[cfg(unix)]

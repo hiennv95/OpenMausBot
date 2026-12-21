@@ -3,7 +3,10 @@ use super::{
     History, SendReceipt, TurnText, active_leaf, insert_live_summary, insert_request, now_ms,
     read_receipt, set_leaf, sql, timestamp, update_message, write_messages,
 };
-use crate::{desktop::FixturePeer, workspace::COMPANION_QUEUE_PREFIX};
+use crate::{
+    desktop::FixturePeer,
+    workspace::{COMPANION_QUEUE_PREFIX, turn_text::Reply},
+};
 use omb_backend::workspace_lease::WorkspaceLease;
 use rusqlite::{Connection, OptionalExtension};
 use serde_json::{Value, json};
@@ -15,7 +18,6 @@ pub(in crate::workspace) struct QueuedSend {
     pub id: String,
     pub text: TurnText,
     pub at: u64,
-    pub reply_to_id: Option<String>,
     first: bool,
     send_id: Option<String>,
     has_supported_prompt: bool,
@@ -85,19 +87,32 @@ impl QueuedSend {
         else {
             return Ok(None);
         };
-        let text = TurnText {
+        let mut text = TurnText {
             text: text.to_owned(),
             context,
+            reply: None,
         };
-        let has_supported_prompt = match payload.get("prompt") {
-            Some(prompt) => prompt.as_str() == Some(text.prompt().as_ref()),
-            None => text.context.is_none(),
+        let prompt = payload["prompt"].as_str();
+        let quoted = payload["replyToId"].as_str().map(|id| {
+            let reply = prompt.and_then(|prompt| Reply::stored(id, prompt, &text.body()));
+            (
+                reply.is_some(),
+                reply.unwrap_or(Reply {
+                    id: id.to_owned(),
+                    lead: String::new(),
+                }),
+            )
+        });
+        let has_supported_prompt = match (&quoted, payload.get("prompt")) {
+            (Some((supported, _)), _) => *supported,
+            (None, Some(_)) => prompt == Some(text.prompt().as_ref()),
+            (None, None) => text.context.is_none(),
         };
+        text.reply = quoted.map(|(_, reply)| reply);
         Ok(Some(Self {
             id,
             text,
             at,
-            reply_to_id: payload["replyToId"].as_str().map(str::to_owned),
             first,
             send_id: payload["sendId"].as_str().map(str::to_owned),
             has_supported_prompt,
@@ -127,7 +142,7 @@ fn supported_pending(
         let Some(item) = QueuedSend::from_payload(sql(row.get(0))?, &raw)? else {
             return Ok(None);
         };
-        if item.reply_to_id.is_some() || !item.has_supported_prompt {
+        if !item.has_supported_prompt {
             return Ok(None);
         }
         if let Some(context) = &item.text.context {
@@ -217,7 +232,7 @@ fn reserve_followup(
     if let Some(send_id) = send_id {
         payload["sendId"] = json!(send_id);
     }
-    text.apply_context(&mut payload);
+    text.apply_to(&mut payload);
     let status = match state {
         FollowUpState::Pending => "pending",
         FollowUpState::Dispatching => "dispatching",
@@ -231,7 +246,6 @@ fn reserve_followup(
         id,
         text: text.clone(),
         at,
-        reply_to_id: None,
         first: true,
         send_id: send_id.map(str::to_owned),
         has_supported_prompt: true,
@@ -295,7 +309,7 @@ impl History {
                 let (has_request, has_notice) = recovered_queue_rows(tx, &thread, &item.id)?;
                 let at = now_ms()?;
                 if !has_request {
-                    let mut user = insert_request(
+                    insert_request(
                         tx,
                         &thread,
                         &item.text,
@@ -304,10 +318,6 @@ impl History {
                         false,
                         Some(&item.id),
                     )?;
-                    if let Some(reply_to) = item.reply_to_id {
-                        user["replyToId"] = json!(reply_to);
-                        update_message(tx, &thread, &user)?;
-                    }
                 }
                 if !has_notice {
                     append_interrupted_notice(tx, &thread, &item.id, at)?;

@@ -211,6 +211,10 @@ static CITATION_MARKER: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"<!--omb-citation-v1:[A-Za-z0-9_-]+-->\n?").expect("citation marker pattern")
 });
 
+pub fn without_citation_markers(text: &str) -> std::borrow::Cow<'_, str> {
+    CITATION_MARKER.replace_all(text, "")
+}
+
 fn path_text(path: &Path) -> Result<&str, PromptError> {
     path.to_str()
         .ok_or(PromptError::Unsupported("a path that is not UTF-8"))

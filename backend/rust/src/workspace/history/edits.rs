@@ -32,6 +32,13 @@ impl EditSource {
         self.row["via"] == "api" && self.repeats(text)
     }
 
+    /// The message this one answers, unless it is a reaction sent again unchanged.
+    pub(in crate::workspace) fn reply_to(&self, text: &str) -> Option<&str> {
+        self.row["replyToId"]
+            .as_str()
+            .filter(|_| self.row["reaction"].is_null() || self.row["text"] != text)
+    }
+
     pub(in crate::workspace) fn retained_context(
         &self,
         text: &str,
@@ -107,7 +114,7 @@ impl History {
             if let Some(send_id) = send_id {
                 row["sendId"] = json!(send_id);
             }
-            text.apply_context(&mut row);
+            text.apply_to(&mut row);
             insert_text(tx, thread, &id, at, "user", &text.text, &row)?;
             set_leaf(tx, thread, &id)?;
             invalidate_bot_thread_resume(lease, bot, thread)?;

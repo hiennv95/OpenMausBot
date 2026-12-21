@@ -7,7 +7,6 @@ use omb_backend::engine::codex_catalog;
 use serde_json::Value;
 use std::fs;
 use std::io::ErrorKind;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::Duration;
 use tokio::process::Command;
@@ -130,8 +129,16 @@ async fn compare(executable: &Path, home: &Path) -> Value {
 async fn pages_tiers_effort_and_default_match_pinned_node() {
     let fixture = tempfile::tempdir().unwrap();
     let program = fixture.path().join("codex-catalog-fixture");
-    fs::write(&program, SCRIPTED_CLI).unwrap();
-    fs::set_permissions(&program, fs::Permissions::from_mode(0o700)).unwrap();
+    let source = fixture.path().join("source");
+    fs::write(&source, SCRIPTED_CLI).unwrap();
+    // Linux refuses to run a file while a process another test forked still holds it open for writing.
+    let installed = Command::new("/usr/bin/install")
+        .args(["-m", "700"])
+        .args([&source, &program])
+        .status()
+        .await
+        .unwrap();
+    assert!(installed.success());
     let catalog = compare(&program, fixture.path()).await;
     assert_eq!(catalog["options"].as_array().unwrap().len(), 5);
     assert_eq!(catalog["default"], "a/b::model+fast");

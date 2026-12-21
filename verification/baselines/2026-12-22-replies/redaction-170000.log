@@ -1,0 +1,8 @@
+test a_bearer_token_holding_a_key_is_one_mask ... ok
+test a_bearer_token_after_a_flag_is_one_mask ... ok
+test a_secret_that_starts_inside_a_bearer_token_is_masked_whole ... ok
+test no_key_survives_inside_a_dotted_run_of_keys ... ok
+test a_provider_key_never_survives_redaction ... ok
+test redaction_matches_pinned_node_on_arbitrary_transcripts has been running for over 60 seconds
+test redaction_matches_pinned_node_on_arbitrary_transcripts ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1324.64s

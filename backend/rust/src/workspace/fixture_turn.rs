@@ -314,6 +314,9 @@ async fn send(
     let Ok(body) = serde_json::from_value::<Send>(raw) else {
         return error(StatusCode::BAD_REQUEST, MESSAGE_BODY_ERROR);
     };
+    if body.reply_to_id.is_some() {
+        return error(StatusCode::BAD_REQUEST, MESSAGE_BODY_ERROR);
+    }
     let text = match send_text(&body.text) {
         Ok(text) => text,
         Err(message) => return error(StatusCode::BAD_REQUEST, message),
@@ -425,6 +428,7 @@ async fn inspect_send(
         text: TurnText {
             text: text.to_owned(),
             context,
+            reply: None,
         },
         send_id,
         edit: None,
@@ -462,7 +466,7 @@ fn send_receipt(
             (StatusCode::ACCEPTED, Json(result)).into_response()
         }
         SendReceipt::Queued(queued) if queued.visible_to(peer) => {
-            if queued.text.text != text || queued.reply_to_id.is_some() {
+            if queued.text.text != text || queued.text.reply.is_some() {
                 return Some(error(
                     StatusCode::CONFLICT,
                     "sendId already belongs to another message",
