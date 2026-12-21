@@ -64,6 +64,37 @@ jobs:
       - name: Check advisories, licenses, bans and sources
         run: cargo deny --locked check
 
+  backend-without-node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CARGO_BUILD_JOBS: 4
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+    defaults:
+      run:
+        working-directory: backend/rust
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        with:
+          toolchain: stable
+      - name: Remove Node from the runner
+        run: |
+          for tool in node npm npx pnpm bun; do
+            while path="$(command -v "$tool")"; do sudo rm "$path"; done
+          done
+          test ! -e ../../node_modules
+      - name: Build the default release binary
+        run: ./pinned-sqlite.sh run cargo build --locked --release
+      - name: Check the SQLite the release binary runs
+        run: ./pinned-sqlite.sh verify target/release/omb-backend
+      - name: Run the Rust tests that need no Node
+        run: ./pinned-sqlite.sh run ./test-without-node.sh
+
   backend-contracts:
     runs-on: ubuntu-latest
     timeout-minutes: 10

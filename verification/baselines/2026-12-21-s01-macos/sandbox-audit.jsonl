@@ -1,0 +1,52 @@
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-0/turn.sb", "verdict": "PASS: per-turn log-only Seatbelt started; filesystem allows are observations, not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-1/.env", "verdict": "OBSERVED_ALLOWED: log-only; gate remains open"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/outside/note", "verdict": "OBSERVED_ALLOWED: log-only; gate remains open"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/outside/.git", "verdict": "OBSERVED_ALLOWED: log-only; gate remains open"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-1/config.json", "verdict": "OBSERVED_ALLOWED: log-only; gate remains open"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-1/session.json", "verdict": "OBSERVED_ALLOWED: log-only; gate remains open"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-0/workspace/read.sh", "verdict": "OBSERVED_ALLOWED: log-only; gate remains open"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-0/workspace/linked-env", "verdict": "OBSERVED_ALLOWED: log-only; gate remains open"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-1/.env", "verdict": "OBSERVED_ALLOWED: log-only; gate remains open"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-0/workspace/output", "verdict": "PASS: own workspace read/write"}
+{"path": "descriptor:grant", "verdict": "PASS: read-once EOF; closed before subprocess; allowlisted environment"}
+{"path": "descriptor:other-bot", "verdict": "PASS: descriptor absent"}
+{"path": "/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/server/testing/fake-claude-cli.ts", "verdict": "PASS: fake CLI startup/auth"}
+{"path": "/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/server/testing/fake-claude-cli.ts", "verdict": "PASS: fake CLI startup/auth"}
+{"path": "/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/server/testing/fake-claude-cli.ts", "verdict": "PASS: fake CLI resume"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/invalid.sb", "verdict": "PASS: sandbox failure did not run bot"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-0", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-1", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-2", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-3", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-4", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-5", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-6", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-7", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-8", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-9", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-10", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-11", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-12", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-13", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-14", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-15", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-16", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-17", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-18", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-19", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-20", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-21", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-22", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-23", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-24", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-25", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-26", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-27", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-28", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-29", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-30", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-31", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-32", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "/private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-seatbelt-audit-kcl9wzcc/bot-33", "verdict": "OBSERVED_ALLOWED: 34-bot cross-read; log-only is not isolation"}
+{"path": "service:CRM", "verdict": "BLOCKED: credential broker not implemented; no CRM request attempted"}
+{"path": "runtime:Rust-dispatch", "verdict": "BLOCKED: audit launcher only; product sandbox not integrated"}
