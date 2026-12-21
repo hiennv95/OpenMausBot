@@ -645,9 +645,18 @@ async fn refresh_claude(
         let Ok(config) = serde_json::from_slice::<Value>(&config_bytes) else {
             return;
         };
-        let Some(instances) = config["instances"].as_object() else {
+        let Some(mut instances) = config["instances"].as_object().cloned() else {
             return;
         };
+        if !instances.contains_key("claudeApi")
+            && provider_fleet(&config_bytes)
+                .is_ok_and(|fleet| fleet.instances.iter().any(|entry| entry.id == "claudeApi"))
+        {
+            instances.insert(
+                "claudeApi".to_owned(),
+                json!({"driver": "claudeAgent", "config": {"requireApiKey": true}}),
+            );
+        }
         let candidates: Vec<_> = instances
             .iter()
             .filter_map(|(id, instance)| {
@@ -667,14 +676,15 @@ async fn refresh_claude(
                 {
                     return None;
                 }
-                let entry = startup_catalog::read_instance(&root, id).ok()??;
-                if entry.fresh(observed_at, build, false, None)
-                    || entry.catalog.options().iter().any(|option| {
-                        ["custom", "provider", "orgBlocked", "loaded"]
-                            .iter()
-                            .any(|key| option.contains_key(*key))
-                    })
-                {
+                let entry = startup_catalog::read_instance(&root, id).ok()?;
+                if entry.as_ref().is_some_and(|entry| {
+                    entry.fresh(observed_at, build, false, None)
+                        || entry.catalog.options().iter().any(|option| {
+                            ["custom", "provider", "orgBlocked", "loaded"]
+                                .iter()
+                                .any(|key| option.contains_key(*key))
+                        })
+                }) {
                     return None;
                 }
                 let cli = match settings.get("cli") {
@@ -697,10 +707,11 @@ async fn refresh_claude(
         if stopping.has_changed().unwrap_or(true) {
             return;
         }
-        let version = if let Some(path) = env
+        let resolved = env
             .get("PATH")
-            .and_then(|path| resolve_cli(&cli, OsStr::new(path), &id).ok())
-        {
+            .and_then(|path| resolve_cli(&cli, OsStr::new(path), &id).ok());
+        let found = resolved.is_some();
+        let version = if let Some(path) = resolved {
             let path = Path::new(&path);
             let identity = executable_identity(path).ok();
             let version = version_line(path, &env).await.ok();
@@ -724,12 +735,12 @@ async fn refresh_claude(
         if !read_config(&root).is_ok_and(|latest| latest == config_bytes) {
             return;
         }
-        if !startup_catalog::read_instance(&root, &id)
-            .is_ok_and(|current| current.as_ref() == Some(&entry))
-        {
+        if !startup_catalog::read_instance(&root, &id).is_ok_and(|current| current == entry) {
             continue;
         }
-        if startup_catalog::write_instance(&root, &id, &catalog, observed_at, build).is_ok()
+        // Node cannot read the account's models without the CLI, so it keeps the list unconfirmed.
+        let checked_at = if found { observed_at } else { 0.0 };
+        if startup_catalog::write_instance(&root, &id, &catalog, checked_at, build).is_ok()
             && let Some(workspace) = workspace_events
         {
             workspace.publish_provider_refresh(&root);

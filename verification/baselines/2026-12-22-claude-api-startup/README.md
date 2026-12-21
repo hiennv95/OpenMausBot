@@ -10,3 +10,9 @@ Pinned Node refreshes a stale Claude catalog at startup even when the instance i
 | [unit.log](unit.log) | Rust tests |
 
 Not covered: an instance that has no saved catalog yet, which the full replay's `claudeApi` is.
+
+## The built-in instance, same day
+
+`claudeApi` is not in `config.json`: Node adds it to a fleet that has a product engine. With no saved list and no `claude` on `PATH`, Node saves the bundled list as unconfirmed. Rust now adds the same instance, refreshes a Claude instance with no saved list, and saves it unconfirmed when the CLI is not found. Binary SHA-256 `bba64a9d7e499af3a040224c1555ba1b47219a8db364fe2a77715c37b6af4a8d`.
+
+[startup-file-builtin.log](startup-file-builtin.log): 45 tests, 44 pass; the full replay now has 7 Rust frames against 9 from Node. In a one-off run with a temporary check, the saved `claudeApi` list matched Node's, unconfirmed flag included; that check is not in the test file.
