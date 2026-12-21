@@ -294,7 +294,7 @@ async fn refresh_listed(
             .filter(|entry| {
                 matches!(
                     entry.driver.as_str(),
-                    "piAgent" | "kimiAgent" | "qwenAgent" | "clineAgent"
+                    "piAgent" | "kimiAgent" | "qwenAgent" | "clineAgent" | "droidAgent"
                 ) && entry.enabled
                     && !entry.hidden
                     && config["instances"][&entry.id]["environment"].is_null()
@@ -318,9 +318,12 @@ async fn refresh_listed(
             let saved = startup_catalog::read_instance(&root, &entry.id)
                 .ok()
                 .flatten();
+            let config_mtime = (entry.driver == "droidAgent")
+                .then(|| droid_settings_mtime(&env))
+                .flatten();
             if saved
                 .as_ref()
-                .is_some_and(|saved| saved.fresh(observed_at, &build, false, None))
+                .is_some_and(|saved| saved.fresh(observed_at, &build, false, config_mtime))
             {
                 continue;
             }
@@ -337,6 +340,37 @@ async fn refresh_listed(
             saved
         };
         if entry.driver == "clineAgent" && !cline_unconfigured(&env) {
+            continue;
+        }
+        if entry.driver == "droidAgent" {
+            // Droid lists its models in `droid exec --help`, which this backend does not read yet. One that is not
+            // installed fails the read, so Node keeps the saved list for the next start.
+            let cli = entry.cli_path().unwrap_or("droid");
+            let installed = env
+                .get("PATH")
+                .is_some_and(|path| resolve_cli(cli, OsStr::new(path), &entry.id).is_ok());
+            let Some(saved) = saved.filter(|_| !installed) else {
+                continue;
+            };
+            let refreshed = Some(pi_catalog::Refreshed {
+                catalog: saved.catalog,
+                confirmed: false,
+            });
+            if !save_refresh(
+                lease,
+                &stopping,
+                workspace_events,
+                &workspace,
+                &config_bytes,
+                &entry.id,
+                refreshed,
+                observed_at,
+                &build,
+            )
+            .await
+            {
+                return;
+            }
             continue;
         }
         if entry.driver != "piAgent" {
@@ -462,6 +496,20 @@ async fn save_refresh(
         events.publish_provider_refresh(&root);
     }
     true
+}
+
+/// When Droid's `settings.json` last changed, in milliseconds since the epoch.
+fn droid_settings_mtime(env: &Entries<String>) -> Option<f64> {
+    let home = ["FACTORY_HOME_OVERRIDE", "HOME", "USERPROFILE"]
+        .iter()
+        .find_map(|name| env.get(name).filter(|value| !value.is_empty()))?;
+    let modified = Path::new(home)
+        .join(".factory/settings.json")
+        .metadata()
+        .ok()?
+        .modified()
+        .ok()?;
+    Some(modified.duration_since(UNIX_EPOCH).ok()?.as_secs_f64() * 1000.0)
 }
 
 /// Cline lists only its default model for someone who has not set it up. Who has set it up gets Cline's recommended

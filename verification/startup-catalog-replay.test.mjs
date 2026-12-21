@@ -515,3 +515,29 @@ test("a stale catalog of a Cline nobody set up refreshes at startup like pinned 
   assert.deepEqual(rustEvents, nodeEvents);
   assert.deepEqual(await saved(root), expected);
 });
+
+test("a stale catalog of a Droid that is not installed stays for the next start like pinned Node", {
+  skip: !binary, timeout: 45_000,
+}, async (t) => {
+  const path = "providers/engine-models/fixture-Droid.json";
+  const initialCatalog = { ...stale, checkedAt: 1 };
+  const { node, root, rust } = await fixture(t, (config) => {
+    config.instances = { "fixture-Droid": { driver: "droidAgent", config: { cli: "/nonexistent/droid" } } };
+  }, undefined, { path, initialCatalog });
+  const refreshed = (directory) => waitFor(async () => (await cache(directory, path)).checkedAt !== 1, 20_000);
+  await Promise.all([refreshed(node.info.dataDir), refreshed(root)]);
+  const published = (base) => waitFor(async () => {
+    const events = await replay(base);
+    return events.length > 0 && events;
+  }, 3_000).catch(() => replay(base));
+  const [nodeEvents, rustEvents] = await Promise.all([published(node.info.url), published(rust)]);
+  const saved = async (directory) => {
+    const { build: _build, checkedAt, ...rest } = await cache(directory, path);
+    return { ...rest, confirmed: checkedAt !== 0 };
+  };
+  const expected = await saved(node.info.dataDir);
+  t.diagnostic(JSON.stringify({ nodeEvents, rustEvents, expected }));
+  assert.deepEqual(nodeEvents, [{ kind: "config", seq: 1 }]);
+  assert.deepEqual(rustEvents, nodeEvents);
+  assert.deepEqual(await saved(root), expected);
+});
