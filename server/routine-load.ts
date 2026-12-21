@@ -14,7 +14,7 @@ import { isRoutineHoldCause } from "./routine-holds.ts";
 import { routinePushLine } from "./routine-push-line.ts";
 import { MAX_DATE_MS } from "./routine-intervals.ts";
 import { loadSchedule } from "./routine-schedules.ts";
-import { SCRIPT_USES_MAX } from "./routine-script.ts";
+import { savedResume, SCRIPT_USES_MAX } from "./routine-script.ts";
 import { loadSkips } from "./routine-skips.ts";
 import { loadWakeRetries } from "./routine-wake-retry.ts";
 import type { Routine, RoutineGoalStatus, RoutinePackageStamp, RoutineRequestCommit, RoutineRequestReceipt, RoutineRun, RoutineTarget } from "./routines.ts";
@@ -38,7 +38,7 @@ export function loadInstalledPackage(value: unknown): RoutinePackageStamp | unde
 }
 
 function loadTarget(value: unknown): RoutineTarget {
-  return value === "room-goal" ? "room-goal" : "bot";
+  return value === "room-goal" || value === "room-message" ? value : "bot";
 }
 
 const ROUTINE_GOAL_STATUSES = new Set<RoutineGoalStatus>([
@@ -58,7 +58,7 @@ function loadGoalStatus(value: unknown, target: RoutineTarget): RoutineGoalStatu
 }
 
 function loadGroupId(value: unknown, target: RoutineTarget): string | undefined {
-  if (target !== "room-goal" || typeof value !== "string") return undefined;
+  if (target === "bot" || typeof value !== "string") return undefined;
   return value.trim() || undefined;
 }
 
@@ -138,7 +138,7 @@ export function loadRoutine(routine: Routine, now: number): Routine | null {
     overlap: routine.overlap === "queue" ? "queue" : undefined,
     runOnStartup: routine.runOnStartup === true ? true : undefined,
     pushLine: routinePushLine(routine.pushLine),
-    modelSelection: routine.target === "room-goal" ? undefined : loadModelSelection(routine.modelSelection),
+    modelSelection: target === "bot" ? loadModelSelection(routine.modelSelection) : undefined,
     skippedRuns: Number.isSafeInteger(routine.skippedRuns) && routine.skippedRuns! > 0 ? routine.skippedRuns : undefined,
     lastSkippedAt: Number.isSafeInteger(routine.lastSkippedAt) && routine.lastSkippedAt! >= 0 && routine.lastSkippedAt! <= MAX_DATE_MS ? routine.lastSkippedAt : undefined,
     installedPackage: loadInstalledPackage(routine.installedPackage),
@@ -176,7 +176,8 @@ function loadScriptRun(value: unknown): RoutineScriptRun | undefined {
   const run = value as Partial<RoutineScriptRun>;
   const at = instant(run.at);
   if (at === undefined || !SCRIPT_OUTCOMES.has(run.outcome as RoutineScriptRun["outcome"])) return undefined;
-  return { ...(run.state === undefined ? {} : { state: run.state }), runs: count(run.runs), failures: count(run.failures), outcome: run.outcome!, ...(typeof run.output === "string" ? { output: run.output } : {}), at };
+  if (run.resume !== undefined && !savedResume.safeParse(run.resume).success) throw new Error("Invalid automation checkpoint");
+  return { ...(run.resume ? { resume: run.resume } : {}), ...(run.state === undefined ? {} : { state: run.state }), runs: count(run.runs), failures: count(run.failures), outcome: run.outcome!, ...(typeof run.output === "string" ? { output: run.output } : {}), at };
 }
 
 export function loadRun(run: RoutineRun): RoutineRun {
@@ -204,6 +205,7 @@ export function loadRun(run: RoutineRun): RoutineRun {
     wakeRetries: loadWakeRetries(run.wakeRetries),
     wakeRetryUntil: instant(run.wakeRetryUntil),
   };
+  if (loaded.event && loaded.eventStarted && loaded.status === "queued" && !loaded.checkKey) Object.assign(loaded, { status: "failed", finishedAt: Date.now(), error: "Event script was interrupted; its side effects may have happened. Inspect before sending a new event id." });
   return withoutUndefined(loaded, ["laneId", "timeoutMinutes", "access", "deliver", "pushLine", "computer", "checkKey", "busyMs", "workedMs", "skipped", "wakeRetries", "wakeRetryUntil", "useLentComputer"]);
 }
 
