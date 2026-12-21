@@ -1,0 +1,58 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 390
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi lists its models (22144.894041ms)
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi sends its list in omp pieces (21937.302334ms)
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi lists none (21941.69ms)
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi is not installed (21966.162875ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88376.94175
+
+✖ failing tests:
+
+test at verification/startup-catalog-replay.test.mjs:362:3
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi lists its models (22144.894041ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/companion/test/e2e/wait.ts:7:38)
+      at async Promise.all (index 1)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/startup-catalog-replay.test.mjs:377:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at verification/startup-catalog-replay.test.mjs:362:3
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi sends its list in omp pieces (21937.302334ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/companion/test/e2e/wait.ts:7:38)
+      at async Promise.all (index 1)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/startup-catalog-replay.test.mjs:377:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:362:3
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi lists none (21941.69ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/companion/test/e2e/wait.ts:7:38)
+      at async Promise.all (index 1)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/startup-catalog-replay.test.mjs:377:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:362:3
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi is not installed (21966.162875ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/companion/test/e2e/wait.ts:7:38)
+      at async Promise.all (index 1)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/startup-catalog-replay.test.mjs:377:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

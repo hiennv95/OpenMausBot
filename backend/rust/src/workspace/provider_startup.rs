@@ -1,8 +1,11 @@
 use super::provider_settings::{has_native_codex, read_config};
 use omb_backend::engine::provider_fleet::{ProviderFleet, ProviderInstance, provider_fleet};
 use omb_backend::engine::{
-    claude_invocation::{Entries, executable_identity, parse_version, resolve_cli, version_line},
-    codex_catalog, codex_login, provider_view, startup_catalog,
+    claude_invocation::{
+        Entries, bot_box_requested, executable_identity, parse_version, resolve_cli,
+        strip_credentials, version_line,
+    },
+    codex_catalog, codex_login, pi_catalog, provider_view, startup_catalog,
 };
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Map, Value, json};
@@ -17,6 +20,7 @@ use tokio::process::Command;
 use tokio::sync::{Mutex, watch};
 
 const CODEX_READ_DEADLINE: Duration = Duration::from_secs(8);
+const PI_READ_DEADLINE: Duration = Duration::from_secs(15);
 const PICKER_REFRESH_DEADLINE: Duration = Duration::from_secs(9);
 
 pub(crate) struct CodexLogins {
@@ -202,6 +206,23 @@ impl CodexLogins {
 
 pub(crate) async fn run(
     lease: Arc<Mutex<WorkspaceLease>>,
+    stopping: watch::Receiver<()>,
+    logins: Arc<CodexLogins>,
+    workspace_events: Option<Arc<super::Workspace>>,
+) {
+    tokio::join!(
+        refresh_pi(&lease, stopping.clone(), workspace_events.as_deref()),
+        refresh_native(
+            lease.clone(),
+            stopping.clone(),
+            logins,
+            workspace_events.clone()
+        ),
+    );
+}
+
+async fn refresh_native(
+    lease: Arc<Mutex<WorkspaceLease>>,
     mut stopping: watch::Receiver<()>,
     logins: Arc<CodexLogins>,
     workspace_events: Option<Arc<super::Workspace>>,
@@ -226,6 +247,143 @@ pub(crate) async fn run(
         logins.refresh.send_replace(Refresh::Idle(next));
     }
     logins.refresh.send_replace(Refresh::Closed);
+}
+
+fn app_build() -> String {
+    let package: Value =
+        serde_json::from_str(include_str!("../../../../package.json")).expect("root package");
+    let version = std::env::var("OMB_APP_VERSION").ok();
+    version
+        .as_deref()
+        .map(str::trim)
+        .filter(|version| !version.is_empty())
+        .or_else(|| package["version"].as_str())
+        .unwrap_or("unknown")
+        .to_owned()
+}
+
+async fn refresh_pi(
+    lease: &Mutex<WorkspaceLease>,
+    stopping: watch::Receiver<()>,
+    workspace_events: Option<&super::Workspace>,
+) {
+    let mut host: Entries<String> = std::env::vars_os()
+        .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
+        .collect();
+    if bot_box_requested(&host) || host.contains("OMB_CLOUD_ROLE") {
+        return;
+    }
+    strip_credentials(&mut host);
+    let build = app_build();
+    let (workspace, config_bytes, instances) = {
+        let held = lease.lock().await;
+        let Ok(root) = held.ensure_current().and_then(|()| held.open_root()) else {
+            return;
+        };
+        let Ok(config_bytes) = read_config(&root) else {
+            return;
+        };
+        let Ok(fleet) = provider_fleet(&config_bytes) else {
+            return;
+        };
+        let config: Value = serde_json::from_slice(&config_bytes).unwrap_or_default();
+        let instances: Vec<_> = fleet
+            .instances
+            .into_iter()
+            .filter(|entry| {
+                entry.driver == "piAgent"
+                    && entry.enabled
+                    && !entry.hidden
+                    && config["instances"][&entry.id]["environment"].is_null()
+            })
+            .collect();
+        (held.directory().to_owned(), config_bytes, instances)
+    };
+    for entry in instances {
+        let Some(observed_at) = unix_ms() else {
+            return;
+        };
+        let mut env = host.clone();
+        let saved = {
+            let held = lease.lock().await;
+            if stopping.has_changed().unwrap_or(true) {
+                return;
+            }
+            let Ok(root) = held.ensure_current().and_then(|()| held.open_root()) else {
+                return;
+            };
+            let saved = startup_catalog::read_instance(&root, &entry.id)
+                .ok()
+                .flatten();
+            if saved
+                .as_ref()
+                .is_some_and(|saved| saved.fresh(observed_at, &build, false, None))
+            {
+                continue;
+            }
+            pi_catalog::use_own_agent_dir(&mut env, &workspace, &entry.id);
+            saved
+        };
+        let cli = entry
+            .cli_path()
+            .map(str::trim)
+            .filter(|cli| !cli.is_empty())
+            .unwrap_or("pi");
+        let cli = env
+            .get("PATH")
+            .and_then(|path| resolve_cli(cli, OsStr::new(path), &entry.id).ok());
+        let mut stopped = stopping.clone();
+        let Ok(refreshed) = pi_catalog::refresh(
+            cli.as_deref().map(Path::new),
+            &env,
+            saved.as_ref().map(|saved| &saved.catalog),
+            PI_READ_DEADLINE,
+            async {
+                let _ = stopped.changed().await;
+            },
+        )
+        .await
+        else {
+            return;
+        };
+        let held = lease.lock().await;
+        if stopping.has_changed().unwrap_or(true) {
+            return;
+        }
+        let Ok(root) = held.ensure_current().and_then(|()| held.open_root()) else {
+            return;
+        };
+        if !read_config(&root).is_ok_and(|latest| latest == config_bytes) {
+            return;
+        }
+        if let Some(refreshed) = refreshed {
+            let checked_at = if refreshed.confirmed {
+                observed_at
+            } else {
+                0.0
+            };
+            let _ = startup_catalog::write_instance(
+                &root,
+                &entry.id,
+                &refreshed.catalog,
+                checked_at,
+                &build,
+            );
+        }
+        if let Some(events) = workspace_events
+            && has_bots(&workspace)
+        {
+            events.publish_provider_refresh(&root);
+        }
+    }
+}
+
+/// Node has the first start wait for each engine's list instead of announcing it.
+fn has_bots(workspace: &Path) -> bool {
+    std::fs::read(workspace.join("bots.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .is_some_and(|bots| bots.as_array().is_some_and(|bots| !bots.is_empty()))
 }
 
 async fn refresh_claude(
@@ -262,15 +420,7 @@ async fn refresh_claude(
     let Some(observed_at) = unix_ms() else {
         return;
     };
-    let package: Value =
-        serde_json::from_str(include_str!("../../../../package.json")).expect("root package");
-    let version = std::env::var("OMB_APP_VERSION").ok();
-    let build = version
-        .as_deref()
-        .map(str::trim)
-        .filter(|version| !version.is_empty())
-        .or_else(|| package["version"].as_str())
-        .unwrap_or("unknown");
+    let build = &app_build();
     let (config_bytes, candidates) = {
         let held = lease.lock().await;
         if stopping.has_changed().unwrap_or(true)

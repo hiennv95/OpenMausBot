@@ -1,0 +1,16 @@
+## mutant: rpc_chunk frames read as ordinary frames
+    Finished `release` profile [optimized] target(s) in 22.62s
+✔ a stale Pi catalog refreshes at startup like pinned Node when Pi lists its models (3258.927292ms)
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi sends its list in omp pieces (17110.371584ms)
+✔ a stale Pi catalog refreshes at startup like pinned Node when Pi lists none (2446.836875ms)
+✔ a stale Pi catalog refreshes at startup like pinned Node when Pi is not installed (1933.341083ms)
+## mutant: the server rows no longer replace the engine own rows
+test engine::local_hosts::tests::models_of_local_servers_join_the_list_like_pinned_node ... FAILED
+test engine::local_hosts::tests::an_older_lm_studio_and_silent_servers_match_pinned_node ... FAILED
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 160 filtered out; finished in 0.61s
+error: test failed, to rerun pass `--lib`
+## mutant: the whole settings.json is copied
+test a_pi_folder_inside_the_data_folder_stays_in_use ... ok
+test our_pi_folder_follows_the_persons_like_pinned_node ... FAILED
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+error: test failed, to rerun pass `--test pi_catalog`

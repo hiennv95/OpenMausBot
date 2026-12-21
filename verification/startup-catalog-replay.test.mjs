@@ -352,3 +352,42 @@ for (const [name, features, mode] of [
     assert.equal(status(await readOwnerConfig(rust, owner)), expected);
   });
 }
+
+for (const [name, mode, listed] of [
+  ["lists its models", "happy", "openai/gpt-4o,ollama-cloud/glm-5.2"],
+  ["sends its list in omp pieces", "omp-chunk", "openai/gpt-4o"],
+  ["lists none", "no-models", ""],
+  ["is not installed", null, ""],
+]) {
+  test(`a stale Pi catalog refreshes at startup like pinned Node when Pi ${name}`, {
+    skip: !binary, timeout: 45_000,
+  }, async (t) => {
+    const path = "providers/engine-models/fixture-Pi.json";
+    const tools = await mkdtemp(join(tmpdir(), "omb-fake-pi-"));
+    t.after(() => removeTempDir(tools));
+    const cli = join(tools, "pi");
+    await writeFile(cli, `#!/bin/sh\nFAKE_PI_MODE=${mode} FAKE_PI_MODELS=${listed} exec ${JSON.stringify(process.execPath)} ${
+      JSON.stringify(upstreamPath("server/testing/fake-pi-cli.ts"))} "$@"\n`, { mode: 0o700 });
+    const configure = (config) => {
+      config.instances = { "fixture-Pi": { driver: "piAgent", config: { cli: mode ? cli : join(tools, "missing") } } };
+    };
+    const initialCatalog = { ...stale, checkedAt: 1 };
+    const { node, root, rust } = await fixture(t, configure, undefined, { path, initialCatalog });
+    const refreshed = (directory) => waitFor(async () => (await cache(directory, path)).checkedAt !== 1, 20_000);
+    await Promise.all([refreshed(node.info.dataDir), refreshed(root)]);
+    const published = (base) => waitFor(async () => {
+      const events = await replay(base);
+      return events.length > 0 && events;
+    }, 3_000).catch(() => replay(base));
+    const [nodeEvents, rustEvents] = await Promise.all([published(node.info.url), published(rust)]);
+    const saved = async (directory) => {
+      const { build: _build, checkedAt, ...rest } = await cache(directory, path);
+      return { ...rest, confirmed: checkedAt !== 0 };
+    };
+    const expected = await saved(node.info.dataDir);
+    t.diagnostic(JSON.stringify({ nodeEvents, rustEvents, expected }));
+    assert.deepEqual(nodeEvents, [{ kind: "config", seq: 1 }]);
+    assert.deepEqual(rustEvents, nodeEvents);
+    assert.deepEqual(await saved(root), expected);
+  });
+}

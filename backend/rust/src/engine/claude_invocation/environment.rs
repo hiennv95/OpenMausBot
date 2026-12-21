@@ -58,6 +58,32 @@ const WORKSPACE_CREDENTIAL_ENV: [&str; 50] = [
     "OMB_INSTALLATION_CREDENTIAL",
 ];
 
+/// Keys a provider CLI may read as its billing identity (`server/credential-env.ts`).
+#[cfg(unix)]
+const PROVIDER_CREDENTIAL_ENV: [&str; 21] = [
+    "CLINE_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "FACTORY_API_KEY",
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "KIMI_API_KEY",
+    "MOONSHOT_API_KEY",
+    "MINIMAX_API_KEY",
+    "OPENAI_API_KEY",
+    "OPENCODE_API_KEY",
+    "XAI_API_KEY",
+    "MISTRAL_API_KEY",
+    "CEREBRAS_API_KEY",
+    "GROQ_API_KEY",
+    "GREENFERENCE_API_KEY",
+    "MODELGO_API_KEY",
+    "META_API_KEY",
+    "DEEPSEEK_API_KEY",
+    "CURSOR_API_KEY",
+    "CURSOR_AUTH_TOKEN",
+    "QODER_PERSONAL_ACCESS_TOKEN",
+];
+
 const CONTROL_PLANE_ENV_PREFIX: &str = "OMB_CLOUD_";
 
 /// Deletes every spelling of each name: a copied Windows environment keeps a variable's own casing.
@@ -71,6 +97,13 @@ fn strip_names(env: &mut Env, names: &[&str]) {
 fn strip_workspace_credentials(env: &mut Env) {
     strip_names(env, &WORKSPACE_CREDENTIAL_ENV);
     env.retain(|key| !key.to_uppercase().starts_with(CONTROL_PLANE_ENV_PREFIX));
+}
+
+/// Security: removes the workspace's credentials and every inherited provider key, for an engine that signs in on its own.
+#[cfg(unix)]
+pub fn strip_credentials(env: &mut Env) {
+    strip_workspace_credentials(env);
+    strip_names(env, &PROVIDER_CREDENTIAL_ENV);
 }
 
 /// `claudeEnvironment` for an instance with no saved environment, config folder, endpoint or team homes, over the

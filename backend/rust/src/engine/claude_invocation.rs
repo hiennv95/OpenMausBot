@@ -20,11 +20,27 @@ mod sdk;
 mod settings;
 mod tools;
 
+#[cfg(unix)]
+pub use environment::strip_credentials;
 pub use ordered::Entries;
 #[cfg(unix)]
 pub use provider::{ClaudeCliUnavailable, resolve_claude_instance, resolve_cli};
 pub use records::{ApprovalMode, BotRecord, ModelSelection, ThreadRecord, TurnFolder};
 pub use tools::DenyEntry;
+
+/// Whether pinned Node would try to run engines inside the Bot Box, which this backend cannot.
+#[cfg(unix)]
+pub fn bot_box_requested(env: &Entries<String>) -> bool {
+    let value = |name| env.get(name).map(String::as_str).unwrap_or_default();
+    let cloud = matches!(value("OMB_CLOUD_ROLE"), "home" | "team");
+    let server_image = value("OMB_SERVER_IMAGE") == "1" || value("OMB_IMAGE") == "server";
+    let podman = value("container") == "podman" || !value("OMB_PODMAN_SERVICE").is_empty();
+    match value("OMB_BOT_BOX").trim().to_ascii_lowercase().as_str() {
+        "0" | "off" | "false" | "no" => false,
+        "1" | "on" | "bwrap" | "true" | "yes" | "required" => true,
+        _ => cloud || (server_image && !podman),
+    }
+}
 
 pub const CLAUDE_AGENT_SDK_VERSION: &str = "0.3.321";
 
@@ -668,16 +684,7 @@ impl ClaudeInvocation {
     ) -> std::io::Result<PreparedLaunch<'a>> {
         use std::{io, path::Path};
 
-        let env = |name| host.env.get(name).map(String::as_str).unwrap_or_default();
-        let cloud = matches!(env("OMB_CLOUD_ROLE"), "home" | "team");
-        let server_image = env("OMB_SERVER_IMAGE") == "1" || env("OMB_IMAGE") == "server";
-        let podman = env("container") == "podman" || !env("OMB_PODMAN_SERVICE").is_empty();
-        let box_requested = match env("OMB_BOT_BOX").trim().to_ascii_lowercase().as_str() {
-            "0" | "off" | "false" | "no" => false,
-            "1" | "on" | "bwrap" | "true" | "yes" | "required" => true,
-            _ => cloud || (server_image && !podman),
-        };
-        if box_requested {
+        if bot_box_requested(&host.env) {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
                 "Claude launch requires Bot Box support",
