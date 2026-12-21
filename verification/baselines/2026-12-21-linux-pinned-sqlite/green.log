@@ -1,0 +1,9 @@
+   Compiling omb-backend v0.1.0 (/home/claude/openmausbot/backend/rust)
+    Finished `test` profile [unoptimized] target(s) in 11.38s
+     Running tests/sqlite_version.rs (/home/claude/sq/target/debug/deps/sqlite_version-1ff0fbbc37f53bab)
+
+running 2 tests
+test linked_sqlite_includes_the_wal_page_cache_fix ... ok
+test the_backend_binary_reports_the_sqlite_it_links ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

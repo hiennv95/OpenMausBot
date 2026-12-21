@@ -63,11 +63,12 @@ The default build includes the `companion-direct` feature. A desktop-parented de
 
 ## Develop without Node
 
-The default release build and the Rust-only tests need Rust, a C compiler and SQLite 3.54.0 or newer with its development files. `tests/sqlite_version.rs` refuses an older SQLite. Ubuntu 24.04 ships 3.45.1, so point the build at a newer static SQLite there with `SQLITE3_STATIC=1`, `SQLITE3_NO_PKG_CONFIG=1`, `SQLITE3_LIB_DIR` and `SQLITE3_INCLUDE_DIR`.
+The default release build and the Rust-only tests need Rust, a C compiler and SQLite 3.54.0 or newer with its development files. `tests/sqlite_version.rs` refuses an older SQLite. On macOS the system SQLite qualifies. On Linux, where Ubuntu 24.04 ships 3.45.1, run every Cargo command through `pinned-sqlite.sh run`: it downloads the SQLite 3.54.1 source, stops unless its SHA-256 matches, builds a static library and points Cargo at it. `PINNED_SQLITE_ARCHIVE` names a local copy of the same archive instead of the download. `pinned-sqlite.sh verify` fails unless a binary has no shared SQLite and reports the pinned version and source ID through `omb-backend sqlite-version`. CI uses the same script, and a Linux package must take its binary from this build.
 
 ```sh
-CARGO_BUILD_JOBS=4 cargo build --manifest-path backend/rust/Cargo.toml --locked --release
-CARGO_BUILD_JOBS=4 backend/rust/test-without-node.sh
+CARGO_BUILD_JOBS=4 backend/rust/pinned-sqlite.sh run cargo build --manifest-path backend/rust/Cargo.toml --locked --release
+backend/rust/pinned-sqlite.sh verify backend/rust/target/release/omb-backend
+CARGO_BUILD_JOBS=4 backend/rust/pinned-sqlite.sh run backend/rust/test-without-node.sh
 ```
 
 The script skips the tests in [`tests/needs-node.txt`](tests/needs-node.txt), which run Node or read the pinned upstream tree, and stops when that list names a test that no longer exists. A line that starts with `contract-fixture` names a test that only that feature builds; it is checked when the run enables `contract-fixture` or `--all-features`. It refuses to run with `OMB_VERIFY_UPSTREAM_SOURCE` set. A new test that needs Node fails this run until it is added to the list; run those tests with the commands below.

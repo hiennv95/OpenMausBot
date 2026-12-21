@@ -1,0 +1,47 @@
+     25174:	find library=libgcc_s.so.1 [0]; searching
+     25174:	 search cache=/etc/ld.so.cache
+     25174:	  trying file=/lib/x86_64-linux-gnu/libgcc_s.so.1
+     25174:
+     25174:	find library=libm.so.6 [0]; searching
+     25174:	 search cache=/etc/ld.so.cache
+     25174:	  trying file=/lib/x86_64-linux-gnu/libm.so.6
+     25174:
+     25174:	find library=libc.so.6 [0]; searching
+     25174:	 search cache=/etc/ld.so.cache
+     25174:	  trying file=/lib/x86_64-linux-gnu/libc.so.6
+     25174:
+     25174:
+     25174:	calling init: /lib64/ld-linux-x86-64.so.2
+     25174:
+     25174:
+     25174:	calling init: /lib/x86_64-linux-gnu/libc.so.6
+     25174:
+     25174:
+     25174:	calling init: /lib/x86_64-linux-gnu/libm.so.6
+     25174:
+     25174:
+     25174:	calling init: /lib/x86_64-linux-gnu/libgcc_s.so.1
+     25174:
+     25174:
+     25174:	initialize program: /home/claude/sq/target/release/omb-backend
+     25174:
+     25174:
+     25174:	transferring control: /home/claude/sq/target/release/omb-backend
+     25174:
+3.54.1
+2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76
+     25174:
+     25174:	calling fini:  [0]
+     25174:
+     25174:
+     25174:	calling fini: /lib/x86_64-linux-gnu/libgcc_s.so.1 [0]
+     25174:
+     25174:
+     25174:	calling fini: /lib/x86_64-linux-gnu/libm.so.6 [0]
+     25174:
+     25174:
+     25174:	calling fini: /lib/x86_64-linux-gnu/libc.so.6 [0]
+     25174:
+     25174:
+     25174:	calling fini: /lib64/ld-linux-x86-64.so.2 [0]
+     25174:

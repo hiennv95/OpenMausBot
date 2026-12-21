@@ -31,6 +31,9 @@ async fn main() -> io::Result<()> {
         // The hook must also exit when the engine leaves a stdio pipe open.
         std::process::exit(0);
     }
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("sqlite-version")) {
+        return print_sqlite_version();
+    }
     if let Some(server) = mcp_server_argument() {
         return tokio::task::spawn_blocking(move || serve_mcp(server))
             .await
@@ -219,6 +222,18 @@ async fn main() -> io::Result<()> {
         eprintln!("Startup provider refresh task failed ({error})");
     }
     result
+}
+
+/// `omb-backend sqlite-version`: the linked SQLite's `sqlite_version()` and `sqlite_source_id()`, one per line.
+fn print_sqlite_version() -> io::Result<()> {
+    let db = rusqlite::Connection::open_in_memory().map_err(io::Error::other)?;
+    let (version, source): (String, String) = db
+        .query_row("SELECT sqlite_version(), sqlite_source_id()", [], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })
+        .map_err(io::Error::other)?;
+    println!("{version}\n{source}");
+    Ok(())
 }
 
 /// `omb-backend mcp agents|phone|data`: the stdio MCP server an engine starts for a turn, configured by its environment.

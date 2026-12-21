@@ -84,8 +84,8 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - name: Verify system SQLite development files
-        run: pkg-config --modversion sqlite3
+      - name: Build the pinned static SQLite
+        run: ./pinned-sqlite.sh run env | grep '^SQLITE3_' >> "$GITHUB_ENV"
       - run: cargo fmt --check
       - name: Clippy for every supported feature set
         run: |
@@ -114,6 +114,8 @@ jobs:
             node backend/rust/benchmarks/mobile-direct.mjs --runs 1 --reads 10 --devices 20 --pairing legacy
             node --test verification/packaged-switchback.mjs
           '
+      - name: Check the SQLite the release binary runs
+        run: ./pinned-sqlite.sh verify target/release/omb-backend
       - name: Run workspace storage regression tests
         working-directory: .
         run: >-
