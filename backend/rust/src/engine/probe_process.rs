@@ -474,7 +474,14 @@ mod tests {
         assert!(exit_status(pid)?.is_none());
         // Prints its arguments: it runs, but that is no start time.
         assert!(started("/bin/echo", group.pgid).is_err());
+        #[cfg(not(target_os = "linux"))]
         assert!(started(PS, i32::MAX).is_err());
+        // procps-ng 4.0.4 answers an unused pid like any absent one and rejects pid 0 on stderr.
+        #[cfg(target_os = "linux")]
+        {
+            assert!(started(PS, i32::MAX)?.is_none());
+            assert!(started(PS, 0).is_err());
+        }
         process.stop_group()?;
         Ok(())
     }
