@@ -5,6 +5,7 @@ all-features = true
 yanked = "deny"
 ignore = [
   { id = "RUSTSEC-2026-0459", reason = "Links the system SQLite, not the bundled copy; tests/sqlite_version.rs fails on any platform whose SQLite predates 3.54.0" },
+  { id = "RUSTSEC-2026-0543", reason = "Unmaintained notice for chrono; only the optional data feature pulls it in, through DuckDB's arrow" },
 ]
 
 [licenses]
@@ -14,6 +15,8 @@ allow = [
   "BSD-2-Clause",
   "BSD-3-Clause",
   "BSL-1.0",
+  "CC0-1.0",
+  "CDLA-Permissive-2.0",
   "ISC",
   "MIT",
   "Unicode-3.0",
