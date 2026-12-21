@@ -42,7 +42,7 @@ try {
 
   const child = spawn(command === "node" ? process.execPath : command, args, {
     stdio: "inherit",
-    env: { ...process.env, OMB_VERIFY_UPSTREAM_SOURCE: source },
+    env: { OMB_TEST_NODE: process.execPath, ...process.env, OMB_VERIFY_UPSTREAM_SOURCE: source },
   });
   const stop = (signal) => child.kill(signal);
   try {

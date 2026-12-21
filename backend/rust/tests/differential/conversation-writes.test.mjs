@@ -3,7 +3,7 @@ import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { connect } from "node:net";
-import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile, symlink } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rename, realpath, rm, stat, writeFile, symlink } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -2041,6 +2041,58 @@ test("two cards open at once are answered apart and out of order like pinned Nod
     results.push({ outcomes: outcomes.map(({ status, body }) => ({ status, body })), behaviors });
   }
   assert.deepEqual(results[0].behaviors, ["deny", "allow"]);
+  assert.deepEqual(results[1], results[0]);
+});
+
+for (const [name, tool, input] of [
+  ["permission card", "WebFetch", { url: "https://withdrawn.invalid" }],
+  ["question card", "AskUserQuestion", { questions: [{ question: "Which one?", options: ["a", "b"] }] }],
+]) test(`a ${name} the engine withdraws closes and the turn goes on like pinned Node`, {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const results = [];
+  for (const side of ["node", "rust"]) {
+    const { root, api, bot, thread, stream, finish, turnLaunch, askSocket, cardFrame, taskActivity, shape, runtimeShape } = await claudeAskRig(t, side, {
+      prepare: async ({ dir }) => {
+        const cli = join(dir, "..", "claude");
+        await rename(cli, `${cli}-engine`);
+        const quoted = [process.execPath, fileURLToPath(new URL("../fixtures/withdraw-relay.mjs", import.meta.url)), `${cli}-engine`, join(dir, "..")]
+          .map((value) => `'${value}'`).join(" ");
+        await writeFile(cli, `#!/bin/sh\nexec ${quoted} "$@"\n`, { mode: 0o700 });
+      },
+    });
+    assert.equal((await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Ask and withdraw.", sendId: randomUUID() })).status, 202);
+    const engine = await askSocket((await turnLaunch(new Set())).pid);
+    engine.ask("withdrawn", tool, input);
+    await cardFrame("withdrawn");
+    const waiting = await taskActivity();
+    await writeFile(join(root, "withdrawn"), "");
+    const { event } = await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "request.resolved" && frame.event.requestId === "withdrawn");
+    const working = await waitFor(async () => {
+      const now = await taskActivity();
+      return now.task === "working" && now;
+    }, 5_000);
+    const late = tool === "WebFetch"
+      ? await call(api, "POST", `/api/bots/${bot}/respond`, { threadId: thread, requestId: "withdrawn", behavior: "allow" })
+      : undefined;
+    engine.ask("next", "WebFetch", { url: "https://next.invalid" });
+    await cardFrame("next");
+    const next = await call(api, "POST", `/api/bots/${bot}/respond`, { threadId: thread, requestId: "next", behavior: "allow" });
+    assert.equal((await engine.answer("next")).behavior, "allow");
+    await writeFile(finish, "finish");
+    await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.completed");
+    const settled = await waitFor(async () => {
+      const now = await taskActivity();
+      return now.task !== "working" && now;
+    }, 5_000);
+    const page = await call(api, "GET", `/api/threads/${thread}/messages?limit=30`);
+    results.push({
+      waiting, event: runtimeShape(event), working, late, next, settled,
+      cards: page.body.messages.filter(({ card }) => card).map(shape),
+    });
+  }
+  // `answeredBy` is a recorded gap in Rust.
+  for (const row of results[0].cards) delete row.card.answeredBy;
   assert.deepEqual(results[1], results[0]);
 });
 

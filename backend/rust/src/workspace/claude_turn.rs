@@ -10,13 +10,14 @@ use std::{
     collections::{HashMap, HashSet},
     io,
     pin::Pin,
+    sync::atomic::{AtomicBool, Ordering},
     time::{Duration, SystemTime},
 };
 #[cfg(any(test, feature = "contract-fixture"))]
 use tokio::process::Command;
 use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
-    sync::{Notify, mpsc, watch},
+    sync::{Notify, mpsc, oneshot, watch},
     time::{Instant, sleep_until},
 };
 use uuid::Uuid;
@@ -618,6 +619,7 @@ where
             let mut context_tokens = None;
             let mut opening = None;
             let mut asked = 0_usize;
+            let mut withdrawals = HashMap::new();
             loop {
                 let start_by = match &reply_result {
                     ReplyResult::Held { start_by, .. } => *start_by,
@@ -664,12 +666,13 @@ where
                         opening = None;
                         continue;
                     }
-                    Some((card, asked)) = cards.next(), if !cards.is_empty() => {
+                    Some((card, request_id, asked)) = cards.next(), if !cards.is_empty() => {
+                        let withdrawn = withdrawals.remove(&request_id).is_none();
                         if opening == Some(card) {
                             opening = None;
                         }
                         if !matches!(reply_result, ReplyResult::Finished(_)) {
-                            if matches!(asked?, Asked::Stopped) {
+                            if matches!(asked?, Asked::Stopped) && !withdrawn {
                                 return Ok(EngineEnd::Stopped(None));
                             }
                             if let Some(watchdog) = &watchdog {
@@ -904,10 +907,23 @@ where
                             let card = asked;
                             let line = std::mem::take(&mut line);
                             let mut closing = close_cards.subscribe();
+                            let (withdraw, withdrawn) = oneshot::channel::<()>();
+                            withdrawals.insert(request_id.clone(), withdraw);
                             let (replies, card_shown) = (&replies, &card_shown);
                             cards.push(async move {
-                                let closed = std::pin::pin!(async { let _ = closing.wait_for(|closed| *closed).await; });
-                                (card, asks.permission(&request_id, request, &line, replies, closed, card_shown).await)
+                                let engine_withdrew = AtomicBool::new(false);
+                                let ended = std::pin::pin!(async {
+                                    tokio::select! {
+                                        biased;
+                                        _ = closing.wait_for(|closed| *closed) => {}
+                                        Ok(()) = withdrawn => engine_withdrew.store(true, Ordering::Relaxed),
+                                    }
+                                });
+                                let mut asked = asks.permission(&request_id, request, &line, replies, ended, card_shown).await;
+                                if engine_withdrew.load(Ordering::Relaxed) && matches!(asked, Ok(Asked::Stopped)) {
+                                    asked = asks.withdrawn().await.map(|()| Asked::Stopped);
+                                }
+                                (card, request_id, asked)
                             });
                             continue;
                         }
@@ -952,6 +968,11 @@ where
                             _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
                             _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
                             result = input.write_all(&response) => result?,
+                        }
+                    }
+                    EngineFrame::ControlCancelRequest { request_id } => {
+                        if let Some(withdraw) = withdrawals.remove(&request_id) {
+                            let _ = withdraw.send(());
                         }
                     }
                     EngineFrame::Assistant {
@@ -1093,7 +1114,7 @@ where
     close_cards.send_replace(true);
     drop(to_engine);
     let mut closed = Ok(());
-    while let Some((_, asked)) = cards.next().await {
+    while let Some((.., asked)) = cards.next().await {
         if let Err(cause) = asked
             && cause.kind() != io::ErrorKind::BrokenPipe
         {

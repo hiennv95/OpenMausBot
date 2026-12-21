@@ -75,7 +75,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `conversation-branch`, `conversation-edit-and-retry`, `conversation-assets-and-search`
 
 - [ ] **C1 · Companion** — Tách quyền thiết bị và server. Kiểm tra pair mới/cũ, direct standalone, revoke, lọc trường, body chậm, read mark khi đang stream, chỉnh task và reconnect mã hóa.
-  Tiến độ 22/12: đã có timeline T1, T2 và T3 bằng client tham chiếu. Điện thoại qua Companion của Node giờ gửi, dừng, duyệt và hủy hàng đợi được trên Rust ([bằng chứng](../verification/baselines/2026-12-21-v0.1.213-parity/README.md)). Còn: app phát hành trên máy thật, revoke khi đang stream, đổi mạng, đóng thẻ khi engine rút yêu cầu. Thẻ duyệt không còn chặn việc đọc engine ([bằng chứng](../verification/baselines/2026-12-22-open-cards/README.md)).
+  Tiến độ 22/12: đã có timeline T1, T2 và T3 bằng client tham chiếu. Điện thoại qua Companion của Node giờ gửi, dừng, duyệt và hủy hàng đợi được trên Rust ([bằng chứng](../verification/baselines/2026-12-21-v0.1.213-parity/README.md)). Còn: app phát hành trên máy thật, revoke khi đang stream, đổi mạng, ghi người trả lời thẻ, nhận câu trả lời muộn cho câu hỏi. Thẻ duyệt không còn chặn việc đọc engine ([bằng chứng](../verification/baselines/2026-12-22-open-cards/README.md)).
 
   `mobile-direct`, `mobile-standalone-pairing`, `mobile-data-boundary`
 

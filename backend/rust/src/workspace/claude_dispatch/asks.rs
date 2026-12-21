@@ -744,6 +744,22 @@ impl Asks {
         })
     }
 
+    /// The engine took its request back, so the turn goes on without an answer.
+    pub(in crate::workspace) async fn withdrawn(&self) -> io::Result<()> {
+        self.blocking(|turn, _, _, _| {
+            let mut state = turn
+                .conversations
+                .app
+                .workspace
+                .state
+                .lock()
+                .expect("workspace lock");
+            set_waiting(turn, &mut state, false);
+            Ok(())
+        })
+        .await
+    }
+
     async fn save(&self, command: CommandScope) -> io::Result<()> {
         self.blocking(move |turn, _, _, held| {
             if grants::save_command(held, &turn.target.bot_id, &command).is_err() {

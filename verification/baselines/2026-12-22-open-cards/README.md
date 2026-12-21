@@ -15,4 +15,15 @@ Rust read nothing from the engine while a card waited for the person. An engine 
 
 The 5 failures are the standalone session gate (four) and the Claude startup replay, as in the [previous run](../2026-12-21-v0.1.213-parity/README.md). That run's two Node-side failures did not recur.
 
-Not covered: Claude Code withdrawing its own request with `control_cancel_request`, which closes the card in Node. Rust ignores that frame, so the card stays open until the turn ends. No real provider or phone was used.
+## A request the engine withdraws
+
+Claude Code sends `control_cancel_request` when it no longer waits for an answer. Node closes the card and the turn goes on. Rust ignored the frame. It now does the same for permission and question cards. Default binary SHA-256 `60668d41bb991faa22a535176cf6e15392d9baec96a4f42ea86a07e727d46f18`.
+
+| Log | Result |
+| --- | --- |
+| [withdraw-red.log](withdraw-red.log) | Both tests fail on the build before |
+| [mutant-withdraw.log](mutant-withdraw.log) | Treating a withdrawal as Stop fails both |
+| [differential-withdrawal.log](differential-withdrawal.log) | 329 tests: 299 passed, the same 5 failed, 23 skipped, 2 expected failures |
+| [unit-withdrawal.log](unit-withdrawal.log) | 609 passed, 0 failed, 12 ignored, with `OMB_TEST_NODE` supplied by `verification/with-upstream.mjs` |
+
+The scripted engine cannot withdraw a request, so a small relay in front of it sends the frame. No real provider or phone was used.

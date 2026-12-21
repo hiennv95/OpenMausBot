@@ -38,6 +38,10 @@ pub enum EngineFrame {
         request_id: String,
         request: EngineControl,
     },
+    /// Claude Code withdraws a request it no longer waits for.
+    ControlCancelRequest {
+        request_id: String,
+    },
     RateLimitEvent,
     // Claude Code 2.1.306 sends one every 30 s while a tool runs.
     ToolProgress,

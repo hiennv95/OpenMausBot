@@ -159,7 +159,7 @@ jobs:
         working-directory: .
         run: |
           node verification/with-upstream.mjs bash -e -c '
-            cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features
+            cargo test --manifest-path backend/rust/Cargo.toml --locked --release --all-features --no-fail-fast
             cargo build --manifest-path backend/rust/Cargo.toml --locked --release
             node --test verification/*.test.mjs backend/rust/tests/differential/*.test.mjs
             node backend/rust/benchmarks/mobile-direct.mjs --runs 1 --reads 10
