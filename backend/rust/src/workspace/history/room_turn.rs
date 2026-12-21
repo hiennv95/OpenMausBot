@@ -29,7 +29,7 @@ impl History {
         send_id: Option<&str>,
     ) -> io::Result<Value> {
         write_messages(lease, |tx| {
-            room_request(tx, thread, text, send_id, None, false)
+            room_request(tx, thread, text, send_id, None, None)
         })
     }
 
@@ -42,7 +42,7 @@ impl History {
     ) -> io::Result<(RoomTurn, Value)> {
         write_messages(lease, |tx| {
             let turn = RoomTurn::new(tx, thread, speaker)?;
-            let row = room_request(tx, &turn.thread, text, send_id, None, false)?;
+            let row = room_request(tx, &turn.thread, text, send_id, None, None)?;
             Ok((turn, row))
         })
     }
@@ -160,13 +160,19 @@ impl RoomTurn {
     }
 }
 
+#[derive(Clone, Copy)]
+pub(in crate::workspace) enum Steered {
+    Confirmed,
+    Unconfirmed,
+}
+
 pub(super) fn room_request(
     tx: &Connection,
     thread: &str,
     text: &str,
     send_id: Option<&str>,
     queue_id: Option<&str>,
-    steered: bool,
+    steered: Option<Steered>,
 ) -> io::Result<Value> {
     let id = uuid::Uuid::new_v4().to_string();
     let at = now_ms()?;
@@ -180,8 +186,11 @@ pub(super) fn room_request(
     if let Some(queue_id) = queue_id {
         row["queueId"] = json!(queue_id);
     }
-    if steered {
+    if let Some(steered) = steered {
         row["steered"] = json!(true);
+        if matches!(steered, Steered::Unconfirmed) {
+            row["steerUnconfirmed"] = json!(true);
+        }
     }
     insert_text(tx, thread, &id, at, "user", text, &row)?;
     set_leaf(tx, thread, &id)?;

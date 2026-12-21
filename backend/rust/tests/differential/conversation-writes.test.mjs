@@ -356,21 +356,15 @@ test("Claude Ask-mode stays stricter than pinned Node where Node is wrong", {
   assert.equal(rust.bare, null);
 
   // OpenMausBot#9564: "for this session" must not write a settings file.
-  assert.deepEqual(node.permissions.map((rule) => rule.destination), ["localSettings"]);
-  assert.deepEqual(rust.permissions, node.permissions.map((rule) => ({ ...rule, destination: "session" })));
+  assert.deepEqual(node.permissions.map((rule) => rule.destination), ["session"]);
+  assert.deepEqual(rust.permissions, node.permissions);
 
   // OpenMausBot#9706: a Google access token is a credential, so it is masked and never saved.
-  assert.equal(node.token.card.subtitle, `echo ${GOOGLE_TOKEN}`);
-  assert.equal(node.token.card.commandAllowlist.command, `echo ${GOOGLE_TOKEN}`);
-  assert.equal(node.token.remembered, 200);
-  assert.ok(node.token.saved.includes(GOOGLE_TOKEN));
   assert.ok(!JSON.stringify(rust.token).includes(GOOGLE_TOKEN), JSON.stringify(rust.token));
+  assert.equal(rust.token.card.subtitle, `echo «redacted ${GOOGLE_TOKEN.length} chars»`);
   assert.equal(rust.token.card.commandAllowlist, undefined);
   assert.equal(rust.token.remembered, 403);
-  const { commandAllowlist: _scope, subtitle: _node, ...nodeCard } = node.token.card;
-  const { subtitle, ...rustCard } = rust.token.card;
-  assert.equal(subtitle, `echo «redacted ${GOOGLE_TOKEN.length} chars»`);
-  assert.deepEqual(rustCard, nodeCard);
+  assert.deepEqual(rust.token, node.token);
 
   // `..` after a link: the shell reads outside the bot's folder, Node resolves it by spelling.
   assert.equal(node.climb, "approved Bash (its own files): cat away/../note.md");
@@ -3634,7 +3628,7 @@ test("Claude release dispatch registers the hook endpoint like pinned Node", {
   const [{ result: node, servers: nodeServers }, { result: rust, ownServer, servers: rustServers }] = await Promise.all(["node", "rust"].map((side) => trace(side)));
   assert.equal(ownServer, true);
   assert.deepEqual(nodeServers, ["agents", "data", "phone"]);
-  assert.deepEqual(rustServers, ["agents"]);
+  assert.deepEqual(rustServers, ["agents", "phone"]);
   assert.deepEqual(node.events, ["PostToolUse", "PostToolUseFailure", "PreCompact", "SessionStart"]);
   assert.equal(node.withToken.status, 200, JSON.stringify(node));
   assert.deepEqual(rust, node);
@@ -3802,10 +3796,6 @@ test("Claude Ask-mode permission cards match pinned Node", {
       }
     }
   }
-  assert.equal(node.stop.completed.cost, 0);
-  assert.equal(rust.stop.completed.cost, null);
-  delete node.stop.completed.cost;
-  delete rust.stop.completed.cost;
   assert.deepEqual(rust, node);
 });
 

@@ -304,7 +304,7 @@ fn bundled_catalog(entry: &ProviderInstance) -> Option<Value> {
 
 #[cfg(unix)]
 pub fn bundled_claude_catalog(version: Option<[u32; 3]>) -> Option<ModelCatalog> {
-    manifest_catalog("claude", version)
+    Some(manifest_catalog("claude", version)?.without_older())
 }
 
 #[cfg(unix)]
@@ -318,10 +318,18 @@ fn manifest_catalog(engine: &str, version: Option<[u32; 3]>) -> Option<ModelCata
         .expect("bundled model manifest")
     });
     let section = &manifest["engines"][engine];
-    let options: Vec<_> = section["models"]
+    let default = section["default"].as_str()?;
+    let current: Vec<_> = section["models"]
         .as_array()?
         .iter()
         .filter(|model| model["status"] == "current")
+        .collect();
+    let lines: Vec<_> = current
+        .iter()
+        .filter_map(|model| model_line(model["id"].as_str()?))
+        .collect();
+    let options: Vec<_> = current
+        .iter()
         .map(|model| {
             let mut option = Map::from_iter([
                 ("id".into(), model["id"].clone()),
@@ -332,6 +340,14 @@ fn manifest_catalog(engine: &str, version: Option<[u32; 3]>) -> Option<ModelCata
                     option.insert(key.to_owned(), value.clone());
                 }
             }
+            if model["id"] != default
+                && let Some((line, version)) = model["id"].as_str().and_then(model_line)
+                && lines
+                    .iter()
+                    .any(|(other, newer)| *other == line && newer_version(newer, &version))
+            {
+                option.insert("older".into(), json!(true));
+            }
             if let Some(floor) = model["minCliVersion"].as_str()
                 && let Some(version) = version
                 && parse_version(floor).is_some_and(|floor| version < floor)
@@ -341,7 +357,6 @@ fn manifest_catalog(engine: &str, version: Option<[u32; 3]>) -> Option<ModelCata
             option
         })
         .collect();
-    let default = section["default"].as_str()?;
     let usable = |option: &&Map<String, Value>| !option.contains_key("needsCliUpdate");
     let default = if options
         .iter()
@@ -357,6 +372,36 @@ fn manifest_catalog(engine: &str, version: Option<[u32; 3]>) -> Option<ModelCata
             .unwrap_or(default)
     };
     ModelCatalog::from_value(json!({"default": default, "options": options}))
+}
+
+#[cfg(unix)]
+fn model_line(id: &str) -> Option<(String, Vec<u64>)> {
+    let (base, suffix) = match id.find('[') {
+        Some(at) if id.ends_with(']') => id.split_at(at),
+        _ => (id, ""),
+    };
+    let numeric = |part: &&str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+    let parts: Vec<_> = base.split(['-', '.']).collect();
+    let version: Vec<_> = parts
+        .iter()
+        .copied()
+        .filter(numeric)
+        .filter_map(|part| part.parse().ok())
+        .collect();
+    if version.is_empty() {
+        return None;
+    }
+    let line: Vec<_> = parts.into_iter().filter(|part| !numeric(part)).collect();
+    Some((line.join("-") + suffix, version))
+}
+
+#[cfg(unix)]
+fn newer_version(a: &[u64], b: &[u64]) -> bool {
+    let at = |version: &[u64], index: usize| version.get(index).copied().unwrap_or(0);
+    (0..a.len().max(b.len()))
+        .map(|index| at(a, index).cmp(&at(b, index)))
+        .find(|order| order.is_ne())
+        .is_some_and(std::cmp::Ordering::is_gt)
 }
 
 #[cfg(unix)]

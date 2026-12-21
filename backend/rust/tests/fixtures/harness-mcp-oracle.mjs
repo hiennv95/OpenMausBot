@@ -26,6 +26,8 @@ function session(args, env, sent = frames) {
     let err = "";
     let ending = false;
     const timer = setTimeout(() => { child.kill(); reject(new Error(`no answer from ${args.join(" ")}: ${err}`)); }, 20_000);
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
     child.stderr.on("data", (chunk) => { err += chunk; });
     child.stdout.on("data", (chunk) => {
       out += chunk;

@@ -15,10 +15,8 @@ fn node(oracle: &mut Oracle, text: &str) -> Value {
     oracle.ask(&json!({"op": "redact", "text": text}))
 }
 
-/// Upstream added this shape after the pinned revision.
-/// https://github.com/milind-soni/OpenMausBot/commit/40ce3988
 #[test]
-fn a_google_access_token_is_masked_where_pinned_node_keeps_it() {
+fn a_google_access_token_is_masked_like_pinned_node() {
     let oracle = RefCell::new(Oracle::start());
     let config = ProptestConfig {
         cases: 500,
@@ -28,15 +26,12 @@ fn a_google_access_token_is_masked_where_pinned_node_keeps_it() {
     TestRunner::new(config)
         .run(&r"ya29\.[A-Za-z0-9_.+/-]{20,300}={0,2}", |token| {
             let text = format!("got {token} ok");
-            prop_assert_eq!(
-                redact_credentials(&text, &[]),
-                format!("got «redacted {} chars» ok", token.len())
-            );
+            let expected = format!("got «redacted {} chars» ok", token.len());
+            prop_assert_eq!(redact_credentials(&text, &[]), expected.clone());
+            prop_assert_eq!(node(&mut oracle.borrow_mut(), &text), json!(expected));
             Ok(())
         })
         .unwrap();
-    let text = "got ya29.a0AfH6SMsynthetic-token-value-1234567890 ok";
-    assert_eq!(node(&mut oracle.borrow_mut(), text), json!(text));
 }
 
 /// Inside a value the whole value is one secret, so nothing in front of the token may stay.
@@ -69,7 +64,7 @@ fn a_google_access_token_inside_a_value_takes_its_prefix_with_it() {
     }
 }
 
-/// A defect pinned Node has: its value is asserted as it is, beside what Rust writes instead. https://github.com/milind-soni/OpenMausBot/issues/9950
+/// Where pinned Node's value differs from Rust's, that is a defect it has. https://github.com/milind-soni/OpenMausBot/issues/9950
 struct Gap {
     text: &'static str,
     node: &'static str,
@@ -80,19 +75,19 @@ struct Gap {
 const GAPS: &[Gap] = &[
     Gap {
         text: "token=pre-sk-proj-abc123def456ghij789.suffix",
-        node: "token=pre-«redacted 27 chars».suffix",
+        node: "token=«redacted 38 chars»",
         rust: "token=«redacted 38 chars»",
         masked: "sk-proj-abc123def456ghij789",
     },
     Gap {
         text: "https://user:pre-sk-proj-abc123def456ghij789@example.com",
-        node: "https://user:pre-«redacted 27 chars»@example.com",
+        node: "https://user:«redacted 31 chars»@example.com",
         rust: "https://user:«redacted 31 chars»@example.com",
         masked: "sk-proj-abc123def456ghij789",
     },
     Gap {
         text: "Bearer head.sk-abcdefghij0123456789.tail",
-        node: "Bearer head.«redacted 23 chars».tail",
+        node: "Bearer «redacted 33 chars»",
         rust: "Bearer «redacted 33 chars»",
         masked: "sk-abcdefghij0123456789",
     },
@@ -158,10 +153,16 @@ proptest! {
             "/sk-abcdefghij0123456789", ".xai-abcdefghijklmnopqrstuvwx", ".eyJabcdefgh.abcdefgh.abcdefgh",
         ]),
     ) {
-        let value = format!("{prefix}ya29.{head}{inner}");
+        let token = format!("ya29.{head}{inner}");
+        // In prose the text in front of the token belongs to no value.
+        let (lead, length) = if context == "got " {
+            (prefix.as_str(), token.len())
+        } else {
+            ("", prefix.len() + token.len())
+        };
         prop_assert_eq!(
-            redact_credentials(&format!("{context}{value}@h"), &[]),
-            format!("{context}«redacted {} chars»@h", value.len())
+            redact_credentials(&format!("{context}{prefix}{token}@h"), &[]),
+            format!("{context}{lead}«redacted {length} chars»@h")
         );
     }
 

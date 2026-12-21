@@ -311,30 +311,38 @@ fn archive_main(
         .filter(|kept| kept.under == choice)
         .map(|kept| kept.id)
         .or(choice);
+    let tasks: Vec<_> = tasks
+        .iter()
+        .filter(|task| !js::truthy(task.get("routineRunId")))
+        .collect();
     let oldest = |open_only: bool| {
         tasks
             .iter()
+            .copied()
             .filter(|task| !open_only || is_open(task))
             .min_by_key(|task| task["createdAt"].as_u64().unwrap_or(u64::MAX))
     };
-    let open = match saved.as_deref() {
-        Some(id) => tasks
+    let open_task = |id: &str| {
+        tasks
             .iter()
-            .find(|task| task["threadId"] == id && is_open(task)),
-        None => tasks
-            .iter()
-            .rev()
-            .filter(|task| is_open(task))
-            .filter_map(|task| task["askedAt"].as_u64().map(|at| (at, task)))
-            .max_by_key(|(at, _)| *at)
-            .map(|(_, task)| task)
-            .or_else(|| {
-                tasks
-                    .iter()
-                    .find(|task| task["threadId"] == active && is_open(task))
-            }),
-    }
-    .or_else(|| oldest(true));
+            .copied()
+            .find(|task| task["threadId"] == id && is_open(task))
+    };
+    let open = saved
+        .as_deref()
+        .and_then(open_task)
+        .or_else(|| {
+            tasks
+                .iter()
+                .copied()
+                .rev()
+                .filter(|task| is_open(task))
+                .filter_map(|task| task["askedAt"].as_u64().map(|at| (at, task)))
+                .max_by_key(|(at, _)| *at)
+                .map(|(_, task)| task)
+        })
+        .or_else(|| open_task(active))
+        .or_else(|| oldest(true));
     let id = |task: &Value| fixture_id(&task["threadId"]).map(str::to_owned);
     if let Some(task) = open {
         let main = id(task)?;
@@ -994,7 +1002,7 @@ mod tests {
         let mut saved = Map::from_iter([("mainThreadChoice".into(), json!("oldest"))]);
         assert_eq!(
             main_thread(&mut saved, &tasks, "selected").unwrap(),
-            "other"
+            "selected"
         );
         assert_eq!(
             main_thread(&mut Map::new(), &tasks, "selected").unwrap(),
@@ -1031,7 +1039,7 @@ mod tests {
                 json!({"mainThreadChoice": "former", "mainThreadKept": {"id": "recent", "under": "former"}}),
                 "recent",
             ),
-            (json!({"mainThreadKept": {"id": "former"}}), "oldest"),
+            (json!({"mainThreadKept": {"id": "former"}}), "first-on-tie"),
         ] {
             let mut record = Map::deserialize(markers).unwrap();
             assert_eq!(

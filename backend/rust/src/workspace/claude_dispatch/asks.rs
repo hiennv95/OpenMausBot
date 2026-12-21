@@ -18,7 +18,15 @@ use serde::{
     de::{MapAccess, SeqAccess, Visitor},
 };
 use serde_json::{Value, json};
-use std::{fmt, future::Future, io, pin::Pin, sync::Arc, time::Duration};
+use std::{
+    collections::HashSet,
+    fmt,
+    future::Future,
+    io,
+    pin::Pin,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 use tokio::{
     io::{AsyncWrite, AsyncWriteExt},
     sync::oneshot,
@@ -42,6 +50,8 @@ pub(super) struct Vote {
     pub(super) message: Option<String>,
     pub(super) always: bool,
     pub(super) remember: bool,
+    /// Allow the same tool until this turn ends.
+    pub(super) turn: bool,
     /// The person answered in words.
     pub(super) words: bool,
     pub(super) delivered: oneshot::Sender<bool>,
@@ -67,6 +77,7 @@ pub(in crate::workspace) struct Asks {
     pub(super) held: Vec<String>,
     /// Where the CLI runs, links resolved: the scope of a saved command.
     pub(super) cwd: Option<String>,
+    pub(super) turn_allowed: Mutex<HashSet<String>>,
 }
 
 /// What Ask mode makes of one request before anyone is shown it.
@@ -78,6 +89,7 @@ struct Judged {
     block: Option<floor::Block>,
     command: Option<CommandScope>,
     tool_key: Option<String>,
+    turn_key: Option<String>,
     /// The request widens the engine's sandbox.
     explicit: bool,
 }
@@ -186,6 +198,9 @@ impl Asks {
         if let Some(key) = &judged.tool_key {
             card["allowKey"] = json!(key);
         }
+        if judged.turn_key.is_some() {
+            card["allowTurn"] = json!(true);
+        }
         let held_note = match judged.source {
             "outbound-guard" => Some((HELD_OUTBOUND, "approval.held.outbound")),
             "explicit-approval-block" => Some((HELD_SANDBOX, "approval.held.sandbox")),
@@ -220,6 +235,7 @@ impl Asks {
             .open(card, &request_id, &tool, &summary, judged.source)
             .await;
         let command = judged.command;
+        let turn_key = judged.turn_key;
         let row = match opened {
             Ok(row) => row,
             Err(cause) => {
@@ -303,6 +319,12 @@ impl Asks {
         let delivered = matches!(written, Ok(true));
         let person = matches!(end, End::Person(_));
         let remember = matches!(&end, End::Person(vote) if vote.remember);
+        if delivered
+            && matches!(&end, End::Person(vote) if vote.allow && vote.turn)
+            && let Some(key) = turn_key
+        {
+            self.turn_allowed.lock().expect("turn grants").insert(key);
+        }
         let mut closed = if delivered {
             self.close(row, allow, source, person).await
         } else {
@@ -329,6 +351,7 @@ impl Asks {
         let provider = self.provider.clone();
         let secrets = self.held.clone();
         let cwd = self.cwd.clone();
+        let turn_allowed = self.turn_allowed.lock().expect("turn grants").clone();
         let tool = tool.to_owned();
         let input = input.clone();
         let summary = summary.to_owned();
@@ -356,6 +379,7 @@ impl Asks {
                 block: None,
                 command,
                 tool_key,
+                turn_key: None,
                 explicit,
             };
             if explicit {
@@ -366,6 +390,7 @@ impl Asks {
                 judged.source = "outbound-guard";
                 return Ok(judged);
             }
+            judged.turn_key = grants::turn_key(&provider, &tool, judged.tool_key.as_deref());
             let grant = if judged
                 .command
                 .as_ref()
@@ -381,6 +406,12 @@ impl Asks {
                 None => false,
             } {
                 Some(("tool-allowlist", "always allowed"))
+            } else if judged
+                .turn_key
+                .as_ref()
+                .is_some_and(|key| turn_allowed.contains(key))
+            {
+                Some(("turn-allow", "this request"))
             } else {
                 grants::reads_own_files(held.directory(), bot, &tool, &input, cwd.as_deref())
                     .then_some(("own-files", "its own files"))

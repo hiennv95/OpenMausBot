@@ -32,6 +32,7 @@ const sets = {
   watcher: list(catalog.WATCHER_TOOL_NAMES),
   localVm: list(catalog.LOCAL_VM_TOOL_NAMES),
   roomRefused: list(catalog.ROOM_REFUSED_TOOL_NAMES),
+  roomPlan: list((await named("agents-room-plan-tool.ts")).ROOM_PLAN_TOOL_NAMES),
   board: list((await named("agents-board-tools.ts")).BOARD_TOOL_NAMES),
   image: list((await named("agents-image-tools.ts")).IMAGE_TOOL_NAMES),
   video: list((await named("agents-video-tools.ts")).VIDEO_TOOL_NAMES),

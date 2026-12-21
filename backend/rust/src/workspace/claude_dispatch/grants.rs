@@ -212,6 +212,17 @@ pub(super) fn tool_key(instance: &str, tool: &str, config: &Value) -> Option<Str
     ))
 }
 
+/// What "Allow for this request" covers: a saved-grant tool or one that only reads. Any other tool asks every time.
+pub(super) fn turn_key(instance: &str, tool: &str, tool_key: Option<&str>) -> Option<String> {
+    if let Some(key) = tool_key {
+        return Some(key.to_owned());
+    }
+    let tool = tool.trim().to_lowercase();
+    ["read", "glob", "grep", "list", "ls"]
+        .contains(&tool.as_str())
+        .then(|| format!("tool:{instance}:{tool}"))
+}
+
 /// Whether the key is saved on the conversation or its bot.
 pub(super) fn tool_saved(roster: &Value, bot: &str, thread: &str, key: &str) -> bool {
     let Some(bot) = roster

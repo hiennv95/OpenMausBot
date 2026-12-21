@@ -244,9 +244,10 @@ fn target(
     }
     Ok(Target {
         thread,
-        route: RoomRoute::Speak(
-            json!({ "botId": bot["id"], "name": bot["name"], "color": bot["color"] }),
-        ),
+        route: RoomRoute::Speak(json!({
+            "botId": bot["id"], "instanceId": bot["modelSelection"]["instanceId"],
+            "name": bot["name"], "color": bot["color"],
+        })),
     })
 }
 

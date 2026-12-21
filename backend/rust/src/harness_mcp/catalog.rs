@@ -44,6 +44,7 @@ pub(super) struct NameSets {
     pub watcher: Vec<String>,
     pub local_vm: Vec<String>,
     pub room_refused: Vec<String>,
+    pub room_plan: Vec<String>,
     pub board: Vec<String>,
     pub image: Vec<String>,
     pub video: Vec<String>,

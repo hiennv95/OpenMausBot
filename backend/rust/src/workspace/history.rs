@@ -19,9 +19,11 @@ pub(super) mod search;
 mod stop;
 pub(super) use newest::Newest;
 #[cfg(feature = "contract-fixture")]
-pub(super) use room_queue::{RoomDrain, RoomQueued, RoomRoute, RoomStart, RoomSteerClaim};
+pub(super) use room_queue::{
+    RoomDrain, RoomLine, RoomQueued, RoomRoute, RoomStart, RoomSteerClaim,
+};
 #[cfg(feature = "contract-fixture")]
-pub(super) use room_turn::RoomTurn;
+pub(super) use room_turn::{RoomTurn, Steered};
 
 use super::turn_text::DataContext;
 use super::{FixtureRouter, message_limit};

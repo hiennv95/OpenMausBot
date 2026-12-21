@@ -1,35 +1,32 @@
 use super::{Captures, LazyLock, Regex, ascii_word, replace};
+use std::{collections::HashSet, ops::Range};
 
 fn mask(value: &str) -> String {
     format!("«redacted {} chars»", value.encode_utf16().count())
 }
 
-fn pem(input: String) -> String {
-    let begin = pem_begin();
+/// Each private key block with the text that replaces it.
+fn pem_blocks(input: &str) -> Vec<(Range<usize>, String)> {
     let end = pattern!(r"-----END [A-Z ]*PRIVATE KEY-----");
-    let mut output = String::new();
+    let mut blocks = Vec::new();
     let mut from = 0;
-    while let Some(opening) = begin.find_at(&input, from) {
-        let Some(closing) = end.find_at(&input, opening.end()) else {
+    while let Some(opening) = pem_begin().find_at(input, from) {
+        let Some(closing) = end.find_at(input, opening.end()) else {
             break;
         };
-        output.push_str(&input[from..opening.end()]);
-        output.push('\n');
         let body = input[opening.end()..closing.start()].trim();
-        if pattern!(r"^«redacted [0-9]+ chars»$").is_match(body) {
-            output.push_str(body);
+        let body = if pattern!(r"^«redacted [0-9]+ chars»$").is_match(body) {
+            body.to_owned()
         } else {
-            output.push_str(&mask(body));
-        }
-        output.push('\n');
-        output.push_str(closing.as_str());
+            mask(body)
+        };
+        blocks.push((
+            opening.start()..closing.end(),
+            format!("{}\n{body}\n{}", opening.as_str(), closing.as_str()),
+        ));
         from = closing.end();
     }
-    if from == 0 {
-        return input;
-    }
-    output.push_str(&input[from..]);
-    output
+    blocks
 }
 
 fn pem_begin() -> &'static Regex {
@@ -80,14 +77,88 @@ fn mask_values_whole(input: String) -> String {
     )
 }
 
-fn token(m: &Captures<'_>, part: usize, suffix: &str) -> String {
-    format!("{}{}{suffix}", &m[1], mask(&m[part]))
+/// Where group `value` of each match of `pattern` stands. A value that runs past the end of a known key only by dots
+/// ends with the key: the dots end the sentence.
+fn value_spans(
+    input: &str,
+    pattern: &Regex,
+    value: usize,
+    key_ends: &HashSet<usize>,
+    accept: impl Fn(&Captures<'_>, &str, &str) -> bool,
+) -> Vec<Range<usize>> {
+    let mut spans = Vec::new();
+    let mut from = 0;
+    while let Some(captures) = pattern.captures_at(input, from) {
+        let whole = captures.get(0).expect("complete match");
+        let suffix = &input[whole.end()..];
+        if !accept(&captures, &input[..whole.start()], suffix) {
+            let first = whole.as_str().chars().next().expect("nonempty pattern");
+            from = whole.start() + first.len_utf8();
+            continue;
+        }
+        let found = captures.get(value).expect("credential value");
+        let closed =
+            found.end() < whole.end() || captures.name("quote").is_some_and(|q| !q.is_empty());
+        let bare = found.start() + found.as_str().trim_end_matches('.').len();
+        let end = if !closed && key_ends.contains(&bare) {
+            bare
+        } else {
+            found.end()
+        };
+        spans.push(found.start()..end);
+        from = whole.end();
+    }
+    spans
 }
 
-fn quoted(m: &Captures<'_>, suffix: &str) -> Option<String> {
-    suffix
-        .starts_with(&m[2])
-        .then(|| format!("{}{}{}", &m[1], &m[2], mask(&m[3])))
+/// Whether the quote that opens a value also closes it.
+fn quote_closes(m: &Captures<'_>, suffix: &str) -> bool {
+    suffix.starts_with(&m["quote"])
+}
+
+/// Security invariant: every span is read from one unmasked text and overlapping spans are masked as their union, so a
+/// wider value holding a known key is masked whole. A span crossing a private key block is cut at the block.
+fn mask_spans(
+    input: &str,
+    blocks: Vec<(Range<usize>, String)>,
+    spans: Vec<Range<usize>>,
+) -> String {
+    let mut edits: Vec<(Range<usize>, Option<String>)> = Vec::new();
+    for span in spans {
+        let mut at = span.start;
+        let first = blocks.partition_point(|(block, _)| block.end <= span.start);
+        for (block, _) in blocks[first..]
+            .iter()
+            .take_while(|(block, _)| block.start < span.end)
+        {
+            if at < block.start {
+                edits.push((at..block.start, None));
+            }
+            at = block.end;
+        }
+        if at < span.end {
+            edits.push((at..span.end, None));
+        }
+    }
+    edits.sort_unstable_by_key(|(span, _)| span.start);
+    edits.dedup_by(|(next, _), (kept, _)| {
+        let joined = next.start <= kept.end;
+        if joined {
+            kept.end = kept.end.max(next.end);
+        }
+        joined
+    });
+    edits.extend(blocks.into_iter().map(|(block, text)| (block, Some(text))));
+    edits.sort_unstable_by_key(|(span, _)| span.start);
+    let mut output = String::new();
+    let mut from = 0;
+    for (span, text) in edits {
+        output.push_str(&input[from..span.start]);
+        output.push_str(&text.unwrap_or_else(|| mask(&input[span.clone()])));
+        from = span.end;
+    }
+    output.push_str(&input[from..]);
+    output
 }
 
 fn jwt_spans(input: &str) -> impl Iterator<Item = (usize, usize)> + '_ {
@@ -129,21 +200,6 @@ fn jwt_spans(input: &str) -> impl Iterator<Item = (usize, usize)> + '_ {
     })
 }
 
-fn jwt(input: String) -> String {
-    let mut output = String::new();
-    let mut carried = 0;
-    for (start, end) in jwt_spans(&input) {
-        output.push_str(&input[carried..start]);
-        output.push_str(&mask(&input[start..end]));
-        carried = end;
-    }
-    if carried == 0 {
-        return input;
-    }
-    output.push_str(&input[carried..]);
-    output
-}
-
 macro_rules! provider_patterns {
     ($([$($lead:literal),+], $tail:literal, $exact:literal),+ $(,)?) => {
         #[cfg(unix)]
@@ -183,6 +239,8 @@ provider_patterns! {
     ["whsec_"], "[A-Za-z0-9_-]{20,}", false,
     ["SG."], r"[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}", true,
     ["bak_"], "[A-Za-z0-9_-]{20,}", false,
+    ["hsk_"], "[A-Za-z0-9_-]{20,}", false,
+    ["omp_", "oms_", "omw_", "ommon_"], "[A-Za-z0-9_-]{43}", true,
 }
 
 // https://github.com/milind-soni/OpenMausBot/commit/40ce3988
@@ -190,50 +248,11 @@ fn google() -> &'static Regex {
     pattern!(r"(?-u:\b)ya29\.[A-Za-z0-9_.+=/-]{20,}")
 }
 
-/// Security invariant: where another shape touches a Google token, one mask takes both and all of
-/// the value in front, since a second mask would split the value and leave the rest of it.
-fn mask_glued_google(input: String) -> String {
-    let tokens: Vec<_> = google().find_iter(&input).map(|m| m.range()).collect();
-    if tokens.is_empty() {
-        return input;
-    }
-    let others: Vec<_> = shape_matches(&input)
-        .chain(jwt_spans(&input).map(|(start, end)| start..end))
-        .collect();
-    let mut output = String::new();
-    let mut carried = 0;
-    for token in tokens {
-        let mut glued = others
-            .iter()
-            .filter(|other| other.start < token.end && token.start < other.end)
-            .peekable();
-        if glued.peek().is_none() {
-            continue;
-        }
-        let in_value = |ch: char| ascii_word(ch) || "._~+/-".contains(ch);
-        let value_start = input[..token.start].trim_end_matches(in_value).len();
-        let (start, end) = glued.fold((value_start, token.end), |(start, end), other| {
-            (start.min(other.start), end.max(other.end))
-        });
-        let start = start.max(carried);
-        if start >= end {
-            continue;
-        }
-        output.push_str(&input[carried..start]);
-        output.push_str(&mask(&input[start..end]));
-        carried = end;
-    }
-    output.push_str(&input[carried..]);
-    output
-}
-
-fn any_provider_match_at_word_start(
-    input: &str,
-) -> impl Iterator<Item = std::ops::Range<usize>> + '_ {
+fn any_provider_match_at_word_start(input: &str) -> impl Iterator<Item = Range<usize>> + '_ {
     shape_matches(input).chain(google().find_iter(input).map(|m| m.range()))
 }
 
-fn shape_matches(input: &str) -> impl Iterator<Item = std::ops::Range<usize>> + '_ {
+fn shape_matches(input: &str) -> impl Iterator<Item = Range<usize>> + '_ {
     PROVIDER_PATTERNS.iter().flat_map(move |pattern| {
         let mut from = 0;
         std::iter::from_fn(move || {
@@ -251,7 +270,7 @@ fn shape_matches(input: &str) -> impl Iterator<Item = std::ops::Range<usize>> + 
 }
 
 #[cfg(unix)]
-pub fn provider_key_spans(input: &str) -> impl Iterator<Item = std::ops::Range<usize>> + '_ {
+pub fn provider_key_spans(input: &str) -> impl Iterator<Item = Range<usize>> + '_ {
     any_provider_match_at_word_start(input).chain(jwt_spans(input).map(|(start, end)| start..end))
 }
 
@@ -320,95 +339,82 @@ pub fn redact(input: &str, held_credentials: &[&str]) -> String {
     redact_with(input, held_credentials, true)
 }
 
-/// Whether the only credential `redact` finds is a Google access token, the one shape pinned Node keeps (#9706).
+/// Whether the only credential `redact` finds is a Google access token, the one shape Node 0.1.204 saved in a command rule (#9706).
 /// Any other shape, even inside a Google token, answers false.
 pub fn masks_only_google_tokens(input: &str) -> bool {
     redact_with(input, &[], false) == input && redact_with(input, &[], true) != input
 }
 
 fn redact_with(input: &str, held_credentials: &[&str], google_tokens: bool) -> String {
-    let mut output = mask_held(input, held_credentials);
-    if output.encode_utf16().count() < 8 {
-        return output;
+    let input = mask_held(input, held_credentials);
+    if input.encode_utf16().count() < 8 {
+        return input;
     }
-    output = pem(output);
+    let mut spans: Vec<_> = shape_matches(&input)
+        .chain(jwt_spans(&input).map(|(start, end)| start..end))
+        .collect();
     if google_tokens {
-        output = mask_glued_google(output);
+        spans.extend(google().find_iter(&input).map(|m| m.range()));
     }
-    for pattern in PROVIDER_PATTERNS.iter() {
-        output = replace(output, pattern, |captures, _, suffix| {
-            prefix_matches(captures, suffix).then(|| mask(&captures[0]))
-        });
-    }
-    output = jwt(output);
-    output = replace(
-        output,
+    let key_ends = spans.iter().map(|span| span.end).collect();
+    let values = |pattern, value, accept: &dyn Fn(&Captures<'_>, &str, &str) -> bool| {
+        value_spans(&input, pattern, value, &key_ends, accept)
+    };
+    let mut found = values(
         pattern!(r"((?-u:\b)Bearer\s+)([A-Za-z0-9._~+/=-]{12,})"),
-        |m, _, _| Some(token(m, 2, "")),
+        2,
+        &|_, _, _| true,
     );
-    output = replace(
-        output,
+    found.extend(values(
         pattern!(
             r#"(?i)((?-u:\b)Authorization["']?\s*[:=]\s*["']?Basic\s+)([A-Za-z0-9+/]{4,}={0,2})"#
         ),
-        |m, _, suffix| {
-            (!suffix
+        2,
+        &|_, _, suffix| {
+            !suffix
                 .chars()
                 .next()
-                .is_some_and(|ch| ascii_word(ch) || ".~+/=-".contains(ch)))
-            .then(|| token(m, 2, ""))
+                .is_some_and(|ch| ascii_word(ch) || ".~+/=-".contains(ch))
         },
-    );
-    output = replace(
-        output,
+    ));
+    found.extend(values(
         pattern!(
-            r#"(?i)((?:api[_-]?key|apikey|secret|token|password|passwd|authorization|auth[_-]?token|access[_-]?key|private[_-]?key)s?["']?\s*[=:]\s*)(["']?)([A-Za-z0-9._~+/=-]{8,})"#
+            r#"(?i)((?:api[_-]?key|apikey|secret|token|password|passwd|authorization|auth[_-]?token|access[_-]?key|private[_-]?key)s?["']?\s*[=:]\s*)(?P<quote>["']?)([A-Za-z0-9._~+/=-]{8,})"#
         ),
-        |m, prefix, suffix| {
-            if prefix
+        3,
+        &|m, prefix, suffix| {
+            !prefix
                 .chars()
                 .next_back()
                 .is_some_and(|ch| ch.is_ascii_alphanumeric())
-            {
-                return None;
-            }
-            quoted(m, suffix)
+                && quote_closes(m, suffix)
         },
-    );
-    output = replace(
-        output,
-        pattern!(r#"(?i)([_-]key)s?=(["']?)([A-Za-z0-9._~+/=-]+)"#),
-        |m, prefix, suffix| {
-            if !prefix
+    ));
+    found.extend(values(
+        pattern!(r#"(?i)([_-]key)s?=(?P<quote>["']?)([A-Za-z0-9._~+/=-]+)"#),
+        3,
+        &|m, prefix, suffix| {
+            prefix
                 .chars()
                 .next_back()
                 .is_some_and(|ch| ascii_word(ch) || ch == '-')
-            {
-                return None;
-            }
-            // Pinned Node writes this assignment back without the plural "s".
-            suffix
-                .starts_with(&m[2])
-                .then(|| format!("{}={}{}", &m[1], &m[2], mask(&m[3])))
+                && quote_closes(m, suffix)
         },
-    );
-    output = replace(
-        output,
+    ));
+    found.extend(values(
         pattern!(
-            r#"(?i)(--(?:token|password|passwd|api-key|apikey|secret|access-key|auth-token)(?:=|\s+))(["']?)([A-Za-z0-9._~+/=][A-Za-z0-9._~+/=-]*)"#
+            r#"(?i)(--(?:token|password|passwd|api-key|apikey|secret|access-key|auth-token)(?:=|\s+))(?P<quote>["']?)([A-Za-z0-9._~+/=][A-Za-z0-9._~+/=-]*)"#
         ),
-        |m, _, suffix| quoted(m, suffix),
-    );
-    output = replace(
-        output,
+        3,
+        &|m, _, suffix| quote_closes(m, suffix),
+    ));
+    found.extend(values(
         pattern!(r#"(?i)([a-z][a-z0-9+.-]{0,31}://[^\s/:@'"]+:)([^\s/@'"«»]+)@"#),
-        |m, _, _| Some(token(m, 2, "@")),
-    );
-    // Last, so that a token inside a value is masked with the whole value.
-    if google_tokens {
-        output = replace(output, google(), |m, _, _| Some(mask(&m[0])));
-    }
-    mask_values_whole(output)
+        2,
+        &|_, _, _| true,
+    ));
+    spans.extend(found);
+    mask_values_whole(mask_spans(&input, pem_blocks(&input), spans))
 }
 
 #[cfg(test)]
@@ -475,9 +481,9 @@ mod tests {
         let other_glued = "ya29.b0AfH6SMsynthetic-sk-ant-api03-zyxwvutsrqponmlkjihg";
         let key = "sk-ant-api03-abcdefghijklmnopqrstuv";
         for (input, expected) in [
-            // A shape inside a Google token: one mask, with the value in front of the token.
+            // A shape inside a Google token: one mask.
             (format!("x {glued} y"), format!("x {} y", mask(glued))),
-            (format!("x pre.{glued} y"), format!("x {} y", mask(&format!("pre.{glued}")))),
+            (format!("x pre.{glued} y"), format!("x pre.{} y", mask(glued))),
             (
                 format!("x {glued} {other_glued} y"),
                 format!("x {} {} y", mask(glued), mask(other_glued)),

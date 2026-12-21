@@ -1960,11 +1960,17 @@ test("a room steers its queue head through the live engine exactly once", {
       };
       assert.equal((await write(steer, { threadId: otherThread })).status, 409);
       assert.equal((await write(steer, { threadId: original })).status, 404);
-      assert.equal((await write(`queue/${queued[1]}/steer`, body)).status, 404);
+      assert.deepEqual(await write(`queue/${queued[1]}/steer`, body), {
+        status: 200, body: { ok: true, queued: true, threadId: saved, blockedBy: "ahead" },
+      });
       if (phone) assert.equal((await remote(phone.otherToken)).status, 401);
       const attempts = await Promise.all([write(steer, body), phone ? remote(phone.token) : write(steer, body)]);
-      assert.deepEqual(attempts.map(({ status }) => status).sort(), [200, 404]);
-      const { body: result } = attempts.find(({ status }) => status === 200);
+      assert.deepEqual(attempts.map(({ status }) => status), [200, 200]);
+      const [{ body: result }, ...others] = attempts.toSorted((a, b) => Number(b.body.steered === true) - Number(a.body.steered === true));
+      const [{ body: repeat }] = others;
+      assert.equal(repeat.steered, undefined);
+      assert.ok(repeat.queued ? repeat.blockedBy === "pending" : repeat.ok, JSON.stringify(repeat));
+      assert.deepEqual(await write(steer, body), { status: 200, body: { ok: true, threadId: saved } });
       assert.deepEqual(result.queueIds, queued);
       assert.equal(result.steered, true);
       assert.equal(result.threadId, saved);
@@ -2123,8 +2129,8 @@ test("room steer resolves the addressed bot across the queued lines", {
     (config) => { config.threadTitles = { followUp: false }; }, { starter: bot, members: [bot, ...named] });
   rust = await rustFixture(t, root, owner, { ...options(join(root, "rust-finish")), OMB_CONTRACT_ENGINE_NODE: process.execPath });
   const waiting = [
-    { text: "@Équipe Lead First pending line.", mentions: [named[1]], sendId: randomUUID() },
-    { text: "@Équipe Lead Second pending line.", mentions: [named[2]], sendId: randomUUID() },
+    { text: "@Équipe Lead First pending line.", mentions: [named[2]], sendId: randomUUID() },
+    { text: "@Équipe Lead Second pending line.", mentions: [named[1]], sendId: randomUUID() },
   ];
   for (const [implementation, base, log] of [["Node", node.info.url, nodeLog], ["Rust", rust.url, join(root, "fixture-engine-steers.jsonl")]]) {
     const stream = await openSse(base + "/api/events?frames=thread");
@@ -2144,27 +2150,24 @@ test("room steer resolves the addressed bot across the queued lines", {
       assert.equal(ready.parentId, sent.body.message.id);
       const first = await post("/messages", waiting[0]);
       assert.equal(first.status, 202);
-      const steer = `/queue/${first.body.queueId}/steer`;
-      assert.deepEqual(await post(steer, {}), {
-        status: 200, body: { ok: true, threadId: saved, queued: true, blockedBy: "addressee" },
-      });
       const second = await post("/messages", waiting[1]);
-      assert.equal(second.status, 202);
       assert.equal(second.body.queued, true);
+      const steer = `/queue/${first.body.queueId}/steer`;
       const result = await post(steer, {});
       assert.equal(result.status, 200);
       assert.equal(result.body.steered, true, `${implementation} ${JSON.stringify(result.body)}`);
-      assert.deepEqual(result.body.queueIds, [first.body.queueId, second.body.queueId]);
+      assert.deepEqual(result.body.queueIds, [first.body.queueId]);
       assert.deepEqual(result.body.messages.map(({ sendId, text, steered }) => ({ sendId, text, steered })),
-        waiting.map(({ sendId, text }) => ({ sendId, text, steered: true })));
+        [{ sendId: waiting[0].sendId, text: waiting[0].text, steered: true }]);
       assert.equal(result.body.messages[0].parentId, ready.id);
-      assert.equal(result.body.messages[1].parentId, result.body.messages[0].id);
       await waitFor(async () => (await readFile(log, "utf8").catch(() => "")).endsWith("\n"), 2000);
-      assert.deepEqual((await readFile(log, "utf8")).trim().split("\n").map(JSON.parse),
-        [waiting.map(({ text }) => text).join("\n\n")]);
+      assert.deepEqual((await readFile(log, "utf8")).trim().split("\n").map(JSON.parse), [waiting[0].text]);
       const page = await request(base, `/api/threads/${saved}/messages?limit=30`);
-      assert.deepEqual(page.body.messages.filter(({ queueId }) => result.body.queueIds.includes(queueId)), result.body.messages);
-      assert.equal((await post(steer, {})).status, 404);
+      assert.deepEqual(page.body.messages.filter(({ queueId }) => queueId === first.body.queueId), result.body.messages);
+      assert.deepEqual(await post(steer, {}), { status: 200, body: { ok: true, threadId: saved } });
+      assert.deepEqual(await post(`/queue/${second.body.queueId}/steer`, {}), {
+        status: 200, body: { ok: true, threadId: saved, queued: true, blockedBy: "addressee" },
+      });
     } finally {
       stream.close();
     }
@@ -3296,7 +3299,7 @@ test("Rust opens an archived Node conversation without making it main or unread"
   assert.equal(task(expected).unread, true);
   assert.equal(task(expected).title, "New thread");
   assert.equal(expected.unread, false);
-  assert.equal(expected.mainThreadId, seed.firstTask);
+  assert.equal(expected.mainThreadId, seed.active);
   assert.equal(expected.threadId, seed.active);
 
   rust = await rustFixture(t, root, owner);
@@ -3328,7 +3331,7 @@ test("Rust opens an archived Node conversation without making it main or unread"
   assert.equal(unread.status, 200);
   assert.equal(unread.body.bot.unread, true);
   assert.equal(task(unread.body.bot).unread, false);
-  assert.equal(unread.body.bot.tasks.find(({ threadId }) => threadId === seed.firstTask).unread, true);
+  assert.equal(unread.body.bot.tasks.find(({ threadId }) => threadId === seed.active).unread, true);
   assert.deepEqual(await markUnread(rust.url), unread);
 
   await waitForExit(rust.child, { signal: "SIGTERM" });
@@ -3336,7 +3339,7 @@ test("Rust opens an archived Node conversation without making it main or unread"
   const saved = await request(reopened.info.url, snapshotPath);
   assert.equal(task(saved.body.bots[0]).unread, false);
   assert.equal(task(saved.body.bots[0]).archivedAt, 0);
-  assert.equal(saved.body.bots[0].mainThreadId, seed.firstTask);
+  assert.equal(saved.body.bots[0].mainThreadId, seed.active);
 });
 
 async function archiveParity(t, format, executable) {
@@ -3401,7 +3404,7 @@ async function archiveParity(t, format, executable) {
   assert.equal(expected.body.task.archivedAt, 0);
   assert.equal(expected.body.task.title, "New thread");
   assert.equal(expected.body.bot.threadId, seed.active);
-  assert.equal(expected.body.bot.mainThreadId, seed.firstTask);
+  assert.equal(expected.body.bot.mainThreadId, seed.active);
   assert.equal(expected.body.bot.tasks.find((task) => task.threadId === seed.firstTask).title, "First Node task");
   assert.deepEqual(await patch(rust.url, archive), expected);
   const [nodeEvent, rustEvent] = await Promise.all(streams.map((stream) => stream.until(
@@ -3413,13 +3416,13 @@ async function archiveParity(t, format, executable) {
   await waitForExit(rust.child, { signal: "SIGTERM" });
   rust = await rustFixture(t, root, owner, env, undefined, executable);
   const afterRestart = await request(rust.url, snapshotPath);
-  assert.equal(afterRestart.body.bots[0].mainThreadId, seed.firstTask);
+  assert.equal(afterRestart.body.bots[0].mainThreadId, seed.active);
 
   const restore = { archivedAt: null, pinned: false };
   const restored = await patch(node, restore);
   assert.equal(restored.status, 200);
   assert.equal(restored.body.task.archivedAt, undefined);
-  assert.equal(restored.body.bot.mainThreadId, seed.firstTask);
+  assert.equal(restored.body.bot.mainThreadId, seed.active);
   assert.deepEqual(await patch(rust.url, restore), restored);
 
   for (const thread of [seed.firstTask, seed.active, main]) {

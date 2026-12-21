@@ -166,6 +166,7 @@ async fn main() -> io::Result<()> {
     let router = router.merge(omb_backend::harness_mcp::router(std::sync::Arc::new(
         harness,
     )));
+    let router = router.layer(axum::middleware::from_fn(protocol::private_json));
     #[cfg(all(unix, feature = "companion-direct"))]
     let (router, lan) = companion_host::attach(router, desktop, address, stopping.clone()).await?;
     #[cfg(unix)]

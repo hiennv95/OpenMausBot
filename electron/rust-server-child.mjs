@@ -63,7 +63,7 @@ export function ensureEnvironmentId(dataDir) {
 /** Starts omb-backend as the server child. It takes only the owner token; postMessage throws for every other bridge. */
 export function spawnRustServer({ binary, env, dataDir, spawn = spawnProcess, log = () => {} }) {
   ensureEnvironmentId(dataDir);
-  const child = spawn(binary, [], { env, stdio: ["pipe", "pipe", "pipe"] });
+  const child = spawn(binary, [], { env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
   child.stdin.on("error", (error) => log(`rust server stdin: ${error?.message ?? error}`));
   // Node 26.13 emits only "error" then "close" when the binary cannot start; no "exit" ever follows.
   child.on("error", (error) => {

@@ -1,5 +1,5 @@
 use super::*;
-use crate::workspace::history::RoomSteerClaim;
+use crate::workspace::history::{RoomLine, RoomSteerClaim, Steered};
 use tokio::{process::ChildStdin, sync::mpsc};
 
 pub(in crate::workspace) struct SteerRequest {
@@ -28,6 +28,7 @@ impl Steering {
         deadline: Instant,
     ) -> live::SteerWrite {
         let running = self.running.clone();
+        let queue = request.queue.clone();
         let claim = tokio::task::spawn_blocking(move || {
             let state = running
                 .app
@@ -48,14 +49,19 @@ impl Steering {
                         .iter()
                         .find(|group| group["id"] == running.room)?;
                     let bots = snapshot["bots"].as_array()?;
-                    let mut addressed = None;
+                    let mut leading = 0;
                     for (text, picks) in batch.lines() {
-                        for member in mention::named_members(text, picks, group, bots).ok()? {
-                            let current = member["id"] == running.turn.speaker["botId"];
-                            addressed = Some(addressed.unwrap_or(false) || current);
+                        let named = mention::named_members(text, picks, group, bots).ok()?;
+                        if !named.is_empty()
+                            && !named
+                                .iter()
+                                .any(|member| member["id"] == running.turn.speaker["botId"])
+                        {
+                            break;
                         }
+                        leading += 1;
                     }
-                    Some(addressed.unwrap_or(true))
+                    Some(leading)
                 },
             )
         })
@@ -64,11 +70,13 @@ impl Steering {
             Ok(Ok(RoomSteerClaim::Ready(claim))) => claim,
             refusal => {
                 let response = match refusal {
-                    Ok(Ok(RoomSteerClaim::Missing)) => missing(),
+                    Ok(Ok(RoomSteerClaim::NotHead(line))) => {
+                        standing(&self.running.turn.thread, &queue, line)
+                    }
                     Ok(Ok(RoomSteerClaim::Deferred)) => deferred(&self.running.turn.thread),
-                    Ok(Ok(RoomSteerClaim::AddressedElsewhere)) => Json(json!({
-                        "ok": true, "queued": true, "threadId": self.running.turn.thread, "blockedBy": "addressee",
-                    })).into_response(),
+                    Ok(Ok(RoomSteerClaim::AddressedElsewhere)) => {
+                        blocked(&self.running.turn.thread, "addressee")
+                    }
                     _ => failed(),
                 };
                 let _ = request.response.send(response);
@@ -92,20 +100,27 @@ impl Steering {
                 .state
                 .lock()
                 .expect("workspace lock");
-            let delivered = delivery != live::Delivery::Refused;
+            let steered = match delivery {
+                live::Delivery::Sent => Some(Steered::Confirmed),
+                live::Delivery::Indeterminate => Some(Steered::Unconfirmed),
+                live::Delivery::Refused => None,
+            };
             let Ok(rows) =
-                History::finish_room_steer(&running.lease, &running.turn.thread, claim, delivered)
+                History::finish_room_steer(&running.lease, &running.turn.thread, claim, steered)
             else {
                 return failed();
             };
-            if !delivered {
+            let Some(steered) = steered else {
                 return deferred(&running.turn.thread);
-            }
+            };
             let ids: Vec<_> = rows.iter().map(|row| row["queueId"].clone()).collect();
-            let response = json!({
-                "ok": true, "steered": true, "threadId": running.turn.thread,
-                "messages": rows, "queueIds": ids,
-            });
+            let response = match steered {
+                Steered::Confirmed => json!({
+                    "ok": true, "steered": true, "threadId": running.turn.thread,
+                    "messages": rows, "queueIds": ids,
+                }),
+                Steered::Unconfirmed => unconfirmed(&running.turn.thread, &rows, &ids),
+            };
             for row in rows {
                 running.message(&mut state, "message", row);
             }
@@ -190,19 +205,39 @@ pub(in crate::workspace::fixture_turn) async fn steer(
             Err(mpsc::error::TrySendError::Closed(_)) => (),
         }
     }
-    tokio::task::spawn_blocking(move || {
-        match app.history.room_queue_is_head(&room, &thread, &queue) {
-            Ok(true) => deferred(&thread),
-            Ok(false) => missing(),
+    tokio::task::spawn_blocking(
+        move || match app.history.room_line(&room, &thread, &queue) {
+            Ok(line) => standing(&thread, &queue, line),
             Err(_) => failed(),
-        }
-    })
+        },
+    )
     .await
     .unwrap_or_else(|_| failed())
 }
 
-fn missing() -> Response {
-    error(StatusCode::NOT_FOUND, "no such queued message")
+fn standing(thread: &str, queue: &str, line: RoomLine) -> Response {
+    match line {
+        RoomLine::Head => deferred(thread),
+        RoomLine::Steering => blocked(thread, "pending"),
+        RoomLine::Ahead => blocked(thread, "ahead"),
+        RoomLine::Interrupted => blocked(thread, "interrupted"),
+        RoomLine::Unconfirmed(row) => {
+            Json(unconfirmed(thread, &[row], &[json!(queue)])).into_response()
+        }
+        RoomLine::Delivered => Json(json!({ "ok": true, "threadId": thread })).into_response(),
+        RoomLine::Missing => error(StatusCode::NOT_FOUND, "no such queued message"),
+    }
+}
+
+fn unconfirmed(thread: &str, rows: &[Value], ids: &[Value]) -> Value {
+    json!({
+        "ok": true, "steered": false, "unconfirmed": true, "threadId": thread,
+        "messages": rows, "queueIds": ids,
+    })
+}
+
+fn blocked(thread: &str, by: &str) -> Response {
+    Json(json!({ "ok": true, "queued": true, "threadId": thread, "blockedBy": by })).into_response()
 }
 
 fn deferred(thread: &str) -> Response {

@@ -1,6 +1,6 @@
 use super::{
     queue::{append_interrupted_notice, recovered_queue_rows},
-    room_turn::room_request,
+    room_turn::{Steered, room_request},
     *,
 };
 use omb_backend::companion::direct::origin::MESSAGE_BODY_LIMIT;
@@ -53,10 +53,21 @@ pub(in crate::workspace) enum RoomDrain {
 }
 
 pub(in crate::workspace) enum RoomSteerClaim {
-    Missing,
+    NotHead(RoomLine),
     Deferred,
     AddressedElsewhere,
     Ready(RoomBatch),
+}
+
+/// Where a queued line stands when it is not the one a steer can take now.
+pub(in crate::workspace) enum RoomLine {
+    Head,
+    Steering,
+    Ahead,
+    Interrupted,
+    Unconfirmed(Value),
+    Delivered,
+    Missing,
 }
 
 pub(in crate::workspace) struct RoomBatch(Vec<RoomQueued>);
@@ -83,7 +94,12 @@ impl RoomBatch {
             .collect()
     }
 
-    fn commit(&self, tx: &Connection, thread: &str, steered: bool) -> io::Result<Vec<Value>> {
+    fn commit(
+        &self,
+        tx: &Connection,
+        thread: &str,
+        steered: Option<Steered>,
+    ) -> io::Result<Vec<Value>> {
         self.0
             .iter()
             .map(|item| {
@@ -100,6 +116,46 @@ impl RoomBatch {
             })
             .collect()
     }
+}
+
+fn line_standing(db: &Connection, room: &str, thread: &str, queue: &str) -> io::Result<RoomLine> {
+    let status: Option<String> = sql(db
+        .query_row(
+            "SELECT status FROM chat_followups
+             WHERE kind = 'channel' AND owner_id = ?1 AND thread_id = ?2 AND id = ?3",
+            (room, thread, queue),
+            |row| row.get(0),
+        )
+        .optional())?;
+    match status.as_deref() {
+        Some("pending") if head_id(db, room, thread)?.as_deref() == Some(queue) => {
+            return Ok(RoomLine::Head);
+        }
+        Some("pending") => return Ok(RoomLine::Ahead),
+        Some("dispatching") => return Ok(RoomLine::Steering),
+        Some("interrupted") => return Ok(RoomLine::Interrupted),
+        _ => (),
+    }
+    let mut stmt = sql(db.prepare(
+        "SELECT role, kind, json FROM messages
+         WHERE thread_id = ?1 AND json_extract(json, '$.queueId') = ?2",
+    ))?;
+    let mut rows = sql(stmt.query((thread, queue)))?;
+    let (mut line, mut notice) = (None, false);
+    while let Some(row) = sql(rows.next())? {
+        let (role, kind, raw): (String, String, String) =
+            (sql(row.get(0))?, sql(row.get(1))?, sql(row.get(2))?);
+        if role == "user" {
+            line = Some(serde_json::from_str::<Value>(&raw)?);
+        }
+        notice |= kind == "activity";
+    }
+    Ok(match line {
+        None => RoomLine::Missing,
+        Some(line) if line["steerUnconfirmed"] == true => RoomLine::Unconfirmed(line),
+        Some(_) if notice => RoomLine::Interrupted,
+        Some(_) => RoomLine::Delivered,
+    })
 }
 
 fn head_id(db: &Connection, room: &str, thread: &str) -> io::Result<Option<String>> {
@@ -258,7 +314,7 @@ impl History {
                         &item.text,
                         item.send_id.as_deref(),
                         Some(&id),
-                        false,
+                        None,
                     )?;
                 }
                 if !notice {
@@ -299,7 +355,7 @@ impl History {
             let Some(route) = route(&prompt, &batch.mentions()) else {
                 return Ok(None);
             };
-            let rows = batch.commit(tx, &thread, false)?;
+            let rows = batch.commit(tx, &thread, None)?;
             match route {
                 RoomRoute::Record => Ok(Some(RoomDrain::Recorded(rows))),
                 RoomRoute::Speak(speaker) => {
@@ -310,17 +366,17 @@ impl History {
         })
     }
 
-    pub(in crate::workspace) fn room_queue_is_head(
+    pub(in crate::workspace) fn room_line(
         &self,
         room: &str,
         thread: &str,
         queue: &str,
-    ) -> io::Result<bool> {
+    ) -> io::Result<RoomLine> {
         let guard = self.database.lock().expect("message database lock");
         let Some(db) = guard.as_ref() else {
-            return Ok(false);
+            return Ok(RoomLine::Missing);
         };
-        Ok(head_id(db, room, thread)?.as_deref() == Some(queue))
+        line_standing(db, room, thread, queue)
     }
 
     pub(in crate::workspace) fn claim_room_steer(
@@ -328,19 +384,20 @@ impl History {
         room: &str,
         thread: &str,
         queue: &str,
-        addressed_to_speaker: impl FnOnce(&RoomBatch) -> Option<bool>,
+        addressed_to_speaker: impl FnOnce(&RoomBatch) -> Option<usize>,
     ) -> io::Result<RoomSteerClaim> {
         write_messages(lease, |tx| {
-            if head_id(tx, room, thread)?.as_deref() != Some(queue) {
-                return Ok(RoomSteerClaim::Missing);
+            match line_standing(tx, room, thread, queue)? {
+                RoomLine::Head => (),
+                standing => return Ok(RoomSteerClaim::NotHead(standing)),
             }
-            let batch = head_batch(tx, room, thread)?;
+            let mut batch = head_batch(tx, room, thread)?;
             if batch.0.is_empty() {
                 return Ok(RoomSteerClaim::Deferred);
             }
             match addressed_to_speaker(&batch) {
-                Some(true) => (),
-                Some(false) => return Ok(RoomSteerClaim::AddressedElsewhere),
+                Some(0) => return Ok(RoomSteerClaim::AddressedElsewhere),
+                Some(leading) => batch.0.truncate(leading),
                 None => return Ok(RoomSteerClaim::Deferred),
             }
             for item in &batch.0 {
@@ -357,11 +414,11 @@ impl History {
         lease: &WorkspaceLease,
         thread: &str,
         batch: RoomBatch,
-        delivered: bool,
+        steered: Option<Steered>,
     ) -> io::Result<Vec<Value>> {
         write_messages(lease, |tx| {
-            if delivered {
-                return batch.commit(tx, thread, true);
+            if steered.is_some() {
+                return batch.commit(tx, thread, steered);
             }
             for item in batch.0 {
                 sql(tx.execute(

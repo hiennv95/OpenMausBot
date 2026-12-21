@@ -373,32 +373,24 @@ fn folder_id(id: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
 }
 
+/// The roster a launch depends on: every bot, but of the threads only the one that runs. A turn saves its time, usage and
+/// cursor on its own thread, so another thread's must not cancel this launch.
 fn launch_roster(mut roster: Value, bot_id: &str, thread_id: &str) -> Value {
     for bot in roster.as_array_mut().into_iter().flatten() {
         let requested_bot = bot["id"] == bot_id;
-        if !(requested_bot && bot["threadId"] == thread_id)
-            && let Some(fields) = bot.as_object_mut()
-        {
-            fields.remove("resumeCursors");
-            fields.remove("rewound");
+        let selected = requested_bot && bot["threadId"] == thread_id;
+        if let Some(fields) = bot.as_object_mut() {
+            fields.remove("mainThreadKept");
+            if !selected {
+                fields.remove("resumeCursors");
+                fields.remove("rewound");
+            }
         }
-        for task in bot
-            .get_mut("tasks")
-            .and_then(Value::as_array_mut)
-            .into_iter()
-            .flatten()
-        {
-            let requested_task = requested_bot && task["threadId"] == thread_id;
-            if let Some(fields) = task.as_object_mut() {
-                fields.remove("lastReadMessageId");
-                if !requested_task {
-                    fields.remove("resumeCursors");
-                    fields.remove("rewound");
-                    fields.remove("lastInstanceId");
-                    fields.remove("cwd");
-                    for asked in ["askedAt", "title", "titleFromFirstMessage", "titleMode"] {
-                        fields.remove(asked);
-                    }
+        if let Some(tasks) = bot.get_mut("tasks").and_then(Value::as_array_mut) {
+            tasks.retain(|task| requested_bot && task["threadId"] == thread_id);
+            for task in tasks {
+                if let Some(fields) = task.as_object_mut() {
+                    fields.remove("lastReadMessageId");
                 }
             }
         }
@@ -577,6 +569,9 @@ mod tests {
         asked[0]["tasks"][1]["title"] = json!("Hello");
         asked[0]["tasks"][1]["askedAt"] = json!(5);
         asked[0]["tasks"][1]["titleMode"] = json!("automatic");
+        asked[0]["tasks"][1]["updatedAt"] = json!(5);
+        asked[0]["tasks"][1]["usage"] = json!({"turns": 1});
+        asked[0]["mainThreadKept"] = json!({"id": "b"});
         assert_eq!(
             launch_roster(roster, "bot", "a"),
             launch_roster(asked.clone(), "bot", "a")

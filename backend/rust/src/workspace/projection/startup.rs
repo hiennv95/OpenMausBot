@@ -1325,11 +1325,7 @@ fn choose_main_thread(bot: &Record) -> io::Result<(Option<String>, Option<String
     let live: Vec<&Candidate> = candidates.iter().filter(|task| task.open).collect();
     let keep = match saved {
         Some(saved) if live.iter().any(|task| task.thread == saved) => None,
-        Some(_) => {
-            let people: Vec<_> = live.iter().filter(|task| task.person).copied().collect();
-            oldest(&people).or_else(|| oldest(&live))
-        }
-        None => live
+        _ => live
             .iter()
             .fold(None::<&&Candidate>, |latest, task| {
                 if task.asked.unwrap_or(-1.0)

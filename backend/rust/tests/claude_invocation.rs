@@ -262,7 +262,7 @@ fn reproduces_the_pinned_node_invocations() {
         let golden = golden(name);
         assert_eq!(
             golden["referenceRevision"],
-            "0674580efe916bd6853dcaa52ec452f4b052f10b"
+            "7e949472abb5b3d55549423665845e325070de2a"
         );
         let built =
             build(&scenario(&golden["inputs"])).unwrap_or_else(|error| panic!("{name}: {error}"));

@@ -20,6 +20,14 @@ pub struct ModelCatalog {
 }
 
 impl ModelCatalog {
+    /// Node marks older models for the picker only; `model-catalogs.json` never carries the mark.
+    pub(super) fn without_older(mut self) -> Self {
+        for option in &mut self.options {
+            option.remove("older");
+        }
+        self
+    }
+
     pub fn from_value(mut value: Value) -> Option<Self> {
         let Value::String(default) = value.get_mut("default")?.take() else {
             return None;
@@ -50,7 +58,7 @@ fn model_option(value: Value) -> Option<Map<String, Value>> {
     option.get("label")?.as_str()?;
     option.retain(|key, value| match key.as_str() {
         "id" | "label" | "provider" | "needsCliUpdate" => value.is_string(),
-        "custom" | "loaded" | "orgBlocked" => value == true,
+        "custom" | "loaded" | "older" | "orgBlocked" => value == true,
         "contextWindow" => value.is_number(),
         "effortLevels" => {
             let Some(levels) = value.as_array_mut() else {
@@ -98,7 +106,7 @@ impl CacheEntry {
             Some(Value::String(build)) => Some(build),
             _ => None,
         };
-        let catalog = ModelCatalog::from_value(value)?;
+        let catalog = ModelCatalog::from_value(value)?.without_older();
         Some(Self {
             catalog,
             checked_at,

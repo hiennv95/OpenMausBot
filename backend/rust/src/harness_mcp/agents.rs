@@ -161,9 +161,11 @@ fn catalog_tools(agents: &AgentsCatalog, profile: &Profile) -> Vec<Json> {
     let sets = &agents.sets;
     let kept = |name: &str| {
         (profile.bot_id == agents.watcher_bot_id || !has(&sets.watcher, name))
-            && (profile.memory_enabled || (name != "memory_update" && name != "memory_log"))
+            && (profile.memory_enabled
+                || !["memory_update", "memory_log", "propose_team_memory"].contains(&name))
             && (profile.computer_selection || name != "select_computer")
             && (!profile.room || !has(&sets.room_refused, name))
+            && (profile.room || !has(&sets.room_plan, name))
             && (profile.board || !has(&sets.board, name))
             && (profile.image_generation || !has(&sets.image, name))
             && (profile.video_generation || !has(&sets.video, name))

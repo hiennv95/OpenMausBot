@@ -42,6 +42,7 @@ fn complete_standalone_status(status: &Value) -> bool {
         "xResearch",
         "treg",
         "postiz",
+        "hindsight",
         "anthropic",
         "openai",
         "openrouter",

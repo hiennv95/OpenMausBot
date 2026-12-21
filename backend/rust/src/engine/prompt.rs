@@ -321,7 +321,7 @@ fn this_computer(bot: &PromptBot, platform: HostPlatform) -> String {
         HostPlatform::Other => "",
     };
     format!(
-        " A file or folder on the person's own computer ({example}their Desktop, Documents, Downloads or OneDrive, or \"my PC\") is on this computer, and it is never one of the shared computers. This bot does not work on this computer this turn. To use files on this computer, switch it to This computer: say so in one line, call select_computer with surface \"local\", then end your turn; the request continues on this computer by itself, and the person allows it with one tap unless they gave you Full access. If select_computer refuses, ask the person to open Bot's screen in this chat and choose This computer under “Where {} works”. When the person asks you to keep using this computer, also keep it there: app_settings set, id \"bots.settings\", value {{\"botId\":\"{}\",\"computer\":\"local\"}}; it applies at once with Undo. No other setting or menu does this, so never name one.",
+        " A file or folder on the person's own computer ({example}their Desktop, Documents, Downloads or OneDrive, or \"my PC\") is on this computer, and it is never one of the shared computers. This bot does not work on this computer this turn. For ordinary code and file tasks, use your own shell and file tools when they can already access the requested files within their existing sandbox and permissions; a local path alone does not require switching computers. To use this computer's OpenMausBot desktop or file tools, switch it to This computer: say so in one line, call select_computer with surface \"local\", then end your turn; the request continues on this computer by itself, and the person allows it with one tap unless they gave you Full access. If select_computer refuses, ask the person to open Bot's screen in this chat and choose This computer under “Where {} works”. When the person asks you to keep using this computer, also keep it there: app_settings set, id \"bots.settings\", value {{\"botId\":\"{}\",\"computer\":\"local\"}}; it applies at once with Undo. No other setting or menu does this, so never name one.",
         bot.name, bot.id
     )
 }
@@ -579,6 +579,14 @@ fn build_with_replay(
             .to_owned(),
         ),
         ("email", text::NO_MAILBOX.to_owned()),
+        (
+            "icloudcalendar",
+            if ws.data_dir.join("icloud-calendar.json.enc").exists() {
+                String::new()
+            } else {
+                text::NO_ICLOUD_CALENDAR.to_owned()
+            },
+        ),
         ("meetings", text::MEETINGS_UNAVAILABLE.to_owned()),
         (
             "coordination",
@@ -617,7 +625,14 @@ fn build_with_replay(
             "section-context",
             section_context(&ws.departments, &bot.section),
         ),
-        ("team-memory", text::TEAM_MEMORY.to_owned()),
+        (
+            "team-memory",
+            if bot.memory_enabled {
+                text::TEAM_MEMORY.to_owned()
+            } else {
+                String::new()
+            },
+        ),
         (
             "availability",
             roster::availability(available_team, &status),

@@ -55,7 +55,7 @@ use std::{
     collections::HashMap,
     io,
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
 };
@@ -404,6 +404,7 @@ impl Dispatch {
             queue_ids,
             left_question: AtomicBool::new(false),
             credentials: Mutex::default(),
+            billing: OnceLock::new(),
         });
         active.bind(turn.clone());
         if !earlier.is_empty() {
@@ -705,6 +706,7 @@ async fn stop(
                     queue_ids: Vec::new(),
                     left_question: AtomicBool::new(false),
                     credentials: Mutex::default(),
+                    billing: OnceLock::new(),
                 };
                 let mut state = conversations
                     .app
@@ -789,6 +791,7 @@ fn recover_stop(
         queue_ids: Vec::new(),
         left_question: AtomicBool::new(false),
         credentials: Mutex::default(),
+        billing: OnceLock::new(),
     };
     recovered.publish_settlement(held, &saved, None);
     Ok(true)
@@ -826,6 +829,8 @@ struct Respond {
     always: bool,
     #[serde(default, rename = "rememberCommand")]
     remember_command: Value,
+    #[serde(default)]
+    allow_turn: Value,
     #[serde(default)]
     dismiss: Value,
 }
@@ -944,6 +949,7 @@ async fn answer(
         message: body.message,
         always: body.always,
         remember,
+        turn: body.allow_turn == true,
         words,
         delivered,
     };
@@ -990,6 +996,8 @@ struct RunningTurn {
     /// The turn ended with a question card still open, which the task keeps showing.
     left_question: AtomicBool,
     credentials: Mutex<Vec<String>>,
+    /// How this turn's engine is paid, as its status last said.
+    billing: OnceLock<Value>,
 }
 
 impl RunningTurn {
@@ -1117,7 +1125,11 @@ impl RunningTurn {
             cwd: std::fs::canonicalize(&launch.invocation.cwd)
                 .ok()
                 .and_then(|cwd| cwd.into_os_string().into_string().ok()),
+            turn_allowed: Mutex::default(),
         };
+        let cli = prepared.instance.cli.clone();
+        let status =
+            tokio::spawn(async move { super::engine_fill::claude_snapshot(&cli, false).await });
         let mut ran = false;
         let mut active_item = None;
         let mut suggested_link = None;
@@ -1199,6 +1211,9 @@ impl RunningTurn {
                 },
             )
             .await;
+        if let Ok(status) = status.await {
+            let _ = self.billing.set(status["billing"].clone());
+        }
         self.settle(active, ran.then_some(provider), end, suggested_link)
             .await;
     }
@@ -1403,6 +1418,7 @@ impl RunningTurn {
                 .transpose()?
                 .unwrap_or_else(|| json!({}));
             usage["costUsd"] = json!(completion.cost);
+            usage["billing"] = json!(self.billing.get());
             note_bot_thread_usage(held, bot_id, thread, &usage, completion.context_tokens)?;
         }
         if let Some(outcome) = outcome {

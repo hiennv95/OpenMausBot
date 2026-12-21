@@ -585,6 +585,17 @@ pub fn note_bot_thread_usage(
                 cost.map(|cost| previous_cost.unwrap_or(0.0) + cost)
                     .or(previous_cost)
             );
+            let billing = match (cost, previous_cost) {
+                (None, _) => &previous["billing"],
+                (Some(_), None) => &turn["billing"],
+                (Some(_), Some(_)) if previous["billing"] == turn["billing"] => {
+                    &previous["billing"]
+                }
+                _ => &json!("mixed"),
+            };
+            if !billing.is_null() {
+                usage["billing"] = billing.clone();
+            }
             usage["turns"] = json!(previous["turns"].as_u64().unwrap_or(0) + 1);
             let mut last = json!({ "input": input, "output": output });
             if let Some(cached) = cached {
@@ -1827,13 +1838,13 @@ mod tests {
         fs::write(dir.path().join("bots.json"), r#"[{"id":"bot","threadId":"thread","modelSelection":{"instanceId":"claude","model":"claude-opus-5"},"tasks":[{"threadId":"thread","title":"New thread","createdAt":1,"updatedAt":1,"resumeCursors":{},"unread":false}]}]"#).unwrap();
         let lease = WorkspaceLease::acquire(dir.path()).unwrap();
         note_bot_thread_asked(&lease, "bot", "thread", 20, "Persist this.").unwrap();
-        let turn = json!({ "input": 12, "output": 5, "cachedInput": 2, "costUsd": 0.01 });
+        let turn = json!({ "input": 12, "output": 5, "cachedInput": 2, "costUsd": 0.01, "billing": "subscription" });
         note_bot_thread_usage(&lease, "bot", "thread", &turn, Some(12)).unwrap();
         let (_, task) =
             super::super::inline::read_turn_records(lease.directory(), "bot", "thread").unwrap();
         assert_eq!(
             task.to_string(),
-            r#"{"threadId":"thread","title":"Persist this.","createdAt":1,"updatedAt":20,"resumeCursors":{},"unread":false,"lastThreadOrderAt":20,"titleFromFirstMessage":true,"titleMode":"automatic","askedAt":20,"usage":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01,"turns":1,"lastTurn":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01},"context":{"tokens":12,"window":200000}},"lastContextModel":"claude:claude-opus-5"}"#
+            r#"{"threadId":"thread","title":"Persist this.","createdAt":1,"updatedAt":20,"resumeCursors":{},"unread":false,"lastThreadOrderAt":20,"titleFromFirstMessage":true,"titleMode":"automatic","askedAt":20,"usage":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01,"billing":"subscription","turns":1,"lastTurn":{"input":12,"output":5,"cachedInput":2,"costUsd":0.01},"context":{"tokens":12,"window":200000}},"lastContextModel":"claude:claude-opus-5"}"#
         );
         note_bot_thread_usage(&lease, "bot", "thread", &turn, None).unwrap();
         let (_, task) =
@@ -1841,11 +1852,20 @@ mod tests {
         assert_eq!(task["usage"]["input"], 24);
         assert_eq!(task["usage"]["turns"], 2);
         assert_eq!(task["usage"]["cachedInput"], 4);
+        assert_eq!(task["usage"]["billing"], "subscription");
         assert_eq!(
             task["usage"]["context"],
             json!({"tokens": 12, "window": 200000})
         );
         assert!(task.get("lastContextModel").is_none());
+        for (cost, billing) in [(None, "subscription"), (Some(0.01), "mixed")] {
+            let turn = json!({ "input": 1, "output": 1, "costUsd": cost, "billing": "metered" });
+            note_bot_thread_usage(&lease, "bot", "thread", &turn, None).unwrap();
+            let (_, task) =
+                super::super::inline::read_turn_records(lease.directory(), "bot", "thread")
+                    .unwrap();
+            assert_eq!(task["usage"]["billing"], billing);
+        }
     }
 
     #[test]

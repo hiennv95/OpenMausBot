@@ -6,7 +6,7 @@ use std::net::{Ipv4Addr, Ipv6Addr};
 use url::{Host, Url};
 
 const MODELS: [(&str, &str); 7] = [
-    ("openai", "gpt-image-2"),
+    ("openai", "gpt-image-2.6-flare"),
     ("gemini", "gemini-2.5-flash-image"),
     ("openrouter", "google/gemini-2.5-flash-image"),
     ("xai", "grok-imagine-image-2.0"),

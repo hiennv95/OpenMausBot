@@ -929,6 +929,27 @@ fn router_with_data_dir(
     Ok(router)
 }
 
+/// API JSON is per-session data: caches must not keep it and browsers must not guess its type.
+pub(crate) async fn private_json(request: Request, next: axum::middleware::Next) -> Response {
+    let path = request.uri().path();
+    let api = path.starts_with("/api/") || path.starts_with("/.well-known/");
+    let mut response = next.run(request).await;
+    let headers = response.headers_mut();
+    if api
+        && headers
+            .get(header::CONTENT_TYPE)
+            .is_some_and(|mime| mime == "application/json")
+    {
+        headers
+            .entry(header::CACHE_CONTROL)
+            .or_insert(HeaderValue::from_static("no-store"));
+        headers
+            .entry("x-content-type-options")
+            .or_insert(HeaderValue::from_static("nosniff"));
+    }
+    response
+}
+
 async fn static_root(state: State<Arc<AppState>>, headers: HeaderMap) -> Response {
     static_file(state, RoutePath(String::new()), headers).await
 }
