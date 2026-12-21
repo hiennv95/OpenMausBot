@@ -639,7 +639,7 @@ impl Asks {
                 turn.conversations
                     .writable
                     .messages
-                    .settle_permission_card(held, &turn.target.thread, &row)?;
+                    .settle_permission_card(held, &turn.target.thread, &by_person(&row))?;
             }
             let mut state = turn.conversations.app.workspace.state.lock().expect("workspace lock");
             turn.publish_runtime(&mut state, provider, &turn.created_at, json!({
@@ -649,6 +649,8 @@ impl Asks {
                 turn.left_question.store(true, std::sync::atomic::Ordering::Relaxed);
             } else {
                 set_waiting(turn, &mut state, false);
+                turn.message(&mut state, "message.patch", &row, &row);
+                let row = by_person(&row);
                 turn.message(&mut state, "message.patch", &row, &row);
             }
             Ok(())
@@ -864,7 +866,11 @@ impl Asks {
             turn.conversations
                 .writable
                 .messages
-                .settle_permission_card(&held, &turn.target.thread, &row)?;
+                .settle_permission_card(
+                    &held,
+                    &turn.target.thread,
+                    &if person { by_person(&row) } else { row.clone() },
+                )?;
             if person {
                 let decision = if allow { "user-approved" } else { "user-denied" };
                 record(&turn, &audit, &row["card"], decision, "user", None);
@@ -877,11 +883,21 @@ impl Asks {
                 set_waiting(&turn, &mut state, false);
             }
             turn.message(&mut state, "message.patch", &row, &row);
+            if person {
+                let row = by_person(&row);
+                turn.message(&mut state, "message.patch", &row, &row);
+            }
             Ok(())
         })
         .await
         .map_err(io::Error::other)?
     }
+}
+
+fn by_person(row: &Value) -> Value {
+    let mut row = row.clone();
+    row["card"]["answeredBy"] = json!({ "kind": "loopback" });
+    row
 }
 
 fn activity(turn: &RunningTurn, held: &WorkspaceLease, name: String) -> io::Result<()> {

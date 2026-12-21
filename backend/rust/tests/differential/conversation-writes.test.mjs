@@ -271,14 +271,8 @@ test("Claude question cards match pinned Node", {
   assert.equal(node.asks.silent.answer.content[0].text, "No answer was given — use your best judgment.");
   assert.equal(node.stop.card.card.answered, undefined, "a question outlives Stop");
   assert.equal(node.stop.dismiss.status, 409);
-  // Known gap, shared with permission cards: Node also records who answered. The dispatch does not.
-  for (const id of Object.keys(node.asks)) {
-    const { answeredBy, ...card } = node.asks[id].settled.card;
-    assert.deepEqual(answeredBy, { kind: "loopback" }, id);
-    assert.equal(rust.asks[id].settled.card.answeredBy, undefined, id);
-    node.asks[id].settled.card = card;
-    assert.deepEqual(rust.asks[id], node.asks[id], id);
-  }
+  assert.deepEqual(node.asks.native.settled.card.answeredBy, { kind: "loopback" });
+  for (const id of Object.keys(node.asks)) assert.deepEqual(rust.asks[id], node.asks[id], id);
   assert.deepEqual(rust, node);
   // Known gap: Node delivers an answer given after Stop as a new message. The dispatch does not yet.
   assert.deepEqual(nodeLate.body, { ok: true, outcome: "answered", late: true });
@@ -2079,6 +2073,7 @@ for (const [name, tool, input] of [
     await cardFrame("next");
     const next = await call(api, "POST", `/api/bots/${bot}/respond`, { threadId: thread, requestId: "next", behavior: "allow" });
     assert.equal((await engine.answer("next")).behavior, "allow");
+    await stream.until((frame) => frame.kind === "message.patch" && frame.message.card?.requestId === "next" && frame.message.card.answeredBy);
     await writeFile(finish, "finish");
     await stream.until((frame) => frame.kind === "runtime" && frame.event.type === "turn.completed");
     const settled = await waitFor(async () => {
@@ -2091,8 +2086,6 @@ for (const [name, tool, input] of [
       cards: page.body.messages.filter(({ card }) => card).map(shape),
     });
   }
-  // `answeredBy` is a recorded gap in Rust.
-  for (const row of results[0].cards) delete row.card.answeredBy;
   assert.deepEqual(results[1], results[0]);
 });
 

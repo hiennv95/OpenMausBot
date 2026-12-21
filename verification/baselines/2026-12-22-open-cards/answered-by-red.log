@@ -1,0 +1,31 @@
+✔ Claude Ask-mode auto verdicts match pinned Node (7292.28825ms)
+✖ Claude question cards match pinned Node (8681.459042ms)
+✔ Claude Ask-mode stays stricter than pinned Node where Node is wrong (4513.881ms)
+✔ Claude masks persisted credentials and holds split launch secrets out of live text (4575.483459ms)
+✔ a phone behind Node's Companion queues, cancels and answers a card on Rust like on pinned Node (4878.803292ms)
+✔ two cards open at once are answered apart and out of order like pinned Node (4362.368542ms)
+✖ a permission card the engine withdraws closes and the turn goes on like pinned Node (5885.860833ms)
+✖ a question card the engine withdraws closes and the turn goes on like pinned Node (5944.251917ms)
+✔ Claude Ask-mode permission cards match pinned Node (7903.955791ms)
+✔ bot creation refuses invalid approval settings like pinned Node on format 3 (2596.623875ms)
+✔ bot creation refuses invalid approval settings like pinned Node on format 2 (2548.035625ms)
+✔ fail after an automatic approval keeps and settles the reply before it (7240.552208ms)
+✔ finish after an automatic approval keeps and settles the reply before it (7119.797375ms)
+✔ stop after an automatic approval keeps and settles the reply before it (6939.297ms)
+✔ fail after a permission card keeps and settles the reply before it (6992.427875ms)
+✔ finish after a permission card keeps and settles the reply before it (6995.893833ms)
+✔ stop after a permission card keeps and settles the reply before it (6946.3585ms)
+✔ an engine that dies under an open card ends the turn (7035.566958ms)
+✔ an engine that finishes under an open card ends the turn (6971.38375ms)
+✔ a second ask shows its own card (7208.734917ms)
+ℹ tests 20
+ℹ pass 17
+ℹ fail 3
+ℹ todo 0
+✖ failing tests:
+✖ Claude question cards match pinned Node (8681.459042ms)
+  -       answeredBy: {
+✖ a permission card the engine withdraws closes and the turn goes on like pinned Node (5885.860833ms)
+  -         answeredBy: {
+✖ a question card the engine withdraws closes and the turn goes on like pinned Node (5944.251917ms)
+  -         answeredBy: {
