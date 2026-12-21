@@ -1,0 +1,81 @@
+[package]
+name = "omb-backend-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+license = "Apache-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+members = ["."]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+arbitrary = { version = "1", features = ["derive"] }
+omb-backend = { path = ".." }
+serde_json = { version = "1", features = ["raw_value", "preserve_order"] }
+saphyr-parser = "0.4.1"
+rusqlite = "0.32.1"
+tempfile = "3"
+sha2 = "0.10.9"
+hmac = "0.12.1"
+base64 = "0.22.1"
+snow = { version = "0.10.3", default-features = false, features = ["std", "use-p256", "use-curve25519", "use-aes-gcm", "use-sha2", "use-getrandom"] }
+
+[[bin]]
+name = "yamux_frames"
+path = "fuzz_targets/yamux_frames.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "companion_handshake"
+path = "fuzz_targets/companion_handshake.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "device_store"
+path = "fuzz_targets/device_store.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "harness_json"
+path = "fuzz_targets/harness_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "redact_credentials"
+path = "fuzz_targets/redact_credentials.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sse_replay"
+path = "fuzz_targets/sse_replay.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "registry_roster"
+path = "fuzz_targets/registry_roster.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "manifest_frontmatter"
+path = "fuzz_targets/manifest_frontmatter.rs"
+test = false
+doc = false
+bench = false
