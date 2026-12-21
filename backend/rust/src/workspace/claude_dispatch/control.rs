@@ -19,11 +19,10 @@ struct Running {
     steer: mpsc::Sender<super::steer::SteerRequest>,
     owner: Option<Arc<RunningTurn>>,
     settled: watch::Sender<Option<bool>>,
-    ask: Option<OpenAsk>,
+    asks: HashMap<String, OpenAsk>,
 }
 
 struct OpenAsk {
-    request_id: String,
     /// The request carries a command the answer may save.
     rememberable: bool,
     /// Takes an answer in words, and no allow or deny.
@@ -70,7 +69,7 @@ impl ActiveTurns {
             steer,
             owner: None,
             settled,
-            ask: None,
+            asks: HashMap::new(),
         });
         Some((
             ActiveTurn {
@@ -112,24 +111,28 @@ impl ActiveTurns {
         let active = turns.get_mut(thread)?;
         active.cancel.as_ref()?;
         let (vote, votes) = oneshot::channel();
-        active.ask = Some(OpenAsk {
-            request_id: request_id.to_owned(),
-            rememberable,
-            question,
-            vote,
-        });
+        active.asks.insert(
+            request_id.to_owned(),
+            OpenAsk {
+                rememberable,
+                question,
+                vote,
+            },
+        );
         Some(votes)
+    }
+
+    pub(super) fn has_ask(&self, thread: &str, request_id: &str) -> bool {
+        let turns = self.turns.lock().expect("active Claude turns lock");
+        turns
+            .get(thread)
+            .is_some_and(|active| active.asks.contains_key(request_id))
     }
 
     pub(super) fn close_ask(&self, thread: &str, request_id: &str) {
         let mut turns = self.turns.lock().expect("active Claude turns lock");
-        if let Some(active) = turns.get_mut(thread)
-            && active
-                .ask
-                .as_ref()
-                .is_some_and(|ask| ask.request_id == request_id)
-        {
-            active.ask = None;
+        if let Some(active) = turns.get_mut(thread) {
+            active.asks.remove(request_id);
         }
     }
 
@@ -137,16 +140,16 @@ impl ActiveTurns {
         let turns = self.turns.lock().expect("active Claude turns lock");
         turns
             .get(thread)
-            .and_then(|active| active.ask.as_ref())
-            .is_some_and(|ask| ask.request_id == request_id && ask.rememberable)
+            .and_then(|active| active.asks.get(request_id))
+            .is_some_and(|ask| ask.rememberable)
     }
 
     pub(super) fn asks_question(&self, thread: &str, request_id: &str) -> bool {
         let turns = self.turns.lock().expect("active Claude turns lock");
         turns
             .get(thread)
-            .and_then(|active| active.ask.as_ref())
-            .is_some_and(|ask| ask.request_id == request_id && ask.question)
+            .and_then(|active| active.asks.get(request_id))
+            .is_some_and(|ask| ask.question)
     }
 
     pub(super) fn answer(&self, bot: &str, thread: &str, request_id: &str, vote: Vote) -> Answered {
@@ -155,13 +158,13 @@ impl ActiveTurns {
             active.bot == bot
                 && active.cancel.is_some()
                 && active
-                    .ask
-                    .as_ref()
-                    .is_some_and(|ask| ask.request_id == request_id && ask.question == vote.words)
+                    .asks
+                    .get(request_id)
+                    .is_some_and(|ask| ask.question == vote.words)
         }) else {
             return Answered::NotOpen;
         };
-        let ask = active.ask.take().expect("matched open ask");
+        let ask = active.asks.remove(request_id).expect("matched open ask");
         match ask.vote.send(vote) {
             Ok(()) => Answered::Sent,
             Err(_) => Answered::NotOpen,

@@ -2020,6 +2020,30 @@ test("a phone behind Node's Companion queues, cancels and answers a card on Rust
   assert.deepEqual(results[1], results[0]);
 });
 
+test("two cards open at once are answered apart and out of order like pinned Node", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const results = [];
+  for (const side of ["node", "rust"]) {
+    const { api, bot, thread, finish, turnLaunch, askSocket, cardFrame } = await claudeAskRig(t, side);
+    assert.equal((await call(api, "POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Ask twice.", sendId: randomUUID() })).status, 202);
+    const engine = await askSocket((await turnLaunch(new Set())).pid);
+    for (const id of ["card-one", "card-two"]) {
+      engine.ask(id, "WebFetch", { url: `https://${id}.invalid` });
+      await cardFrame(id);
+    }
+    const outcomes = [];
+    for (const [requestId, behavior] of [["card-one", "deny"], ["card-two", "allow"], ["card-one", "allow"]]) {
+      outcomes.push(await call(api, "POST", `/api/bots/${bot}/respond`, { threadId: thread, requestId, behavior }));
+    }
+    const behaviors = [(await engine.answer("card-one")).behavior, (await engine.answer("card-two")).behavior];
+    await writeFile(finish, "finish");
+    results.push({ outcomes: outcomes.map(({ status, body }) => ({ status, body })), behaviors });
+  }
+  assert.deepEqual(results[0].behaviors, ["deny", "allow"]);
+  assert.deepEqual(results[1], results[0]);
+});
+
 test("an encrypted Companion edit retries its own thread like pinned Node", {
   skip: process.platform === "win32", timeout: 120_000,
 }, async (t) => {

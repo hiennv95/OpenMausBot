@@ -1,0 +1,8 @@
+title generation: provider-error Error
+✖ an engine that dies under an open card ends the turn (183914.493167ms)
+title generation: provider-error Error
+✖ backend/rust/tests/differential/state-sequences.test.mjs (195650.516834ms)
+✖ failing tests:
+✖ an engine that dies under an open card ends the turn (183914.493167ms)
+  Error: timed out waiting
+✖ backend/rust/tests/differential/state-sequences.test.mjs (195650.516834ms)

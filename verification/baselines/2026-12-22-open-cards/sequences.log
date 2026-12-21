@@ -1,0 +1,48 @@
+✔ state sequence 10 matches pinned Node (9663.313541ms)
+ℹ retry stop switch send finish retry send card auto
+✔ state sequence 11 matches pinned Node (9790.800333ms)
+ℹ stop stop restart restart send auto answered-card card card
+✔ state sequence 12 matches pinned Node (11458.151208ms)
+ℹ send card auto stop switch send card fail send
+✔ state sequence 13 matches pinned Node (7626.830209ms)
+ℹ send stop send card card answered-card stop retry retry
+✔ state sequence 14 matches pinned Node (12258.463875ms)
+ℹ switch send auto finish restart send stop send card
+✔ state sequence 15 matches pinned Node (14458.889125ms)
+ℹ send stop send stop restart send fail switch restart
+✔ state sequence 16 matches pinned Node (8690.153333ms)
+ℹ send finish send card finish send finish retry send
+✔ state sequence 17 matches pinned Node (7613.04275ms)
+ℹ send answered-card auto finish retry send auto answered-card finish
+✔ state sequence 18 matches pinned Node (17347.9585ms)
+ℹ switch switch retry send finish switch restart send auto
+✔ state sequence 19 matches pinned Node (14766.624083ms)
+ℹ retry send stop switch restart restart send fail send
+✔ state sequence 20 matches pinned Node (11391.611416ms)
+ℹ stop send fail switch stop send stop send retry
+✔ state sequence 21 matches pinned Node (13656.240541ms)
+ℹ send auto auto stop switch switch send card auto
+✔ state sequence 22 matches pinned Node (6934.829875ms)
+ℹ send retry auto retry answered-card card auto retry fail
+✔ state sequence 23 matches pinned Node (10795.896583ms)
+ℹ retry retry stop send finish switch send auto finish
+✔ state sequence 24 matches pinned Node (12352.88ms)
+ℹ retry send card finish restart send auto stop switch
+✔ state sequence 25 matches pinned Node (12810.871125ms)
+ℹ send finish send fail restart restart send finish restart
+✔ state sequence 26 matches pinned Node (10531.843542ms)
+ℹ retry stop send finish send card card finish switch
+✔ state sequence 27 matches pinned Node (9724.384209ms)
+ℹ retry stop send stop retry retry switch stop stop
+✔ state sequence 28 matches pinned Node (11409.089667ms)
+ℹ switch send card finish stop restart retry send answered-card
+✔ state sequence 29 matches pinned Node (7630.00225ms)
+ℹ send retry stop retry retry send finish stop stop
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 221292.447875

@@ -253,12 +253,8 @@ function generate(seed) {
   const liveOps = ["finish", "finish", "stop", "stop", "fail", "card", "answered-card", "auto", "auto", "retry"];
   const ops = [];
   let running = false;
-  let openCard = false;
   while (ops.length < 9) {
     const op = (running ? liveOps : idleOps)[below(running ? liveOps.length : idleOps.length)];
-    // Known divergence: Rust reads nothing from the engine while a card is open.
-    if (openCard && op !== "stop" && op !== "retry") continue;
-    openCard = op === "card" || (openCard && op === "retry");
     ops.push(op);
     if (op === "send") running = true;
     if (["finish", "stop", "fail"].includes(op)) running = false;
@@ -280,8 +276,7 @@ async function replay(t, ops) {
     invariants(rust, rows[1]);
   }
   // Node reopens whatever Rust wrote last.
-  const last = ops.findLast((op) => op !== "retry") === "card" ? "stop" : "finish";
-  if (node.running) for (const self of [node, rust]) await apply(self, last, ops.length);
+  if (node.running) for (const self of [node, rust]) await apply(self, "finish", ops.length);
   for (const self of [node, rust]) await waitForExit(self.server.child, { signal: "SIGTERM" });
   const reopened = [await startNode(node), await startNode(rust)];
   assert.deepEqual(shape(await history(rust, reopened[1])), shape(await history(node, reopened[0])), `reopen after ${ops.join(" ")}`);
@@ -311,7 +306,7 @@ for (const [name, ops] of [
   ["an engine that finishes under an open card ends the turn", ["send", "card", "finish"]],
   ["a second ask shows its own card", ["send", "card", "card"]],
 ]) {
-  test(name, { todo: "Rust does not read the engine while a card is open" }, (t) => replay(t, ops));
+  test(name, { skip: process.platform === "win32", timeout: 600_000 }, (t) => replay(t, ops));
 }
 for (const [name, ops] of [
   ["an idle Stop after a failed turn cancels its pending request", ["send", "fail", "stop"]],

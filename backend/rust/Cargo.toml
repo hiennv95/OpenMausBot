@@ -29,7 +29,7 @@ axum = { version = "0.8.9", default-features = false, features = ["http1", "json
 tokio = { version = "1", features = ["fs", "io-std", "io-util", "macros", "net", "rt", "signal", "sync", "time"] }
 subtle = "2.6"
 uuid = { version = "1", default-features = false, features = ["v4"] }
-futures-util = { version = "0.3", default-features = false }
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
 tempfile = "3"
 regex = { version = "1", default-features = false, features = ["std", "perf-dfa", "perf-literal", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script"] }
 base64 = "0.22.1"

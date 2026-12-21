@@ -1,6 +1,8 @@
+use super::claude_dispatch::asks::{Asked, EngineReplies, EngineReply};
 #[cfg(feature = "contract-fixture")]
 use super::fixture_turn::{EngineSteering, fixture_approval, fixture_reply, live};
 use super::history::{Completion, TurnUsage};
+use futures_util::stream::{FuturesUnordered, StreamExt};
 use omb_backend::engine::claude_stream::EngineControl;
 use omb_backend::engine::claude_stream::{ClaudeUsage, Content, Delta, EngineFrame, StreamEvent};
 use serde_json::{Value, json};
@@ -14,6 +16,7 @@ use std::{
 use tokio::process::Command;
 use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
+    sync::{Notify, mpsc, watch},
     time::{Instant, sleep_until},
 };
 use uuid::Uuid;
@@ -568,6 +571,11 @@ where
     let mut output = None;
     let mut line = Vec::new();
     let mut interruptible = false;
+    let (replies, mut to_engine) = mpsc::channel(1);
+    let replies = EngineReplies(replies);
+    let (close_cards, _) = watch::channel(false);
+    let card_shown = Notify::new();
+    let mut cards = FuturesUnordered::new();
     let result = async {
             let input_pipe = stdin.insert(process.take_stdin().expect("engine input pipe"));
             let input = startup.bytes;
@@ -608,6 +616,8 @@ where
             let mut auth_refusal = false;
             let mut last_assistant_usage = None;
             let mut context_tokens = None;
+            let mut opening = None;
+            let mut asked = 0_usize;
             loop {
                 let start_by = match &reply_result {
                     ReplyResult::Held { start_by, .. } => *start_by,
@@ -633,7 +643,42 @@ where
                         }
                         return Err(io::ErrorKind::TimedOut.into());
                     }
-                    _ = &mut deadline => return Err(io::ErrorKind::TimedOut.into()),
+                    _ = &mut deadline, if cards.is_empty() || watchdog.is_none() => {
+                        return Err(io::ErrorKind::TimedOut.into());
+                    }
+                    reply = to_engine.recv(), if !cards.is_empty() => {
+                        let EngineReply { frame, written } = reply.expect("the loop holds a sender");
+                        let result = match stdin.as_mut() {
+                            Some(input) => tokio::select! {
+                                biased;
+                                _ = &mut stop => return Ok(EngineEnd::Stopped(None)),
+                                _ = &mut deadline, if watchdog.is_none() => return Err(io::ErrorKind::TimedOut.into()),
+                                result = input.write_all(&frame) => result,
+                            },
+                            None => Err(io::ErrorKind::BrokenPipe.into()),
+                        };
+                        let _ = written.send(result);
+                        continue;
+                    }
+                    _ = card_shown.notified(), if opening.is_some() => {
+                        opening = None;
+                        continue;
+                    }
+                    Some((card, asked)) = cards.next(), if !cards.is_empty() => {
+                        if opening == Some(card) {
+                            opening = None;
+                        }
+                        if !matches!(reply_result, ReplyResult::Finished(_)) {
+                            if matches!(asked?, Asked::Stopped) {
+                                return Ok(EngineEnd::Stopped(None));
+                            }
+                            if let Some(watchdog) = &watchdog {
+                                quiet_since = Instant::now();
+                                deadline.as_mut().reset(quiet_since + watchdog.silence(&running_tools));
+                            }
+                        }
+                        continue;
+                    }
                     result = &mut cleanup, if exit.is_none() => {
                         exit = Some(result?);
                         continue;
@@ -669,7 +714,7 @@ where
                             cap_of(&line).saturating_sub(line.len()) + 1
                         };
                         read_line_capped(&mut *output, &mut line, allowance).await
-                    } => { at_eof = result? == 0; },
+                    }, if opening.is_none() => { at_eof = result? == 0; },
                     request = async {
                         if let Some(direct) = direct.as_mut()
                             && !matches!(reply_result, ReplyResult::Finished(_))
@@ -851,24 +896,22 @@ where
                 }
                 match frame {
                     EngineFrame::ControlRequest { request_id, request } => {
-                        let input = stdin.as_mut().ok_or(io::ErrorKind::BrokenPipe)?;
                         if let Some(asks) = asks
                             && matches!(request, EngineControl::CanUseTool { .. } | EngineControl::McpMessage { .. })
                         {
-                            let unwatched = watchdog.is_none().then_some(deadline.as_mut());
-                            let asked = asks
-                                .permission(&request_id, request, &line, input, stop.as_mut(), unwatched)
-                                .await?;
-                            if matches!(asked, super::claude_dispatch::asks::Asked::Stopped) {
-                                return Ok(EngineEnd::Stopped(None));
-                            }
-                            if let Some(watchdog) = &watchdog {
-                                quiet_since = Instant::now();
-                                deadline.as_mut().reset(quiet_since + watchdog.silence(&running_tools));
-                            }
-                            line.clear();
+                            asked += 1;
+                            opening = Some(asked);
+                            let card = asked;
+                            let line = std::mem::take(&mut line);
+                            let mut closing = close_cards.subscribe();
+                            let (replies, card_shown) = (&replies, &card_shown);
+                            cards.push(async move {
+                                let closed = std::pin::pin!(async { let _ = closing.wait_for(|closed| *closed).await; });
+                                (card, asks.permission(&request_id, request, &line, replies, closed, card_shown).await)
+                            });
                             continue;
                         }
+                        let input = stdin.as_mut().ok_or(io::ErrorKind::BrokenPipe)?;
                         #[cfg(feature = "contract-fixture")]
                         if let Some(recorder) = recorder
                             && fixture_approval(&request)
@@ -986,6 +1029,7 @@ where
                                 deadline.as_mut().reset(Instant::now() + watchdog.exit);
                             }
                             drop(stdin.take());
+                            close_cards.send_replace(true);
                             ReplyResult::Finished(result)
                         };
                     }
@@ -1046,6 +1090,17 @@ where
             }
         }
         .await;
+    close_cards.send_replace(true);
+    drop(to_engine);
+    let mut closed = Ok(());
+    while let Some((_, asked)) = cards.next().await {
+        if let Err(cause) = asked
+            && cause.kind() != io::ErrorKind::BrokenPipe
+        {
+            closed = Err(cause);
+        }
+    }
+    let result = result.and_then(|end| closed.map(|()| end));
     let result = match (result, stdin.as_mut(), output.as_mut()) {
         (Ok(EngineEnd::Stopped(None)), Some(input), Some(output)) if interruptible => {
             Ok(EngineEnd::Stopped(

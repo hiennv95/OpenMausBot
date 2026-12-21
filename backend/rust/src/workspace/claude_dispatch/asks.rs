@@ -27,11 +27,7 @@ use std::{
     sync::{Arc, Mutex},
     time::Duration,
 };
-use tokio::{
-    io::{AsyncWrite, AsyncWriteExt},
-    sync::oneshot,
-    time::Sleep,
-};
+use tokio::sync::{Notify, mpsc, oneshot};
 use uuid::Uuid;
 
 const ASK_TIMEOUT: Duration = Duration::from_secs(15 * 60);
@@ -62,11 +58,34 @@ pub(in crate::workspace) enum Asked {
     Stopped,
 }
 
+/// The turn's engine input. The stream loop owns the pipe, so an open card never holds up what the engine says next.
+#[derive(Clone)]
+pub(in crate::workspace) struct EngineReplies(pub(in crate::workspace) mpsc::Sender<EngineReply>);
+
+pub(in crate::workspace) struct EngineReply {
+    pub(in crate::workspace) frame: Vec<u8>,
+    pub(in crate::workspace) written: oneshot::Sender<io::Result<()>>,
+}
+
+impl EngineReplies {
+    async fn write_all(&self, frame: &[u8]) -> io::Result<()> {
+        let (written, ack) = oneshot::channel();
+        let reply = EngineReply {
+            frame: frame.to_vec(),
+            written,
+        };
+        self.0
+            .send(reply)
+            .await
+            .map_err(|_| io::ErrorKind::BrokenPipe)?;
+        ack.await.map_err(|_| io::ErrorKind::BrokenPipe)?
+    }
+}
+
 enum End {
     Person(Vote),
     TimedOut,
     Ended,
-    Deadline,
 }
 
 pub(in crate::workspace) struct Asks {
@@ -138,17 +157,17 @@ impl Asks {
         }).await
     }
 
-    pub(in crate::workspace) async fn permission<W, S>(
+    /// `shown` is notified once a card waits for the person.
+    pub(in crate::workspace) async fn permission<S>(
         &self,
         control_id: &str,
         request: EngineControl,
         line: &[u8],
-        engine: &mut W,
+        engine: &EngineReplies,
         mut stop: Pin<&mut S>,
-        mut deadline: Option<Pin<&mut Sleep>>,
+        shown: &Notify,
     ) -> io::Result<Asked>
     where
-        W: AsyncWrite + Unpin,
         S: Future<Output = ()>,
     {
         if let EngineControl::McpMessage {
@@ -157,7 +176,7 @@ impl Asks {
         } = request
         {
             return self
-                .mcp(control_id, server_name, message, (engine, stop, deadline))
+                .mcp(control_id, server_name, message, (engine, stop, shown))
                 .await;
         }
         let EngineControl::CanUseTool {
@@ -176,12 +195,10 @@ impl Asks {
         let tool_use_id = tool_use_id.filter(|id| valid_ask_id(id));
         if tool == ASK_USER_QUESTION_TOOL {
             return self
-                .native_questions(control_id, tool_use_id, input, (engine, stop, deadline))
+                .native_questions(control_id, tool_use_id, input, (engine, stop, shown))
                 .await;
         }
-        let request_id = tool_use_id
-            .clone()
-            .unwrap_or_else(|| Uuid::new_v4().to_string());
+        let request_id = self.free_id(tool_use_id.as_deref());
         let held: Vec<_> = self.held.iter().map(String::as_str).collect();
         let summary = ask_summary(&tool, &input, ordered_input(line).as_ref(), &held);
         let judged = self.judge(&tool, &input, &summary).await?;
@@ -243,25 +260,14 @@ impl Asks {
                 return Err(cause);
             }
         };
-        let watched = deadline.is_none();
-        let turn_deadline = async {
-            match deadline.as_mut() {
-                Some(deadline) => deadline.as_mut().await,
-                None => std::future::pending().await,
-            }
-        };
+        shown.notify_one();
         let end = tokio::select! {
             biased;
             _ = stop.as_mut() => None,
-            _ = turn_deadline, if !watched => Some(End::Deadline),
             _ = tokio::time::sleep(ASK_TIMEOUT) => Some(End::TimedOut),
             vote = votes => Some(vote.map_or(End::Ended, End::Person)),
         };
         let end = match end {
-            Some(End::Deadline) => {
-                self.close(row, false, "system", false).await?;
-                return Err(io::ErrorKind::TimedOut.into());
-            }
             Some(end) => end,
             None => {
                 self.close(row, false, "system", false).await?;
@@ -305,7 +311,7 @@ impl Asks {
                 false,
                 "timeout",
             ),
-            End::Ended | End::Deadline => {
+            End::Ended => {
                 self.close(row, false, "system", false).await?;
                 return Ok(Asked::Stopped);
             }
@@ -344,6 +350,12 @@ impl Asks {
         } else {
             Ok(Asked::Stopped)
         }
+    }
+
+    fn free_id(&self, tool_use_id: Option<&str>) -> String {
+        tool_use_id
+            .filter(|id| !self.turns.has_ask(&self.turn.target.thread, id))
+            .map_or_else(|| Uuid::new_v4().to_string(), str::to_owned)
     }
 
     async fn judge(&self, tool: &str, input: &Value, summary: &str) -> io::Result<Judged> {
@@ -444,15 +456,14 @@ impl Asks {
         .map_err(io::Error::other)?
     }
 
-    async fn native_questions<W, S>(
+    async fn native_questions<S>(
         &self,
         control_id: &str,
         tool_use_id: Option<String>,
         input: Value,
-        channel: Channel<'_, '_, W, S>,
+        channel: Channel<'_, S>,
     ) -> io::Result<Asked>
     where
-        W: AsyncWrite + Unpin,
         S: Future<Output = ()>,
     {
         let Some(asked) = questions::parse(&input) else {
@@ -460,17 +471,15 @@ impl Asks {
             write_reply(channel.0, control_id, reply, tool_use_id.as_deref()).await?;
             return Ok(Asked::Answered);
         };
-        let request_id = tool_use_id
-            .clone()
-            .unwrap_or_else(|| Uuid::new_v4().to_string());
-        let shown = Shown {
+        let request_id = self.free_id(tool_use_id.as_deref());
+        let question = Shown {
             tool: ASK_USER_QUESTION_TOOL,
             summary: questions::summary(&asked),
             choices: questions::option_choices(&asked),
             questions: Some(asked.clone()),
         };
-        let (engine, stop, deadline) = channel;
-        let Some(vote) = self.question(&request_id, shown, stop, deadline).await? else {
+        let (engine, stop, shown) = channel;
+        let Some(vote) = self.question(&request_id, question, stop, shown).await? else {
             return Ok(Asked::Stopped);
         };
         let answers = questions::answers(vote.message.as_deref().unwrap_or_default(), &asked);
@@ -483,15 +492,14 @@ impl Asks {
     }
 
     /// The `ogb` server, which the CLI reaches through this process.
-    async fn mcp<W, S>(
+    async fn mcp<S>(
         &self,
         control_id: &str,
         server: Option<String>,
         message: Option<Value>,
-        (engine, stop, deadline): Channel<'_, '_, W, S>,
+        (engine, stop, shown): Channel<'_, S>,
     ) -> io::Result<Asked>
     where
-        W: AsyncWrite + Unpin,
         S: Future<Output = ()>,
     {
         let message = message.unwrap_or_default();
@@ -532,14 +540,14 @@ impl Asks {
                             &held,
                         ),
                     };
-                    let shown = Shown {
+                    let question = Shown {
                         tool: questions::ASK_USER_TOOL,
                         summary,
                         choices: call.choices,
                         questions: call.several.clone(),
                     };
                     let request_id = Uuid::new_v4().to_string();
-                    let Some(answered) = self.question(&request_id, shown, stop, deadline).await?
+                    let Some(answered) = self.question(&request_id, question, stop, shown).await?
                     else {
                         return Ok(Asked::Stopped);
                     };
@@ -563,9 +571,9 @@ impl Asks {
     async fn question<S>(
         &self,
         request_id: &str,
-        shown: Shown,
+        question: Shown,
         mut stop: Pin<&mut S>,
-        mut deadline: Option<Pin<&mut Sleep>>,
+        shown: &Notify,
     ) -> io::Result<Option<Vote>>
     where
         S: Future<Output = ()>,
@@ -575,21 +583,21 @@ impl Asks {
             return Ok(None);
         };
         let held: Vec<_> = self.held.iter().map(String::as_str).collect();
-        let summary = redact_credentials(&shown.summary, &held);
+        let summary = redact_credentials(&question.summary, &held);
         let mut card = json!({
             "title": "Your bot has a question", "subtitle": summary,
             "options": [], "requestId": request_id, "requestType": "question",
         });
         let mut opened = json!({
             "type": "request.opened", "requestId": request_id, "requestType": "question",
-            "tool": shown.tool, "summary": summary,
+            "tool": question.tool, "summary": summary,
         });
-        if let Some(choices) = &shown.choices {
+        if let Some(choices) = &question.choices {
             let choices = redacted(&json!(choices), &held);
             card["options"] = choices.clone();
             opened["choices"] = choices;
         }
-        if let Some(asked) = &shown.questions {
+        if let Some(asked) = &question.questions {
             let asked = redacted(&json!(asked), &held);
             card["questionRequest"] = json!({ "version": 1, "questions": asked });
             opened["questions"] = asked;
@@ -601,34 +609,16 @@ impl Asks {
                 return Err(cause);
             }
         };
-        let turn_deadline = async {
-            match deadline.as_mut() {
-                Some(deadline) => deadline.as_mut().await,
-                None => std::future::pending().await,
-            }
-        };
+        shown.notify_one();
         let end = tokio::select! {
             biased;
-            _ = stop.as_mut() => Ok(None),
-            _ = turn_deadline => Err(io::Error::from(io::ErrorKind::TimedOut)),
-            vote = votes => Ok(vote.ok()),
+            _ = stop.as_mut() => None,
+            vote = votes => vote.ok(),
         };
         self.turns.close_ask(thread, request_id);
-        match end {
-            Ok(Some(vote)) => {
-                self.settle_question(row, Some(vote.message.clone()))
-                    .await?;
-                Ok(Some(vote))
-            }
-            Ok(None) => {
-                self.settle_question(row, None).await?;
-                Ok(None)
-            }
-            Err(cause) => {
-                self.settle_question(row, None).await?;
-                Err(cause)
-            }
-        }
+        let answer = end.as_ref().map(|vote| vote.message.clone());
+        self.settle_question(row, answer).await?;
+        Ok(end)
     }
 
     /// `answer` is None when the turn ended first: the request resolves and the card is left as it is.
@@ -667,17 +657,16 @@ impl Asks {
     }
 
     /// Answers a request the person already granted, or one the safety floor refuses, with no card.
-    async fn alone<W, S>(
+    async fn alone<S>(
         &self,
         control_id: &str,
         tool_use_id: Option<&str>,
         input: Value,
         card: Value,
         judged: Judged,
-        (engine, mut stop): (&mut W, Pin<&mut S>),
+        (engine, mut stop): (&EngineReplies, Pin<&mut S>),
     ) -> io::Result<Asked>
     where
-        W: AsyncWrite + Unpin,
         S: Future<Output = ()>,
     {
         let block = judged.block;
@@ -984,8 +973,8 @@ fn valid_ask_id(id: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
 }
 
-async fn write_reply<W: AsyncWrite + Unpin>(
-    engine: &mut W,
+async fn write_reply(
+    engine: &EngineReplies,
     control_id: &str,
     reply: Value,
     tool_use_id: Option<&str>,
@@ -1003,8 +992,8 @@ struct Shown {
     questions: Option<Vec<Value>>,
 }
 
-/// The engine's input, the turn's Stop and, where nothing watches the turn, its deadline.
-type Channel<'a, 'b, W, S> = (&'a mut W, Pin<&'b mut S>, Option<Pin<&'b mut Sleep>>);
+/// The engine's input, the turn's Stop and the signal that a card waits.
+type Channel<'a, S> = (&'a EngineReplies, Pin<&'a mut S>, &'a Notify);
 
 fn redacted(value: &Value, held: &[&str]) -> Value {
     match value {
@@ -1028,8 +1017,8 @@ fn tool_text(text: &str, is_error: bool) -> Value {
     result
 }
 
-async fn write_mcp<W: AsyncWrite + Unpin>(
-    engine: &mut W,
+async fn write_mcp(
+    engine: &EngineReplies,
     control_id: &str,
     request: &Value,
     mut response: Value,
