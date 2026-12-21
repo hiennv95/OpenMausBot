@@ -57,6 +57,21 @@ test("the owner token goes to stdin as one JSON line and other host messages thr
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test("a binary that cannot start is logged and reported as an exit, not thrown", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omb-rust-child-"));
+  const fake = new EventEmitter();
+  fake.stdin = new PassThrough();
+  const logs = [];
+  const exits = [];
+  const child = spawnRustServer({ binary: "/missing/omb-backend", env: {}, dataDir: dir, spawn: () => fake, log: (m) => logs.push(m) });
+  child.on("exit", (code) => exits.push(code));
+  assert.doesNotThrow(() => child.emit("error", Object.assign(new Error("spawn /missing/omb-backend ENOENT"), { code: "ENOENT" })));
+  assert.equal(exits.length, 1);
+  assert.notEqual(exits[0], 0);
+  assert.match(logs.join("\n"), /ENOENT/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 function rustChild() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omb-rust-child-"));
   const fake = new EventEmitter();

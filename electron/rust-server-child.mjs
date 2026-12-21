@@ -59,6 +59,11 @@ export function spawnRustServer({ binary, env, dataDir, spawn = spawnProcess, lo
   ensureEnvironmentId(dataDir);
   const child = spawn(binary, [], { env, stdio: ["pipe", "pipe", "pipe"] });
   child.stdin.on("error", (error) => log(`rust server stdin: ${error?.message ?? error}`));
+  // Node 26.13 emits only "error" then "close" when the binary cannot start; no "exit" ever follows.
+  child.on("error", (error) => {
+    log(`rust server: ${error?.message ?? error}`);
+    if (child.pid === undefined) child.emit("exit", 1, null);
+  });
   child.postMessage = (message) => {
     if (message?.type !== OWNER_MESSAGE) {
       const error = unsupported(message?.type);
