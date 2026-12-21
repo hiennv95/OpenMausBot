@@ -529,14 +529,15 @@ async fn save_refresh(
     if !read_config(&root).is_ok_and(|latest| latest == config_bytes) {
         return false;
     }
-    if let Some(refreshed) = refreshed {
-        let checked_at = if refreshed.confirmed {
-            observed_at
-        } else {
-            0.0
-        };
-        let _ = startup_catalog::write_instance(&root, id, &refreshed.catalog, checked_at, build);
-    }
+    let Some(refreshed) = refreshed else {
+        return true;
+    };
+    let checked_at = if refreshed.confirmed {
+        observed_at
+    } else {
+        0.0
+    };
+    let _ = startup_catalog::write_instance(&root, id, &refreshed.catalog, checked_at, build);
     if let Some(events) = workspace_events
         && has_bots(workspace)
     {

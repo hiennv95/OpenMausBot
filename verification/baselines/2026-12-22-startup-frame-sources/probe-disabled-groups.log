@@ -1,0 +1,26 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 386
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+✔ PROBE off chatgpt,githubCopilot,commandCode,kiro,devin (8572.295709ms)
+ℹ COUNT chatgpt,githubCopilot,commandCode,kiro,devin node=9 rust=7
+✔ PROBE off openaiCompat,mistral,minimax,minimaxCode,qoderCli (8500.413292ms)
+ℹ COUNT openaiCompat,mistral,minimax,minimaxCode,qoderCli node=9 rust=7
+✔ PROBE off cerebras,groq,greenference,modelgo,meta (8470.251042ms)
+ℹ COUNT cerebras,groq,greenference,modelgo,meta node=9 rust=7
+✔ PROBE off deepseek,museCode,openai,xaiApi,openrouter (8474.541084ms)
+ℹ COUNT deepseek,museCode,openai,xaiApi,openrouter node=9 rust=7
+✔ PROBE off qwen,hermes,pi,omp,mistralVibe (8475.234417ms)
+ℹ COUNT qwen,hermes,pi,omp,mistralVibe node=9 rust=5
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 42883.51725
