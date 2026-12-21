@@ -1,0 +1,10 @@
+Found 26 mutants to test
+MISSED   src/template_privacy/credentials.rs:65:51: delete ! in mask_values_whole in 8s build + 5s test
+MISSED   src/template_privacy/credentials.rs:119:23: replace > with >= in jwt_spans in 10s build + 5s test
+MISSED   src/template_privacy/credentials.rs:119:32: replace + with - in jwt_spans in 9s build + 5s test
+MISSED   src/template_privacy/credentials.rs:119:32: replace + with * in jwt_spans in 7s build + 5s test
+MISSED   src/template_privacy/credentials.rs:208:41: replace < with <= in mask_glued_google in 10s build + 5s test
+MISSED   src/template_privacy/credentials.rs:208:68: replace < with <= in mask_glued_google in 10s build + 5s test
+MISSED   src/template_privacy/credentials.rs:331:38: replace < with == in redact_with in 8s build + 5s test
+MISSED   src/template_privacy/credentials.rs:331:38: replace < with <= in redact_with in 8s build + 5s test
+26 mutants tested in 6m: 8 missed, 18 caught

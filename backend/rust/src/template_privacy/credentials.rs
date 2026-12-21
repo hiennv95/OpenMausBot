@@ -446,6 +446,94 @@ mod tests {
         assert_eq!(redact("code 7f2", &["7f2"]), "code ••••••");
     }
 
+    /// Fixed outputs for the boundaries cargo-mutants found unpinned without the Node oracle: the JWT segment
+    /// lengths, Google tokens glued to another shape, and the `-key=` lead.
+    #[test]
+    fn pins_the_jwt_glued_google_and_key_lead_boundaries() {
+        let r = |input: &str| redact(input, &[]);
+        let jwt = "eyJabcdefgh.12345678.12345678";
+        for (input, expected) in [
+            // The head needs 11 characters and each later segment 8 after its dot.
+            ("a eyJabcdefg.12345678.12345678 b".to_owned(), None),
+            (format!("a {jwt} b"), Some(format!("a {} b", mask(jwt)))),
+            ("a eyJabcdefgh.1234567.12345678 b".to_owned(), None),
+            ("a eyJabcdefgh.12345678.1234567 b".to_owned(), None),
+            // Trailing dashes are not part of the signature and do not count toward it.
+            ("a eyJabcdefgh.12345678.1234567- b".to_owned(), None),
+            (format!("a {jwt}-- b"), Some(format!("a {}-- b", mask(jwt)))),
+            ("a eyJabcdefgh.12345678.-------- b".to_owned(), None),
+        ] {
+            assert_eq!(
+                r(&input),
+                expected.unwrap_or_else(|| input.clone()),
+                "{input}"
+            );
+        }
+
+        let google = "ya29.a0AfH6SMsynthetic-token-value-1234567890";
+        let glued = "ya29.a0AfH6SMsynthetic-sk-ant-api03-abcdefghijklmnopqrstuv";
+        let other_glued = "ya29.b0AfH6SMsynthetic-sk-ant-api03-zyxwvutsrqponmlkjihg";
+        let key = "sk-ant-api03-abcdefghijklmnopqrstuv";
+        for (input, expected) in [
+            // A shape inside a Google token: one mask, with the value in front of the token.
+            (format!("x {glued} y"), format!("x {} y", mask(glued))),
+            (format!("x pre.{glued} y"), format!("x {} y", mask(&format!("pre.{glued}")))),
+            (
+                format!("x {glued} {other_glued} y"),
+                format!("x {} {} y", mask(glued), mask(other_glued)),
+            ),
+            // A shape that only touches the token's edge is masked on its own.
+            (format!("x {key} {google} y"), format!("x {} {} y", mask(key), mask(google))),
+            (format!("x {key}.{google} y"), format!("x {}.{} y", mask(key), mask(google))),
+            (
+                "x ya29.a0AfH6SMsyntheticAAAAAAAAsk-proj-abcdefghijklmnopya29.BBBBBBBBBBBBBBBBBBBBBBBB y".to_owned(),
+                format!(
+                    "x {} y",
+                    mask("ya29.a0AfH6SMsyntheticAAAAAAAAsk-proj-abcdefghijklmnopya29.BBBBBBBBBBBBBBBBBBBBBBBB")
+                ),
+            ),
+        ] {
+            assert_eq!(r(&input), expected, "{input}");
+        }
+
+        // Text under eight UTF-16 units is returned as it is; from eight on it is checked.
+        assert_eq!(r("a-key=x"), "a-key=x");
+        assert_eq!(r("a-key=xy"), format!("a-key={}", mask("xy")));
+
+        // A `-key=` assignment counts only after a word character or a dash.
+        assert_eq!(r("a -key=abcdefgh"), "a -key=abcdefgh");
+        assert_eq!(r("a--key=abcdefgh"), format!("a--key={}", mask("abcdefgh")));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_credential_shape_or_secret_name_is_recognised_on_its_own() {
+        for (value, holds) in [
+            ("plain text", false),
+            ("-----BEGIN RSA PRIVATE KEY-----", true),
+            ("sk-ant-api03-abcdefghijklmnopqrstuv", true),
+            ("ya29.a0AfH6SMsynthetic-token-value-1234567890", true),
+            ("eyJabcdefgh.12345678.12345678", true),
+            ("eyJabcdefgh.1234567.12345678", false),
+        ] {
+            assert_eq!(holds_credential(value), holds, "{value}");
+        }
+        for (name, secret) in [
+            ("X-Api-Key", true),
+            ("ssh.keys", true),
+            ("OMB_GATE_UPSTREAM", true),
+            ("omb_remote_mcp_server", true),
+            ("OMB_REMOTE_MCP_CONFIG_github", true),
+            ("Authorization", true),
+            ("monkey", false),
+            ("keyboard", false),
+            ("omb_remote_mcp", false),
+            ("content-type", false),
+        ] {
+            assert_eq!(secret_name(name), secret, "{name}");
+        }
+    }
+
     #[test]
     fn scales_on_the_inputs_that_used_to_stall_the_node_server() {
         let started = std::time::Instant::now();
