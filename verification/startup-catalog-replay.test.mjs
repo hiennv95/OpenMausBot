@@ -541,3 +541,45 @@ test("a stale catalog of a Droid that is not installed stays for the next start 
   assert.deepEqual(rustEvents, nodeEvents);
   assert.deepEqual(await saved(root), expected);
 });
+
+const grokConfig = `[models]
+default = "fixture-own"
+[model.fixture-own]
+name = "Fixture \\"own\\" model"
+[model."quoted.id"]
+[model.bad/slug]
+[other]
+default = "ignored"
+[model.grok-4]
+name = "duplicate"
+`;
+
+for (const [name, config] of [["has no config.toml", null], ["names its own models", grokConfig]]) {
+  test(`a stale Grok catalog refreshes at startup like pinned Node when Grok ${name}`, {
+    skip: !binary, timeout: 45_000,
+  }, async (t) => {
+    const path = "providers/engine-models/fixture-Grok.json";
+    const grokHome = await mkdtemp(join(tmpdir(), "omb-grok-home-"));
+    t.after(() => removeTempDir(grokHome));
+    if (config) await writeFile(join(grokHome, "config.toml"), config);
+    const { node, root, rust } = await fixture(t, (settings) => {
+      settings.instances = { "fixture-Grok": { driver: "grokAgent" } };
+    }, { GROK_HOME: grokHome }, { path, initialCatalog: { ...stale, checkedAt: 1 }, nodeFiles: config ? { ".grok/config.toml": config } : {} });
+    const refreshed = (directory) => waitFor(async () => (await cache(directory, path)).checkedAt !== 1, 20_000);
+    await Promise.all([refreshed(node.info.dataDir), refreshed(root)]);
+    const published = (base) => waitFor(async () => {
+      const events = await replay(base);
+      return events.length > 0 && events;
+    }, 3_000).catch(() => replay(base));
+    const [nodeEvents, rustEvents] = await Promise.all([published(node.info.url), published(rust)]);
+    const saved = async (directory) => {
+      const { build: _build, checkedAt, ...rest } = await cache(directory, path);
+      return { ...rest, confirmed: checkedAt !== 0 };
+    };
+    const expected = await saved(node.info.dataDir);
+    t.diagnostic(JSON.stringify({ nodeEvents, rustEvents, expected }));
+    assert.deepEqual(nodeEvents, [{ kind: "config", seq: 1 }]);
+    assert.deepEqual(rustEvents, nodeEvents);
+    assert.deepEqual(await saved(root), expected);
+  });
+}

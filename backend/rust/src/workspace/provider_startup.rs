@@ -5,8 +5,8 @@ use omb_backend::engine::{
         Entries, bot_box_requested, executable_identity, parse_version, resolve_cli,
         strip_credentials, version_line,
     },
-    codex_catalog, codex_login, kimi_catalog, pi_catalog, provider_view, qwen_catalog,
-    startup_catalog,
+    codex_catalog, codex_login, grok_catalog, kimi_catalog, pi_catalog, provider_view,
+    qwen_catalog, startup_catalog,
 };
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Map, Value, json};
@@ -294,7 +294,12 @@ async fn refresh_listed(
             .filter(|entry| {
                 matches!(
                     entry.driver.as_str(),
-                    "piAgent" | "kimiAgent" | "qwenAgent" | "clineAgent" | "droidAgent"
+                    "piAgent"
+                        | "kimiAgent"
+                        | "qwenAgent"
+                        | "clineAgent"
+                        | "droidAgent"
+                        | "grokAgent"
                 ) && entry.enabled
                     && !entry.hidden
                     && config["instances"][&entry.id]["environment"].is_null()
@@ -329,7 +334,7 @@ async fn refresh_listed(
             }
             if entry.driver == "piAgent" {
                 pi_catalog::use_own_agent_dir(&mut env, &workspace, &entry.id);
-            } else if entry.driver == "kimiAgent"
+            } else if matches!(entry.driver.as_str(), "kimiAgent" | "grokAgent")
                 && workspace
                     .join("providers/model-manifest/model-manifest.json")
                     .symlink_metadata()
@@ -378,6 +383,7 @@ async fn refresh_listed(
             let read = async {
                 match entry.driver.as_str() {
                     "kimiAgent" => kimi_catalog::refresh(&env).await,
+                    "grokAgent" => grok_catalog::refresh(&env).await,
                     "qwenAgent" => qwen_catalog::refresh(&env).await,
                     _ => cline_unconfigured(&env).then(|| {
                         startup_catalog::ModelCatalog::from_value(json!({

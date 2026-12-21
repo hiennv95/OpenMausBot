@@ -8,6 +8,8 @@ pub mod default_selection;
 #[cfg(unix)]
 pub mod engine_status;
 #[cfg(unix)]
+pub mod grok_catalog;
+#[cfg(unix)]
 pub mod kimi_catalog;
 #[cfg(unix)]
 pub mod local_hosts;
