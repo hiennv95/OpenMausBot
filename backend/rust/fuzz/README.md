@@ -20,5 +20,7 @@ cd backend/rust/fuzz
 cargo +nightly fuzz run -O yamux_frames -- -max_total_time=600 -rss_limit_mb=2048
 ```
 
+`./smoke.sh [seconds]` runs every target in turn (60 seconds each by default).
+
 A crash is written to `artifacts/<target>/`; replay it with
 `cargo +nightly fuzz run -O <target> artifacts/<target>/<file>`.
