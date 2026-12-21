@@ -20,6 +20,11 @@ test("the upstream reference is a full commit present in Git", () => {
   assert.equal(git("cat-file", "-t", revision).trim(), "commit");
 });
 
+test("the upstream reference is v0.1.213 and has the expected tree", () => {
+  assert.equal(revision, "7e949472abb5b3d55549423665845e325070de2a");
+  assert.equal(git("rev-parse", `${revision}^{tree}`).trim(), "004bfd646aa7339c0e9b8b7f2262b62ce4c8b2b0");
+});
+
 test("feature records cite sources and tests from the pinned upstream tree", () => {
   const tracked = new Set(git("ls-tree", "-r", "--name-only", "-z", revision).split("\0"));
   const ids = new Set();
