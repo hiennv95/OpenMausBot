@@ -292,8 +292,10 @@ async fn refresh_listed(
             .instances
             .into_iter()
             .filter(|entry| {
-                matches!(entry.driver.as_str(), "piAgent" | "kimiAgent" | "qwenAgent")
-                    && entry.enabled
+                matches!(
+                    entry.driver.as_str(),
+                    "piAgent" | "kimiAgent" | "qwenAgent" | "clineAgent"
+                ) && entry.enabled
                     && !entry.hidden
                     && config["instances"][&entry.id]["environment"].is_null()
             })
@@ -334,13 +336,21 @@ async fn refresh_listed(
             }
             saved
         };
+        if entry.driver == "clineAgent" && !cline_unconfigured(&env) {
+            continue;
+        }
         if entry.driver != "piAgent" {
             let mut stopped = stopping.clone();
             let read = async {
-                if entry.driver == "kimiAgent" {
-                    kimi_catalog::refresh(&env).await
-                } else {
-                    qwen_catalog::refresh(&env).await
+                match entry.driver.as_str() {
+                    "kimiAgent" => kimi_catalog::refresh(&env).await,
+                    "qwenAgent" => qwen_catalog::refresh(&env).await,
+                    _ => cline_unconfigured(&env).then(|| {
+                        startup_catalog::ModelCatalog::from_value(json!({
+                            "default": "cline-default",
+                            "options": [{"id": "cline-default", "label": "Cline default (configured)"}],
+                        }))
+                    }).flatten(),
                 }
             };
             let read = tokio::select! {
@@ -452,6 +462,29 @@ async fn save_refresh(
         events.publish_provider_refresh(&root);
     }
     true
+}
+
+/// Cline lists only its default model for someone who has not set it up. Who has set it up gets Cline's recommended
+/// models from cline.bot, which this backend does not read.
+fn cline_unconfigured(env: &Entries<String>) -> bool {
+    let set = |name| env.get(name).filter(|value| !value.is_empty());
+    if std::env::var_os("CLINE_API_KEY").is_some()
+        || [
+            "CLINE_PROVIDER_SETTINGS_PATH",
+            "CLINE_DATA_DIR",
+            "CLINE_DIR",
+        ]
+        .iter()
+        .any(|name| set(name).is_some())
+    {
+        return false;
+    }
+    set("HOME").is_some_and(|home| {
+        Path::new(home)
+            .join(".cline/data/settings/providers.json")
+            .symlink_metadata()
+            .is_err()
+    })
 }
 
 /// Node has the first start wait for each engine's list instead of announcing it.
