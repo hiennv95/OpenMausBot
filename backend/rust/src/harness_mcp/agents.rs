@@ -398,6 +398,7 @@ fn group_thousands(text: &str) -> String {
 /// The tool a call runs, by the pinned alias table: an alias as its action tool, any other name as it came.
 pub fn resolved_tool<'a>(name: &'a str, arguments: &Json) -> &'a str {
     match name {
+        "burst" => "swarm",
         "list_triggers" | "list_trigger_events" => "trigger_info",
         "create_trigger" => "trigger",
         "manage_trigger" if arguments.get("action").and_then(Json::as_str) == Some("delete") => {
@@ -419,6 +420,19 @@ mod tests {
 
     fn number(value: u64) -> serde_json::Number {
         value.into()
+    }
+
+    #[test]
+    fn burst_is_the_old_name_of_swarm() {
+        let definitions = &catalog().agents.definitions;
+        let names: Vec<&str> = definitions.iter().map(tool_name).collect();
+        assert!(names.contains(&"swarm"));
+        assert!(!names.contains(&"burst"));
+        assert!(has(&catalog().agents.sets.room_refused, "swarm"));
+        assert!(!has(&catalog().agents.sets.room_refused, "burst"));
+        let arguments = Json::from(serde_json::json!({}));
+        assert_eq!(resolved_tool("burst", &arguments), "swarm");
+        assert_eq!(resolved_tool("swarm", &arguments), "swarm");
     }
 
     #[test]
