@@ -585,6 +585,17 @@ pub fn note_bot_thread_usage(
                 cost.map(|cost| previous_cost.unwrap_or(0.0) + cost)
                     .or(previous_cost)
             );
+            let (previous_billing, turn_billing) =
+                (previous["billing"].as_str(), turn["billing"].as_str());
+            let billing = match (cost, previous_cost) {
+                (None, _) => previous_billing,
+                (Some(_), None) => turn_billing,
+                _ if previous_billing == turn_billing => previous_billing,
+                _ => Some("mixed"),
+            };
+            if let Some(billing) = billing {
+                usage["billing"] = json!(billing);
+            }
             usage["turns"] = json!(previous["turns"].as_u64().unwrap_or(0) + 1);
             let mut last = json!({ "input": input, "output": output });
             if let Some(cached) = cached {
@@ -1846,6 +1857,40 @@ mod tests {
             json!({"tokens": 12, "window": 200000})
         );
         assert!(task.get("lastContextModel").is_none());
+    }
+
+    #[test]
+    fn usage_billing_follows_the_turns_that_cost_something() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("data-format.json"), r#"{"format":2}"#).unwrap();
+        fs::write(dir.path().join("bots.json"), r#"[{"id":"bot","threadId":"thread","modelSelection":{"instanceId":"claude","model":"claude-opus-5"},"tasks":[{"threadId":"thread","title":"New thread","createdAt":1,"updatedAt":1,"resumeCursors":{},"unread":false}]}]"#).unwrap();
+        let lease = WorkspaceLease::acquire(dir.path()).unwrap();
+        let usage = |turn: Value| {
+            note_bot_thread_usage(&lease, "bot", "thread", &turn, None).unwrap();
+            let (_, task) =
+                super::super::inline::read_turn_records(lease.directory(), "bot", "thread")
+                    .unwrap();
+            task["usage"].clone()
+        };
+        let free =
+            usage(json!({ "input": 1, "output": 1, "costUsd": null, "billing": "subscription" }));
+        assert!(free.get("billing").is_none());
+        let first =
+            usage(json!({ "input": 1, "output": 1, "costUsd": 0.01, "billing": "subscription" }));
+        assert_eq!(first["billing"], "subscription");
+        assert_eq!(
+            first.as_object().unwrap().keys().collect::<Vec<_>>(),
+            ["input", "output", "costUsd", "billing", "turns", "lastTurn"]
+        );
+        let same =
+            usage(json!({ "input": 1, "output": 1, "costUsd": 0.01, "billing": "subscription" }));
+        assert_eq!(same["billing"], "subscription");
+        let other =
+            usage(json!({ "input": 1, "output": 1, "costUsd": 0.01, "billing": "metered" }));
+        assert_eq!(other["billing"], "mixed");
+        let unpriced =
+            usage(json!({ "input": 1, "output": 1, "costUsd": null, "billing": "metered" }));
+        assert_eq!(unpriced["billing"], "mixed");
     }
 
     #[test]

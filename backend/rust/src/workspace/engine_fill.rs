@@ -188,6 +188,12 @@ pub(super) async fn claude_snapshot(cli: &str, fresh: bool) -> Value {
     snapshot
 }
 
+pub(super) async fn claude_billing(cli: &str) -> Option<String> {
+    claude_snapshot(cli, false).await["billing"]
+        .as_str()
+        .map(str::to_owned)
+}
+
 fn unavailable() -> Value {
     json!({"state": "unavailable", "reason": "Claude Code is not installed or did not answer --version"})
 }

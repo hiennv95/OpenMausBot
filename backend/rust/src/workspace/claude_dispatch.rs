@@ -404,6 +404,7 @@ impl Dispatch {
             queue_ids,
             left_question: AtomicBool::new(false),
             credentials: Mutex::default(),
+            billing: Mutex::default(),
         });
         active.bind(turn.clone());
         if !earlier.is_empty() {
@@ -705,6 +706,7 @@ async fn stop(
                     queue_ids: Vec::new(),
                     left_question: AtomicBool::new(false),
                     credentials: Mutex::default(),
+                    billing: Mutex::default(),
                 };
                 let mut state = conversations
                     .app
@@ -789,6 +791,7 @@ fn recover_stop(
         queue_ids: Vec::new(),
         left_question: AtomicBool::new(false),
         credentials: Mutex::default(),
+        billing: Mutex::default(),
     };
     recovered.publish_settlement(held, &saved, None);
     Ok(true)
@@ -990,6 +993,7 @@ struct RunningTurn {
     /// The turn ended with a question card still open, which the task keeps showing.
     left_question: AtomicBool,
     credentials: Mutex<Vec<String>>,
+    billing: Mutex<Option<String>>,
 }
 
 impl RunningTurn {
@@ -1057,6 +1061,8 @@ impl RunningTurn {
             }
         };
         let provider = prepared.instance.instance_id.as_str();
+        *self.billing.lock().expect("billing") =
+            super::engine_fill::claude_billing(&prepared.instance.cli).await;
         let launched = async {
             let directory = tempfile::tempdir()?;
             let launch = LaunchIds {
@@ -1403,6 +1409,9 @@ impl RunningTurn {
                 .transpose()?
                 .unwrap_or_else(|| json!({}));
             usage["costUsd"] = json!(completion.cost);
+            if let Some(billing) = self.billing.lock().expect("billing").as_deref() {
+                usage["billing"] = json!(billing);
+            }
             note_bot_thread_usage(held, bot_id, thread, &usage, completion.context_tokens)?;
         }
         if let Some(outcome) = outcome {
