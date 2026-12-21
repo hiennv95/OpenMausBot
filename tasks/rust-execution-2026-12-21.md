@@ -1,0 +1,159 @@
+# Kế hoạch thực thi Rust backend và Companion · 21/12/2026
+
+Mốc lập kế hoạch `38f60524` trên `codex/rust-backend-replay-baseline`. Áp dụng [mục tiêu](goal.md), [điều kiện phát hành](plan.md) và [các sai khác](../verification/deviation-registry.md). Giữ Electron và React trong mốc này. Mốc 14/12 đã qua. Chưa có hạn mới được xác nhận.
+
+## Phát triển Rust không cần cài Node.js
+
+Mục tiêu là máy phát triển Rust và máy người dùng không phải cài Node.js, npm hay pnpm. Backend và Companion chạy bằng Rust. Electron hiện vẫn chứa Node bên trong. CI chịu trách nhiệm cho các bước cần JavaScript. Các yêu cầu sau nằm trong 35 task hiện có.
+
+| Nơi chạy | Công việc và điều kiện đạt |
+| --- | --- |
+| Máy phát triển · P0, R1 | Từ checkout sạch, dùng Rust, công cụ biên dịch và SQLite hệ thống. Build bản mặc định, chạy test Rust thuần theo phần thay đổi và đọc fixture đã ghi. Không cần node_modules, build React hay khởi động server Node. |
+| CI · P0, R1, R2 | Dùng [workflow hiện có](../.github/workflows/backend-rust.yml) để chạy Node chuẩn, test .mjs, Vitest, các test Rust gọi Node và fixture dùng CLI JavaScript. Tách lượt kiểm tra Rust thuần trên môi trường sạch không có Node. Chạy đối chiếu trực tiếp cho phần thay đổi và đầy đủ các bài kiểm thử trên ứng viên tích hợp. |
+| Máy kiểm chứng · P2, P3, R3 | Dùng bản đóng gói từ CI cho app thật, đo hiệu năng cùng máy và rollback. Nếu cần công cụ Node để điều khiển fixture, chạy trên máy kiểm chứng riêng theo [quy trình cô lập](../docs/verification/README.md). |
+| Máy người dùng · F4, R4 | Cài gói dựng sẵn theo hệ điều hành và kiến trúc. Kiểm tra CLI, backend, Companion và desktop trên máy không có Node hệ thống hay Rust toolchain. |
+
+Sau khi cài đủ phụ thuộc native, chạy lệnh sau từ thư mục gốc.
+
+```sh
+CARGO_BUILD_JOBS=4 cargo build --manifest-path backend/rust/Cargo.toml --locked --release
+```
+
+Đã build lại bằng cache khi loại `node` và `pnpm` khỏi PATH, có dùng đường dẫn LLVM tạm cho `rust-objcopy`. P0 vẫn cần chứng minh build sạch. Một số [test Rust](../backend/rust/src/workspace.rs) gọi Node trực tiếp nên chưa thể coi toàn bộ `cargo test` là Rust thuần.
+
+## Bắt đầu ngay
+
+| Luồng đề xuất | Việc đầu tiên | Bằng chứng cần trả về trước khi chuyển việc |
+| --- | --- | --- |
+| A | A1, rồi A2 | Trên CI, chạy lại [startup replay](../verification/startup-catalog-replay.test.mjs). Tách cache Claude cũ và mới trước khi so toàn bộ startup. [Lần đo trước](../verification/baselines/2026-12-20-round10/README.md) có 9 frame config Node và 0 Rust. Lấy Node làm chuẩn cho từng fixture, tránh mã hóa cứng số 9. |
+| B | B1, rồi B2–B4 | Tái hiện saved model khác mặc định trên format 2/3. Dùng fixture availability trước, ghép với A2 sau. Chứng minh không có task nửa chừng khi ghi lỗi. |
+| C | C1, rồi C2 | Thu timeline gửi → delta đầu → Stop → trạng thái lưu. Chạy client tham chiếu trên CI, chạy P2 khi có thiết bị. |
+| D | D1, rồi D2–D3 | Chạy lại audit bằng secret giả. Ghi kiểm thử từ chối đầu tiên và ca đối chứng cho phép bot đọc workspace của mình. Giữ dispatch mặc định tắt. |
+| Tích hợp | P0, P1, rồi F2 và P3 | Chốt nguồn đối chiếu, lưu baseline và quản lý một hàng đợi build. Diễn tập rollback sớm để phát hiện lỗi trước khi đủ API. |
+
+Đây là phân công theo luồng công việc. Nếu thiếu người, ưu tiên A1, D1, B1, C1 và tận dụng thời gian chờ build để chuẩn bị fixture. Khi một luồng rảnh, lấy E1 trước rồi E2–E10 theo phạm vi file độc lập. Làm F1 cùng C2, F3 từ lần đóng gói thử đầu tiên. D2 có thể kiểm thử cách ly trong lúc D1 còn mở. F4 có thể thử launcher sớm, chỉ chuyển sau khi API desktop đạt.
+
+## Chuẩn bị và kiểm chứng xuyên suốt
+
+- [ ] **P0 · Build sạch và chuẩn đối chiếu.** Xác nhận lệnh trên và tập test Rust thuần chạy từ checkout sạch với thư mục Cargo target mới, không có Node, pnpm hay node_modules. Ghi lệnh test đã kiểm chứng để dùng lại ở R1. Trên CI, dựng Node OSS độc lập từ [upstream.lock](../verification/upstream.lock) tại `0674580efe916bd6853dcaa52ec452f4b052f10b`. Dùng lại artifact bất biến theo SHA, lockfile, toolchain, cấu hình và nền tảng. Kiểm tra digest trước khi dùng, dựng lại khi đầu vào đổi hoặc kiểm tra thất bại. Xác nhận riêng binary Node tiền nhiệm 0.1.204. Theo [quy trình fixture](../docs/verification/README.md), chỉ dùng dữ liệu tạm, tách từng workspace. Kiểm tra dung lượng trước build.
+
+  Ghi fixture HTTP, SSE và trạng thái SQLite từ dữ liệu giả trên CI, bắt đầu với A1 và B1. Gắn phiên bản nguồn và kịch bản, loại bí mật, giữ quan hệ ID và thứ tự sự kiện. Tạo lại khi nguồn hoặc kịch bản đổi, duyệt chênh lệch trước khi cập nhật. Dùng bản sao riêng cho mỗi test ghi.
+
+- [ ] **P1 · Kiểm kê.** Người độc lập đối chiếu cây upstream với [55 nhóm](../verification/upstream-features.json), gồm route, IPC, CLI, cấu hình, file động, driver, tool và đích mạng. Thử bỏ một module để chứng minh bộ kiểm kê phát hiện thiếu. Đối chiếu từng sai khác còn mở với test mới nhất. [WIP đã nhập](../verification/baselines/2026-12-21-wip-merge/README.md), bỏ bước nhập lại nhánh cũ.
+- [ ] **P2 · App phát hành.** Theo [kịch bản thiết bị](../verification/physical-device-protocol.md), dùng cùng bản app, chọn “I already use MausBot on my computer”. So Node + Node Companion, Rust + Node Companion, Rust + Rust Companion. Thử pair, chat, tệp, delta trước khi hoàn tất, Stop giữa stream, duyệt, đổi mạng, khóa màn hình, reconnect, revoke và standalone trực tiếp. Khi thiếu máy thật dùng emulator để tìm lỗi, giữ nghiệm thu máy thật mở. Loại hai luồng chào mừng Cloud và Sign in khỏi phạm vi.
+- [ ] **P3 · Đo trước khi tối ưu.** Chốt workload, ngưỡng, số mẫu và chu kỳ lấy mẫu trước khi đo. Chạy xen kẽ Node/Rust cùng máy, dữ liệu và phản hồi provider. Đo startup, idle, chat, stream, Stop, Noise pairing, reconnect, truyền tệp, import, lịch, tải dài và phục hồi. Ghi RSS đồng thời, CPU, throughput, độ phản hồi và p50/p95/p99/p99.9. Áp dụng khoảng tin cậy bootstrap 95% trong kế hoạch gốc.
+
+## 25 gói công việc cho 55 nhóm
+
+Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng mục, kiểm tra toàn bộ behavior, callers, contracts và acceptanceTests liên quan. Trạng thái ban đầu gồm 54 mục `unverified` và 1 mục `enterprise-excluded`. Ô trống nghĩa là chưa chốt bằng chứng cuối cho toàn gói. Tận dụng test đã xanh, chỉ sửa phần còn lệch.
+
+- [ ] **A1 · Khởi động và SSE** — Tách dữ liệu config của owner và client. Phát khi từng nguồn hoàn tất. So toàn bộ payload, thứ tự, cursor, reconnect, snapshot lớn và giới hạn client chậm với Node.
+
+  `live-events`, `workspace-configuration`
+
+- [ ] **A2 · Provider và model** — Hoàn thiện /api/instances, trạng thái đăng nhập, refresh theo thời gian và khi đổi provider. Kiểm tra catalog nóng, cũ, CLI thiếu và model mặc định trên cả hai layout. Chạy một lượt thật cho từng provider được hỗ trợ.
+
+  `engine-adapters`, `model-catalog-feeds`
+
+- [ ] **B1 · Tạo và chọn task** — Dùng kết quả availability từ A2 để giải quyết model đã lưu, provider bị xóa, project, cwd, prepared task và caller đã pair. Kiểm tra tạo và chọn nguyên tử, retry trùng, lỗi ghi, restart và Node mở lại.
+
+  `tasks-and-threads`
+
+- [ ] **B2 · Workspace và lưu trữ** — Xác định nguồn dữ liệu có thẩm quyền ở format 2 và 3. Kiểm tra lease cha/con, cạnh tranh Node/Rust, repair journal, crash, file tạo từ đường dẫn động và phục hồi không mất dữ liệu.
+
+  `workspace-access`, `workspace-storage`
+
+- [ ] **B3 · Vòng đời bot** — Tạo, đổi, pause, chuyển máy và resume. Khi xóa bot đang chạy, so Stop, queue, đường dẫn journal còn lại, tombstone và undo sau restart.
+
+  `bot-registry`, `compute-placement-and-moves`
+
+- [ ] **B4 · Lịch sử** — Đối chiếu fork, chỉnh sửa, retry, rewind, leaf, tìm kiếm, tệp và phân trang. Kiểm tra đúng nhánh, quyền và receipt khi đổi hội thoại giữa lượt.
+
+  `conversation-branch`, `conversation-edit-and-retry`, `conversation-assets-and-search`
+
+- [ ] **C1 · Companion** — Tách quyền thiết bị và server. Kiểm tra pair mới/cũ, direct standalone, revoke, lọc trường, body chậm, read mark khi đang stream, chỉnh task và reconnect mã hóa.
+
+  `mobile-direct`, `mobile-standalone-pairing`, `mobile-data-boundary`
+
+- [ ] **C2 · Relay và push** — Thử LAN, VPN và relay tự quản với dịch vụ chính thức bị chặn. Ghi rõ đường nào đánh thức được app đã khóa, đường nào còn phụ thuộc nhà cung cấp.
+
+  `mobile-hosted-delivery`
+
+- [ ] **D1 · Cách ly bot** — Thực thi sandbox từ lúc spawn cho cả cây tiến trình. Tách HOME, temp, config, session và secret. Đạt đủ 12 tình huống trong quyết định #9726, kể cả từ chối chạy khi sandbox lỗi.
+
+  `credentials-and-sandbox`
+
+- [ ] **D2 · Gửi, duyệt và dừng** — Đối chiếu gửi mới, resume, queue, steer, approval race, Stop đúng/sai ID, timeout và crash. Mỗi lượt chỉ có một kết quả cuối. So SSE, SQLite, journal, che secret xuyên fragment và dọn tiến trình trên macOS/Linux.
+
+  `chat-turns`
+
+- [ ] **D3 · API và công cụ nội bộ** — So quyền Bot API, rotate/revoke key, hook, MCP, ACP và phạm vi tool theo bot. Giải thích chênh lệch MCP data trong log merge bằng fixture có và không có quyền.
+
+  `bot-api`, `internal-agent-contracts`
+
+- [ ] **E1 · Ba module còn ở unit test** — Gắn riêng từng route cache, chẩn đoán và thông báo vào runtime. So quyền, phản hồi, tác dụng phụ và dữ liệu nhạy cảm qua HTTP release cho từng route.
+
+  `cache-administration`, `performance-diagnostics`, `announcements`
+
+- [ ] **E2 · Tự động hóa** — Chạy lịch, webhook, thông báo và Sentinel qua restart. So trạng thái bật/tắt, retry, chống lặp, quyền và kết quả khi nguồn lỗi.
+
+  `routines`, `webhooks`, `notifications`, `sentinel`
+
+- [ ] **E3 · Cộng tác** — Thử room nhiều bot, mention, ủy quyền, hold, chia sẻ và undo trên board. So thứ tự sự kiện và chứng minh người ngoài không đọc hoặc sửa được.
+
+  `rooms-teams-and-delegation`, `conversation-sharing`, `collaboration-board-and-undo`
+
+- [ ] **E4 · Skill và bộ nhớ** — Kiểm tra thứ tự ưu tiên skill, quyền gọi tool, memory từng bot và lịch sử chạy skill nhiều bước, kể cả khi ngắt giữa chừng.
+
+  `skills-and-tools`, `agent-memory`, `skill-burgers`
+
+- [ ] **E5 · Gói cộng đồng** — Kiểm tra gói lỗi trước ghi. Import cả định dạng cũ, dùng, export, nhập lại, kiểm tra thư viện tổ chức và kênh xuất bản do quản trị viên kiểm soát trong môi trường thử.
+
+  `community-packages`, `community-publishing`, `org-library`
+
+- [ ] **E6 · Trình duyệt và app cục bộ** — Đối chiếu cấp và thu hồi quyền extension, browser, computer và app trong chat. Thử sai origin, đổi session và hủy thao tác.
+
+  `browser-and-computer`, `browser-extension-access`, `chat-and-local-apps`
+
+- [ ] **E7 · Tích hợp ngoài** — Kết nối, dùng và thu hồi connector, email và Netlify trong tài khoản thử được phép. So lỗi khi mất mạng hoặc hết quyền, kiểm tra dữ liệu gửi đi.
+
+  `connected-apps`, `netlify-publishing`, `email-integrations`
+
+- [ ] **E8 · Media và cuộc họp** — Thử ảnh, video, giọng nói, ghi chú họp, quyền tệp, hủy và mở lại kết quả từ client.
+
+  `media-and-voice`, `meetings`
+
+- [ ] **E9 · Data workspace** — Đối chiếu từng nguồn dữ liệu trong inventory, bảng, sheet, chart và quyền truy cập qua MCP. Kiểm tra mở lại và từ chối nguồn ngoài quyền.
+
+  `data-workspace`
+
+- [ ] **E10 · Giao diện và sử dụng** — So cấu hình hiển thị, theme, số liệu sử dụng và giới hạn sau đổi cấu hình, reconnect và restart.
+
+  `workspace-appearance`, `usage-accounting`
+
+- [ ] **F1 · Standalone** — Chặn endpoint chính thức khi cài, nâng cấp, chạy và lỗi. Xác nhận không tự gửi telemetry hoặc lấy cờ storage, credential hosted không cấp quyền local và listener tuân cấu hình.
+
+  `hosted-sign-in-and-cloud`, `automatic-service-requests`, `standalone-network-exposure`, `remote-storage-flag`
+
+- [ ] **F2 · Backup và restore** — Khôi phục bản sao độc lập, so transcript, receipt, cấu hình, quyền, thiết bị và pending work. Kiểm tra backup hỏng không ghi đè dữ liệu tốt.
+
+  `workspace-backup`
+
+- [ ] **F3 · Loại Enterprise** — Kiểm tra nguồn, license, dependency và nội dung gói cuối. Chứng minh bản OSS không chứa mã Enterprise trái phép.
+
+  `enterprise-adapter`
+
+- [ ] **F4 · Electron và CLI** — CI build React, đóng gói Electron, CLI và binary Rust. Dùng lại tài nguyên giao diện khi đầu vào không đổi. Kiểm tra từng engine, MCP và helper được hỗ trợ có gọi node, npm hoặc npx hay không. Xử lý phụ thuộc còn lại và kiểm tra lại trên máy sạch trước khi xác nhận hỗ trợ. Kiểm tra khởi động, IPC, private stdin, lease, đổi port, shutdown và khả năng quay lại bản Node đã đóng gói, mỗi lần chỉ một backend giữ quyền ghi. Thử CLI, installer và app đã đóng gói qua entry point thật. Chuyển launcher cuối cùng.
+
+  `desktop-bootstrap`, `cli-and-packaging`
+
+## Tích hợp và phát hành
+
+- [ ] **R1 · Từng thay đổi.** Worktree riêng, một người sửa mỗi file chung tại một thời điểm. Chạy test Rust liên quan trên máy phát triển. Với ca cần Node, chạy trên CI ngay từ bước tái hiện. Fixture ghi sẵn giúp lặp nhanh tại máy, còn kết quả đối chiếu trực tiếp trên CI quyết định hành vi có khớp hay không. Lưu test tái hiện, bản sửa, test xanh, một lỗi chủ động mà test bắt được và cập nhật registry. So status, body, sự kiện, thứ tự và dữ liệu lưu. Trên mỗi máy chỉ build một bản release với `CARGO_BUILD_JOBS=4`. Khi đổi dispatch, chạy lại tool result 12 MiB và CPU watchdog.
+- [ ] **R2 · Ứng viên tích hợp.** Trên CI, tách binary mặc định khỏi bản contract-fixture. Chạy lint, rustfmt, ma trận Clippy, cargo deny, kiểm tra SQLite và bộ differential đầy đủ trên cùng SHA. Kiểm tra bản release mặc định qua CLI, Companion và Electron đóng gói. Dùng tài khoản thử có phép cho provider thật. Đóng mọi lỗi nghiêm trọng hoặc mức cao. Lưu bằng chứng cho từng hành vi phụ thuộc hosted hoặc xin quyết định khi thiếu phương án tương đương.
+- [ ] **R3 · Rollback.** Từ checkout sạch, cài mới, nâng cấp, ngắt giữa chừng rồi phục hồi. Trên từng layout, Node ghi → Rust đọc và ghi → Node tiền nhiệm đọc và ghi → Rust mở lại. So cả approval, pending turn, receipt, secret, device trust và cấu hình. Lặp lại trên gói cuối sau lần diễn tập sớm.
+- [ ] **R4 · Nghiệm thu backend.** Trên máy sạch, xác nhận bản đóng gói chạy các luồng F4 mà không tải thêm Node, gọi Node hệ thống hoặc yêu cầu cài công cụ build. Chạy lại P2 và P3 trên ứng viên cuối. Tổng RSS đỉnh đồng thời backend, Companion và helper bắt buộc ≤ 30.000.000 byte. Không có hồi quy phía client. Đo chưa kết luận thì giữ mở. Kiểm tra macOS arm64 trước, VPS Linux tiếp theo, lặp đầy đủ trên từng nền tảng công bố. Tách quyết định phát hành opt-in và bật mặc định. [#9726](../verification/sandbox-decision.md) còn mở thì không bật Claude mặc định.
+- [ ] **R5 · Sau khi backend đạt.** Đo tăng dần đến 34 bot thực sự chạy chồng thời gian. Mỗi bot có trạng thái, quyền, credential, lịch chạy và phục hồi độc lập. Gây lỗi một bot và kiểm tra 33 bot còn lại. Tính mọi tài nguyên bắt buộc kể cả engine và sandbox trong giới hạn 1.000.000.000 byte. Nếu vượt, giữ cách ly và ghi chi phí thực. Chạy lại tất cả điều kiện trên cùng bản tích hợp và duy trì kiểm tra với upstream.
+- [ ] **R6 · Mốc desktop riêng.** Chỉ khởi động D0 khi backend và Companion hoàn tất và có ủy quyền. Theo [kế hoạch Dayfold và Nếp](../docs/plans/desktop-host-migration/README.md).
+
+Theo dõi sau mỗi lần tích hợp bằng ID, SHA, người phụ trách, test còn đỏ, link log, thời gian chờ build và bước tiếp theo. Đếm nhóm có bằng chứng production và điều kiện phát hành còn mở. Không suy ra phần trăm hoàn thành từ số test hoặc số commit.

@@ -1,6 +1,6 @@
 # OpenMausBot Rust migration plan
 
-[Project goal](goal.md) · [Compatibility inventory](../verification/upstream-features.json) · [Implementation checklist and recorded evidence](todo.md)
+[Project goal](goal.md) · [Compatibility inventory](../verification/upstream-features.json) · [Implementation checklist and recorded evidence](todo.md) · [Execution plan](rust-execution-2026-12-21.md)
 
 Continue from the existing Rust work. Isolated contracts currently cover portions of workspace storage, chat and room flows, replay, pairing, community packages and desktop startup. Treat those as regression evidence for the scenarios they exercise. Production parity, actual mobile app interoperability, release rollback and workload-wide performance remain open.
 
@@ -31,6 +31,8 @@ The integrated fixture now publishes the confirmed Claude session identity and m
 See the [Dayfold and Nếp desktop rollout preparation](../docs/plans/desktop-host-migration/README.md) for the follow-up milestone, including the native UI, browser pane, acceptance, and rollout.
 
 ## Decisions during implementation
+
+- Keep local Rust development and end-user installation independent of a system Node.js installation. CI builds the pinned Node reference, captures fixtures, runs Node-dependent tests and packages the UI and release artifacts. Use recorded fixtures for local iteration. Retain live comparisons, physical-device checks, matched benchmarks and predecessor rollback on dedicated verification hosts. Electron still embeds Node during this milestone.
 
 - On 2026-12-15 the user deferred the desktop host replacement and related React changes to the follow-up desktop milestone.
 
