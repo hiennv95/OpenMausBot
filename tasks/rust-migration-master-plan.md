@@ -623,18 +623,14 @@ Nếu browser prototype hoặc sandbox không đạt, dừng phần desktop ph�
 | Onboarding | Welcome, import, retry, empty workspace |
 | Edge states | Loading, empty, disconnected, error, permission denied |
 
-Mỗi màn hình thực hiện lần lượt:
+### Giữ đúng UI/UX của bản Electron
 
-1. Ghi lại hành vi React và ảnh đối chứng.
-2. Xác định dữ liệu, action và trạng thái cần thiết.
-3. Tạo C++ state và callback.
-4. Dựng component `.slint`.
-5. Nối C++ transport và action.
-6. Kiểm tra interaction bằng app thật.
-7. So ảnh, keyboard, IME và accessibility.
-8. Review trực tiếp trước khi merge.
+Mỗi màn hình C++ và Slint phải giữ giao diện và cách thao tác của bản Electron đóng gói đã khóa ở D0. Dùng [DESIGN.md](../DESIGN.md) khi triển khai. Nếu quy tắc thiết kế và màn hình hiện hành khác nhau, ghi rõ điểm lệch để review trước khi đổi. Phạm vi thay đổi đã chốt gồm nhập dữ liệu lần đầu theo M08 và nhận diện Dayfold, Nếp theo M12. Hộp thoại hệ điều hành phải giữ ý nghĩa, lựa chọn và kết quả thao tác.
 
-Không chuyển đổi JSX sang Slint bằng cách sao chép một cách máy móc. Dùng `DESIGN.md` và ứng dụng Electron đóng gói làm chuẩn trải nghiệm.
+1. **S43–S44.** Agent C lập danh sách màn hình, trạng thái và thao tác. Agent D khóa ảnh, video và kịch bản đối chứng trên macOS arm64 và Windows x64. Mỗi cặp so sánh dùng cùng OS, DPI, kích thước cửa sổ, ngôn ngữ, theme, backend, Companion và dữ liệu cô lập.
+2. **S45–S60.** Với từng màn hình, nối trạng thái và callback C++ vào component `.slint`. So ảnh cạnh nhau về bố cục, phân cấp, mật độ, kiểu chữ, màu, khoảng cách, biểu tượng, nhãn và vị trí điều khiển. Kiểm tra cả giao diện sáng và tối, cửa sổ hẹp, nội dung dài, trạng thái trống, đang tải, lỗi và mất kết nối.
+3. **Trước khi merge từng phần UI.** Quay lại cùng thao tác trên hai bản cho sidebar, chat, settings, menu, browser pane, duyệt quyền và kết nối lại. Kiểm tra điểm bắt đầu, thứ tự và số bước, phản hồi, vị trí cuộn, focus, phím tắt, gõ tiếng Việt qua IME và trình đọc màn hình. Ví dụ, khi dừng giữa lúc bot trả lời, người dùng phải tìm thấy Stop ở vị trí quen thuộc, dừng đúng lượt và thấy ngay trạng thái đã dừng.
+4. **S60 và trước khi mở opt-in.** Agent D tổng hợp cặp ảnh hoặc video, kết quả review trực tiếp và cách xử lý từng sai khác. Chạy lại kịch bản với người dùng đại diện trên gói phát hành, ghi tỷ lệ hoàn thành không cần trợ giúp, lỗi, thời gian và điểm cần hỗ trợ. Giữ M11 mở khi còn sai khác chưa xử lý hoặc thiếu bằng chứng. [Ma trận M11 và quy trình đánh giá](../docs/plans/desktop-host-migration/acceptance.md)
 
 ### 8.2. Nhập dữ liệu từ ứng dụng cũ
 
@@ -684,7 +680,7 @@ Không chuyển đổi JSX sang Slint bằng cách sao chép một cách máy m�
 | M08 | Import, upgrade và rollback |
 | M09 | Performance và memory |
 | M10 | Build, dependency, license và artifact |
-| M11 | UI/UX parity |
+| M11 | Giữ đúng UI/UX Electron trên từng màn hình, có ảnh, video thao tác và kết quả thử với người dùng |
 | M12 | Branding, locale và distribution |
 
 ### Ma trận release
