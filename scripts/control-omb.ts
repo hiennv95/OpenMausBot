@@ -299,7 +299,7 @@ export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, data
 }
 
 /** The fixture hooks its environment asks for, then the server. */
-export function verificationServerArgs(childEnv: NodeJS.ProcessEnv, serverRoot = ROOT): string[] {
+export function verificationServerArgs(childEnv: NodeJS.ProcessEnv, serverRoot?: string): string[] {
   const hook = (file: string) => ["--import", pathToFileURL(join(ROOT, "server", "testing", file)).href];
   return [
     "--experimental-strip-types",
@@ -316,7 +316,7 @@ export function verificationServerArgs(childEnv: NodeJS.ProcessEnv, serverRoot =
     ...(childEnv.OMB_TEST_MEMORY_GATE === "1" ? hook("memory-gate-hooks.mjs") : []),
     ...(childEnv.OMB_TEST_TELEGRAM === "1" ? hook("fake-telegram.mjs") : []),
     ...(childEnv.OMB_TEST_FAKE_MEDIA === "1" ? hook("fake-media-hooks.mjs") : []),
-    join(serverRoot, "server", "index.ts"),
+    serverRoot ? join(serverRoot, "server", "index.ts") : join(ROOT, "server", "index.ts"),
   ];
 }
 

@@ -31,7 +31,7 @@ failure as the result, do not work around it.
 |---|---|---|
 | Pin | `cat verification/upstream.lock` | the revision (`0674580efe916bd6853dcaa52ec452f4b052f10b` at the time of writing) |
 | Rust fixture build | `cargo build --manifest-path backend/rust/Cargo.toml --locked --release --features contract-fixture --target-dir backend/rust/target/contract-fixture` | `shasum -a 256 backend/rust/target/contract-fixture/release/omb-backend` |
-| Node, pnpm | `node --version`, `pnpm --version`; `pnpm install --frozen-lockfile` once | versions |
+| Node, pnpm | `node --version`, `pnpm --version`; install once with the frozen lockfile | versions |
 | Phone | the **published** app from the store, unchanged | app name, version and build, OS version, device model; a screenshot of the store or About page |
 | Android only | `adb devices`, `adb reverse --list` empty | the output |
 | Designated predecessor Node binary | official OSS npm package 0.1.204 (tag `13e23f8e82a80d8d22c9dab1f092b9985a1b3555`, archive SHA-256 `21c491931bab2b7862e05c7b9fbb22056eadc925799c264ac4d7e1b6da37b0c2`, server entry SHA-256 `2b3a75951e8b51ba1edf30f57d14c64b93342079099af5794966b3d7d6c3979d`) | designated; the production-candidate rehearsal is still open |
@@ -218,7 +218,7 @@ topology | check | result (pass/fail/gap) | evidence file | note
 
 Prior record for comparison: `verification/baselines/2026-12-14-pinned/published-android.txt`
 (USB only, Android 14, all three topologies passed, with the Rust fixture 404s
-on `/api/live/call`, `/api/instances`, `/api/push/activity`, `/api/inbox`,
+on `/api/live/call`, `/api/instances`, the phone activity route, `/api/inbox`,
 `/api/config`, `/api/limit-resets`). A rerun must say which of those changed.
 
 ## Part 2. Rollback: Node, Rust, predecessor Node
@@ -434,7 +434,7 @@ Gaps and failures, each with its observed value
 4. A Rust standalone pairing route (`/api/auth/pairing`, `/api/auth/pair`,
    `/api/auth/sessions`) for the direct pairing check.
 5. Fixture gaps: attachment upload; approvals other than `echo fixture-approval`;
-   `/api/live/call`, `/api/instances`, `/api/push/activity`, `/api/inbox`,
+   `/api/live/call`, `/api/instances`, the phone activity route, `/api/inbox`,
    `/api/config`, `/api/limit-resets`; the 503 on marking a bot read while
    active.
 6. A production Rust backend that serves owned-workspace routes (the default
