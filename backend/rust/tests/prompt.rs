@@ -18,6 +18,9 @@ const SCENARIOS: [(&str, &str, bool); 6] = [
     ("skills", "Describe the engine invocation", true),
 ];
 
+// verification/deviation-registry.md: iCloud Calendar is not on Rust, so its connect prompt is not sent.
+const ICLOUD_TO_CONNECT: &str = " iCloud Calendar isn't connected. When a task needs the person's iCloud or Apple calendar, ask the person to connect it in Apps (iCloud Calendar) with their Apple ID and an app-specific password, then end the turn. Never ask for the password in chat.";
+
 const IDS: [(&str, &str); 4] = [
     ("<bot id>", "bot-under-test"),
     ("<thread id>", "thread-under-test"),
@@ -113,7 +116,10 @@ fn prompts_match_pinned_node_goldens() {
         let (inputs, [stable, volatile, turn]) = rebuilt(scenario, text, fresh, None);
         assert_eq!(
             stable,
-            inputs["systemStable"].as_str().expect("stable"),
+            inputs["systemStable"]
+                .as_str()
+                .expect("stable")
+                .replace(ICLOUD_TO_CONNECT, ""),
             "{scenario}: stable system prompt"
         );
         assert_eq!(
