@@ -2,7 +2,7 @@
 
 ## 1. Kiến trúc đích và mục tiêu
 
-Chuyển toàn bộ backend, Companion, agent runtime và desktop host sang Rust. Giao diện desktop sử dụng Slint native với Rust bindings.
+Chuyển backend, Companion và phần điều phối agent runtime sang Rust. Desktop Dayfold và Nếp dùng host C++ và UI Slint native với Slint C++ API.
 
 ### Quyết định kiến trúc đã chốt
 
@@ -11,19 +11,19 @@ Chuyển toàn bộ backend, Companion, agent runtime và desktop host sang Rust
 | Backend | Node.js + Rust đang migration | Rust |
 | Companion | Node.js + Rust đang migration | Rust |
 | Agent runtime | Engine integration hiện tại | Rust orchestration và runtime độc lập |
-| Desktop host | Electron | Rust |
+| Desktop host | Electron | C++ |
 | Desktop UI | React + TypeScript | Slint `.slint` |
-| UI logic | TypeScript | Rust |
-| Native integration | Electron APIs | Rust và OS APIs |
-| Browser pane | Electron Chromium | Browser process riêng, Rust điều khiển qua CDP |
+| UI logic | TypeScript | C++ |
+| Native integration | Electron APIs | C++ và OS APIs |
+| Browser pane | Electron Chromium | Browser process riêng, host C++ điều khiển qua CDP nếu D1 đạt |
 | Storage | SQLite + JSON | Giữ tương thích định dạng hiện tại |
-| Desktop build | Electron Builder | Cargo và native packaging |
+| Desktop build | Electron Builder | CMake và native packaging |
 | Mobile | App đã phát hành | Giữ nguyên client và protocol |
 | Web UI | React | Giữ cho workflow trình duyệt được hỗ trợ |
 
-Thay đổi quyết định C++ trước đây trong `tasks/plan.md`, `docs/plans/desktop-host-migration/README.md` và `rollout.md`. Lưu kết quả đánh giá Tauri trước đây làm bằng chứng kiến trúc.
+Áp dụng kiến trúc C++ và Slint trong [kế hoạch desktop](../docs/plans/desktop-host-migration/README.md). Dùng C ở ranh giới ABI khi thư viện hoặc hệ điều hành yêu cầu.
 
-Không sử dụng Tauri hoặc embedded WebView cho giao diện desktop mới. Các binding hệ điều hành đặc thù chỉ được dùng khi Rust API chưa đáp ứng được.
+Desktop mới dùng Slint cho shell và browser pane. D1 kiểm chứng workflow browser qua tiến trình riêng.
 
 ### Kiến trúc tổng thể
 
@@ -31,7 +31,7 @@ Không sử dụng Tauri hoặc embedded WebView cho giao diện desktop mới. 
 flowchart TB
     subgraph Desktop["Native desktop"]
         UI["Slint UI"]
-        Host["Rust desktop host"]
+        Host["C++ desktop host"]
         OS["Native OS integration"]
         Browser["Isolated browser process"]
 
@@ -83,7 +83,7 @@ flowchart TB
 | Security | Không còn blocker Critical hoặc High |
 | Node.js | Không cần cài trên máy người dùng |
 | Rust development | Build và test Rust thuần không cần Node |
-| Desktop | Rust + Slint native |
+| Desktop | C++ + Slint native |
 | Desktop platforms | macOS arm64 và Windows x64 |
 | Server platforms | macOS arm64 và Linux VPS trước |
 | Rollback | Khôi phục được trên artifact thực tế |
@@ -98,7 +98,7 @@ flowchart TB
 
 | Agent | Vai trò | Giai đoạn backend | Giai đoạn desktop |
 |---|---|---|---|
-| **Agent A** | Core engineer | Storage, HTTP, SSE, workspace | Rust host, application state, IPC |
+| **Agent A** | Core engineer | Storage, HTTP, SSE, workspace | C++ host, application state, IPC |
 | **Agent B** | Runtime engineer | Engine, sandbox, concurrency | Browser process, OS integration |
 | **Agent C** | Client engineer | Companion, mobile, integrations | Slint UI, workflow, accessibility |
 | **Agent D** | Integration engineer | CI, differential, benchmark, release | Platform CI, packaging, verification |
@@ -130,7 +130,7 @@ Người dùng giữ quyền quyết định những thay đổi sản phẩm, n
 | P4 | OSS feature parity | S21–S30 | 10 | 160 |
 | P5 | Backend production | S31–S36 | 6 | 96 |
 | P6 | Runtime 34 bot | S37–S42 | 6 | 96 |
-| P7 | Rust desktop foundation | S43–S48 | 6 | 96 |
+| P7 | Nền tảng desktop C++ và Slint | S43–S48 | 6 | 96 |
 | P8 | Slint UI migration | S49–S60 | 12 | 192 |
 | P9 | Packaging và release | S61–S68 | 8 | 128 |
 | **Tổng** | **272 task chính** | **68 sprint** | **68** | **1.088** |
@@ -146,7 +146,7 @@ Người dùng giữ quyền quyết định những thay đổi sản phẩm, n
 | Full OSS parity | S30 |
 | Rust backend production | S36 |
 | Runtime 34 bot | S42 |
-| Rust desktop foundation | S48 |
+| Nền tảng desktop C++ và Slint | S48 |
 | Hoàn thành Slint UI | S60 |
 | Native desktop release | S68 |
 
@@ -182,7 +182,7 @@ Các task cùng hàng chạy song song khi không phụ thuộc kết quả củ
 - [ ] Có bằng chứng ban đầu cho #9726.
 - [ ] Có số đo RSS, startup, streaming và reconnect.
 - [ ] Đã ghi nhận những giới hạn của mobile app phát hành.
-- [ ] Cập nhật quyết định kiến trúc desktop Rust + Slint trong tài liệu kế hoạch.
+- [ ] Đối chiếu phạm vi desktop với kế hoạch C++ và Slint hiện có.
 
 **Đầu ra:** Baseline có thể tái lập và backlog được hiệu chỉnh theo khoảng cách thực tế.
 
@@ -466,7 +466,7 @@ Ngân sách trung bình lý thuyết khoảng 29,41 MB mỗi bot trước khi tr
 
 ---
 
-### Phase 7 — Rust desktop foundation
+### Phase 7 — Nền tảng desktop C++ và Slint
 
 **Phụ thuộc:** M1 và quyết định bắt đầu desktop. Lịch cơ sở triển khai sau P6 vì cùng dùng bốn agent.
 
@@ -474,14 +474,11 @@ Ngân sách trung bình lý thuyết khoảng 29,41 MB mỗi bot trước khi tr
 
 ```text
 dayfold-desktop/
-├── Cargo.toml
-├── Cargo.lock
-├── rust-toolchain.toml
+├── CMakeLists.txt
 ├── rust-artifacts.lock.json
-├── build.rs
 ├── src/
-│   ├── main.rs
-│   ├── app.rs
+│   ├── main.cpp
+│   ├── app.cpp
 │   ├── supervisor/
 │   ├── transport/
 │   ├── state/
@@ -499,36 +496,36 @@ dayfold-desktop/
 └── .github/workflows/
 ```
 
-Đây là cấu trúc đích dự kiến. Khởi tạo một Cargo package và chỉ thêm module khi có contract thực tế. Không tạo trước workspace nhiều crate hoặc framework nội bộ.
+D0 khởi tạo một project CMake. Thêm module khi có contract và bài kiểm chứng tương ứng.
 
 **Ranh giới trách nhiệm**
 
 | Thành phần | Trách nhiệm |
 |---|---|
 | `.slint` | Layout, component, binding hiển thị và interaction |
-| Rust application state | Dữ liệu UI, navigation và lifecycle |
-| Rust supervisor | Start, stop, restart Rust backend |
-| Rust transport | HTTP, SSE, WebSocket |
-| Rust browser controller | CDP, capture, input và profile |
-| Rust platform | Native integration macOS, Windows |
-| Rust import | Phát hiện và nhập workspace cũ |
+| C++ application state | Dữ liệu UI, navigation và lifecycle |
+| C++ supervisor | Start, stop, restart Rust backend |
+| C++ transport | HTTP, SSE, WebSocket |
+| C++ browser controller | CDP, capture, input và profile |
+| C++ platform | Native integration macOS, Windows |
+| C++ import | Phát hiện và nhập workspace cũ |
 
 Giữ backend và Companion dưới dạng release artifact riêng để giữ đúng ownership, khả năng nâng cấp và rollback hiện có.
 
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
-| S43 | Rust desktop package và Slint build | Rust platform capability audit | Inventory toàn bộ React UI | Desktop CI và baseline manifest |
+| S43 | C++ desktop project và Slint build | C++ platform capability audit | Inventory toàn bộ React UI | Desktop CI và baseline manifest |
 | S44 | Rust artifact lock và launch | Browser process inventory | Electron screenshot baseline | Windows recovery và M09 baseline |
-| S45 | Native Rust HTTP/SSE client | CDP frame capture prototype | Slint sidebar và chat prototype | Signed macOS sandbox spike |
-| S46 | Rust WebSocket và reconnect | Hai browser pane độc lập | IME, keyboard và screen reader | So hiệu năng và chốt ADR |
-| S47 | Production Rust supervisor | Owner credential và IPC boundary | Slint shell states | M01/M02 validation |
+| S45 | Native C++ HTTP/SSE client | CDP frame capture prototype | Slint sidebar và chat prototype | Signed macOS sandbox spike |
+| S46 | C++ WebSocket và reconnect | Hai browser pane độc lập | IME, keyboard và screen reader | So hiệu năng và chốt ADR |
+| S47 | Production C++ supervisor | Owner credential và IPC boundary | Slint shell states | M01/M02 validation |
 | S48 | Lease, shutdown và crash recovery | Origin và process security | Remote workspace và reconnect | Desktop foundation gate |
 
 **Checklist nghiệm thu P7**
 
-- [ ] Rust host build được trên macOS arm64 và Windows x64.
-- [ ] Slint sử dụng Rust bindings.
-- [ ] Version Slint, Rust toolchain, Winit và renderer được khóa sau prototype.
+- [ ] C++ host build được trên macOS arm64 và Windows x64.
+- [ ] Slint sử dụng C++ API.
+- [ ] Phiên bản Slint, C++ toolchain, Winit và renderer được khóa sau prototype.
 - [ ] Không có embedded WebView.
 - [ ] Rust release artifact được xác minh SHA-256.
 - [ ] Private credential không xuất hiện trong UI hoặc browser process.
@@ -545,11 +542,11 @@ Nếu browser prototype hoặc sandbox không đạt, dừng phần desktop ph�
 
 ### Phase 8 — Full React to Slint migration
 
-**Phụ thuộc:** Rust desktop foundation đạt nghiệm thu.
+**Phụ thuộc:** nền tảng desktop C++ và Slint đạt nghiệm thu.
 
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
-| S49 | Rust application state | Window controls và menu | Slint design tokens | Visual baseline harness |
+| S49 | C++ application state | Window controls và menu | Slint design tokens | Visual baseline harness |
 | S50 | Navigation và workspace | Shortcut và focus | Sidebar, bot và thread list | Theme, DPI và locale |
 | S51 | Transcript model và pagination | File picker và drag/drop | Chat composer | Chat behavior differential |
 | S52 | Send, edit, retry và rewind | Clipboard và file access | Message, stream và approval card | M04 và chat visual review |
@@ -590,9 +587,9 @@ Mỗi màn hình thực hiện lần lượt:
 
 1. Ghi lại hành vi React và ảnh đối chứng.
 2. Xác định dữ liệu, action và trạng thái cần thiết.
-3. Tạo Rust state và callback.
+3. Tạo C++ state và callback.
 4. Dựng component `.slint`.
-5. Nối Rust transport và action.
+5. Nối C++ transport và action.
 6. Kiểm tra interaction bằng app thật.
 7. So ảnh, keyboard, IME và accessibility.
 8. Review trực tiếp trước khi merge.
@@ -614,7 +611,7 @@ Không chuyển đổi JSX sang Slint bằng cách sao chép một cách máy m�
 - [ ] Electron vẫn mở được workspace gốc.
 - [ ] Desktop native giữ được dữ liệu phát sinh sau import.
 
-**Milestone M3: Desktop Rust + Slint đạt feature parity và UI parity.**
+**Milestone M3: Desktop C++ + Slint đạt feature parity và UI parity.**
 
 ---
 
@@ -661,7 +658,7 @@ Không chuyển đổi JSX sang Slint bằng cách sao chép một cách máy m�
 
 Mỗi tổ hợp phải có quyết định phát hành riêng. Thực hiện TestFlight và App Review cho macOS theo kế hoạch phân phối đã ghi trong repo.
 
-**Milestone M4: Desktop Rust + Slint thay thế Electron trong bản phát hành đạt nghiệm thu.**
+**Milestone M4: Desktop C++ + Slint thay thế Electron trong bản phát hành đạt nghiệm thu.**
 
 ---
 
@@ -697,7 +694,7 @@ rust/s01-b-sandbox-audit
 rust/s01-c-mobile-streaming
 rust/s01-d-reference-baseline
 
-desktop/s43-a-rust-host
+desktop/s43-a-cpp-host
 desktop/s43-b-platform-audit
 desktop/s43-c-ui-inventory
 desktop/s43-d-platform-ci
@@ -876,16 +873,12 @@ Khởi động fixture đối chứng:
 node --experimental-strip-types scripts/control-omb.ts launch
 ```
 
-Desktop Rust sau khi scaffold:
+Desktop C++ và Slint sau khi D0 thiết lập build và đăng ký test với CTest.
 
 ```bash
-cargo fmt --check
-
-cargo clippy --locked --all-targets -- -D warnings
-
-cargo test --locked
-
-cargo build --locked --release
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
 ```
 
 ### 5.3. Performance gate
@@ -928,7 +921,7 @@ Chạy paired benchmark trên cùng máy, dữ liệu, điều kiện mạng và
 | R05 | 34 bot vượt 1 GB | Critical | Early resource sizing và scaling test | S04, S37 |
 | R06 | Relay và push phụ thuộc vendor | High | Kiểm chứng khả năng standalone | S03 |
 | R07 | Community publishing cần hosted Admin | High | Xử lý ADR 0002 | S03, S26 |
-| R08 | Rust Slint browser pane không đạt | High | CDP prototype | S45 |
+| R08 | C++ và Slint browser pane không đạt | High | CDP prototype | S45 |
 | R09 | macOS App Sandbox chặn engine | High | Signed prototype | S45 |
 | R10 | Slint thiếu workflow React | High | UI inventory và visual parity | S43 |
 | R11 | Windows native behavior khác macOS | High | CI và prototype hai OS | S43 |
@@ -972,7 +965,7 @@ tasks/rust-migration/
 │   ├── 04-feature-parity.md
 │   ├── 05-production-release.md
 │   ├── 06-independent-runtime.md
-│   ├── 07-rust-desktop.md
+│   ├── 07-cpp-slint-desktop.md
 │   ├── 08-slint-ui.md
 │   └── 09-release.md
 └── sprints/
@@ -1034,8 +1027,8 @@ Sau S04, cập nhật toàn bộ 272 task theo bằng chứng thực tế và đ
 - [Desktop acceptance M01–M12](docs/plans/desktop-host-migration/acceptance.md)
 - [Pstack multi-phase plan](https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/multi-phase-plan.md)
 
-Kế hoạch áp dụng **Sequence Work into Verifiable Units** để mỗi task có kết quả kiểm chứng riêng và **Outcome-Oriented Execution** để giữ kiến trúc đích Rust + Slint xuyên suốt migration.
+Kế hoạch áp dụng **Sequence Work into Verifiable Units** để mỗi task có kết quả kiểm chứng riêng và **Outcome-Oriented Execution** để giữ kiến trúc đích C++ + Slint xuyên suốt migration.
 
-**Tổng kết:** 4 agent, 10 phase, 68 sprint một tuần, 272 task chính, 1.088 agent-days dự kiến. Toàn bộ desktop host và UI mới sử dụng Rust + Slint. Thời lượng sẽ được hiệu chỉnh theo khối lượng đã xác minh, không ép deadline.
+**Tổng kết:** 4 agent, 10 phase, 68 sprint một tuần, 272 task chính, 1.088 agent-days dự kiến. Toàn bộ desktop host và UI mới sử dụng C++ + Slint. Thời lượng sẽ được hiệu chỉnh theo khối lượng đã xác minh, không ép deadline.
 
-Bản kế hoạch đã cập nhật trong cuộc trò chuyện. Chưa tạo file hoặc thay đổi repository trong Plan Mode.
+Kế hoạch này ghi dự toán và tiêu chí nghiệm thu. Trạng thái triển khai được cập nhật theo bằng chứng từng sprint.
