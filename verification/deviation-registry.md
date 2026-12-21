@@ -58,6 +58,7 @@
 | Question cards (`AskUserQuestion`, `ask_user`): an answer given after Stop | Gap | | `Claude question cards match pinned Node` | Cards are shown as pinned Node does since 2b56ebc5 and the differential passed in the gate on a5ba5e21. Not done: an answer given after Stop is not queued as a new message. | |
 | Stop `turn.completed` cost | Verified | | `Claude Stop reports the cost pinned Node reports`; `interrupt_preserves_the_cli_zero_cost_result` | A cooperative interrupt reads the fake CLI result before process cleanup; zero stays zero. Red null-versus-zero differential, green fixture and a cost-changing mutant are under `verification/baselines/2026-12-19-task4/`. | |
 | Release dispatch MCP and hook integrations | Partial | | `matches_the_pinned_invocation_summary_field_by_field`; `engine-invocation.mjs` default binary fixtures | Opt-in dispatch passes agents, phone discovery and hooks through shared turn capabilities; phone mounting and tool argv are debug verified in `verification/baselines/2026-12-19-phone-mcp/`. Data is mounted only by a `data`-feature build (see the row above), phone actions and takeover control remain unavailable, and other integrations/settings cases are still gaps. The phone/native-tools invocation fixture passes on the default release at c2598db5. Wider phone action and error coverage remains open. Dispatch remains off by default under #9726. | |
+| Agents tool catalog is behind 0.1.213 | Gap | milind-soni/OpenMausBot#9893 | `mounted_servers_and_internal_routes_match_pinned_node` | Only `burst` is now `swarm`. Node 0.1.213 also lists `automation_event`, `pin_widget`, `room_plan` and `unpin_widget` and words 12 tools differently (`assignment_status`, `cancel_wait`, `check_back`, `list_threads`, `list_waits`, `propose_profile`, `rename_thread`, `skill_manage`, `start_thread`, `trigger`, `trigger_info`, `wait_until`). Listing the new tools needs their handlers first. | |
 
 ## Deliberate deviations
 
@@ -73,6 +74,7 @@
 | Stricter than Node: held values masked as one span | Deliberate | | `mask_held` property tests | Node's sequential replace can leave a tail exposed. | |
 | Node resumes a turn cut by a restart; Rust does not | Deliberate | milind-soni/OpenMausBot#8459, #7631 | same test as the O4 row | Node resumes it through a coordinator assignment (`beginTurn`, runtime reconcile); Rust has none, so it writes the failed notice "turn interrupted — OpenMausBot restarted" and the person sends again. | user, 2026-12-18 |
 | Upstream 330bb2d4b not adopted | Deliberate | milind-soni/OpenMausBot commit 330bb2d4b | `ask-approval.md` ("Where Rust deliberately differs") | Post-pin change lets a non-shell tool be allowed whole for the session; Rust asks. Revisit on re-pin. | |
+| iCloud Calendar (new in 0.1.213) is not on Rust; the prompt does not mention it | Deliberate | | `prompts_match_pinned_node_goldens` (the connect paragraph is stripped from the golden) | Node tells a bot to ask the person to connect iCloud Calendar in Apps. Rust has no connector, so it would send the person to a screen that does nothing. | |
 
 ## Desktop host bridges missing on the Rust backend
 
