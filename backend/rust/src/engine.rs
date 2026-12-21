@@ -8,6 +8,8 @@ pub mod default_selection;
 #[cfg(unix)]
 pub mod engine_status;
 #[cfg(unix)]
+pub mod kimi_catalog;
+#[cfg(unix)]
 pub mod local_hosts;
 #[cfg(unix)]
 pub mod pi_catalog;

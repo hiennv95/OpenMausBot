@@ -60,6 +60,18 @@ const HOSTS: [LocalHost; 6] = [
 
 const HOST_ALIASES: [&str; 2] = ["local_ollama", "unsloth_api"];
 
+/// Every id Node's `LOCAL_HOSTS` lists, aliases included.
+pub const LOCAL_HOST_IDS: [&str; 8] = [
+    "omlx",
+    "ollama",
+    "local_ollama",
+    "exo",
+    "lmstudio",
+    "unsloth",
+    "unsloth_api",
+    "rapid_mlx",
+];
+
 /// A model list as the picker holds it, before it is checked for the cache.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Listing {

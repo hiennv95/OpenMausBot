@@ -5,7 +5,7 @@ use omb_backend::engine::{
         Entries, bot_box_requested, executable_identity, parse_version, resolve_cli,
         strip_credentials, version_line,
     },
-    codex_catalog, codex_login, pi_catalog, provider_view, startup_catalog,
+    codex_catalog, codex_login, kimi_catalog, pi_catalog, provider_view, startup_catalog,
 };
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Map, Value, json};
@@ -211,7 +211,7 @@ pub(crate) async fn run(
     workspace_events: Option<Arc<super::Workspace>>,
 ) {
     tokio::join!(
-        refresh_pi(&lease, stopping.clone(), workspace_events.as_deref()),
+        refresh_listed(&lease, stopping.clone(), workspace_events.as_deref()),
         refresh_native(
             lease.clone(),
             stopping.clone(),
@@ -262,7 +262,7 @@ fn app_build() -> String {
         .to_owned()
 }
 
-async fn refresh_pi(
+async fn refresh_listed(
     lease: &Mutex<WorkspaceLease>,
     stopping: watch::Receiver<()>,
     workspace_events: Option<&super::Workspace>,
@@ -291,7 +291,7 @@ async fn refresh_pi(
             .instances
             .into_iter()
             .filter(|entry| {
-                entry.driver == "piAgent"
+                matches!(entry.driver.as_str(), "piAgent" | "kimiAgent")
                     && entry.enabled
                     && !entry.hidden
                     && config["instances"][&entry.id]["environment"].is_null()
@@ -321,9 +321,44 @@ async fn refresh_pi(
             {
                 continue;
             }
-            pi_catalog::use_own_agent_dir(&mut env, &workspace, &entry.id);
+            if entry.driver == "piAgent" {
+                pi_catalog::use_own_agent_dir(&mut env, &workspace, &entry.id);
+            } else if workspace
+                .join("providers/model-manifest/model-manifest.json")
+                .symlink_metadata()
+                .is_ok()
+            {
+                continue;
+            }
             saved
         };
+        if entry.driver == "kimiAgent" {
+            let mut stopped = stopping.clone();
+            let refreshed = tokio::select! {
+                biased;
+                _ = stopped.changed() => return,
+                catalog = kimi_catalog::refresh(&env) => catalog.map(|catalog| pi_catalog::Refreshed {
+                    catalog,
+                    confirmed: true,
+                }),
+            };
+            if !save_refresh(
+                lease,
+                &stopping,
+                workspace_events,
+                &workspace,
+                &config_bytes,
+                &entry.id,
+                refreshed,
+                observed_at,
+                &build,
+            )
+            .await
+            {
+                return;
+            }
+            continue;
+        }
         let cli = entry
             .cli_path()
             .map(str::trim)
@@ -346,36 +381,61 @@ async fn refresh_pi(
         else {
             return;
         };
-        let held = lease.lock().await;
-        if stopping.has_changed().unwrap_or(true) {
-            return;
-        }
-        let Ok(root) = held.ensure_current().and_then(|()| held.open_root()) else {
-            return;
-        };
-        if !read_config(&root).is_ok_and(|latest| latest == config_bytes) {
-            return;
-        }
-        if let Some(refreshed) = refreshed {
-            let checked_at = if refreshed.confirmed {
-                observed_at
-            } else {
-                0.0
-            };
-            let _ = startup_catalog::write_instance(
-                &root,
-                &entry.id,
-                &refreshed.catalog,
-                checked_at,
-                &build,
-            );
-        }
-        if let Some(events) = workspace_events
-            && has_bots(&workspace)
+        if !save_refresh(
+            lease,
+            &stopping,
+            workspace_events,
+            &workspace,
+            &config_bytes,
+            &entry.id,
+            refreshed,
+            observed_at,
+            &build,
+        )
+        .await
         {
-            events.publish_provider_refresh(&root);
+            return;
         }
     }
+}
+
+/// Saves a startup refresh and announces it; false once the workspace or its settings changed.
+#[allow(clippy::too_many_arguments)]
+async fn save_refresh(
+    lease: &Mutex<WorkspaceLease>,
+    stopping: &watch::Receiver<()>,
+    workspace_events: Option<&super::Workspace>,
+    workspace: &Path,
+    config_bytes: &[u8],
+    id: &str,
+    refreshed: Option<pi_catalog::Refreshed>,
+    observed_at: f64,
+    build: &str,
+) -> bool {
+    let held = lease.lock().await;
+    if stopping.has_changed().unwrap_or(true) {
+        return false;
+    }
+    let Ok(root) = held.ensure_current().and_then(|()| held.open_root()) else {
+        return false;
+    };
+    if !read_config(&root).is_ok_and(|latest| latest == config_bytes) {
+        return false;
+    }
+    if let Some(refreshed) = refreshed {
+        let checked_at = if refreshed.confirmed {
+            observed_at
+        } else {
+            0.0
+        };
+        let _ = startup_catalog::write_instance(&root, id, &refreshed.catalog, checked_at, build);
+    }
+    if let Some(events) = workspace_events
+        && has_bots(workspace)
+    {
+        events.publish_provider_refresh(&root);
+    }
+    true
 }
 
 /// Node has the first start wait for each engine's list instead of announcing it.

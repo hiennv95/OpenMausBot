@@ -1,0 +1,4 @@
+## mutant: local-host aliases kept
+    Finished `release` profile [optimized] target(s) in 22.86s
+✔ a stale Kimi catalog refreshes at startup like pinned Node when Kimi has no config.toml (2634.784917ms)
+✖ a stale Kimi catalog refreshes at startup like pinned Node when Kimi names its own models (2115.607292ms)

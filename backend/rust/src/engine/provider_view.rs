@@ -302,6 +302,12 @@ fn bundled_catalog(entry: &ProviderInstance) -> Option<Value> {
     manifest_catalog(engine, None).map(|catalog| json!(catalog))
 }
 
+/// An engine's models in the manifest this build ships, as Node's `bundledEngineCatalog`.
+#[cfg(unix)]
+pub fn bundled_engine_catalog(engine: &str) -> Option<ModelCatalog> {
+    Some(manifest_catalog(engine, None)?.without_older())
+}
+
 #[cfg(unix)]
 pub fn bundled_claude_catalog(version: Option<[u32; 3]>) -> Option<ModelCatalog> {
     Some(manifest_catalog("claude", version)?.without_older())

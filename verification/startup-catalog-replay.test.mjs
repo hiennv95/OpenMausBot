@@ -44,7 +44,7 @@ async function replay(base) {
   }
 }
 
-async function fixture(t, configure, rustEnv, { path = cachePath, initialCatalog = stale } = {}) {
+async function fixture(t, configure, rustEnv, { path = cachePath, initialCatalog = stale, nodeFiles = {} } = {}) {
   const owner = randomBytes(32).toString("base64url");
   const root = await mkdtemp(join(tmpdir(), "omb-startup-catalog-sse-"));
   let child;
@@ -64,6 +64,10 @@ async function fixture(t, configure, rustEnv, { path = cachePath, initialCatalog
     const catalogFile = join(dir, path);
     mkdirSync(dirname(catalogFile), { recursive: true });
     writeFileSync(catalogFile, JSON.stringify(initialCatalog));
+    for (const [file, text] of Object.entries(nodeFiles)) {
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
+      writeFileSync(join(dir, file), text);
+    }
   });
   t.after(() => node.close());
   await mkdir(join(root, dirname(path)), { recursive: true });
@@ -373,6 +377,50 @@ for (const [name, mode, listed] of [
     };
     const initialCatalog = { ...stale, checkedAt: 1 };
     const { node, root, rust } = await fixture(t, configure, undefined, { path, initialCatalog });
+    const refreshed = (directory) => waitFor(async () => (await cache(directory, path)).checkedAt !== 1, 20_000);
+    await Promise.all([refreshed(node.info.dataDir), refreshed(root)]);
+    const published = (base) => waitFor(async () => {
+      const events = await replay(base);
+      return events.length > 0 && events;
+    }, 3_000).catch(() => replay(base));
+    const [nodeEvents, rustEvents] = await Promise.all([published(node.info.url), published(rust)]);
+    const saved = async (directory) => {
+      const { build: _build, checkedAt, ...rest } = await cache(directory, path);
+      return { ...rest, confirmed: checkedAt !== 0 };
+    };
+    const expected = await saved(node.info.dataDir);
+    t.diagnostic(JSON.stringify({ nodeEvents, rustEvents, expected }));
+    assert.deepEqual(nodeEvents, [{ kind: "config", seq: 1 }]);
+    assert.deepEqual(rustEvents, nodeEvents);
+    assert.deepEqual(await saved(root), expected);
+  });
+}
+
+const kimiConfig = `default_model = "kimi-code/kimi-for-coding"
+[models."kimi-code/kimi-for-coding"]
+name = "duplicate of a bundled model"
+[models.fixture-own]
+name = "Fixture own model"
+[model.ollama/qwen]
+[models."bad slug!"]
+[providers.x]
+name = "not a model"
+[models.fixture-plain]
+`;
+
+for (const [name, config] of [["has no config.toml", null], ["names its own models", kimiConfig]]) {
+  test(`a stale Kimi catalog refreshes at startup like pinned Node when Kimi ${name}`, {
+    skip: !binary, timeout: 45_000,
+  }, async (t) => {
+    const path = "providers/engine-models/fixture-Kimi.json";
+    const kimiHome = await mkdtemp(join(tmpdir(), "omb-kimi-home-"));
+    t.after(() => removeTempDir(kimiHome));
+    if (config) await writeFile(join(kimiHome, "config.toml"), config);
+    const configure = (settings) => { settings.instances = { "fixture-Kimi": { driver: "kimiAgent" } }; };
+    const initialCatalog = { ...stale, checkedAt: 1 };
+    const { node, root, rust } = await fixture(t, (settings) => {
+      configure(settings);
+    }, { KIMI_CODE_HOME: kimiHome }, { path, initialCatalog, nodeFiles: config ? { ".kimi-code/config.toml": config } : {} });
     const refreshed = (directory) => waitFor(async () => (await cache(directory, path)).checkedAt !== 1, 20_000);
     await Promise.all([refreshed(node.info.dataDir), refreshed(root)]);
     const published = (base) => waitFor(async () => {
