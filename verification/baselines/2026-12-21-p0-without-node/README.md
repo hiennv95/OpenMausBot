@@ -67,6 +67,15 @@ The stub `pnpm` stood in for the frozen install, which this machine cannot run: 
 
 `git diff --check`, `cargo fmt --check`, and Clippy with `-D warnings` for the default, `--no-default-features`, `companion-direct`, `contract-fixture` and `--all-features` sets passed, as did the default and `contract-fixture` release builds.
 
-[cargo-deny.log](cargo-deny.log): `cargo deny --locked check` with cargo-deny 0.20.2 fails on crates that only the `data` feature pulls in through DuckDB: `tiny-keccak` (CC0-1.0) and `webpki-roots` (CDLA-Permissive-2.0, a build dependency of `libduckdb-sys` through `ureq`) were outside the license allowlist, and `chrono`, through `arrow`, is reported unmaintained (RUSTSEC-2026-0543). `deny.toml` checks all features. On the user's decision of 21/12, `deny.toml` now allows CC0-1.0 and CDLA-Permissive-2.0 and ignores RUSTSEC-2026-0543; [cargo-deny-after-license-decision.log](cargo-deny-after-license-decision.log): advisories, bans, licenses and sources pass.
+[cargo-deny.log](cargo-deny.log): `cargo deny --locked check` with cargo-deny 0.20.2 fails on crates that only the `data` feature pulls in through DuckDB: `tiny-keccak` (CC0-1.0) and `webpki-roots` (CDLA-Permissive-2.0, a build dependency of `libduckdb-sys` through `ureq`) were outside the license allowlist, and `chrono`, through `arrow`, is reported unmaintained (RUSTSEC-2026-0543). `deny.toml` checks all features. On the user's decision of 21/12, `deny.toml` keeps `all-features = true`, allows CC0-1.0 only for `tiny-keccak@2.0.2` and CDLA-Permissive-2.0 only for `webpki-roots@1.0.12`, the `Cargo.lock` versions, and temporarily ignores RUSTSEC-2026-0543, tracked in `tasks/todo.md`. Neither crate is linked into `omb-backend`: `tiny-keccak` comes through a proc macro and `webpki-roots` is a build dependency of `libduckdb-sys`.
+
+| Log | Result |
+| --- | --- |
+| [cargo-deny-exceptions-green.log](cargo-deny-exceptions-green.log) | Advisories, bans, licenses and sources pass |
+| [cargo-deny-exceptions-mutant-tiny-keccak-version.log](cargo-deny-exceptions-mutant-tiny-keccak-version.log) | Exception moved to `tiny-keccak@2.0.1`: licenses fail |
+| [cargo-deny-exceptions-mutant-webpki-roots-version.log](cargo-deny-exceptions-mutant-webpki-roots-version.log) | Exception moved to `webpki-roots@1.0.11`: licenses fail |
+| [cargo-deny-exceptions-mutant-no-chrono-ignore.log](cargo-deny-exceptions-mutant-no-chrono-ignore.log) | RUSTSEC-2026-0543 not ignored: advisories fail |
+
+A passing `cargo deny` says nothing about the SQLite a packaged Linux binary loads; that stays open.
 
 Not run here: `pnpm lint`, Vitest, the `.mjs` tests, the differential suites, the Node-calling Rust tests and the packaged checks. They need the pinned upstream install.

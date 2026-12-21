@@ -1,0 +1,1057 @@
+warning[duplicate]: found 2 duplicate entries for crate 'base64'
+   ┌─ /home/claude/openmausbot/backend/rust/Cargo.lock:25:1
+   │
+25 │ ╭ base64 0.22.1 registry+https://github.com/rust-lang/crates.io-index
+26 │ │ base64 0.23.1 registry+https://github.com/rust-lang/crates.io-index
+   │ ╰───────────────────────────────────────────────────────────────────┘ lock entries
+   │
+   ├ base64 v0.22.1
+     ├── arrow-cast v58.4.2
+     │   └── arrow v58.4.2
+     │       └── duckdb v1.10506.1
+     │           └── omb-backend v0.1.0
+     ├── axum v0.8.9
+     │   └── omb-backend v0.1.0 (*)
+     └── omb-backend v0.1.0 (*)
+   ├ base64 v0.23.1
+     ├── ureq v3.6.0
+     │   └── (build) libduckdb-sys v1.10506.1
+     │       └── duckdb v1.10506.1
+     │           └── omb-backend v0.1.0
+     └── ureq-proto v0.7.2
+         └── ureq v3.6.0 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'block-buffer'
+   ┌─ /home/claude/openmausbot/backend/rust/Cargo.lock:28:1
+   │
+28 │ ╭ block-buffer 0.10.4 registry+https://github.com/rust-lang/crates.io-index
+29 │ │ block-buffer 0.12.2 registry+https://github.com/rust-lang/crates.io-index
+   │ ╰─────────────────────────────────────────────────────────────────────────┘ lock entries
+   │
+   ├ block-buffer v0.10.4
+     └── digest v0.10.7
+         ├── hmac v0.12.1
+         │   └── omb-backend v0.1.0
+         ├── sha1 v0.10.7
+         │   ├── axum v0.8.9
+         │   │   └── omb-backend v0.1.0 (*)
+         │   ├── omb-backend v0.1.0 (*)
+         │   └── tungstenite v0.29.0
+         │       └── tokio-tungstenite v0.29.0
+         │           └── axum v0.8.9 (*)
+         └── sha2 v0.10.9
+             └── omb-backend v0.1.0 (*)
+   ├ block-buffer v0.12.2
+     └── digest v0.11.3
+         ├── elliptic-curve v0.14.3
+         │   ├── p256 v0.14.0
+         │   │   ├── omb-backend v0.1.0
+         │   │   └── snow v0.10.3
+         │   │       └── omb-backend v0.1.0 (*)
+         │   └── primeorder v0.14.0
+         │       └── p256 v0.14.0 (*)
+         └── hmac v0.13.0
+             └── hkdf v0.13.0
+                 └── elliptic-curve v0.14.3 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'crypto-common'
+   ┌─ /home/claude/openmausbot/backend/rust/Cargo.lock:52:1
+   │
+52 │ ╭ crypto-common 0.1.7 registry+https://github.com/rust-lang/crates.io-index
+53 │ │ crypto-common 0.2.2 registry+https://github.com/rust-lang/crates.io-index
+   │ ╰─────────────────────────────────────────────────────────────────────────┘ lock entries
+   │
+   ├ crypto-common v0.1.7
+     └── digest v0.10.7
+         ├── hmac v0.12.1
+         │   └── omb-backend v0.1.0
+         ├── sha1 v0.10.7
+         │   ├── axum v0.8.9
+         │   │   └── omb-backend v0.1.0 (*)
+         │   ├── omb-backend v0.1.0 (*)
+         │   └── tungstenite v0.29.0
+         │       └── tokio-tungstenite v0.29.0
+         │           └── axum v0.8.9 (*)
+         └── sha2 v0.10.9
+             └── omb-backend v0.1.0 (*)
+   ├ crypto-common v0.2.2
+     ├── digest v0.11.3
+     │   ├── elliptic-curve v0.14.3
+     │   │   ├── p256 v0.14.0
+     │   │   │   ├── omb-backend v0.1.0
+     │   │   │   └── snow v0.10.3
+     │   │   │       └── omb-backend v0.1.0 (*)
+     │   │   └── primeorder v0.14.0
+     │   │       └── p256 v0.14.0 (*)
+     │   └── hmac v0.13.0
+     │       └── hkdf v0.13.0
+     │           └── elliptic-curve v0.14.3 (*)
+     ├── elliptic-curve v0.14.3 (*)
+     └── primefield v0.14.0
+         ├── p256 v0.14.0 (*)
+         ├── primeorder v0.14.0 (*)
+         └── wnaf v0.14.1
+             └── primeorder v0.14.0 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'digest'
+   ┌─ /home/claude/openmausbot/backend/rust/Cargo.lock:57:1
+   │
+57 │ ╭ digest 0.10.7 registry+https://github.com/rust-lang/crates.io-index
+58 │ │ digest 0.11.3 registry+https://github.com/rust-lang/crates.io-index
+   │ ╰───────────────────────────────────────────────────────────────────┘ lock entries
+   │
+   ├ digest v0.10.7
+     ├── hmac v0.12.1
+     │   └── omb-backend v0.1.0
+     ├── sha1 v0.10.7
+     │   ├── axum v0.8.9
+     │   │   └── omb-backend v0.1.0 (*)
+     │   ├── omb-backend v0.1.0 (*)
+     │   └── tungstenite v0.29.0
+     │       └── tokio-tungstenite v0.29.0
+     │           └── axum v0.8.9 (*)
+     └── sha2 v0.10.9
+         └── omb-backend v0.1.0 (*)
+   ├ digest v0.11.3
+     ├── elliptic-curve v0.14.3
+     │   ├── p256 v0.14.0
+     │   │   ├── omb-backend v0.1.0
+     │   │   └── snow v0.10.3
+     │   │       └── omb-backend v0.1.0 (*)
+     │   └── primeorder v0.14.0
+     │       └── p256 v0.14.0 (*)
+     └── hmac v0.13.0
+         └── hkdf v0.13.0
+             └── elliptic-curve v0.14.3 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'foldhash'
+   ┌─ /home/claude/openmausbot/backend/rust/Cargo.lock:72:1
+   │
+72 │ ╭ foldhash 0.1.5 registry+https://github.com/rust-lang/crates.io-index
+73 │ │ foldhash 0.2.0 registry+https://github.com/rust-lang/crates.io-index
+   │ ╰────────────────────────────────────────────────────────────────────┘ lock entries
+   │
+   ├ foldhash v0.1.5
+     └── hashbrown v0.15.5
+         └── hashlink v0.10.0
+             └── duckdb v1.10506.1
+                 └── omb-backend v0.1.0
+   ├ foldhash v0.2.0
+     └── serde_json v1.0.157
+         ├── axum v0.8.9
+         │   └── omb-backend v0.1.0
+         ├── (build) libduckdb-sys v1.10506.1
+         │   └── duckdb v1.10506.1
+         │       └── omb-backend v0.1.0 (*)
+         └── omb-backend v0.1.0 (*)
+
+warning[duplicate]: found 3 duplicate entries for crate 'getrandom'
+   ┌─ /home/claude/openmausbot/backend/rust/Cargo.lock:81:1
+   │
+81 │ ╭ getrandom 0.2.17 registry+https://github.com/rust-lang/crates.io-index
+82 │ │ getrandom 0.3.4 registry+https://github.com/rust-lang/crates.io-index
+83 │ │ getrandom 0.4.3 registry+https://github.com/rust-lang/crates.io-index
+   │ ╰─────────────────────────────────────────────────────────────────────┘ lock entries
+   │
+   ├ getrandom v0.2.17
+     └── ring v0.17.14
+         └── snow v0.10.3
+             └── omb-backend v0.1.0
+   ├ getrandom v0.3.4
+     ├── ahash v0.8.12
+     │   ├── arrow-array v58.4.2
+     │   │   ├── arrow v58.4.2
+     │   │   │   └── duckdb v1.10506.1
+     │   │   │       └── omb-backend v0.1.0
+     │   │   ├── arrow-arith v58.4.2
+     │   │   │   └── arrow v58.4.2 (*)
+     │   │   ├── arrow-cast v58.4.2
+     │   │   │   └── arrow v58.4.2 (*)
+     │   │   ├── arrow-ord v58.4.2
+     │   │   │   ├── arrow v58.4.2 (*)
+     │   │   │   └── arrow-cast v58.4.2 (*)
+     │   │   ├── arrow-row v58.4.2
+     │   │   │   └── arrow v58.4.2 (*)
+     │   │   ├── arrow-select v58.4.2
+     │   │   │   ├── arrow v58.4.2 (*)
+     │   │   │   ├── arrow-cast v58.4.2 (*)
+     │   │   │   ├── arrow-ord v58.4.2 (*)
+     │   │   │   └── arrow-string v58.4.2
+     │   │   │       └── arrow v58.4.2 (*)
+     │   │   └── arrow-string v58.4.2 (*)
+     │   ├── arrow-select v58.4.2 (*)
+     │   └── hashbrown v0.14.5
+     │       └── hashlink v0.9.1
+     │           └── rusqlite v0.32.1
+     │               └── omb-backend v0.1.0 (*)
+     └── rand_core v0.9.5
+         ├── rand v0.9.5
+         │   ├── proptest v1.11.0
+         │   │   └── (dev) omb-backend v0.1.0 (*)
+         │   └── tungstenite v0.29.0
+         │       └── tokio-tungstenite v0.29.0
+         │           └── axum v0.8.9
+         │               └── omb-backend v0.1.0 (*)
+         ├── rand_chacha v0.9.0
+         │   ├── proptest v1.11.0 (*)
+         │   └── rand v0.9.5 (*)
+         └── rand_xorshift v0.4.0
+             └── proptest v1.11.0 (*)
+   ├ getrandom v0.4.3
+     ├── const-random-macro v0.1.18
+     │   └── const-random v0.1.20
+     │       └── ahash v0.8.12
+     │           ├── arrow-array v58.4.2
+     │           │   ├── arrow v58.4.2
+     │           │   │   └── duckdb v1.10506.1
+     │           │   │       └── omb-backend v0.1.0
+     │           │   ├── arrow-arith v58.4.2
+     │           │   │   └── arrow v58.4.2 (*)
+     │           │   ├── arrow-cast v58.4.2
+     │           │   │   └── arrow v58.4.2 (*)
+     │           │   ├── arrow-ord v58.4.2
+     │           │   │   ├── arrow v58.4.2 (*)
+     │           │   │   └── arrow-cast v58.4.2 (*)
+     │           │   ├── arrow-row v58.4.2
+     │           │   │   └── arrow v58.4.2 (*)
+     │           │   ├── arrow-select v58.4.2
+     │           │   │   ├── arrow v58.4.2 (*)
+     │           │   │   ├── arrow-cast v58.4.2 (*)
+     │           │   │   ├── arrow-ord v58.4.2 (*)
+     │           │   │   └── arrow-string v58.4.2
+     │           │   │       └── arrow v58.4.2 (*)
+     │           │   └── arrow-string v58.4.2 (*)
+     │           ├── arrow-select v58.4.2 (*)
+     │           └── hashbrown v0.14.5
+     │               └── hashlink v0.9.1
+     │                   └── rusqlite v0.32.1
+     │                       └── omb-backend v0.1.0 (*)
+     ├── crypto-bigint v0.7.12
+     │   ├── elliptic-curve v0.14.3
+     │   │   ├── p256 v0.14.0
+     │   │   │   ├── omb-backend v0.1.0 (*)
+     │   │   │   └── snow v0.10.3
+     │   │   │       └── omb-backend v0.1.0 (*)
+     │   │   └── primeorder v0.14.0
+     │   │       └── p256 v0.14.0 (*)
+     │   └── primefield v0.14.0
+     │       ├── p256 v0.14.0 (*)
+     │       ├── primeorder v0.14.0 (*)
+     │       └── wnaf v0.14.1
+     │           └── primeorder v0.14.0 (*)
+     ├── crypto-common v0.2.2
+     │   ├── digest v0.11.3
+     │   │   ├── elliptic-curve v0.14.3 (*)
+     │   │   └── hmac v0.13.0
+     │   │       └── hkdf v0.13.0
+     │   │           └── elliptic-curve v0.14.3 (*)
+     │   ├── elliptic-curve v0.14.3 (*)
+     │   └── primefield v0.14.0 (*)
+     ├── jobserver v0.1.36
+     │   └── cc v1.14.0
+     │       ├── (build) aws-lc-sys v0.48.0
+     │       │   └── aws-lc-rs v1.20.0
+     │       │       ├── rustls v0.23.49
+     │       │       │   └── ureq v3.6.0
+     │       │       │       └── (build) libduckdb-sys v1.10506.1
+     │       │       │           └── duckdb v1.10506.1 (*)
+     │       │       └── rustls-webpki v0.103.17
+     │       │           └── rustls v0.23.49 (*)
+     │       ├── cmake v0.1.58
+     │       │   └── (build) aws-lc-sys v0.48.0 (*)
+     │       ├── (build) iana-time-zone-haiku v0.1.2
+     │       │   └── iana-time-zone v0.1.65
+     │       │       └── chrono v0.4.46
+     │       │           ├── arrow-arith v58.4.2 (*)
+     │       │           ├── arrow-array v58.4.2 (*)
+     │       │           └── arrow-cast v58.4.2 (*)
+     │       ├── (build) libduckdb-sys v1.10506.1 (*)
+     │       └── (build) ring v0.17.14
+     │           └── snow v0.10.3 (*)
+     ├── omb-backend v0.1.0 (*)
+     ├── tempfile v3.27.0
+     │   └── omb-backend v0.1.0 (*)
+     ├── uuid v1.28.0
+     │   └── omb-backend v0.1.0 (*)
+     └── zip v9.10.0
+         └── (build) libduckdb-sys v1.10506.1 (*)
+
+warning[duplicate]: found 3 duplicate entries for crate 'hashbrown'
+   ┌─ /home/claude/openmausbot/backend/rust/Cargo.lock:86:1
+   │
+86 │ ╭ hashbrown 0.14.5 registry+https://github.com/rust-lang/crates.io-index
+87 │ │ hashbrown 0.15.5 registry+https://github.com/rust-lang/crates.io-index
+88 │ │ hashbrown 0.17.2 registry+https://github.com/rust-lang/crates.io-index
+   │ ╰──────────────────────────────────────────────────────────────────────┘ lock entries
+   │
+   ├ hashbrown v0.14.5
+     └── hashlink v0.9.1
+         └── rusqlite v0.32.1
+             └── omb-backend v0.1.0
+   ├ hashbrown v0.15.5
+     └── hashlink v0.10.0
+         └── duckdb v1.10506.1
+             └── omb-backend v0.1.0
+   ├ hashbrown v0.17.2
+     ├── arrow-array v58.4.2
+     │   ├── arrow v58.4.2
+     │   │   └── duckdb v1.10506.1
+     │   │       └── omb-backend v0.1.0
+     │   ├── arrow-arith v58.4.2
+     │   │   └── arrow v58.4.2 (*)
+     │   ├── arrow-cast v58.4.2
+     │   │   └── arrow v58.4.2 (*)
+     │   ├── arrow-ord v58.4.2
+     │   │   ├── arrow v58.4.2 (*)
+     │   │   └── arrow-cast v58.4.2 (*)
+     │   ├── arrow-row v58.4.2
+     │   │   └── arrow v58.4.2 (*)
+     │   ├── arrow-select v58.4.2
+     │   │   ├── arrow v58.4.2 (*)
+     │   │   ├── arrow-cast v58.4.2 (*)
+     │   │   ├── arrow-ord v58.4.2 (*)
+     │   │   └── arrow-string v58.4.2
+     │   │       └── arrow v58.4.2 (*)
+     │   └── arrow-string v58.4.2 (*)
+     └── indexmap v2.15.0
+         ├── serde_json v1.0.157
+         │   ├── axum v0.8.9
+         │   │   └── omb-backend v0.1.0 (*)
+         │   ├── (build) libduckdb-sys v1.10506.1
+         │   │   └── duckdb v1.10506.1 (*)
+         │   └── omb-backend v0.1.0 (*)
+         └── zip v9.10.0
+             └── (build) libduckdb-sys v1.10506.1 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'hashlink'
+   ┌─ /home/claude/openmausbot/backend/rust/Cargo.lock:89:1
+   │
+89 │ ╭ hashlink 0.9.1 registry+https://github.com/rust-lang/crates.io-index
+90 │ │ hashlink 0.10.0 registry+https://github.com/rust-lang/crates.io-index
+   │ ╰─────────────────────────────────────────────────────────────────────┘ lock entries
+   │
+   ├ hashlink v0.9.1
+     └── rusqlite v0.32.1
+         └── omb-backend v0.1.0
+   ├ hashlink v0.10.0
+     └── duckdb v1.10506.1
+         └── omb-backend v0.1.0
+
+warning[duplicate]: found 2 duplicate entries for crate 'hmac'
+   ┌─ /home/claude/openmausbot/backend/rust/Cargo.lock:93:1
+   │
+93 │ ╭ hmac 0.12.1 registry+https://github.com/rust-lang/crates.io-index
+94 │ │ hmac 0.13.0 registry+https://github.com/rust-lang/crates.io-index
+   │ ╰─────────────────────────────────────────────────────────────────┘ lock entries
+   │
+   ├ hmac v0.12.1
+     └── omb-backend v0.1.0
+   ├ hmac v0.13.0
+     └── hkdf v0.13.0
+         └── elliptic-curve v0.14.3
+             ├── p256 v0.14.0
+             │   ├── omb-backend v0.1.0
+             │   └── snow v0.10.3
+             │       └── omb-backend v0.1.0 (*)
+             └── primeorder v0.14.0
+                 └── p256 v0.14.0 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'linux-raw-sys'
+    ┌─ /home/claude/openmausbot/backend/rust/Cargo.lock:131:1
+    │
+131 │ ╭ linux-raw-sys 0.4.15 registry+https://github.com/rust-lang/crates.io-index
+132 │ │ linux-raw-sys 0.12.1 registry+https://github.com/rust-lang/crates.io-index
+    │ ╰──────────────────────────────────────────────────────────────────────────┘ lock entries
+    │
+    ├ linux-raw-sys v0.4.15
+      └── rustix v0.38.44
+          └── crossterm v0.28.1
+              └── comfy-table v7.1.4
+                  ├── arrow-cast v58.4.2
+                  │   └── arrow v58.4.2
+                  │       └── duckdb v1.10506.1
+                  │           └── omb-backend v0.1.0
+                  └── duckdb v1.10506.1 (*)
+    ├ linux-raw-sys v0.12.1
+      └── rustix v1.1.6
+          ├── omb-backend v0.1.0
+          ├── tempfile v3.27.0
+          │   └── omb-backend v0.1.0 (*)
+          └── xattr v1.7.0
+              └── tar v0.4.47
+                  └── (build) libduckdb-sys v1.10506.1
+                      └── duckdb v1.10506.1
+                          └── omb-backend v0.1.0 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'r-efi'
+    ┌─ /home/claude/openmausbot/backend/rust/Cargo.lock:163:1
+    │
+163 │ ╭ r-efi 5.3.0 registry+https://github.com/rust-lang/crates.io-index
+164 │ │ r-efi 6.0.0 registry+https://github.com/rust-lang/crates.io-index
+    │ ╰─────────────────────────────────────────────────────────────────┘ lock entries
+    │
+    ├ r-efi v5.3.0
+      └── getrandom v0.3.4
+          ├── ahash v0.8.12
+          │   ├── arrow-array v58.4.2
+          │   │   ├── arrow v58.4.2
+          │   │   │   └── duckdb v1.10506.1
+          │   │   │       └── omb-backend v0.1.0
+          │   │   ├── arrow-arith v58.4.2
+          │   │   │   └── arrow v58.4.2 (*)
+          │   │   ├── arrow-cast v58.4.2
+          │   │   │   └── arrow v58.4.2 (*)
+          │   │   ├── arrow-ord v58.4.2
+          │   │   │   ├── arrow v58.4.2 (*)
+          │   │   │   └── arrow-cast v58.4.2 (*)
+          │   │   ├── arrow-row v58.4.2
+          │   │   │   └── arrow v58.4.2 (*)
+          │   │   ├── arrow-select v58.4.2
+          │   │   │   ├── arrow v58.4.2 (*)
+          │   │   │   ├── arrow-cast v58.4.2 (*)
+          │   │   │   ├── arrow-ord v58.4.2 (*)
+          │   │   │   └── arrow-string v58.4.2
+          │   │   │       └── arrow v58.4.2 (*)
+          │   │   └── arrow-string v58.4.2 (*)
+          │   ├── arrow-select v58.4.2 (*)
+          │   └── hashbrown v0.14.5
+          │       └── hashlink v0.9.1
+          │           └── rusqlite v0.32.1
+          │               └── omb-backend v0.1.0 (*)
+          └── rand_core v0.9.5
+              ├── rand v0.9.5
+              │   ├── proptest v1.11.0
+              │   │   └── (dev) omb-backend v0.1.0 (*)
+              │   └── tungstenite v0.29.0
+              │       └── tokio-tungstenite v0.29.0
+              │           └── axum v0.8.9
+              │               └── omb-backend v0.1.0 (*)
+              ├── rand_chacha v0.9.0
+              │   ├── proptest v1.11.0 (*)
+              │   └── rand v0.9.5 (*)
+              └── rand_xorshift v0.4.0
+                  └── proptest v1.11.0 (*)
+    ├ r-efi v6.0.0
+      └── getrandom v0.4.3
+          ├── const-random-macro v0.1.18
+          │   └── const-random v0.1.20
+          │       └── ahash v0.8.12
+          │           ├── arrow-array v58.4.2
+          │           │   ├── arrow v58.4.2
+          │           │   │   └── duckdb v1.10506.1
+          │           │   │       └── omb-backend v0.1.0
+          │           │   ├── arrow-arith v58.4.2
+          │           │   │   └── arrow v58.4.2 (*)
+          │           │   ├── arrow-cast v58.4.2
+          │           │   │   └── arrow v58.4.2 (*)
+          │           │   ├── arrow-ord v58.4.2
+          │           │   │   ├── arrow v58.4.2 (*)
+          │           │   │   └── arrow-cast v58.4.2 (*)
+          │           │   ├── arrow-row v58.4.2
+          │           │   │   └── arrow v58.4.2 (*)
+          │           │   ├── arrow-select v58.4.2
+          │           │   │   ├── arrow v58.4.2 (*)
+          │           │   │   ├── arrow-cast v58.4.2 (*)
+          │           │   │   ├── arrow-ord v58.4.2 (*)
+          │           │   │   └── arrow-string v58.4.2
+          │           │   │       └── arrow v58.4.2 (*)
+          │           │   └── arrow-string v58.4.2 (*)
+          │           ├── arrow-select v58.4.2 (*)
+          │           └── hashbrown v0.14.5
+          │               └── hashlink v0.9.1
+          │                   └── rusqlite v0.32.1
+          │                       └── omb-backend v0.1.0 (*)
+          ├── crypto-bigint v0.7.12
+          │   ├── elliptic-curve v0.14.3
+          │   │   ├── p256 v0.14.0
+          │   │   │   ├── omb-backend v0.1.0 (*)
+          │   │   │   └── snow v0.10.3
+          │   │   │       └── omb-backend v0.1.0 (*)
+          │   │   └── primeorder v0.14.0
+          │   │       └── p256 v0.14.0 (*)
+          │   └── primefield v0.14.0
+          │       ├── p256 v0.14.0 (*)
+          │       ├── primeorder v0.14.0 (*)
+          │       └── wnaf v0.14.1
+          │           └── primeorder v0.14.0 (*)
+          ├── crypto-common v0.2.2
+          │   ├── digest v0.11.3
+          │   │   ├── elliptic-curve v0.14.3 (*)
+          │   │   └── hmac v0.13.0
+          │   │       └── hkdf v0.13.0
+          │   │           └── elliptic-curve v0.14.3 (*)
+          │   ├── elliptic-curve v0.14.3 (*)
+          │   └── primefield v0.14.0 (*)
+          ├── jobserver v0.1.36
+          │   └── cc v1.14.0
+          │       ├── (build) aws-lc-sys v0.48.0
+          │       │   └── aws-lc-rs v1.20.0
+          │       │       ├── rustls v0.23.49
+          │       │       │   └── ureq v3.6.0
+          │       │       │       └── (build) libduckdb-sys v1.10506.1
+          │       │       │           └── duckdb v1.10506.1 (*)
+          │       │       └── rustls-webpki v0.103.17
+          │       │           └── rustls v0.23.49 (*)
+          │       ├── cmake v0.1.58
+          │       │   └── (build) aws-lc-sys v0.48.0 (*)
+          │       ├── (build) iana-time-zone-haiku v0.1.2
+          │       │   └── iana-time-zone v0.1.65
+          │       │       └── chrono v0.4.46
+          │       │           ├── arrow-arith v58.4.2 (*)
+          │       │           ├── arrow-array v58.4.2 (*)
+          │       │           └── arrow-cast v58.4.2 (*)
+          │       ├── (build) libduckdb-sys v1.10506.1 (*)
+          │       └── (build) ring v0.17.14
+          │           └── snow v0.10.3 (*)
+          ├── omb-backend v0.1.0 (*)
+          ├── tempfile v3.27.0
+          │   └── omb-backend v0.1.0 (*)
+          ├── uuid v1.28.0
+          │   └── omb-backend v0.1.0 (*)
+          └── zip v9.10.0
+              └── (build) libduckdb-sys v1.10506.1 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'rand_core'
+    ┌─ /home/claude/openmausbot/backend/rust/Cargo.lock:167:1
+    │
+167 │ ╭ rand_core 0.9.5 registry+https://github.com/rust-lang/crates.io-index
+168 │ │ rand_core 0.10.1 registry+https://github.com/rust-lang/crates.io-index
+    │ ╰──────────────────────────────────────────────────────────────────────┘ lock entries
+    │
+    ├ rand_core v0.9.5
+      ├── rand v0.9.5
+      │   ├── proptest v1.11.0
+      │   │   └── (dev) omb-backend v0.1.0
+      │   └── tungstenite v0.29.0
+      │       └── tokio-tungstenite v0.29.0
+      │           └── axum v0.8.9
+      │               └── omb-backend v0.1.0 (*)
+      ├── rand_chacha v0.9.0
+      │   ├── proptest v1.11.0 (*)
+      │   └── rand v0.9.5 (*)
+      └── rand_xorshift v0.4.0
+          └── proptest v1.11.0 (*)
+    ├ rand_core v0.10.1
+      ├── crypto-bigint v0.7.12
+      │   ├── elliptic-curve v0.14.3
+      │   │   ├── p256 v0.14.0
+      │   │   │   ├── omb-backend v0.1.0
+      │   │   │   └── snow v0.10.3
+      │   │   │       └── omb-backend v0.1.0 (*)
+      │   │   └── primeorder v0.14.0
+      │   │       └── p256 v0.14.0 (*)
+      │   └── primefield v0.14.0
+      │       ├── p256 v0.14.0 (*)
+      │       ├── primeorder v0.14.0 (*)
+      │       └── wnaf v0.14.1
+      │           └── primeorder v0.14.0 (*)
+      ├── crypto-common v0.2.2
+      │   ├── digest v0.11.3
+      │   │   ├── elliptic-curve v0.14.3 (*)
+      │   │   └── hmac v0.13.0
+      │   │       └── hkdf v0.13.0
+      │   │           └── elliptic-curve v0.14.3 (*)
+      │   ├── elliptic-curve v0.14.3 (*)
+      │   └── primefield v0.14.0 (*)
+      ├── elliptic-curve v0.14.3 (*)
+      ├── ff v0.14.0
+      │   ├── elliptic-curve v0.14.3 (*)
+      │   ├── group v0.14.0
+      │   │   ├── elliptic-curve v0.14.3 (*)
+      │   │   └── wnaf v0.14.1 (*)
+      │   ├── primefield v0.14.0 (*)
+      │   └── wnaf v0.14.1 (*)
+      ├── getrandom v0.4.3
+      │   ├── const-random-macro v0.1.18
+      │   │   └── const-random v0.1.20
+      │   │       └── ahash v0.8.12
+      │   │           ├── arrow-array v58.4.2
+      │   │           │   ├── arrow v58.4.2
+      │   │           │   │   └── duckdb v1.10506.1
+      │   │           │   │       └── omb-backend v0.1.0 (*)
+      │   │           │   ├── arrow-arith v58.4.2
+      │   │           │   │   └── arrow v58.4.2 (*)
+      │   │           │   ├── arrow-cast v58.4.2
+      │   │           │   │   └── arrow v58.4.2 (*)
+      │   │           │   ├── arrow-ord v58.4.2
+      │   │           │   │   ├── arrow v58.4.2 (*)
+      │   │           │   │   └── arrow-cast v58.4.2 (*)
+      │   │           │   ├── arrow-row v58.4.2
+      │   │           │   │   └── arrow v58.4.2 (*)
+      │   │           │   ├── arrow-select v58.4.2
+      │   │           │   │   ├── arrow v58.4.2 (*)
+      │   │           │   │   ├── arrow-cast v58.4.2 (*)
+      │   │           │   │   ├── arrow-ord v58.4.2 (*)
+      │   │           │   │   └── arrow-string v58.4.2
+      │   │           │   │       └── arrow v58.4.2 (*)
+      │   │           │   └── arrow-string v58.4.2 (*)
+      │   │           ├── arrow-select v58.4.2 (*)
+      │   │           └── hashbrown v0.14.5
+      │   │               └── hashlink v0.9.1
+      │   │                   └── rusqlite v0.32.1
+      │   │                       └── omb-backend v0.1.0 (*)
+      │   ├── crypto-bigint v0.7.12 (*)
+      │   ├── crypto-common v0.2.2 (*)
+      │   ├── jobserver v0.1.36
+      │   │   └── cc v1.14.0
+      │   │       ├── (build) aws-lc-sys v0.48.0
+      │   │       │   └── aws-lc-rs v1.20.0
+      │   │       │       ├── rustls v0.23.49
+      │   │       │       │   └── ureq v3.6.0
+      │   │       │       │       └── (build) libduckdb-sys v1.10506.1
+      │   │       │       │           └── duckdb v1.10506.1 (*)
+      │   │       │       └── rustls-webpki v0.103.17
+      │   │       │           └── rustls v0.23.49 (*)
+      │   │       ├── cmake v0.1.58
+      │   │       │   └── (build) aws-lc-sys v0.48.0 (*)
+      │   │       ├── (build) iana-time-zone-haiku v0.1.2
+      │   │       │   └── iana-time-zone v0.1.65
+      │   │       │       └── chrono v0.4.46
+      │   │       │           ├── arrow-arith v58.4.2 (*)
+      │   │       │           ├── arrow-array v58.4.2 (*)
+      │   │       │           └── arrow-cast v58.4.2 (*)
+      │   │       ├── (build) libduckdb-sys v1.10506.1 (*)
+      │   │       └── (build) ring v0.17.14
+      │   │           └── snow v0.10.3 (*)
+      │   ├── omb-backend v0.1.0 (*)
+      │   ├── tempfile v3.27.0
+      │   │   └── omb-backend v0.1.0 (*)
+      │   ├── uuid v1.28.0
+      │   │   └── omb-backend v0.1.0 (*)
+      │   └── zip v9.10.0
+      │       └── (build) libduckdb-sys v1.10506.1 (*)
+      ├── group v0.14.0 (*)
+      └── primefield v0.14.0 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'rustix'
+    ┌─ /home/claude/openmausbot/backend/rust/Cargo.lock:177:1
+    │
+177 │ ╭ rustix 0.38.44 registry+https://github.com/rust-lang/crates.io-index
+178 │ │ rustix 1.1.6 registry+https://github.com/rust-lang/crates.io-index
+    │ ╰──────────────────────────────────────────────────────────────────┘ lock entries
+    │
+    ├ rustix v0.38.44
+      └── crossterm v0.28.1
+          └── comfy-table v7.1.4
+              ├── arrow-cast v58.4.2
+              │   └── arrow v58.4.2
+              │       └── duckdb v1.10506.1
+              │           └── omb-backend v0.1.0
+              └── duckdb v1.10506.1 (*)
+    ├ rustix v1.1.6
+      ├── omb-backend v0.1.0
+      ├── tempfile v3.27.0
+      │   └── omb-backend v0.1.0 (*)
+      └── xattr v1.7.0
+          └── tar v0.4.47
+              └── (build) libduckdb-sys v1.10506.1
+                  └── duckdb v1.10506.1
+                      └── omb-backend v0.1.0 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'syn'
+    ┌─ /home/claude/openmausbot/backend/rust/Cargo.lock:207:1
+    │
+207 │ ╭ syn 2.0.119 registry+https://github.com/rust-lang/crates.io-index
+208 │ │ syn 3.0.9 registry+https://github.com/rust-lang/crates.io-index
+    │ ╰───────────────────────────────────────────────────────────────┘ lock entries
+    │
+    ├ syn v2.0.119
+      ├── displaydoc v0.2.5
+      │   ├── icu_collections v2.2.0
+      │   │   ├── icu_normalizer v2.2.0
+      │   │   │   └── idna_adapter v1.2.2
+      │   │   │       └── idna v1.1.0
+      │   │   │           └── url v2.5.9
+      │   │   │               └── omb-backend v0.1.0
+      │   │   └── icu_properties v2.2.0
+      │   │       └── idna_adapter v1.2.2 (*)
+      │   ├── icu_locale_core v2.2.0
+      │   │   ├── icu_properties v2.2.0 (*)
+      │   │   └── icu_provider v2.2.0
+      │   │       ├── icu_normalizer v2.2.0 (*)
+      │   │       └── icu_properties v2.2.0 (*)
+      │   ├── icu_provider v2.2.0 (*)
+      │   ├── tinystr v0.8.3
+      │   │   └── icu_locale_core v2.2.0 (*)
+      │   └── zerotrie v0.2.4
+      │       ├── icu_properties v2.2.0 (*)
+      │       └── icu_provider v2.2.0 (*)
+      ├── strum_macros v0.27.2
+      │   └── strum v0.27.2
+      │       └── duckdb v1.10506.1
+      │           └── omb-backend v0.1.0 (*)
+      ├── synstructure v0.13.2
+      │   ├── yoke-derive v0.8.2
+      │   │   └── yoke v0.8.2
+      │   │       ├── icu_collections v2.2.0 (*)
+      │   │       ├── icu_provider v2.2.0 (*)
+      │   │       ├── zerotrie v0.2.4 (*)
+      │   │       └── zerovec v0.11.6
+      │   │           ├── icu_collections v2.2.0 (*)
+      │   │           ├── icu_locale_core v2.2.0 (*)
+      │   │           ├── icu_normalizer v2.2.0 (*)
+      │   │           ├── icu_properties v2.2.0 (*)
+      │   │           ├── icu_provider v2.2.0 (*)
+      │   │           ├── potential_utf v0.1.5
+      │   │           │   └── icu_collections v2.2.0 (*)
+      │   │           └── tinystr v0.8.3 (*)
+      │   └── zerofrom-derive v0.1.7
+      │       └── zerofrom v0.1.8
+      │           ├── icu_collections v2.2.0 (*)
+      │           ├── icu_provider v2.2.0 (*)
+      │           ├── yoke v0.8.2 (*)
+      │           ├── zerotrie v0.2.4 (*)
+      │           └── zerovec v0.11.6 (*)
+      ├── tokio-macros v2.7.0
+      │   └── tokio v1.54.2
+      │       ├── axum v0.8.9
+      │       │   └── omb-backend v0.1.0 (*)
+      │       ├── hyper v1.9.0
+      │       │   ├── axum v0.8.9 (*)
+      │       │   ├── hyper-util v0.1.20
+      │       │   │   ├── axum v0.8.9 (*)
+      │       │   │   └── omb-backend v0.1.0 (*)
+      │       │   └── omb-backend v0.1.0 (*)
+      │       ├── hyper-util v0.1.20 (*)
+      │       ├── omb-backend v0.1.0 (*)
+      │       ├── tokio-tungstenite v0.29.0
+      │       │   └── axum v0.8.9 (*)
+      │       └── tower v0.5.3
+      │           ├── axum v0.8.9 (*)
+      │           └── (dev) omb-backend v0.1.0 (*)
+      ├── windows-implement v0.60.2
+      │   └── windows-core v0.62.2
+      │       └── iana-time-zone v0.1.65
+      │           └── chrono v0.4.46
+      │               ├── arrow-arith v58.4.2
+      │               │   └── arrow v58.4.2
+      │               │       └── duckdb v1.10506.1 (*)
+      │               ├── arrow-array v58.4.2
+      │               │   ├── arrow v58.4.2 (*)
+      │               │   ├── arrow-arith v58.4.2 (*)
+      │               │   ├── arrow-cast v58.4.2
+      │               │   │   └── arrow v58.4.2 (*)
+      │               │   ├── arrow-ord v58.4.2
+      │               │   │   ├── arrow v58.4.2 (*)
+      │               │   │   └── arrow-cast v58.4.2 (*)
+      │               │   ├── arrow-row v58.4.2
+      │               │   │   └── arrow v58.4.2 (*)
+      │               │   ├── arrow-select v58.4.2
+      │               │   │   ├── arrow v58.4.2 (*)
+      │               │   │   ├── arrow-cast v58.4.2 (*)
+      │               │   │   ├── arrow-ord v58.4.2 (*)
+      │               │   │   └── arrow-string v58.4.2
+      │               │   │       └── arrow v58.4.2 (*)
+      │               │   └── arrow-string v58.4.2 (*)
+      │               └── arrow-cast v58.4.2 (*)
+      ├── windows-interface v0.59.3
+      │   └── windows-core v0.62.2 (*)
+      ├── yoke-derive v0.8.2 (*)
+      ├── zerocopy-derive v0.8.48
+      │   └── zerocopy v0.8.48
+      │       ├── ahash v0.8.12
+      │       │   ├── arrow-array v58.4.2 (*)
+      │       │   ├── arrow-select v58.4.2 (*)
+      │       │   └── hashbrown v0.14.5
+      │       │       └── hashlink v0.9.1
+      │       │           └── rusqlite v0.32.1
+      │       │               └── omb-backend v0.1.0 (*)
+      │       ├── half v2.7.1
+      │       │   ├── arrow-array v58.4.2 (*)
+      │       │   ├── arrow-buffer v58.4.2
+      │       │   │   ├── arrow v58.4.2 (*)
+      │       │   │   ├── arrow-arith v58.4.2 (*)
+      │       │   │   ├── arrow-array v58.4.2 (*)
+      │       │   │   ├── arrow-cast v58.4.2 (*)
+      │       │   │   ├── arrow-data v58.4.2
+      │       │   │   │   ├── arrow v58.4.2 (*)
+      │       │   │   │   ├── arrow-arith v58.4.2 (*)
+      │       │   │   │   ├── arrow-array v58.4.2 (*)
+      │       │   │   │   ├── arrow-cast v58.4.2 (*)
+      │       │   │   │   ├── arrow-ord v58.4.2 (*)
+      │       │   │   │   ├── arrow-row v58.4.2 (*)
+      │       │   │   │   ├── arrow-select v58.4.2 (*)
+      │       │   │   │   └── arrow-string v58.4.2 (*)
+      │       │   │   ├── arrow-ord v58.4.2 (*)
+      │       │   │   ├── arrow-row v58.4.2 (*)
+      │       │   │   ├── arrow-select v58.4.2 (*)
+      │       │   │   └── arrow-string v58.4.2 (*)
+      │       │   ├── arrow-cast v58.4.2 (*)
+      │       │   ├── arrow-data v58.4.2 (*)
+      │       │   └── arrow-row v58.4.2 (*)
+      │       └── ppv-lite86 v0.2.21
+      │           └── rand_chacha v0.9.0
+      │               ├── proptest v1.11.0
+      │               │   └── (dev) omb-backend v0.1.0 (*)
+      │               └── rand v0.9.5
+      │                   ├── proptest v1.11.0 (*)
+      │                   └── tungstenite v0.29.0
+      │                       └── tokio-tungstenite v0.29.0 (*)
+      ├── zerofrom-derive v0.1.7 (*)
+      ├── zeroize_derive v1.5.0
+      │   └── zeroize v1.9.2
+      │       ├── aws-lc-rs v1.20.0
+      │       │   ├── rustls v0.23.49
+      │       │   │   └── ureq v3.6.0
+      │       │   │       └── (build) libduckdb-sys v1.10506.1
+      │       │   │           └── duckdb v1.10506.1 (*)
+      │       │   └── rustls-webpki v0.103.17
+      │       │       └── rustls v0.23.49 (*)
+      │       ├── crypto-bigint v0.7.12
+      │       │   ├── elliptic-curve v0.14.3
+      │       │   │   ├── p256 v0.14.0
+      │       │   │   │   ├── omb-backend v0.1.0 (*)
+      │       │   │   │   └── snow v0.10.3
+      │       │   │   │       └── omb-backend v0.1.0 (*)
+      │       │   │   └── primeorder v0.14.0
+      │       │   │       └── p256 v0.14.0 (*)
+      │       │   └── primefield v0.14.0
+      │       │       ├── p256 v0.14.0 (*)
+      │       │       ├── primeorder v0.14.0 (*)
+      │       │       └── wnaf v0.14.1
+      │       │           └── primeorder v0.14.0 (*)
+      │       ├── der v0.8.3
+      │       │   └── sec1 v0.8.1
+      │       │       └── elliptic-curve v0.14.3 (*)
+      │       ├── elliptic-curve v0.14.3 (*)
+      │       ├── hybrid-array v0.4.16
+      │       │   ├── block-buffer v0.12.2
+      │       │   │   └── digest v0.11.3
+      │       │   │       ├── elliptic-curve v0.14.3 (*)
+      │       │   │       └── hmac v0.13.0
+      │       │   │           └── hkdf v0.13.0
+      │       │   │               └── elliptic-curve v0.14.3 (*)
+      │       │   ├── crypto-bigint v0.7.12 (*)
+      │       │   ├── crypto-common v0.2.2
+      │       │   │   ├── digest v0.11.3 (*)
+      │       │   │   ├── elliptic-curve v0.14.3 (*)
+      │       │   │   └── primefield v0.14.0 (*)
+      │       │   ├── elliptic-curve v0.14.3 (*)
+      │       │   ├── sec1 v0.8.1 (*)
+      │       │   └── wnaf v0.14.1 (*)
+      │       ├── omb-backend v0.1.0 (*)
+      │       ├── primefield v0.14.0 (*)
+      │       ├── rustls v0.23.49 (*)
+      │       ├── rustls-pki-types v1.16.0
+      │       │   ├── rustls v0.23.49 (*)
+      │       │   ├── rustls-webpki v0.103.17 (*)
+      │       │   ├── ureq v3.6.0 (*)
+      │       │   └── webpki-roots v1.0.12
+      │       │       └── ureq v3.6.0 (*)
+      │       ├── sec1 v0.8.1 (*)
+      │       └── zip v9.10.0
+      │           └── (build) libduckdb-sys v1.10506.1 (*)
+      └── zerovec-derive v0.11.3
+          └── zerovec v0.11.6 (*)
+    ├ syn v3.0.9
+      ├── serde_derive v1.0.230
+      │   └── serde v1.0.230
+      │       ├── (build) libduckdb-sys v1.10506.1
+      │       │   └── duckdb v1.10506.1
+      │       │       └── omb-backend v0.1.0
+      │       ├── omb-backend v0.1.0 (*)
+      │       └── serde_urlencoded v0.7.1
+      │           └── axum v0.8.9
+      │               └── omb-backend v0.1.0 (*)
+      ├── thiserror-impl v2.0.21
+      │   └── thiserror v2.0.21
+      │       ├── saphyr-parser v0.4.1
+      │       │   └── omb-backend v0.1.0 (*)
+      │       └── tungstenite v0.29.0
+      │           └── tokio-tungstenite v0.29.0
+      │               └── axum v0.8.9 (*)
+      └── wasm-bindgen-macro-support v0.2.130
+          └── wasm-bindgen-macro v0.2.130
+              └── wasm-bindgen v0.2.130
+                  ├── getrandom v0.4.3
+                  │   ├── const-random-macro v0.1.18
+                  │   │   └── const-random v0.1.20
+                  │   │       └── ahash v0.8.12
+                  │   │           ├── arrow-array v58.4.2
+                  │   │           │   ├── arrow v58.4.2
+                  │   │           │   │   └── duckdb v1.10506.1 (*)
+                  │   │           │   ├── arrow-arith v58.4.2
+                  │   │           │   │   └── arrow v58.4.2 (*)
+                  │   │           │   ├── arrow-cast v58.4.2
+                  │   │           │   │   └── arrow v58.4.2 (*)
+                  │   │           │   ├── arrow-ord v58.4.2
+                  │   │           │   │   ├── arrow v58.4.2 (*)
+                  │   │           │   │   └── arrow-cast v58.4.2 (*)
+                  │   │           │   ├── arrow-row v58.4.2
+                  │   │           │   │   └── arrow v58.4.2 (*)
+                  │   │           │   ├── arrow-select v58.4.2
+                  │   │           │   │   ├── arrow v58.4.2 (*)
+                  │   │           │   │   ├── arrow-cast v58.4.2 (*)
+                  │   │           │   │   ├── arrow-ord v58.4.2 (*)
+                  │   │           │   │   └── arrow-string v58.4.2
+                  │   │           │   │       └── arrow v58.4.2 (*)
+                  │   │           │   └── arrow-string v58.4.2 (*)
+                  │   │           ├── arrow-select v58.4.2 (*)
+                  │   │           └── hashbrown v0.14.5
+                  │   │               └── hashlink v0.9.1
+                  │   │                   └── rusqlite v0.32.1
+                  │   │                       └── omb-backend v0.1.0 (*)
+                  │   ├── crypto-bigint v0.7.12
+                  │   │   ├── elliptic-curve v0.14.3
+                  │   │   │   ├── p256 v0.14.0
+                  │   │   │   │   ├── omb-backend v0.1.0 (*)
+                  │   │   │   │   └── snow v0.10.3
+                  │   │   │   │       └── omb-backend v0.1.0 (*)
+                  │   │   │   └── primeorder v0.14.0
+                  │   │   │       └── p256 v0.14.0 (*)
+                  │   │   └── primefield v0.14.0
+                  │   │       ├── p256 v0.14.0 (*)
+                  │   │       ├── primeorder v0.14.0 (*)
+                  │   │       └── wnaf v0.14.1
+                  │   │           └── primeorder v0.14.0 (*)
+                  │   ├── crypto-common v0.2.2
+                  │   │   ├── digest v0.11.3
+                  │   │   │   ├── elliptic-curve v0.14.3 (*)
+                  │   │   │   └── hmac v0.13.0
+                  │   │   │       └── hkdf v0.13.0
+                  │   │   │           └── elliptic-curve v0.14.3 (*)
+                  │   │   ├── elliptic-curve v0.14.3 (*)
+                  │   │   └── primefield v0.14.0 (*)
+                  │   ├── jobserver v0.1.36
+                  │   │   └── cc v1.14.0
+                  │   │       ├── (build) aws-lc-sys v0.48.0
+                  │   │       │   └── aws-lc-rs v1.20.0
+                  │   │       │       ├── rustls v0.23.49
+                  │   │       │       │   └── ureq v3.6.0
+                  │   │       │       │       └── (build) libduckdb-sys v1.10506.1 (*)
+                  │   │       │       └── rustls-webpki v0.103.17
+                  │   │       │           └── rustls v0.23.49 (*)
+                  │   │       ├── cmake v0.1.58
+                  │   │       │   └── (build) aws-lc-sys v0.48.0 (*)
+                  │   │       ├── (build) iana-time-zone-haiku v0.1.2
+                  │   │       │   └── iana-time-zone v0.1.65
+                  │   │       │       └── chrono v0.4.46
+                  │   │       │           ├── arrow-arith v58.4.2 (*)
+                  │   │       │           ├── arrow-array v58.4.2 (*)
+                  │   │       │           └── arrow-cast v58.4.2 (*)
+                  │   │       ├── (build) libduckdb-sys v1.10506.1 (*)
+                  │   │       └── (build) ring v0.17.14
+                  │   │           └── snow v0.10.3 (*)
+                  │   ├── omb-backend v0.1.0 (*)
+                  │   ├── tempfile v3.27.0
+                  │   │   └── omb-backend v0.1.0 (*)
+                  │   ├── uuid v1.28.0
+                  │   │   └── omb-backend v0.1.0 (*)
+                  │   └── zip v9.10.0
+                  │       └── (build) libduckdb-sys v1.10506.1 (*)
+                  ├── iana-time-zone v0.1.65 (*)
+                  └── js-sys v0.3.107
+                      ├── getrandom v0.4.3 (*)
+                      └── iana-time-zone v0.1.65 (*)
+
+warning[duplicate]: found 2 duplicate entries for crate 'windows-sys'
+    ┌─ /home/claude/openmausbot/backend/rust/Cargo.lock:260:1
+    │
+260 │ ╭ windows-sys 0.52.0 registry+https://github.com/rust-lang/crates.io-index
+261 │ │ windows-sys 0.61.2 registry+https://github.com/rust-lang/crates.io-index
+    │ ╰────────────────────────────────────────────────────────────────────────┘ lock entries
+    │
+    ├ windows-sys v0.52.0
+      ├── ring v0.17.14
+      │   └── snow v0.10.3
+      │       └── omb-backend v0.1.0
+      └── rustix v0.38.44
+          └── crossterm v0.28.1
+              └── comfy-table v7.1.4
+                  ├── arrow-cast v58.4.2
+                  │   └── arrow v58.4.2
+                  │       └── duckdb v1.10506.1
+                  │           └── omb-backend v0.1.0 (*)
+                  └── duckdb v1.10506.1 (*)
+    ├ windows-sys v0.61.2
+      ├── errno v0.3.14
+      │   ├── rustix v0.38.44
+      │   │   └── crossterm v0.28.1
+      │   │       └── comfy-table v7.1.4
+      │   │           ├── arrow-cast v58.4.2
+      │   │           │   └── arrow v58.4.2
+      │   │           │       └── duckdb v1.10506.1
+      │   │           │           └── omb-backend v0.1.0
+      │   │           └── duckdb v1.10506.1 (*)
+      │   ├── rustix v1.1.6
+      │   │   ├── omb-backend v0.1.0 (*)
+      │   │   ├── tempfile v3.27.0
+      │   │   │   └── omb-backend v0.1.0 (*)
+      │   │   └── xattr v1.7.0
+      │   │       └── tar v0.4.47
+      │   │           └── (build) libduckdb-sys v1.10506.1
+      │   │               └── duckdb v1.10506.1 (*)
+      │   └── signal-hook-registry v1.4.8
+      │       └── tokio v1.54.2
+      │           ├── axum v0.8.9
+      │           │   └── omb-backend v0.1.0 (*)
+      │           ├── hyper v1.9.0
+      │           │   ├── axum v0.8.9 (*)
+      │           │   ├── hyper-util v0.1.20
+      │           │   │   ├── axum v0.8.9 (*)
+      │           │   │   └── omb-backend v0.1.0 (*)
+      │           │   └── omb-backend v0.1.0 (*)
+      │           ├── hyper-util v0.1.20 (*)
+      │           ├── omb-backend v0.1.0 (*)
+      │           ├── tokio-tungstenite v0.29.0
+      │           │   └── axum v0.8.9 (*)
+      │           └── tower v0.5.3
+      │               ├── axum v0.8.9 (*)
+      │               └── (dev) omb-backend v0.1.0 (*)
+      ├── mio v1.2.4
+      │   └── tokio v1.54.2 (*)
+      ├── rustix v1.1.6 (*)
+      ├── socket2 v0.6.3
+      │   └── tokio v1.54.2 (*)
+      ├── tempfile v3.27.0 (*)
+      ├── tokio v1.54.2 (*)
+      └── zip v9.10.0
+          └── (build) libduckdb-sys v1.10506.1 (*)
+
+error[rejected]: failed to satisfy license requirements
+   ┌─ /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tiny-keccak-2.0.2/Cargo.toml:22:12
+   │
+22 │ license = "CC0-1.0"
+   │            ━━━━━━━
+   │            │
+   │            rejected: license is not explicitly allowed
+   │
+   ├ CC0-1.0 - Creative Commons Zero v1.0 Universal:
+   ├   - FSF Free/Libre
+   ├ tiny-keccak v2.0.2
+     └── const-random-macro v0.1.18
+         └── const-random v0.1.20
+             └── ahash v0.8.12
+                 ├── arrow-array v58.4.2
+                 │   ├── arrow v58.4.2
+                 │   │   └── duckdb v1.10506.1
+                 │   │       └── omb-backend v0.1.0
+                 │   ├── arrow-arith v58.4.2
+                 │   │   └── arrow v58.4.2 (*)
+                 │   ├── arrow-cast v58.4.2
+                 │   │   └── arrow v58.4.2 (*)
+                 │   ├── arrow-ord v58.4.2
+                 │   │   ├── arrow v58.4.2 (*)
+                 │   │   └── arrow-cast v58.4.2 (*)
+                 │   ├── arrow-row v58.4.2
+                 │   │   └── arrow v58.4.2 (*)
+                 │   ├── arrow-select v58.4.2
+                 │   │   ├── arrow v58.4.2 (*)
+                 │   │   ├── arrow-cast v58.4.2 (*)
+                 │   │   ├── arrow-ord v58.4.2 (*)
+                 │   │   └── arrow-string v58.4.2
+                 │   │       └── arrow v58.4.2 (*)
+                 │   └── arrow-string v58.4.2 (*)
+                 ├── arrow-select v58.4.2 (*)
+                 └── hashbrown v0.14.5
+                     └── hashlink v0.9.1
+                         └── rusqlite v0.32.1
+                             └── omb-backend v0.1.0 (*)
+
+warning[license-exception-not-encountered]: license exception was not encountered
+   ┌─ /home/claude/openmausbot/backend/rust/deny.toml:27:10
+   │
+27 │ crate = "tiny-keccak@2.0.1"
+   │          ━━━━━━━━━━━━━━━━━ unmatched license exception
+
+advisories ok, bans ok, licenses FAILED, sources ok
