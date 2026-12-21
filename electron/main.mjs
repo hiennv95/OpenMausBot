@@ -29,8 +29,7 @@ import { evictStartupCacheOnce } from "./startup-cache-eviction.mjs"; import { a
 import { activateExistingWindow, releaseSingleInstanceLock } from "./single-instance.mjs";
 import { bootFailureMessage, bootTimeoutFor, listeningSignal, pollServerIdentity, restoreWaitRanOut, SERVER_LISTENING_GRACE_MS } from "./server-boot-probe.mjs"; import { createRestoreStarts, restorePlace } from "./restore-start.mjs"; import { createRestoringPage } from "./restore-page.mjs";
 import { createServerSupervisor } from "./server-supervisor.mjs";
-import { serverChildLaunch } from "./server-child-launch.mjs"; import { postDesktopMutationToken } from "./desktop-mutation-token.mjs";
-import { desktopServerBackend, rustServerBinary, spawnRustServer } from "./rust-server-child.mjs";
+import { serverChildLaunch } from "./server-child-launch.mjs"; import { postDesktopMutationToken } from "./desktop-mutation-token.mjs"; import { startServerChild } from "./rust-server-child.mjs";
 import { packageUrlFromCommandLine, packageUrlFromDeepLink } from "./package-link.mjs";
 import { chatLinkFrom, chatLinkFromCommandLine, sendToHomePage } from "./chat-link.mjs"; import { installDesktopNotifications } from "./desktop-notifications.mjs"; import { createMacWidgets } from "./mac-widgets.mjs";
 import { createOrganizationEntry, isOrganizationDeepLink, takeOrganizationDeepLink, organizationRestartIntent, withOrganizationRestartIntent, withoutOrganizationRestartIntent } from "./organization-entry.mjs";
@@ -1101,16 +1100,8 @@ async function startServerOn(port, dataDir = runningDataDir ?? startupEnvironmen
   delete childEnv.OMB_SERVER_COMPILE_CACHE;
   if (compileCacheDir) childEnv.OMB_SERVER_COMPILE_CACHE = compileCacheDir;
   slog(`fork ${entry} port=${port}`); launchRecord.mark("serverForked");
-  const rustBinary = desktopServerBackend() === "rust" ? rustServerBinary({ resourcesPath: process.resourcesPath }) : null;
-  if (desktopServerBackend() === "rust" && !rustBinary) slog("omb-backend not found; starting the Node server");
-  const proc = rustBinary
-    ? spawnRustServer({ binary: rustBinary, env: childEnv, dataDir, log: slog })
-    : utilityProcess.fork(entry, [], {
-      env: childEnv,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-  registryRecovery.forked(dataDir);
-  macWidgets.watch(dataDir);
+  const proc = startServerChild({ resourcesPath: process.resourcesPath, env: childEnv, dataDir, log: slog, forkNode: () => utilityProcess.fork(entry, [], { env: childEnv, stdio: ["ignore", "pipe", "pipe"] }) });
+  registryRecovery.forked(dataDir); macWidgets.watch(dataDir);
   let resolveServerExit;
   utilityServerExits.set(proc, new Promise((resolve) => {
     resolveServerExit = resolve;
