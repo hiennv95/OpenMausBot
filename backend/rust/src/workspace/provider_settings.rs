@@ -244,6 +244,17 @@ fn held_bots_resolves_selections_in_roster_order() {
     );
 }
 
+fn fleet_available() -> bool {
+    let socket = std::env::var("OMB_FLEET_SOCKET").unwrap_or_default();
+    let socket = trim(&socket);
+    std::path::Path::new(if socket.is_empty() {
+        "/run/openmausbot/fleet.sock"
+    } else {
+        socket
+    })
+    .exists()
+}
+
 fn owner_status(bytes: &[u8], root: &File, workspace: Option<&Workspace>) -> Option<Value> {
     let document = if bytes.is_empty() {
         "{}"
@@ -252,7 +263,29 @@ fn owner_status(bytes: &[u8], root: &File, workspace: Option<&Workspace>) -> Opt
     };
     let mut fields = owner_settings_fields(document, |name| std::env::var(name).ok()).ok()?;
     fields.insert("cloudStarter".into(), json!(false));
+    fields.insert("waitingForRoom".into(), json!(false));
     fields.insert("pausedBots".into(), json!([]));
+    fields.insert("fleet".into(), json!({"available": fleet_available()}));
+    fields.insert(
+        "toolGroups".into(),
+        if cfg!(feature = "data") {
+            json!(["data", "pages"])
+        } else {
+            json!(["pages"])
+        },
+    );
+    // Only a company runtime sets a policy, and this backend has none.
+    fields.insert("managedPolicy".into(), Value::Null);
+    fields.insert(
+        "browserEngine".into(),
+        json!({
+            "kind": "unavailable",
+            "reason": "the Rust backend has no browser tools yet",
+            "installable": false,
+            "myChrome": false,
+            "engine": "agent-browser",
+        }),
+    );
     let paused = paused_by_person(root)?;
     fields.insert("heldBots".into(), held_bots(&paused, workspace));
     fields.insert("pausedByPerson".into(), json!(paused));

@@ -3874,7 +3874,8 @@ test("desktop chooses and clears main without switching the active conversation"
     body: JSON.stringify({ mainThreadChoice }),
   });
   const before = await request(rust.url, snapshotPath);
-  assert.equal(before.body.bots[0].mainThreadId, seed.firstTask);
+  assert.equal(before.body.bots[0].mainThreadId, seed.active);
+  assert.equal(before.body.bots[0].mainThreadId, (await request(node, snapshotPath)).body.bots[0].mainThreadId);
 
   for (const invalid of [seed.archived, randomUUID(), 7, ""]) {
     const expected = await patch(node, invalid);

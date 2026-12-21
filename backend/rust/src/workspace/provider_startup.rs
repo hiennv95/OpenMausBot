@@ -209,7 +209,7 @@ pub(crate) async fn run(
     let mut requests = logins.refresh.subscribe();
     refresh_logins(&lease, stopping.clone(), &logins).await;
     logins.refresh.send_replace(Refresh::Idle(1));
-    refresh_claude(&lease, &stopping).await;
+    refresh_claude(&lease, &stopping, workspace_events.as_deref()).await;
     refresh(lease.clone(), stopping.clone(), workspace_events).await;
     loop {
         let next = tokio::select! {
@@ -228,7 +228,11 @@ pub(crate) async fn run(
     logins.refresh.send_replace(Refresh::Closed);
 }
 
-async fn refresh_claude(lease: &Mutex<WorkspaceLease>, stopping: &watch::Receiver<()>) {
+async fn refresh_claude(
+    lease: &Mutex<WorkspaceLease>,
+    stopping: &watch::Receiver<()>,
+    workspace_events: Option<&super::Workspace>,
+) {
     let Some(home) = std::env::var_os("HOME")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
@@ -373,7 +377,11 @@ async fn refresh_claude(lease: &Mutex<WorkspaceLease>, stopping: &watch::Receive
         {
             continue;
         }
-        let _ = startup_catalog::write_instance(&root, &id, &catalog, observed_at, build);
+        if startup_catalog::write_instance(&root, &id, &catalog, observed_at, build).is_ok()
+            && let Some(workspace) = workspace_events
+        {
+            workspace.publish_provider_refresh(&root);
+        }
     }
 }
 

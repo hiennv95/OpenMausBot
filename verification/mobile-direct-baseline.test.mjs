@@ -1749,7 +1749,7 @@ test("the default Rust Companion manages only its phone's stored push activity",
   }, signal: t.signal });
   assert.equal(forged.status, 403);
   assert.equal(forged.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await forged.json(), { error: "Only a paired phone can register for alerts, and only for itself." });
+  assert.deepEqual(await forged.json(), { error: "forbidden: invalid companion request", errorKey: "serverError.auth.invalidCompanion" });
   assert.equal(await readFile(store, "utf8"), storeBytes);
 
   const updated = { ...registration, startToken: "A".repeat(64), ongoing: true };

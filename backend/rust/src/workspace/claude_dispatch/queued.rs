@@ -114,16 +114,9 @@ async fn queued_target(
     queue: &str,
     request: Request,
 ) -> Result<QueuedTarget, Box<Response>> {
-    let peer = if paired_queue(&request) {
-        FixturePeer::Companion
-    } else {
-        conversations
-            .app
-            .desktop
-            .authorize_write(request.headers())
-            .map_err(crate::protocol::refusal_response)?;
-        FixturePeer::Local
-    };
+    let peer = conversations
+        .peer(request.headers(), paired_queue(&request))
+        .map_err(crate::protocol::refusal_response)?;
     let slot = conversations.slot().ok_or_else(|| {
         error(
             StatusCode::SERVICE_UNAVAILABLE,

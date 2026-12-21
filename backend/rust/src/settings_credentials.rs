@@ -21,6 +21,9 @@ const PROVIDERS: &[(&str, &str, &str)] = &[
     ("openrouter", "key", "OMB_OPENROUTER_API_KEY"),
     ("openaiCompat", "key", "OPENAI_COMPAT_API_KEY"),
     ("opencodeGo", "apiKey", "OPENCODE_API_KEY"),
+    ("hindsight", "key", "OMB_HINDSIGHT_API_KEY"),
+    ("composio", "apiKey", "COMPOSIO_API_KEY"),
+    ("box", "token", "BOX_TOKEN"),
 ];
 
 const SAVED_KEYS: &[(&str, &str, &str, &str)] = &[

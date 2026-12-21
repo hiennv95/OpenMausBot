@@ -1,4 +1,4 @@
-use super::settings_credentials::owner_credential_fields;
+use super::settings_credentials::{owner_credential_fields, setting};
 use crate::engine::EFFORT_LEVELS;
 use crate::js_data::{is_whitespace, number, trim};
 use serde_json::{Map, Value, json};
@@ -212,6 +212,42 @@ fn privacy_status(config: &Value, env: &impl Fn(&str) -> Option<String>) -> Valu
     status
 }
 
+/// Node's `connectionMode` without the managed broker, which this backend does not reach.
+fn composio(status: &mut Value, saved: &Value, key: &str) {
+    let personal = &saved["personal"];
+    let text = |field: &str| personal[field].as_str().filter(|text| !text.is_empty());
+    let chosen = text("orgId").is_some() && text("projectId").is_some();
+    let is_personal = trim(key).starts_with("uak_");
+    if is_personal {
+        let name = text("orgName").map(trim).filter(|name| !name.is_empty());
+        status["personal"] = json!({ "orgName": name.or(text("orgId")).unwrap_or_default() });
+        if !chosen {
+            status["personal"]["choose"] = json!(true);
+        }
+    }
+    let connected = status["configured"] == true && (!is_personal || chosen);
+    status["configured"] = json!(connected);
+    status["mode"] = json!(if connected {
+        "self-hosted"
+    } else {
+        "unavailable"
+    });
+}
+
+fn thread_titles(config: &Value) -> Value {
+    let model = &config["model"];
+    let selected = bounded_text(&model["instanceId"], 200)
+        .zip(bounded_text(&model["model"], 500))
+        .filter(|(instance, model)| !instance.is_empty() && !model.is_empty())
+        .map(|(instance, model)| json!({ "instanceId": instance, "model": model }));
+    json!({
+        "model": selected,
+        "followUp": config["followUp"] == true,
+        // Engines that can write a title: this backend asks none.
+        "instances": [],
+    })
+}
+
 pub fn safety_floor_enabled(config: &Value, setting: Option<&str>) -> bool {
     !cfg!(windows)
         && (setting.is_some_and(|value| trim(value) == "1")
@@ -373,6 +409,14 @@ pub fn owner_settings_fields(
     {
         fields.get_mut("postiz").expect("credential fields")["url"] = json!(url);
     }
+    fields.get_mut("hindsight").expect("credential fields")["enabled"] =
+        json!(config["hindsight"]["enabled"] == true);
+    let composio_key = setting(&config["composio"], "apiKey", "COMPOSIO_API_KEY", &env);
+    composio(
+        fields.get_mut("composio").expect("credential fields"),
+        &config["composio"],
+        composio_key.as_deref().unwrap_or_default(),
+    );
     let threads = &config["threads"];
     let saved_limit = bounded_int(&threads["maxConcurrentPerBot"], 1, 16);
     if let Some(limit) = saved_limit.or_else(|| default_thread_limit(&env)) {
@@ -410,6 +454,7 @@ pub fn owner_settings_fields(
         ("newBots".into(), effort.map_or_else(|| json!({}), |effort| json!({ "effort": effort }))),
         ("automaticRecovery".into(), automatic_recovery(&config["automaticRecovery"])),
         ("teammateSkills".into(), json!(teammate_skills.as_deref().unwrap_or("apply"))),
+        ("threadTitles".into(), thread_titles(&config["threadTitles"])),
         ("computerName".into(), json!(bounded_text(&config["computerName"], 63).unwrap_or_default())),
         ("language".into(), json!(config["language"].as_str().unwrap_or_default())),
         ("everyBotRules".into(), json!(rules)),
@@ -442,6 +487,7 @@ pub fn owner_settings_fields(
             "roomMemoryCapture": features["roomMemoryCapture"] == true,
             "parallelRoomJobs": features["parallelRoomJobs"] != false,
             "savedSteps": features["savedSteps"] != false,
+            "savedStepsHere": false,
             "skillBurger": features["skillBurger"] != false,
             "usbPhoneTakeover": features["usbPhoneTakeover"] == true,
             "showToolCalls": features["showToolCalls"] == true,

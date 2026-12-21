@@ -207,6 +207,43 @@ for (const [name, settings, provider, extraction] of helperSettings) {
   });
 }
 
+const connectedSettings = [
+  ["defaults", {}, "unavailable"],
+  ["saved service keys", {
+    hindsight: { key: "fixture-hindsight-key", enabled: true },
+    composio: { apiKey: "ak_fixture-composio-key" }, box: { token: "boat_fixture-boat-token" },
+    threadTitles: { model: { instanceId: "claude", model: "claude-haiku-4-5" }, followUp: true },
+  }, "self-hosted"],
+  ["a personal Composio key without its organization", {
+    composio: { apiKey: "uak_fixture-composio-key" },
+  }, "unavailable"],
+  ["a personal Composio key with its organization", {
+    composio: { apiKey: "uak_fixture-composio-key", personal: { orgId: "org-1", orgName: " Fixture ", projectId: "project-1" } },
+  }, "self-hosted"],
+  ["a personal Composio key whose organization has no name", {
+    composio: { apiKey: "uak_fixture-composio-key", personal: { orgId: "org-1", projectId: "project-1" } },
+  }, "self-hosted"],
+];
+for (const [name, settings, mode] of connectedSettings) {
+  test(`standalone connected-service config matches pinned Node for ${name}`, {
+    skip: !binary, timeout: 45_000,
+  }, async (t) => {
+    const { node, owner, rust } = await fixture(t, (config) => Object.assign(config, settings));
+    const select = ({ waitingForRoom, fleet, managedPolicy, hindsight, composio, box, threadTitles: { model, followUp } }) =>
+      ({ waitingForRoom, fleet, managedPolicy, hindsight, composio, box, threadTitles: { model, followUp } });
+    const expected = select(await readOwnerConfig(node.info.url, owner));
+    assert.equal(expected.composio.mode, mode);
+    const status = await readOwnerConfig(rust, owner);
+    assert.deepEqual(select(status), expected);
+    // This backend has none of these yet, so it must not offer them.
+    assert.deepEqual(status.toolGroups.filter((group) => !["data", "pages"].includes(group)), []);
+    assert.deepEqual(status.threadTitles.instances, []);
+    assert.equal(status.browserEngine.kind, "unavailable");
+    assert.equal(status.features.savedStepsHere, false);
+    assert.equal(status.features.roomFeed, undefined);
+  });
+}
+
 const imageSettings = [
   ["defaults", {}, "openai", false],
   ["automatic connections use the first available provider", {

@@ -422,3 +422,41 @@ fn capabilities(entry: &ProviderInstance, known: bool) -> Option<Value> {
         "approvalReview": steer_images, "backgroundText": background_text,
     }))
 }
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_model_with_a_newer_one_in_its_line_is_older_unless_it_is_the_default() {
+        for (engine, expected) in [
+            (
+                "claude",
+                &[
+                    "claude-fable-5-1",
+                    "claude-fable-5",
+                    "claude-opus-5",
+                    "claude-sonnet-5",
+                    "claude-haiku-4-5",
+                    "claude-opus-4-8",
+                    "claude-opus-4-7",
+                    "claude-opus-4-6",
+                    "claude-opus-4-5",
+                    "claude-sonnet-4-6",
+                ][..],
+            ),
+            ("grok", &["grok-4.6", "grok-4.5"]),
+            ("kimi", &[]),
+        ] {
+            let catalog = json!(manifest_catalog(engine, None).unwrap());
+            let older: Vec<_> = catalog["options"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|option| option["older"] == true)
+                .map(|option| option["id"].as_str().unwrap())
+                .collect();
+            assert_eq!(older, expected, "{engine}");
+        }
+    }
+}

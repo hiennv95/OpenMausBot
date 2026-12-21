@@ -19,7 +19,8 @@ try {
     ...providers,
     anthropic: { key: "elevenchars" },
     groq: { key: "\uFEFF\u00A0" },
-    opencodeGo: { apiKey: "configured-opencode-demo" },
+    opencodeGo: { apiKey: "configured-opencode-demo" }, hindsight: { key: "fixture-hindsight-HIND" },
+    composio: { apiKey: "fixture-composio-COMP" }, box: { token: "fixture-boat-token-BOAT" },
     tts: { key: "fixture-tts-TEST", geminiKey: "fixture-gemini-😺ab", cartesiaKey: "fixture-cartesia-TEST" },
     decider: { key: "fixture-jev-key-JEV0", openrouterKey: "fixture-or-key-OR20",
       workersAiToken: "fixture-workers-W500", customKey: "fixture-custom-DECI" },
@@ -31,7 +32,8 @@ try {
     ["desktop environment and explicit empty override", stored, {
       OMB_OPENAI_API_KEY: "fixture-from-env-NEW1", OMB_MINIMAX_API_KEY: "",
       OMB_CUSTOM_IMAGE_KEY: "fixture-from-env-NEW2", OMB_CARTESIA_API_KEY: "",
-      OMB_ANTHROPIC_API_KEY: "fixture-from-env-NEW3",
+      OMB_ANTHROPIC_API_KEY: "fixture-from-env-NEW3", OMB_HINDSIGHT_API_KEY: "",
+      COMPOSIO_API_KEY: "fixture-from-env-NEW4", BOX_TOKEN: "fixture-from-env-NEW5",
     }],
     ["legacy Fish Audio key", { live: { key: "legacy-fish-KEY1", keyFor: "fish" } }, {}],
     ["explicit Fish Audio key owns its slot",
@@ -92,16 +94,15 @@ try {
       { OMB_CLOUD_VOICE_TOKEN: "fixture-unpaired-voice-token" }],
   ];
   const results = [];
-  const keys = [...Object.keys(providers), "opencodeGo"];
+  const fields = Object.fromEntries(Object.keys(providers).map((name) => [name, "key"]));
+  Object.assign(fields, { opencodeGo: "apiKey", hindsight: "key", composio: "apiKey", box: "token" });
   for (const [name, config, env] of cases) {
     const file = join(directory, "config.json");
     writeFileSync(file, JSON.stringify(config), { mode: 0o600 });
     Object.assign(process.env, env);
     try {
       const loaded = loadConfig();
-      const expected = Object.fromEntries(keys.map((key) => [
-        key, keyStatus(loaded[key]?.[key === "opencodeGo" ? "apiKey" : "key"]),
-      ]));
+      const expected = Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, keyStatus(loaded[key]?.[field])]));
       expected.savedKeys = nestedKeyStatus(loaded);
       results.push({ name, config, env, expected, live: liveSettingsFor(loaded) });
     } finally {

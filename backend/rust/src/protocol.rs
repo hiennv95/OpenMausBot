@@ -998,6 +998,40 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn only_api_json_is_private_and_untyped_guesses_are_refused() {
+        use tower::ServiceExt;
+        let app = Router::new()
+            .route(
+                "/api/data",
+                axum::routing::get(|| async { Json(serde_json::json!({})) }),
+            )
+            .route("/api/text", axum::routing::get(|| async { "text" }))
+            .route(
+                "/api/kept",
+                axum::routing::get(|| async {
+                    ([(header::CACHE_CONTROL, "max-age=60")], Json(()))
+                }),
+            )
+            .route(
+                "/data.json",
+                axum::routing::get(|| async { Json(serde_json::json!({})) }),
+            )
+            .layer(axum::middleware::from_fn(private_json));
+        for (path, cache, sniff) in [
+            ("/api/data", Some("no-store"), Some("nosniff")),
+            ("/api/kept", Some("max-age=60"), Some("nosniff")),
+            ("/api/text", None, None),
+            ("/data.json", None, None),
+        ] {
+            let request = Request::get(path).body(axum::body::Body::empty()).unwrap();
+            let response = app.clone().oneshot(request).await.unwrap();
+            let header = |name: &str| response.headers().get(name).map(|v| v.to_str().unwrap());
+            assert_eq!(header("cache-control"), cache, "{path}");
+            assert_eq!(header("x-content-type-options"), sniff, "{path}");
+        }
+    }
+
+    #[tokio::test]
     async fn large_static_body_yields_bounded_chunks() {
         use futures_util::StreamExt;
 

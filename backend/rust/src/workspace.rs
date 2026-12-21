@@ -1346,7 +1346,6 @@ mod tests {
             epoch: "refresh".into(),
             snapshot: Map::new(),
         });
-        workspace.publish_provider_refresh(&root);
         std::fs::write(directory.path().join("config.json"), b"invalid").unwrap();
         workspace.publish_provider_refresh(&root);
         let state = workspace.state.lock().unwrap();

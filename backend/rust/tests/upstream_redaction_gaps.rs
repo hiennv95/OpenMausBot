@@ -34,6 +34,24 @@ fn a_google_access_token_is_masked_like_pinned_node() {
         .unwrap();
 }
 
+#[test]
+fn dots_that_end_the_sentence_go_with_the_key_where_node_leaves_them() {
+    let mut oracle = Oracle::start();
+    for (before, dots) in [("Bearer ", "..."), ("token=", "."), ("--token ", "..")] {
+        let text = format!("{before}sk-ant-api03-abcdefghij1234567890{dots}");
+        assert_eq!(
+            redact_credentials(&text, &[]),
+            format!("{before}«redacted {} chars»", 33 + dots.len()),
+            "{text}"
+        );
+        assert_eq!(
+            node(&mut oracle, &text),
+            json!(format!("{before}«redacted 33 chars»{dots}")),
+            "{text}"
+        );
+    }
+}
+
 /// Inside a value the whole value is one secret, so nothing in front of the token may stay.
 #[test]
 fn a_google_access_token_inside_a_value_takes_its_prefix_with_it() {

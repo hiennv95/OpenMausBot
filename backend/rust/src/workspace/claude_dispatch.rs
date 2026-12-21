@@ -580,13 +580,9 @@ async fn stop(
     Path(bot): Path<String>,
     request: Request,
 ) -> Response {
-    let peer = if paired_stop(&request) {
-        FixturePeer::Companion
-    } else {
-        if let Err(refusal) = conversations.app.desktop.authorize_write(request.headers()) {
-            return crate::protocol::refusal_response(refusal);
-        }
-        FixturePeer::Local
+    let peer = match conversations.peer(request.headers(), paired_stop(&request)) {
+        Ok(peer) => peer,
+        Err(refusal) => return crate::protocol::refusal_response(refusal),
     };
     let body = match interrupt_body(request, 8192).await {
         Ok(body) => body,
@@ -865,9 +861,7 @@ async fn answer(
     thread: Option<String>,
     request: Request,
 ) -> Response {
-    if !paired_approval(&request)
-        && let Err(refusal) = conversations.app.desktop.authorize_write(request.headers())
-    {
+    if let Err(refusal) = conversations.peer(request.headers(), paired_approval(&request)) {
         return crate::protocol::refusal_response(refusal);
     }
     let Ok(Json(body)) = Json::<Respond>::from_request(request, &()).await else {

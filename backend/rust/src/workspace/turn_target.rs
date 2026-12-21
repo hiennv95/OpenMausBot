@@ -73,14 +73,9 @@ async fn replay_receipt(
 ) -> Result<Response, Box<Response>> {
     let conversations = state.conversations;
     let app = &conversations.app;
-    let peer = if is_companion_send(&request) {
-        FixturePeer::Companion
-    } else {
-        app.desktop
-            .authorize_write(request.headers())
-            .map_err(crate::protocol::refusal_response)?;
-        FixturePeer::Local
-    };
+    let peer = conversations
+        .peer(request.headers(), is_companion_send(&request))
+        .map_err(crate::protocol::refusal_response)?;
     let slot = conversations.slot().ok_or_else(|| {
         error(
             StatusCode::SERVICE_UNAVAILABLE,

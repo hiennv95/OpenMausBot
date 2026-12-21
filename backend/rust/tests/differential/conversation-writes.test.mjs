@@ -54,6 +54,13 @@ const AUTO_ASKS = [
   // Names that look like the bot's own file and are not.
   { id: "dot-name", tool: "Read", input: (dir, bot) => ({ file_path: join(dir, "workspaces", bot, "..notes.md") }), respond: { behavior: "deny" } },
   { id: "next-line", tool: "Bash", input: { command: "cat note.md\u0085" }, respond: { behavior: "deny" } },
+  // "Allow for this request" lasts for the turn and for that tool; a refusal or a tool that can change things keeps none.
+  { id: "turn-refused", tool: "Read", input: (dir) => ({ file_path: join(dir, "config.json") }), respond: { behavior: "deny", allowTurn: true } },
+  { id: "turn-allow", tool: "Read", input: (dir) => ({ file_path: join(dir, "config.json") }), respond: { behavior: "allow", allowTurn: true } },
+  { id: "turn-allowed", tool: "Read", input: (dir) => ({ file_path: join(dir, "bots.json") }) },
+  { id: "turn-other-tool", tool: "Glob", input: { pattern: "*.json" }, respond: { behavior: "deny" } },
+  { id: "turn-shell", tool: "Bash", input: { command: "echo turn" }, respond: { behavior: "allow", allowTurn: true } },
+  { id: "turn-shell-again", tool: "Bash", input: { command: "echo turn" }, respond: { behavior: "deny" } },
   { id: "own-write", tool: "Bash", input: { command: "cat note.md > copy.md" }, respond: { behavior: "deny" } },
 ];
 const dataGrant = `provider-tool:claude:data:list_tables:${createHash("sha256").update('{"builtin":"data"}').digest("hex").slice(0, 16)}`;
@@ -149,6 +156,7 @@ test("Claude Ask-mode auto verdicts match pinned Node", {
     ["tool", "auto-approved", "tool-allowlist"],
     ["own-cat", "auto-approved", "own-files"],
     ["own-read", "auto-approved", "own-files"],
+    ["turn-allowed", "auto-approved", "turn-allow"],
   ]);
   assert.equal(node.asks.floor.answer.behavior, "deny");
   assert.equal(node.asks.unsaved.responded.status, 403);
@@ -1903,6 +1911,112 @@ test("the phone receives Node's Stop label in live frames and refreshed history"
     assert.deepEqual(live.message, note);
     results.push({ live: shape(live.message), history: shape(note), cancelled: user.requestCancelled });
   }
+  assert.deepEqual(results[1], results[0]);
+});
+
+test("a phone follows send, first text, Stop and the saved turn alike on every Companion", {
+  skip: process.platform === "win32", timeout: 180_000,
+}, async (t) => {
+  const { openEvents } = await import("../../../../verification/fixtures/mobile-direct.mjs");
+  const results = {};
+  for (const [topology, side, companion] of [["T1", "node", "node"], ["T2", "rust", "node"], ["T3", "rust", "rust"]]) {
+    const companionToken = randomBytes(32).toString("base64url");
+    const { api, bot, thread, shape } = await claudeAskRig(t, side, { companionToken });
+    const { session, token, callPhone } = await connectFixturePhone(t, companion, api, companionToken);
+    const snapshot = await callPhone("GET", "/api/bots?messages=200&tail=20");
+    assert.equal(snapshot.status, 200);
+    const { req, response } = await openEvents(session, token, snapshot.body.cursor);
+    t.after(() => req.destroy());
+    const origin = performance.now();
+    const elapsed = () => Math.round(performance.now() - origin);
+    const seen = [];
+    response.setEncoding("utf8");
+    let pending = "";
+    response.on("data", (chunk) => {
+      const events = (pending + chunk).split("\n\n");
+      pending = events.pop();
+      for (const event of events) {
+        const data = event.split("\n").find((line) => line.startsWith("data: "));
+        if (data) seen.push({ ms: elapsed(), frame: JSON.parse(data.slice(6)) });
+      }
+    });
+    const next = (matches) => waitFor(async () => seen.find(({ frame }) => matches(frame)), 4_000);
+    const runtime = (type) => ({ kind, event }) => kind === "runtime" && event.threadId === thread && event.type === type;
+
+    const sent = await callPhone("POST", `/api/bots/${bot}/messages`, { threadId: thread, text: "Stream to this phone.", sendId: randomUUID() });
+    assert.equal(sent.status, 202, JSON.stringify(sent.body));
+    const accepted = elapsed();
+    const started = await next(runtime("turn.started"));
+    const first = await next(runtime("content.delta"));
+    const live = await callPhone("GET", `/api/threads/${thread}/messages?limit=50`);
+    const stopped = await callPhone("POST", `/api/bots/${bot}/interrupt`, { threadId: thread, turnId: started.frame.event.turnId });
+    assert.deepEqual(stopped, { status: 200, body: { ok: true } });
+    const stopAnswered = elapsed();
+    const ended = await next(runtime("turn.completed"));
+    const saved = await waitFor(async () => {
+      const history = await callPhone("GET", `/api/threads/${thread}/messages?limit=50`);
+      return history.body.messages.some((row) => row.kind === "digest") && history.body.messages;
+    }, 4_000);
+    t.diagnostic(JSON.stringify({ topology, accepted, started: started.ms, firstText: first.ms, stopAnswered, ended: ended.ms, saved: elapsed() }));
+    t.diagnostic(JSON.stringify({ topology, frames: seen.map(({ frame }) => frame.event?.type ?? frame.kind) }));
+    const request = live.body.messages.find((row) => row.id === sent.body.message.id);
+    results[topology] = {
+      firstText: first.frame.event.delta,
+      pendingWhileLive: request.requestPending,
+      stopReason: ended.frame.event.stopReason,
+      saved: saved.slice(saved.findIndex((row) => row.id === request.id)).map((row) => {
+        const { digest, sendId: _send, itemId: _item, turnCompletedAt: _completed, ...rest } = shape(row);
+        return { ...rest, ...(digest ? { digest: { tools: digest.tools, reply: digest.reply, error: digest.error } } : {}) };
+      }),
+    };
+  }
+  assert.equal(results.T1.pendingWhileLive, true);
+  assert.ok(results.T1.firstText);
+  assert.deepEqual(results.T2, results.T1);
+  assert.deepEqual(results.T3, results.T1);
+});
+
+test("a phone behind Node's Companion queues, cancels and answers a card on Rust like on pinned Node", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const results = [];
+  for (const side of ["node", "rust"]) {
+    const companionToken = randomBytes(32).toString("base64url");
+    const { api, bot, thread, finish, turnLaunch, askSocket, cardFrame } = await claudeAskRig(t, side, { companionToken });
+    const { callPhone } = await connectFixturePhone(t, "node", api, companionToken);
+    const send = (text, extra) => callPhone("POST", `/api/bots/${bot}/messages`, { threadId: thread, text, sendId: randomUUID(), ...extra });
+    assert.equal((await send("Ask before reading.")).status, 202);
+    const engine = await askSocket((await turnLaunch(new Set())).pid);
+    const queued = await send("Then summarize it.", { followUp: "queue" });
+    const cancelled = await callPhone("DELETE", `/api/bots/${bot}/queue/${queued.body.queueId}`, { threadId: thread });
+    engine.ask("phone-card", "WebFetch", { url: "https://example.invalid" });
+    await cardFrame("phone-card");
+    const answered = await callPhone("POST", `/api/bots/${bot}/respond`, { threadId: thread, requestId: "phone-card", behavior: "allow" });
+    const verdict = await engine.answer("phone-card");
+    const forged = [];
+    for (const [method, path, body] of [
+      ["POST", "messages", { threadId: thread, text: "Forged.", sendId: randomUUID() }],
+      ["POST", "interrupt", { threadId: thread }],
+      ["POST", "respond", { threadId: thread, requestId: "phone-card", behavior: "allow" }],
+      ["DELETE", `queue/${queued.body.queueId}`, { threadId: thread }],
+    ]) {
+      const response = await fetch(`${api.url}/api/bots/${bot}/${path}`, {
+        method, body: JSON.stringify(body), headers: {
+          "content-type": "application/json", "x-openmausbot-companion": "1",
+          "x-openmausbot-companion-device": "fixture", "x-openmausbot-companion-auth": randomBytes(32).toString("base64url"),
+        },
+      });
+      forged.push(response.status);
+      await response.arrayBuffer();
+    }
+    await writeFile(finish, "finish");
+    results.push({ queued: queued.status, cancelled, answered, behavior: verdict.behavior, forged });
+  }
+  assert.equal(results[0].queued, 202);
+  assert.equal(results[0].cancelled.status, 200);
+  assert.equal(results[0].answered.status, 200);
+  assert.equal(results[0].behavior, "allow");
+  assert.deepEqual(results[0].forged, [403, 403, 403, 403]);
   assert.deepEqual(results[1], results[0]);
 });
 

@@ -1,5 +1,5 @@
 use super::{Captures, LazyLock, Regex, ascii_word, replace};
-use std::{collections::HashSet, ops::Range};
+use std::ops::Range;
 
 fn mask(value: &str) -> String {
     format!("«redacted {} chars»", value.encode_utf16().count())
@@ -77,13 +77,10 @@ fn mask_values_whole(input: String) -> String {
     )
 }
 
-/// Where group `value` of each match of `pattern` stands. A value that runs past the end of a known key only by dots
-/// ends with the key: the dots end the sentence.
 fn value_spans(
     input: &str,
     pattern: &Regex,
     value: usize,
-    key_ends: &HashSet<usize>,
     accept: impl Fn(&Captures<'_>, &str, &str) -> bool,
 ) -> Vec<Range<usize>> {
     let mut spans = Vec::new();
@@ -96,16 +93,7 @@ fn value_spans(
             from = whole.start() + first.len_utf8();
             continue;
         }
-        let found = captures.get(value).expect("credential value");
-        let closed =
-            found.end() < whole.end() || captures.name("quote").is_some_and(|q| !q.is_empty());
-        let bare = found.start() + found.as_str().trim_end_matches('.').len();
-        let end = if !closed && key_ends.contains(&bare) {
-            bare
-        } else {
-            found.end()
-        };
-        spans.push(found.start()..end);
+        spans.push(captures.get(value).expect("credential value").range());
         from = whole.end();
     }
     spans
@@ -356,9 +344,8 @@ fn redact_with(input: &str, held_credentials: &[&str], google_tokens: bool) -> S
     if google_tokens {
         spans.extend(google().find_iter(&input).map(|m| m.range()));
     }
-    let key_ends = spans.iter().map(|span| span.end).collect();
     let values = |pattern, value, accept: &dyn Fn(&Captures<'_>, &str, &str) -> bool| {
-        value_spans(&input, pattern, value, &key_ends, accept)
+        value_spans(&input, pattern, value, accept)
     };
     let mut found = values(
         pattern!(r"((?-u:\b)Bearer\s+)([A-Za-z0-9._~+/=-]{12,})"),
