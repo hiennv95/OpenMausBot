@@ -1,4 +1,6 @@
-# Master plan migration Rust toàn diện — OpenMausBot
+# Roadmap migration Rust và desktop C++ với Slint cho OpenMausBot
+
+Giao việc và cập nhật trạng thái backend trong [backlog 35 task](rust-execution-2026-12-21.md). Roadmap phân bổ công việc cho bốn agent theo tuần. Sau S04, dùng số đo thực tế để ước lượng lại các sprint sau.
 
 ## 1. Kiến trúc đích và mục tiêu
 
@@ -133,7 +135,7 @@ Người dùng giữ quyền quyết định những thay đổi sản phẩm, n
 | P7 | Nền tảng desktop C++ và Slint | S43–S48 | 6 | 96 |
 | P8 | Slint UI migration | S49–S60 | 12 | 192 |
 | P9 | Packaging và release | S61–S68 | 8 | 128 |
-| **Tổng** | **272 task chính** | **68 sprint** | **68** | **1.088** |
+| **Tổng** | **272 lượt phân công** | **68 sprint** | **68** | **1.088** |
 
 ### Các mốc dự kiến
 
@@ -154,11 +156,49 @@ Người dùng giữ quyền quyết định những thay đổi sản phẩm, n
 
 ---
 
-## 3. Backlog chi tiết 68 sprint
+## 3. Ánh xạ backlog với lịch 68 sprint
 
-Mỗi ô trong bốn cột agent là một task chính, có ID theo mẫu `S01-A`, `S01-B`, `S01-C`, `S01-D`. Mỗi task được cấp tối đa 4 agent-days, bao gồm kiểm thử liên quan.
+Một mã như S07-A chỉ ô của agent A ở tuần 07. Khi giao việc, dùng ID trong backlog, ví dụ B1 cho phần chọn model ở S07-A và tạo task ở S08-A. Một ID có thể trải qua nhiều tuần. Dấu / nối các ID cùng dùng kết quả của một ô. Các mã P0–P3 trong bảng là ID của backlog. Số phase chỉ thứ tự triển khai.
 
-Các task cùng hàng chạy song song khi không phụ thuộc kết quả của nhau. Các bước tích hợp cần kết quả trong cùng sprint sử dụng fixture hoặc contract đã khóa để triển khai trước.
+Các ô cùng hàng có thể chạy song song trên fixture riêng sau khi chốt contract. R1 áp dụng cho từng thay đổi, kể cả khi ô chỉ ghi ID tính năng. Từ S37 đến S42, cả bốn agent thực hiện R5. R6 chuyển sang các mốc D0–D6 của [kế hoạch desktop](../docs/plans/desktop-host-migration/README.md) sau khi backend và Companion đạt nghiệm thu và có ủy quyền.
+
+| ID backlog | Phạm vi | Lượt phân công dự kiến |
+|---|---|---|
+| `P0` | Build sạch và chuẩn đối chiếu | S01-A, S01-D, S02-A, S03-A, S03-D |
+| `P1` | Kiểm kê | S02-D, S03-D, S30-D |
+| `P2` | App phát hành | S02-C, S17-D, S18-D, S19-D, S20-D, S35-C |
+| `P3` | Đo trước khi tối ưu | S04-D, S33-B, S33-D, S34-B |
+| `A1` | Khởi động và SSE | S04-A, S05-A, S05-D, S06-A, S06-D |
+| `A2` | Provider và model | S05-B, S06-B, S13-B, S14-D |
+| `B1` | Tạo và chọn task | S07-A, S08-A |
+| `B2` | Workspace và lưu trữ | S05-C, S06-C, S07-B, S08-B, S11-A, S12-A |
+| `B3` | Vòng đời bot | S07-C, S08-C, S09-B, S10-B |
+| `B4` | Lịch sử | S09-A, S09-C, S10-A, S10-C |
+| `C1` | Companion | S01-C, S04-C, S13-C, S17-A, S17-B, S17-C, S18-A, S18-B, S18-C, S19-A, S20-A |
+| `C2` | Relay và push | S03-C, S19-C, S20-C |
+| `D1` | Cách ly bot | S01-B, S02-B, S03-B, S04-B, S11-B, S11-C, S11-D, S12-B, S12-C, S12-D, S16-D, S35-B |
+| `D2` | Gửi, duyệt và dừng | S13-A, S13-C, S13-D, S14-A, S14-B, S14-C, S15-B, S15-C, S15-D, S16-B, S16-C, S35-B |
+| `D3` | API và công cụ nội bộ | S15-A, S16-A |
+| `E1` | Ba module còn ở unit test | S21-A, S22-A, S22-D |
+| `E2` | Tự động hóa | S21-B, S21-C, S21-D, S22-B |
+| `E3` | Cộng tác | S23-A, S23-B, S23-C, S23-D, S24-A, S24-B, S24-C, S24-D |
+| `E4` | Skill và bộ nhớ | S25-A, S25-B, S26-A, S26-B |
+| `E5` | Gói cộng đồng | S25-C, S25-D, S26-C, S26-D |
+| `E6` | Trình duyệt và app cục bộ | S27-B, S27-C, S28-B, S28-C, S28-D |
+| `E7` | Tích hợp ngoài | S27-A, S27-D, S28-A, S28-D |
+| `E8` | Media và cuộc họp | S29-C, S30-C |
+| `E9` | Data workspace | S29-A, S29-B, S29-D, S30-A, S30-B |
+| `E10` | Giao diện và sử dụng | S22-C |
+| `F1` | Standalone | S19-B, S20-B, S20-D |
+| `F2` | Backup và restore | S09-D, S10-D |
+| `F3` | Loại Enterprise | S32-D |
+| `F4` | Electron và CLI | S31-A, S31-B, S31-C, S32-A, S32-B, S32-C, S36-C |
+| `R1` | Từng thay đổi | S07-D, S14-D, S16-D |
+| `R2` | Ứng viên tích hợp | S31-D, S34-D, S35-D |
+| `R3` | Rollback | S04-D, S08-D, S33-A, S34-A, S36-A |
+| `R4` | Nghiệm thu backend | S33-C, S34-C, S35-A, S36-B, S36-C, S36-D |
+| `R5` | Sau khi backend đạt | S37–S42 · A–D |
+| `R6` | Mốc desktop riêng | S43–S68 · A–D |
 
 ### Phase 0 — Baseline và verification
 
@@ -166,23 +206,23 @@ Các task cùng hàng chạy song song khi không phụ thuộc kết quả củ
 
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
-| S01 | Build Rust sạch không Node | Audit sandbox #9726 | Tái hiện mobile streaming | Khóa upstream, predecessor và artifact |
-| S02 | Tách Rust-only test | Audit engine environment | Baseline mobile T1–T5 | Audit 55 nhóm inventory |
-| S03 | Ghi fixture HTTP, SSE, SQLite | Xác định policy từng bot | Kiểm tra relay, VPN và push | CI differential và inventory omission test |
-| S04 | Replay startup và cache Claude | Prototype sandbox enforcement | Timeline partial, Stop, reconnect | Benchmark baseline và rollback sớm |
+| S01 | `P0` Build Rust sạch không Node | `D1` Audit sandbox #9726 | `C1` Tái hiện mobile streaming | `P0` Khóa upstream, predecessor và artifact |
+| S02 | `P0` Tách Rust-only test | `D1` Audit engine environment | `P2` Baseline mobile T1–T5 | `P1` Audit 55 nhóm inventory |
+| S03 | `P0` Ghi fixture HTTP, SSE, SQLite | `D1` Xác định policy từng bot | `C2` Kiểm tra relay, VPN và push | `P0/P1` CI differential và inventory omission test |
+| S04 | `A1` Replay startup và cache Claude | `D1` Prototype sandbox enforcement | `C1` Timeline partial, Stop, reconnect | `P3/R3` Benchmark baseline và rollback sớm |
 
 **Checklist nghiệm thu P0**
 
-- [ ] Build Rust từ checkout sạch.
-- [ ] Có tập test Rust thuần được xác nhận.
-- [ ] Node đối chứng được dựng độc lập tại SHA `0674580efe916bd6853dcaa52ec452f4b052f10b`.
-- [ ] Binary Node tiền nhiệm 0.1.204 được xác nhận riêng.
-- [ ] Inventory phát hiện được module bị bỏ sót.
-- [ ] Có test tái hiện sai khác startup config.
-- [ ] Có bằng chứng ban đầu cho #9726.
-- [ ] Có số đo RSS, startup, streaming và reconnect.
-- [ ] Đã ghi nhận những giới hạn của mobile app phát hành.
-- [ ] Đối chiếu phạm vi desktop với kế hoạch C++ và Slint hiện có.
+- Build Rust từ checkout sạch.
+- Có tập test Rust thuần được xác nhận.
+- CI đọc SHA từ [upstream.lock](../verification/upstream.lock) để dựng Node OSS đối chứng và kiểm tra SHA của artifact trước mọi phép so sánh. Mốc v0.1.213 hiện dùng `7e949472abb5b3d55549423665845e325070de2a`.
+- Binary Node tiền nhiệm 0.1.204 được xác nhận riêng.
+- Inventory phát hiện được module bị bỏ sót.
+- Có test tái hiện sai khác startup config.
+- Có bằng chứng ban đầu cho #9726.
+- Có số đo RSS, startup, streaming và reconnect.
+- Đã ghi nhận những giới hạn của mobile app phát hành.
+- Đối chiếu phạm vi desktop với kế hoạch C++ và Slint hiện có.
 
 **Đầu ra:** Baseline có thể tái lập và backlog được hiệu chỉnh theo khoảng cách thực tế.
 
@@ -194,26 +234,26 @@ Các task cùng hàng chạy song song khi không phụ thuộc kết quả củ
 
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
-| S05 | Startup config và SSE ordering | Provider availability | Workspace format 2/3 | Startup differential suite |
-| S06 | SSE retention và reconnect | Model catalog và login refresh | Workspace lease và stale lease | Snapshot race và slow-client test |
-| S07 | Saved model và task selection | SQLite transaction và receipt | Bot create, update, pause | Storage fault injection |
-| S08 | Prepared task và atomic create | Journal repair và crash recovery | Bot placement và move | Node/Rust switchback hai layout |
-| S09 | Fork, branch, edit và retry | Bot deletion, Stop và tombstone | Search, pagination, attachment | Backup consistency và WAL |
-| S10 | Rewind và conversation switching | Undo và interrupted operations | Read mark và asset authorization | Restore và full data integrity audit |
+| S05 | `A1` Startup config và SSE ordering | `A2` Provider availability | `B2` Workspace format 2/3 | `A1` Startup differential suite |
+| S06 | `A1` SSE retention và reconnect | `A2` Model catalog và login refresh | `B2` Workspace lease và stale lease | `A1` Snapshot race và slow-client test |
+| S07 | `B1` Saved model và task selection | `B2` SQLite transaction và receipt | `B3` Bot create, update, pause | `R1` Storage fault injection |
+| S08 | `B1` Prepared task và atomic create | `B2` Journal repair và crash recovery | `B3` Bot placement và move | `R3` Node/Rust switchback hai layout |
+| S09 | `B4` Fork, branch, edit và retry | `B3` Bot deletion, Stop và tombstone | `B4` Search, pagination, attachment | `F2` Backup consistency và WAL |
+| S10 | `B4` Rewind và conversation switching | `B3` Undo và interrupted operations | `B4` Read mark và asset authorization | `F2` Restore và full data integrity audit |
 
 **Checklist nghiệm thu P1**
 
-- [ ] SSE không mất event trong lúc snapshot.
-- [ ] Cursor reconnect hoạt động đúng.
-- [ ] Client chậm không làm tăng bộ nhớ không giới hạn.
-- [ ] Provider bị xóa và saved model khác mặc định được xử lý đúng.
-- [ ] Không có task được tạo một phần khi SQLite lỗi.
-- [ ] Mỗi workspace chỉ có một writer.
-- [ ] Format 2 và 3 đều hoạt động.
-- [ ] Retry không ghi trùng operation.
-- [ ] Crash recovery giữ transcript và receipt.
-- [ ] Node tiền nhiệm đọc và ghi tiếp được dữ liệu Rust.
-- [ ] Backup hỏng không ghi đè workspace tốt.
+- SSE không mất event trong lúc snapshot.
+- Cursor reconnect hoạt động đúng.
+- Client chậm không làm tăng bộ nhớ không giới hạn.
+- Provider bị xóa và saved model khác mặc định được xử lý đúng.
+- Không có task được tạo một phần khi SQLite lỗi.
+- Mỗi workspace chỉ có một writer.
+- Format 2 và 3 đều hoạt động.
+- Retry không ghi trùng operation.
+- Crash recovery giữ transcript và receipt.
+- Node tiền nhiệm đọc và ghi tiếp được dữ liệu Rust.
+- Backup hỏng không ghi đè workspace tốt.
 
 **Module chính:** `events`, `workspace`, `workspace_lease`, `registry`, `engine`.
 
@@ -225,38 +265,38 @@ Các task cùng hàng chạy song song khi không phụ thuộc kết quả củ
 
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
-| S11 | Authorization theo ingress | Sandbox macOS từ spawn | Tách HOME, temp và config | Tự động hóa test #9726 |
-| S12 | Resource grant và session revoke | Sandbox Linux | Credential và network isolation | Secret exposure và permission audit |
-| S13 | Send, queue và turn lifecycle | Engine invocation parity | Desktop/mobile stream delivery | Fake-engine differential |
-| S14 | Settlement, resume và steer | Stream parser và redaction | Approval Allow/Deny | Provider thật và tool-result benchmark |
-| S15 | Bot API, rotate và revoke | Stop và process-tree cleanup | Approval race và timeout | Kill, crash và orphan verification |
-| S16 | MCP, ACP và hooks | Engine recovery và resume | Reconnect và pending approval | Full security matrix và deviation review |
+| S11 | `B2` Authorization theo ingress | `D1` Sandbox macOS từ spawn | `D1` Tách HOME, temp và config | `D1` Tự động hóa test #9726 |
+| S12 | `B2` Resource grant và session revoke | `D1` Sandbox Linux | `D1` Credential và network isolation | `D1` Secret exposure và permission audit |
+| S13 | `D2` Send, queue và turn lifecycle | `A2` Engine invocation parity | `C1/D2` Desktop/mobile stream delivery | `D2` Fake-engine differential |
+| S14 | `D2` Settlement, resume và steer | `D2` Stream parser và redaction | `D2` Approval Allow/Deny | `A2/R1` Provider thật và tool-result benchmark |
+| S15 | `D3` Bot API, rotate và revoke | `D2` Stop và process-tree cleanup | `D2` Approval race và timeout | `D2` Kill, crash và orphan verification |
+| S16 | `D3` MCP, ACP và hooks | `D2` Engine recovery và resume | `D2` Reconnect và pending approval | `D1/R1` Full security matrix và deviation review |
 
 **12 ca bắt buộc cho #9726**
 
-- [ ] Đọc `.env` của bot khác bị từ chối.
-- [ ] Đọc ngoài workspace qua shell bị từ chối.
-- [ ] Đọc Git history của project khác bị từ chối.
-- [ ] Không thoát phạm vi qua symlink.
-- [ ] Subprocess chịu cùng giới hạn.
-- [ ] Không kế thừa credential ngoài quyền.
-- [ ] Không đọc config hoặc session của bot khác.
-- [ ] Không gọi dịch vụ chưa được cấp quyền.
-- [ ] Sandbox khởi động lỗi thì bot không chạy.
-- [ ] Bot đọc và ghi workspace của mình được.
-- [ ] Engine startup, authentication và resume hoạt động.
-- [ ] 34 bot không rò dữ liệu chéo.
+- Đọc `.env` của bot khác bị từ chối.
+- Đọc ngoài workspace qua shell bị từ chối.
+- Đọc Git history của project khác bị từ chối.
+- Không thoát phạm vi qua symlink.
+- Subprocess chịu cùng giới hạn.
+- Không kế thừa credential ngoài quyền.
+- Không đọc config hoặc session của bot khác.
+- Không gọi dịch vụ chưa được cấp quyền.
+- Sandbox khởi động lỗi thì bot không chạy.
+- Bot đọc và ghi workspace của mình được.
+- Engine startup, authentication và resume hoạt động.
+- 34 bot không rò dữ liệu chéo.
 
 **Checklist nghiệm thu engine**
 
-- [ ] Một turn chỉ có một kết quả cuối.
-- [ ] Stop đúng turn ID.
-- [ ] Stop sai ID không ảnh hưởng turn khác.
-- [ ] Không còn process con sau khi đã xác nhận dừng.
-- [ ] Không tự cấp lại approval sau restart.
-- [ ] Secret không xuất hiện khi bị chia thành nhiều fragment.
-- [ ] Tool result 12 MiB và CPU watchdog đạt kiểm tra.
-- [ ] Mỗi provider được hỗ trợ có bằng chứng chạy thật.
+- Một turn chỉ có một kết quả cuối.
+- Stop đúng turn ID.
+- Stop sai ID không ảnh hưởng turn khác.
+- Không còn process con sau khi đã xác nhận dừng.
+- Không tự cấp lại approval sau restart.
+- Secret không xuất hiện khi bị chia thành nhiều fragment.
+- Tool result 12 MiB và CPU watchdog đạt kiểm tra.
+- Mỗi provider được hỗ trợ có bằng chứng chạy thật.
 
 Giữ Claude dispatch tắt cho người dùng trong khi còn blocker bắt buộc. Ca 34 bot kiểm tra isolation sớm tại S16 và xác nhận lại cùng ngân sách bộ nhớ ở P6.
 
@@ -268,10 +308,10 @@ Giữ Claude dispatch tắt cho người dùng trong khi còn blocker bắt bu�
 
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
-| S17 | Device và backend session authority | Noise pairing và reconnect | Desktop pairing workflow | Mobile topology T1–T3 |
-| S18 | Mobile routes và response filtering | Device trust, revoke và registry recovery | Standalone pairing | Mobile topology T4–T5 |
-| S19 | Mobile task, transcript và attachment | Hosted credential, telemetry và listener | LAN, VPN, relay và push | Physical mobile acceptance |
-| S20 | Read mark và SSE reconnect | Standalone network audit | Network switching và background recovery | Mobile regression và hosted decision |
+| S17 | `C1` Device và backend session authority | `C1` Noise pairing và reconnect | `C1` Desktop pairing workflow | `P2` Mobile topology T1–T3 |
+| S18 | `C1` Mobile routes và response filtering | `C1` Device trust, revoke và registry recovery | `C1` Standalone pairing | `P2` Mobile topology T4–T5 |
+| S19 | `C1` Mobile task, transcript và attachment | `F1` Hosted credential, telemetry và listener | `C2` LAN, VPN, relay và push | `P2` Physical mobile acceptance |
+| S20 | `C1` Read mark và SSE reconnect | `F1` Standalone network audit | `C2` Network switching và background recovery | `P2/F1` Mobile regression và hosted decision |
 
 **Ma trận kiểm thử**
 
@@ -285,17 +325,17 @@ Giữ Claude dispatch tắt cho người dùng trong khi còn blocker bắt bu�
 
 **Checklist nghiệm thu P3**
 
-- [ ] Pair thiết bị mới.
-- [ ] Kết nối thiết bị đã pair.
-- [ ] Revoke có hiệu lực.
-- [ ] Mobile hiển thị partial trước settlement.
-- [ ] Stop giữa stream hoạt động.
-- [ ] Approval từ điện thoại hoạt động.
-- [ ] Upload và download đúng quyền.
-- [ ] Reconnect khi đổi mạng.
-- [ ] Đánh giá push khi màn hình khóa.
-- [ ] Có bằng chứng từ app thật trên thiết bị vật lý.
-- [ ] Không phát sinh request hosted ngoài phạm vi cho phép.
+- Pair thiết bị mới.
+- Kết nối thiết bị đã pair.
+- Revoke có hiệu lực.
+- Mobile hiển thị partial trước settlement.
+- Stop giữa stream hoạt động.
+- Approval từ điện thoại hoạt động.
+- Upload và download đúng quyền.
+- Reconnect khi đổi mạng.
+- Đánh giá push khi màn hình khóa.
+- Có bằng chứng từ app thật trên thiết bị vật lý.
+- Không phát sinh request hosted ngoài phạm vi cho phép.
 
 Emulator và reference client dùng để chẩn đoán khi chưa có điện thoại. Nghiệm thu thiết bị thật vẫn phải thực hiện.
 
@@ -307,70 +347,70 @@ Emulator và reference client dùng để chẩn đoán khi chưa có điện th
 
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
-| S21 | Cache administration | Scheduler và routines | Notifications | Scheduler recovery |
-| S22 | Diagnostics và announcements | Webhook và Sentinel | Appearance và usage | Admin API differential |
-| S23 | Room và membership | Delegation và lifecycle | Collaboration board | Multi-bot integration |
-| S24 | Mention và conversation sharing | Hold, resume và cancellation | Undo và room event sync | Authorization và isolation |
-| S25 | Skill discovery và precedence | Tool permission và skill execution | BotMRR import | Import privacy audit |
-| S26 | Agent memory và skill history | Multi-step skill recovery | Team export và org library | Community publishing verification |
-| S27 | Connected apps | Browser và computer permission | Extension access | Outbound-data audit |
-| S28 | Email và Netlify | Origin, session và cancellation | Local apps và app grants | Offline và expired-grant test |
-| S29 | Data sources, table và sheet | SQL và MCP data access | Image, video và voice | Data compatibility |
-| S30 | Chart, persistence và reopen | Data cancellation và memory bounds | Meeting notes và recovery | Full inventory reconciliation |
+| S21 | `E1` Cache administration | `E2` Scheduler và routines | `E2` Notifications | `E2` Scheduler recovery |
+| S22 | `E1` Diagnostics và announcements | `E2` Webhook và Sentinel | `E10` Appearance và usage | `E1` Admin API differential |
+| S23 | `E3` Room và membership | `E3` Delegation và lifecycle | `E3` Collaboration board | `E3` Multi-bot integration |
+| S24 | `E3` Mention và conversation sharing | `E3` Hold, resume và cancellation | `E3` Undo và room event sync | `E3` Authorization và isolation |
+| S25 | `E4` Skill discovery và precedence | `E4` Tool permission và skill execution | `E5` BotMRR import | `E5` Import privacy audit |
+| S26 | `E4` Agent memory và skill history | `E4` Multi-step skill recovery | `E5` Team export và org library | `E5` Community publishing verification |
+| S27 | `E7` Connected apps | `E6` Browser và computer permission | `E6` Extension access | `E7` Outbound-data audit |
+| S28 | `E7` Email và Netlify | `E6` Origin, session và cancellation | `E6` Local apps và app grants | `E6/E7` Offline và expired-grant test |
+| S29 | `E9` Data sources, table và sheet | `E9` SQL và MCP data access | `E8` Image, video và voice | `E9` Data compatibility |
+| S30 | `E9` Chart, persistence và reopen | `E9` Data cancellation và memory bounds | `E8` Meeting notes và recovery | `P1` Full inventory reconciliation |
 
 #### S21–S22. Automation và administration
 
-- [ ] Gắn ba module đang ở mức unit test vào production runtime.
-- [ ] Kiểm tra cache administration qua HTTP thật.
-- [ ] Đảm bảo diagnostics không lộ secret.
-- [ ] Routines không chạy trùng sau restart.
-- [ ] Webhook giữ đúng authentication và retry.
-- [ ] Sentinel, notifications, usage limit và theme khớp hành vi.
+- Gắn ba module đang ở mức unit test vào production runtime.
+- Kiểm tra cache administration qua HTTP thật.
+- Đảm bảo diagnostics không lộ secret.
+- Routines không chạy trùng sau restart.
+- Webhook giữ đúng authentication và retry.
+- Sentinel, notifications, usage limit và theme khớp hành vi.
 
 #### S23–S24. Collaboration
 
-- [ ] Room nhiều bot.
-- [ ] Membership và responder selection.
-- [ ] Mention.
-- [ ] Delegation.
-- [ ] Hold và resume.
-- [ ] Conversation sharing.
-- [ ] Board và undo.
-- [ ] Không có quyền đọc chéo ngoài phạm vi.
+- Room nhiều bot.
+- Membership và responder selection.
+- Mention.
+- Delegation.
+- Hold và resume.
+- Conversation sharing.
+- Board và undo.
+- Không có quyền đọc chéo ngoài phạm vi.
 
 #### S25–S26. Skills và community
 
-- [ ] Skill precedence.
-- [ ] Tool grant.
-- [ ] Bộ nhớ độc lập từng bot.
-- [ ] Skill nhiều bước.
-- [ ] Recovery khi bị ngắt.
-- [ ] Import legacy và BotMRR v2.
-- [ ] Export personal và team.
-- [ ] Round trip giữ room, bot, skill và routine.
-- [ ] Org library.
-- [ ] Phương án community publishing được kiểm chứng và chấp thuận.
+- Skill precedence.
+- Tool grant.
+- Bộ nhớ độc lập từng bot.
+- Skill nhiều bước.
+- Recovery khi bị ngắt.
+- Import legacy và BotMRR v2.
+- Export personal và team.
+- Round trip giữ room, bot, skill và routine.
+- Org library.
+- Phương án community publishing được kiểm chứng và chấp thuận.
 
 #### S27–S28. Integrations
 
-- [ ] Connected apps.
-- [ ] Browser và computer.
-- [ ] Browser extension.
-- [ ] Local apps.
-- [ ] Email.
-- [ ] Netlify.
-- [ ] Revoke, expired permission và offline.
-- [ ] Audit dữ liệu gửi ra ngoài.
+- Connected apps.
+- Browser và computer.
+- Browser extension.
+- Local apps.
+- Email.
+- Netlify.
+- Revoke, expired permission và offline.
+- Audit dữ liệu gửi ra ngoài.
 
 #### S29–S30. Media và data
 
-- [ ] Image, video và voice.
-- [ ] Meeting notes.
-- [ ] Data sources theo inventory.
-- [ ] Table, sheet và chart.
-- [ ] MCP data operations.
-- [ ] Save, reopen và cancel.
-- [ ] File access đúng quyền.
+- Image, video và voice.
+- Meeting notes.
+- Data sources theo inventory.
+- Table, sheet và chart.
+- MCP data operations.
+- Save, reopen và cancel.
+- File access đúng quyền.
 
 **Gate P4:** Tất cả 55 nhóm đều có disposition rõ ràng và bằng chứng tương ứng. Những hành vi chưa có phương án thay thế được giữ mở trong registry.
 
@@ -382,27 +422,27 @@ Emulator và reference client dùng để chẩn đoán khi chưa có điện th
 
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
-| S31 | Electron supervisor và Rust child | Audit Node runtime dependency | Build Electron + Rust package | CI release matrix |
-| S32 | Private stdin, PID và shutdown | Loại dependency Node hệ thống | CLI và installer | License và OSS artifact audit |
-| S33 | Upgrade từ Node 0.1.204 | Profile RSS và allocations | macOS arm64 acceptance | Paired benchmark |
-| S34 | Interrupted upgrade và rollback | Buffer và sustained-load optimization | Linux VPS acceptance | Full differential matrix |
-| S35 | Đóng lỗi core còn tồn | Đóng blocker engine và sandbox | Physical mobile regression | Clean-checkout release verification |
-| S36 | Final storage switchback | Nghiệm thu 30 MB | Final installer acceptance | Release evidence và opt-in decision |
+| S31 | `F4` Electron supervisor và Rust child | `F4` Audit Node runtime dependency | `F4` Build Electron + Rust package | `R2` CI release matrix |
+| S32 | `F4` Private stdin, PID và shutdown | `F4` Loại dependency Node hệ thống | `F4` CLI và installer | `F3` License và OSS artifact audit |
+| S33 | `R3` Upgrade từ Node 0.1.204 | `P3` Profile RSS và allocations | `R4` macOS arm64 acceptance | `P3` Paired benchmark |
+| S34 | `R3` Interrupted upgrade và rollback | `P3` Buffer và sustained-load optimization | `R4` Linux VPS acceptance | `R2` Full differential matrix |
+| S35 | `R4` Đóng lỗi core còn tồn | `D1/D2` Đóng blocker engine và sandbox | `P2` Physical mobile regression | `R2` Clean-checkout release verification |
+| S36 | `R3` Final storage switchback | `R4` Nghiệm thu 30 MB | `F4/R4` Final installer acceptance | `R4` Release evidence và opt-in decision |
 
 **Checklist nghiệm thu P5**
 
-- [ ] Release binary không chứa fixture route.
-- [ ] Electron gọi Rust backend đúng PID.
-- [ ] Owner credential đi qua private channel.
-- [ ] Port conflict, crash, restart và quit hoạt động.
-- [ ] Khởi động trên máy không có Node.js hệ thống.
-- [ ] CLI không đòi Rust toolchain.
-- [ ] Package không chứa thành phần Enterprise ngoài quyền.
-- [ ] Cài mới và nâng cấp thành công.
-- [ ] Rollback sau khi Rust ghi dữ liệu thành công.
-- [ ] Backend peak RSS đồng thời không vượt 30.000.000 byte.
-- [ ] Không có performance regression đã xác nhận.
-- [ ] Các provider, desktop và mobile cần thiết đều được kiểm chứng thật.
+- Release binary không chứa fixture route.
+- Electron gọi Rust backend đúng PID.
+- Owner credential đi qua private channel.
+- Port conflict, crash, restart và quit hoạt động.
+- Khởi động trên máy không có Node.js hệ thống.
+- CLI không đòi Rust toolchain.
+- Package không chứa thành phần Enterprise ngoài quyền.
+- Cài mới và nâng cấp thành công.
+- Rollback sau khi Rust ghi dữ liệu thành công.
+- Backend peak RSS đồng thời không vượt 30.000.000 byte.
+- Không có performance regression đã xác nhận.
+- Các provider, desktop và mobile cần thiết đều được kiểm chứng thật.
 
 **Milestone M1: Rust backend và Companion đủ điều kiện phát hành.**
 
@@ -454,13 +494,13 @@ Ngân sách trung bình lý thuyết khoảng 29,41 MB mỗi bot trước khi tr
 
 **Gate P6**
 
-- [ ] 34 bot có thời gian thực thi chồng nhau.
-- [ ] Không tuần tự hóa để đạt giới hạn RAM.
-- [ ] Không chia sẻ mutable state trái phép.
-- [ ] Một bot crash không làm sai trạng thái 33 bot còn lại.
-- [ ] Tính đủ engine, helper, sandbox và tài nguyên bắt buộc.
-- [ ] Tổng mức sử dụng đáp ứng 1.000.000.000 byte.
-- [ ] Không giảm bảo mật để đạt giới hạn.
+- 34 bot có thời gian thực thi chồng nhau.
+- Không tuần tự hóa để đạt giới hạn RAM.
+- Không chia sẻ mutable state trái phép.
+- Một bot crash không làm sai trạng thái 33 bot còn lại.
+- Tính đủ engine, helper, sandbox và tài nguyên bắt buộc.
+- Tổng mức sử dụng đáp ứng 1.000.000.000 byte.
+- Không giảm bảo mật để đạt giới hạn.
 
 **Milestone M2: Independent agent runtime đạt nghiệm thu.**
 
@@ -523,18 +563,18 @@ Giữ backend và Companion dưới dạng release artifact riêng để giữ �
 
 **Checklist nghiệm thu P7**
 
-- [ ] C++ host build được trên macOS arm64 và Windows x64.
-- [ ] Slint sử dụng C++ API.
-- [ ] Phiên bản Slint, C++ toolchain, Winit và renderer được khóa sau prototype.
-- [ ] Không có embedded WebView.
-- [ ] Rust release artifact được xác minh SHA-256.
-- [ ] Private credential không xuất hiện trong UI hoặc browser process.
-- [ ] Chat streaming, Stop và approval hoạt động.
-- [ ] Hai browser pane có profile độc lập.
-- [ ] Kiểm chứng được CDP capture, input và proxy recovery.
-- [ ] Có kết quả App Sandbox trên bundle ký.
-- [ ] Có benchmark so với Electron.
-- [ ] ADR xác nhận tính khả thi trước khi mở rộng UI production.
+- C++ host build được trên macOS arm64 và Windows x64.
+- Slint sử dụng C++ API.
+- Phiên bản Slint, C++ toolchain, Winit và renderer được khóa sau prototype.
+- Không có embedded WebView.
+- Rust release artifact được xác minh SHA-256.
+- Private credential không xuất hiện trong UI hoặc browser process.
+- Chat streaming, Stop và approval hoạt động.
+- Hai browser pane có profile độc lập.
+- Kiểm chứng được CDP capture, input và proxy recovery.
+- Có kết quả App Sandbox trên bundle ký.
+- Có benchmark so với Electron.
+- ADR xác nhận tính khả thi trước khi mở rộng UI production.
 
 Nếu browser prototype hoặc sandbox không đạt, dừng phần desktop phụ thuộc và giữ Electron cho tới khi giải quyết được.
 
@@ -598,18 +638,18 @@ Không chuyển đổi JSX sang Slint bằng cách sao chép một cách máy m�
 
 ### 8.2. Nhập dữ liệu từ ứng dụng cũ
 
-- [ ] Khi phát hiện dữ liệu cũ, hỏi người dùng một lần về việc nhập.
-- [ ] Nếu đồng ý, nhập tự động sang workspace mới.
-- [ ] Nếu từ chối, tạo workspace trống và lưu lựa chọn.
-- [ ] Giữ nguyên workspace nguồn.
-- [ ] Nhập bot, conversation, attachment và cấu hình tương thích.
-- [ ] Bao gồm các transaction SQLite đã commit còn nằm trong WAL.
-- [ ] Không nhập credential, token hoặc device trust.
-- [ ] Yêu cầu đăng nhập và ghép đôi lại.
-- [ ] Xử lý thiếu quyền đọc và source đang được sử dụng.
-- [ ] Retry khi import bị gián đoạn không tạo dữ liệu trùng.
-- [ ] Electron vẫn mở được workspace gốc.
-- [ ] Desktop native giữ được dữ liệu phát sinh sau import.
+- Khi phát hiện dữ liệu cũ, hỏi người dùng một lần về việc nhập.
+- Nếu đồng ý, nhập tự động sang workspace mới.
+- Nếu từ chối, tạo workspace trống và lưu lựa chọn.
+- Giữ nguyên workspace nguồn.
+- Nhập bot, conversation, attachment và cấu hình tương thích.
+- Bao gồm các transaction SQLite đã commit còn nằm trong WAL.
+- Không nhập credential, token hoặc device trust.
+- Yêu cầu đăng nhập và ghép đôi lại.
+- Xử lý thiếu quyền đọc và source đang được sử dụng.
+- Retry khi import bị gián đoạn không tạo dữ liệu trùng.
+- Electron vẫn mở được workspace gốc.
+- Desktop native giữ được dữ liệu phát sinh sau import.
 
 **Milestone M3: Desktop C++ + Slint đạt feature parity và UI parity.**
 
@@ -718,86 +758,11 @@ desktop/s43-d-platform-ci
 
 Các thay đổi liên quan đến security, storage và rollback cần người review độc lập với implementation. Interaction thay đổi cần review trực tiếp trên app thật.
 
-### 4.4. Trạng thái task
+### 4.4. Bàn giao
 
-```mermaid
-flowchart LR
-    TODO --> READY
-    READY --> IN_PROGRESS
-    IN_PROGRESS --> IN_REVIEW
-    IN_REVIEW --> VERIFIED
-    VERIFIED --> DONE
-    IN_REVIEW --> IN_PROGRESS
-    IN_PROGRESS --> BLOCKED
-    BLOCKED --> READY
-```
+Ghi kết quả theo ID trong backlog 35 task. Mỗi lần tích hợp ghi owner, reviewer, SHA gốc và ứng viên, lệnh kiểm tra, kết quả trước và sau sửa, log, benchmark, thời gian chờ build, blocker và bước tiếp theo.
 
-### 4.5. Template bắt buộc của mỗi task
-
-```markdown
-# S07-A — Saved model và task selection
-
-Phase: P1
-Sprint: S07
-Owner: Agent A
-Reviewer: Agent D
-Estimate: 4 agent-days
-Depends on: S05-B, S06-B
-Status: READY
-
-## Goal
-
-Tạo task sử dụng đúng saved model trên workspace
-format 2 và format 3.
-
-## Scope
-
-- Model resolution
-- Provider availability
-- Task creation
-- Atomic selection
-
-## Implementation
-
-- [ ] Đọc upstream behavior.
-- [ ] Kiểm tra implementation Rust hiện có.
-- [ ] Viết test tái hiện sai khác.
-- [ ] Xử lý saved model khác mặc định.
-- [ ] Xử lý provider đã bị xóa.
-- [ ] Kiểm tra prepared task.
-- [ ] Kiểm tra lỗi ghi SQLite.
-- [ ] Kiểm tra retry và restart.
-
-## Verification
-
-- [ ] Rust unit test.
-- [ ] Differential với Node.
-- [ ] Production HTTP request.
-- [ ] Format 2 và format 3.
-- [ ] Fault injection.
-- [ ] Node switchback.
-- [ ] Benchmark.
-
-## Acceptance
-
-Task sử dụng đúng model.
-Không tồn tại task ghi một phần.
-Retry không tạo task trùng.
-Node tiền nhiệm mở và ghi tiếp được.
-
-## Evidence
-
-Base SHA:
-Candidate SHA:
-Test command:
-Failure before fix:
-Passing result:
-Runtime evidence:
-Benchmark:
-Remaining blockers:
-```
-
----
+Ví dụ B1 do A thực hiện và D review. Sau A2, dùng workspace format 2 và 3 để kiểm tra saved model, provider bị xóa, prepared task, lỗi SQLite, retry và restart. Đối chiếu Node, kiểm tra ghi nguyên tử rồi xác nhận Node tiền nhiệm mở và ghi tiếp được. Chỉ đóng B1 khi toàn bộ điều kiện của B1 đạt.
 
 ## 5. Quality gates và verification
 
@@ -805,19 +770,19 @@ Remaining blockers:
 
 Mỗi task code phải đáp ứng những kiểm tra áp dụng cho phạm vi thay đổi.
 
-- [ ] Upstream behavior được xác định.
-- [ ] Test tái hiện được lỗi hoặc chứng minh implementation hiện tại đã đúng.
-- [ ] Thay đổi giới hạn trong phạm vi task.
-- [ ] Unit test đạt.
-- [ ] Integration test đạt.
-- [ ] Differential test đạt.
-- [ ] Workflow thật được chạy trên môi trường cô lập.
-- [ ] Controlled fault được phát hiện đối với kiểm tra quan trọng.
-- [ ] Không có regression hiệu năng đã xác nhận.
-- [ ] Không làm giảm bảo mật.
-- [ ] Cross-review hoàn tất.
-- [ ] Inventory và deviation registry được cập nhật.
-- [ ] Evidence có thể tái lập.
+- Upstream behavior được xác định.
+- Test tái hiện được lỗi hoặc chứng minh implementation hiện tại đã đúng.
+- Thay đổi giới hạn trong phạm vi task.
+- Unit test đạt.
+- Integration test đạt.
+- Differential test đạt.
+- Workflow thật được chạy trên môi trường cô lập.
+- Controlled fault được phát hiện đối với kiểm tra quan trọng.
+- Không có regression hiệu năng đã xác nhận.
+- Không làm giảm bảo mật.
+- Cross-review hoàn tất.
+- Inventory và deviation registry được cập nhật.
+- Evidence có thể tái lập.
 
 Test fixture không thay thế bằng chứng production. Những task thuần tài liệu hoặc kiểm kê sử dụng kết quả audit tương ứng.
 
@@ -937,98 +902,27 @@ Ba nguyên tắc không được đánh đổi:
 
 ---
 
-## 7. Bộ tài liệu cần tạo trong repo
+## 7. Bàn giao sprint đầu và ước lượng lại
 
-Khi triển khai kế hoạch, tổ chức tài liệu như sau.
+| Agent | ID backlog | Dự toán | Bằng chứng cuối S01 |
+|---|---|---|---|
+| A | P0 | 4 ngày | Build Rust sạch và danh sách test Rust thuần |
+| B | D1 | 4 ngày | Audit #9726 và ca tái hiện với secret giả |
+| C | C1 | 4 ngày | Timeline mobile streaming và vị trí sai khác |
+| D | P0 | 4 ngày | SHA nguồn, digest artifact đối chứng và hàng đợi tích hợp |
 
-```text
-tasks/rust-migration/
-├── README.md
-├── architecture.md
-├── roadmap.md
-├── backlog.md
-├── dependencies.md
-├── progress.md
-├── risk-register.md
-├── definition-of-done.md
-├── verification.md
-├── agents/
-│   ├── agent-a-core.md
-│   ├── agent-b-runtime.md
-│   ├── agent-c-client.md
-│   └── agent-d-integration.md
-├── phases/
-│   ├── 00-baseline.md
-│   ├── 01-rust-core.md
-│   ├── 02-engine-security.md
-│   ├── 03-companion-mobile.md
-│   ├── 04-feature-parity.md
-│   ├── 05-production-release.md
-│   ├── 06-independent-runtime.md
-│   ├── 07-cpp-slint-desktop.md
-│   ├── 08-slint-ui.md
-│   └── 09-release.md
-└── sprints/
-    ├── S01.md
-    ├── S02.md
-    ├── S03.md
-    ├── ...
-    └── S68.md
-```
-
-Mỗi file sprint chứa bốn task chi tiết theo template, gồm dependency, owner, phạm vi code, checklist implementation, acceptance và evidence.
-
-`backlog.md` là nguồn trạng thái duy nhất. Các tài liệu phase và sprint tham chiếu ID tương ứng.
-
-### Dashboard tiến độ
-
-| Phase | Task | Verified | Blocked | Trạng thái |
-|---|---:|---:|---:|---|
-| P0 | 16 | Chờ audit | Chưa xác định | Khởi đầu |
-| P1 | 24 | Chờ audit | Chưa xác định | Đã có implementation một phần |
-| P2 | 24 | Chờ audit | #9726 | Đã có implementation một phần |
-| P3 | 16 | Chờ audit | Mobile streaming | Đã có implementation một phần |
-| P4 | 40 | Chờ audit | Hosted dependencies | Đã có implementation một phần |
-| P5 | 24 | Chờ audit | Phụ thuộc P1–P4 | Chờ |
-| P6 | 24 | Chờ audit | Ngân sách RAM | Chờ |
-| P7 | 24 | Chưa triển khai | Phụ thuộc M1 | Chờ |
-| P8 | 48 | Chưa triển khai | Phụ thuộc P7 | Chờ |
-| P9 | 32 | Chưa triển khai | Phụ thuộc P8 | Chờ |
-| **Tổng** | **272** | | | |
-
-Không tính phần trăm hoàn thành dựa trên số commit, số dòng Rust hoặc số test xanh. Theo dõi riêng số task đã verified, nhóm tính năng đã có bằng chứng production và release gate còn mở.
-
----
-
-## 8. Sprint đầu tiên
-
-Bốn agent có thể bắt đầu đồng thời với các nhiệm vụ sau khi chuyển sang chế độ thực thi.
-
-| Agent | Task | Khối lượng | Kết quả phải bàn giao |
-|---|---|---:|---|
-| A | S01-A | 4 ngày | Bằng chứng clean build Rust không Node và danh sách test Rust thuần |
-| B | S01-B | 4 ngày | Audit #9726, policy và test tái hiện bằng secret giả |
-| C | S01-C | 4 ngày | Timeline lỗi mobile streaming và vị trí sai khác |
-| D | S01-D | 4 ngày | Upstream lock, artifact digest, inventory baseline và hàng đợi tích hợp |
-
-Sau S04, cập nhật toàn bộ 272 task theo bằng chứng thực tế và điều chỉnh số sprint còn lại.
+Cuối S04, đối chiếu các nhóm đã có bằng chứng production, thời gian thực hiện, thời gian chờ build và blocker. Cập nhật lịch dự kiến trong roadmap này sau S04 và sau mỗi phase. Chỉ lập chi tiết sprint tiếp theo khi có kết quả của sprint hiện tại. Các tiêu chí bên trên dùng để review. Trạng thái hoàn thành nằm trong backlog 35 task.
 
 ### Tài liệu đối chiếu
 
-- [Mục tiêu migration hiện tại](tasks/goal.md)
-- [Điều kiện nghiệm thu migration](tasks/plan.md)
-- [35 task cấp cao hiện tại](tasks/rust-execution-2026-12-21.md)
-- [Rust backend architecture](docs/design/rust-backend-migration.md)
-- [Inventory 55 nhóm](verification/upstream-features.json)
-- [Security và deviation registry](verification/deviation-registry.md)
-- [Sandbox #9726](verification/sandbox-decision.md)
-- [Quy trình verification](docs/verification/README.md)
-- [Desktop migration](docs/plans/desktop-host-migration/README.md)
-- [Desktop acceptance M01–M12](docs/plans/desktop-host-migration/acceptance.md)
+- [Mục tiêu migration hiện tại](goal.md)
+- [Điều kiện nghiệm thu migration](plan.md)
+- [35 task cấp cao hiện tại](rust-execution-2026-12-21.md)
+- [Rust backend architecture](../docs/design/rust-backend-migration.md)
+- [Inventory 55 nhóm](../verification/upstream-features.json)
+- [Security và deviation registry](../verification/deviation-registry.md)
+- [Sandbox #9726](../verification/sandbox-decision.md)
+- [Quy trình verification](../docs/verification/README.md)
+- [Desktop migration](../docs/plans/desktop-host-migration/README.md)
+- [Desktop acceptance M01–M12](../docs/plans/desktop-host-migration/acceptance.md)
 - [Pstack multi-phase plan](https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/playbooks/multi-phase-plan.md)
-
-Kế hoạch áp dụng **Sequence Work into Verifiable Units** để mỗi task có kết quả kiểm chứng riêng và **Outcome-Oriented Execution** để giữ kiến trúc đích C++ + Slint xuyên suốt migration.
-
-**Tổng kết:** 4 agent, 10 phase, 68 sprint một tuần, 272 task chính, 1.088 agent-days dự kiến. Toàn bộ desktop host và UI mới sử dụng C++ + Slint. Thời lượng sẽ được hiệu chỉnh theo khối lượng đã xác minh, không ép deadline.
-
-Kế hoạch này ghi dự toán và tiêu chí nghiệm thu. Trạng thái triển khai được cập nhật theo bằng chứng từng sprint.
