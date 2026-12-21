@@ -5,7 +5,8 @@ use omb_backend::engine::{
         Entries, bot_box_requested, executable_identity, parse_version, resolve_cli,
         strip_credentials, version_line,
     },
-    codex_catalog, codex_login, kimi_catalog, pi_catalog, provider_view, startup_catalog,
+    codex_catalog, codex_login, kimi_catalog, pi_catalog, provider_view, qwen_catalog,
+    startup_catalog,
 };
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Map, Value, json};
@@ -291,7 +292,7 @@ async fn refresh_listed(
             .instances
             .into_iter()
             .filter(|entry| {
-                matches!(entry.driver.as_str(), "piAgent" | "kimiAgent")
+                matches!(entry.driver.as_str(), "piAgent" | "kimiAgent" | "qwenAgent")
                     && entry.enabled
                     && !entry.hidden
                     && config["instances"][&entry.id]["environment"].is_null()
@@ -323,23 +324,38 @@ async fn refresh_listed(
             }
             if entry.driver == "piAgent" {
                 pi_catalog::use_own_agent_dir(&mut env, &workspace, &entry.id);
-            } else if workspace
-                .join("providers/model-manifest/model-manifest.json")
-                .symlink_metadata()
-                .is_ok()
+            } else if entry.driver == "kimiAgent"
+                && workspace
+                    .join("providers/model-manifest/model-manifest.json")
+                    .symlink_metadata()
+                    .is_ok()
             {
                 continue;
             }
             saved
         };
-        if entry.driver == "kimiAgent" {
+        if entry.driver != "piAgent" {
             let mut stopped = stopping.clone();
-            let refreshed = tokio::select! {
+            let read = async {
+                if entry.driver == "kimiAgent" {
+                    kimi_catalog::refresh(&env).await
+                } else {
+                    qwen_catalog::refresh(&env).await
+                }
+            };
+            let read = tokio::select! {
                 biased;
                 _ = stopped.changed() => return,
-                catalog = kimi_catalog::refresh(&env) => catalog.map(|catalog| pi_catalog::Refreshed {
+                catalog = read => catalog,
+            };
+            let refreshed = match read {
+                Some(catalog) if !catalog.options().is_empty() => Some(pi_catalog::Refreshed {
                     catalog,
                     confirmed: true,
+                }),
+                _ => saved.map(|saved| pi_catalog::Refreshed {
+                    catalog: saved.catalog,
+                    confirmed: false,
                 }),
             };
             if !save_refresh(

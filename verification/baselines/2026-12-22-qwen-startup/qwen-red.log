@@ -1,0 +1,48 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 397
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+✖ a stale Qwen catalog refreshes at startup like pinned Node when Qwen has no settings (22143.868125ms)
+✖ a stale Qwen catalog refreshes at startup like pinned Node when Qwen names models (22122.884666ms)
+✖ a stale Qwen catalog refreshes at startup like pinned Node when Qwen names an unreachable endpoint (22127.412834ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 66784.401083
+
+✖ failing tests:
+
+test at verification/startup-catalog-replay.test.mjs:460:3
+✖ a stale Qwen catalog refreshes at startup like pinned Node when Qwen has no settings (22143.868125ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/companion/test/e2e/wait.ts:7:38)
+      at async Promise.all (index 1)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/startup-catalog-replay.test.mjs:475:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at verification/startup-catalog-replay.test.mjs:460:3
+✖ a stale Qwen catalog refreshes at startup like pinned Node when Qwen names models (22122.884666ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/companion/test/e2e/wait.ts:7:38)
+      at async Promise.all (index 1)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/startup-catalog-replay.test.mjs:475:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:460:3
+✖ a stale Qwen catalog refreshes at startup like pinned Node when Qwen names an unreachable endpoint (22127.412834ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/companion/test/e2e/wait.ts:7:38)
+      at async Promise.all (index 1)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/startup-catalog-replay.test.mjs:475:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

@@ -20,6 +20,8 @@ pub mod prompt;
 pub mod provider_fleet;
 pub mod provider_view;
 #[cfg(unix)]
+pub mod qwen_catalog;
+#[cfg(unix)]
 pub mod startup_catalog;
 
 #[cfg(unix)]

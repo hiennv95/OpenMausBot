@@ -1,0 +1,22 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 403
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+✔ a stale Qwen catalog refreshes at startup like pinned Node when Qwen has no settings (2776.85925ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✔ a stale Qwen catalog refreshes at startup like pinned Node when Qwen names models (2113.006542ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"gpt-x(openai)","options":[{"id":"gpt-x(openai)","label":"gpt-x — Fixture GPT","custom":true,"provider":"openai"},{"id":"qwen-route:v1:HEbXbwsUAwVyxiiU","label":"same — First","custom":true,"provider":"openai"},{"id":"qwen-route:v1:ulu7efvlcJhBqGM-","label":"same — Second","custom":true,"provider":"openai"},{"id":"routed(openai)","label":"routed","custom":true,"provider":"proxy"},{"id":"claude-x(anthropic)","label":"claude-x","custom":true,"provider":"anthropic"}],"confirmed":true}}
+✔ a stale Qwen catalog refreshes at startup like pinned Node when Qwen names an unreachable endpoint (2110.844ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7379.536917

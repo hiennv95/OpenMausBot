@@ -439,3 +439,53 @@ for (const [name, config] of [["has no config.toml", null], ["names its own mode
     assert.deepEqual(await saved(root), expected);
   });
 }
+
+const qwenSettings = (providers) => JSON.stringify({ providerProtocol: { proxy: "openai", odd: 7 }, modelProviders: providers });
+for (const [name, settings] of [
+  ["has no settings", null],
+  ["names models", qwenSettings({
+    openai: [
+      { id: "gpt-x", name: "Fixture GPT" }, { id: "gpt-x", name: "Fixture GPT" },
+      { id: "same", name: "First", baseUrl: "https://user:secret@example.test/v1?key=1#frag" },
+      { id: "same", name: "Second", envKey: "FIXTURE_KEY" },
+      { id: "pic", imageOnly: true }, { id: " " }, { id: 3 }, { id: "bad-url", baseUrl: 5 },
+    ],
+    proxy: [{ id: "routed", name: "Provider routed" }],
+    odd: [{ id: "ignored" }],
+    unknown: [{ id: "ignored" }],
+    anthropic: [{ id: "claude-x" }],
+  })],
+  ["names an unreachable endpoint", qwenSettings({ openai: [{ id: "broken", baseUrl: "not a url" }] })],
+]) {
+  test(`a stale Qwen catalog refreshes at startup like pinned Node when Qwen ${name}`, {
+    skip: !binary, timeout: 45_000,
+  }, async (t) => {
+    const path = "providers/engine-models/fixture-Qwen.json";
+    const home = await mkdtemp(join(tmpdir(), "omb-qwen-home-"));
+    t.after(() => removeTempDir(home));
+    if (settings) {
+      await mkdir(join(home, ".qwen"));
+      await writeFile(join(home, ".qwen", "settings.json"), settings);
+    }
+    const initialCatalog = { ...stale, checkedAt: 1 };
+    const { node, root, rust } = await fixture(t, (config) => {
+      config.instances = { "fixture-Qwen": { driver: "qwenAgent" } };
+    }, { HOME: home }, { path, initialCatalog, nodeFiles: settings ? { ".qwen/settings.json": settings } : {} });
+    const refreshed = (directory) => waitFor(async () => (await cache(directory, path)).checkedAt !== 1, 20_000);
+    await Promise.all([refreshed(node.info.dataDir), refreshed(root)]);
+    const published = (base) => waitFor(async () => {
+      const events = await replay(base);
+      return events.length > 0 && events;
+    }, 3_000).catch(() => replay(base));
+    const [nodeEvents, rustEvents] = await Promise.all([published(node.info.url), published(rust)]);
+    const saved = async (directory) => {
+      const { build: _build, checkedAt, ...rest } = await cache(directory, path);
+      return { ...rest, confirmed: checkedAt !== 0 };
+    };
+    const expected = await saved(node.info.dataDir);
+    t.diagnostic(JSON.stringify({ nodeEvents, rustEvents, expected }));
+    assert.deepEqual(nodeEvents, [{ kind: "config", seq: 1 }]);
+    assert.deepEqual(rustEvents, nodeEvents);
+    assert.deepEqual(await saved(root), expected);
+  });
+}

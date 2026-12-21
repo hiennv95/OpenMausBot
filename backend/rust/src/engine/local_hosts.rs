@@ -72,6 +72,22 @@ pub const LOCAL_HOST_IDS: [&str; 8] = [
     "rapid_mlx",
 ];
 
+/// The local server and model of a `host::model` pick.
+pub fn pick_host(id: &str) -> Option<(&str, &str)> {
+    is_host_pick(id).then(|| id.split_once("::")).flatten()
+}
+
+/// The OpenAI-compatible address of a local server, by any of its ids.
+pub fn host_base_url(id: &str) -> Option<String> {
+    let id = match id {
+        "local_ollama" => "ollama",
+        "unsloth_api" => "unsloth",
+        other => other,
+    };
+    let host = HOSTS.iter().find(|host| host.id == id)?;
+    Some(format!("http://127.0.0.1:{}/v1", host.port))
+}
+
 /// A model list as the picker holds it, before it is checked for the cache.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Listing {

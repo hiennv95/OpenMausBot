@@ -1,0 +1,5 @@
+## mutant: an endpoint password stays in the route identity
+    Finished `release` profile [optimized] target(s) in 22.69s
+✔ a stale Qwen catalog refreshes at startup like pinned Node when Qwen has no settings (2638.278584ms)
+✖ a stale Qwen catalog refreshes at startup like pinned Node when Qwen names models (2110.110834ms)
+✔ a stale Qwen catalog refreshes at startup like pinned Node when Qwen names an unreachable endpoint (2116.911292ms)
