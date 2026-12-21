@@ -127,10 +127,12 @@ async function digests(dir) {
 }
 
 const EMPTY = createHash("sha256").digest("hex");
-function assertUnchanged(before, after) {
+// Both servers save the model lists they read at startup.
+function assertUnchanged(before, after, nodeAfter) {
   for (const name of new Set([...Object.keys(before), ...Object.keys(after)])) {
     const initializedWal = name.endsWith("-wal") && before[name] === undefined && after[name] === EMPTY;
-    assert.ok(initializedWal || before[name] === after[name], `${name} changed while Rust only read it`);
+    const startupCatalog = name.startsWith("/providers/engine-models/") && nodeAfter[name] !== undefined;
+    assert.ok(initializedWal || startupCatalog || before[name] === after[name], `${name} changed while Rust only read it`);
   }
 }
 
@@ -208,7 +210,7 @@ async function compareCorpusWorkspace(scenario, fixture) {
   }
   await waitForExit(rust.child, { signal: "SIGTERM" });
   assert.equal(rust.child.exitCode, 0);
-  assertUnchanged(before, await digests(rustDir));
+  assertUnchanged(before, await digests(rustDir), await digests(nodeDir));
   return snapshot;
 }
 

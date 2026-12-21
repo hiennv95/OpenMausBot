@@ -712,6 +712,9 @@ async fn refresh_claude(
             .get("PATH")
             .and_then(|path| resolve_cli(&cli, OsStr::new(path), &id).ok());
         let found = resolved.is_some();
+        if found && entry.is_none() {
+            continue;
+        }
         let version = if let Some(path) = resolved {
             let path = Path::new(&path);
             let identity = executable_identity(path).ok();
