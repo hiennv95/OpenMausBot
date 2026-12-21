@@ -671,7 +671,7 @@ async fn queue_target(
     let body = if bytes.is_empty() {
         Value::Null
     } else {
-        match serde_json::from_slice(&bytes) {
+        match omb_backend::json_input::from_slice(&bytes) {
             Ok(body) => body,
             Err(_) => return Err(error(StatusCode::BAD_REQUEST, "invalid JSON body").into()),
         }
@@ -824,7 +824,7 @@ async fn context_breakdown(
     let body = if bytes.is_empty() {
         Value::Null
     } else {
-        match serde_json::from_slice(&bytes) {
+        match omb_backend::json_input::from_slice(&bytes) {
             Ok(body) => body,
             Err(_) => return error(StatusCode::BAD_REQUEST, "invalid JSON body"),
         }

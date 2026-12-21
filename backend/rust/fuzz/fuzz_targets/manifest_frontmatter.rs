@@ -12,9 +12,6 @@ enum PreviewError {
 #[path = "../../src/botmrr/frontmatter.rs"]
 mod frontmatter;
 
-/// serde_json with `raw_value` reads an object whose first key is this token as raw JSON.
-const RAW_VALUE_KEY: &str = "$serde_json::private::RawValue";
-
 fn count(value: &serde_json::Value, depth: usize) -> usize {
     assert!(depth <= 33, "manifest nesting exceeds the parser limit");
     1 + match value {
@@ -38,12 +35,10 @@ fuzz_target!(|data: &[u8]| {
             let value = serde_json::Value::Object(document);
             assert!(count(&value, 0) <= 32_768 + 1);
             let encoded = serde_json::to_string(&value).unwrap();
-            if !encoded.contains(RAW_VALUE_KEY) {
-                assert_eq!(
-                    serde_json::from_str::<serde_json::Value>(&encoded).unwrap(),
-                    value
-                );
-            }
+            assert_eq!(
+                omb_backend::json_input::from_str::<serde_json::Value>(&encoded).unwrap(),
+                value
+            );
         }
     }
 });

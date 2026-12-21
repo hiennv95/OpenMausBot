@@ -159,7 +159,7 @@ async fn stop_line(State(state): State<Arc<AppState>>, request: Request) -> Resp
     let parsed: Value = match if body.is_empty() {
         Ok(Value::Object(Default::default()))
     } else {
-        serde_json::from_slice(&body)
+        omb_backend::json_input::from_slice(&body)
     } {
         Ok(parsed) => parsed,
         Err(_) => {

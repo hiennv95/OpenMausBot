@@ -185,7 +185,9 @@ impl<'de> Visitor<'de> for JsonVisitor {
 
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Json, A::Error> {
         let mut entries: Vec<(String, Json)> = Vec::new();
-        while let Some((key, value)) = map.next_entry::<String, Json>()? {
+        while let Some(key) = map.next_key::<String>()? {
+            crate::json_input::refuse_key(&key)?;
+            let value = map.next_value::<Json>()?;
             match entries.iter_mut().find(|(name, _)| *name == key) {
                 Some((_, slot)) => *slot = value,
                 None => entries.push((key, value)),

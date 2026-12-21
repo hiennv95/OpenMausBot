@@ -164,7 +164,8 @@ struct Room {
 }
 
 pub(super) fn preview(body: &[u8]) -> Result<Value, PreviewError> {
-    let upload: Upload = serde_json::from_slice(body).map_err(|_| PreviewError::Invalid)?;
+    let upload: Upload =
+        omb_backend::json_input::from_slice(body).map_err(|_| PreviewError::Invalid)?;
     let (kind, manifest, files) = folder(&upload)?;
     preview_manifest(kind, manifest, |path, _| {
         files

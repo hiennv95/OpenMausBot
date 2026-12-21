@@ -390,7 +390,7 @@ pub(super) async fn interrupt_body(request: Request, limit: usize) -> Result<Val
     if bytes.is_empty() {
         return Ok(Value::Null);
     }
-    match serde_json::from_slice(&bytes) {
+    match omb_backend::json_input::from_slice(&bytes) {
         Ok(body @ (Value::Object(_) | Value::Null)) => Ok(body),
         Ok(_) => Err(error(StatusCode::BAD_REQUEST, "body must be a JSON object").into()),
         Err(_) => Err(error(StatusCode::BAD_REQUEST, "invalid JSON body").into()),
@@ -438,4 +438,19 @@ pub(super) fn task_thread(stored: &Value, thread: Option<String>) -> Result<Stri
 
 fn error(status: StatusCode, text: &'static str) -> Response {
     (status, Json(json!({ "error": text }))).into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_body_holding_a_key_serde_json_reserves_is_refused() {
+        let body = r#"{"$serde_json::private::RawValue":"{\"threadId\":\"t\"}"}"#;
+        let request = Request::builder()
+            .body(axum::body::Body::from(body))
+            .unwrap();
+        let refused = interrupt_body(request, 8192).await.unwrap_err();
+        assert_eq!(refused.status(), StatusCode::BAD_REQUEST);
+    }
 }

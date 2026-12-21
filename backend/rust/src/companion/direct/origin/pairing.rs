@@ -55,7 +55,7 @@ pub(super) async fn pair(
     let body: Value = if text.trim().is_empty() {
         Value::Null
     } else {
-        match serde_json::from_str(text.trim()) {
+        match crate::json_input::from_str(text.trim()) {
             Ok(body) => body,
             Err(_) => return invalid("invalid JSON body"),
         }

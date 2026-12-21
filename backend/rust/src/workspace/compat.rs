@@ -702,7 +702,8 @@ async fn read_json_body(request: Request, limit: usize) -> Fallible<Value> {
     if bytes.is_empty() {
         return Ok(Value::Object(Default::default()));
     }
-    serde_json::from_slice(&bytes).map_err(|_| err(StatusCode::BAD_REQUEST, "invalid JSON body"))
+    omb_backend::json_input::from_slice(&bytes)
+        .map_err(|_| err(StatusCode::BAD_REQUEST, "invalid JSON body"))
 }
 
 fn write_json_file(dir: &std::path::Path, name: &str, value: &Value) -> io::Result<()> {
