@@ -34,7 +34,7 @@ failure as the result, do not work around it.
 | Node, pnpm | `node --version`, `pnpm --version`; install once with the frozen lockfile | versions |
 | Phone | the **published** app from the store, unchanged | app name, version and build, OS version, device model; a screenshot of the store or About page |
 | Android only | `adb devices`, `adb reverse --list` empty | the output |
-| Designated predecessor Node binary | official OSS npm package 0.1.204 (tag `13e23f8e82a80d8d22c9dab1f092b9985a1b3555`, archive SHA-256 `21c491931bab2b7862e05c7b9fbb22056eadc925799c264ac4d7e1b6da37b0c2`, server entry SHA-256 `2b3a75951e8b51ba1edf30f57d14c64b93342079099af5794966b3d7d6c3979d`) | designated; the production-candidate rehearsal is still open |
+| Designated predecessor Node binary | official OSS npm package 0.1.213 (archive SHA-256 `717b354fa3b2889c54e6235779eb6f02da593f428ff32a70886b63d6425f3d9a`, server entry SHA-256 `80ccff2742fb4ee89626e620abafec554fab0caa83e7ac228675464714ec099b`) | designated; the production-candidate rehearsal is still open |
 
 The default build `backend/rust/target/release/omb-backend` has no fixture
 routes; use only the `contract-fixture` binary here (`backend/rust/README.md`).
@@ -278,13 +278,13 @@ Node-on-existing-workspace path is the programmatic one in
 
 ```sh
 node verification/with-upstream.mjs node --test verification/packaged-switchback.mjs | tee "$EV/switchback-pinned.txt"
-OMB_PUBLISHED_NODE_ARCHIVE=/path/openmausbot-0.1.204.tgz node verification/with-upstream.mjs node --test verification/packaged-switchback.mjs | tee "$EV/switchback-0.1.204.txt"
+OMB_PUBLISHED_NODE_ARCHIVE=/path/openmausbot-0.1.213.tgz node verification/with-upstream.mjs node --test verification/packaged-switchback.mjs | tee "$EV/switchback-0.1.213.txt"
 ```
 
 It creates its own workspace, not `$RB/ws`, and covers tasks and receipts only
 (Node write, Rust fixture observe and write, Node observe and retry, Rust
 again). The archive SHA-256 is asserted to be
-`21c491931bab2b7862e05c7b9fbb22056eadc925799c264ac4d7e1b6da37b0c2`. Pass:
+`717b354fa3b2889c54e6235779eb6f02da593f428ff32a70886b63d6425f3d9a`. Pass:
 the test passes, the lease is gone after each stop, and the diagnostics print
 the Node entry SHA-256. For the manual run on `$RB/ws`, the substitute writer
 is the pinned-Store process: `inspect write "Node phase 1"`, then
@@ -440,7 +440,7 @@ Gaps and failures, each with its observed value
 6. A production Rust backend that serves owned-workspace routes (the default
    build has no fixture routes), with production packaging and Rust-side
    backup and restore.
-7. A driver for the designated predecessor (npm 0.1.204)
+7. A driver for the designated predecessor (npm 0.1.213)
    that runs it against a workspace copy with automated read-back of receipts,
    pending approvals, device trust and config, and interruption injection.
 8. A workspace inspector for pending approvals and credentials; the decision

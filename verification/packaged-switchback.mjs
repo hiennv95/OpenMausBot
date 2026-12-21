@@ -17,7 +17,7 @@ const binary = process.env.OMB_RUST_CONTRACT_BIN ?? fileURLToPath(
 );
 const publishedArchive = process.env.OMB_PUBLISHED_NODE_ARCHIVE;
 
-test(`${publishedArchive ? "Published Node 0.1.204" : "Pinned packaged Node"} can resume and write the workspace after Rust writes`, { timeout: 300_000 }, async (t) => {
+test(`${publishedArchive ? "Published Node 0.1.213" : "Pinned packaged Node"} can resume and write the workspace after Rust writes`, { timeout: 300_000 }, async (t) => {
   const source = upstreamPath(".");
   const scratch = await mkdtemp(join(tmpdir(), "omb-packaged-switchback-"));
   const data = join(scratch, "workspace");
@@ -36,7 +36,7 @@ test(`${publishedArchive ? "Published Node 0.1.204" : "Pinned packaged Node"} ca
   if (publishedArchive) {
     const archive = resolve(publishedArchive);
     const digest = createHash("sha256").update(await readFile(archive)).digest("hex");
-    assert.equal(digest, "21c491931bab2b7862e05c7b9fbb22056eadc925799c264ac4d7e1b6da37b0c2");
+    assert.equal(digest, "717b354fa3b2889c54e6235779eb6f02da593f428ff32a70886b63d6425f3d9a");
     execFileSync("tar", ["-xf", archive, "-C", scratch, "--strip-components=1",
       "--exclude=package/dist-server/enterprise", "package/dist-server"]);
     t.diagnostic(`Published Node archive SHA-256 ${digest}`);

@@ -216,7 +216,7 @@ Các ô cùng hàng có thể chạy song song trên fixture riêng sau khi ch�
 - Build Rust từ checkout sạch.
 - Có tập test Rust thuần được xác nhận.
 - CI đọc SHA từ [upstream.lock](../verification/upstream.lock) để dựng Node OSS đối chứng và kiểm tra SHA của artifact trước mọi phép so sánh. Mốc v0.1.213 hiện dùng `7e949472abb5b3d55549423665845e325070de2a`.
-- Binary Node tiền nhiệm 0.1.204 được xác nhận riêng.
+- Binary Node tiền nhiệm 0.1.213 được xác nhận riêng.
 - Inventory phát hiện được module bị bỏ sót.
 - Có test tái hiện sai khác startup config.
 - Có bằng chứng ban đầu cho #9726.
@@ -424,7 +424,7 @@ Emulator và reference client dùng để chẩn đoán khi chưa có điện th
 |---|---|---|---|---|
 | S31 | `F4` Electron supervisor và Rust child | `F4` Audit Node runtime dependency | `F4` Build Electron + Rust package | `R2` CI release matrix |
 | S32 | `F4` Private stdin, PID và shutdown | `F4` Loại dependency Node hệ thống | `F4` CLI và installer | `F3` License và OSS artifact audit |
-| S33 | `R3` Upgrade từ Node 0.1.204 | `P3` Profile RSS và allocations | `R4` macOS arm64 acceptance | `P3` Paired benchmark |
+| S33 | `R3` Upgrade từ Node 0.1.213 | `P3` Profile RSS và allocations | `R4` macOS arm64 acceptance | `P3` Paired benchmark |
 | S34 | `R3` Interrupted upgrade và rollback | `P3` Buffer và sustained-load optimization | `R4` Linux VPS acceptance | `R2` Full differential matrix |
 | S35 | `R4` Đóng lỗi core còn tồn | `D1/D2` Đóng blocker engine và sandbox | `P2` Physical mobile regression | `R2` Clean-checkout release verification |
 | S36 | `R3` Final storage switchback | `R4` Nghiệm thu 30 MB | `F4/R4` Final installer acceptance | `R4` Release evidence và opt-in decision |
