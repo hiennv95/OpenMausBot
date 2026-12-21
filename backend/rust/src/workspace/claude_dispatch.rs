@@ -10,6 +10,7 @@ mod questions;
 mod queued;
 mod reply;
 pub(super) mod steer;
+mod turn_allow;
 mod user_skills;
 
 use super::{
@@ -405,6 +406,7 @@ impl Dispatch {
             left_question: AtomicBool::new(false),
             credentials: Mutex::default(),
             billing: Mutex::default(),
+            turn_allows: Mutex::default(),
         });
         active.bind(turn.clone());
         if !earlier.is_empty() {
@@ -707,6 +709,7 @@ async fn stop(
                     left_question: AtomicBool::new(false),
                     credentials: Mutex::default(),
                     billing: Mutex::default(),
+                    turn_allows: Mutex::default(),
                 };
                 let mut state = conversations
                     .app
@@ -792,6 +795,7 @@ fn recover_stop(
         left_question: AtomicBool::new(false),
         credentials: Mutex::default(),
         billing: Mutex::default(),
+        turn_allows: Mutex::default(),
     };
     recovered.publish_settlement(held, &saved, None);
     Ok(true)
@@ -829,6 +833,8 @@ struct Respond {
     always: bool,
     #[serde(default, rename = "rememberCommand")]
     remember_command: Value,
+    #[serde(default, rename = "allowTurn")]
+    allow_turn: Value,
     #[serde(default)]
     dismiss: Value,
 }
@@ -947,6 +953,7 @@ async fn answer(
         message: body.message,
         always: body.always,
         remember,
+        allow_turn: allow && body.allow_turn == true,
         words,
         delivered,
     };
@@ -994,6 +1001,7 @@ struct RunningTurn {
     left_question: AtomicBool,
     credentials: Mutex<Vec<String>>,
     billing: Mutex<Option<String>>,
+    turn_allows: Mutex<std::collections::HashSet<String>>,
 }
 
 impl RunningTurn {

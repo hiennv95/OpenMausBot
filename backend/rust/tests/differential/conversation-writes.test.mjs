@@ -356,21 +356,17 @@ test("Claude Ask-mode stays stricter than pinned Node where Node is wrong", {
   assert.equal(rust.bare, null);
 
   // OpenMausBot#9564: "for this session" must not write a settings file.
-  assert.deepEqual(node.permissions.map((rule) => rule.destination), ["localSettings"]);
-  assert.deepEqual(rust.permissions, node.permissions.map((rule) => ({ ...rule, destination: "session" })));
+  assert.deepEqual(node.permissions.map((rule) => rule.destination), ["session"]);
+  assert.deepEqual(rust.permissions, node.permissions);
 
   // OpenMausBot#9706: a Google access token is a credential, so it is masked and never saved.
-  assert.equal(node.token.card.subtitle, `echo ${GOOGLE_TOKEN}`);
-  assert.equal(node.token.card.commandAllowlist.command, `echo ${GOOGLE_TOKEN}`);
-  assert.equal(node.token.remembered, 200);
-  assert.ok(node.token.saved.includes(GOOGLE_TOKEN));
-  assert.ok(!JSON.stringify(rust.token).includes(GOOGLE_TOKEN), JSON.stringify(rust.token));
-  assert.equal(rust.token.card.commandAllowlist, undefined);
-  assert.equal(rust.token.remembered, 403);
-  const { commandAllowlist: _scope, subtitle: _node, ...nodeCard } = node.token.card;
-  const { subtitle, ...rustCard } = rust.token.card;
-  assert.equal(subtitle, `echo «redacted ${GOOGLE_TOKEN.length} chars»`);
-  assert.deepEqual(rustCard, nodeCard);
+  for (const side of [node, rust]) {
+    assert.ok(!JSON.stringify(side.token).includes(GOOGLE_TOKEN), JSON.stringify(side.token));
+    assert.equal(side.token.card.commandAllowlist, undefined);
+    assert.equal(side.token.remembered, 403);
+    assert.equal(side.token.card.subtitle, `echo «redacted ${GOOGLE_TOKEN.length} chars»`);
+  }
+  assert.deepEqual(rust.token.card, node.token.card);
 
   // `..` after a link: the shell reads outside the bot's folder, Node resolves it by spelling.
   assert.equal(node.climb, "approved Bash (its own files): cat away/../note.md");
@@ -3803,7 +3799,7 @@ test("Claude Ask-mode permission cards match pinned Node", {
     }
   }
   assert.equal(node.stop.completed.cost, 0);
-  assert.equal(rust.stop.completed.cost, null);
+  assert.equal(rust.stop.completed.cost, 0);
   delete node.stop.completed.cost;
   delete rust.stop.completed.cost;
   assert.deepEqual(rust, node);

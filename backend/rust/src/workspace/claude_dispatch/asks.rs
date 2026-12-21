@@ -3,7 +3,7 @@ use super::{
     control::ActiveTurns,
     floor,
     grants::{self, CommandScope},
-    questions,
+    questions, turn_allow,
 };
 use crate::workspace::{OrderedState, audit, provider_settings};
 use omb_backend::{
@@ -42,6 +42,7 @@ pub(super) struct Vote {
     pub(super) message: Option<String>,
     pub(super) always: bool,
     pub(super) remember: bool,
+    pub(super) allow_turn: bool,
     /// The person answered in words.
     pub(super) words: bool,
     pub(super) delivered: oneshot::Sender<bool>,
@@ -78,6 +79,8 @@ struct Judged {
     block: Option<floor::Block>,
     command: Option<CommandScope>,
     tool_key: Option<String>,
+    /// What "Allow for this request" would cover; `None` when this request must always ask.
+    turn_key: Option<String>,
     /// The request widens the engine's sandbox.
     explicit: bool,
 }
@@ -186,6 +189,9 @@ impl Asks {
         if let Some(key) = &judged.tool_key {
             card["allowKey"] = json!(key);
         }
+        if judged.turn_key.is_some() {
+            card["allowTurn"] = json!(true);
+        }
         let held_note = match judged.source {
             "outbound-guard" => Some((HELD_OUTBOUND, "approval.held.outbound")),
             "explicit-approval-block" => Some((HELD_SANDBOX, "approval.held.sandbox")),
@@ -220,6 +226,7 @@ impl Asks {
             .open(card, &request_id, &tool, &summary, judged.source)
             .await;
         let command = judged.command;
+        let turn_key = judged.turn_key;
         let row = match opened {
             Ok(row) => row,
             Err(cause) => {
@@ -303,6 +310,7 @@ impl Asks {
         let delivered = matches!(written, Ok(true));
         let person = matches!(end, End::Person(_));
         let remember = matches!(&end, End::Person(vote) if vote.remember);
+        let allow_turn = matches!(&end, End::Person(vote) if vote.allow && vote.allow_turn);
         let mut closed = if delivered {
             self.close(row, allow, source, person).await
         } else {
@@ -312,6 +320,13 @@ impl Asks {
             (delivered, allow, remember, command, &closed)
         {
             closed = self.save(command).await;
+        }
+        if let (true, true, Some(key), Ok(())) = (delivered, allow_turn, turn_key, &closed) {
+            self.turn
+                .turn_allows
+                .lock()
+                .expect("turn allows")
+                .insert(key);
         }
         if let End::Person(vote) = end {
             let _ = vote.delivered.send(delivered && closed.is_ok());
@@ -350,12 +365,20 @@ impl Asks {
             } else {
                 grants::tool_key(&provider, &tool, &config)
             };
+            let turn_key = turn_allow::turn_allow_key(
+                &tool,
+                &summary,
+                &provider,
+                tool_key.as_deref(),
+                explicit,
+            );
             let mut judged = Judged {
                 source: "no-grant",
                 approve: None,
                 block: None,
                 command,
                 tool_key,
+                turn_key,
                 explicit,
             };
             if explicit {
@@ -381,6 +404,12 @@ impl Asks {
                 None => false,
             } {
                 Some(("tool-allowlist", "always allowed"))
+            } else if judged
+                .turn_key
+                .as_ref()
+                .is_some_and(|key| turn.turn_allows.lock().expect("turn allows").contains(key))
+            {
+                Some(("turn-allow", "this request"))
             } else {
                 grants::reads_own_files(held.directory(), bot, &tool, &input, cwd.as_deref())
                     .then_some(("own-files", "its own files"))
