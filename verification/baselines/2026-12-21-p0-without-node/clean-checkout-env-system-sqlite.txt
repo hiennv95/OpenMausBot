@@ -1,0 +1,14 @@
+PATH=/root/.cargo/bin:/home/claude/p0/bin:/usr/sbin:/usr/bin:/sbin:/bin
+node: absent
+npm: absent
+npx: absent
+pnpm: absent
+bun: absent
+b4f1e5888f5a6a73c5383e45ff2edd792f0e9c7e
+0
+ls: cannot access 'node_modules': No such file or directory
+ls: cannot access '/home/claude/p0/target': No such file or directory
+rustc 1.97.0 (2d8144b78 2026-07-07)
+cargo 1.97.0 (c980f4866 2026-06-30)
+3.45.1
+/dev/vda        252G   38G   31G  56% /

@@ -61,6 +61,17 @@ The Rust device store is a storage contract for the Companion port. Stop the Nod
 
 The default build includes the `companion-direct` feature. A desktop-parented default binary mounts the phone transport at `/v1/e2e` only when `OMB_COMPANION_DIR` names an existing standalone Companion directory, the same directory and `e2e-key.json` and `devices.json` files that Node Companion uses. A missing host key stops startup; Rust never creates one. `OMB_COMPANION_LAN` adds a listener on a private or link-local IPv4 address and admits only private peers. The desktop owner opens pairing with `POST /api/companion/pairing` and revokes a phone with `DELETE /api/companion/devices/{id}`, both under the desktop write authorization. Paired phones read the snapshot, transcript pages and assets, SSE, inbox and search with Node Companion's route refusals and scrubbing. Revocation closes the device's sessions and streams. The listener allows 64 concurrent sessions and 16 pending handshakes, and SIGTERM stops every listener. The [default-binary mobile differential](../../verification/mobile-direct-baseline.test.mjs) compares these reads with pinned Node and Node Companion. Stop Node Companion before Rust opens the same directory.
 
+## Develop without Node
+
+The default release build and the Rust-only tests need Rust, a C compiler and SQLite 3.54.0 or newer with its development files. `tests/sqlite_version.rs` refuses an older SQLite. Ubuntu 24.04 ships 3.45.1, so point the build at a newer static SQLite there with `SQLITE3_STATIC=1`, `SQLITE3_NO_PKG_CONFIG=1`, `SQLITE3_LIB_DIR` and `SQLITE3_INCLUDE_DIR`.
+
+```sh
+CARGO_BUILD_JOBS=4 cargo build --manifest-path backend/rust/Cargo.toml --locked --release
+CARGO_BUILD_JOBS=4 backend/rust/test-without-node.sh
+```
+
+The script skips the tests in [`tests/needs-node.txt`](tests/needs-node.txt), which run Node or read the pinned upstream tree, and stops when that list names a test that no longer exists. A line that starts with `contract-fixture` names a test that only that feature builds; it is checked when the run enables `contract-fixture` or `--all-features`. It refuses to run with `OMB_VERIFY_UPSTREAM_SOURCE` set. A new test that needs Node fails this run until it is added to the list; run those tests with the commands below.
+
 ## Run the current contracts
 
 Run these commands from the repository root with Rust, Node 24 or newer, the repository's pnpm version, and system SQLite development files visible to `pkg-config`. The registry contract uses SQLite's JSON functions.

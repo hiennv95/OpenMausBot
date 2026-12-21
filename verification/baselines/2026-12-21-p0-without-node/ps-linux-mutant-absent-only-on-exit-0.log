@@ -1,0 +1,16 @@
+
+running 1 test
+engine::probe_process::tests::a_ps_that_fails_leaves_the_group_running --- FAILED
+
+failures:
+
+---- engine::probe_process::tests::a_ps_that_fails_leaves_the_group_running stdout ----
+Error: Custom { kind: Other, error: "cannot tell whether the engine is still running" }
+
+
+failures:
+    engine::probe_process::tests::a_ps_that_fails_leaves_the_group_running
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--lib`
