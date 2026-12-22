@@ -44,11 +44,13 @@ Khi chờ CI hoặc thiết bị, chuẩn bị fixture B1 với availability gi�
 Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng mục, kiểm tra toàn bộ behavior, callers, contracts và acceptanceTests liên quan. Trạng thái ban đầu gồm 54 mục `unverified` và 1 mục `enterprise-excluded`. Ô trống nghĩa là chưa chốt bằng chứng cuối cho toàn gói. Tận dụng test đã xanh, chỉ sửa phần còn lệch.
 
 - [ ] **A1 · Khởi động và SSE** — Tách dữ liệu config của owner và client. Phát khi từng nguồn hoàn tất. So toàn bộ payload, thứ tự, cursor, reconnect, snapshot lớn và giới hạn client chậm với Node.
-  Tiến độ 22/12: Rust đã phát config sau khi làm mới cache Claude. Còn: làm mới các engine khác, cursor và frame khởi động của standalone, giới hạn luồng mặc định trên Linux.
+  Tiến độ 22/12: Rust đã phát config sau khi làm mới cache Claude. Không phát frame khi lượt đọc không lưu gì, giống Node ([bằng chứng](../verification/baselines/2026-12-22-startup-writes-full-run/README.md)). Node gửi 9 frame khởi động, Rust gửi 5. 4 frame thiếu không đến từ catalog engine, nguồn chưa rõ ([bằng chứng](../verification/baselines/2026-12-22-startup-frame-sources/README.md)). Còn: 4 frame đó, cursor và frame khởi động của standalone, giới hạn luồng mặc định trên Linux.
 
   `live-events`, `workspace-configuration`
 
 - [ ] **A2 · Provider và model** — Hoàn thiện /api/instances, trạng thái đăng nhập, refresh theo thời gian và khi đổi provider. Kiểm tra catalog nóng, cũ, CLI thiếu và model mặc định trên cả hai layout. Chạy một lượt thật cho từng provider được hỗ trợ.
+
+  Tiến độ 22/12: làm mới catalog lúc khởi động khớp Node cho Pi, Kimi, Qwen, Cline chưa cấu hình, Droid chưa cài, Grok, Grok Build chưa đăng nhập và claudeApi dựng sẵn ([Qwen](../verification/baselines/2026-12-22-qwen-startup/README.md), [Grok](../verification/baselines/2026-12-22-grok-startup/README.md), [claudeApi](../verification/baselines/2026-12-22-claude-api-startup/README.md)). Không khởi động CLI Claude cho instance chưa có catalog lưu. Còn: Cline đã cấu hình, Droid đã cài, Grok Build đã đăng nhập, lượt chạy provider thật.
 
   `engine-adapters`, `model-catalog-feeds`
 
@@ -61,6 +63,8 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `workspace-access`, `workspace-storage`
 
 - [ ] **B3 · Vòng đời bot** — Tạo, đổi, pause, chuyển máy và resume. Khi xóa bot đang chạy, so Stop, queue, đường dẫn journal còn lại, tombstone và undo sau restart.
+
+  Tiến độ 22/12: quy tắc chọn file khi chuyển bot khớp Node trên khoảng 1.000 đường dẫn sinh ra, gồm loại secret, `github/`, `providers/` và tên Windows dành riêng ([bằng chứng](../verification/baselines/2026-12-22-bot-move-files/README.md)). Chưa nối vào route. Còn: `GET /api/bot-moves/:bot/size`, các trạng thái chuyển, `botLink` và `move`.
 
   `bot-registry`, `compute-placement-and-moves`
 
