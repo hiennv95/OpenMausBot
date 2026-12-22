@@ -1,0 +1,15 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aee73d5f45951b7fa/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.39s
+     Running tests/lease_crash.rs (target-b2/debug/deps/lease_crash-b628abbad8c437fb)
+
+running 7 tests
+test handoff_child ... ignored, fixture subprocess
+test handoff_parent ... ignored, fixture subprocess
+test recovering_contender ... ignored, fixture subprocess
+test a_child_started_after_its_parent_released_is_refused ... ok
+test a_child_that_finished_its_start_before_the_parent_released_holds_and_leaves_cleanly ... ok
+test a_parent_that_releases_or_dies_at_any_moment_of_its_childs_start_never_leaves_two_holders ... ok
+test contenders_killed_at_any_moment_of_recovery_never_leave_two_holders_or_a_dead_directory ... ok
+
+test result: ok. 4 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 9.09s
+

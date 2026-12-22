@@ -1,0 +1,46 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aee73d5f45951b7fa/backend/rust)
+warning: unused variable: `snapshot`
+   --> src/workspace_lease.rs:572:22
+    |
+572 |     let Some((stale, snapshot)) = read_record(directory, LEASE, None)? else {
+    |                      ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_snapshot`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (lib test) generated 1 warning (run `cargo fix --lib -p omb-backend --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.20s
+     Running unittests src/lib.rs (target-b2/debug/deps/omb_backend-57f4524c9b6cea05)
+
+running 16 tests
+test workspace_lease::crash::a_live_unrelated_process_at_the_recorded_pid_keeps_the_lease_busy_where_ticks_are_absent ... ok
+test workspace_lease::crash::a_child_whose_parent_stays_is_admitted ... ok
+test workspace_lease::crash::a_candidate_orphaned_by_a_crash_does_not_stop_the_next_starter ... ok
+test workspace_lease::crash::a_reused_pid_is_a_dead_owner_on_linux_only_when_the_start_ticks_differ ... ok
+test workspace_lease::crash::a_reaper_never_removes_a_lease_that_a_live_owner_linked_after_its_election ... FAILED
+test workspace_lease::crash::killed_claimant ... ignored, fixture subprocess
+test workspace_lease::crash::start_ticks_are_ignored_off_linux_and_not_read_for_an_absent_pid ... ok
+test workspace_lease::crash::a_reaper_that_is_still_running_keeps_the_stale_record_in_place ... ok
+test workspace_lease::crash::a_reaper_killed_before_it_prepared_anything_leaves_the_stale_record_alone ... ok
+test workspace_lease::crash::a_parent_replaced_by_a_live_owner_while_its_child_is_starting_stops_the_child ... ok
+test workspace_lease::crash::a_reaper_killed_after_removing_the_stale_record_leaves_no_lease_to_wait_for ... ok
+test workspace_lease::crash::a_reaper_killed_with_only_its_candidate_written_leaves_the_directory_recoverable ... ok
+test workspace_lease::crash::a_reaper_killed_after_winning_the_election_does_not_block_the_next_starter ... ok
+test workspace_lease::crash::an_owner_killed_between_linking_and_its_last_check_is_recovered ... ok
+test workspace_lease::crash::a_new_owner_killed_right_after_taking_over_is_recovered_in_turn ... ok
+test workspace_lease::crash::a_parent_that_releases_while_its_child_is_starting_leaves_no_child_holder ... ok
+
+failures:
+
+---- workspace_lease::crash::a_reaper_never_removes_a_lease_that_a_live_owner_linked_after_its_election stdout ----
+
+thread 'workspace_lease::crash::a_reaper_never_removes_a_lease_that_a_live_owner_linked_after_its_election' (9295035) panicked at src/lease_crash.rs:261:48:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    workspace_lease::crash::a_reaper_never_removes_a_lease_that_a_live_owner_linked_after_its_election
+
+test result: FAILED. 14 passed; 1 failed; 1 ignored; 0 measured; 177 filtered out; finished in 0.16s
+
+error: test failed, to rerun pass `--lib`

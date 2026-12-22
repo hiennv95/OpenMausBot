@@ -1,0 +1,13 @@
+== clippy default (lib+bins) -D warnings
+    Checking axum v0.8.9
+    Checking p256 v0.14.0
+    Checking snow v0.10.3
+    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aee73d5f45951b7fa/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.52s
+== clippy --all-targets, all diagnostics
+error: this boolean expression can be simplified
+   --> src/announcements.rs:608:12
+error: this boolean expression can be simplified
+   --> src/announcements.rs:897:12
+error: could not compile `omb-backend` (lib test) due to 2 previous errors
+== clippy --all-targets -A nonminimal_bool: clean (pre-existing nonminimal_bool at announcements.rs:608,897 on the base)

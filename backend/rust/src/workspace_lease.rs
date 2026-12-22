@@ -115,11 +115,22 @@ impl Record {
             ));
         }
         let pid = Pid::from_raw(self.pid).expect("validated positive PID");
-        match test_kill_process(pid) {
+        self.pid_verdict(cfg!(target_os = "linux"), test_kill_process(pid), || {
+            process_start(self.pid as u32)
+        })
+    }
+
+    fn pid_verdict(
+        &self,
+        linux: bool,
+        probe: Result<(), Errno>,
+        start_now: impl FnOnce() -> Option<u64>,
+    ) -> io::Result<()> {
+        match probe {
             Err(Errno::SRCH) => Ok(()),
             Ok(()) | Err(Errno::PERM) => {
-                if cfg!(target_os = "linux")
-                    && matches!((self.start, process_start(self.pid as u32)), (Some(old), Some(now)) if old != now)
+                if linux
+                    && matches!((self.start, start_now()), (Some(old), Some(now)) if old != now)
                 {
                     Ok(())
                 } else {
@@ -299,6 +310,8 @@ impl WorkspaceLease {
         }
         let slot = open_directory(&root, DELEGATED)?;
         let mut lease = Self::claim(directory, given, slot, &local, |directory, slot| {
+            #[cfg(test)]
+            crash::step();
             check_directory(CWD, directory, &root)?;
             check_directory(&root, DELEGATED, slot)?;
             validate_parent(&root, &local, pid, token)
@@ -972,3 +985,7 @@ mod tests {
 #[cfg(test)]
 #[path = "lease_smt.rs"]
 mod smt;
+
+#[cfg(test)]
+#[path = "lease_crash.rs"]
+mod crash;

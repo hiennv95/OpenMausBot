@@ -1,0 +1,31 @@
+     Running tests/lease_crash.rs (target-b2/debug/deps/lease_crash-b628abbad8c437fb)
+test handoff_child ... ignored, fixture subprocess
+test handoff_parent ... ignored, fixture subprocess
+test recovering_contender ... ignored, fixture subprocess
+test a_child_started_after_its_parent_released_is_refused ... ok
+test a_child_that_finished_its_start_before_the_parent_released_holds_and_leaves_cleanly ... ok
+test a_parent_that_releases_or_dies_at_any_moment_of_its_childs_start_never_leaves_two_holders ... ok
+test contenders_killed_at_any_moment_of_recovery_never_leave_two_holders_or_a_dead_directory ... ok
+test result: ok. 4 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 8.64s
+     Running tests/lease_model.rs (target-b2/debug/deps/lease_model-7539b6ee7c393a23)
+test model_lease_worker ... ignored, fixture subprocess
+test random_owner_sequences_keep_one_holder_and_stay_recoverable ... ok
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.36s
+     Running tests/workspace_lease.rs (target-b2/debug/deps/workspace_lease-9f3f6d98f363b503)
+test delegated_lease_worker ... ignored, fixture subprocess
+test electron_can_delegate_directly_but_not_through_the_node_utility_process ... ignored, requires OMB_TEST_ELECTRON_BINARY and a desktop session
+test lease_crash_worker ... ignored, fixture subprocess
+test corrupt_and_delegated_leases_are_never_claimed_by_rust ... ok
+test release_preserves_a_changed_owner_record ... ok
+test delegated_lease_worker ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.01s
+test rust_rejects_valid_delegation_from_a_live_process_that_is_not_its_parent ... ok
+test node_reclaims_the_complete_lease_left_after_rust_crashes ... ok
+test rust_preserves_foreign_and_unverifiable_lease_records ... ok
+test simultaneous_node_and_rust_recovery_admit_one_writer ... ok
+test rust_and_node_exclude_each_other_and_release_for_switchback ... ok
+test rust_reclaims_a_node_crash_and_excludes_competing_writers ... ok
+test orphaned_rust_child_blocks_new_workspace_owners_until_it_releases ... ok
+test rust_waits_for_a_node_reaper_and_recovers_its_interrupted_election ... ok
+test pinned_node_parent_and_rust_child_preserve_exclusion_and_recover_each_other ... ok
+test result: ok. 11 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.77s

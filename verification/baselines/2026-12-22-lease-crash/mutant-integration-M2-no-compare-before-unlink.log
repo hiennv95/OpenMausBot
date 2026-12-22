@@ -1,0 +1,24 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aee73d5f45951b7fa/backend/rust)
+warning: unused variable: `snapshot`
+   --> src/workspace_lease.rs:572:22
+    |
+572 |     let Some((stale, snapshot)) = read_record(directory, LEASE, None)? else {
+    |                      ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_snapshot`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (lib) generated 1 warning (run `cargo fix --lib -p omb-backend` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.17s
+     Running tests/lease_crash.rs (target-b2/debug/deps/lease_crash-b628abbad8c437fb)
+
+running 7 tests
+test handoff_child ... ignored, fixture subprocess
+test handoff_parent ... ignored, fixture subprocess
+test recovering_contender ... ignored, fixture subprocess
+test a_child_started_after_its_parent_released_is_refused ... ok
+test a_child_that_finished_its_start_before_the_parent_released_holds_and_leaves_cleanly ... ok
+test a_parent_that_releases_or_dies_at_any_moment_of_its_childs_start_never_leaves_two_holders ... ok
+test contenders_killed_at_any_moment_of_recovery_never_leave_two_holders_or_a_dead_directory ... ok
+
+test result: ok. 4 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 8.89s
+

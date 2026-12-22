@@ -1,0 +1,80 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aee73d5f45951b7fa/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.01s
+     Running unittests src/lib.rs (target-b2/debug/deps/omb_backend-57f4524c9b6cea05)
+
+running 16 tests
+test workspace_lease::crash::a_live_unrelated_process_at_the_recorded_pid_keeps_the_lease_busy_where_ticks_are_absent ... ok
+test workspace_lease::crash::a_child_whose_parent_stays_is_admitted ... ok
+test workspace_lease::crash::a_reaper_never_removes_a_lease_that_a_live_owner_linked_after_its_election ... FAILED
+test workspace_lease::crash::a_reused_pid_is_a_dead_owner_on_linux_only_when_the_start_ticks_differ ... ok
+test workspace_lease::crash::a_reaper_killed_before_it_prepared_anything_leaves_the_stale_record_alone ... FAILED
+test workspace_lease::crash::killed_claimant ... ignored, fixture subprocess
+test workspace_lease::crash::a_reaper_killed_after_removing_the_stale_record_leaves_no_lease_to_wait_for ... FAILED
+test workspace_lease::crash::a_reaper_killed_after_winning_the_election_does_not_block_the_next_starter ... FAILED
+test workspace_lease::crash::start_ticks_are_ignored_off_linux_and_not_read_for_an_absent_pid ... FAILED
+test workspace_lease::crash::a_candidate_orphaned_by_a_crash_does_not_stop_the_next_starter ... ok
+test workspace_lease::crash::a_new_owner_killed_right_after_taking_over_is_recovered_in_turn ... FAILED
+test workspace_lease::crash::a_reaper_killed_with_only_its_candidate_written_leaves_the_directory_recoverable ... FAILED
+test workspace_lease::crash::a_reaper_that_is_still_running_keeps_the_stale_record_in_place ... ok
+test workspace_lease::crash::a_parent_replaced_by_a_live_owner_while_its_child_is_starting_stops_the_child ... ok
+test workspace_lease::crash::an_owner_killed_between_linking_and_its_last_check_is_recovered ... FAILED
+test workspace_lease::crash::a_parent_that_releases_while_its_child_is_starting_leaves_no_child_holder ... ok
+
+failures:
+
+---- workspace_lease::crash::a_reaper_never_removes_a_lease_that_a_live_owner_linked_after_its_election stdout ----
+
+thread 'workspace_lease::crash::a_reaper_never_removes_a_lease_that_a_live_owner_linked_after_its_election' (9299607) panicked at src/lease_crash.rs:260:6:
+called `Result::unwrap()` on an `Err` value: Custom { kind: AlreadyExists, error: "x" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- workspace_lease::crash::a_reaper_killed_before_it_prepared_anything_leaves_the_stale_record_alone stdout ----
+
+thread 'workspace_lease::crash::a_reaper_killed_before_it_prepared_anything_leaves_the_stale_record_alone' (9299514) panicked at src/lease_crash.rs:141:52:
+the next starter recovers: Custom { kind: AlreadyExists, error: "x" }
+
+---- workspace_lease::crash::a_reaper_killed_after_removing_the_stale_record_leaves_no_lease_to_wait_for stdout ----
+
+thread 'workspace_lease::crash::a_reaper_killed_after_removing_the_stale_record_leaves_no_lease_to_wait_for' (9299512) panicked at src/lease_crash.rs:132:9:
+check 4 never ran
+
+---- workspace_lease::crash::a_reaper_killed_after_winning_the_election_does_not_block_the_next_starter stdout ----
+
+thread 'workspace_lease::crash::a_reaper_killed_after_winning_the_election_does_not_block_the_next_starter' (9299513) panicked at src/lease_crash.rs:132:9:
+check 3 never ran
+
+---- workspace_lease::crash::start_ticks_are_ignored_off_linux_and_not_read_for_an_absent_pid stdout ----
+
+thread 'workspace_lease::crash::start_ticks_are_ignored_off_linux_and_not_read_for_an_absent_pid' (9299655) panicked at src/lease_crash.rs:366:5:
+assertion failed: owner.pid_verdict(true, Err(Errno::SRCH),
+        || panic!("read ticks of an absent pid")).is_ok()
+
+---- workspace_lease::crash::a_new_owner_killed_right_after_taking_over_is_recovered_in_turn stdout ----
+
+thread 'workspace_lease::crash::a_new_owner_killed_right_after_taking_over_is_recovered_in_turn' (9299509) panicked at src/lease_crash.rs:132:9:
+check 5 never ran
+
+---- workspace_lease::crash::a_reaper_killed_with_only_its_candidate_written_leaves_the_directory_recoverable stdout ----
+
+thread 'workspace_lease::crash::a_reaper_killed_with_only_its_candidate_written_leaves_the_directory_recoverable' (9299515) panicked at src/lease_crash.rs:141:52:
+the next starter recovers: Custom { kind: AlreadyExists, error: "x" }
+
+---- workspace_lease::crash::an_owner_killed_between_linking_and_its_last_check_is_recovered stdout ----
+
+thread 'workspace_lease::crash::an_owner_killed_between_linking_and_its_last_check_is_recovered' (9299636) panicked at src/lease_crash.rs:141:52:
+the next starter recovers: Custom { kind: AlreadyExists, error: "x" }
+
+
+failures:
+    workspace_lease::crash::a_new_owner_killed_right_after_taking_over_is_recovered_in_turn
+    workspace_lease::crash::a_reaper_killed_after_removing_the_stale_record_leaves_no_lease_to_wait_for
+    workspace_lease::crash::a_reaper_killed_after_winning_the_election_does_not_block_the_next_starter
+    workspace_lease::crash::a_reaper_killed_before_it_prepared_anything_leaves_the_stale_record_alone
+    workspace_lease::crash::a_reaper_killed_with_only_its_candidate_written_leaves_the_directory_recoverable
+    workspace_lease::crash::a_reaper_never_removes_a_lease_that_a_live_owner_linked_after_its_election
+    workspace_lease::crash::an_owner_killed_between_linking_and_its_last_check_is_recovered
+    workspace_lease::crash::start_ticks_are_ignored_off_linux_and_not_read_for_an_absent_pid
+
+test result: FAILED. 7 passed; 8 failed; 1 ignored; 0 measured; 177 filtered out; finished in 0.09s
+
+error: test failed, to rerun pass `--lib`

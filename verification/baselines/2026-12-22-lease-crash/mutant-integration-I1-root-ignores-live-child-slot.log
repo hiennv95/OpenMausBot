@@ -1,0 +1,37 @@
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-aee73d5f45951b7fa/backend/rust)
+warning: function `check_delegated` is never used
+   --> src/workspace_lease.rs:482:4
+    |
+482 | fn check_delegated(root: &OwnedFd, local: &Record) -> io::Result<()> {
+    |    ^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `omb-backend` (lib) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.96s
+     Running tests/lease_crash.rs (target-b2/debug/deps/lease_crash-b628abbad8c437fb)
+
+running 7 tests
+test handoff_child ... ignored, fixture subprocess
+test handoff_parent ... ignored, fixture subprocess
+test recovering_contender ... ignored, fixture subprocess
+test a_child_started_after_its_parent_released_is_refused ... ok
+test a_child_that_finished_its_start_before_the_parent_released_holds_and_leaves_cleanly ... ok
+test a_parent_that_releases_or_dies_at_any_moment_of_its_childs_start_never_leaves_two_holders ... FAILED
+test contenders_killed_at_any_moment_of_recovery_never_leave_two_holders_or_a_dead_directory ... ok
+
+failures:
+
+---- a_parent_that_releases_or_dies_at_any_moment_of_its_childs_start_never_leaves_two_holders stdout ----
+
+thread 'a_parent_that_releases_or_dies_at_any_moment_of_its_childs_start_never_leaves_two_holders' (9692499) panicked at tests/lease_crash.rs:185:5:
+third and holder.child.81120
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_parent_that_releases_or_dies_at_any_moment_of_its_childs_start_never_leaves_two_holders
+
+test result: FAILED. 3 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 8.42s
+
+error: test failed, to rerun pass `--test lease_crash`
