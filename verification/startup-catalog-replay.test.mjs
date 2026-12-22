@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { copyFile, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, open, readFile, writeFile } from "node:fs/promises";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
@@ -589,6 +589,7 @@ const droidScript = (spec) => `#!${process.execPath}
 const fs = require("fs");
 const spec = ${JSON.stringify(spec)};
 const argv = process.argv.slice(2);
+if (spec.gate) fs.closeSync(fs.openSync(spec.gate, "r"));
 if (argv[0] !== "exec") { console.log("1.0.0"); process.exit(0); }
 let grandchild = null;
 if (spec.hang) grandchild = require("child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" }).pid;
@@ -866,8 +867,17 @@ test("a stale catalog of a Claude that needs an API key it lacks refreshes at st
   assert.deepEqual(await saved(root), expected);
 });
 
+/** Holds the CLI scripts that open `path` until `release`, which stays in force for later runs. */
+function cliGate(t, root) {
+  const path = join(root, "cli-gate");
+  execFileSync("mkfifo", [path]);
+  let gate;
+  t.after(() => gate?.close());
+  return { path, release: async () => { gate = await open(path, "r+"); } };
+}
+
 /** How many startup `config` frames a server publishes before and after it announces its port. */
-async function startupFrames(t, command, args, options, input) {
+async function startupFrames(t, command, args, options, input, release) {
   const child = spawn(command, args, { ...options, stdio: ["pipe", "pipe", "inherit"] });
   t.after(() => waitForExit(child, { signal: "SIGTERM" }));
   child.stdin.end(input);
@@ -885,6 +895,7 @@ async function startupFrames(t, command, args, options, input) {
   assert.equal(response.status, 200);
   const { cursor } = await response.json();
   const [epoch, before] = cursor.split(":");
+  await release?.();
   const stream = await openSse(`${url}/api/events?frames=thread&since=${encodeURIComponent(epoch + ":0")}`);
   try {
     // Only a window can show that no further frame comes.
@@ -914,12 +925,13 @@ for (const [name, seed, installed] of [
     });
     copyVerificationWorkspace(rustRoot, nodeRoot);
     const environmentId = randomUUID();
-    for (const root of roots) {
+    const gates = installed ? roots.map((root) => cliGate(t, root)) : [];
+    for (const [index, root] of roots.entries()) {
       await writeFile(join(root, "environment-id"), environmentId);
       if (!installed) continue;
       const cli = join(root, "claude");
       const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
-      await writeFile(cli, `#!/bin/sh\nexec ${quote(process.execPath)} ${quote(upstreamPath("server/testing/fake-claude-cli.ts"))} "$@"\n`, { mode: 0o700 });
+      await writeFile(cli, `#!/bin/sh\n: < ${quote(gates[index].path)}\nexec ${quote(process.execPath)} ${quote(upstreamPath("server/testing/fake-claude-cli.ts"))} "$@"\n`, { mode: 0o700 });
       await writeFile(join(root, "config.json"), JSON.stringify({ instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } } }));
     }
     // Node's OpenCode read runs git before it looks for OpenCode, so git must not be found either.
@@ -929,12 +941,13 @@ for (const [name, seed, installed] of [
       PATH,
     };
     await mkdir(nodeEnv.TMPDIR, { recursive: true });
-    const node = await startupFrames(t, process.execPath, verificationServerArgs(nodeEnv, upstreamPath(".")), { cwd: upstreamPath("."), env: nodeEnv }, "");
+    const node = await startupFrames(t, process.execPath, verificationServerArgs(nodeEnv, upstreamPath(".")), { cwd: upstreamPath("."), env: nodeEnv }, "", gates[0]?.release);
     const rust = await startupFrames(t, binary, [], {
       env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: rustRoot, HOME: rustRoot, PATH, OMB_CLAUDE_DISPATCH: "1" },
-    }, JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: randomBytes(32).toString("base64url") }) + "\n");
+    }, JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: randomBytes(32).toString("base64url") }) + "\n", gates[1]?.release);
     t.diagnostic(JSON.stringify({ node, rust }));
     assert.equal(rust.after, node.after, JSON.stringify({ node, rust }));
+    assert.equal(rust.after > 0, installed, JSON.stringify({ node, rust }));
     assert.ok(rust.before > 0, JSON.stringify({ node, rust }));
     t.after(() => Promise.all(roots.map(removeTempDir)));
   });
@@ -952,9 +965,10 @@ test("startup config frames of an installed Droid arrive on the same side of the
   });
   copyVerificationWorkspace(rustRoot, nodeRoot);
   const environmentId = randomUUID();
-  const cli = join(rustRoot, "droid");
-  await writeFile(cli, droidScript({ stdout: droidHelp }), { mode: 0o700 });
-  for (const root of roots) {
+  const gates = roots.map((root) => cliGate(t, root));
+  for (const [index, root] of roots.entries()) {
+    const cli = join(root, "droid");
+    await writeFile(cli, droidScript({ stdout: droidHelp, gate: gates[index].path }), { mode: 0o700 });
     await writeFile(join(root, "environment-id"), environmentId);
     await writeFile(join(root, "config.json"), JSON.stringify({ instances: { "fixture-Droid": { driver: "droidAgent", config: { cli } } } }));
   }
@@ -964,10 +978,10 @@ test("startup config frames of an installed Droid arrive on the same side of the
     PATH,
   };
   await mkdir(nodeEnv.TMPDIR, { recursive: true });
-  const node = await startupFrames(t, process.execPath, verificationServerArgs(nodeEnv, upstreamPath(".")), { cwd: upstreamPath("."), env: nodeEnv }, "");
+  const node = await startupFrames(t, process.execPath, verificationServerArgs(nodeEnv, upstreamPath(".")), { cwd: upstreamPath("."), env: nodeEnv }, "", gates[0].release);
   const rust = await startupFrames(t, binary, [], {
     env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: rustRoot, HOME: rustRoot, PATH },
-  }, JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: randomBytes(32).toString("base64url") }) + "\n");
+  }, JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: randomBytes(32).toString("base64url") }) + "\n", gates[1].release);
   t.diagnostic(JSON.stringify({ node, rust }));
   assert.deepEqual(rust, node);
   assert.ok(node.after > 0, JSON.stringify({ node, rust }));

@@ -54,6 +54,7 @@ fn dead_pid() -> i32 {
 fn owned_by(pid: i32, target: Option<&str>) -> Record {
     let mut owner = Record::current().unwrap();
     owner.pid = pid;
+    owner.start = process_start(pid as u32);
     owner.token = Uuid::new_v4().to_string();
     owner.target_token = target.map(str::to_owned);
     owner
@@ -400,9 +401,25 @@ fn a_live_unrelated_process_at_the_recorded_pid_keeps_the_lease_busy_where_ticks
     let (_keep, directory) = workspace();
     let stranger = Process::live();
     let mut owner = owned_by(stranger.pid(), None);
-    owner.start = Some(1);
+    owner.start = None;
     let before = write_record(&directory, LEASE, &owner);
     let refused = WorkspaceLease::acquire(&directory).err().unwrap();
     assert_eq!(refused.kind(), io::ErrorKind::AlreadyExists);
     assert_eq!(fs::read(directory.join(LEASE)).unwrap(), before);
+}
+
+#[test]
+fn a_live_process_with_other_start_ticks_loses_the_lease_only_on_linux() {
+    let (_keep, directory) = workspace();
+    let stranger = Process::live();
+    let mut owner = owned_by(stranger.pid(), None);
+    owner.start = Some(owner.start.map_or(1, |ticks| ticks + 1));
+    let before = write_record(&directory, LEASE, &owner);
+    let taken = WorkspaceLease::acquire(&directory);
+    if cfg!(target_os = "linux") {
+        taken.unwrap();
+    } else {
+        assert_eq!(taken.err().unwrap().kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(fs::read(directory.join(LEASE)).unwrap(), before);
+    }
 }

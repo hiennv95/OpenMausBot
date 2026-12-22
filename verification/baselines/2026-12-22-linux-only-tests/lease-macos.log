@@ -1,0 +1,35 @@
+test workspace_lease::crash::a_live_process_with_other_start_ticks_loses_the_lease_only_on_linux ... ok
+test workspace_lease::crash::a_live_unrelated_process_at_the_recorded_pid_keeps_the_lease_busy_where_ticks_are_absent ... ok
+test workspace_lease::crash::a_child_whose_parent_stays_is_admitted ... ok
+test workspace_lease::crash::a_candidate_orphaned_by_a_crash_does_not_stop_the_next_starter ... ok
+test workspace_lease::crash::a_reused_pid_is_a_dead_owner_on_linux_only_when_the_start_ticks_differ ... ok
+test workspace_lease::crash::a_parent_that_releases_while_its_child_is_starting_leaves_no_child_holder ... ok
+test workspace_lease::crash::killed_claimant ... ignored, fixture subprocess
+test workspace_lease::crash::start_ticks_are_ignored_off_linux_and_not_read_for_an_absent_pid ... ok
+test workspace_lease::smt::prove_dead_matches_the_smt_model ... ignored, needs z3
+test workspace_lease::smt::validate_parent_matches_the_smt_model ... ignored, needs z3
+test workspace_lease::crash::a_reaper_never_removes_a_lease_that_a_live_owner_linked_after_its_election ... ok
+test workspace_lease::crash::a_parent_replaced_by_a_live_owner_while_its_child_is_starting_stops_the_child ... ok
+test workspace_lease::tests::a_claim_that_fails_its_post_link_check_removes_its_own_record ... ok
+test workspace_lease::crash::a_reaper_that_is_still_running_keeps_the_stale_record_in_place ... ok
+test workspace_lease::tests::delegation_requires_canonical_pid_and_token ... ok
+test workspace_lease::tests::identity_helpers_match_their_rules ... ok
+test workspace_lease::tests::delegated_and_invalid_records_are_refused ... ok
+test workspace_lease::tests::concurrent_child_slot_recovery_uses_claim_because_acquire_delegated_requires_a_live_parent_and_leaves_a_single_replacement_owner ... ok
+test workspace_lease::tests::lease_roundtrip_and_live_owner_refusal ... ok
+test workspace_lease::tests::dead_owner_is_retired_and_live_owner_is_not ... ok
+test workspace_lease::tests::record_validation_matrix ... ok
+test workspace_lease::tests::record_bytes_reject_directories_and_symlinks ... ok
+test workspace_lease::tests::release_only_unlinks_within_the_original_directory ... ok
+test workspace_lease::tests::root_acquisition_refuses_while_a_live_child_slot_record_exists ... ok
+test workspace_lease::tests::recovery_waits_for_a_live_reaper ... ok
+test workspace_lease::tests::recovery_continues_past_a_reaper_that_crashed ... ok
+test workspace_lease::crash::a_reaper_killed_after_winning_the_election_does_not_block_the_next_starter ... ok
+test workspace_lease::crash::a_reaper_killed_after_removing_the_stale_record_leaves_no_lease_to_wait_for ... ok
+test workspace_lease::crash::a_reaper_killed_before_it_prepared_anything_leaves_the_stale_record_alone ... ok
+test workspace_lease::crash::a_new_owner_killed_right_after_taking_over_is_recovered_in_turn ... ok
+test workspace_lease::crash::a_reaper_killed_with_only_its_candidate_written_leaves_the_directory_recoverable ... ok
+test workspace_lease::crash::an_owner_killed_between_linking_and_its_last_check_is_recovered ... ok
+test workspace_lease::tests::recovery_stops_at_the_generation_limit_without_touching_the_stale_record ... ok
+test result: ok. 31 passed; 0 failed; 3 ignored; 0 measured; 174 filtered out; finished in 0.72s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 353 filtered out; finished in 0.45s

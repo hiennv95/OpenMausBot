@@ -1,0 +1,70 @@
+== fin5
+ℹ fail 0
+ℹ pass 3
+ℹ skipped 0
+ℹ {"node":{"before":0,"after":1},"rust":{"before":0,"after":1}}
+ℹ {"node":{"before":14,"after":0},"rust":{"before":9,"after":0}}
+ℹ {"node":{"before":8,"after":1},"rust":{"before":8,"after":1}}
+✔ startup config frames arrive on the same side of the announcement as pinned Node when a configured Claude is installed (10435.101459ms)
+✔ startup config frames arrive on the same side of the announcement as pinned Node when no engine is installed (10319.452167ms)
+✔ startup config frames of an installed Droid arrive on the same side of the announcement as pinned Node (10531.691292ms)
+== fin5
+ℹ fail 0
+ℹ pass 3
+ℹ skipped 0
+ℹ {"node":{"before":0,"after":1},"rust":{"before":0,"after":1}}
+ℹ {"node":{"before":14,"after":0},"rust":{"before":9,"after":0}}
+ℹ {"node":{"before":8,"after":1},"rust":{"before":8,"after":1}}
+✔ startup config frames arrive on the same side of the announcement as pinned Node when a configured Claude is installed (10036.265208ms)
+✔ startup config frames arrive on the same side of the announcement as pinned Node when no engine is installed (10247.345541ms)
+✔ startup config frames of an installed Droid arrive on the same side of the announcement as pinned Node (10286.243583ms)
+== fin5
+ℹ fail 0
+ℹ pass 3
+ℹ skipped 0
+ℹ {"node":{"before":0,"after":1},"rust":{"before":0,"after":1}}
+ℹ {"node":{"before":14,"after":0},"rust":{"before":9,"after":0}}
+ℹ {"node":{"before":8,"after":1},"rust":{"before":8,"after":1}}
+✔ startup config frames arrive on the same side of the announcement as pinned Node when a configured Claude is installed (11459.765167ms)
+✔ startup config frames arrive on the same side of the announcement as pinned Node when no engine is installed (10221.319542ms)
+✔ startup config frames of an installed Droid arrive on the same side of the announcement as pinned Node (10362.695167ms)
+== mutearly
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  AssertionError [ERR_ASSERTION]: {"node":{"before":8,"after":1},"rust":{"before":9,"after":0}}
+ℹ fail 2
+ℹ pass 1
+ℹ skipped 0
+ℹ {"node":{"before":0,"after":1},"rust":{"before":0,"after":0}}
+ℹ {"node":{"before":14,"after":0},"rust":{"before":8,"after":0}}
+ℹ {"node":{"before":8,"after":1},"rust":{"before":9,"after":0}}
+✔ startup config frames arrive on the same side of the announcement as pinned Node when no engine is installed (11829.792292ms)
+✖ failing tests:
+✖ startup config frames arrive on the same side of the announcement as pinned Node when a configured Claude is installed (19178.100833ms)
+✖ startup config frames of an installed Droid arrive on the same side of the announcement as pinned Node (10858.584417ms)
+== mutlate
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  AssertionError [ERR_ASSERTION]: {"node":{"before":8,"after":1},"rust":{"before":6,"after":3}}
+ℹ fail 3
+ℹ pass 0
+ℹ skipped 0
+ℹ {"node":{"before":0,"after":1},"rust":{"before":0,"after":0}}
+ℹ {"node":{"before":8,"after":1},"rust":{"before":6,"after":3}}
+✖ failing tests:
+✖ startup config frames arrive on the same side of the announcement as pinned Node when a configured Claude is installed (10927.34825ms)
+✖ startup config frames arrive on the same side of the announcement as pinned Node when no engine is installed (7008.598042ms)
+✖ startup config frames of an installed Droid arrive on the same side of the announcement as pinned Node (11050.929542ms)
+== base
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  AssertionError [ERR_ASSERTION]: {"node":{"before":14,"after":0},"rust":{"before":2,"after":6}}
+  AssertionError [ERR_ASSERTION]: {"node":{"before":8,"after":1},"rust":{"before":4,"after":4}}
+ℹ fail 3
+ℹ pass 0
+ℹ skipped 0
+ℹ {"node":{"before":0,"after":1},"rust":{"before":0,"after":0}}
+ℹ {"node":{"before":14,"after":0},"rust":{"before":2,"after":6}}
+ℹ {"node":{"before":8,"after":1},"rust":{"before":4,"after":4}}
+✖ failing tests:
+✖ startup config frames arrive on the same side of the announcement as pinned Node when a configured Claude is installed (10327.737208ms)
+✖ startup config frames arrive on the same side of the announcement as pinned Node when no engine is installed (10789.116459ms)
+✖ startup config frames of an installed Droid arrive on the same side of the announcement as pinned Node (10418.716042ms)
