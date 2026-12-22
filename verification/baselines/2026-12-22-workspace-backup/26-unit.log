@@ -1,0 +1,6 @@
+test workspace_backup::scrypt::tests::rfc_7914_empty ... ok
+test workspace_backup::scrypt::tests::rfc_7914_password_nacl ... ok
+test workspace_backup::scrypt::tests::rfc_7914_pleaseletmein ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 202 filtered out; finished in 0.04s
+

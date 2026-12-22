@@ -1,0 +1,32 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 304
+Progress: resolved 613, reused 613, downloaded 0, added 609
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.7s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (backend/rust)
+    Finished `test` profile [optimized + debuginfo] target(s) in 44.93s
+     Running tests/workspace_backup_export.rs (target/dbg/debug/deps/workspace_backup_export-2e6031ad32a3eebc)
+
+running 3 tests
+test what_a_rust_export_cannot_carry_is_refused_and_leaves_the_workspace_alone ... FAILED
+test a_format_3_workspace_is_exported_with_its_threads_taken_from_the_rows ... ok
+test pinned_node_restores_a_rust_export_and_lists_what_its_own_export_lists ... ok
+
+failures:
+
+---- what_a_rust_export_cannot_carry_is_refused_and_leaves_the_workspace_alone stdout ----
+
+thread 'what_a_rust_export_cannot_carry_is_refused_and_leaves_the_workspace_alone' (10863104) panicked at tests/workspace_backup_export.rs:210:5:
+assertion failed: matches!(create(&root, &options), Err(BackupError::Refused(_)))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    what_a_rust_export_cannot_carry_is_refused_and_leaves_the_workspace_alone
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.60s
+
+error: test failed, to rerun pass `--test workspace_backup_export`

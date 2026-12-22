@@ -1,0 +1,8 @@
+
+running 3 tests
+test what_a_rust_export_cannot_carry_is_refused_and_leaves_the_workspace_alone ... ok
+test pinned_node_restores_a_rust_export_and_lists_what_its_own_export_lists ... ok
+test a_format_3_workspace_is_exported_with_its_threads_taken_from_the_rows ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.48s
+

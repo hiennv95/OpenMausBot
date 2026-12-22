@@ -26,3 +26,25 @@ Node/Rust comparison of scrypt at N=2^17 is covered by the container test (keys 
 ## The `scrypt` crate
 
 Logs 01-09 were recorded with a hand-written scrypt. The user then approved downloading the `scrypt` crate, which replaced it; `scrypt` 0.11.0 and `salsa20` 0.10.2 were the only packages added, both MIT OR Apache-2.0, and no locked version moved. The tag is now also checked as the body is decrypted. After both changes the 3 container tests pass (`10-crate-container.log`); the 10 unit vectors passed with the crate, before the second tag check was added. Peak memory was not measured again.
+
+## Slice 1a: the export engine (library only, no route)
+
+`backend/rust/src/workspace_backup/export.rs` (`create`) and `tar.rs` (ustar + PAX path writer; the `tar` crate 0.4.47 is only a
+build dependency of the optional duckdb feature and its source is not on disk, so it was not used). Follows
+`createWorkspaceBackupSnapshot` (workspace-backup.ts:316-470): sorted walk (UTF-16 order), `omitted_from_workspace_backup` and
+`valid_relative` from bot_move_files.rs, per-file sha256 with the changed-while-copying checks, `config.json` cut to the portable keys,
+webhook secrets removed, `bots.json`/`groups.json` taken from `registry.db` rows when flipped (`registry::read_part`), messages/runtime/bursts
+databases taken whole with `VACUUM INTO` and set to DELETE mode (rows held only in the WAL arrive), manifest, tar, then `seal`.
+
+| Log | What |
+| --- | --- |
+| 20-red-export-first-run.log | first run: 3 fail (my fixture's config was not valid for Node's schema; a case-twin test that clobbered config.json on this case-insensitive disk; the Node-refused `Config.json` spelling was not refused) |
+| 21, 22 | green: `workspace_backup_export` 3 pass. Pinned Node's own `stageWorkspaceBackup` (decrypt, tar checks, manifest, checksums, roster and database counts) accepts the Rust export, and its manifest entries, summary (minus id, time, bytes), file contents and message rows equal Node's own export of the same workspace, format 2 and format 3 (rows in registry.db); `.db` sizes and hashes are not compared (different SQLite writers). Refusals leave the workspace byte-identical and no job folder |
+| 23-defect-webhook-secret-kept.log | deliberate defect (webhook `secretHash` kept): 2 tests fail; reverted |
+| 24, 25 | clippy `-D warnings` default and `--all-features` clean; `cargo fmt --check` clean |
+| 27 | container tests still 3 pass |
+
+Refused by Rust (Node carries them): any symbolic link (Node follows or skips some), `OMB_CLOUD_ROLE=team` (private-thread filter), top-level followed links.
+Not ported: `parseStoredConfig` normalisation of `config.json` (the portable keys are copied as stored; the fixtures use valid configs), the i18n
+text of the too-large-Data error, `threads`/`messages` counts only from `messages.db`. `forbiddenArchivePath` exemptions (legacy mailbox, thread rows,
+link state) are approximated. Not run against a live server, with a held lease, or on Linux. No route, restore, journal or kill-at-each-stage test exists yet.

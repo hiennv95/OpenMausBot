@@ -1,7 +1,11 @@
 //! The encrypted `.ombbackup` container: `OMB-WORKSPACE-1\n`, a 16-byte salt, a 12-byte IV, the
 //! AES-256-GCM body (keyed by scrypt N=2^17, r=8, p=1, the header as AAD) and the 16-byte tag.
+mod export;
 mod gcm;
 mod scrypt;
+mod tar;
+
+pub use export::{Created, ExportOptions, create};
 
 use gcm::{Gcm, TAG_BYTES};
 use rustix::fs::OFlags;
@@ -26,6 +30,8 @@ pub enum BackupError {
     Oversized,
     NotABackup,
     Damaged,
+    /// A refusal with its own text: the workspace holds something this backup cannot carry.
+    Refused(String),
     Io(io::Error),
 }
 
@@ -36,6 +42,7 @@ impl fmt::Display for BackupError {
             Self::Oversized => "Invalid or oversized workspace backup file.",
             Self::NotABackup => "This is not a supported encrypted workspace backup.",
             Self::Damaged => "The backup password is incorrect, or the backup file is damaged. Nothing was restored.",
+            Self::Refused(text) => text.as_str(),
             Self::Io(error) => return error.fmt(f),
         })
     }
@@ -48,10 +55,15 @@ impl From<io::Error> for BackupError {
 }
 
 /// Node counts UTF-16 code units for the minimum and UTF-8 bytes for the maximum.
-fn key(password: &str, salt: &[u8]) -> Result<Zeroizing<[u8; 32]>, BackupError> {
+fn check_password(password: &str) -> Result<(), BackupError> {
     if password.encode_utf16().count() < 12 || password.len() > 1024 {
         return Err(BackupError::BadPassword);
     }
+    Ok(())
+}
+
+fn key(password: &str, salt: &[u8]) -> Result<Zeroizing<[u8; 32]>, BackupError> {
+    check_password(password)?;
     let mut key = Zeroizing::new([0u8; 32]);
     scrypt::scrypt(password.as_bytes(), salt, 131_072, 8, 1, &mut *key)
         .map_err(|_| BackupError::BadPassword)?;

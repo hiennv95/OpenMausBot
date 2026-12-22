@@ -1,0 +1,60 @@
+     Running tests/workspace_backup_export.rs (target/dbg/debug/deps/workspace_backup_export-2e6031ad32a3eebc)
+
+running 3 tests
+test what_a_rust_export_cannot_carry_is_refused_and_leaves_the_workspace_alone ... FAILED
+test pinned_node_restores_a_rust_export_and_lists_what_its_own_export_lists ... FAILED
+test a_format_3_workspace_is_exported_with_its_threads_taken_from_the_rows ... FAILED
+
+failures:
+
+---- what_a_rust_export_cannot_carry_is_refused_and_leaves_the_workspace_alone stdout ----
+
+thread 'what_a_rust_export_cannot_carry_is_refused_and_leaves_the_workspace_alone' (10856155) panicked at tests/workspace_backup_export.rs:210:5:
+assertion failed: matches!(create(&root, &options), Err(BackupError::Refused(_)))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- pinned_node_restores_a_rust_export_and_lists_what_its_own_export_lists stdout ----
+
+thread 'pinned_node_restores_a_rust_export_and_lists_what_its_own_export_lists' (10856154) panicked at tests/workspace_backup_export.rs:23:5:
+file:///private<tmp>
+  if (!parsed.success) throw new Error(schemaIssue(parsed.error, "Invalid stored configuration"));
+                             ^
+
+Error: threadTitles.model Invalid input: expected object, received string
+    at parseStoredConfigWith (file:///private<tmp>
+    at parseStoredConfig (file:///private<tmp>
+    at portableWorkspaceConfig (file:///private<tmp>
+    at walk (file:///private<tmp>
+    at createWorkspaceBackupSnapshot (file:///private<tmp>
+    at async file:///private<tmp>
+
+Node.js v26.13.0
+
+
+---- a_format_3_workspace_is_exported_with_its_threads_taken_from_the_rows stdout ----
+
+thread 'a_format_3_workspace_is_exported_with_its_threads_taken_from_the_rows' (10856153) panicked at tests/workspace_backup_export.rs:23:5:
+file:///private<tmp>
+  if (!parsed.success) throw new Error(schemaIssue(parsed.error, "Invalid stored configuration"));
+                             ^
+
+Error: threadTitles.model Invalid input: expected object, received string
+    at parseStoredConfigWith (file:///private<tmp>
+    at parseStoredConfig (file:///private<tmp>
+    at portableWorkspaceConfig (file:///private<tmp>
+    at walk (file:///private<tmp>
+    at createWorkspaceBackupSnapshot (file:///private<tmp>
+    at async file:///private<tmp>
+
+Node.js v26.13.0
+
+
+
+failures:
+    a_format_3_workspace_is_exported_with_its_threads_taken_from_the_rows
+    pinned_node_restores_a_rust_export_and_lists_what_its_own_export_lists
+    what_a_rust_export_cannot_carry_is_refused_and_leaves_the_workspace_alone
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+
+error: test failed, to rerun pass `--test workspace_backup_export`
