@@ -179,3 +179,29 @@ either side with the fake CLI (Node refuses to start one because its engine cann
 | fmt; clippy `-D warnings`, default and `--all-features` | clean (`logs/clippy-*-2.log`) |
 | agents-tools + desktop-readiness + hosted-independence | 23 tests, 23 pass, 0 skipped (`logs/related2-quick.log`) |
 | `verification/engine-invocation.mjs` | exit 0 (`logs/related2-engine-invocation.log`) |
+
+## 6. Slices not started: `session_search`, `session_read`, `list_rooms`
+
+Stopped at the end of slice 1. What the next slice needs, found by reading `routes/internal-session-history.ts` and what it
+calls:
+
+- `workspace/history/search.rs` cannot be reused: it is the person's `/api/search`, a substring scan
+  (`omb_search_lower(text) LIKE ?`, newest first). The agent's search is `recallMessages` (`message-db.ts:824`): an FTS5
+  `MATCH` on `messages_fts` with `bm25` ranking, `snippet()` of 48 tokens, kinds `text` and `digest`, a query built by
+  `ftsQuery` (stop words dropped, every token quoted, CJK runs split at the same boundaries as the index). Rust writes
+  `messages_fts` (`first_bot_messages.sql`, `history.rs` `search_text`) but never reads it. `session_read` is a plain row
+  read (`readMessageText`, `message-db.ts:780`).
+- Its own threads are the bot's main thread, its tasks and the rooms it is in that feed it (`recall.ts`
+  `recallThreadIds`, `index.ts:1157` `recallThreads`), less threads the proactive fence confines and Bot API threads. On a
+  personal server `roomFeedsBot` is true for every room unless a room has an audience floor, which Rust must refuse as
+  unsupported the way the roster does.
+- A call made inside a room that hits the bot's private conversations appends a disclosure line to the room
+  (`discloseRecall`, `recall-disclosure.ts`). Rust cannot write that line yet, so such a call must be refused, not answered.
+- `scope` `all` (the default), `memory` and `team` also search memory files (`workspace.ts` `searchMemoryFiles`) and team
+  memory; `scope: "threads"` is `reachThreads` (`thread-notes.ts`). Node has no wording for "this source is unavailable", so
+  those scopes stay refused with an explicit error; `conversations`, and `all` for a bot whose memory is off, are servable.
+- `since`/`until` read `today`, `yesterday` and bare dates in the server's local zone (`recent-work.ts:133-162`), and the
+  rendered `[date · ...]` is local time; both need the host zone (`jiff` is already a dependency).
+- Output limit: `session_read` cuts text at 8000 units and appends `…`; `session_search` takes at most 25 hits (default 12).
+
+`list_rooms` was not read.
