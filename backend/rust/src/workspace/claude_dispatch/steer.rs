@@ -121,7 +121,10 @@ impl Steering {
             let workspace = &turn.conversations.app.workspace;
             if !sent {
                 return match &batch {
-                    SteeringBatch::Direct(item) => queued(thread, item),
+                    SteeringBatch::Direct(item) => {
+                        workspace.change_queue(thread, |items| items.push(item.chip()));
+                        queued(thread, item)
+                    }
                     SteeringBatch::Queued(_) => {
                         workspace.change_queue(thread, |items| {
                             items.splice(..0, batch.chips());

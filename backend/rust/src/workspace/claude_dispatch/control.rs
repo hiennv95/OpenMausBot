@@ -91,6 +91,15 @@ impl ActiveTurns {
         (active.bot == bot && active.cancel.is_some()).then(|| active.steer.clone())
     }
 
+    pub(super) fn stopping(&self, bot: &str, thread: &str) -> bool {
+        let deleting = self.deleting.lock().expect("deleting bots lock");
+        let turns = self.turns.lock().expect("active Claude turns lock");
+        !deleting.contains(bot)
+            && turns
+                .get(thread)
+                .is_some_and(|active| active.bot == bot && active.cancel.is_none())
+    }
+
     pub(super) fn owner(&self, bot: &str, thread: &str) -> Option<Arc<RunningTurn>> {
         let turns = self.turns.lock().expect("active Claude turns lock");
         let active = turns.get(thread)?;

@@ -186,13 +186,17 @@ impl Dispatch {
 
     fn steer(
         &self,
+        conversations: &ConversationWrites,
         held: OwnedMutexGuard<WorkspaceLease>,
         target: &TurnTarget,
         text: TurnText,
-        send_id: Option<&DesktopSendId>,
-        peer: FixturePeer,
+        origin: SendOrigin<'_>,
     ) -> Response {
+        let SendOrigin { send_id, peer, .. } = origin;
         let Some(requests) = self.active.steer_sender(&target.bot_id, &target.thread) else {
+            if self.active.stopping(&target.bot_id, &target.thread) {
+                return self.queue(conversations, held, target, &text, origin);
+            }
             return error(StatusCode::CONFLICT, "this task already has an active turn");
         };
         drop(held);
@@ -476,7 +480,17 @@ impl Dispatch {
             .register(&target.bot_id, &target.thread, &turn_id)
         else {
             return match follow_up {
-                None | Some(FollowUp::Steer) => self.steer(held, &target, text, send_id, peer),
+                None | Some(FollowUp::Steer) => self.steer(
+                    &conversations,
+                    held,
+                    &target,
+                    text,
+                    SendOrigin {
+                        send_id,
+                        follow_up,
+                        peer,
+                    },
+                ),
                 Some(_) => self.queue(
                     &conversations,
                     held,
