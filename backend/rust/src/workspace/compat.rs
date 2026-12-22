@@ -80,14 +80,14 @@ async fn authorize_writes(
         *request.method(),
         axum::http::Method::GET | axum::http::Method::HEAD
     );
-    if !reads && request.extensions().get::<CompanionRead>().is_none() {
-        if let Err(refusal) = compat
+    if !reads
+        && request.extensions().get::<CompanionRead>().is_none()
+        && let Err(refusal) = compat
             .app
             .desktop
             .authorize_fixture_mutation(request.headers())
-        {
-            return crate::protocol::refusal_response(refusal);
-        }
+    {
+        return crate::protocol::refusal_response(refusal);
     }
     next.run(request).await
 }
@@ -1720,6 +1720,10 @@ mod tests {
         headers
     }
 
+    fn owner_headers() -> HeaderMap {
+        headers(&[("x-openmausbot-desktop-owner", &"k".repeat(43))])
+    }
+
     async fn call(
         compat: &Compat,
         method: &str,
@@ -1947,8 +1951,40 @@ mod tests {
         let (status, body) = call(&compat, "GET", "/api/push/activity", headers(&[]), None).await;
         assert_eq!(status, StatusCode::FORBIDDEN);
         assert_eq!(body.get("error"), Some(&json!(SELF_ONLY)));
-        let (status, _) = call(&compat, "POST", "/api/inbox", headers(&[]), None).await;
+        let (status, _) = call(&compat, "POST", "/api/inbox", owner_headers(), None).await;
         assert_eq!(status, StatusCode::METHOD_NOT_ALLOWED);
+    }
+
+    #[tokio::test]
+    async fn desktop_mutations_require_owner_authority() {
+        let (compat, _dir) = test_compat(&[]);
+        for (method, path) in [
+            ("PUT", "/api/config"),
+            ("PATCH", "/api/config"),
+            ("POST", "/api/inbox/read-all"),
+            ("POST", "/api/inbox/news-1/read"),
+            ("PUT", "/api/push/activity"),
+            ("DELETE", "/api/push/activity"),
+            ("POST", "/api/limit-resets/continue"),
+            ("POST", "/api/limit-resets/after-reset"),
+            ("POST", "/api/limit-resets/release"),
+            ("POST", "/api/live/call/end"),
+            ("POST", "/api/live/session"),
+        ] {
+            let mut foreign_origin = owner_headers();
+            foreign_origin.insert(
+                header::ORIGIN,
+                header::HeaderValue::from_static("https://fixture.invalid"),
+            );
+            for headers in [
+                headers(&[]),
+                headers(&[("x-openmausbot-desktop-owner", "invalid")]),
+                foreign_origin,
+            ] {
+                let (status, _) = call(&compat, method, path, headers, None).await;
+                assert_eq!(status, StatusCode::FORBIDDEN, "{method} {path}");
+            }
+        }
     }
 
     #[tokio::test]
@@ -1957,7 +1993,7 @@ mod tests {
             "place-inbox.json",
             r#"{"version":1,"lines":[{"id":"news-1","botId":"bot-1","threadId":"thread-1","kind":"message","from":"Fixture Starter","text":"The report is ready.","at":1765000000000}],"seenAsks":[]}"#,
         )]);
-        let plain = headers(&[]);
+        let plain = owner_headers();
         let (_, view) = call(&compat, "GET", "/api/inbox", plain.clone(), None).await;
         assert_eq!(view.get("botId"), Some(&Value::Null));
         let rows = view
@@ -2012,7 +2048,7 @@ mod tests {
     #[tokio::test]
     async fn config_round_trips_through_the_fixture_file() {
         let (compat, _dir) = test_compat(&[]);
-        let plain = headers(&[]);
+        let plain = owner_headers();
         let (_, before) = call(&compat, "GET", "/api/config", plain.clone(), None).await;
         assert_eq!(
             before.get("edition"),
@@ -2049,7 +2085,7 @@ mod tests {
     #[tokio::test]
     async fn limit_and_live_refusals_match_the_pinned_wire() {
         let (compat, _dir) = test_compat(&[]);
-        let plain = headers(&[]);
+        let plain = owner_headers();
         let (status, _) = call(
             &compat,
             "POST",
@@ -2188,7 +2224,7 @@ mod tests {
         let view = inbox_view(Vec::new(), asks.clone());
         assert_eq!(view["rows"][0]["id"], json!("ask-1"));
         assert_eq!(view["botId"], Value::Null);
-        let plain = headers(&[]);
+        let plain = owner_headers();
         let (status, body) = call(
             &compat,
             "POST",
