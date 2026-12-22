@@ -25,7 +25,6 @@ pub mod write_deadline;
 #[cfg(test)]
 mod test_upstream;
 
-#[cfg(test)]
 pub mod announcements;
 pub mod caches;
 #[cfg(test)]

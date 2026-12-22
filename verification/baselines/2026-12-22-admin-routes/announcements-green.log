@@ -1,0 +1,11 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Done in 2.2s using pnpm v10.33.0
+✔ the default backend answers announcements exactly as pinned Node does (3368.7525ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3773.255

@@ -605,7 +605,7 @@ fn feed_outer(value: &Value, strict: bool, now_ms: i64) -> Result<(String, Vec<V
         return Err("feed: unknown key".into());
     }
     if let Some(schema) = map.get("$schema")
-        && !(schema.as_str().is_some_and(|s| utf16_len(s) <= 200))
+        && schema.as_str().is_none_or(|s| utf16_len(s) > 200)
     {
         return Err("$schema: invalid".into());
     }
@@ -894,7 +894,7 @@ pub fn parse_release_feed(
         return Err("releases: unknown key".into());
     }
     if let Some(schema) = map.get("$schema")
-        && !schema.as_str().is_some_and(|s| utf16_len(s) <= 200)
+        && schema.as_str().is_none_or(|s| utf16_len(s) > 200)
     {
         return Err("$schema: invalid".into());
     }

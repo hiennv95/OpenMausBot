@@ -129,3 +129,20 @@ test("the default backend answers cache administration exactly as pinned Node do
     });
   }
 });
+
+test("the default backend answers announcements exactly as pinned Node does", { skip: process.platform === "win32", timeout: 180_000 }, async (t) => {
+  const cases = [
+    ["GET", "/api/announcements"],
+    ["GET", "/api/announcements?x=1"],
+    ["HEAD", "/api/announcements"],
+    ["POST", "/api/announcements", "{}"],
+    ["PUT", "/api/announcements", "{}"],
+    ["DELETE", "/api/announcements"],
+  ];
+  const { statuses, root, node, rust } = await compare(t, cases, { OMB_DISABLE_ANNOUNCEMENTS: "1" });
+  assert.ok(statuses.has("GET /api/announcements 200") && statuses.has("POST /api/announcements 405"), [...statuses].join());
+  await waitForExit(rust.child, { signal: "SIGTERM" });
+  for (const dir of [root, node.dir]) {
+    assert.deepEqual(Object.keys(await tree(dir)).filter((name) => name.startsWith("providers/announcements")), [], dir);
+  }
+});
