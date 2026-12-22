@@ -30,3 +30,13 @@ Already matched Node on the build before this work: a chip that replies to a bot
 | [gap2-defect-reply-chip-unsupported.log](gap2-defect-reply-chip-unsupported.log) | Fails: the chip is never steered |
 
 Not covered: chips written by Node with a prompt Rust cannot rebuild (app context, sender, Data context), the `blockedBy: "images"` and unattended cases, and the cloud-team refusals; those stay in the registry row.
+
+## 3. An answer to a question card given after Stop
+
+Already matched Node on the build before this work. A question that outlives Stop, answered later, becomes a user message that replies to the card (`sendId` `late-question-<digest>`): with nothing running it starts a turn; while another turn runs it joins the queue as a chip and runs after it. The response (`late: true`), the `bot.queued` and message frames, rows, the prompt the engine received (once), the card patch and the follow-up table match Node on formats 2 and 3; a repeat of the same answer and a different one match too. `Claude question cards match pinned Node` already covered the idle case after Stop; the new test adds the busy case and the engine prompt. Nothing in Rust changed. With the answer sent as a steer instead of through the queue the busy tests fail.
+
+| Log | Result |
+| --- | --- |
+| [gap3-baseline-already-green.log](gap3-baseline-already-green.log) | 4 passed on the build before gap 1 |
+| [gap3-green.log](gap3-green.log) | 4 passed |
+| [gap3-defect-answer-steered-not-queued.log](gap3-defect-answer-steered-not-queued.log) | The two busy tests fail |

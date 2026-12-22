@@ -1,0 +1,28 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 285
+Progress: resolved 613, reused 613, downloaded 0, added 549
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.9s using pnpm v10.33.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude takes an answer to a question card given after Stop with nothing running like pinned Node, format 2 (6952.718209ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude takes an answer to a question card given after Stop while another turn runs like pinned Node, format 2 (9735.219334ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude takes an answer to a question card given after Stop with nothing running like pinned Node, format 3 (6295.222625ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude takes an answer to a question card given after Stop while another turn runs like pinned Node, format 3 (6073.522709ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29534.325291

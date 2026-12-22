@@ -6,6 +6,7 @@ import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { connect } from "node:net";
 import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
@@ -92,12 +93,12 @@ async function rig(t, side, format, { ignoreInterrupt = false, closedInput = fal
   await mkdir(dir);
   const owner = randomBytes(32).toString("base64url");
   const cli = join(root, "claude");
-  const files = { finish: join(root, "finish"), prompts: join(root, "prompts"), steers: join(root, "steers") };
+  const files = { finish: join(root, "finish"), prompts: join(root, "prompts"), steers: join(root, "steers"), launches: join(root, "launches") };
   const executable = [process.execPath, upstreamPath("server/testing/fake-claude-cli.ts")].map(quote).join(" ");
   await writeFile(cli, [
     "#!/bin/sh",
     "export FAKE_CLAUDE_MODE=slow FAKE_CLAUDE_TOOL_CALLS='[]' FAKE_CLAUDE_STREAM_CADENCE=8:1",
-    `export FAKE_CLAUDE_SLOW_FINISH_GATE=${quote(files.finish)} FAKE_CLAUDE_PROMPTS=${quote(files.prompts)} FAKE_CLAUDE_STEER_LOG=${quote(files.steers)}`,
+    `export FAKE_CLAUDE_SLOW_FINISH_GATE=${quote(files.finish)} FAKE_CLAUDE_PROMPTS=${quote(files.prompts)} FAKE_CLAUDE_STEER_LOG=${quote(files.steers)} FAKE_CLAUDE_LAUNCHES=${quote(files.launches)} FAKE_CLAUDE_DUMP=${quote(join(root, "dump.json"))}`,
     ...(ignoreInterrupt ? ["export FAKE_CLAUDE_IGNORE_INTERRUPT=1"] : []),
     closedInput ? `exec ${quote(process.execPath)} ${quote(fileURLToPath(new URL("../fixtures/closed-input-engine.mjs", import.meta.url)))} ${executable} "$@"` : `exec ${executable} "$@"`,
     "",
@@ -147,8 +148,28 @@ async function rig(t, side, format, { ignoreInterrupt = false, closedInput = fal
       reading.close();
     }
   };
+  // The fake engine opens a socket per process through which a test makes it ask a question.
+  const engine = async () => {
+    const launched = await waitFor(async () => (await lines(files.launches))
+      .find(({ argv }) => argv.includes("stream-json") && !argv.includes("--no-session-persistence")), 10_000);
+    const socket = await waitFor(() => new Promise((resolve) => {
+      const candidate = connect(`/tmp/fake-claude-ask-${launched.pid}.sock`);
+      candidate.once("connect", () => resolve(candidate));
+      candidate.once("error", () => resolve(false));
+    }), 5_000);
+    const answers = new Map();
+    createInterface({ input: socket }).on("line", (line) => {
+      const answer = JSON.parse(line);
+      answers.set(answer.id, answer);
+    });
+    t.after(() => socket.destroy());
+    return {
+      ask: (id, tool, input) => socket.write(JSON.stringify({ t: "ask", id, tool, input }) + "\n"),
+      answer: (id) => waitFor(() => answers.get(id), 10_000),
+    };
+  };
   const lines = async (file) => existsSync(file) ? (await readFile(file, "utf8")).trim().split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
-  return { root, dir, bot, thread, labels, files, rows, followups, lines, start, children };
+  return { root, dir, bot, thread, labels, files, rows, followups, lines, start, children, engine };
 }
 
 // What differs between two runs of the same sequence is the ids and the clock, so they become labels.
@@ -174,8 +195,11 @@ async function trace(t, side, format, scenario, options) {
   };
   const answers = await scenario({ ...world, live: () => live, send, ask, from });
   let chips = 0;
-  for (const { body } of answers) {
-    for (const id of body?.queueIds ?? (body?.queueId ? [body.queueId] : [])) if (!labels.has(id)) labels.set(id, `<queue ${++chips}>`);
+  const chip = (id) => id && !labels.has(id) && labels.set(id, `<queue ${++chips}>`);
+  for (const { body } of answers) [...(body?.queueIds ?? []), body?.queueId].forEach(chip);
+  for (const frame of live.stream.frames.slice(from)) {
+    if (frame.kind === "bot.queued") Object.values(frame.queues).flat().forEach((item) => chip(item.queueId));
+    if (frame.kind === "message") chip(frame.message.queueId);
   }
   const frames = live.stream.frames.slice(from);
   live.stream.close();
@@ -191,6 +215,7 @@ async function trace(t, side, format, scenario, options) {
 
   const relabel = (value) => JSON.parse(JSON.stringify(value), (key, entry) => {
     if (key === "at" && typeof entry === "number") return "<time>";
+    if (typeof entry === "string" && /^late-question-[0-9a-f]{32}$/.test(entry)) return "late-question-<digest>";
     if (typeof entry === "string" && labels.has(entry)) return labels.get(entry);
     if (key === "queues" && entry && typeof entry === "object") {
       return Object.fromEntries(Object.entries(entry).map(([name, items]) => [labels.get(name) ?? name, items]));
@@ -300,6 +325,41 @@ for (const format of [2, 3]) {
       assert.deepEqual(steered.body.queueIds, ["<queue 1>", "<queue 2>"]);
       assert.deepEqual(node.rows.filter((row) => row.steered).map((row) => [row.text, row.replyToId]), [["Second.", "<quoted>"], ["Third.", undefined]]);
       assert.match(node.steers[0], /reply to an earlier message/);
+      assert.deepEqual(node.followups, []);
+      assert.deepEqual(rust, node);
+    });
+  }
+}
+
+for (const format of [2, 3]) {
+  for (const [name, busy] of [["with nothing running", false], ["while another turn runs", true]]) {
+    test(`Claude takes an answer to a question card given after Stop ${name} like pinned Node, format ${format}`, {
+      skip: process.platform === "win32", timeout: 240_000,
+    }, async (t) => {
+      const scenario = async ({ live, send, ask, rows, bot, thread, files, labels, engine }) => {
+        const asking = await engine();
+        asking.ask("q", "ask_user", { question: "Which colour?", choices: ["Red", "Blue"] });
+        const { message: card } = await live().stream.until((frame) => frame.kind === "message" && frame.threadId === thread && frame.message.card?.requestId);
+        labels.set(card.id, "<card>");
+        labels.set(card.card.requestId, "<request>");
+        const respond = (body) => ask("POST", `/api/bots/${bot}/respond`, { threadId: thread, requestId: card.card.requestId, ...body });
+        const answers = [await ask("POST", `/api/bots/${bot}/interrupt`, { threadId: thread })];
+        await completed(live().stream, thread);
+        if (busy) answers.push(await send("Other."));
+        else await writeFile(files.finish, "ok");
+        answers.push(await respond({ behavior: "answer", message: " Blue " }));
+        if (busy) await writeFile(files.finish, "ok");
+        await waitFor(() => rows().some((row) => row.role === "bot" && row.kind === "text" && row.text.endsWith("Blue")), 30_000);
+        answers.push(await respond({ behavior: "answer", message: "Blue" }), await respond({ behavior: "answer", message: "Red" }));
+        return answers;
+      };
+      const [node, rust] = await Promise.all(["node", "rust"].map((side) => trace(t, side, format, scenario)));
+      const late = node.answers.at(-3);
+      assert.equal(late.status, 200, JSON.stringify(node.answers));
+      assert.equal(late.body.late, true, JSON.stringify(late));
+      assert.deepEqual(node.rows.filter((row) => row.text === "Blue").map((row) => row.replyToId), ["<card>"]);
+      assert.equal(node.prompts.filter((prompt) => prompt.includes("Blue")).length, 1);
+      assert.equal(node.frames.some((frame) => frame.kind === "bot.queued" && Object.values(frame.queues).flat().some((item) => item.text === "Blue")), busy);
       assert.deepEqual(node.followups, []);
       assert.deepEqual(rust, node);
     });
