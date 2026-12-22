@@ -250,7 +250,7 @@
       "server/routes/bots-create.test.ts",
       "server/routes/bot-patch.test.ts"
     ],
-    "status": "The default release deletes an idle ordinary bot on formats 2 and 3 without the dispatch switch, matching pinned Node's responses, default-bot refusal, bot.deleted frame, owned rows and files, channel cleanup and Node reopen. Format-3 undo recovery is checked at interrupted checkpoints with each backend. Deleting an active bot still differs from Node on turn journals. Creation and the rest of the lifecycle remain open. Added from 0.1.213, not yet verified against Rust: OMB_MAX_WORKSPACE_BOTS.",
+    "status": "The default release deletes an idle ordinary bot on formats 2 and 3 without the dispatch switch, matching pinned Node's responses, default-bot refusal, bot.deleted frame, owned rows and files, channel cleanup and Node reopen. Format-3 undo recovery is checked at interrupted checkpoints with each backend. Deleting an active bot settles Stop and queued messages like pinned Node; with the dispatch switch on, pinned Node recreates the deleted turn journals, so that comparison is still a todo. Creation and the rest of the lifecycle remain open. Added from 0.1.213, not yet verified against Rust: OMB_MAX_WORKSPACE_BOTS.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [
