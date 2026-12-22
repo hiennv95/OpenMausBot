@@ -76,12 +76,53 @@ the 503 refusals and nothing written for what Rust cannot switch are unchanged, 
 - [regression.log](regression.log): bot-move-states, move-state, bot-move-size, desktop-readiness, companion-revoke-reconnect,
   mobile-standalone-baseline and standalone-network: 109 tests, 107 pass, 0 skipped, 2 fail, and the 2 are `paired` and its suite.
 
-Not advertised: the type's promise of a bot "made held from a place" (`arriving`) is not served, and neither is
-`move`. Advertising `botMove` alone would offer the phone a move it cannot finish.
+Not advertised: see 2b.
+
+## 2b. `POST /api/bots` with `arriving` (slice 1)
+
+Node: routes/bots-create.ts:123 onward. Rust: `src/workspace/bot_profile/arrive.rs`, `src/workspace/own_home.rs`, `create.rs`.
+
+Who may send it, as Node does: the desktop main process (loopback owner header, no browser or companion headers) and an
+admin phone, and each only on a server where `oneOwner` holds (no member on the sign-in list, at most one admin and that one
+not an `@domain`). A chat-only phone gets 403 "forbidden: only a move makes a bot that arrives". A server with a member, two
+admins or an `@domain` admin answers 409 "Other people can sign in here, ...". `takes_move` also refuses while a guest session
+is unexpired. The environment variables `OMB_SIGNIN_EMAILS` and `OMB_SIGNIN_MEMBER_EMAILS` override the config's `signIn`,
+as in Node; the test drives the config path (the env path reads the same list). `own_home.rs` repeats `Moves::takes_move`
+from `move_hold.rs` on purpose: that file is being edited on the integration branch.
+
+Body: Node's order of checks is kept (JSON object, `arriving` schema 400, own place 409, kept ids 400/409, model 400, bot
+limit 409). Rust writes the bot with the kept id and thread, `hidden: true`, `movedTo` `{team, state: "moving", back, arrival,
+had: {mcp: []}}`, no greeting, no `lastThreadOrderAt`, no mascot material, colour from the roster count, in format 2 and 3.
+A refused try writes nothing and the same ids may be sent again. Rust answers 501 and writes nothing for what it does not
+serve: any creation key other than `id`, `threadId`, `name`, `useDefaults: false`, `modelSelection`,
+`requireAvailableModel`, `arriving`; an `effort` or `variant` in the model; a kept thread id that is not a UUID (the format 3
+rows need one). `requireAvailableModel` is checked against the instances in config.json.
+
+- [arrive-red.log](arrive-red.log): the test file against the binary built from 10805318: 14 of 14 fail.
+- [arrive-green.log](arrive-green.log): bot-arrive (14) and bot-link (12): 26 of 26 pass, 0 skipped. The arrive file covers,
+  for formats 2 and 3, callers refused, 37 bad bodies compared one by one with Node, a desktop arrival, repeats, id
+  collisions, release, model-less and phone arrivals, restart, Node reopening Rust's data, and six sign-in lists.
+- [arrive-defect-owner-facts.log](arrive-defect-owner-facts.log): `takes_move` skipped in `check`; 12 pass, 2 fail (the
+  member list, both formats). Reverted.
+- [arrive-regression.log](arrive-regression.log): bot-move-states, move-state, bot-move-size, desktop-readiness,
+  companion-revoke-reconnect, mobile-standalone-baseline, standalone-network: 109 tests, 107 pass, 0 skipped, 2 fail, the
+  two being `paired` and its suite. `POST /api/bots` was already on desktop-readiness' write allowlist.
+
+`cargo fmt --check` clean; clippy `-D warnings` clean for the default build and `--all-features --all-targets`.
+All `OMB_RUST_*_BIN` pointed at the worktree's own `target/default/release/omb-backend`, the contract one at `target/fixture`.
+The bot-arrive file has no model difference left: Node keeps `claude-sonnet-5` when the instance offers it.
+
+`botMove` stays unadvertised, though a phone can now hold, arrive, advance and release. Reasons: Node promises under
+`botMove:1` that bots with routines, webhooks, app events or waits move too; Rust answers 503 and writes nothing for them, so
+a client told `botMove: 1` would be offered moves that fail for those bots. `requireAvailableModel` is checked against
+config.json only, not the engine registry Node asks, and creation refuses (501) several settings Node accepts. Even if those
+were closed, `move: 1` and `botLink: 3` come together in `paired`.
+
+No parser of outside bytes was added (the body goes through `omb_backend::json_input`), so no fuzz target; cargo-fuzz was not run.
 
 ## 3. What is missing, in order
 
-1. `POST /api/bots` with `arriving` (a bot made held, hidden and taking no turn), then `botMove: 1` can be advertised.
+1. `botMove: 1`: serve the bots with routines, webhooks, app events or waits (Node moves them; Rust 503s) and the 501 creation settings, then advertise.
 2. `move`: `cloud-send` comparison, chats by row, manifest, changes and the arrival of lines stamped as the owner's (`move: 1`).
 3. `botLink`: local state files and routes first (`bot-link.json`, `pair`, the switch, grants), then `sync`, `bots` and `file`
    between two loopback processes, then hand-offs.

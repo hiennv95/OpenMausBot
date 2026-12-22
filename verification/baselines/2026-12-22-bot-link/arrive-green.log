@@ -1,0 +1,46 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 366
+Progress: resolved 613, reused 613, downloaded 0, added 609
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.8s using pnpm v10.33.0
+▶ a bot that arrives by a move is made like pinned Node on format 2
+  ✔ callers: only a move's own caller makes one (18.241209ms)
+  ✔ a request that is not a good arrival is refused and nothing is written (90.657042ms)
+  ✔ a desktop move makes a bot held, hidden and silent, then again is refused (15158.141917ms)
+  ✔ a refused try may be retried with the same id (15169.265291ms)
+  ✔ the bots that arrived are still held after a restart, and each opens the other's folder (1631.67775ms)
+✔ a bot that arrives by a move is made like pinned Node on format 2 (36587.902667ms)
+▶ a bot that arrives by a move is made like pinned Node on format 3
+  ✔ callers: only a move's own caller makes one (18.202042ms)
+  ✔ a request that is not a good arrival is refused and nothing is written (126.775667ms)
+  ✔ a desktop move makes a bot held, hidden and silent, then again is refused (15207.142042ms)
+  ✔ a refused try may be retried with the same id (15346.407875ms)
+  ✔ the bots that arrived are still held after a restart, and each opens the other's folder (2268.538917ms)
+✔ a bot that arrives by a move is made like pinned Node on format 3 (35992.434333ms)
+✔ a bot arrives only where one person signs in, like pinned Node on format 2 (20261.81475ms)
+✔ a bot arrives only where one person signs in, like pinned Node on format 3 (17536.038ms)
+▶ a paired phone holds, advances and releases a bot move like pinned Node on format 2
+  ✔ a phone that may not change settings is refused as Node refuses it, and nothing is written (35.183958ms)
+  ✔ an admin phone reads, holds, moves and releases a bot (138.124083ms)
+  ✔ an admin phone moves a bot between places of the person's own (86.56975ms)
+  ✔ a revoked phone stops at once (20.985416ms)
+  ✔ each opens the folder the other wrote after a phone moved a bot (2250.912125ms)
+✔ a paired phone holds, advances and releases a bot move like pinned Node on format 2 (7052.988167ms)
+▶ a paired phone holds, advances and releases a bot move like pinned Node on format 3
+  ✔ a phone that may not change settings is refused as Node refuses it, and nothing is written (26.071208ms)
+  ✔ an admin phone reads, holds, moves and releases a bot (235.814ms)
+  ✔ an admin phone moves a bot between places of the person's own (183.929375ms)
+  ✔ a revoked phone stops at once (20.677917ms)
+  ✔ each opens the folder the other wrote after a phone moved a bot (1911.082959ms)
+✔ a paired phone holds, advances and releases a bot move like pinned Node on format 3 (6169.480958ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 110967.794375

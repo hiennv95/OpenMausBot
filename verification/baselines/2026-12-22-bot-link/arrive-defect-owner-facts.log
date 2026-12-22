@@ -1,0 +1,86 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 306
+Progress: resolved 613, reused 613, downloaded 0, added 570
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.8s using pnpm v10.33.0
+▶ a bot that arrives by a move is made like pinned Node on format 2
+  ✔ callers: only a move's own caller makes one (13.17225ms)
+  ✔ a request that is not a good arrival is refused and nothing is written (34.001875ms)
+  ✔ a desktop move makes a bot held, hidden and silent, then again is refused (15171.926166ms)
+  ✔ a refused try may be retried with the same id (15275.978834ms)
+  ✔ the bots that arrived are still held after a restart, and each opens the other's folder (4622.333458ms)
+✔ a bot that arrives by a move is made like pinned Node on format 2 (38959.825625ms)
+▶ a bot that arrives by a move is made like pinned Node on format 3
+  ✔ callers: only a move's own caller makes one (25.864291ms)
+  ✔ a request that is not a good arrival is refused and nothing is written (130.25125ms)
+  ✔ a desktop move makes a bot held, hidden and silent, then again is refused (15180.2475ms)
+  ✔ a refused try may be retried with the same id (15398.801709ms)
+  ✔ the bots that arrived are still held after a restart, and each opens the other's folder (2481.301708ms)
+✔ a bot that arrives by a move is made like pinned Node on format 3 (41566.966167ms)
+✖ a bot arrives only where one person signs in, like pinned Node on format 2 (12454.023167ms)
+✖ a bot arrives only where one person signs in, like pinned Node on format 3 (13248.702375ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 12
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 106687.2745
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-arrive.test.mjs:332:3
+✖ a bot arrives only where one person signs in, like pinned Node on format 2 (12454.023167ms)
+  AssertionError [ERR_ASSERTION]: a member: desktop
+  + actual - expected
+  
+    {
+  +   error: undefined,
+  +   made: true,
+  +   status: 201
+  -   error: "Other people can sign in here, so bots don't move to or from this place.",
+  -   made: false,
+  -   status: 409
+    }
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:365:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 201, error: undefined, made: true },
+    expected: { status: 409, error: "Other people can sign in here, so bots don't move to or from this place.", made: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-arrive.test.mjs:332:3
+✖ a bot arrives only where one person signs in, like pinned Node on format 3 (13248.702375ms)
+  AssertionError [ERR_ASSERTION]: a member: desktop
+  + actual - expected
+  
+    {
+  +   error: undefined,
+  +   made: true,
+  +   status: 201
+  -   error: "Other people can sign in here, so bots don't move to or from this place.",
+  -   made: false,
+  -   status: 409
+    }
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:365:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 201, error: undefined, made: true },
+    expected: { status: 409, error: "Other people can sign in here, so bots don't move to or from this place.", made: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
