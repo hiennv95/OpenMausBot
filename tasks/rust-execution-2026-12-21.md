@@ -85,7 +85,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `mobile-hosted-delivery`
 
 - [ ] **D1 · Cách ly bot** — Thực thi sandbox từ lúc spawn cho cả cây tiến trình. Tách HOME, temp, config, session và secret. Đạt đủ 12 tình huống trong quyết định #9726, kể cả từ chối chạy khi sandbox lỗi.
-  Tiến độ 22/12: Rust loại thêm hai biến môi trường chứa khóa mà v0.1.213 mới có, test đối chiếu trực tiếp danh sách của Node. Sandbox vẫn chỉ ghi log, #9726 còn mở, dispatch Claude vẫn tắt mặc định. Launcher Seatbelt cho engine đã có trong Rust: mặc định chặn, chỉ ghi được workspace, HOME và temp của bot, không mạng, môi trường rỗng, không có đường chạy ngoài sandbox. Với engine giả, 9 test đạt gồm một property test; tắt chặn hoặc bỏ xóa môi trường thì test bắt được ([bằng chứng](../verification/baselines/2026-12-22-seatbelt-launcher/README.md)). Chưa nối vào dispatch: cần anh duyệt allowlist mạng, Keychain và đo bằng Claude thật với tài khoản thử.
+  Tiến độ 22/12: Rust loại thêm hai biến môi trường chứa khóa mà v0.1.213 mới có, test đối chiếu trực tiếp danh sách của Node. Sandbox vẫn chỉ ghi log, #9726 còn mở, dispatch Claude vẫn tắt mặc định. Launcher Seatbelt cho engine đã có trong Rust: mặc định chặn, chỉ ghi được workspace, HOME và temp của bot, không mạng, môi trường rỗng, không có đường chạy ngoài sandbox. Với engine giả, 9 test đạt gồm một property test; tắt chặn hoặc bỏ xóa môi trường thì test bắt được ([bằng chứng](../verification/baselines/2026-12-22-seatbelt-launcher/README.md)). Chưa nối vào dispatch: việc nối làm sau cùng, khi các phần khác xong, anh cung cấp tài khoản Claude thử và duyệt allowlist mạng, Keychain (quyết định 22/12).
 
   `credentials-and-sandbox`
 
