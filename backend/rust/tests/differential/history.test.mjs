@@ -618,3 +618,29 @@ for (const format of [3, 2]) {
     }
   });
 }
+
+for (const format of [3, 2]) {
+  test(`a leaf chosen between two pages pages like pinned Node on format ${format}`, {
+    skip: process.platform === "win32", timeout: 240_000,
+  }, async (t) => {
+    const rigged = await rig(t, { format });
+    const { seeded } = rigged;
+    const owner = (index) => ({ origin: sidesOf(rigged)[index].url, [ownerHeader]: rigged.owner });
+    who = "owner";
+    const thread = seeded.firstTask;
+    const messages = `/api/threads/${thread}/messages`;
+    let cursor;
+    const seen = [];
+    for (const leaf of [undefined, "seed-line-224", "alternate-screen", "seed-line-224"]) {
+      if (leaf) agree(await both(rigged, owner, "POST", `/api/bots/${seeded.bot}/active-branch`, { body: { threadId: thread, messageId: leaf } }), 200);
+      const page = agree(await both(rigged, owner, "GET", `${messages}?limit=7${cursor ? `&before=${cursor}` : ""}`));
+      seen.push([page.status, page.body.activeLeafId, page.body.hasMore]);
+      agree(await both(rigged, owner, "GET", `${messages}?limit=7&before=seed-line-100`));
+      agree(await both(rigged, owner, "GET", `${messages}?limit=7&around=seed-line-30`));
+      agree(await both(rigged, owner, "GET", `${messages}?limit=3`));
+      cursor = page.body?.messages?.[0]?.id ?? cursor;
+    }
+    noDivergence();
+    assert.ok(seen.some(([, leaf]) => leaf === "alternate-screen") && seen.every(([status]) => status === 200 || status === 404), JSON.stringify(seen));
+  });
+}
