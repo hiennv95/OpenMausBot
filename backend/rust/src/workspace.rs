@@ -26,6 +26,8 @@ mod inbox;
 mod limit_resets;
 mod phone_activity;
 #[cfg(unix)]
+mod phone_history;
+#[cfg(unix)]
 mod projection;
 #[cfg(unix)]
 mod provider_settings;
@@ -40,6 +42,8 @@ mod snapshot_cache;
 use read_grant::ReadGrant;
 #[cfg(unix)]
 mod admin_routes;
+#[cfg(unix)]
+mod attachments;
 mod bot_lifecycle;
 #[cfg(unix)]
 mod engine_fill;
@@ -1155,6 +1159,7 @@ pub(super) async fn owned_reads(
 ) -> io::Result<(Router, Option<Arc<Workspace>>)> {
     let mut held = lease.clone().lock_owned().await;
     let directory = held.directory();
+    let data_dir = directory.to_path_buf();
     let settings = phone_activity::router(desktop.clone(), lease.clone())
         .merge(limit_resets::router(desktop.clone(), lease.clone()))
         .merge(shell_reads::router(
@@ -1261,6 +1266,12 @@ pub(super) async fn owned_reads(
             owners.clone(),
         ));
     if let Some((rows, messages)) = writer {
+        routes = routes.merge(attachments::router(
+            app.desktop.clone(),
+            &data_dir,
+            history.clone(),
+            lease.clone(),
+        ));
         if conversation_writes {
             routes = routes.merge(bot_api::router(
                 app.clone(),

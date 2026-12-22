@@ -71,7 +71,7 @@ fn find(db: &Connection, thread: &str, field: &str, value: &str) -> io::Result<O
 }
 
 impl History {
-    fn person(&self) -> io::Result<String> {
+    pub(super) fn person(&self) -> io::Result<String> {
         let config = read_config(&File::open(&self.directory)?)?;
         let config: Value = if config.is_empty() {
             Value::Null

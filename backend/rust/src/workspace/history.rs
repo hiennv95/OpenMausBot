@@ -2,6 +2,7 @@ mod bot_lifecycle;
 mod branch;
 mod coordinator_record;
 mod edits;
+mod export;
 mod goals;
 mod inbox_reads;
 mod move_body;
@@ -794,7 +795,6 @@ impl History {
         read_receipt(db, ReceiptOwner::Bot(bot), thread, send_id)
     }
 
-    #[cfg(feature = "contract-fixture")]
     pub(super) fn references_attachment(&self, name: &str) -> io::Result<bool> {
         let guard = self.database()?;
         let Some(db) = guard.as_ref() else {
@@ -2020,6 +2020,7 @@ pub(super) fn router(
         .route("/api/notifications", get(notifications::feed))
         .route("/api/groups/{id}/threads/summary", get(room_summary::get))
         .route("/api/threads/{id}/goals", get(goals::get))
+        .route("/api/threads/{id}/export", get(export::get))
         .route("/api/threads/{id}/messages", get(messages))
         .route("/api/threads/{id}/messages/{message_id}/image", get(image))
         .route("/api/threads/{id}/messages/{message_id}/tool", get(tool))
