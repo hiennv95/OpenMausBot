@@ -2547,6 +2547,7 @@ mod tests {
                 None,
                 Some(bot["mainThreadKept"]["id"].as_str().unwrap()),
                 super::super::TaskApproval::ask(),
+                (super::super::TaskOptions::default(), |_| Ok(())),
                 checkpoint,
             )
             .unwrap();

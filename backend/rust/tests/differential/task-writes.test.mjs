@@ -2500,7 +2500,9 @@ test("owned SQLite snapshot, task POST, SSE and restart match Node", { skip: pro
     assert.deepEqual(await post(rust, { token }), expected);
   }
   assert.equal((await post(rust, { origin: "https://fixture.invalid" })).status, 403);
-  assert.equal((await post(rust, { content: { approvalMode: "full" } })).status, 400);
+  const full = await post(node, { content: { approvalMode: "full" } });
+  assert.equal(full.status, 403);
+  assert.deepEqual(await post(rust, { content: { approvalMode: "full" } }), full);
   for (const sendId of [null, false, "too-short", "a".repeat(81)]) {
     const options = { content: { sendId } };
     const invalid = await post(node, options);
@@ -2807,7 +2809,7 @@ for (const format of [2, 3]) {
   }, (t) => askTaskParity(t, format, true, true));
 }
 
-test("default implicit task creation refuses a saved model pick it cannot honor", {
+test("default implicit task creation uses a saved model pick like pinned Node", {
   skip: process.platform === "win32" || !productionTaskCreate, timeout: 45_000,
 }, async (t) => {
   const root = await mkdtemp(join(tmpdir(), "omb-task-model-pick-"));
@@ -2828,15 +2830,11 @@ test("default implicit task creation refuses a saved model pick it cannot honor"
   const expected = await post(node);
   assert.equal(expected.status, 201);
   assert.deepEqual(expected.body.task.modelSelection, { instanceId: "claude", model: "claude-opus-5" });
-  const snapshot = async () => (await request(rust.url, snapshotPath)).body.bots;
-  const before = await snapshot();
-  const durable = () => Promise.all(["bots.json", "registry.generation"].map((name) => readFile(join(root, name))));
-  const saved = await durable();
-  assert.deepEqual(await post(rust.url), {
-    status: 409, body: { error: "A saved model pick for new tasks is unsupported" },
-  });
-  assert.deepEqual(await snapshot(), before);
-  assert.deepEqual(await durable(), saved);
+  const actual = await post(rust.url);
+  const ids = new Set([expected.body.task.threadId, actual.body.task.threadId]);
+  const same = (value) => JSON.parse(JSON.stringify(value, (key, entry) =>
+    ids.has(entry) ? "<created>" : ["createdAt", "updatedAt", "creationKey"].includes(key) ? 0 : entry));
+  assert.deepEqual(same(actual), same(expected));
 });
 
 test("paired phones rename, pin and archive an existing conversation through either Companion", {

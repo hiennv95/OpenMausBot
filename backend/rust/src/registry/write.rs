@@ -69,14 +69,37 @@ pub struct CreatedTask {
     updated_at: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     creation_key: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cwd: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<String>,
     resume_cursors: serde_json::Map<String, Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model_selection: Option<Value>,
     #[serde(flatten)]
     pub approval: TaskApproval,
     unread: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quiet: Option<bool>,
+}
+
+/// What a person's request adds to a new task beyond its title and approval.
+#[derive(Default)]
+pub struct TaskOptions {
+    pub cwd: Option<String>,
+    pub project_id: Option<String>,
+    pub model_selection: Option<Value>,
+    pub quiet: bool,
+    pub device: Option<String>,
 }
 
 impl CreatedTask {
-    fn new(title: &str, creation_key: Option<String>, approval: TaskApproval) -> io::Result<Self> {
+    fn new(
+        title: &str,
+        creation_key: Option<String>,
+        approval: TaskApproval,
+        options: TaskOptions,
+    ) -> io::Result<Self> {
         let title = thread_title(title, "New thread")?;
         let created_at = timestamp()?;
         Ok(Self {
@@ -85,9 +108,13 @@ impl CreatedTask {
             created_at,
             updated_at: created_at,
             creation_key,
+            cwd: options.cwd,
+            project_id: options.project_id,
             resume_cursors: serde_json::Map::new(),
+            model_selection: options.model_selection,
             approval,
             unread: false,
+            quiet: options.quiet.then_some(true),
         })
     }
 
@@ -97,7 +124,7 @@ impl CreatedTask {
 }
 
 pub enum TaskSave {
-    Created(CreatedTask),
+    Created(Box<CreatedTask>),
     Existing(String),
 }
 
@@ -116,6 +143,7 @@ impl DesktopSendId {
         &self.0
     }
 
+    #[cfg(test)]
     fn creation_key(&self, bot: &str) -> String {
         self.scoped_creation_key(bot, None)
     }
@@ -164,6 +192,30 @@ pub fn create_desktop_task(
     select_with_main: Option<&str>,
     approval: TaskApproval,
 ) -> io::Result<TaskSave> {
+    create_desktop_task_with(
+        lease,
+        bot,
+        title,
+        send_id,
+        select_with_main,
+        approval,
+        TaskOptions::default(),
+        |_| Ok(()),
+    )
+}
+
+/// `admit` runs after a retry of the same send ID is ruled out and before anything is written; it may complete the options, and its error is returned as is.
+#[allow(clippy::too_many_arguments)]
+pub fn create_desktop_task_with(
+    lease: &mut WorkspaceLease,
+    bot: &str,
+    title: &str,
+    send_id: Option<DesktopSendId>,
+    select_with_main: Option<&str>,
+    approval: TaskApproval,
+    options: TaskOptions,
+    admit: impl FnOnce(&mut TaskOptions) -> io::Result<()>,
+) -> io::Result<TaskSave> {
     create_desktop_task_checkpoint(
         lease,
         bot,
@@ -171,10 +223,12 @@ pub fn create_desktop_task(
         send_id,
         select_with_main,
         approval,
+        (options, admit),
         |_| {},
     )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn create_desktop_task_checkpoint(
     lease: &mut WorkspaceLease,
     bot: &str,
@@ -182,13 +236,22 @@ fn create_desktop_task_checkpoint(
     send_id: Option<DesktopSendId>,
     select_with_main: Option<&str>,
     approval: TaskApproval,
+    (mut options, admit): (TaskOptions, impl FnOnce(&mut TaskOptions) -> io::Result<()>),
     checkpoint: impl Fn(bots::Phase),
 ) -> io::Result<TaskSave> {
     lease.ensure_current()?;
     let directory = lease.directory();
-    let creation_key = send_id.map(|id| id.creation_key(bot));
+    let creation_key = send_id.map(|id| id.scoped_creation_key(bot, options.device.as_deref()));
     if inline::is_inline(directory)? {
-        return inline::create_task(lease, bot, title, creation_key, select_with_main, approval);
+        return inline::create_task(
+            lease,
+            bot,
+            title,
+            creation_key,
+            select_with_main,
+            approval,
+            (options, admit),
+        );
     }
     let mut db = open_settled_registry(directory)?;
     sql(db.pragma_update(None, "synchronous", "FULL"))?;
@@ -208,7 +271,8 @@ fn create_desktop_task_checkpoint(
         return Ok(TaskSave::Existing(thread_id));
     }
 
-    let task = CreatedTask::new(title, creation_key, approval)?;
+    admit(&mut options)?;
+    let task = CreatedTask::new(title, creation_key, approval, options)?;
     prepend_task(&transaction, "bot", bot, &task.thread_id, &task)?;
     if let Some(main) = select_with_main {
         let mut replacement = bots[index].clone();
@@ -224,7 +288,7 @@ fn create_desktop_task_checkpoint(
         )?;
         sql(transaction.commit())?;
         staged.finish(directory, &mut db, checkpoint)?;
-        return Ok(TaskSave::Created(task));
+        return Ok(TaskSave::Created(Box::new(task)));
     }
     let next = generation + 1;
     set_generation(&transaction, next)?;
@@ -245,7 +309,7 @@ fn create_desktop_task_checkpoint(
             ))),
         };
     }
-    Ok(TaskSave::Created(task))
+    Ok(TaskSave::Created(Box::new(task)))
 }
 
 fn existing_task(
@@ -944,9 +1008,13 @@ mod tests {
             created_at: 1,
             updated_at: 1,
             creation_key: Some("key".to_owned()),
+            cwd: None,
+            project_id: None,
             resume_cursors: serde_json::Map::new(),
+            model_selection: None,
             approval: TaskApproval::ask(),
             unread: false,
+            quiet: None,
         };
         assert_eq!(task.creation_key(), Some("key"));
         let bare = CreatedTask {

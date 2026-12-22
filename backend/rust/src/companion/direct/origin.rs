@@ -855,6 +855,7 @@ fn authorize_locked(
             }
             Method::POST
                 if resource_route(path, "/api/groups/", "/tasks")
+                    || resource_route(path, "/api/bots/", "/tasks")
                     || item_route(path, "/api/groups/", "/tasks/") =>
             {
                 Route::RoomTask(device.id.clone())

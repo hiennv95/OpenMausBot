@@ -163,7 +163,8 @@ pub(super) fn router(
             )
             .route(
                 "/api/bots/{id}/tasks",
-                post(writable::task_create::create).layer(DefaultBodyLimit::max(8192)),
+                post(writable::task_create::create)
+                    .layer(DefaultBodyLimit::max(writable::task_create::BODY_LIMIT)),
             )
             .with_state(TaskWrites {
                 app: app.clone(),

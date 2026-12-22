@@ -26,6 +26,7 @@ pub(super) fn create_task(
     creation_key: Option<String>,
     select_with_main: Option<&str>,
     approval: TaskApproval,
+    (mut options, admit): (TaskOptions, impl FnOnce(&mut TaskOptions) -> io::Result<()>),
 ) -> io::Result<TaskSave> {
     lease.ensure_current()?;
     let mut bots = read(lease.directory())?;
@@ -46,7 +47,8 @@ pub(super) fn create_task(
             .ok_or_else(|| invalid("no thread ID"))?;
         return Ok(TaskSave::Existing(thread.into()));
     }
-    let task = CreatedTask::new(title, creation_key, approval)?;
+    admit(&mut options)?;
+    let task = CreatedTask::new(title, creation_key, approval, options)?;
     let stored = serde_json::to_value(&task)?;
     tasks.insert(0, stored.clone());
     if let Some(main) = select_with_main {
@@ -58,7 +60,7 @@ pub(super) fn create_task(
         );
     }
     write(lease, &bots)?;
-    Ok(TaskSave::Created(task))
+    Ok(TaskSave::Created(Box::new(task)))
 }
 
 fn locate<'a>(

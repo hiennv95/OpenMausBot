@@ -465,6 +465,58 @@ fn load(directory: &File) -> io::Result<Vec<HiddenInstance>> {
         .collect())
 }
 
+/// Whether an engine could take a turn now, as `thread-model.ts` reads its snapshot.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Reach {
+    Ready,
+    SignedOut,
+    Down,
+    /// Its driver is not one whose availability this backend can establish.
+    Unknown,
+}
+
+pub(super) async fn reach(
+    lease: &WorkspaceLease,
+    instance: &str,
+) -> io::Result<(Reach, Option<String>)> {
+    let root = lease.open_root()?;
+    let fleet = provider_fleet(&read_config(&root)?)?;
+    let Some(entry) = fleet.instances.iter().find(|entry| entry.id == instance) else {
+        return Ok((Reach::Down, None));
+    };
+    let driver = Some(entry.driver.clone());
+    if !entry.enabled {
+        return Ok((Reach::Down, driver));
+    }
+    if entry.driver != "claudeAgent" {
+        return Ok((Reach::Unknown, driver));
+    }
+    let Some(row) = describe_instances(&root, &fleet, None)
+        .into_iter()
+        .find(|row| row.get("instanceId").is_some_and(|id| id == instance))
+    else {
+        return Ok((Reach::Unknown, driver));
+    };
+    let mut snapshot = row["snapshot"].clone();
+    if snapshot["reason"] == "Engine status has not been checked" {
+        let cli = ["cli", "cliDefault"]
+            .iter()
+            .find_map(|key| row.get(*key).and_then(Value::as_str))
+            .unwrap_or("claude");
+        snapshot = super::engine_fill::claude_snapshot(cli, false).await;
+    }
+    let reach = if snapshot["state"] != "available" || snapshot["unverified"] == true {
+        Reach::Down
+    } else if row.get("access").is_none_or(|access| access != "custom")
+        && snapshot["authenticated"] == false
+    {
+        Reach::SignedOut
+    } else {
+        Reach::Ready
+    };
+    Ok((reach, driver))
+}
+
 pub(super) fn read_config(directory: &File) -> io::Result<Vec<u8>> {
     let mut bytes = match folder::read(directory, "config.json", MAX_CONFIG_BYTES) {
         Ok(bytes) => bytes,
