@@ -19,24 +19,18 @@ Sau khi cài đủ phụ thuộc native, chạy lệnh sau từ thư mục gốc
 CARGO_BUILD_JOBS=4 cargo build --manifest-path backend/rust/Cargo.toml --locked --release
 ```
 
-Đã build lại bằng cache khi loại `node` và `pnpm` khỏi PATH, có dùng đường dẫn LLVM tạm cho `rust-objcopy`. P0 vẫn cần chứng minh build sạch. Một số [test Rust](../backend/rust/src/workspace.rs) gọi Node trực tiếp nên chưa thể coi toàn bộ `cargo test` là Rust thuần.
+P0 đã ghi bằng chứng build sạch bên dưới. Một số [test Rust](../backend/rust/src/workspace.rs) gọi Node trực tiếp, chạy nhóm này trên CI có Node.
 
 ## Bắt đầu ngay
 
-| Luồng đề xuất | Việc đầu tiên | Bằng chứng cần trả về trước khi chuyển việc |
-| --- | --- | --- |
-| A | A1, rồi A2 | Trên CI, chạy lại [startup replay](../verification/startup-catalog-replay.test.mjs). Tách cache Claude cũ và mới trước khi so toàn bộ startup. [Lần đo trước](../verification/baselines/2026-12-20-round10/README.md) có 9 frame config Node và 0 Rust. Lấy Node làm chuẩn cho từng fixture, tránh mã hóa cứng số 9. |
-| B | B1, rồi B2–B4 | Tái hiện saved model khác mặc định trên format 2/3. Dùng fixture availability trước, ghép với A2 sau. Chứng minh không có task nửa chừng khi ghi lỗi. |
-| C | C1, rồi C2 | Thu timeline gửi → delta đầu → Stop → trạng thái lưu. Chạy client tham chiếu trên CI, chạy P2 khi có thiết bị. |
-| D | D1, rồi D2–D3 | Chạy lại audit bằng secret giả. Ghi kiểm thử từ chối đầu tiên và ca đối chứng cho phép bot đọc workspace của mình. Giữ dispatch mặc định tắt. |
-| Tích hợp | P0, P1, rồi F2 và P3 | Chốt nguồn đối chiếu, lưu baseline và quản lý một hàng đợi build. Diễn tập rollback sớm để phát hiện lỗi trước khi đủ API. |
+Bốn agent chạy song song theo [roadmap và bảng ánh xạ](rust-migration-master-plan.md). A xử lý startup và replay A1, B kiểm sandbox D1, C kiểm paired và standalone C1, D xác minh nguồn P0 và phân loại lỗi differential R1. D điều phối tích hợp trong cùng quỹ thời gian. Ghi tiến độ ở 35 ID bên dưới.
 
-Đây là phân công theo luồng công việc. Nếu thiếu người, ưu tiên A1, D1, B1, C1 và tận dụng thời gian chờ build để chuẩn bị fixture. Khi một luồng rảnh, lấy E1 trước rồi E2–E10 theo phạm vi file độc lập. Làm F1 cùng C2, F3 từ lần đóng gói thử đầu tiên. D2 có thể kiểm thử cách ly trong lúc D1 còn mở. F4 có thể thử launcher sớm, chỉ chuyển sau khi API desktop đạt.
+Khi chờ CI hoặc thiết bị, chuẩn bị fixture B1 với availability giả, kiểm C2 cùng F1 hoặc nhận nhóm E có contract sẵn. Tích hợp B1 sau A2 và B2. Thử F3 và F4 từ gói đầu. Chỉ đổi launcher khi đạt điều kiện phát hành.
 
 ## Chuẩn bị và kiểm chứng xuyên suốt
 
-- [ ] **P0 · Build sạch và chuẩn đối chiếu.** Xác nhận lệnh trên và tập test Rust thuần chạy từ checkout sạch với thư mục Cargo target mới, không có Node, pnpm hay node_modules. Ghi lệnh test đã kiểm chứng để dùng lại ở R1. Trên CI, dựng Node OSS độc lập từ [upstream.lock](../verification/upstream.lock) tại `7e949472abb5b3d55549423665845e325070de2a`. Dùng lại artifact bất biến theo SHA, lockfile, toolchain, cấu hình và nền tảng. Kiểm tra digest trước khi dùng, dựng lại khi đầu vào đổi hoặc kiểm tra thất bại. Xác nhận riêng binary Node tiền nhiệm 0.1.204. Theo [quy trình fixture](../docs/verification/README.md), chỉ dùng dữ liệu tạm, tách từng workspace. Kiểm tra dung lượng trước build.
-  Tiến độ 22/12: đã build và chạy test Rust thuần không có Node trên macOS và CI Linux, đã khóa SHA nguồn và artifact ([bằng chứng](../verification/baselines/2026-12-21-v0.1.213-parity/README.md)). Còn: xác nhận binary 0.1.204 (chưa tải), ghi fixture HTTP, SSE và SQLite.
+- [ ] **P0 · Build sạch và chuẩn đối chiếu.** Xác nhận lệnh trên và tập test Rust thuần chạy từ checkout sạch với thư mục Cargo target mới, không có Node, pnpm hay node_modules. Ghi lệnh test đã kiểm chứng để dùng lại ở R1. Trên CI, dựng Node OSS độc lập từ [upstream.lock](../verification/upstream.lock) tại `7e949472abb5b3d55549423665845e325070de2a`. Dùng lại artifact bất biến theo SHA, lockfile, toolchain, cấu hình và nền tảng. Kiểm tra digest trước khi dùng, dựng lại khi đầu vào đổi hoặc kiểm tra thất bại. Xác nhận riêng binary Node tiền nhiệm 0.1.213. Theo [quy trình fixture](../docs/verification/README.md), chỉ dùng dữ liệu tạm, tách từng workspace. Kiểm tra dung lượng trước build.
+  Tiến độ 22/12: đã build và chạy test Rust thuần không có Node trên macOS và CI Linux, đã khóa SHA nguồn và artifact ([bằng chứng](../verification/baselines/2026-12-21-v0.1.213-parity/README.md)). Đã xác nhận [Node tiền nhiệm 0.1.213 trên contract-fixture](../verification/baselines/2026-12-22-switchback-0.1.213/README.md). Ghi fixture HTTP, SSE và SQLite cho phần còn thiếu. R3 kiểm lại trên ứng viên production.
 
   Ghi fixture HTTP, SSE và trạng thái SQLite từ dữ liệu giả trên CI, bắt đầu với A1 và B1. Gắn phiên bản nguồn và kịch bản, loại bí mật, giữ quan hệ ID và thứ tự sự kiện. Tạo lại khi nguồn hoặc kịch bản đổi, duyệt chênh lệch trước khi cập nhật. Dùng bản sao riêng cho mỗi test ghi.
 
@@ -154,7 +148,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 ## Tích hợp và phát hành
 
-- [ ] **R1 · Từng thay đổi.** Worktree riêng, một người sửa mỗi file chung tại một thời điểm. Chạy test Rust liên quan trên máy phát triển. Với ca cần Node, chạy trên CI ngay từ bước tái hiện. Fixture ghi sẵn giúp lặp nhanh tại máy, còn kết quả đối chiếu trực tiếp trên CI quyết định hành vi có khớp hay không. Lưu test tái hiện, bản sửa, test xanh, một lỗi chủ động mà test bắt được và cập nhật registry. So status, body, sự kiện, thứ tự và dữ liệu lưu. Trên mỗi máy chỉ build một bản release với `CARGO_BUILD_JOBS=4`. Khi đổi dispatch, chạy lại tool result 12 MiB và CPU watchdog.
+- [ ] **R1 · Từng thay đổi.** Áp dụng [ma trận kiểm thử và chứng minh theo phạm vi](rust-migration-master-plan.md#52-chọn-kiểm-tra-theo-hành-vi-thay-đổi). Worktree riêng, một người sửa mỗi file chung tại một thời điểm. Chạy test Rust liên quan trên máy phát triển. Với ca cần Node, chạy trên CI ngay từ bước tái hiện. Fixture ghi sẵn giúp lặp nhanh tại máy, còn kết quả đối chiếu trực tiếp trên CI quyết định hành vi có khớp hay không. Lưu test tái hiện, bản sửa, test xanh, một lỗi chủ động mà test bắt được và cập nhật registry. So status, body, sự kiện, thứ tự và dữ liệu lưu. Trên mỗi máy chỉ build một bản release với `CARGO_BUILD_JOBS=4`. Khi đổi dispatch, chạy lại tool result 12 MiB và CPU watchdog.
 - [ ] **R2 · Ứng viên tích hợp.** Trên CI, tách binary mặc định khỏi bản contract-fixture. Chạy lint, rustfmt, ma trận Clippy, cargo deny, kiểm tra SQLite và bộ differential đầy đủ trên cùng SHA. Kiểm tra bản release mặc định qua CLI, Companion và Electron đóng gói. Dùng tài khoản thử có phép cho provider thật. Đóng mọi lỗi nghiêm trọng hoặc mức cao. Lưu bằng chứng cho từng hành vi phụ thuộc hosted hoặc xin quyết định khi thiếu phương án tương đương.
 - [ ] **R3 · Rollback.** Từ checkout sạch, cài mới, nâng cấp, ngắt giữa chừng rồi phục hồi. Trên từng layout, Node ghi → Rust đọc và ghi → Node tiền nhiệm đọc và ghi → Rust mở lại. So cả approval, pending turn, receipt, secret, device trust và cấu hình. Lặp lại trên gói cuối sau lần diễn tập sớm.
 - [ ] **R4 · Nghiệm thu backend.** Trên máy sạch, xác nhận bản đóng gói chạy các luồng F4 mà không tải thêm Node, gọi Node hệ thống hoặc yêu cầu cài công cụ build. Chạy lại P2 và P3 trên ứng viên cuối. Tổng RSS đỉnh đồng thời backend, Companion và helper bắt buộc ≤ 30.000.000 byte. Không có hồi quy phía client. Đo chưa kết luận thì giữ mở. Kiểm tra macOS arm64 trước, VPS Linux tiếp theo, lặp đầy đủ trên từng nền tảng công bố. Tách quyết định phát hành opt-in và bật mặc định. [#9726](../verification/sandbox-decision.md) còn mở thì không bật Claude mặc định.

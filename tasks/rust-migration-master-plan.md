@@ -152,26 +152,38 @@ Người dùng giữ quyền quyết định những thay đổi sản phẩm, n
 | Hoàn thành Slint UI | S60 |
 | Native desktop release | S68 |
 
-**68 tuần là dự toán theo khối lượng, không phải deadline.** Tái ước lượng sau S04 và sau mỗi phase. Nếu một phần Rust hiện tại đã đạt nghiệm thu, đóng task bằng bằng chứng và chuyển capacity sang phần còn thiếu.
+### Điều phối theo phụ thuộc thực tế
 
----
+68 tuần × 16 ngày công là **trần phân bổ 1.088 ngày công** nếu lấp đầy mọi ô. Bốn agent đã được xếp kín. Chạy đồng thời chỉ rút ngắn lịch khi loại được việc lặp, giảm thời gian chờ hoặc hoàn thành một phần sớm. Dùng S01–S68 làm mốc tham chiếu khi đổi thứ tự. Đóng phần đã có bằng chứng theo đúng phạm vi, kéo việc tiếp theo lên và bỏ lượt trùng ở tuần cũ. Ghi tuần thực tế ở backlog.
+
+| Khi đủ đầu vào | Việc có thể chạy song song | Điều kiện tích hợp |
+|---|---|---|
+| Có artifact đối chứng đã kiểm digest | A làm A1, B làm D1, C làm C1, D xác minh P0 và P1. Mỗi người dùng bản sao fixture riêng. | D chỉ tuần tự hóa build dùng chung và merge. Mỗi máy có một hàng đợi release, chạy test đọc độc lập trên cùng binary. |
+| Có fixture availability và dữ liệu format 2/3 | A thử B1 trước khi A2 hoàn tất. B tiếp tục sandbox. C thử C2 và F1 khi chờ thiết bị. D kiểm B2 và R3 trên bản sao. | B1 cần A2 thật và transaction B2. D2 cần B2, A1 và quyền D1 để nghiệm thu production. |
+| Contract từng module ổn định | Agent rảnh lấy E1, E10, F2, F3 hoặc thử F4. E2–E9 có thể bắt đầu từ contract độc lập. | Mỗi route cần qua quyền và persistence trước merge. E5 publishing cần quyết định ADR 0002. C2 và F1 cần bằng chứng hosted. |
+| Có bản đóng gói thử | P2, R3, F3 và kiểm tra installer chạy trên máy riêng. Dành máy đo riêng cho P3. | R2–R4 chạy lại trên cùng ứng viên cuối. Lỗi bảo mật, rollback, mobile và hiệu năng vẫn chặn nghiệm thu tương ứng. |
+| M1 đạt và desktop được phép bắt đầu | A chạy R5 với B kiểm isolation. C làm D0 về UI, D khóa artifact và CI desktop. Nếu thiếu artifact Windows hoặc chưa được phép, cả đội làm R5. | D1 desktop cần D0 trên cả hai OS. Sau D2 desktop, A/C làm D3, B làm D4, D kiểm M01–M12 theo phần. D5 chờ D3 và D4. |
+
+Trong giai đoạn giao nhau, C và D chuyển phần thời gian dự kiến cho R5 sang D0. A và B nhận phần đo và kiểm chứng R5 còn lại khi có chỗ. Từng tuần vẫn giới hạn bốn người, mỗi người một việc chính. Dành máy riêng cho bài đo 34 bot. Tên D0–D6 trong phần desktop thuộc [kế hoạch desktop](../docs/plans/desktop-host-migration/README.md).
+
+Cuối mỗi tuần ghi ngày công thực, thời gian chờ build/review/thiết bị, số lần chạy lại và phần được nghiệm thu. Sau S04, ước lượng thời gian còn lại bằng cách xếp các phần chưa đạt vào bốn lịch theo phụ thuộc, gồm cả chi phí kiểm chứng. Lấy ngày hoàn thành muộn nhất, đối chiếu với cận dưới là giá trị lớn hơn giữa tổng ngày công còn lại chia năng lực thực mỗi tuần và thời gian chuỗi phụ thuộc dài nhất. Ghi riêng thời gian chờ bên ngoài chưa xác định.
 
 ## 3. Ánh xạ backlog với lịch 68 sprint
 
 Một mã như S07-A chỉ ô của agent A ở tuần 07. Khi giao việc, dùng ID trong backlog, ví dụ B1 cho phần chọn model ở S07-A và tạo task ở S08-A. Một ID có thể trải qua nhiều tuần. Dấu / nối các ID cùng dùng kết quả của một ô. Các mã P0–P3 trong bảng là ID của backlog. Số phase chỉ thứ tự triển khai.
 
-Các ô cùng hàng có thể chạy song song trên fixture riêng sau khi chốt contract. R1 áp dụng cho từng thay đổi, kể cả khi ô chỉ ghi ID tính năng. Từ S37 đến S42, cả bốn agent thực hiện R5. R6 chuyển sang các mốc D0–D6 của [kế hoạch desktop](../docs/plans/desktop-host-migration/README.md) sau khi backend và Companion đạt nghiệm thu và có ủy quyền.
+Các ô cùng hàng có thể chạy song song trên fixture riêng sau khi chốt contract. R1 áp dụng cho từng thay đổi, kể cả khi ô chỉ ghi ID tính năng. S37–S42 ghi khối lượng R5 trước khi điều chuyển sang D0. R6 chuyển sang các mốc D0–D6 của [kế hoạch desktop](../docs/plans/desktop-host-migration/README.md) sau khi backend và Companion đạt nghiệm thu và có ủy quyền.
 
 | ID backlog | Phạm vi | Lượt phân công dự kiến |
 |---|---|---|
-| `P0` | Build sạch và chuẩn đối chiếu | S01-A, S01-D, S02-A, S03-A, S03-D |
-| `P1` | Kiểm kê | S02-D, S03-D, S30-D |
+| `P0` | Build sạch và chuẩn đối chiếu | S01-A, S01-D, S03-A |
+| `P1` | Kiểm kê | S02-D, S30-D |
 | `P2` | App phát hành | S02-C, S17-D, S18-D, S19-D, S20-D, S35-C |
 | `P3` | Đo trước khi tối ưu | S04-D, S33-B, S33-D, S34-B |
-| `A1` | Khởi động và SSE | S04-A, S05-A, S05-D, S06-A, S06-D |
+| `A1` | Khởi động và SSE | S01-A, S02-A, S04-A, S05-A, S05-D, S06-A, S06-D |
 | `A2` | Provider và model | S05-B, S06-B, S13-B, S14-D |
-| `B1` | Tạo và chọn task | S07-A, S08-A |
-| `B2` | Workspace và lưu trữ | S05-C, S06-C, S07-B, S08-B, S11-A, S12-A |
+| `B1` | Tạo và chọn task | S03-A, S04-A, S07-A, S08-A |
+| `B2` | Workspace và lưu trữ | S03-D, S05-C, S06-C, S07-B, S08-B, S11-A, S12-A |
 | `B3` | Vòng đời bot | S07-C, S08-C, S09-B, S10-B |
 | `B4` | Lịch sử | S09-A, S09-C, S10-A, S10-C |
 | `C1` | Companion | S01-C, S04-C, S13-C, S17-A, S17-B, S17-C, S18-A, S18-B, S18-C, S19-A, S20-A |
@@ -189,11 +201,11 @@ Các ô cùng hàng có thể chạy song song trên fixture riêng sau khi ch�
 | `E8` | Media và cuộc họp | S29-C, S30-C |
 | `E9` | Data workspace | S29-A, S29-B, S29-D, S30-A, S30-B |
 | `E10` | Giao diện và sử dụng | S22-C |
-| `F1` | Standalone | S19-B, S20-B, S20-D |
+| `F1` | Standalone | S03-C, S19-B, S20-B, S20-D |
 | `F2` | Backup và restore | S09-D, S10-D |
 | `F3` | Loại Enterprise | S32-D |
 | `F4` | Electron và CLI | S31-A, S31-B, S31-C, S32-A, S32-B, S32-C, S36-C |
-| `R1` | Từng thay đổi | S07-D, S14-D, S16-D |
+| `R1` | Từng thay đổi | S01-D, S03-D, S07-D, S14-D, S16-D |
 | `R2` | Ứng viên tích hợp | S31-D, S34-D, S35-D |
 | `R3` | Rollback | S04-D, S08-D, S33-A, S34-A, S36-A |
 | `R4` | Nghiệm thu backend | S33-C, S34-C, S35-A, S36-B, S36-C, S36-D |
@@ -206,10 +218,10 @@ Các ô cùng hàng có thể chạy song song trên fixture riêng sau khi ch�
 
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
-| S01 | `P0` Build Rust sạch không Node | `D1` Audit sandbox #9726 | `C1` Tái hiện mobile streaming | `P0` Khóa upstream, predecessor và artifact |
-| S02 | `P0` Tách Rust-only test | `D1` Audit engine environment | `P2` Baseline mobile T1–T5 | `P1` Audit 55 nhóm inventory |
-| S03 | `P0` Ghi fixture HTTP, SSE, SQLite | `D1` Xác định policy từng bot | `C2` Kiểm tra relay, VPN và push | `P0/P1` CI differential và inventory omission test |
-| S04 | `A1` Replay startup và cache Claude | `D1` Prototype sandbox enforcement | `C1` Timeline partial, Stop, reconnect | `P3/R3` Benchmark baseline và rollback sớm |
+| S01 | `P0/A1` Ghi golden startup và tái hiện frame thiếu | `D1` Kiểm tra cách ly và ca đọc hợp lệ | `C1` Tái hiện lỗi paired và standalone typed-code | `P0/R1` Kiểm digest, chạy lại nhóm lỗi và phân loại lỗi khởi động Node |
+| S02 | `A1` Sửa thứ tự, kiểm cursor và reconnect | `D1` Policy và môi trường engine | `P2` So T1–T5, ưu tiên thiết bị thật | `P1` Audit độc lập inventory và kiểm tra phạm vi đã có |
+| S03 | `P0/B1` Fixture SQLite và saved model | `D1` Thử enforcement từ spawn | `C2/F1` Relay, VPN, push khi chặn dịch vụ chính thức | `B2/R1` Đối chiếu lease với TLA+ và Z3 |
+| S04 | `A1/B1` Chạy lại differential và retry lỗi ghi | `D1` Kiểm subprocess và sandbox khởi động lỗi | `C1` Partial, Stop, reconnect và revoke | `P3/R3` Đo baseline và diễn tập rollback trên artifact thử |
 
 **Checklist nghiệm thu P0**
 
@@ -230,7 +242,7 @@ Các ô cùng hàng có thể chạy song song trên fixture riêng sau khi ch�
 
 ### Phase 1 — Rust core và persistence
 
-**Phụ thuộc:** P0.
+Bắt đầu từng phần khi fixture P0 liên quan sẵn sàng.
 
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
@@ -261,7 +273,7 @@ Các ô cùng hàng có thể chạy song song trên fixture riêng sau khi ch�
 
 ### Phase 2 — Engine và security
 
-**Phụ thuộc:** P1 cho production integration. Security audit và prototype bắt đầu từ P0.
+D1 bắt đầu ở S01. Tích hợp engine theo các điều kiện D2 ở mục 2.
 
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
@@ -304,7 +316,7 @@ Giữ Claude dispatch tắt cho người dùng trong khi còn blocker bắt bu�
 
 ### Phase 3 — Rust Companion và mobile
 
-**Phụ thuộc:** Core authorization, stream và engine lifecycle.
+Pairing và lọc response chạy độc lập. Nghiệm thu chat mobile cần authorization, stream và engine lifecycle.
 
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
@@ -343,7 +355,7 @@ Emulator và reference client dùng để chẩn đoán khi chưa có điện th
 
 ### Phase 4 — Hoàn thành tính năng OSS
 
-**Phụ thuộc:** Rust core và engine contract.
+Chọn từng nhóm theo contract cần dùng ở mục 2.
 
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
@@ -418,7 +430,7 @@ Emulator và reference client dùng để chẩn đoán khi chưa có điện th
 
 ### Phase 5 — Production Rust backend
 
-**Phụ thuộc:** P1–P4.
+Đóng gói thử ngay khi có binary. Nghiệm thu production chờ các phase 1–4.
 
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
@@ -508,7 +520,7 @@ Ngân sách trung bình lý thuyết khoảng 29,41 MB mỗi bot trước khi tr
 
 ### Phase 7 — Nền tảng desktop C++ và Slint
 
-**Phụ thuộc:** M1 và quyết định bắt đầu desktop. Lịch cơ sở triển khai sau P6 vì cùng dùng bốn agent.
+**Phụ thuộc:** M1 và quyết định bắt đầu desktop. Có thể chạy D0 cùng R5 theo phân công ở mục 2.
 
 #### Kiến trúc desktop đề xuất
 
@@ -702,13 +714,7 @@ Mỗi tổ hợp phải có quyết định phát hành riêng. Thực hiện Te
 
 ### 4.1. Chu kỳ một sprint
 
-| Ngày | Công việc |
-|---|---|
-| Thứ hai | Chốt task, dependency, baseline và test tái hiện |
-| Thứ ba | Triển khai và unit test |
-| Thứ tư | Hoàn thiện implementation và integration |
-| Thứ năm | Differential, runtime verification và benchmark |
-| Thứ sáu | Cross-review, merge, regression và cập nhật backlog |
+Chốt phạm vi và test tái hiện khi nhận việc. Ngay khi một phần chạy được, gửi review và khởi động các kiểm tra mục 5. Người review nhận phần nhỏ tiếp theo ngay khi rảnh. Merge sau khi đạt kiểm tra áp dụng. Cuối tuần dành cho hồi quy tích hợp và điều chỉnh lịch.
 
 ### 4.2. Branch và worktree
 
@@ -782,7 +788,31 @@ Mỗi task code phải đáp ứng những kiểm tra áp dụng cho phạm vi t
 
 Test fixture không thay thế bằng chứng production. Những task thuần tài liệu hoặc kiểm kê sử dụng kết quả audit tương ứng.
 
-### 5.2. Rust verification commands
+### 5.2. Chọn kiểm tra theo hành vi thay đổi
+
+Đây là lịch kiểm chứng đề xuất cho R1 và R2. Người viết thay đổi chạy kiểm tra liên quan ngay trên PR. D điều phối các lượt dài trên worker riêng. Gắn kết quả với SHA nguồn, digest binary, phiên bản công cụ, fixture và seed. Mỗi test ghi dữ liệu vào thư mục cô lập. Dùng [quy trình fixture](../docs/verification/README.md) và tài khoản thử được phép.
+
+| Khi nào và ai chịu trách nhiệm | Cách kiểm tra | Điều kiện đạt |
+|---|---|---|
+| A, C · Mỗi thay đổi API, SSE, engine hoặc UI | Snapshot/expect và golden test. Ghi đầu ra từ Node đã khóa hoặc ảnh Electron D0. Chỉ chuẩn hóa thời gian, đường dẫn tạm và ID biến thiên, giữ quan hệ ID, thứ tự event, quyền và side effect. | Reviewer xem diff trước khi thay golden. Thay đổi có chủ ý cần lý do và bằng chứng. Với UI, chạy cả luồng M11. |
+| Chủ module · Mỗi thay đổi contract | Kiểm status, schema, payload, scope và lỗi của HTTP, SSE, WS, CLI, MCP hoặc IPC. Differential chạy cùng kịch bản trên hai bản sao cùng seed, so cả SQLite, journal và receipt sau restart. | So trực tiếp với Node ở CI, gồm ca được phép và bị từ chối. Ghi sai khác vào [registry](../verification/deviation-registry.md). Với lỗi an toàn đã biết của Node, dùng yêu cầu bảo mật làm chuẩn. |
+| A, B, C · Mỗi thay đổi logic trạng thái | Dùng proptest cho retry, phân trang, redaction xuyên fragment và revoke. So từng bước của chuỗi send, queue, approve, Stop, crash và resume với mô hình độc lập. | Một receipt cho cùng thao tác, tối đa một kết quả cuối mỗi turn, quyền thu hồi có hiệu lực. Lưu seed và chuỗi phản ví dụ tối giản thành test hồi quy. [Mô hình lịch sử](../backend/rust/src/workspace/history/model_tests.rs) |
+| Chủ parser · PR và mỗi đêm | Trên PR chạy target đổi trong 60 giây. Mỗi đêm chạy 600 giây mỗi target trên worker cách ly. A phụ trách sse_replay và registry_roster. B nhận redact_credentials và harness_json. C nhận yamux_frames, companion_handshake, device_store và manifest_frontmatter. | Cấm crash, treo, vượt giới hạn hoặc sai bất biến. Thu nhỏ input lỗi, thêm vào corpus và chạy lại trên bản sửa. Ghi thời lượng thực và target bị bỏ qua. [8 target libFuzzer](../backend/rust/fuzz/README.md) |
+| Reviewer · Trước merge phần quan trọng | Mutation testing trong worktree dùng một lần. Dùng cargo-mutants theo module hoặc [mutant có chủ đích](../verification/state-mutations.py). Thử bỏ kiểm tra quyền, bỏ ghi receipt hoặc phát kết quả cuối hai lần. | Test gốc xanh, lỗi được phát hiện đúng nguyên nhân, bản phục hồi xanh. Mutant sống làm đổi hành vi cần test mới. Reviewer ghi lý do nếu tương đương. Tách lỗi build và timeout khỏi số lỗi test bắt được. |
+| D · Ứng viên tích hợp | Chạy lại toàn bộ differential, contract, corpus hồi quy và kiểm tra model liên quan trên cùng SHA. Đổi dependency, toolchain hoặc upstream thì xác minh lại bộ đầy đủ. | Lưu số pass, fail, skip, todo, thời gian và log. Ca bắt buộc bị bỏ qua hoặc kết quả chưa rõ giữ mở. Xác nhận trên artifact production qua entry point thật. |
+
+### 5.3. Bất biến, mô hình và chứng minh
+
+| Phạm vi | Công việc và người thực hiện | Bằng chứng cần giao |
+|---|---|---|
+| B2, D2, C1 · Design by contract | A, B, C ghi tiền điều kiện, hậu điều kiện và bất biến tại ranh giới sở hữu. Ví dụ ghi workspace cần lease hợp lệ và layout hỗ trợ. Thành công commit dữ liệu cùng receipt. Lỗi giữ nguyên trạng thái đã commit và không phát event thành công. | Kiểu dữ liệu hoặc kiểm tra runtime thực thi điều kiện. Test cả đường hợp lệ, từ chối, lỗi I/O và retry sau crash. |
+| B2 · TLA+ và TLC, bắt đầu S03 | D đối chiếu từng bước [WorkspaceLease](../verification/formal/WorkspaceLease.tla) với Rust hiện tại và Node trong upstream.lock. Bổ sung trường hợp parent nhả lease khi child đang khởi động, Linux tái sử dụng PID và crash giữa claim. | Ghi config, biên trạng thái, giả định fairness nếu kiểm liveness và số trạng thái đã duyệt. Kiểm tối đa một writer. Chuyển trace lỗi thành test thực thi trên fixture. Đánh giá lại [kết quả cũ](../verification/formal/RESULTS.md) dùng mốc 0674580e. |
+| B2, D2 · Z3 | A kiểm claim và delegation, B kiểm settlement trong [các đặc tả SMT](../verification/formal/smt/). Chạy lại khi đổi predicate, transition hoặc schema. So quyết định của mô hình với code Rust. | Giả định có nghiệm, phủ định mệnh đề cần chứng minh vô nghiệm. Lưu phản ví dụ khi có nghiệm. Kết quả unknown, timeout hoặc thiếu đối chiếu code giữ mở. [Các bất biến hiện có](../verification/state-invariants.md) |
+| D2 · Lean 4, thử nghiệm giới hạn ở S14 | B mô hình hóa phép chuyển trạng thái của một turn với ID cố định. Chứng minh bằng quy nạp trên mọi chuỗi hữu hạn hợp lệ rằng số lần commit kết quả cuối tối đa là một, kể cả retry và recovery. D review giả định và đối chiếu với model test Rust. | Khóa toolchain, lưu định lý và lệnh kiểm tra, không dùng sorry hoặc axiom tự thêm. Ghi rõ giả định commit nguyên tử. Kiểm giả định này bằng fault injection SQLite. Chỉ mở rộng khi tìm được khoảng trống ngoài TLC và SMT. |
+
+TLC kiểm các trạng thái reachable trong cấu hình đã chọn. Z3 và Lean chứng minh mệnh đề trên biểu diễn và giả định đã nêu. Để áp dụng kết quả cho binary, cần chỉ ra liên hệ giữa các bước của mô hình với code, rồi kiểm lại khi code đổi. Bằng chứng mô hình không bao phủ tự động mọi đầu vào của ứng dụng hoặc hành vi OS.
+
+### 5.4. Rust verification commands
 
 Build release:
 
@@ -842,7 +872,7 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-### 5.3. Performance gate
+### 5.5. Performance gate
 
 | Metric | Phương pháp |
 |---|---|
@@ -877,7 +907,7 @@ Chạy paired benchmark trên cùng máy, dữ liệu, điều kiện mạng và
 |---|---|---|---|---|
 | R01 | Sandbox #9726 | Critical | Enforce từ spawn | S01 |
 | R02 | Mất dữ liệu sau Rust write | Critical | Switchback và fault injection | S04 |
-| R03 | Mobile thiếu partial | High | Timeline T1–T5 | S01 |
+| R03 | Mobile thiếu partial | High | Timeline T1–T5 | S02 |
 | R04 | Backend vượt 30 MB | Critical | Profiling từng process | S04 |
 | R05 | 34 bot vượt 1 GB | Critical | Early resource sizing và scaling test | S04, S37 |
 | R06 | Relay và push phụ thuộc vendor | High | Kiểm chứng khả năng standalone | S03 |
@@ -898,16 +928,13 @@ Ba nguyên tắc không được đánh đổi:
 
 ---
 
-## 7. Bàn giao sprint đầu và ước lượng lại
+## 7. Bằng chứng dùng để giao S01
 
-| Agent | ID backlog | Dự toán | Bằng chứng cuối S01 |
-|---|---|---|---|
-| A | P0 | 4 ngày | Build Rust sạch và danh sách test Rust thuần |
-| B | D1 | 4 ngày | Audit #9726 và ca tái hiện với secret giả |
-| C | C1 | 4 ngày | Timeline mobile streaming và vị trí sai khác |
-| D | P0 | 4 ngày | SHA nguồn, digest artifact đối chứng và hàng đợi tích hợp |
+Ở mốc `c67f06cc`, P0 đã có build Rust thuần trên macOS và CI Linux. P1 đã phát hiện module bị đổi tên. D kiểm tra đầu vào còn khớp trước khi dùng lại, dành thời gian cho audit độc lập. [Bằng chứng P0/P1](../verification/baselines/2026-12-21-v0.1.213-parity/README.md)
 
-Cuối S04, đối chiếu các nhóm đã có bằng chứng production, thời gian thực hiện, thời gian chờ build và blocker. Cập nhật lịch dự kiến trong roadmap này sau S04 và sau mỗi phase. Chỉ lập chi tiết sprint tiếp theo khi có kết quả của sprint hiện tại. Các tiêu chí bên trên dùng để review. Trạng thái hoàn thành nằm trong backlog 35 task.
+Lần chạy đã lưu có 6 lỗi trong 347 test. A nhận startup và replay, C nhận paired và standalone, D nhận workspace và kiểm nguyên nhân Node thoát sớm ở threads. Threads đã qua hai lượt chạy riêng. D chạy lại trên cùng ứng viên và ghi riêng 23 ca skip, 2 ca todo. B ưu tiên #9726. [Log differential](../verification/baselines/2026-12-22-startup-writes-full-run/README.md)
+
+R3 đã thử switchback với Node 0.1.213 bằng contract-fixture. Vẫn cần bản production và dữ liệu cô lập của từng layout. [Bằng chứng switchback](../verification/baselines/2026-12-22-switchback-0.1.213/README.md)
 
 ### Tài liệu đối chiếu
 
