@@ -3491,6 +3491,11 @@ async function linkParity(t, format, executable) {
     return rustFixture(t, root, owner, { OMB_CLAUDE_DISPATCH: "1", HOME: root, PATH: "/usr/bin:/bin" }, undefined, executable);
   };
   rust = await launchRust(0);
+  if (production) {
+    // The first start reads Claude's models through its CLI after the port opens. The list is saved and its `config`
+    // frame published in one step, so a snapshot taken once the list exists has a settled cursor.
+    await waitFor(() => stat(join(root, "providers/engine-models/claude.json")).catch(() => false), 10_000);
+  }
   const botPath = `/api/bots/${seed.bot}`;
   const taskPath = (id) => `${botPath}/tasks/${id}`;
   const call = (base, path, method, body) => request(base, path, {

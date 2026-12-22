@@ -1,0 +1,56 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 395
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+✖ startup config frames arrive on the same side of the announcement as pinned Node when no engine is installed (10093.171375ms)
+ℹ {"node":{"before":14,"after":0},"rust":{"before":2,"after":6}}
+✖ startup config frames arrive on the same side of the announcement as pinned Node when a configured Claude is installed (9987.717292ms)
+ℹ {"node":{"before":8,"after":1},"rust":{"before":4,"after":4}}
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20447.83075
+
+✖ failing tests:
+
+test at verification/startup-catalog-replay.test.mjs:678:3
+✖ startup config frames arrive on the same side of the announcement as pinned Node when no engine is installed (10093.171375ms)
+  AssertionError [ERR_ASSERTION]: {"node":{"before":14,"after":0},"rust":{"before":2,"after":6}}
+  
+  6 !== 0
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/startup-catalog-replay.test.mjs:709:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 6,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:678:3
+✖ startup config frames arrive on the same side of the announcement as pinned Node when a configured Claude is installed (9987.717292ms)
+  AssertionError [ERR_ASSERTION]: {"node":{"before":8,"after":1},"rust":{"before":4,"after":4}}
+  
+  4 !== 1
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/verification/startup-catalog-replay.test.mjs:709:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 4,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

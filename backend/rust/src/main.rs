@@ -169,6 +169,20 @@ async fn main() -> io::Result<()> {
     let router = router.layer(axum::middleware::from_fn(protocol::private_json));
     #[cfg(all(unix, feature = "companion-direct"))]
     let (router, lan) = companion_host::attach(router, desktop, address, stopping.clone()).await?;
+    tokio::pin!(signal);
+    #[cfg(unix)]
+    if let Some(lease) = &workspace_lease {
+        let lists = workspace::provider_startup::run_before_listening(
+            lease,
+            &stopping,
+            workspace_events.as_deref(),
+        );
+        tokio::select! {
+            biased;
+            _ = &mut signal => return Ok(()),
+            () = lists => {}
+        }
+    }
     #[cfg(unix)]
     let provider_refresh = workspace_lease.as_ref().map(|lease| {
         tokio::spawn(workspace::provider_startup::run(
@@ -199,7 +213,7 @@ async fn main() -> io::Result<()> {
     tokio::pin!(server);
     let result = tokio::select! {
         result = &mut server => result,
-        _ = signal => {
+        _ = &mut signal => {
             running.send_replace(());
             let result = match tokio::time::timeout(SHUTDOWN_DEADLINE, &mut server).await {
                 Ok(result) => result,

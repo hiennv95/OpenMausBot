@@ -1,0 +1,5 @@
+clippy '' exit 0
+clippy '--no-default-features' exit 0
+clippy '--features companion-direct' exit 0
+clippy '--features contract-fixture' exit 0
+clippy '--all-features' exit 0

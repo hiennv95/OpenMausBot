@@ -1,0 +1,320 @@
+run 1
+✖ default message pin follows selection and survives Node reopen on format 2 (2096.320875ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2062.883ms)
+✖ default conversation links follow successful replies through restart on format 2 (2070.926708ms)
+✖ default conversation links follow successful replies through restart on format 3 (2069.611375ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2096.320875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2062.883ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2070.926708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2069.611375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 2
+✖ default message pin follows selection and survives Node reopen on format 2 (2083.708791ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2068.750709ms)
+✖ default conversation links follow successful replies through restart on format 2 (2077.810375ms)
+✖ default conversation links follow successful replies through restart on format 3 (2073.755125ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2083.708791ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2068.750709ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2077.810375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2073.755125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 3
+✖ default message pin follows selection and survives Node reopen on format 2 (2089.7355ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2074.856667ms)
+✖ default conversation links follow successful replies through restart on format 2 (2079.888375ms)
+✖ default conversation links follow successful replies through restart on format 3 (2079.306875ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2089.7355ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2074.856667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2079.888375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2079.306875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 4
+✖ default message pin follows selection and survives Node reopen on format 2 (2090.607ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2084.954666ms)
+✖ default conversation links follow successful replies through restart on format 2 (2079.731084ms)
+✖ default conversation links follow successful replies through restart on format 3 (2085.635916ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2090.607ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2084.954666ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2079.731084ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2085.635916ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 5
+✖ default message pin follows selection and survives Node reopen on format 2 (2094.144084ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2076.959333ms)
+✖ default conversation links follow successful replies through restart on format 2 (2078.5905ms)
+✖ default conversation links follow successful replies through restart on format 3 (2079.222125ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2094.144084ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2076.959333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2078.5905ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2079.222125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 6
+✖ default message pin follows selection and survives Node reopen on format 2 (2090.882792ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2080.901416ms)
+✖ default conversation links follow successful replies through restart on format 2 (2081.212291ms)
+✖ default conversation links follow successful replies through restart on format 3 (2084.163167ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2090.882792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2080.901416ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2081.212291ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2084.163167ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 7
+✖ default message pin follows selection and survives Node reopen on format 2 (2096.904417ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2082.718375ms)
+✖ default conversation links follow successful replies through restart on format 2 (2086.725708ms)
+✖ default conversation links follow successful replies through restart on format 3 (2089.35125ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2096.904417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2082.718375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2086.725708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2089.35125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 8
+✖ default message pin follows selection and survives Node reopen on format 2 (2103.998166ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2084.640375ms)
+✖ default conversation links follow successful replies through restart on format 2 (2090.389583ms)
+✖ default conversation links follow successful replies through restart on format 3 (2090.125959ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2103.998166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2084.640375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2090.389583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2090.125959ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 9
+✖ default message pin follows selection and survives Node reopen on format 2 (2098.207458ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2087.565209ms)
+✖ default conversation links follow successful replies through restart on format 2 (2085.54175ms)
+✖ default conversation links follow successful replies through restart on format 3 (2084.924958ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2098.207458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2087.565209ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2085.54175ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2084.924958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 10
+✖ default message pin follows selection and survives Node reopen on format 2 (2107.932959ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2101.149625ms)
+✖ default conversation links follow successful replies through restart on format 2 (2106.47475ms)
+✖ default conversation links follow successful replies through restart on format 3 (2082.929584ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2107.932959ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2101.149625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2106.47475ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2082.929584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 11
+✖ default message pin follows selection and survives Node reopen on format 2 (2112.536ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2081.742459ms)
+✖ default conversation links follow successful replies through restart on format 2 (2088.260625ms)
+✖ default conversation links follow successful replies through restart on format 3 (2088.47ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2112.536ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2081.742459ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2088.260625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2088.47ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 12
+✖ default message pin follows selection and survives Node reopen on format 2 (2097.491708ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2082.159125ms)
+✖ default conversation links follow successful replies through restart on format 2 (2087.343083ms)
+✖ default conversation links follow successful replies through restart on format 3 (2084.429625ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2097.491708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2082.159125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2087.343083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2084.429625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 13
+✖ default message pin follows selection and survives Node reopen on format 2 (2097.412709ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2077.797584ms)
+✖ default conversation links follow successful replies through restart on format 2 (2080.432583ms)
+✖ default conversation links follow successful replies through restart on format 3 (2092.326416ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2097.412709ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2077.797584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2080.432583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2092.326416ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 14
+✖ default message pin follows selection and survives Node reopen on format 2 (2103.334958ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2082.727792ms)
+✖ default conversation links follow successful replies through restart on format 2 (2096.821917ms)
+✖ default conversation links follow successful replies through restart on format 3 (2095.14475ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2103.334958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2082.727792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2096.821917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2095.14475ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 15
+✖ default message pin follows selection and survives Node reopen on format 2 (2089.3105ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2082.585916ms)
+✖ default conversation links follow successful replies through restart on format 2 (2091.690417ms)
+✖ default conversation links follow successful replies through restart on format 3 (2082.590375ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2089.3105ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2082.585916ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2091.690417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2082.590375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 16
+✖ default message pin follows selection and survives Node reopen on format 2 (2096.638083ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2079.076791ms)
+✖ default conversation links follow successful replies through restart on format 2 (2098.005334ms)
+✖ default conversation links follow successful replies through restart on format 3 (2087.502875ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2096.638083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2079.076791ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2098.005334ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2087.502875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 17
+✖ default message pin follows selection and survives Node reopen on format 2 (2090.277834ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2073.70675ms)
+✖ default conversation links follow successful replies through restart on format 2 (2080.426584ms)
+✖ default conversation links follow successful replies through restart on format 3 (2082.479917ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2090.277834ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2073.70675ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2080.426584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2082.479917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 18
+✖ default message pin follows selection and survives Node reopen on format 2 (2094.325166ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2075.100416ms)
+✖ default conversation links follow successful replies through restart on format 2 (2091.299834ms)
+✖ default conversation links follow successful replies through restart on format 3 (2069.943333ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2094.325166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2075.100416ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2091.299834ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2069.943333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 19
+✖ default message pin follows selection and survives Node reopen on format 2 (2059.939458ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2080.686209ms)
+✖ default conversation links follow successful replies through restart on format 2 (2069.5315ms)
+✖ default conversation links follow successful replies through restart on format 3 (2069.791333ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2059.939458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2080.686209ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2069.5315ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2069.791333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+run 20
+✖ default message pin follows selection and survives Node reopen on format 2 (2090.668708ms)
+✖ default message pin follows selection and survives Node reopen on format 3 (2073.322459ms)
+✖ default conversation links follow successful replies through restart on format 2 (2080.929834ms)
+✖ default conversation links follow successful replies through restart on format 3 (2080.946375ms)
+ℹ pass 0
+ℹ fail 4
+ℹ skipped 0
+✖ default message pin follows selection and survives Node reopen on format 2 (2090.668708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default message pin follows selection and survives Node reopen on format 3 (2073.322459ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 2 (2080.929834ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ default conversation links follow successful replies through restart on format 3 (2080.946375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:

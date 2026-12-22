@@ -206,6 +206,27 @@ impl CodexLogins {
     }
 }
 
+/// Whether an engine's CLI is installed. Reading the list of one that is runs a process.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Cli {
+    Missing,
+    Found,
+}
+
+/// Saves and announces every startup model list that is read without running a process. Pinned Node has these in its
+/// event log before it listens, so this backend finishes them before it announces its port.
+pub(crate) async fn run_before_listening(
+    lease: &Mutex<WorkspaceLease>,
+    stopping: &watch::Receiver<()>,
+    workspace_events: Option<&super::Workspace>,
+) {
+    tokio::join!(
+        refresh_listed(lease, stopping.clone(), workspace_events, Cli::Missing),
+        refresh_claude(lease, stopping, workspace_events, Cli::Missing),
+    );
+}
+
+/// Reads the lists that need a process, and engine logins, while the server runs.
 pub(crate) async fn run(
     lease: Arc<Mutex<WorkspaceLease>>,
     stopping: watch::Receiver<()>,
@@ -213,7 +234,12 @@ pub(crate) async fn run(
     workspace_events: Option<Arc<super::Workspace>>,
 ) {
     tokio::join!(
-        refresh_listed(&lease, stopping.clone(), workspace_events.as_deref()),
+        refresh_listed(
+            &lease,
+            stopping.clone(),
+            workspace_events.as_deref(),
+            Cli::Found
+        ),
         refresh_native(
             lease.clone(),
             stopping.clone(),
@@ -232,7 +258,7 @@ async fn refresh_native(
     let mut requests = logins.refresh.subscribe();
     refresh_logins(&lease, stopping.clone(), &logins).await;
     logins.refresh.send_replace(Refresh::Idle(1));
-    refresh_claude(&lease, &stopping, workspace_events.as_deref()).await;
+    refresh_claude(&lease, &stopping, workspace_events.as_deref(), Cli::Found).await;
     refresh(lease.clone(), stopping.clone(), workspace_events).await;
     loop {
         let next = tokio::select! {
@@ -264,10 +290,42 @@ fn app_build() -> String {
         .to_owned()
 }
 
+/// What every engine read of one startup shares.
+struct Startup<'a> {
+    lease: &'a Mutex<WorkspaceLease>,
+    stopping: watch::Receiver<()>,
+    workspace_events: Option<&'a super::Workspace>,
+    host: Entries<String>,
+    build: String,
+    workspace: PathBuf,
+    config_bytes: Vec<u8>,
+}
+
+/// Only these drivers' reads depend on their CLI; every other one listed runs nothing.
+fn listed_cli(entry: &ProviderInstance, env: &Entries<String>) -> Cli {
+    let default = match entry.driver.as_str() {
+        "piAgent" => "pi",
+        "kimiAgent" => "kimi",
+        "grokAgent" => "grok",
+        "qwenAgent" => "qwen",
+        _ => return Cli::Missing,
+    };
+    let cli = entry
+        .cli_path()
+        .map(str::trim)
+        .filter(|cli| !cli.is_empty())
+        .unwrap_or(default);
+    match env.get("PATH") {
+        Some(path) if resolve_cli(cli, OsStr::new(path), &entry.id).is_ok() => Cli::Found,
+        _ => Cli::Missing,
+    }
+}
+
 async fn refresh_listed(
     lease: &Mutex<WorkspaceLease>,
     stopping: watch::Receiver<()>,
     workspace_events: Option<&super::Workspace>,
+    cli: Cli,
 ) {
     let mut host: Entries<String> = std::env::vars_os()
         .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
@@ -311,225 +369,261 @@ async fn refresh_listed(
                     && entry.enabled
                     && !entry.hidden
                     && config["instances"][&entry.id]["environment"].is_null()
+                    && listed_cli(entry, &host) == cli
             })
             .collect();
         (held.directory().to_owned(), config_bytes, instances)
     };
+    let startup = Startup {
+        lease,
+        stopping,
+        workspace_events,
+        host,
+        build,
+        workspace,
+        config_bytes,
+    };
+    if cli == Cli::Missing {
+        // Side by side: each may wait out a model server on this computer that does not answer.
+        let reads = instances
+            .into_iter()
+            .map(|entry| refresh_instance(&startup, entry));
+        futures_util::future::join_all(reads).await;
+        return;
+    }
     for entry in instances {
-        let Some(observed_at) = unix_ms() else {
-            return;
-        };
-        let mut env = host.clone();
-        let saved = {
-            let held = lease.lock().await;
-            if stopping.has_changed().unwrap_or(true) {
-                return;
-            }
-            let Ok(root) = held.ensure_current().and_then(|()| held.open_root()) else {
-                return;
-            };
-            let saved = startup_catalog::read_instance(&root, &entry.id)
-                .ok()
-                .flatten();
-            let config_mtime = (entry.driver == "droidAgent")
-                .then(|| droid_settings_mtime(&env))
-                .flatten();
-            if saved
-                .as_ref()
-                .is_some_and(|saved| saved.fresh(observed_at, &build, false, config_mtime))
-            {
-                continue;
-            }
-            if entry.driver == "piAgent" {
-                pi_catalog::use_own_agent_dir(&mut env, &workspace, &entry.id);
-            } else if matches!(entry.driver.as_str(), "kimiAgent" | "grokAgent")
-                && workspace
-                    .join("providers/model-manifest/model-manifest.json")
-                    .symlink_metadata()
-                    .is_ok()
-            {
-                continue;
-            }
-            saved
-        };
-        if entry.driver == "codex" {
-            // Pinned Node refreshes a ChatGPT plan's models from the account, which this backend does not read yet.
-            if !save_refresh(
-                lease,
-                &stopping,
-                workspace_events,
-                &workspace,
-                &config_bytes,
-                &entry.id,
-                None,
-                observed_at,
-                &build,
-            )
-            .await
-            {
-                return;
-            }
-            continue;
-        }
-        if entry.driver == "clineAgent" && !cline_unconfigured(&env) {
-            continue;
-        }
-        if entry.driver == "grokBuild" {
-            // Grok Build reads its models from its account, which this backend does not ask. Signed out, Node's read
-            // fails, so the saved list, else the bundled one, stays for the next start.
-            let signed_in = ["GROK_BUILD_API_KEY", "CURSOR_API_KEY"]
-                .iter()
-                .any(|name| std::env::var(name).is_ok_and(|value| !value.trim().is_empty()))
-                || workspace
-                    .join("providers/grok-build")
-                    .join(format!("{:x}", Sha256::digest(&entry.id)))
-                    .join("credentials.json")
-                    .symlink_metadata()
-                    .is_ok();
-            if signed_in {
-                continue;
-            }
-            let refreshed = saved
-                .map(|saved| saved.catalog)
-                .or_else(|| provider_view::bundled_engine_catalog("grokBuild"))
-                .map(|catalog| pi_catalog::Refreshed {
-                    catalog,
-                    confirmed: false,
-                });
-            if !save_refresh(
-                lease,
-                &stopping,
-                workspace_events,
-                &workspace,
-                &config_bytes,
-                &entry.id,
-                refreshed,
-                observed_at,
-                &build,
-            )
-            .await
-            {
-                return;
-            }
-            continue;
-        }
-        if entry.driver == "droidAgent" {
-            // Droid lists its models in `droid exec --help`, which this backend does not read yet. One that is not
-            // installed fails the read, so Node keeps the saved list for the next start.
-            let cli = entry.cli_path().unwrap_or("droid");
-            let installed = env
-                .get("PATH")
-                .is_some_and(|path| resolve_cli(cli, OsStr::new(path), &entry.id).is_ok());
-            let Some(saved) = saved.filter(|_| !installed) else {
-                continue;
-            };
-            let refreshed = Some(pi_catalog::Refreshed {
-                catalog: saved.catalog,
-                confirmed: false,
-            });
-            if !save_refresh(
-                lease,
-                &stopping,
-                workspace_events,
-                &workspace,
-                &config_bytes,
-                &entry.id,
-                refreshed,
-                observed_at,
-                &build,
-            )
-            .await
-            {
-                return;
-            }
-            continue;
-        }
-        if entry.driver != "piAgent" {
-            let mut stopped = stopping.clone();
-            let read = async {
-                match entry.driver.as_str() {
-                    "kimiAgent" => kimi_catalog::refresh(&env).await,
-                    "grokAgent" => grok_catalog::refresh(&env).await,
-                    "qwenAgent" => qwen_catalog::refresh(&env).await,
-                    "hermesAgent" => None,
-                    _ => cline_unconfigured(&env).then(|| {
-                        startup_catalog::ModelCatalog::from_value(json!({
-                            "default": "cline-default",
-                            "options": [{"id": "cline-default", "label": "Cline default (configured)"}],
-                        }))
-                    }).flatten(),
-                }
-            };
-            let read = tokio::select! {
-                biased;
-                _ = stopped.changed() => return,
-                catalog = read => catalog,
-            };
-            let refreshed = match read {
-                Some(catalog) if !catalog.options().is_empty() => Some(pi_catalog::Refreshed {
-                    catalog,
-                    confirmed: true,
-                }),
-                _ => saved.map(|saved| pi_catalog::Refreshed {
-                    catalog: saved.catalog,
-                    confirmed: false,
-                }),
-            };
-            if !save_refresh(
-                lease,
-                &stopping,
-                workspace_events,
-                &workspace,
-                &config_bytes,
-                &entry.id,
-                refreshed,
-                observed_at,
-                &build,
-            )
-            .await
-            {
-                return;
-            }
-            continue;
-        }
-        let cli = entry
-            .cli_path()
-            .map(str::trim)
-            .filter(|cli| !cli.is_empty())
-            .unwrap_or("pi");
-        let cli = env
-            .get("PATH")
-            .and_then(|path| resolve_cli(cli, OsStr::new(path), &entry.id).ok());
-        let mut stopped = stopping.clone();
-        let Ok(refreshed) = pi_catalog::refresh(
-            cli.as_deref().map(Path::new),
-            &env,
-            saved.as_ref().map(|saved| &saved.catalog),
-            PI_READ_DEADLINE,
-            async {
-                let _ = stopped.changed().await;
-            },
-        )
-        .await
-        else {
-            return;
-        };
-        if !save_refresh(
-            lease,
-            &stopping,
-            workspace_events,
-            &workspace,
-            &config_bytes,
-            &entry.id,
-            refreshed,
-            observed_at,
-            &build,
-        )
-        .await
-        {
+        if !refresh_instance(&startup, entry).await {
             return;
         }
     }
+}
+
+/// False once the server stops or the workspace or its settings changed.
+async fn refresh_instance(startup: &Startup<'_>, entry: ProviderInstance) -> bool {
+    let Startup {
+        lease,
+        stopping,
+        workspace_events,
+        host,
+        build,
+        workspace,
+        config_bytes,
+    } = startup;
+    let workspace_events = *workspace_events;
+    let Some(observed_at) = unix_ms() else {
+        return false;
+    };
+    let mut env = host.clone();
+    let saved = {
+        let held = lease.lock().await;
+        if stopping.has_changed().unwrap_or(true) {
+            return false;
+        }
+        let Ok(root) = held.ensure_current().and_then(|()| held.open_root()) else {
+            return false;
+        };
+        let saved = startup_catalog::read_instance(&root, &entry.id)
+            .ok()
+            .flatten();
+        let config_mtime = (entry.driver == "droidAgent")
+            .then(|| droid_settings_mtime(&env))
+            .flatten();
+        if saved
+            .as_ref()
+            .is_some_and(|saved| saved.fresh(observed_at, build, false, config_mtime))
+        {
+            return true;
+        }
+        if entry.driver == "piAgent" {
+            pi_catalog::use_own_agent_dir(&mut env, workspace, &entry.id);
+        } else if matches!(entry.driver.as_str(), "kimiAgent" | "grokAgent")
+            && workspace
+                .join("providers/model-manifest/model-manifest.json")
+                .symlink_metadata()
+                .is_ok()
+        {
+            return true;
+        }
+        saved
+    };
+    if entry.driver == "codex" {
+        // Pinned Node refreshes a ChatGPT plan's models from the account, which this backend does not read yet.
+        if !save_refresh(
+            lease,
+            stopping,
+            workspace_events,
+            workspace,
+            config_bytes,
+            &entry.id,
+            None,
+            observed_at,
+            build,
+        )
+        .await
+        {
+            return false;
+        }
+        return true;
+    }
+    if entry.driver == "clineAgent" && !cline_unconfigured(&env) {
+        return true;
+    }
+    if entry.driver == "grokBuild" {
+        // Grok Build reads its models from its account, which this backend does not ask. Signed out, Node's read
+        // fails, so the saved list, else the bundled one, stays for the next start.
+        let signed_in = ["GROK_BUILD_API_KEY", "CURSOR_API_KEY"]
+            .iter()
+            .any(|name| std::env::var(name).is_ok_and(|value| !value.trim().is_empty()))
+            || workspace
+                .join("providers/grok-build")
+                .join(format!("{:x}", Sha256::digest(&entry.id)))
+                .join("credentials.json")
+                .symlink_metadata()
+                .is_ok();
+        if signed_in {
+            return true;
+        }
+        let refreshed = saved
+            .map(|saved| saved.catalog)
+            .or_else(|| provider_view::bundled_engine_catalog("grokBuild"))
+            .map(|catalog| pi_catalog::Refreshed {
+                catalog,
+                confirmed: false,
+            });
+        if !save_refresh(
+            lease,
+            stopping,
+            workspace_events,
+            workspace,
+            config_bytes,
+            &entry.id,
+            refreshed,
+            observed_at,
+            build,
+        )
+        .await
+        {
+            return false;
+        }
+        return true;
+    }
+    if entry.driver == "droidAgent" {
+        // Droid lists its models in `droid exec --help`, which this backend does not read yet. One that is not
+        // installed fails the read, so Node keeps the saved list for the next start.
+        let cli = entry.cli_path().unwrap_or("droid");
+        let installed = env
+            .get("PATH")
+            .is_some_and(|path| resolve_cli(cli, OsStr::new(path), &entry.id).is_ok());
+        let Some(saved) = saved.filter(|_| !installed) else {
+            return true;
+        };
+        let refreshed = Some(pi_catalog::Refreshed {
+            catalog: saved.catalog,
+            confirmed: false,
+        });
+        if !save_refresh(
+            lease,
+            stopping,
+            workspace_events,
+            workspace,
+            config_bytes,
+            &entry.id,
+            refreshed,
+            observed_at,
+            build,
+        )
+        .await
+        {
+            return false;
+        }
+        return true;
+    }
+    if entry.driver != "piAgent" {
+        let mut stopped = stopping.clone();
+        let read = async {
+            match entry.driver.as_str() {
+                "kimiAgent" => kimi_catalog::refresh(&env).await,
+                "grokAgent" => grok_catalog::refresh(&env).await,
+                "qwenAgent" => qwen_catalog::refresh(&env).await,
+                "hermesAgent" => None,
+                _ => cline_unconfigured(&env).then(|| {
+                    startup_catalog::ModelCatalog::from_value(json!({
+                        "default": "cline-default",
+                        "options": [{"id": "cline-default", "label": "Cline default (configured)"}],
+                    }))
+                }).flatten(),
+            }
+        };
+        let read = tokio::select! {
+            biased;
+            _ = stopped.changed() => return false,
+            catalog = read => catalog,
+        };
+        let refreshed = match read {
+            Some(catalog) if !catalog.options().is_empty() => Some(pi_catalog::Refreshed {
+                catalog,
+                confirmed: true,
+            }),
+            _ => saved.map(|saved| pi_catalog::Refreshed {
+                catalog: saved.catalog,
+                confirmed: false,
+            }),
+        };
+        if !save_refresh(
+            lease,
+            stopping,
+            workspace_events,
+            workspace,
+            config_bytes,
+            &entry.id,
+            refreshed,
+            observed_at,
+            build,
+        )
+        .await
+        {
+            return false;
+        }
+        return true;
+    }
+    let cli = entry
+        .cli_path()
+        .map(str::trim)
+        .filter(|cli| !cli.is_empty())
+        .unwrap_or("pi");
+    let cli = env
+        .get("PATH")
+        .and_then(|path| resolve_cli(cli, OsStr::new(path), &entry.id).ok());
+    let mut stopped = stopping.clone();
+    let Ok(refreshed) = pi_catalog::refresh(
+        cli.as_deref().map(Path::new),
+        &env,
+        saved.as_ref().map(|saved| &saved.catalog),
+        PI_READ_DEADLINE,
+        async {
+            let _ = stopped.changed().await;
+        },
+    )
+    .await
+    else {
+        return false;
+    };
+    if !save_refresh(
+        lease,
+        stopping,
+        workspace_events,
+        workspace,
+        config_bytes,
+        &entry.id,
+        refreshed,
+        observed_at,
+        build,
+    )
+    .await
+    {
+        return false;
+    }
+    true
 }
 
 /// Announces a startup refresh that ran, saving its list when it has one; false once the workspace or its settings changed.
@@ -626,6 +720,7 @@ async fn refresh_claude(
     lease: &Mutex<WorkspaceLease>,
     stopping: &watch::Receiver<()>,
     workspace_events: Option<&super::Workspace>,
+    installed: Cli,
 ) {
     let Some(home) = std::env::var_os("HOME")
         .map(PathBuf::from)
@@ -735,6 +830,7 @@ async fn refresh_claude(
             env.set(name.to_owned(), value);
         }
     }
+    let dispatching = std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1");
     for (id, cli, entry) in candidates {
         if stopping.has_changed().unwrap_or(true) {
             return;
@@ -743,7 +839,7 @@ async fn refresh_claude(
             .get("PATH")
             .and_then(|path| resolve_cli(&cli, OsStr::new(path), &id).ok());
         let found = resolved.is_some();
-        if found && entry.is_none() {
+        if found != (installed == Cli::Found) || (found && entry.is_none() && !dispatching) {
             continue;
         }
         let version = if let Some(path) = resolved {

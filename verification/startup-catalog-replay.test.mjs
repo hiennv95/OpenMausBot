@@ -12,6 +12,8 @@ import { pathToFileURL } from "node:url";
 import { waitFor } from "../companion/test/e2e/wait.ts";
 import { removeTempDir, waitForExit } from "../server/testing/cleanup.ts";
 import { openSse } from "../server/testing/sse.ts";
+import { freePortBlock } from "../server/testing/ports.ts";
+import { verificationServerArgs, verificationServerEnvironment } from "../scripts/control-omb.ts";
 import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } from "./upstream-source.mjs";
 
 const binary = process.env.OMB_RUST_STARTUP_SSE_BIN;
@@ -635,3 +637,77 @@ test("a stale catalog of a Claude that needs an API key it lacks refreshes at st
   assert.deepEqual(rustEvents, nodeEvents);
   assert.deepEqual(await saved(root), expected);
 });
+
+/** How many startup `config` frames a server publishes before and after it announces its port. */
+async function startupFrames(t, command, args, options, input) {
+  const child = spawn(command, args, { ...options, stdio: ["pipe", "pipe", "inherit"] });
+  t.after(() => waitForExit(child, { signal: "SIGTERM" }));
+  child.stdin.end(input);
+  const lines = createInterface({ input: child.stdout });
+  t.after(() => lines.close());
+  const url = await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("no announcement")), 30_000);
+    lines.on("line", (line) => {
+      const announced = /^openmausbot server on (http:\/\/127\.0\.0\.1:[1-9]\d*)/.exec(line);
+      if (announced) { clearTimeout(timer); resolve(announced[1]); }
+    });
+    child.once("exit", (code, signal) => reject(new Error(`exited before listening: ${code ?? signal}`)));
+  });
+  const response = await fetch(url + "/api/bots", { signal: AbortSignal.timeout(5_000) });
+  assert.equal(response.status, 200);
+  const { cursor } = await response.json();
+  const [epoch, before] = cursor.split(":");
+  const stream = await openSse(`${url}/api/events?frames=thread&since=${encodeURIComponent(epoch + ":0")}`);
+  try {
+    // Only a window can show that no further frame comes.
+    await new Promise((resolve) => setTimeout(resolve, 4_000));
+    const numbers = stream.frames.filter(({ kind }) => kind === "config").map(({ seq }) => seq);
+    return {
+      before: numbers.filter((seq) => seq <= Number(before)).length,
+      after: numbers.filter((seq) => seq > Number(before)).length,
+    };
+  } finally {
+    stream.close();
+  }
+}
+
+for (const [name, seed, installed] of [
+  ["no engine is installed", "seed-message-pin-inline", false],
+  ["a configured Claude is installed", "seed-switched-inline", true],
+]) {
+  test(`startup config frames arrive on the same side of the announcement as pinned Node when ${name}`, {
+    skip: !binary || process.platform === "win32", timeout: 60_000,
+  }, async (t) => {
+    const roots = await Promise.all(["node", "rust"].map((side) => mkdtemp(join(tmpdir(), `omb-startup-order-${side}-`))));
+    const [nodeRoot, rustRoot] = roots;
+    execFileSync(process.execPath, [upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), rustRoot, seed, randomUUID()], {
+      env: { HOME: rustRoot, OMB_DATA_DIR: rustRoot, OMB_THREAD_ROWS: "off", PATH: dirname(process.execPath) },
+      timeout: 15_000,
+    });
+    copyVerificationWorkspace(rustRoot, nodeRoot);
+    const environmentId = randomUUID();
+    for (const root of roots) {
+      await writeFile(join(root, "environment-id"), environmentId);
+      if (!installed) continue;
+      const cli = join(root, "claude");
+      const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+      await writeFile(cli, `#!/bin/sh\nexec ${quote(process.execPath)} ${quote(upstreamPath("server/testing/fake-claude-cli.ts"))} "$@"\n`, { mode: 0o700 });
+      await writeFile(join(root, "config.json"), JSON.stringify({ instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } } }));
+    }
+    // Node's OpenCode read runs git before it looks for OpenCode, so git must not be found either.
+    const PATH = "/nonexistent";
+    const nodeEnv = {
+      ...verificationServerEnvironment({ OMB_VERIFY_LOOPBACK_ONLY: "1", OMB_DEV_TRUST_LOCAL_BROWSER: "0" }, nodeRoot, await freePortBlock([0, 1])),
+      PATH,
+    };
+    await mkdir(nodeEnv.TMPDIR, { recursive: true });
+    const node = await startupFrames(t, process.execPath, verificationServerArgs(nodeEnv, upstreamPath(".")), { cwd: upstreamPath("."), env: nodeEnv }, "");
+    const rust = await startupFrames(t, binary, [], {
+      env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: rustRoot, HOME: rustRoot, PATH, OMB_CLAUDE_DISPATCH: "1" },
+    }, JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: randomBytes(32).toString("base64url") }) + "\n");
+    t.diagnostic(JSON.stringify({ node, rust }));
+    assert.equal(rust.after, node.after, JSON.stringify({ node, rust }));
+    assert.ok(rust.before > 0, JSON.stringify({ node, rust }));
+    t.after(() => Promise.all(roots.map(removeTempDir)));
+  });
+}
