@@ -98,7 +98,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `bot-api`, `internal-agent-contracts`
 
 - [ ] **E1 · Ba module còn ở unit test** — Gắn riêng từng route cache, chẩn đoán và thông báo vào runtime. So quyền, phản hồi, tác dụng phụ và dữ liệu nhạy cảm qua HTTP release cho từng route.
-  Tiến độ 22/12: trên máy cá nhân Node không phục vụ quản trị cache, nên Rust trả đúng câu 404 và các từ chối của Node. Thông báo khớp Node khi đã tắt, gồm 405 cho phương thức khác ([bằng chứng](../verification/baselines/2026-12-22-admin-routes/README.md)). Khi không tắt, Node tải thông báo từ raw.githubusercontent.com, Rust không tải và luôn trả lời như đã tắt. Còn: quyết định có tải thông báo hay không, và toàn bộ chẩn đoán hiệu năng, vì Rust chưa có bộ ghi số liệu, bộ lấy mẫu tiến trình và bản ghi khởi chạy.
+  Tiến độ 22/12: trên máy cá nhân Node không phục vụ quản trị cache, nên Rust trả đúng câu 404 và các từ chối của Node. Thông báo khớp Node khi đã tắt, gồm 405 cho phương thức khác ([bằng chứng](../verification/baselines/2026-12-22-admin-routes/README.md)). Khi không tắt, Node tải thông báo từ raw.githubusercontent.com, Rust không tải và luôn trả lời như đã tắt. Quyết định 22/12: giữ không tải. Còn: toàn bộ chẩn đoán hiệu năng, vì Rust chưa có bộ ghi số liệu, bộ lấy mẫu tiến trình và bản ghi khởi chạy.
 
   `cache-administration`, `performance-diagnostics`, `announcements`
 
