@@ -1,0 +1,6 @@
+safety: a live owner is never retired
+unsat
+non-vacuity (expect sat)
+sat
+liveness: an exited owner of this boot is retired
+unsat

@@ -1,0 +1,10 @@
+every accepted Stop can be recovered after a restart
+unsat
+recovery never settles what the live turn could not
+unsat
+settle once: with a digest or summary as the leaf, nothing is eligible
+unsat
+settle once: an answered request is not eligible
+unsat
+non-vacuity (expect sat)
+sat

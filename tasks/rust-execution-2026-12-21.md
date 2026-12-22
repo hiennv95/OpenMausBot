@@ -61,7 +61,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 - [ ] **B2 · Workspace và lưu trữ** — Xác định nguồn dữ liệu có thẩm quyền ở format 2 và 3. Kiểm tra lease cha/con, cạnh tranh Node/Rust, repair journal, crash, file tạo từ đường dẫn động và phục hồi không mất dữ liệu.
 
-  Tiến độ 22/12: đối chiếu lại [mô hình WorkspaceLease](../verification/formal/RESULTS.md) với Rust hiện tại và Node `7e949472`. File lease của Node không đổi so với mốc cũ, giao thức Rust chỉ thêm kiểm tra chỉ đọc. TLC chạy lại: hai cấu hình Rust đạt, race của Node vẫn tái hiện. Bỏ kiểm tra sau `linkat` thì test unit bắt được. Còn: Z3, parent nhả lease khi child đang khởi động, tái sử dụng PID trên Linux, giết reaper Rust giữa giao thức.
+  Tiến độ 22/12: đối chiếu lại [mô hình WorkspaceLease](../verification/formal/RESULTS.md) với Rust hiện tại và Node `7e949472`. File lease của Node không đổi so với mốc cũ, giao thức Rust chỉ thêm kiểm tra chỉ đọc. TLC chạy lại: hai cấu hình Rust đạt, race của Node vẫn tái hiện. Bỏ kiểm tra sau `linkat` thì test unit bắt được. Z3 5.5.0: 8 định lý `unsat`, 3 ca kiểm tra không rỗng `sat` như ghi chú, vị từ `dead` khớp `prove_dead` từng nhánh, bỏ một giả định thì định lý an toàn thành `sat`. Còn: parent nhả lease khi child đang khởi động, tái sử dụng PID trên Linux, giết reaper Rust giữa giao thức.
 
   `workspace-access`, `workspace-storage`
 

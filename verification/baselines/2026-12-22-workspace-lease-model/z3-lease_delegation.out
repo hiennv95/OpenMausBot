@@ -1,0 +1,10 @@
+only the capability of the recorded direct parent is accepted
+unsat
+linux: a dead predecessor's record is refused
+unsat
+macos: a dead predecessor's record is refused (expect sat: known limit)
+sat
+((ppid true)
+ (pid true)
+ (token true)
+ (writer_is_parent false))
