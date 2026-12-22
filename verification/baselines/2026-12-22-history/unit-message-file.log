@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running unittests src/main.rs (backend/rust/target/unit/debug/deps/omb_backend-60a0f297b9287afb)
+
+running 2 tests
+test workspace::history::message_file::reference::tests::links_decode_once_and_only_local_schemes_pass ... ok
+test workspace::history::message_file::reference::tests::only_a_standalone_tag_grants_its_path ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 283 filtered out; finished in 0.00s
+

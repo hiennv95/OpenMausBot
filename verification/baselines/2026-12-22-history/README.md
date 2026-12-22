@@ -1,16 +1,22 @@
 # B4 history differential evidence (2026-12-22)
 
-Test file: `backend/rust/tests/differential/history.test.mjs` (14 tests; formats 3 and 2).
+Test file: `backend/rust/tests/differential/history.test.mjs` (16 tests; formats 3 and 2).
 
 | Log | What it is |
 |---|---|
-| `red-raw.log` | New tests against the binary built from the parent commit: 2 pass, 12 fail |
-| `green-raw.log` | Same tests against the fixed binary: 10 pass, 4 fail (explicit gaps below) |
-| `mutant-raw.log` | One deliberate defect (image upload asks for admin scope), "every history" tests: the two write tests fail |
-| `related.log` | conversation-writes, search-reads, snapshot-resume, task-writes, task-select, bot-link |
-| `unit-attachments.log` | `cargo test attachments` (24 unit tests, moved with the module) |
-| `clippy-default.log`, `clippy-all.log` | `clippy --all-targets -D warnings`, default and `--all-features` |
+| `red-raw.log` | The tests against the binary built before this work (attachments, export, direct-phone edit and choose-version, message file route missing): 4 pass, 12 fail. Cut to about 150 KB. |
+| `green-raw.log` | The tests against the final binary: 14 pass, 2 fail. The two failures are the fork tests: Rust has no `POST /api/bots/:id/tasks/:thread/forks`. |
+| `mutant-raw.log` | Defect 1 (image upload asks for admin scope): the two write tests fail. |
+| `mutant-file-raw.log` | Defect 2 (the secret-folder refusal removed from the message file route): the message file tests fail (403 became 200). |
+| `related.log` | conversation-writes, search-reads, snapshot-resume, task-writes, task-select, bot-link: 308 tests, 303 pass, 0 fail, 3 skipped, 2 todo. |
+| `readiness.log` | desktop-readiness, standalone-network, mobile-direct-baseline: 29 pass. `DEFAULT_WRITE_ROUTES` gained `DELETE /api/attachments/{name}`, `POST /api/attachments`, `POST /api/files` and `POST /api/threads/{id}/messages/{message_id}/file`. |
+| `unit-attachments.log`, `unit-message-file.log` | Rust unit tests of the moved attachments module and of the message file link and tag rules. |
+| `clippy-default.log`, `clippy-all.log` | `clippy --all-targets -D warnings`, default and `--all-features`. |
 
-`run.sh <log> [name pattern] [files]` runs the suite; `run-base.sh` and `run-mutant.sh` point it at other binaries; `summarize.py <log>` groups divergences by route.
+`run.sh <log> [name pattern] [files]` runs the suite; `run-base.sh`, `run-mutant.sh` and `run-files.sh` point it at other binaries or files; `summarize.py <log>` groups divergences by route.
 
-Still red on purpose (Rust has no such route): `POST /api/threads/:t/messages/:m/file` and `POST /api/bots/:id/tasks/:thread/forks`.
+## Not ported, on purpose
+
+- `GET /api/threads/:id/export?format=markdown` answers 501 when a line holds a fenced code block (Node closes an unfinished fence with its Markdown parser); named people and Team Cloud names are not applied.
+- Message file route: only a file a user message names in an exact standalone `<attached-…/>` line, or a bot message lists in `attachments`, is opened, from the attachments folder. Files a bot message links from its workspace, folder listings (`listFolder`), folder entries, media links and `?preview=1` answer 501 or 403 here and are served by Node. The tag rule refuses more than Node's Markdown parser does (fences, quotes, lists, indented lines, HTML blocks).
+- Forks of a bot conversation: no Rust route; the two fork tests stay red.

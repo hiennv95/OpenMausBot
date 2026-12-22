@@ -1,0 +1,83 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 237
+Progress: resolved 613, reused 613, downloaded 0, added 452
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3.4s using pnpm v10.33.0
+✖ a file a message shares is opened only through its own conversation like pinned Node on format 3 (5614.510834ms)
+✖ a file a message shares is opened only through its own conversation like pinned Node on format 2 (3172.553709ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9407.027125
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/history.test.mjs:448:3
+✖ a file a message shares is opened only through its own conversation like pinned Node on format 3 (5614.510834ms)
+  [TypeError [Error]: fetch failed] {
+    [cause]: Error: write ECONNRESET
+        at afterWriteDispatched (node:internal/stream_base_commons:138:10)
+        at writevGeneric (node:internal/stream_base_commons:90:10)
+        at Socket._writeGeneric (node:net:1322:11)
+        at Socket._writev (node:net:1331:8)
+        at doWrite (node:internal/streams/writable:635:12)
+        at clearBuffer (node:internal/streams/writable:814:5)
+        at Writable.uncork (node:internal/streams/writable:533:7)
+        at AsyncWriter.write (node:internal/deps/undici/undici:8511:16)
+        at writeIterable (node:internal/deps/undici/undici:8409:23) {
+      errno: -54,
+      code: 'ECONNRESET',
+      syscall: 'write'
+    }
+  }
+
+test at backend/rust/tests/differential/history.test.mjs:448:3
+✖ a file a message shares is opened only through its own conversation like pinned Node on format 2 (3172.553709ms)
+  AssertionError [ERR_ASSERTION]: 8 answers differ from pinned Node:
+  [owner] POST /api/threads/c8f2be2a-fce0-4563-8a22-e64d9275b490/messages/2f4edc30-1e30-4b4e-87e8-05d026cc0a39/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"That file holds a secret the person gave for your own commands only: it cannot be opened f…"}}
+      rust: {"status":200,"headers":{"content-type":"text/plain; charset=utf-8","content-length":"6","content-disposition":"attachment; filename=\"key.txt\"; filename*=UTF-8''key.txt","cache-control":"private, no-store","x-content-type-options":"nosniff","cdn-cache-control":"no-store","cloudflare-cdn-cache-control":"no-store","pragma":"no-cache","vary":"Authorization"},"body":"secret"}
+  [owner] POST /api/threads/c8f2be2a-fce0-4563-8a22-e64d9275b490/messages/2f4edc30-1e30-4b4e-87e8-05d026cc0a39/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"That file holds a secret the person gave for your own commands only: it cannot be opened f…"}}
+      rust: {"status":200,"headers":{"content-type":"text/plain; charset=utf-8","content-length":"6","content-disposition":"attachment; filename=\"key.txt\"; filename*=UTF-8''key.txt","cache-control":"private, no-store","x-content-type-options":"nosniff","cdn-cache-control":"no-store","cloudflare-cdn-cache-control":"no-store","pragma":"no-cache","vary":"Authorization"},"body":"secret"}
+  [owner] POST /api/threads/9dc0e455-b994-40aa-951f-a84b69af855c/messages/f8c6a579-0666-4dd9-8148-12404a7a4f0c/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"That file holds a secret the person gave for your own commands only: it cannot be opened f…"}}
+      rust: {"status":200,"headers":{"content-type":"text/plain; charset=utf-8","content-length":"6","content-disposition":"attachment; filename=\"key.txt\"; filename*=UTF-8''key.txt","cache-control":"private, no-store","x-content-type-options":"nosniff","cdn-cache-control":"no-store","cloudflare-cdn-cache-control":"no-store","pragma":"no-cache","vary":"Authorization"},"body":"secret"}
+  [owner] POST /api/threads/9dc0e455-b994-40aa-951f-a84b69af855c/messages/f8c6a579-0666-4dd9-8148-12404a7a4f0c/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"That file holds a secret the person gave for your own commands only: it cannot be opened f…"}}
+      rust: {"status":200,"headers":{"content-type":"text/plain; charset=utf-8","content-length":"6","content-disposition":"attachment; filename=\"key.txt\"; filename*=UTF-8''key.txt","cache-control":"private, no-store","x-content-type-options":"nosniff","cdn-cache-control":"no-store","cloudflare-cdn-cache-control":"no-store","pragma":"no-cache","vary":"Authorization"},"body":"secret"}
+  [admin] POST /api/threads/9dc0e455-b994-40aa-951f-a84b69af855c/messages/f8c6a579-0666-4dd9-8148-12404a7a4f0c/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"That file holds a secret the person gave for your own commands only: it cannot be opened f…"}}
+      rust: {"status":200,"headers":{"content-type":"text/plain; charset=utf-8","content-length":"6","content-disposition":"attachment; filename=\"key.txt\"; filename*=UTF-8''key.txt","cache-control":"private, no-store","x-content-type-options":"nosniff","cdn-cache-control":"no-store","cloudflare-cdn-cache-control":"no-store","pragma":"no-cache","vary":"Authorization"},"body":"secret"}
+  [admin] POST /api/threads/9dc0e455-b994-40aa-951f-a84b69af855c/messages/f8c6a579-0666-4dd9-8148-12404a7a4f0c/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"That file holds a secret the person gave for your own commands only: it cannot be opened f…"}}
+      rust: {"status":200,"headers":{"content-type":"text/plain; charset=utf-8","content-length":"6","content-disposition":"attachment; filename=\"key.txt\"; filename*=UTF-8''key.txt","cache-control":"private, no-store","x-content-type-options":"nosniff","cdn-cache-control":"no-store","cloudflare-cdn-cache-control":"no-store","pragma":"no-cache","vary":"Authorization"},"body":"secret"}
+  [client] POST /api/threads/9dc0e455-b994-40aa-951f-a84b69af855c/messages/f8c6a579-0666-4dd9-8148-12404a7a4f0c/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"That file holds a secret the person gave for your own commands only: it cannot be opened f…"}}
+      rust: {"status":200,"headers":{"content-type":"text/plain; charset=utf-8","content-length":"6","content-disposition":"attachment; filename=\"key.txt\"; filename*=UTF-8''key.txt","cache-control":"private, no-store","x-content-type-options":"nosniff","cdn-cache-control":"no-store","cloudflare-cdn-cache-control":"no-store","pragma":"no-cache","vary":"Authorization"},"body":"secret"}
+  [client] POST /api/threads/9dc0e455-b994-40aa-951f-a84b69af855c/messages/f8c6a579-0666-4dd9-8148-12404a7a4f0c/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"That file holds a secret the person gave for your own commands only: it cannot be opened f…"}}
+      rust: {"status":200,"headers":{"content-type":"text/plain; charset=utf-8","content-length":"6","content-disposition":"attachment; filename=\"key.txt\"; filename*=UTF-8''key.txt","cache-control":"private, no-store","x-content-type-options":"nosniff","cdn-cache-control":"no-store","cloudflare-cdn-cache-control":"no-store","pragma":"no-cache","vary":"Authorization"},"body":"secret"}
+  
+  8 !== 0
+  
+      at noDivergence (file://<worktree>/backend/rust/tests/differential/history.test.mjs:244:10)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/history.test.mjs:464:5)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 8,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

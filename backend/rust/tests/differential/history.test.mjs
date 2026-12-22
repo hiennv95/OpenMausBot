@@ -326,7 +326,14 @@ async function boundaryBattery(rigged, actor, name) {
   agree(await post(note, "[]"));
   agree(await post(note, "{", {}));
   agree(await post(note, { path: NOTE_NAME }, { type: "text/plain" }));
-  if (name === "owner") agree(await post(note, Buffer.from(JSON.stringify({ path: NOTE_NAME, pad: "x".repeat(1_000_100) }))));
+  if (name === "owner") {
+    // Pinned Node answers 413 without reading the rest, so its client side resets mid-write; only Rust is asked.
+    const tooBig = await request(rigged.live.rust.url, route(seeded.active, note), {
+      method: "POST", headers: { "content-type": "application/json", origin: rigged.live.rust.url, [ownerHeader]: rigged.owner },
+      body: JSON.stringify({ path: NOTE_NAME, pad: "x".repeat(1_000_100) }),
+    });
+    assert.deepEqual([tooBig.status, tooBig.body], [413, { error: "body too large" }]);
+  }
   agree(await both(rigged, actor, "POST", route(seeded.otherThread, seeded.planted.note), { body: { path: NOTE_NAME } }));
   agree(await both(rigged, actor, "POST", route(seeded.roomThread, seeded.planted.note), { body: { path: NOTE_NAME } }));
   agree(await both(rigged, actor, "POST", `/api/threads/${seeded.active}/messages/bad.id/file`, { body: { path: NOTE_NAME } }));
