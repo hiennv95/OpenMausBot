@@ -1,0 +1,36 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 177
+Progress: resolved 613, reused 613, downloaded 0, added 375
+Progress: resolved 613, reused 613, downloaded 0, added 584
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 4s using pnpm v10.33.0
+✔ positive control: the confinement kills a child that connects out or resolves a name (373.726917ms)
+ℹ connect: {"code":null,"signal":"SIGKILL","stdout":"attempt connect\n"}
+ℹ lookup: {"code":null,"signal":"SIGKILL","stdout":"attempt lookup\n"}
+ℹ udp: {"code":null,"signal":"SIGKILL","stdout":"attempt udp\n"}
+✔ negative control: loopback and unix sockets work under the confinement (99.305708ms)
+✔ a seeded workspace runs a chat turn, restarts and stops with no outbound attempt (1988.802042ms)
+✔ a fresh directory serves its first reads, restarts and stops with no outbound attempt (115.960667ms)
+✔ with no engine installed a chat turn fails locally and nothing goes out (577.427958ms)
+✔ hosted-service environment with OMB_CLOUD_ROLE gives no local access and causes no request (1011.527208ms)
+ℹ cloud role turn: 202
+✔ hosted-service environment without OMB_CLOUD_ROLE gives no local access and causes no request (1596.762042ms)
+✔ hosted workspace authority settings stop the server before it listens, with no request (24.012167ms)
+✔ Companion listeners follow the configuration and stay off the real network (1013.948125ms)
+ℹ LAN without a directory: exit 1, Error: Custom { kind: InvalidInput, error: "OMB_COMPANION_LAN requires OMB_COMPANION_DIR" }
+ℹ LAN 127.0.0.1:0: exit 1, Error: Custom { kind: InvalidInput, error: "OMB_COMPANION_LAN requires a private or link-local IPv4 address and port" }
+ℹ LAN 0.0.0.0:0: exit 1, Error: Custom { kind: InvalidInput, error: "OMB_COMPANION_LAN requires a private or link-local IPv4 address and port" }
+ℹ LAN 203.0.113.9:0: exit 1, Error: Custom { kind: InvalidInput, error: "OMB_COMPANION_LAN requires a private or link-local IPv4 address and port" }
+ℹ LAN [::1]:0: exit 1, Error: Custom { kind: InvalidInput, error: "OMB_COMPANION_LAN requires a private or link-local IPv4 address and port" }
+ℹ allowed address, not on this machine: exit 1, Error: Os { code: 49, kind: AddrNotAvailable, message: "Can't assign requested address" }
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7196.202083

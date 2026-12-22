@@ -1,0 +1,187 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 328
+Progress: resolved 613, reused 613, downloaded 0, added 555
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.6s using pnpm v10.33.0
+✔ positive control: the confinement kills a child that connects out or resolves a name (394.290375ms)
+ℹ connect: {"code":null,"signal":"SIGKILL","stdout":"attempt connect\n"}
+ℹ lookup: {"code":null,"signal":"SIGKILL","stdout":"attempt lookup\n"}
+ℹ udp: {"code":null,"signal":"SIGKILL","stdout":"attempt udp\n"}
+✔ negative control: loopback and unix sockets work under the confinement (105.08825ms)
+✖ a seeded workspace runs a chat turn, restarts and stops with no outbound attempt (989.414833ms)
+✖ a fresh directory serves its first reads, restarts and stops with no outbound attempt (12.588042ms)
+✖ with no engine installed a chat turn fails locally and nothing goes out (509.073166ms)
+✖ hosted-service environment with OMB_CLOUD_ROLE gives no local access and causes no request (500.514458ms)
+✖ hosted-service environment without OMB_CLOUD_ROLE gives no local access and causes no request (520.588333ms)
+✔ hosted workspace authority settings stop the server before it listens, with no request (25.96425ms)
+✖ Companion listeners follow the configuration and stay off the real network (676.1895ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 3
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4184.022958
+
+✖ failing tests:
+
+test at verification/standalone-network.test.mjs:222:3
+✖ a seeded workspace runs a chat turn, restarts and stops with no outbound attempt (989.414833ms)
+  Error: the backend was killed by the confinement: it attempted a non-loopback connection or a name lookup
+      at observed (file://<repo>/verification/standalone-network.test.mjs:215:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/verification/standalone-network.test.mjs:234:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    [cause]: AssertionError [ERR_ASSERTION]: backend exited before listening (SIGKILL): 
+        at file://<repo>/verification/standalone-network.test.mjs:165:51
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async Backend.start (file://<repo>/verification/standalone-network.test.mjs:163:20)
+        at async lifecycle (file://<repo>/verification/standalone-network.test.mjs:270:17)
+        at async file://<repo>/verification/standalone-network.test.mjs:292:3
+        at async observed (file://<repo>/verification/standalone-network.test.mjs:211:12)
+        at async TestContext.<anonymous> (file://<repo>/verification/standalone-network.test.mjs:234:5)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+      generatedMessage: false,
+      code: 'ERR_ASSERTION',
+      actual: undefined,
+      expected: undefined,
+      operator: 'fail',
+      diff: 'simple'
+    }
+  }
+
+test at verification/standalone-network.test.mjs:222:3
+✖ a fresh directory serves its first reads, restarts and stops with no outbound attempt (12.588042ms)
+  Error: the backend was killed by the confinement: it attempted a non-loopback connection or a name lookup
+      at observed (file://<repo>/verification/standalone-network.test.mjs:215:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/verification/standalone-network.test.mjs:234:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    [cause]: AssertionError [ERR_ASSERTION]: backend exited before listening (SIGKILL): 
+        at file://<repo>/verification/standalone-network.test.mjs:165:51
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async Backend.start (file://<repo>/verification/standalone-network.test.mjs:163:20)
+        at async file://<repo>/verification/standalone-network.test.mjs:296:16
+        at async observed (file://<repo>/verification/standalone-network.test.mjs:211:12)
+        at async TestContext.<anonymous> (file://<repo>/verification/standalone-network.test.mjs:234:5)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+      generatedMessage: false,
+      code: 'ERR_ASSERTION',
+      actual: undefined,
+      expected: undefined,
+      operator: 'fail',
+      diff: 'simple'
+    }
+  }
+
+test at verification/standalone-network.test.mjs:222:3
+✖ with no engine installed a chat turn fails locally and nothing goes out (509.073166ms)
+  Error: the backend was killed by the confinement: it attempted a non-loopback connection or a name lookup
+      at observed (file://<repo>/verification/standalone-network.test.mjs:215:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/verification/standalone-network.test.mjs:234:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    [cause]: AssertionError [ERR_ASSERTION]: backend exited before listening (SIGKILL): 
+        at file://<repo>/verification/standalone-network.test.mjs:165:51
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async Backend.start (file://<repo>/verification/standalone-network.test.mjs:163:20)
+        at async file://<repo>/verification/standalone-network.test.mjs:314:19
+        at async observed (file://<repo>/verification/standalone-network.test.mjs:211:12)
+        at async TestContext.<anonymous> (file://<repo>/verification/standalone-network.test.mjs:234:5)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+      generatedMessage: false,
+      code: 'ERR_ASSERTION',
+      actual: undefined,
+      expected: undefined,
+      operator: 'fail',
+      diff: 'simple'
+    }
+  }
+
+test at verification/standalone-network.test.mjs:222:3
+✖ hosted-service environment with OMB_CLOUD_ROLE gives no local access and causes no request (500.514458ms)
+  Error: the backend was killed by the confinement: it attempted a non-loopback connection or a name lookup
+      at observed (file://<repo>/verification/standalone-network.test.mjs:215:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/verification/standalone-network.test.mjs:234:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    [cause]: AssertionError [ERR_ASSERTION]: backend exited before listening (SIGKILL): 
+        at file://<repo>/verification/standalone-network.test.mjs:165:51
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async Backend.start (file://<repo>/verification/standalone-network.test.mjs:163:20)
+        at async file://<repo>/verification/standalone-network.test.mjs:376:19
+        at async observed (file://<repo>/verification/standalone-network.test.mjs:211:12)
+        at async TestContext.<anonymous> (file://<repo>/verification/standalone-network.test.mjs:234:5)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+      generatedMessage: false,
+      code: 'ERR_ASSERTION',
+      actual: undefined,
+      expected: undefined,
+      operator: 'fail',
+      diff: 'simple'
+    }
+  }
+
+test at verification/standalone-network.test.mjs:222:3
+✖ hosted-service environment without OMB_CLOUD_ROLE gives no local access and causes no request (520.588333ms)
+  Error: the backend was killed by the confinement: it attempted a non-loopback connection or a name lookup
+      at observed (file://<repo>/verification/standalone-network.test.mjs:215:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/verification/standalone-network.test.mjs:234:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    [cause]: AssertionError [ERR_ASSERTION]: backend exited before listening (SIGKILL): 
+        at file://<repo>/verification/standalone-network.test.mjs:165:51
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async Backend.start (file://<repo>/verification/standalone-network.test.mjs:163:20)
+        at async file://<repo>/verification/standalone-network.test.mjs:376:19
+        at async observed (file://<repo>/verification/standalone-network.test.mjs:211:12)
+        at async TestContext.<anonymous> (file://<repo>/verification/standalone-network.test.mjs:234:5)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+      generatedMessage: false,
+      code: 'ERR_ASSERTION',
+      actual: undefined,
+      expected: undefined,
+      operator: 'fail',
+      diff: 'simple'
+    }
+  }
+
+test at verification/standalone-network.test.mjs:222:3
+✖ Companion listeners follow the configuration and stay off the real network (676.1895ms)
+  Error: the backend was killed by the confinement: it attempted a non-loopback connection or a name lookup
+      at observed (file://<repo>/verification/standalone-network.test.mjs:215:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/verification/standalone-network.test.mjs:234:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    [cause]: AssertionError [ERR_ASSERTION]: backend exited before listening (SIGKILL): 
+        at file://<repo>/verification/standalone-network.test.mjs:165:51
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async Backend.start (file://<repo>/verification/standalone-network.test.mjs:163:20)
+        at async file://<repo>/verification/standalone-network.test.mjs:429:18
+        at async observed (file://<repo>/verification/standalone-network.test.mjs:211:12)
+        at async TestContext.<anonymous> (file://<repo>/verification/standalone-network.test.mjs:234:5)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+      generatedMessage: false,
+      code: 'ERR_ASSERTION',
+      actual: undefined,
+      expected: undefined,
+      operator: 'fail',
+      diff: 'simple'
+    }
+  }
