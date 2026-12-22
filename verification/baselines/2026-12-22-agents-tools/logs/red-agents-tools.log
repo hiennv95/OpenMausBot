@@ -1,0 +1,307 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 226
+Progress: resolved 613, reused 613, downloaded 0, added 418
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3.4s using pnpm v10.33.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ GET /api/internal/agents lists the reachable bots and refuses a wrong caller like pinned Node (4129.277125ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ a closed or chief-only department rule narrows the list like pinned Node (3723.233584ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✖ an ended turn's token no longer lists bots like pinned Node (3994.968917ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ the list_bots tool answers like pinned Node's agents server (4721.676625ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17081.658625
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/agents-tools.test.mjs:189:1
+✖ GET /api/internal/agents lists the reachable bots and refuses a wrong caller like pinned Node (4129.277125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      botIdOther: {
+        body: {
+          error: 'the internal capability belongs to a different bot'
+        },
+  ...
+        body: {
+  +       error: 'not ported to the Rust backend: GET /api/internal/agents'
+  -       bots: [
+  -         {
+  -           busy: false,
+  -           description: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+  -           id: 'peer',
+  -           model: 'claude-sonnet-5',
+  -           name: 'peer',
+  -           section: 'Ops',
+  -           status: 'available',
+  -           statusText: 'available',
+  -           title: 'Analyst'
+  -         },
+  -         {
+  -           busy: false,
+  -           id: 'general',
+  -           model: 'claude-sonnet-5',
+  -           name: 'general',
+  -           section: '',
+  -           status: 'available',
+  -           statusText: 'available'
+  -         },
+  -         {
+  -           busy: false,
+  -           id: 'maus',
+  -           model: 'claude-sonnet-5',
+  -           name: 'Fixture MausBot',
+  -           section: '',
+  -           status: 'available',
+  -           statusText: 'available'
+  -         },
+  -         {
+  -           busy: false,
+  -           id: 'late',
+  -           model: 'claude-sonnet-5',
+  -           name: 'late',
+  -           section: 'ops',
+  -           status: 'available',
+  -           statusText: 'available'
+  -         },
+  -         {
+  -           busy: false,
+  -           id: 'elsewhere',
+  -           model: 'claude-sonnet-5',
+  -           name: 'elsewhere',
+  -           section: 'Zeta',
+  -           status: 'available',
+  -           statusText: 'available'
+  -         }
+  -       ]
+        },
+  +     status: 501
+  -     status: 200
+      },
+      noToken: {
+        body: {
+          error: 'unauthorized'
+        },
+  ...
+      },
+  +   selfOwn: 501,
+  -   selfOwn: 200,
+      threadOther: {
+        body: {
+          error: 'the internal capability belongs to a different conversation'
+        },
+        status: 403
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/agents-tools.test.mjs:207:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { list: { status: 501, body: [Object] }, noToken: { status: 401, body: [Object] }, forged: { status: 401, body: [Object] }, hooksToken: { status: 403, body: [Object] }, selfOwn: 501, selfOther: { status: 403, body: [Object] }, botIdOther: { status: 403, body: [Object] }, threadOther: { status: 403, body: [Object] }, hooksOnly: { status: 403, body: [Object] } },
+    expected: { list: { status: 200, body: [Object] }, noToken: { status: 401, body: [Object] }, forged: { status: 401, body: [Object] }, hooksToken: { status: 403, body: [Object] }, selfOwn: 200, selfOther: { status: 403, body: [Object] }, botIdOther: { status: 403, body: [Object] }, threadOther: { status: 403, body: [Object] }, hooksOnly: { status: 403, body: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/agents-tools.test.mjs:210:1
+✖ a closed or chief-only department rule narrows the list like pinned Node (3723.233584ms)
+  AssertionError [ERR_ASSERTION]: closed
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'not ported to the Rust backend: GET /api/internal/agents'
+  -     bots: [
+  -       {
+  -         busy: false,
+  -         id: 'opsChief',
+  -         model: 'claude-sonnet-5',
+  -         name: 'opsChief',
+  -         section: 'Ops',
+  -         status: 'available',
+  -         statusText: 'available'
+  -       },
+  -       {
+  -         busy: false,
+  -         id: 'peer',
+  -         model: 'claude-sonnet-5',
+  -         name: 'peer',
+  -         section: 'Ops',
+  -         status: 'available',
+  -         statusText: 'available'
+  -       },
+  -       {
+  -         busy: false,
+  -         id: 'general',
+  -         model: 'claude-sonnet-5',
+  -         name: 'general',
+  -         section: '',
+  -         status: 'available',
+  -         statusText: 'available'
+  -       },
+  -       {
+  -         busy: false,
+  -         id: 'maus',
+  -         model: 'claude-sonnet-5',
+  -         name: 'Fixture MausBot',
+  -         section: '',
+  -         status: 'available',
+  -         statusText: 'available'
+  -       }
+  -     ]
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/agents-tools.test.mjs:224:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'not ported to the Rust backend: GET /api/internal/agents' } },
+    expected: { status: 200, body: { bots: [Array] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/agents-tools.test.mjs:230:1
+✖ an ended turn's token no longer lists bots like pinned Node (3994.968917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      after: {
+        body: {
+          error: 'unauthorized'
+        },
+  ...
+        body: {
+  +       error: 'not ported to the Rust backend: GET /api/internal/agents'
+  -       bots: [
+  -         {
+  -           busy: false,
+  -           id: 'maus',
+  -           model: 'claude-sonnet-5',
+  -           name: 'Fixture MausBot',
+  -           section: '',
+  -           status: 'available',
+  -           statusText: 'available'
+  -         },
+  -         {
+  -           busy: false,
+  -           id: 'peer',
+  -           model: 'claude-sonnet-5',
+  -           name: 'peer',
+  -           section: 'Ops',
+  -           status: 'available',
+  -           statusText: 'available'
+  -         }
+  -       ]
+        },
+  +     status: 501
+  -     status: 200
+      },
+      hooksAfter: {
+        body: {
+          error: 'unauthorized'
+        },
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/agents-tools.test.mjs:241:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { before: { status: 501, body: [Object] }, after: { status: 401, body: [Object] }, hooksAfter: { status: 401, body: [Object] } },
+    expected: { before: { status: 200, body: [Object] }, after: { status: 401, body: [Object] }, hooksAfter: { status: 401, body: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/agents-tools.test.mjs:244:1
+✖ the list_bots tool answers like pinned Node's agents server (4721.676625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      ended: {
+        id: 2,
+        jsonrpc: '2.0',
+        result: {
+          content: [
+            {
+  +           text: 'The agents tool list_bots has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.',
+  -           text: 'unauthorized',
+              type: 'text'
+            }
+          ],
+          isError: true
+        }
+  ...
+            {
+  +           text: 'The agents tool list_bots has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.',
+  -           text: 'unauthorized',
+              type: 'text'
+            }
+          ],
+          isError: true
+        }
+  ...
+            {
+  +           text: 'The agents tool list_bots has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.',
+  -           text: 'this internal capability cannot access that service',
+              type: 'text'
+            }
+          ],
+          isError: true
+        }
+  ...
+            {
+  +           text: 'The agents tool list_bots has not been ported to the Rust backend, so this call was not performed. Tell the person it is unavailable on this backend.',
+  -           text: 'Bots you can reach (every department; you can contact any of them):\n' +
+  -             '- peer — Analyst (xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx) [id: peer, model: claude-sonnet-5, department: Ops]\n' +
+  -             '- Fixture MausBot [id: maus, model: claude-sonnet-5, department: General]\n' +
+  -             '- elsewhere [id: elsewhere, model: claude-sonnet-5, department: Zeta]\n' +
+  -             '\n' +
+  -             'Use coordinate_bots for concrete work or, with consult: true, for advice, then end your turn. Busy teammates queue and results resume you automatically.',
+              type: 'text'
+            }
+          ],
+  +       isError: true
+  -       isError: false
+        }
+      }
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/agents-tools.test.mjs:264:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { listed: { jsonrpc: '2.0', id: 2, result: [Object] }, forged: { jsonrpc: '2.0', id: 2, result: [Object] }, hooks: { jsonrpc: '2.0', id: 2, result: [Object] }, ended: { jsonrpc: '2.0', id: 2, result: [Object] } },
+    expected: { listed: { jsonrpc: '2.0', id: 2, result: [Object] }, forged: { jsonrpc: '2.0', id: 2, result: [Object] }, hooks: { jsonrpc: '2.0', id: 2, result: [Object] }, ended: { jsonrpc: '2.0', id: 2, result: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
