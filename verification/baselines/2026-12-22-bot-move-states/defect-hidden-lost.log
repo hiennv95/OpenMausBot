@@ -1,0 +1,499 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 253
+Progress: resolved 613, reused 613, downloaded 0, added 538
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3.2s using pnpm v10.33.0
+▶ bot move states match pinned Node on format 3
+  ✔ the route needs the desktop owner and a known method (206.640666ms)
+  ✔ ids that are not a bot (20.78625ms)
+  ✔ a body that is not one of the ten states is refused before anything changes (372.580708ms)
+  ✔ the team's name is trimmed and unknown fields are dropped (68.339542ms)
+  ✖ a bot moves to a team: hold, hold again, move, move again (5150.227959ms)
+  ✖ a bot that moved to a place of the person's own leaves its rooms and comes back when that place ends (5060.022542ms)
+  ✖ a bot that stays here is never held (5095.177792ms)
+  ✖ a bot coming back is held, arrives once and answers the same again (5029.616042ms)
+  ✖ a bot that is live here is not coming from anywhere (5033.365125ms)
+  ✖ places of the person's own use states of their own (5065.738583ms)
+  ✖ a bot does not move to the place it is in (5006.1085ms)
+  ✖ a hold changes the bot for phones and the app with one frame (163.325541ms)
+  ✖ a send to a bot that is moving is refused and nothing is written (5102.329084ms)
+  ✖ a hold that lapsed lets the bot go on, and a restart in the middle keeps every hold (5294.934041ms)
+  ✖ each opens the folder the other wrote, and the move goes on there (6814.485625ms)
+✖ bot move states match pinned Node on format 3 (57829.345375ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 4
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58406.483292
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:300:13
+✖ a bot moves to a team: hold, hold again, move, move again (5150.227959ms)
+  AssertionError [ERR_ASSERTION]: persisted records after moved
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: null,
+      kept: {
+        bots: {
+          '28aaa422-1a6b-4cab-95ba-72e90afb9af3': {
+  ...
+          'ce3c7f69-fd60-474d-8992-5dbcaf4de83b': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:193:16)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:319:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:300:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    expected: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:335:13
+✖ a bot that moved to a place of the person's own leaves its rooms and comes back when that place ends (5060.022542ms)
+  AssertionError [ERR_ASSERTION]: persisted records after moving to the cloud
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: null,
+      kept: {
+        bots: {
+          '28aaa422-1a6b-4cab-95ba-72e90afb9af3': {
+  ...
+          'ce3c7f69-fd60-474d-8992-5dbcaf4de83b': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:193:16)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:338:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:335:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    expected: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:355:13
+✖ a bot that stays here is never held (5095.177792ms)
+  AssertionError [ERR_ASSERTION]: persisted records after stay
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: null,
+      kept: {
+        bots: {
+          '28aaa422-1a6b-4cab-95ba-72e90afb9af3': {
+  ...
+          'ce3c7f69-fd60-474d-8992-5dbcaf4de83b': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  ...
+          'ec8829e9-fdd6-45fe-a83c-ecf88af03e8b': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:193:16)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:359:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:355:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    expected: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:362:13
+✖ a bot coming back is held, arrives once and answers the same again (5029.616042ms)
+  AssertionError [ERR_ASSERTION]: persisted records after a live bot is not taken over
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: null,
+      kept: {
+        bots: {
+          '28aaa422-1a6b-4cab-95ba-72e90afb9af3': {
+  ...
+          'ce3c7f69-fd60-474d-8992-5dbcaf4de83b': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  ...
+          'ec8829e9-fdd6-45fe-a83c-ecf88af03e8b': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:193:16)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:365:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:362:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    expected: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:406:13
+✖ a bot that is live here is not coming from anywhere (5033.365125ms)
+  AssertionError [ERR_ASSERTION]: persisted records after live
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: null,
+      kept: {
+        bots: {
+          '28aaa422-1a6b-4cab-95ba-72e90afb9af3': {
+  ...
+          'ce3c7f69-fd60-474d-8992-5dbcaf4de83b': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  ...
+          'ec8829e9-fdd6-45fe-a83c-ecf88af03e8b': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:193:16)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:414:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:406:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    expected: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:418:13
+✖ places of the person's own use states of their own (5065.738583ms)
+  AssertionError [ERR_ASSERTION]: persisted records after place-moving
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: null,
+      kept: {
+        bots: {
+          '28aaa422-1a6b-4cab-95ba-72e90afb9af3': {
+  ...
+          'ce3c7f69-fd60-474d-8992-5dbcaf4de83b': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  ...
+          'ec8829e9-fdd6-45fe-a83c-ecf88af03e8b': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:193:16)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:420:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:418:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    expected: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:450:13
+✖ a bot does not move to the place it is in (5006.1085ms)
+  AssertionError [ERR_ASSERTION]: persisted records after not to itself
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: null,
+      kept: {
+        bots: {
+          '28aaa422-1a6b-4cab-95ba-72e90afb9af3': {
+  ...
+          'ce3c7f69-fd60-474d-8992-5dbcaf4de83b': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  ...
+          'ec8829e9-fdd6-45fe-a83c-ecf88af03e8b': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:193:16)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:454:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:450:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    expected: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:457:13
+✖ a hold changes the bot for phones and the app with one frame (163.325541ms)
+  AssertionError [ERR_ASSERTION]: the frames a person sees
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        hidden: undefined,
+        id: '74f8671f-c385-416f-80ec-e5c2d3a57759',
+        kind: 'bot',
+  ...
+      {
+  +     hidden: undefined,
+  -     hidden: true,
+        id: '74f8671f-c385-416f-80ec-e5c2d3a57759',
+        kind: 'bot',
+        movedTo: {
+          at: '<ms>',
+          held: [],
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:468:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:457:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { kind: 'bot', id: '74f8671f-c385-416f-80ec-e5c2d3a57759', movedTo: [Object], hidden: undefined }, { kind: 'bot', id: '74f8671f-c385-416f-80ec-e5c2d3a57759', movedTo: [Object], hidden: undefined }, { kind: 'bot', id: '74f8671f-c385-416f-80ec-e5c2d3a57759', movedTo: undefined, hidden: false } ],
+    expected: [ { kind: 'bot', id: '74f8671f-c385-416f-80ec-e5c2d3a57759', movedTo: [Object], hidden: undefined }, { kind: 'bot', id: '74f8671f-c385-416f-80ec-e5c2d3a57759', movedTo: [Object], hidden: true }, { kind: 'bot', id: '74f8671f-c385-416f-80ec-e5c2d3a57759', movedTo: undefined, hidden: false } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:474:31
+✖ a send to a bot that is moving is refused and nothing is written (5102.329084ms)
+  AssertionError [ERR_ASSERTION]: persisted records after send refused
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: null,
+      kept: {
+        bots: {
+          '28aaa422-1a6b-4cab-95ba-72e90afb9af3': {
+  ...
+          'ce3c7f69-fd60-474d-8992-5dbcaf4de83b': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  ...
+          'ec8829e9-fdd6-45fe-a83c-ecf88af03e8b': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:193:16)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:480:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:474:23)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    expected: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:483:13
+✖ a hold that lapsed lets the bot go on, and a restart in the middle keeps every hold (5294.934041ms)
+  AssertionError [ERR_ASSERTION]: persisted records after before the restart
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: null,
+      kept: {
+        bots: {
+          '28aaa422-1a6b-4cab-95ba-72e90afb9af3': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  ...
+          'ce3c7f69-fd60-474d-8992-5dbcaf4de83b': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  ...
+          'ec8829e9-fdd6-45fe-a83c-ecf88af03e8b': {
+  +         hidden: null,
+  -         hidden: true,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:193:16)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:490:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:483:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    expected: { kept: { bots: [Object], rooms: [Object] }, arrivals: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:518:13
+✖ each opens the folder the other wrote, and the move goes on there (6814.485625ms)
+  AssertionError [ERR_ASSERTION]: persisted records after after the swap
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: {
+        '50874f6c-117b-4a1a-b679-85a1684ddf09': {
+          at: '<ms>',
+          from: {
+  ...
+          'ce3c7f69-fd60-474d-8992-5dbcaf4de83b': {
+  +         hidden: true,
+  -         hidden: null,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  ...
+          'ec8829e9-fdd6-45fe-a83c-ecf88af03e8b': {
+  +         hidden: true,
+  -         hidden: null,
+            mcpServers: null,
+            movedTo: {
+              at: '<ms>',
+              held: [],
+              state: 'moved',
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:193:16)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:543:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:518:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { kept: { bots: [Object], rooms: [Object] }, arrivals: { '50874f6c-117b-4a1a-b679-85a1684ddf09': [Object] } },
+    expected: { kept: { bots: [Object], rooms: [Object] }, arrivals: { '50874f6c-117b-4a1a-b679-85a1684ddf09': [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

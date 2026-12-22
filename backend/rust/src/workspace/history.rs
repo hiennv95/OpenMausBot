@@ -3,8 +3,11 @@ mod branch;
 mod edits;
 mod goals;
 mod inbox_reads;
+mod move_body;
+mod move_hold;
 mod move_size;
 mod move_state;
+pub(super) use move_hold::bot_turn_refusal;
 mod newest;
 mod notifications;
 mod queue;
@@ -1994,26 +1997,28 @@ pub(super) fn router(
     history: Arc<History>,
     lease: Arc<LeaseMutex<WorkspaceLease>>,
 ) -> Router {
+    let reads = Reads {
+        app,
+        history,
+        lease,
+        slots: ReadSlots::new(2, 64),
+        asset_slots: ReadSlots::new(2, 16),
+    };
+    move_state::sweep_lapsed(reads.clone());
     Router::new()
         .route("/api/bots/{id}", get(bot))
         .route(
             "/api/bot-moves/{id}/size",
             axum::routing::any(move_size::get),
         )
-        .route("/api/bot-moves/{id}", axum::routing::any(move_state::get))
+        .route("/api/bot-moves/{id}", axum::routing::any(move_state::serve))
         .route("/api/notifications", get(notifications::feed))
         .route("/api/groups/{id}/threads/summary", get(room_summary::get))
         .route("/api/threads/{id}/goals", get(goals::get))
         .route("/api/threads/{id}/messages", get(messages))
         .route("/api/threads/{id}/messages/{message_id}/image", get(image))
         .route("/api/threads/{id}/messages/{message_id}/tool", get(tool))
-        .with_state(Reads {
-            app,
-            history,
-            lease,
-            slots: ReadSlots::new(2, 64),
-            asset_slots: ReadSlots::new(2, 16),
-        })
+        .with_state(reads)
 }
 
 fn error(status: StatusCode, message: &'static str) -> Response {

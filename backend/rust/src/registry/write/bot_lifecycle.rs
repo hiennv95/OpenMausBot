@@ -45,13 +45,67 @@ pub fn prune_bot_from_group(group: &mut Value, bot: &str) -> bool {
 }
 
 fn prune_groups(lease: &WorkspaceLease, bot: &str) -> io::Result<()> {
+    edit_groups(lease, |group| prune_bot_from_group(group, bot))
+}
+
+/// Take a bot that moved out of the rooms that go on without it. `gone` says which members have left or never leave.
+pub fn leave_rooms(
+    lease: &WorkspaceLease,
+    bot: &str,
+    gone: impl Fn(&str) -> bool,
+) -> io::Result<()> {
+    edit_groups(lease, |group| leave_room(group, bot, &gone))
+}
+
+/// A room some of whose bots stay goes on here without this one; one all of whose bots left is kept as it was.
+pub fn leave_room(group: &mut Value, bot: &str, gone: impl Fn(&str) -> bool) -> bool {
+    let members = group["memberIds"].as_array();
+    if group["dm"] == true || members.is_none_or(|ids| !ids.iter().any(|id| id == bot)) {
+        return false;
+    }
+    let staying: Vec<Value> = members
+        .into_iter()
+        .flatten()
+        .filter(|id| id.as_str() != Some(bot))
+        .cloned()
+        .collect();
+    if staying.iter().all(|id| id.as_str().is_some_and(&gone)) {
+        return false;
+    }
+    let previous = group["defaultResponder"].clone();
+    let has = |id: &Value| {
+        id.as_str()
+            .is_some_and(|id| staying.iter().any(|member| member == id))
+    };
+    group["defaultResponder"] = match previous["kind"].as_str() {
+        Some("everyone") => json!({"kind": "everyone"}),
+        Some("mentions") => json!({"kind": "mentions"}),
+        Some("auto") if has(&previous["fallbackBotId"]) => {
+            json!({"kind": "auto", "fallbackBotId": previous["fallbackBotId"]})
+        }
+        Some("auto") => json!({"kind": "auto"}),
+        Some("member") if has(&previous["botId"]) => {
+            json!({"kind": "member", "botId": previous["botId"]})
+        }
+        _ => json!({"kind": "member", "botId": staying[0]}),
+    };
+    for key in ["holds", "heldMessages"] {
+        if let Some(map) = group[key].as_object_mut() {
+            map.retain(|id, _| staying.iter().any(|member| member == id));
+        }
+    }
+    group["memberIds"] = Value::Array(staying);
+    true
+}
+
+fn edit_groups(lease: &WorkspaceLease, mut edit: impl FnMut(&mut Value) -> bool) -> io::Result<()> {
     let directory = lease.directory();
     if inline::is_inline(directory)? {
         let mut groups: Vec<Value> =
             serde_json::from_slice(&fs::read(directory.join("groups.json"))?)?;
         let mut changed = false;
         for group in &mut groups {
-            changed |= prune_bot_from_group(group, bot);
+            changed |= edit(group);
         }
         if changed {
             let mut staged = NamedTempFile::new_in(directory)?;
@@ -65,7 +119,7 @@ fn prune_groups(lease: &WorkspaceLease, bot: &str) -> io::Result<()> {
     let groups: Vec<Value> =
         serde_json::from_str(&fs::read_to_string(directory.join("groups.json"))?)?;
     for (index, mut group) in groups.into_iter().enumerate() {
-        if !prune_bot_from_group(&mut group, bot) {
+        if !edit(&mut group) {
             continue;
         }
         let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;

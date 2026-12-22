@@ -127,18 +127,28 @@ test("the desktop main process reads Node's saved bot holds and arrivals through
   assert.deepEqual(await request(origin, missing, { headers: headers(origin) }),
     await request(node.info.url, missing, { headers: headers(node.info.url) }));
   const moved = path(records.moved);
-  assert.equal((await request(origin, moved)).status, 403);
-  assert.equal((await request(origin, moved, { headers: { ...headers(origin), "sec-fetch-site": "same-origin" } })).status, 403);
-  assert.equal((await request(origin, moved, { headers: headers(origin), method: "DELETE" })).status, 405);
+  const strangers = (server) => [{}, { origin: server }, { ...headers(server), "sec-fetch-site": "same-origin" }, { ...headers(server), origin: "http://example.invalid" }];
+  const heard = strangers(origin).map((extra) => request(origin, moved, { headers: extra }));
+  const wanted = strangers(node.info.url).map((extra) => request(node.info.url, moved, { headers: extra }));
+  assert.deepEqual(await Promise.all(heard), await Promise.all(wanted));
+  assert.deepEqual(await request(origin, moved, { headers: headers(origin), method: "PUT" }),
+    await request(node.info.url, moved, { headers: headers(node.info.url), method: "PUT" }));
   assert.deepEqual(await readFile(rosterFile), roster);
   assert.deepEqual(await readFile(arrivalFile), arrivals);
 
   const arrived = path(records.arrived);
   await unlink(arrivalFile);
   assert.equal((await request(origin, arrived, { headers: headers(origin) })).body.arrived, null);
+  const nodeArrivals = join(node.info.dataDir, "bot-arrivals.json");
+  const sameAnswer = async () => assert.deepEqual(await request(origin, arrived, { headers: headers(origin) }),
+    await request(node.info.url, arrived, { headers: headers(node.info.url) }));
+  await unlink(nodeArrivals);
   await writeFile(arrivalFile, "{");
-  assert.equal((await request(origin, arrived, { headers: headers(origin) })).status, 503);
+  await writeFile(nodeArrivals, "{");
+  await sameAnswer();
   await unlink(arrivalFile);
+  await unlink(nodeArrivals);
   await symlink(rosterFile, arrivalFile);
-  assert.equal((await request(origin, arrived, { headers: headers(origin) })).status, 503);
+  await symlink(join(node.info.dataDir, "bots.json"), nodeArrivals);
+  await sameAnswer();
 });

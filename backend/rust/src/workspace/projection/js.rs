@@ -3,7 +3,7 @@ use serde_json::Value;
 use std::io;
 
 /// ECMAScript `String.prototype.trim`, whose whitespace set differs from Rust's: it includes U+FEFF and excludes U+0085.
-pub(super) fn js_trim(text: &str) -> &str {
+pub(in crate::workspace) fn js_trim(text: &str) -> &str {
     text.trim_matches(|character: char| {
         matches!(
             character,

@@ -1,16 +1,17 @@
+use super::move_body::{self, Ask, Refused};
+use super::move_hold::{Held, Moves, NOT_ONE_OWNER, Stop};
 use super::{Reads, error};
-use crate::workspace::{CompanionRead, folder, now_ms};
+use crate::workspace::{CompanionRead, now_ms};
+use axum::body::Body;
 use axum::extract::State;
 use axum::http::{HeaderMap, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
-use std::fs::File;
-use std::io;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::time::Duration;
 
-const MAX_ROSTER_BYTES: usize = 8 * 1024 * 1024;
-const MAX_ARRIVALS_BYTES: usize = 8 * 1024 * 1024;
+const SWEEP_EVERY: Duration = Duration::from_secs(15);
 
 pub(super) fn require_desktop_main(
     reads: &Reads,
@@ -32,42 +33,171 @@ pub(super) fn require_desktop_main(
     Ok(())
 }
 
-pub(super) async fn get(
+/// The key a place goes by in the bot link: the first 8 hex of the hash of its identity.
+fn self_team(environment_id: &str) -> String {
+    let digest = Sha256::digest(environment_id.as_bytes());
+    format!(
+        "place-s{}",
+        digest[..4]
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>()
+    )
+}
+
+fn moves<'a>(
+    reads: &'a Reads,
+    lease: &'a omb_backend::workspace_lease::WorkspaceLease,
+    now: u64,
+) -> Moves<'a> {
+    Moves {
+        lease,
+        workspace: &reads.app.workspace,
+        self_team: self_team(reads.app.desktop.environment_id()),
+        now,
+    }
+}
+
+pub(super) async fn serve(
     State(reads): State<Reads>,
     uri: Uri,
     method: Method,
     headers: HeaderMap,
     companion: Option<Extension<CompanionRead>>,
+    body: Body,
 ) -> Response {
+    let gate = if matches!(method, Method::GET | Method::HEAD) {
+        reads.app.desktop.authorize_read(&headers).map(drop)
+    } else {
+        reads.app.desktop.authorize_write(&headers)
+    };
+    if let Err(refusal) = gate {
+        return crate::protocol::refusal_response(refusal);
+    }
     let Some(id) = uri
         .path()
         .strip_prefix("/api/bot-moves/")
         .filter(|id| super::move_size::segment_id(id, 128))
     else {
-        return StatusCode::NOT_FOUND.into_response();
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({"error": format!("no route: {method} {}", uri.path())})),
+        )
+            .into_response();
     };
-    if let Err(refusal) = require_desktop_main(&reads, &headers, companion.is_some()) {
+    let is_companion = companion.is_some();
+    if is_companion {
+        return *require_desktop_main(&reads, &headers, true).expect_err("a companion is refused");
+    }
+    let id = id.to_owned();
+    match method {
+        Method::GET => return read(reads, id).await,
+        Method::DELETE => {
+            return write(reads, move |moves| {
+                Ok(match moves.release(&id)? {
+                    Ok(()) => (StatusCode::OK, json!({"v": 1, "released": true})),
+                    Err(error) => (StatusCode::CONFLICT, json!({"error": error})),
+                })
+            })
+            .await;
+        }
+        Method::POST => {}
+        _ => return error(StatusCode::METHOD_NOT_ALLOWED, "method not allowed"),
+    }
+    let ask = match move_body::read(body).await {
+        Ok(ask) => ask,
+        Err(Refused::TooLarge) => return error(StatusCode::PAYLOAD_TOO_LARGE, "body too large"),
+        Err(Refused::NotJson) => return error(StatusCode::BAD_REQUEST, "invalid JSON body"),
+        Err(Refused::Shape) => return error(StatusCode::BAD_REQUEST, move_body::SEND),
+    };
+    if ask.place()
+        && let Err(refusal) = require_desktop_main(&reads, &headers, false)
+    {
         return *refusal;
     }
-    if method != Method::GET {
-        return error(StatusCode::METHOD_NOT_ALLOWED, "method not allowed");
+    write(reads, move |moves| act(moves, &id, ask)).await
+}
+
+fn act(moves: &Moves<'_>, id: &str, ask: Ask) -> Result<(StatusCode, Value), Stop> {
+    if ask.begins() && !moves.takes_move()? {
+        return Ok((
+            StatusCode::CONFLICT,
+            json!({"error": NOT_ONE_OWNER, "shared": true}),
+        ));
     }
+    let refused = |error: String| {
+        let mut body = json!({"error": error});
+        if !moves.is_holding(id) {
+            body["held"] = json!(false);
+        }
+        (StatusCode::CONFLICT, body)
+    };
+    Ok(match ask {
+        Ask::Back(team) => match moves.back(id, &team)? {
+            Ok(()) => (StatusCode::OK, json!({"v": 1, "released": true})),
+            Err(error) => (StatusCode::CONFLICT, json!({"error": error})),
+        },
+        Ask::Repoint { team, from } => match moves.repoint(id, &from, &team)? {
+            Ok(moved) => (StatusCode::OK, json!({"v": 1, "movedTo": moved})),
+            Err(error) => (StatusCode::CONFLICT, json!({"error": error})),
+        },
+        Ask::Arrived { team, on, .. } => match moves.arrived(id, &team, &on)? {
+            Ok(facts) => (StatusCode::OK, json!({"v": 1, "arrived": facts})),
+            Err(error) => refused(error),
+        },
+        Ask::Moved { team, .. } => match moves.moved(id, &team)? {
+            Ok(moved) => (StatusCode::OK, json!({"v": 1, "movedTo": moved})),
+            Err(error) => refused(error),
+        },
+        Ask::Moving { team, .. } => held(moves.hold(id, &team, false)?),
+        Ask::Returning { team, .. } => held(moves.hold(id, &team, true)?),
+    })
+}
+
+fn held(answer: Held) -> (StatusCode, Value) {
+    match answer {
+        Held::Moved(moved) => (StatusCode::OK, json!({"v": 1, "movedTo": moved})),
+        Held::Busy(name) => (
+            StatusCode::CONFLICT,
+            json!({"error": format!("{name} is answering. The move goes on once it is done."), "busy": name}),
+        ),
+        Held::Refused { error, here } => {
+            let mut body = json!({"error": error});
+            if here {
+                body["here"] = json!(true);
+            }
+            (StatusCode::CONFLICT, body)
+        }
+    }
+}
+
+async fn read(reads: Reads, id: String) -> Response {
     let Some(permit) = reads.slots.acquire().await else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
-    let Ok(lease) = reads.lease.try_lock_owned() else {
-        return StatusCode::SERVICE_UNAVAILABLE.into_response();
-    };
-    let id = id.to_owned();
+    let lease = reads.lease.clone().lock_owned().await;
     let result = tokio::task::spawn_blocking(move || {
         let _permit = permit;
         lease.ensure_current()?;
-        read_state(&lease.open_root()?, &id, now_ms()?)
+        moves(&reads, &lease, now_ms()?).state(&id)
     })
     .await;
     match result {
-        Ok(Ok(Some(state))) => Json(state).into_response(),
+        Ok(Ok(Some(state))) => {
+            let mut body = json!({"v": 1});
+            body.as_object_mut()
+                .expect("object")
+                .extend(state.as_object().expect("state").clone());
+            Json(body).into_response()
+        }
         Ok(Ok(None)) => error(StatusCode::NOT_FOUND, "This bot is no longer here."),
+        Ok(Err(cause)) => {
+            eprintln!("bot move: {cause}");
+            error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Could not read this bot's move.",
+            )
+        }
         _ => error(
             StatusCode::SERVICE_UNAVAILABLE,
             "Could not read this bot's move.",
@@ -75,131 +205,54 @@ pub(super) async fn get(
     }
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct StoredBot {
-    id: String,
-    moved_to: Option<Value>,
-}
-
-#[derive(Deserialize, Serialize)]
-struct Place {
-    id: String,
-    name: String,
-}
-
-#[derive(Deserialize, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-enum HoldState {
-    Moving,
-    Moved,
-}
-
-#[derive(Deserialize, Serialize)]
-struct PriorSettings {
-    mcp: Option<Vec<String>>,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Hold {
-    team: Place,
-    state: HoldState,
-    at: u64,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    held: Option<Vec<String>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    lapse_at: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    back: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    arrival: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    had: Option<PriorSettings>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    archived: Option<bool>,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "lowercase")]
-enum DestinationKind {
-    Computer,
-    Cloud,
-    Server,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct EnabledAutomations {
-    routines: Vec<Place>,
-    webhooks: Vec<Place>,
-    app_events: Vec<Place>,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct DisabledAutomations {
-    webhooks: Vec<Place>,
-    app_events: Vec<Place>,
-    mcp_servers: Vec<String>,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Arrival {
-    v: u8,
-    from: Place,
-    hold: u64,
-    at: u64,
-    place: DestinationKind,
-    on: EnabledAutomations,
-    off_here: DisabledAutomations,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct MoveState {
-    v: u8,
-    moved_to: Option<Hold>,
-    holding: bool,
-    arrived: Option<Arrival>,
-}
-
-fn read_state(root: &File, id: &str, now: u64) -> io::Result<Option<MoveState>> {
-    let bots: Vec<StoredBot> = parse(&folder::read(root, "bots.json", MAX_ROSTER_BYTES)?)?;
-    let Some(bot) = bots.into_iter().find(|bot| bot.id == id) else {
-        return Ok(None);
-    };
-    let moved_to: Option<Hold> = bot.moved_to.map(serde_json::from_value).transpose()?;
-    let holding = moved_to.as_ref().is_some_and(|hold| {
-        hold.state != HoldState::Moving || hold.lapse_at.is_none_or(|at| at > now)
-    });
-    Ok(Some(MoveState {
-        v: 1,
-        moved_to,
-        holding,
-        arrived: read_arrival(root, id)?,
-    }))
-}
-
-fn read_arrival(root: &File, id: &str) -> io::Result<Option<Arrival>> {
-    let bytes = match folder::read(root, "bot-arrivals.json", MAX_ARRIVALS_BYTES) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(error),
-    };
-    let mut entries: serde_json::Map<String, Value> = parse(&bytes)?;
-    let arrival: Option<Arrival> = entries
-        .remove(id)
-        .filter(|arrival| !arrival.is_null())
-        .map(serde_json::from_value)
-        .transpose()?;
-    if arrival.as_ref().is_some_and(|facts| facts.v != 1) {
-        return Err(io::ErrorKind::InvalidData.into());
+async fn write(
+    reads: Reads,
+    work: impl FnOnce(&Moves<'_>) -> Result<(StatusCode, Value), Stop> + Send + 'static,
+) -> Response {
+    let lease = reads.lease.clone().lock_owned().await;
+    let result = tokio::task::spawn_blocking(move || {
+        lease.ensure_current()?;
+        work(&moves(&reads, &lease, now_ms()?))
+    })
+    .await;
+    match result {
+        Ok(Ok((status, body))) => (status, Json(body)).into_response(),
+        Ok(Err(Stop::Cannot(message))) => error(StatusCode::SERVICE_UNAVAILABLE, message),
+        Ok(Err(Stop::Io(cause))) => {
+            eprintln!("bot move: {cause}");
+            error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Could not save this bot's move.",
+            )
+        }
+        _ => error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Could not save this bot's move.",
+        ),
     }
-    Ok(arrival)
 }
 
-fn parse<'de, T: Deserialize<'de>>(bytes: &'de [u8]) -> serde_json::Result<T> {
-    serde_json::from_slice(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes))
+/// Lapsing holds not renewed in time let their bots go on, as a stopped move does.
+pub(super) fn sweep_lapsed(reads: Reads) {
+    let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+        return;
+    };
+    runtime.spawn(async move {
+        let mut tick =
+            tokio::time::interval_at(tokio::time::Instant::now() + SWEEP_EVERY, SWEEP_EVERY);
+        loop {
+            tick.tick().await;
+            let Ok(lease) = reads.lease.clone().try_lock_owned() else {
+                continue;
+            };
+            let reads = reads.clone();
+            let _ = tokio::task::spawn_blocking(move || {
+                lease.ensure_current()?;
+                moves(&reads, &lease, now_ms()?)
+                    .sweep()
+                    .map_err(|_| std::io::Error::other("sweep"))
+            })
+            .await;
+        }
+    });
 }

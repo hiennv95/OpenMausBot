@@ -17,7 +17,7 @@ pub use write::{
     select_room_task, set_bot_main_thread, suggest_bot_thread_link, validate_task_workspace,
 };
 #[cfg(unix)]
-pub use write::{delete_bot, prune_bot_from_group};
+pub use write::{delete_bot, leave_room, leave_rooms, patch_bot_fields, prune_bot_from_group};
 
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior};
 use serde_json::Value;

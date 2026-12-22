@@ -5,12 +5,14 @@ use serde_json::value::RawValue;
 use std::io::BufWriter;
 
 mod create;
+mod fields;
 #[path = "bot_lifecycle.rs"]
 mod lifecycle;
 mod node_undo;
 mod profile;
 pub use create::create_personal_bot;
-pub use lifecycle::{delete_bot, prune_bot_from_group};
+pub use fields::patch_bot_fields;
+pub use lifecycle::{delete_bot, leave_room, leave_rooms, prune_bot_from_group};
 pub use profile::patch_bot_profile;
 
 const FILE: &str = "bots.json";

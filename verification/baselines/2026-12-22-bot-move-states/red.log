@@ -1,0 +1,1059 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 283
+Progress: resolved 613, reused 613, downloaded 0, added 572
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.7s using pnpm v10.33.0
+▶ bot move states match pinned Node on format 2
+  ✖ the route needs the desktop owner and a known method (14.684208ms)
+  ✖ ids that are not a bot (9.105042ms)
+  ✖ a body that is not one of the ten states is refused before anything changes (3.039833ms)
+  ✖ the team's name is trimmed and unknown fields are dropped (12.944125ms)
+  ✖ a bot moves to a team: hold, hold again, move, move again (8.430042ms)
+  ✖ a bot that moved to a place of the person's own leaves its rooms and comes back when that place ends (7.799041ms)
+  ✖ a bot that stays here is never held (12.746459ms)
+  ✖ a bot coming back is held, arrives once and answers the same again (5.395542ms)
+  ✖ a bot that is live here is not coming from anywhere (3.093542ms)
+  ✖ places of the person's own use states of their own (11.915459ms)
+  ✖ a bot does not move to the place it is in (5.427625ms)
+  ✖ a hold changes the bot for phones and the app with one frame (7.612625ms)
+  ✖ a hold that lapsed lets the bot go on, and a restart in the middle keeps every hold (7.567875ms)
+  ✖ each opens the folder the other wrote, and the move goes on there (1779.476958ms)
+✖ bot move states match pinned Node on format 2 (5071.71ms)
+▶ bot move states match pinned Node on format 3
+  ✖ the route needs the desktop owner and a known method (4.367292ms)
+  ✖ ids that are not a bot (6.787375ms)
+  ✖ a body that is not one of the ten states is refused before anything changes (1.455ms)
+  ✖ the team's name is trimmed and unknown fields are dropped (40.226542ms)
+  ✖ a bot moves to a team: hold, hold again, move, move again (27.097667ms)
+  ✖ a bot that moved to a place of the person's own leaves its rooms and comes back when that place ends (20.597125ms)
+  ✖ a bot that stays here is never held (19.097291ms)
+  ✖ a bot coming back is held, arrives once and answers the same again (2.731209ms)
+  ✖ a bot that is live here is not coming from anywhere (2.296125ms)
+  ✖ places of the person's own use states of their own (23.686ms)
+  ✖ a bot does not move to the place it is in (3.001834ms)
+  ✖ a hold changes the bot for phones and the app with one frame (28.029667ms)
+  ✖ a send to a bot that is moving is refused and nothing is written (22.969417ms)
+  ✖ a hold that lapsed lets the bot go on, and a restart in the middle keeps every hold (19.539333ms)
+  ✖ each opens the folder the other wrote, and the move goes on there (1780.757792ms)
+✖ bot move states match pinned Node on format 3 (5196.0795ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 0
+ℹ fail 31
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10670.146208
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:211:13
+✖ the route needs the desktop owner and a known method (14.684208ms)
+  AssertionError [ERR_ASSERTION]: GET /api/bot-moves/d0399a16-5b20-41f4-b5bf-f30e5b98efbf 
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "Only this place's owner moves a bot to or from it."
+  -     arrived: null,
+  -     holding: false,
+  -     movedTo: null,
+  -     v: 1
+      },
+  +   status: 403
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:223:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:211:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 403, body: { error: "Only this place's owner moves a bot to or from it." } },
+    expected: { status: 200, body: { v: 1, movedTo: null, holding: false, arrived: null } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:236:13
+✖ ids that are not a bot (9.105042ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/unknown-bot {"v":1,"state":"moving","team":{"id":"team-acme","name":"Acme"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     error: 'This bot is no longer here.'
+      },
+  +   status: 405
+  -   status: 409
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:239:57)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:236:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 409, body: { error: 'This bot is no longer here.' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:247:13
+✖ a body that is not one of the ten states is refused before anything changes (3.039833ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/1b995452-95e3-4b1f-95f0-7cbf99adcbbe 
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     error: 'send { v: 1, state, team: { id, name } }: state "moving" | "returning" | "moved" | "arrived" | "back", or between places of your own "place-moving" | "place-returning" | "place-moved" | "place-arrived" | "repoint" (with from: the id the line names)'
+      },
+  +   status: 405
+  -   status: 400
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:280:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:247:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 400, body: { error: 'send { v: 1, state, team: { id, name } }: state "moving" | "returning" | "moved" | "arrived" | "back", or between places of your own "place-moving" | "place-returning" | "place-moved" | "place-arrived" | "repoint" (with from: the id the line names)' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:290:13
+✖ the team's name is trimmed and unknown fields are dropped (12.944125ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/1b995452-95e3-4b1f-95f0-7cbf99adcbbe {"v":1,"state":"moving","team":{"id":"team-acme","name":"  Acme  ","extra":1},"held":["routine:x"],"lapseAt":5,"back":true,"extra":1}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'team-acme',
+  -         name: 'Acme'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 405
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:291:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:290:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:300:13
+✖ a bot moves to a team: hold, hold again, move, move again (8.430042ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/d0399a16-5b20-41f4-b5bf-f30e5b98efbf {"v":1,"state":"moving","team":{"id":"team-acme","name":"Acme"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'team-acme',
+  -         name: 'Acme'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 405
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:301:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:300:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:335:13
+✖ a bot that moved to a place of the person's own leaves its rooms and comes back when that place ends (7.799041ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/c795d0c6-a5d4-4b51-b27b-a3703007b439 {"v":1,"state":"moving","team":{"id":"my-cloud","name":"My Cloud"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'my-cloud',
+  -         name: 'My Cloud'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 405
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:336:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:335:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:355:13
+✖ a bot that stays here is never held (12.746459ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/121ff599-2824-4683-b7c1-a9c0eb521094 {"v":1,"state":"moving","team":{"id":"team-acme","name":"Acme"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'team-acme',
+  -         name: 'Acme'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 405
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:356:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:355:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:362:13
+✖ a bot coming back is held, arrives once and answers the same again (5.395542ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/50feb8a7-8e04-4e9c-82a4-0c155e6b522a {"v":1,"state":"returning","team":{"id":"my-cloud","name":"My Cloud"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     error: 'returning is already here.',
+  -     here: true
+      },
+  +   status: 405
+  -   status: 409
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:363:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:362:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 409, body: { error: 'returning is already here.', here: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:406:13
+✖ a bot that is live here is not coming from anywhere (3.093542ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/d06bafa2-fccc-4fd2-b5ec-4e9acc66d2bc {"v":1,"state":"returning","team":{"id":"my-cloud","name":"My Cloud"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     error: 'live is already here.',
+  -     here: true
+      },
+  +   status: 405
+  -   status: 409
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:407:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:406:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 409, body: { error: 'live is already here.', here: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:418:13
+✖ places of the person's own use states of their own (11.915459ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/a2bdb74c-bc58-432e-acac-2224c0040b73 {"v":1,"state":"place-moving","team":{"id":"place-s0a1b2c3d","name":"Garage"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'place-s0a1b2c3d',
+  -         name: 'Garage'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 405
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:419:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:418:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:450:13
+✖ a bot does not move to the place it is in (5.427625ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/a2bdb74c-bc58-432e-acac-2224c0040b73 {"v":1,"state":"place-moving","team":{"id":"place-sd68e6af6","name":"Here"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     error: 'A bot does not move to the place it is in.'
+      },
+  +   status: 405
+  -   status: 409
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:452:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:450:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 409, body: { error: 'A bot does not move to the place it is in.' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:457:13
+✖ a hold changes the bot for phones and the app with one frame (7.612625ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/df330365-d082-4999-b80e-64894da637a9 {"v":1,"state":"moving","team":{"id":"my-cloud","name":"My Cloud"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'my-cloud',
+  -         name: 'My Cloud'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 405
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:459:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:457:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:483:13
+✖ a hold that lapsed lets the bot go on, and a restart in the middle keeps every hold (7.567875ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/30d54ccd-116e-4bb7-8223-6c14558d599b {"v":1,"state":"moving","team":{"id":"team-acme","name":"Acme"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'team-acme',
+  -         name: 'Acme'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 405
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:484:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:483:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:518:13
+✖ each opens the folder the other wrote, and the move goes on there (1779.476958ms)
+  AssertionError [ERR_ASSERTION]: GET /api/bot-moves/d0399a16-5b20-41f4-b5bf-f30e5b98efbf 
+  + actual - expected
+  
+    {
+      body: {
+        arrived: null,
+  +     holding: true,
+  +     movedTo: {
+  +       at: '<ms>',
+  +       held: [],
+  +       state: 'moving',
+  +       team: {
+  +         id: 'team-acme',
+  +         name: 'Acme'
+  +       }
+  +     },
+  -     holding: false,
+  -     movedTo: null,
+        v: 1
+      },
+      status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:536:50)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:518:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, movedTo: [Object], holding: true, arrived: null } },
+    expected: { status: 200, body: { v: 1, movedTo: null, holding: false, arrived: null } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:211:13
+✖ the route needs the desktop owner and a known method (4.367292ms)
+  AssertionError [ERR_ASSERTION]: GET /api/bot-moves/d8f396c4-5a08-44c3-b0e0-139e8b260d84 
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "Only this place's owner moves a bot to or from it."
+  -     arrived: null,
+  -     holding: false,
+  -     movedTo: null,
+  -     v: 1
+      },
+  +   status: 403
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:223:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:211:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 403, body: { error: "Only this place's owner moves a bot to or from it." } },
+    expected: { status: 200, body: { v: 1, movedTo: null, holding: false, arrived: null } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:236:13
+✖ ids that are not a bot (6.787375ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/unknown-bot {"v":1,"state":"moving","team":{"id":"team-acme","name":"Acme"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     error: 'This bot is no longer here.'
+      },
+  +   status: 405
+  -   status: 409
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:239:57)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:236:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 409, body: { error: 'This bot is no longer here.' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:247:13
+✖ a body that is not one of the ten states is refused before anything changes (1.455ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/359408af-2735-4bc8-b450-956f48d9fe81 
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     error: 'send { v: 1, state, team: { id, name } }: state "moving" | "returning" | "moved" | "arrived" | "back", or between places of your own "place-moving" | "place-returning" | "place-moved" | "place-arrived" | "repoint" (with from: the id the line names)'
+      },
+  +   status: 405
+  -   status: 400
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:280:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:247:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 400, body: { error: 'send { v: 1, state, team: { id, name } }: state "moving" | "returning" | "moved" | "arrived" | "back", or between places of your own "place-moving" | "place-returning" | "place-moved" | "place-arrived" | "repoint" (with from: the id the line names)' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:290:13
+✖ the team's name is trimmed and unknown fields are dropped (40.226542ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/359408af-2735-4bc8-b450-956f48d9fe81 {"v":1,"state":"moving","team":{"id":"team-acme","name":"  Acme  ","extra":1},"held":["routine:x"],"lapseAt":5,"back":true,"extra":1}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'team-acme',
+  -         name: 'Acme'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 405
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:291:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:290:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:300:13
+✖ a bot moves to a team: hold, hold again, move, move again (27.097667ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/d8f396c4-5a08-44c3-b0e0-139e8b260d84 {"v":1,"state":"moving","team":{"id":"team-acme","name":"Acme"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'team-acme',
+  -         name: 'Acme'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 405
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:301:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:300:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:335:13
+✖ a bot that moved to a place of the person's own leaves its rooms and comes back when that place ends (20.597125ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/d8a7cbb2-35bc-4a60-9f9e-a4180f8dc5f9 {"v":1,"state":"moving","team":{"id":"my-cloud","name":"My Cloud"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'my-cloud',
+  -         name: 'My Cloud'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 405
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:336:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:335:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:355:13
+✖ a bot that stays here is never held (19.097291ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/2dd28415-632e-4b46-9ca5-1363dedb2111 {"v":1,"state":"moving","team":{"id":"team-acme","name":"Acme"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'team-acme',
+  -         name: 'Acme'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 405
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:356:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:355:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:362:13
+✖ a bot coming back is held, arrives once and answers the same again (2.731209ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/385cf265-73f3-4708-84d1-9378840ef8b4 {"v":1,"state":"returning","team":{"id":"my-cloud","name":"My Cloud"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     error: 'returning is already here.',
+  -     here: true
+      },
+  +   status: 405
+  -   status: 409
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:363:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:362:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 409, body: { error: 'returning is already here.', here: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:406:13
+✖ a bot that is live here is not coming from anywhere (2.296125ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/ac85d683-1f21-42f3-880a-0f9bdbb2c62b {"v":1,"state":"returning","team":{"id":"my-cloud","name":"My Cloud"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     error: 'live is already here.',
+  -     here: true
+      },
+  +   status: 405
+  -   status: 409
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:407:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:406:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 409, body: { error: 'live is already here.', here: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:418:13
+✖ places of the person's own use states of their own (23.686ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/ea9593a1-b350-4d41-9ea1-c6040afd2bb0 {"v":1,"state":"place-moving","team":{"id":"place-s0a1b2c3d","name":"Garage"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'place-s0a1b2c3d',
+  -         name: 'Garage'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 405
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:419:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:418:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:450:13
+✖ a bot does not move to the place it is in (3.001834ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/ea9593a1-b350-4d41-9ea1-c6040afd2bb0 {"v":1,"state":"place-moving","team":{"id":"place-sbb5fc59d","name":"Here"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     error: 'A bot does not move to the place it is in.'
+      },
+  +   status: 405
+  -   status: 409
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:452:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:450:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 409, body: { error: 'A bot does not move to the place it is in.' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:457:13
+✖ a hold changes the bot for phones and the app with one frame (28.029667ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/4c714d32-f5d9-474f-987b-a23b2c881042 {"v":1,"state":"moving","team":{"id":"my-cloud","name":"My Cloud"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'my-cloud',
+  -         name: 'My Cloud'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 405
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:459:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:457:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:474:31
+✖ a send to a bot that is moving is refused and nothing is written (22.969417ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/d5860db3-9103-4ec1-9834-b8bee075f206 {"v":1,"state":"moving","team":{"id":"team-acme","name":"Acme"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'team-acme',
+  -         name: 'Acme'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 405
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:475:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:474:23)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:483:13
+✖ a hold that lapsed lets the bot go on, and a restart in the middle keeps every hold (19.539333ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/da784544-8cb1-4ec5-99a9-19cba3dd5379 {"v":1,"state":"moving","team":{"id":"team-acme","name":"Acme"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'method not allowed'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'team-acme',
+  -         name: 'Acme'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 405
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:484:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:483:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 405, body: { error: 'method not allowed' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-states.test.mjs:518:13
+✖ each opens the folder the other wrote, and the move goes on there (1780.757792ms)
+  AssertionError [ERR_ASSERTION]: GET /api/bot-moves/d8f396c4-5a08-44c3-b0e0-139e8b260d84 
+  + actual - expected
+  
+    {
+      body: {
+        arrived: null,
+  +     holding: true,
+  +     movedTo: {
+  +       at: '<ms>',
+  +       held: [],
+  +       state: 'moving',
+  +       team: {
+  +         id: 'team-acme',
+  +         name: 'Acme'
+  +       }
+  +     },
+  -     holding: false,
+  -     movedTo: null,
+        v: 1
+      },
+      status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:163:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:536:50)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-states.test.mjs:518:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, movedTo: [Object], holding: true, arrived: null } },
+    expected: { status: 200, body: { v: 1, movedTo: null, holding: false, arrived: null } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
