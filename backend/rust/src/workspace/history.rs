@@ -1,5 +1,6 @@
 mod bot_lifecycle;
 mod bot_link_local;
+mod bot_link_sync;
 pub(crate) use bot_link_local::guard;
 mod branch;
 mod coordinator_record;
@@ -1966,6 +1967,7 @@ struct Reads {
     lease: Arc<LeaseMutex<WorkspaceLease>>,
     slots: ReadSlots,
     asset_slots: ReadSlots,
+    link: Arc<bot_link_sync::Live>,
 }
 
 const READ_QUEUE_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
@@ -2012,6 +2014,7 @@ pub(super) fn router(
         lease,
         slots: ReadSlots::new(2, 64),
         asset_slots: ReadSlots::new(2, 16),
+        link: Arc::default(),
     };
     Router::new()
         .route("/api/bots/{id}", get(bot))

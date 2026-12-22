@@ -1,0 +1,14 @@
+   Compiling omb-backend v0.1.0 (<worktree>/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.71s
+     Running unittests src/lib.rs (target/clippy/debug/deps/omb_backend-c1a47c0d757c3a25)
+
+running 5 tests
+test bot_link::tests::origins_follow_the_network ... ok
+test bot_link::tests::a_switch_is_one_strict_shape ... ok
+test bot_link::tests::ended_links_are_ten_at_most_and_expire ... ok
+test bot_link::tests::a_record_is_read_by_node_s_schema ... ok
+test bot_link::tests::pairing_and_unpairing_keep_one_record ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 224 filtered out; finished in 0.00s
+
+rc=0

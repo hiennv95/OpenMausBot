@@ -189,12 +189,21 @@ const tree = async (dir, rel = "") => {
 const linkFiles = async (dir) => (await tree(dir)).filter((path) => path.startsWith("bot-link"));
 
 
+const statusOf = async (url, options) => {
+  const response = await fetch(url, { ...options, signal: AbortSignal.timeout(20_000) });
+  const text = response.headers.get("content-type")?.includes("event-stream") ? "" : await response.text();
+  await response.body?.cancel().catch(() => {});
+  let body = null;
+  try { body = text ? JSON.parse(text) : null; } catch { body = text; }
+  return { status: response.status, body };
+};
 const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
 const secrets = ["token", "tokenHash"];
 const redact = (value, seen = new Map()) => JSON.parse(JSON.stringify(stamp(value), (key, inner) => {
   if (key === "token" && typeof inner === "string") return "<token>";
   if ((key === "sessionId" || key === "id") && typeof inner === "string" && /^[0-9a-f-]{36}$/.test(inner)) return "<id>";
   if (key === "seenAt" && typeof inner === "number") return "<ms>";
+  if (key === "session" && typeof inner === "string") return "<session>";
   return inner;
 }));
 
@@ -283,14 +292,30 @@ for (const format of [2, 3]) {
       const allowed = (method, path) => (path === "/api/bot-link/sync" && method === "POST") || (path === "/api/bot-link/file" && (method === "GET" || method === "PUT"));
       const [link] = [1].map(() => tokens[2]);
       const loose = [];
+      const invite = await request(live.rust.url, "/api/auth/pairing", { method: "POST", headers: { "content-type": "application/json", ...live.ownerHeaders(live.rust.url) }, body: JSON.stringify({ scopes: ["client"] }) });
+      const cookied = await fetch(`${live.rust.url}/api/auth/pair`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: invite.body.code, label: "Browser", cookie: true, attemptId: randomUUID() }) });
+      const cookieName = (cookied.headers.getSetCookie()[0] ?? "").split("=")[0];
+      assert.match(cookieName, /^omb_session_/);
+      const ways = {
+        "a bearer": () => phoneHeaders(link[1]),
+        "a bearer from the companion": () => ({ ...phoneHeaders(link[1]), "x-openmausbot-companion": "1" }),
+        "a cookie": () => ({ cookie: `${cookieName}=${link[1]}` }),
+        "a ticket in the address only": () => ({}),
+      };
       for (const route of routes) {
         const path = concrete(route);
         for (const method of methods) {
           if (allowed(method, path)) continue;
-          const response = await request(live.rust.url, path, {
-            method, headers: { "content-type": "application/json", ...phoneHeaders(link[1]), ...(path.includes("events") ? { accept: "text/event-stream" } : {}) }, body: method === "GET" ? undefined : "{}",
-          });
-          if (response.status !== 403 || response.body?.error !== refused) loose.push(`${method} ${path} -> ${response.status} ${JSON.stringify(response.body)}`);
+          for (const [way, headers] of Object.entries(ways)) {
+            for (const query of way === "a ticket in the address only" ? [`?ticket=${link[1]}&token=${link[1]}&access_token=${link[1]}`] : ["", `?ticket=${link[1]}&token=${link[1]}&access_token=${link[1]}`]) {
+              const response = await statusOf(live.rust.url + path + query, {
+                method, headers: { "content-type": "application/json", ...headers(), ...(path.includes("events") ? { accept: "text/event-stream" } : {}) }, body: method === "GET" ? undefined : "{}",
+              });
+              const bare = way === "a ticket in the address only" ? await statusOf(live.rust.url + path, { method, headers: { "content-type": "application/json" }, body: method === "GET" ? undefined : "{}" }) : null;
+              const asked = bare ? response.status === bare.status || [400, 401, 403].includes(response.status) : response.status === 403 && response.body?.error === refused;
+              if (!asked) loose.push(`${method} ${path}${query ? " (ticket in the address)" : ""} by ${way} -> ${response.status} ${JSON.stringify(response.body)}`);
+            }
+          }
         }
       }
       assert.deepEqual(loose, []);
@@ -299,10 +324,11 @@ for (const format of [2, 3]) {
       await same("Node says the same", theirs, ours);
     });
 
-    await t.test("a link asking to exchange is told to try later, never that it is unpaired", async () => {
-      const asked = await request(live.rust.url, "/api/bot-link/sync", { method: "POST", headers: { "content-type": "application/json", ...phoneHeaders(tokens[2][1]) }, body: JSON.stringify({ ack: 0, frames: [], wait: 0 }) });
-      assert.equal(asked.status, 503);
-      assert.ok(![401, 403].includes(asked.status));
+    await t.test("a link asking to exchange is served, and a body Node refuses is refused alike", async () => {
+      const asked = await Promise.all(live.sides.map((side, i) => request(side.url, "/api/bot-link/sync", { method: "POST", headers: { "content-type": "application/json", ...phoneHeaders(tokens[2][i]) }, body: JSON.stringify({ fresh: true, ack: 0, frames: [], wait: 0 }) })));
+      assert.equal(asked[1].status, 200);
+      assert.equal(asked[1].body.frames[0].frame.t, "hello");
+      assert.equal(asked[0].body.frames[0].frame.t, "hello");
       for (const bad of [{}, { ack: -1, frames: [], wait: 0 }, { ack: 0, frames: [], wait: 25001 }, { ack: 0, frames: [], wait: 0, more: 1 }]) {
         const [theirs, ours] = await Promise.all(live.sides.map((side, i) => request(side.url, "/api/bot-link/sync", { method: "POST", headers: { "content-type": "application/json", ...phoneHeaders(tokens[2][i]) }, body: JSON.stringify(bad) })));
         await same(JSON.stringify(bad), theirs, ours);
@@ -374,7 +400,7 @@ for (const format of [2, 3]) {
         assert.deepEqual(redact(ours), redact(theirs));
         assert.equal(theirs.body.on, true);
         const asked = await request(second.rust.url, "/api/bot-link/sync", { method: "POST", headers: { "content-type": "application/json", ...phoneHeaders(paired[index].body.token) }, body: JSON.stringify({ ack: 0, frames: [], wait: 0 }) });
-        assert.equal(asked.status, 503, "the sign-in still belongs to the link");
+        assert.equal(asked.status, 200, "the sign-in still belongs to the link");
         const node = await request(second.node.url, "/api/bot-link/sync", { method: "POST", headers: { "content-type": "application/json", ...phoneHeaders(paired[index].body.token) }, body: JSON.stringify({ ack: 0, frames: [], wait: 0 }) });
         assert.equal(node.status, 200, JSON.stringify(node));
       });
@@ -395,7 +421,7 @@ test("a restart keeps the link and its sign-in", { skip: process.platform === "w
   live.sides[1] = live.rust;
   t.after(async () => { await waitForExit(live.rust.child, { signal: "SIGTERM" }); live.rust.lines.close(); });
   const asked = await request(live.rust.url, "/api/bot-link/sync", { method: "POST", headers: { "content-type": "application/json", ...phoneHeaders(paired.body.token) }, body: JSON.stringify({ ack: 0, frames: [], wait: 0 }) });
-  assert.equal(asked.status, 503);
+  assert.equal(asked.status, 200);
   const on = await request(live.rust.url, "/api/bot-link", { headers: live.ownerHeaders(live.rust.url) });
   assert.equal(on.body.on, true);
 });
@@ -413,3 +439,85 @@ test("a record Rust cannot read is never written over", { skip: process.platform
     });
   }
 });
+
+const sha = (text) => createHash("sha256").update(text).digest("hex");
+const linkRecord = (environment, peers, work = {}) => ({ v: 2, role: "acceptor", self: { id: environment, name: "Desk" }, peers, threads: {}, work });
+const peerOf = (place, sessionId) => ({ place, bots: [], sessionId, seenAt: Date.now() });
+const keyOf = (id) => sha(id).slice(0, 8);
+const refusedWork = (peer, extra = {}) => ({ peer, root: "link-x", from: "Far", at: Date.now(), ...extra });
+
+for (const format of [2, 3]) {
+  test(`unlinking a place whose work is kept or still running, on format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
+    const a = { id: "computer-a", name: "A" }, b = { id: "computer-b", name: "B" };
+    const done = { ok: false, outcome: "refused", text: "no" };
+    for (const [label, work, ends] of [
+      ["only results that are kept", (peer) => ({ w1: refusedWork(peer, { done }), w2: refusedWork(peer, { done, ackedAt: Date.now() }) }), true],
+      ["work that has not ended", (peer) => ({ w1: refusedWork(peer, { done }), w2: refusedWork(peer) }), false],
+    ]) {
+      await t.test(label, async () => {
+        const files = { "bot-link.json": (environment) => JSON.stringify(linkRecord(environment, { [keyOf(a.id)]: peerOf(a, "s-a"), [keyOf(b.id)]: peerOf(b, "s-b") }, work(keyOf(a.id)))) };
+        const live = await twin(format, { files });
+        try {
+          await waitFor(async () => (await request(live.rust.url, "/api/bots?messages=0", { headers: live.ownerHeaders(live.rust.url) })).status === 200, 10_000);
+          const phones = await pairPhones(live.sides, live.owner, ["admin", "client"], "Admin phone");
+          const before = await readFile(join(live.rust.dir, "bot-link.json"), "utf8");
+          const [theirs, ours] = await Promise.all(live.sides.map((side, i) => request(side.url, `/api/bot-link/pair?computer=${a.id}`, { method: "DELETE", headers: phoneHeaders(phones[i].token) })));
+          if (ends) {
+            assert.deepEqual(redact(ours), redact(theirs));
+            assert.deepEqual(redact(await stateOf(live.rust.dir)), redact(await stateOf(live.node.dir)), "the work rows are kept as Node keeps them");
+            assert.deepEqual(Object.keys((await stateOf(live.rust.dir)).peers), [keyOf(b.id)]);
+          } else {
+            assert.equal(ours.status, 501, JSON.stringify(ours));
+            assert.equal(await readFile(join(live.rust.dir, "bot-link.json"), "utf8"), before, "nothing was written");
+          }
+        } finally { await live.close(); }
+      });
+    }
+  });
+}
+
+test("a link sign-in no record names reaches nothing, and a second admin ends the links at the next ask", { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
+  const orphan = "omb_sess_orphan0000000000000000000000000000000000000";
+  const sessions = () => JSON.stringify({ version: 1, sessions: [{ id: randomUUID(), label: "Bot link · Old", scopes: ["admin", "client"], tokenHash: sha(orphan), createdAt: Date.now(), lastSeenAt: Date.now(), expiresAt: Date.now() + 86_400_000, userId: "bot-link:computer-old" }], ended: [], removedInstallations: [] });
+  const files = { "sessions.json": sessions, "bot-link.json": (environment) => JSON.stringify(linkRecord(environment, { [keyOf("computer-a")]: peerOf({ id: "computer-a", name: "A" }, "s-a") })) };
+  const live = await twin(3, { files });
+  t.after(() => live.close());
+  await waitFor(async () => (await request(live.rust.url, "/api/bots?messages=0", { headers: live.ownerHeaders(live.rust.url) })).status === 200, 10_000);
+  const asked = await Promise.all(live.sides.map((side) => syncPlain(side.url, orphan)));
+  assert.deepEqual(redact(asked[1]), redact(asked[0]));
+  assert.equal(asked[1].status, 403);
+  const elsewhere = await Promise.all(live.sides.map((side) => request(side.url, "/api/bots?messages=0", { headers: phoneHeaders(orphan) })));
+  assert.deepEqual(elsewhere[1], elsewhere[0]);
+  assert.equal(elsewhere[1].status, 403);
+
+});
+
+const SHARED = [
+  ["two admins", { admins: ["a@example.test", "b@example.test"] }, {}],
+  ["a member", { members: ["member@example.test"] }, {}],
+  ["a guest", undefined, { guest: true }],
+];
+for (const [label, signIn, { guest }] of SHARED) {
+  test(`a place that became shared ends every link at the next ask, like Node: ${label}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
+    const token = "omb_sess_linked0000000000000000000000000000000000000";
+    const now = Date.now();
+    const link = { id: randomUUID(), label: "Bot link · A", scopes: ["admin", "client"], tokenHash: sha(token), createdAt: now, lastSeenAt: now, expiresAt: now + 86_400_000, userId: "bot-link:computer-a" };
+    const people = guest ? [{ id: randomUUID(), label: "Guest", scopes: ["client"], tokenHash: sha("omb_sess_guest"), createdAt: now, lastSeenAt: now, expiresAt: now + 86_400_000, deviceKind: "laptop", audience: "guest" }] : [];
+    const files = {
+      "sessions.json": JSON.stringify({ version: 1, sessions: [link, ...people], ended: [], removedInstallations: [] }),
+      "bot-link.json": (environment) => JSON.stringify(linkRecord(environment, { [keyOf("computer-a")]: peerOf({ id: "computer-a", name: "A" }, link.id) })),
+    };
+    const live = await twin(3, { files, config: { signIn } });
+    t.after(() => live.close());
+    await waitFor(async () => (await request(live.rust.url, "/api/bots?messages=0", { headers: live.ownerHeaders(live.rust.url) })).status === 200, 10_000);
+    const answers = await Promise.all(live.sides.map((side) => syncPlain(side.url, token)));
+    assert.deepEqual(redact(answers[1]), redact(answers[0]));
+    assert.equal(answers[1].status, 403, JSON.stringify(answers[1]));
+    const left = await Promise.all(live.sides.map((side) => stateOf(side.dir).then(() => "kept", () => "gone")));
+    assert.deepEqual(left, ["gone", "gone"]);
+    const again = await Promise.all(live.sides.map((side) => syncPlain(side.url, token)));
+    assert.deepEqual(redact(again[1]), redact(again[0]));
+  });
+}
+
+const syncPlain = (url, token) => request(url, "/api/bot-link/sync", { method: "POST", headers: { "content-type": "application/json", ...phoneHeaders(token) }, body: JSON.stringify({ ack: 0, frames: [], wait: 0 }) });

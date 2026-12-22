@@ -3,6 +3,8 @@ use crate::js_data::trim;
 use serde_json::{Map, Value};
 use url::Url;
 
+pub mod frames;
+
 pub const STATE_FILE: &str = "bot-link.json";
 pub const ENDED_FILE: &str = "bot-link-ended.json";
 pub const STATE_MAX_BYTES: usize = 16 * 1024 * 1024;
@@ -57,7 +59,7 @@ pub struct Ended {
     pub origin: String,
 }
 
-fn units(text: &str) -> usize {
+pub(crate) fn units(text: &str) -> usize {
     text.encode_utf16().count()
 }
 
@@ -65,7 +67,7 @@ fn js_space(ch: char) -> bool {
     (ch.is_whitespace() && ch != '\u{85}') || ch == '\u{feff}'
 }
 
-fn only(body: &Map<String, Value>, keys: &[&str]) -> bool {
+pub(crate) fn only(body: &Map<String, Value>, keys: &[&str]) -> bool {
     body.keys().all(|key| keys.contains(&key.as_str()))
 }
 
@@ -80,7 +82,7 @@ fn hex8(text: &str) -> bool {
             .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }
 
-fn name(raw: &str) -> Option<String> {
+pub(crate) fn name(raw: &str) -> Option<String> {
     (1..=120)
         .contains(&units(trim(raw)))
         .then(|| trim(raw).to_owned())
@@ -212,26 +214,38 @@ pub fn switch(body: &Value) -> Option<Switch> {
     }
 }
 
+pub struct Sync {
+    pub fresh: bool,
+    pub ack: u64,
+    pub frames: Vec<Value>,
+    pub wait: u64,
+}
+
 /// The body of `POST /api/bot-link/sync`: `{fresh?, ack, frames, wait}`, strict.
-pub fn sync(body: &Value) -> bool {
-    let Some(body) = body
+pub fn sync(body: &Value) -> Option<Sync> {
+    let body = body
         .as_object()
-        .filter(|b| only(b, &["fresh", "ack", "frames", "wait"]))
-    else {
-        return false;
-    };
+        .filter(|b| only(b, &["fresh", "ack", "frames", "wait"]))?;
     let whole = |key: &str, most: f64| {
         body.get(key)
             .and_then(Value::as_f64)
-            .is_some_and(|n| n >= 0.0 && n.fract() == 0.0 && n <= most)
+            .filter(|n| *n >= 0.0 && n.fract() == 0.0 && *n <= most)
+            .map(|n| n as u64)
     };
-    body.get("fresh").is_none_or(Value::is_boolean)
-        && whole("ack", 9_007_199_254_740_991.0)
-        && whole("wait", 25_000.0)
-        && body
-            .get("frames")
-            .and_then(Value::as_array)
-            .is_some_and(|f| f.len() <= 500)
+    if !body.get("fresh").is_none_or(Value::is_boolean) {
+        return None;
+    }
+    let frames = body
+        .get("frames")?
+        .as_array()
+        .filter(|f| f.len() <= 500)?
+        .clone();
+    Some(Sync {
+        fresh: body.get("fresh") == Some(&Value::Bool(true)),
+        ack: whole("ack", 9_007_199_254_740_991.0)?,
+        frames,
+        wait: whole("wait", 25_000.0)?,
+    })
 }
 
 /// The body of `POST /api/bot-link/pair`.
@@ -351,7 +365,7 @@ pub enum Read {
     Link(Map<String, Value>),
 }
 
-fn obj(value: &Value) -> Option<&Map<String, Value>> {
+pub(crate) fn obj(value: &Value) -> Option<&Map<String, Value>> {
     value.as_object()
 }
 
@@ -405,7 +419,7 @@ fn state_place(value: &Value) -> Option<Value> {
     Some(serde_json::json!({"id": place.id, "name": place.name}))
 }
 
-fn linked_bot(value: &Value) -> Option<Value> {
+pub(crate) fn linked_bot(value: &Value) -> Option<Value> {
     let bot = obj(value)?;
     let short = |most: usize| move |value: &Value| limited(value, most);
     let (title, description, model, tag) = (short(200), short(400), short(200), short(64));
@@ -604,7 +618,10 @@ pub fn read(bytes: &[u8], own: &str, now: u64) -> Read {
             .is_none_or(|at| now as f64 - at > LINK_EXPIRES_MS)
     });
     let dials = clean["role"] != "acceptor" || clean.contains_key("links");
-    if dials || lapsed {
+    let running = clean["work"]
+        .as_object()
+        .is_some_and(|work| work.values().any(|row| row.get("done").is_none()));
+    if dials || lapsed || running {
         return Read::Unserved;
     }
     clean.remove("links");
@@ -630,26 +647,73 @@ fn js_entries(map: &Map<String, Value>) -> Vec<(&String, &Value)> {
         .collect()
 }
 
-pub fn status(state: &Map<String, Value>) -> Value {
+pub fn status(state: &Map<String, Value>, online: &dyn Fn(&str) -> bool) -> Value {
     let empty = Map::new();
     let peers = js_entries(state["peers"].as_object().unwrap_or(&empty));
     let bots = |peer: &Value| peer["bots"].as_array().map_or(0, Vec::len);
     serde_json::json!({
         "on": true,
         "role": "acceptor",
-        "online": false,
+        "online": peers.iter().any(|(key, _)| online(key)),
         "self": state["self"],
-        "peers": peers.iter().map(|(_, peer)| serde_json::json!({
-            "id": peer["place"]["id"], "name": peer["place"]["name"], "online": false, "bots": bots(peer)
+        "peers": peers.iter().map(|(key, peer)| serde_json::json!({
+            "id": peer["place"]["id"], "name": peer["place"]["name"], "online": online(key), "bots": bots(peer)
         })).collect::<Vec<_>>(),
         "links": peers.iter().map(|(key, peer)| serde_json::json!({
             "key": key, "role": "acceptor", "kind": peer.get("kind").unwrap_or(&Value::from("computer")),
-            "environmentId": peer["place"]["id"], "name": peer["place"]["name"], "online": false,
+            "environmentId": peer["place"]["id"], "name": peer["place"]["name"], "online": online(key),
             "bots": bots(peer), "seenAt": peer["seenAt"]
         })).collect::<Vec<_>>(),
         "bots": peers.iter().map(|(_, peer)| bots(peer)).sum::<usize>(),
         "waiting": 0,
     })
+}
+
+/// Every bot of every linked place, as `GET /api/bot-link/bots` lists them: names and looks only.
+pub fn bots(state: &Map<String, Value>, online: &dyn Fn(&str) -> bool) -> Vec<Value> {
+    let empty = Map::new();
+    let mut listed = Vec::new();
+    for (key, peer) in js_entries(state["peers"].as_object().unwrap_or(&empty)) {
+        let kind = peer.get("kind").cloned().unwrap_or(Value::from("computer"));
+        for bot in peer["bots"].as_array().into_iter().flatten() {
+            let mut one = Map::new();
+            one.insert(
+                "id".into(),
+                Value::from(format!("link-{key}-{}", bot["id"].as_str().unwrap_or(""))),
+            );
+            one.insert("home".into(), serde_json::json!({
+                "id": peer["place"]["id"], "key": key, "kind": kind, "name": peer["place"]["name"], "online": online(key)
+            }));
+            one.insert("botId".into(), bot["id"].clone());
+            one.insert("name".into(), bot["name"].clone());
+            for field in [
+                "title",
+                "color",
+                "mascotBody",
+                "mascotFaceColor",
+                "mascotBodyColor",
+                "mascotMaterial",
+            ] {
+                if let Some(text) = bot
+                    .get(field)
+                    .filter(|text| text.as_str().is_some_and(|text| !text.is_empty()))
+                {
+                    one.insert(field.into(), text.clone());
+                }
+            }
+            if bot.get("chief") == Some(&Value::Bool(true)) {
+                one.insert("chiefOfStaff".into(), Value::Bool(true));
+            }
+            if let Some(thread) = bot
+                .get("threadId")
+                .filter(|text| text.as_str().is_some_and(|text| !text.is_empty()))
+            {
+                one.insert("threadId".into(), thread.clone());
+            }
+            listed.push(Value::Object(one));
+        }
+    }
+    listed
 }
 
 /// The key of the place whose link this session is.
@@ -722,15 +786,14 @@ pub fn link_pair(
 /// with the last one.
 pub fn unpair(
     state: &Map<String, Value>,
-    computer: Option<&str>,
+    wanted: Option<&str>,
 ) -> (Option<Map<String, Value>>, Vec<String>) {
     let mut state = state.clone();
     let mut ended = Vec::new();
-    let wanted = computer.map(peer_key);
     if let Some(peers) = state.get_mut("peers").and_then(Value::as_object_mut) {
         let gone: Vec<String> = peers
             .keys()
-            .filter(|key| wanted.as_ref().is_none_or(|wanted| wanted == *key))
+            .filter(|key| wanted.is_none_or(|wanted| wanted == key.as_str()))
             .cloned()
             .collect();
         for key in gone {
@@ -807,9 +870,9 @@ mod tests {
         assert_eq!(replaced, None);
         let key = peer_key("c1");
         assert_eq!(peer_of_session(&state, "s1"), Some(key));
-        let (rest, ended) = unpair(&state, Some("other"));
+        let (rest, ended) = unpair(&state, Some(&peer_key("other")));
         assert!(rest.is_some() && ended.is_empty());
-        let (rest, ended) = unpair(&state, Some("c1"));
+        let (rest, ended) = unpair(&state, Some(&peer_key("c1")));
         assert!(rest.is_none() && ended == ["s1"]);
     }
 

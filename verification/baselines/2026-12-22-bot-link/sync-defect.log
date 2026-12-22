@@ -1,0 +1,60 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Done in 3.1s using pnpm v10.33.0
+▶ a place that asks is answered like pinned Node: hello, hand-off refused, replays, acks, goodbye on format 2
+  ✔ an answer is held for the wait the place asked (1204.592ms)
+  ✔ bodies and limits (21.7755ms)
+  ✔ goodbye ends the link, its sign-in and its record (21.571ms)
+✔ a place that asks is answered like pinned Node: hello, hand-off refused, replays, acks, goodbye on format 2 (4696.12625ms)
+▶ a place that asks is answered like pinned Node: hello, hand-off refused, replays, acks, goodbye on format 3
+  ✔ an answer is held for the wait the place asked (1203.651167ms)
+  ✔ bodies and limits (18.349875ms)
+  ✔ goodbye ends the link, its sign-in and its record (21.837542ms)
+✔ a place that asks is answered like pinned Node: hello, hand-off refused, replays, acks, goodbye on format 3 (4467.714667ms)
+✔ ten places held at once starve nothing, and unlinking ends a held request (7673.22775ms)
+✔ a client that vanishes while held frees the request and the place can ask again (2387.3785ms)
+✔ a hand-off to a bot of this place is refused and starts nothing (1455.412417ms)
+▶ a real pinned Node dialer links, takes Rust's hello, sends its bots and keeps asking on format 2
+  ✔ Rust restarts: the dialer starts a new session and is online again (6029.895042ms)
+  ✔ unlinking from Rust while the dialer holds ends the dialer's link as unpaired (39.5215ms)
+✔ a real pinned Node dialer links, takes Rust's hello, sends its bots and keeps asking on format 2 (10748.972708ms)
+▶ a real pinned Node dialer links, takes Rust's hello, sends its bots and keeps asking on format 3
+  ✔ Rust restarts: the dialer starts a new session and is online again (5898.647167ms)
+  ✔ unlinking from Rust while the dialer holds ends the dialer's link as unpaired (42.845667ms)
+✔ a real pinned Node dialer links, takes Rust's hello, sends its bots and keeps asking on format 3 (12097.599375ms)
+✔ a real Node dialer keeps its link and retries when Rust cannot answer, and a dead link is not retried as paired (8416.70425ms)
+✖ what is kept for a place stays bounded, a level is each place's own, and a loop of new sessions writes nothing (2817.203542ms)
+✔ a place unlinked and linked again hears nothing meant for its old session on format 2 (3255.126333ms)
+✔ a place unlinked and linked again hears nothing meant for its old session on format 3 (3114.838791ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 20
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 61517.20975
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-link-sync.test.mjs:447:1
+✖ what is kept for a place stays bounded, a level is each place's own, and a loop of new sessions writes nothing (2817.203542ms)
+  AssertionError [ERR_ASSERTION]: sessions that start again write no file
+  + actual - expected
+  
+    [
+  +   1797981579568.1067,
+  -   1797981578342.6084,
+      1797981578322.9404
+    ]
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-sync.test.mjs:459:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 1797981579568.1067, 1797981578322.9404 ],
+    expected: [ 1797981578342.6084, 1797981578322.9404 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

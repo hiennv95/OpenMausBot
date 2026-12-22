@@ -1,0 +1,58 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Done in 2.6s using pnpm v10.33.0
+▶ the accepting side of pairing keeps one record and ends sign-ins like pinned Node on format 2
+  ✔ pairing is refused to everyone but an admin phone, writing nothing (42.586708ms)
+  ✔ a phone pairs a computer and the record is the same (30.63475ms)
+  ✔ pairing again replaces the sign-in and a second computer adds one (89.208958ms)
+  ✔ the link's sign-in reaches only sync and file, on every route (771.308125ms)
+  ✔ a link asking to exchange is served, and a body Node refuses is refused alike (15.801292ms)
+  ✔ unlinking one computer ends its sign-in only, unlinking all removes the record (45.388209ms)
+  ✔ ten computers fit and the eleventh is refused (397.493833ms)
+  ✔ a second admin ends every link at the next ask, like Node (66.551833ms)
+  ✔ no token reaches the logs (0.271292ms)
+✔ the accepting side of pairing keeps one record and ends sign-ins like pinned Node on format 2 (4580.405667ms)
+▶ the accepting side of pairing keeps one record and ends sign-ins like pinned Node on format 3
+  ✔ pairing is refused to everyone but an admin phone, writing nothing (21.541ms)
+  ✔ a phone pairs a computer and the record is the same (29.006792ms)
+  ✔ pairing again replaces the sign-in and a second computer adds one (84.820666ms)
+  ✔ the link's sign-in reaches only sync and file, on every route (606.357542ms)
+  ✔ a link asking to exchange is served, and a body Node refuses is refused alike (12.958541ms)
+  ✔ unlinking one computer ends its sign-in only, unlinking all removes the record (45.114458ms)
+  ✔ ten computers fit and the eleventh is refused (403.701542ms)
+  ✔ a second admin ends every link at the next ask, like Node (97.518083ms)
+  ✔ no token reaches the logs (0.057708ms)
+✔ the accepting side of pairing keeps one record and ends sign-ins like pinned Node on format 3 (4525.855333ms)
+▶ each side reopens the other's link on format 2
+  ✔ both open the record Rust wrote (2832.345917ms)
+  ✔ both open the record Node wrote (3434.187709ms)
+✔ each side reopens the other's link on format 2 (9192.351417ms)
+▶ each side reopens the other's link on format 3
+  ✔ both open the record Rust wrote (3376.972875ms)
+  ✔ both open the record Node wrote (3341.792709ms)
+✔ each side reopens the other's link on format 3 (11413.252084ms)
+✔ a restart keeps the link and its sign-in (3833.969667ms)
+▶ a record Rust cannot read is never written over
+  ✔ not JSON (3472.70175ms)
+  ✔ another version (3086.156375ms)
+✔ a record Rust cannot read is never written over (6559.297125ms)
+▶ unlinking a place whose work is kept or still running, on format 2
+  ✔ only results that are kept (3022.979458ms)
+  ✔ work that has not ended (3005.671042ms)
+✔ unlinking a place whose work is kept or still running, on format 2 (6029.084ms)
+▶ unlinking a place whose work is kept or still running, on format 3
+  ✔ only results that are kept (3116.271292ms)
+  ✔ work that has not ended (2924.462709ms)
+✔ unlinking a place whose work is kept or still running, on format 3 (6040.971709ms)
+✔ a link sign-in no record names reaches nothing, and a second admin ends the links at the next ask (2877.826209ms)
+✔ a place that became shared ends every link at the next ask, like Node: two admins (3135.191042ms)
+✔ a place that became shared ends every link at the next ask, like Node: a member (3365.827583ms)
+✔ a place that became shared ends every link at the next ask, like Node: a guest (3529.800917ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 65547.448166

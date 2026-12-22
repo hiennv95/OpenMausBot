@@ -1,0 +1,366 @@
+//! The accepting side of `POST /api/bot-link/sync` (pinned Node server/routes/bot-link.ts and bot-link/link.ts): one
+//! exchange with a place that asks this one, held open until there is something to say. The workspace is held only while
+//! a record is read or written, never while a request waits.
+use super::bot_link_local::{
+    Facts, LINK_OFF, NOT_OWN, ends_when_shared, forbidden, json_body, store, unpair, with_lease,
+};
+use super::{Reads, error};
+use axum::Json;
+use axum::body::Body;
+use axum::http::{HeaderMap, HeaderValue, StatusCode};
+use axum::response::{IntoResponse, Response};
+use omb_backend::bot_link::{self, Read, frames};
+use omb_backend::workspace_lease::WorkspaceLease;
+use serde_json::{Map, Value, json};
+use std::collections::HashMap;
+use std::io;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+use tokio::sync::Notify;
+
+const LEVEL_HEADER: &str = "x-omb-bot-link";
+const PROTOCOL_LEVEL: u8 = 3;
+const SEEN: Duration = Duration::from_millis(45_000);
+const SEEN_WRITE_MS: u64 = 60 * 60_000;
+const EXCHANGE_BYTES: usize = 1_500_000;
+const OUTBOX_MAX: usize = 2_000;
+const BODY_MAX: usize = 4 * 1024 * 1024;
+
+struct Peer {
+    seq: u64,
+    outbox: Vec<(u64, Value)>,
+    level: u8,
+    told: Option<u8>,
+    online_until: Option<Instant>,
+    hold: u64,
+}
+
+/// What one workspace's link holds in memory: what waits to go to each place, and when it was last heard. Every place
+/// is one that the record names, and a frame that waits is dropped when the place is unlinked.
+pub(super) struct Live {
+    peers: Mutex<HashMap<String, Peer>>,
+    changed: Notify,
+    /// Names this run of the link: a place that sees it change starts a new session.
+    session: String,
+}
+
+impl Default for Live {
+    fn default() -> Self {
+        Self {
+            peers: Mutex::default(),
+            changed: Notify::const_new(),
+            session: uuid::Uuid::new_v4().to_string(),
+        }
+    }
+}
+
+fn entry<'a>(all: &'a mut HashMap<String, Peer>, key: &str, level: u8) -> &'a mut Peer {
+    all.entry(key.to_owned()).or_insert(Peer {
+        seq: 0,
+        outbox: Vec::new(),
+        level,
+        told: None,
+        online_until: None,
+        hold: 0,
+    })
+}
+
+impl Live {
+    fn peers(&self) -> std::sync::MutexGuard<'_, HashMap<String, Peer>> {
+        self.peers
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    pub(super) fn online(&self, key: &str) -> bool {
+        self.peers()
+            .get(key)
+            .and_then(|peer| peer.online_until)
+            .is_some_and(|until| until > Instant::now())
+    }
+
+    /// A place is unlinked here (all of them when none is named): what waited to go to it is dropped and held requests end.
+    pub(super) fn forget(&self, key: Option<&str>) {
+        match key {
+            Some(key) => drop(self.peers().remove(key)),
+            None => self.peers().clear(),
+        }
+        self.changed.notify_waiters();
+    }
+
+    /// A place's sign-in was replaced: the requests held for the old one end.
+    pub(super) fn wake(&self) {
+        self.changed.notify_waiters();
+    }
+
+    fn send(&self, key: &str, level: u8, frame: Value) {
+        let mut all = self.peers();
+        let peer = entry(&mut all, key, level);
+        peer.seq += 1;
+        let seq = peer.seq;
+        peer.outbox.push((seq, frame));
+        if peer.outbox.len() > OUTBOX_MAX {
+            let extra = peer.outbox.len() - OUTBOX_MAX;
+            peer.outbox.drain(..extra);
+        }
+        drop(all);
+        self.changed.notify_waiters();
+    }
+
+    fn hello(&self, state: &Map<String, Value>, key: &str) {
+        let mut all = self.peers();
+        let peer = entry(&mut all, key, 1);
+        let level = peer.level;
+        peer.told = Some(level);
+        peer.outbox.retain(|(_, frame)| frame["t"] != "hello");
+        let mut place = state["self"].clone();
+        if level >= 3 {
+            place["kind"] = Value::from("computer");
+        }
+        peer.seq += 1;
+        let seq = peer.seq;
+        peer.outbox
+            .push((seq, json!({"t": "hello", "place": place, "bots": []})));
+        drop(all);
+        self.changed.notify_waiters();
+    }
+
+    fn has_outgoing(&self, key: &str, ack: u64) -> bool {
+        self.peers()
+            .get(key)
+            .is_some_and(|peer| peer.outbox.iter().any(|(seq, _)| *seq > ack))
+    }
+
+    /// What waits to go after `ack`, as much as one exchange carries.
+    fn outgoing(&self, key: &str, ack: u64) -> Vec<Value> {
+        let mut all = self.peers();
+        let Some(peer) = all.get_mut(key) else {
+            return Vec::new();
+        };
+        peer.outbox.retain(|(seq, _)| *seq > ack);
+        let mut taken = Vec::new();
+        let mut bytes = 0;
+        for (seq, frame) in &peer.outbox {
+            bytes += frame.to_string().len();
+            if !taken.is_empty() && (bytes > EXCHANGE_BYTES || taken.len() >= 500) {
+                break;
+            }
+            taken.push(json!({"seq": seq, "frame": frame}));
+        }
+        taken
+    }
+
+    /// Until the link has something to send, the wait ends, the place is unlinked or it asks again.
+    async fn hold(&self, key: &str, ack: u64, wait: u64) {
+        let mine = {
+            let mut all = self.peers();
+            let Some(peer) = all.get_mut(key) else {
+                return;
+            };
+            peer.hold += 1;
+            peer.hold
+        };
+        self.changed.notify_waiters();
+        let deadline = tokio::time::sleep(Duration::from_millis(wait));
+        tokio::pin!(deadline);
+        loop {
+            let changed = self.changed.notified();
+            tokio::pin!(changed);
+            changed.as_mut().enable();
+            let ready = self.peers().get(key).is_none_or(|peer| {
+                peer.hold != mine || peer.outbox.iter().any(|(seq, _)| *seq > ack)
+            });
+            if ready {
+                return;
+            }
+            tokio::select! {
+                () = &mut changed => {}
+                () = &mut deadline => return,
+            }
+        }
+    }
+}
+
+fn level_of(headers: &HeaderMap) -> u8 {
+    let said = headers
+        .get(LEVEL_HEADER)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.trim().parse::<f64>().ok());
+    match said {
+        Some(said) if said.fract() == 0.0 && said >= 1.0 => {
+            said.min(f64::from(PROTOCOL_LEVEL)) as u8
+        }
+        _ => 1,
+    }
+}
+
+enum Step {
+    Over(Response),
+    Left,
+    Linked(String),
+}
+
+fn receive(
+    lease: &WorkspaceLease,
+    reads: &Reads,
+    facts: Facts,
+    session: &str,
+    level: u8,
+    request: &bot_link::Sync,
+) -> io::Result<Step> {
+    let Read::Link(mut state) = facts.state else {
+        return Ok(Step::Over(forbidden(LINK_OFF)));
+    };
+    let Some(key) = bot_link::peer_of_session(&state, session) else {
+        return Ok(Step::Over(forbidden(LINK_OFF)));
+    };
+    let live = &reads.link;
+    let sessions = reads.app.desktop.session_authority();
+    live.peers()
+        .retain(|known, _| state["peers"].get(known).is_some());
+    if !facts.single {
+        unpair(lease, live, sessions.as_ref(), &state, None)?;
+        return Ok(Step::Over(forbidden(NOT_OWN)));
+    }
+    let now = crate::workspace::now_ms()?;
+    let mut changed = false;
+    let seen_at = state["peers"][&key]["seenAt"].as_f64().unwrap_or(0.0);
+    entry(&mut live.peers(), &key, level).online_until = Some(Instant::now() + SEEN);
+    if now as f64 - seen_at > SEEN_WRITE_MS as f64 {
+        state["peers"][&key]["seenAt"] = Value::from(now);
+        changed = true;
+    }
+    let moved = {
+        let mut all = live.peers();
+        let peer = entry(&mut all, &key, level);
+        peer.level = level;
+        peer.told
+            .is_some_and(|told| level > told || (told >= 3 && level < 3))
+    };
+    if state["peers"][&key].get("level").and_then(Value::as_u64) != Some(u64::from(level)) {
+        state["peers"][&key]["level"] = Value::from(level);
+        changed = true;
+    }
+    if moved {
+        live.hello(&state, &key);
+    }
+    if request.fresh {
+        if let Some(peer) = live.peers().get_mut(&key) {
+            peer.outbox.clear();
+        }
+        live.hello(&state, &key);
+        for frame in frames::unacknowledged(&state, &key) {
+            live.send(&key, level, frame);
+        }
+    }
+    let mut dropped = false;
+    for raw in &request.frames {
+        let Some(frame) = frames::frame(raw) else {
+            continue;
+        };
+        let taken = frames::take(&mut state, &key, frame, now);
+        changed |= taken.changed;
+        for frame in taken.send {
+            live.send(&key, level, frame);
+        }
+        if taken.dropped {
+            dropped = true;
+            break;
+        }
+    }
+    if dropped {
+        unpair(lease, live, sessions.as_ref(), &state, Some(&key))?;
+        return Ok(Step::Left);
+    }
+    if changed || request.fresh {
+        changed |= frames::prune(&mut state, now);
+    }
+    if changed {
+        store(lease, Some(&state))?;
+    }
+    Ok(Step::Linked(key))
+}
+
+fn answer(mut response: Response) -> Response {
+    response
+        .headers_mut()
+        .insert(LEVEL_HEADER, HeaderValue::from(u16::from(PROTOCOL_LEVEL)));
+    response
+}
+
+pub(super) async fn exchange(
+    reads: &Reads,
+    session: String,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
+    let request = match json_body(body, BODY_MAX).await {
+        Ok(value) => match bot_link::sync(&value) {
+            Some(request) => request,
+            None => return error(StatusCode::BAD_REQUEST, "send { ack, frames, wait }"),
+        },
+        Err(refusal) => return refusal,
+    };
+    let level = level_of(&headers);
+    let (asked, own) = (reads.clone(), session.clone());
+    let step = with_lease(reads, move |lease, facts| {
+        let request_ref = &request;
+        let step = receive(lease, &asked, facts, &own, level, request_ref)?;
+        Ok((step, request.ack, request.wait))
+    })
+    .await;
+    let (step, ack, wait) = match step {
+        Ok(done) => done,
+        Err(refusal) => return refusal,
+    };
+    let key = match step {
+        Step::Over(response) => return answer(response),
+        Step::Left => {
+            return answer(
+                Json(json!({"session": reads.link.session, "frames": []})).into_response(),
+            );
+        }
+        Step::Linked(key) => key,
+    };
+    if wait > 0 && !reads.link.has_outgoing(&key, ack) {
+        reads.link.hold(&key, ack, wait).await;
+    }
+    let (asked, own, mine) = (reads.clone(), session, key.clone());
+    let checked = with_lease(reads, move |lease, facts| {
+        if let Some(refused) = ends_when_shared(&asked, lease, &facts)? {
+            return Ok(Some(refused));
+        }
+        let still = matches!(&facts.state, Read::Link(state)
+            if bot_link::peer_of_session(state, &own).as_deref() == Some(mine.as_str()));
+        Ok((!still).then(|| forbidden(LINK_OFF)))
+    })
+    .await;
+    match checked {
+        Ok(None) => {}
+        Ok(Some(refused)) => return answer(refused),
+        Err(refusal) => return refusal,
+    }
+    if let Some(peer) = reads.link.peers().get_mut(&key) {
+        peer.online_until = Some(Instant::now() + SEEN);
+    }
+    let frames = reads.link.outgoing(&key, ack);
+    answer(Json(json!({"session": reads.link.session, "frames": frames})).into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_waits_belongs_to_one_workspace_and_is_bounded() {
+        let (mine, other) = (Live::default(), Live::default());
+        for n in 0..OUTBOX_MAX + 5 {
+            mine.send("key", 3, json!({"t": "done", "id": n.to_string()}));
+        }
+        assert_eq!(mine.peers()["key"].outbox.len(), OUTBOX_MAX);
+        assert!(other.peers().is_empty());
+        assert_ne!(mine.session, other.session);
+        mine.forget(Some("key"));
+        assert!(mine.outgoing("key", 0).is_empty());
+    }
+}

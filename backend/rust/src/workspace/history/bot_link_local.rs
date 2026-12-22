@@ -14,12 +14,12 @@ use std::io;
 use std::sync::Arc;
 
 const SWITCH_SHAPE: &str = "send { on: true, origin, token, name, cloud: { id, name } }, { on: true, kind, origin, token, name, peer: { id, name }, environmentId }, { on: false, peer? }, { tunnel: \"up\" | \"down\", peer } or { cloud: \"asleep\" | \"awake\", origin }";
-const NOT_OWN: &str =
+pub(super) const NOT_OWN: &str =
     "This place is no longer one person's own, so its links to that person's other places ended.";
 const NOT_SERVED: &str = "This server does not serve that part of the link to the person's other places yet. Nothing was changed.";
-const TRY_LATER: &str =
+pub(super) const TRY_LATER: &str =
     "This server does not take work from the person's other places yet. Try again later.";
-const LINK_OFF: &str = "This link is off. Turn it on again in the app.";
+pub(super) const LINK_OFF: &str = "This link is off. Turn it on again in the app.";
 const LINK_ONLY: &str = "This sign-in is only for the link between a computer and its Cloud.";
 
 /// The sign-in of one computer's bot link, found by `guard` on a request that may carry it.
@@ -52,16 +52,17 @@ pub(crate) async fn guard(
     next.run(request).await
 }
 
-struct Facts {
-    state: Read,
+pub(super) struct Facts {
+    pub(super) state: Read,
     /// A file is there, whatever it reads as.
-    present: bool,
+    pub(super) present: bool,
     ended: Vec<bot_link::Ended>,
-    one_owner: bool,
-    single: bool,
+    pub(super) one_owner: bool,
+    pub(super) single: bool,
+    pub(super) live: Arc<super::bot_link_sync::Live>,
 }
 
-fn facts(reads: &Reads, lease: &WorkspaceLease) -> io::Result<Facts> {
+pub(super) fn facts(reads: &Reads, lease: &WorkspaceLease) -> io::Result<Facts> {
     lease.ensure_current()?;
     let root = lease.open_root()?;
     let now = now_ms()?;
@@ -88,10 +89,11 @@ fn facts(reads: &Reads, lease: &WorkspaceLease) -> io::Result<Facts> {
         ended,
         one_owner: own_home::one_owner(&root)?,
         single: own_home::takes_move(&root, now)?,
+        live: reads.link.clone(),
     })
 }
 
-fn store(lease: &WorkspaceLease, state: Option<&Map<String, Value>>) -> io::Result<()> {
+pub(super) fn store(lease: &WorkspaceLease, state: Option<&Map<String, Value>>) -> io::Result<()> {
     lease.ensure_current()?;
     let root = lease.open_root()?;
     match state {
@@ -106,14 +108,16 @@ fn store(lease: &WorkspaceLease, state: Option<&Map<String, Value>>) -> io::Resu
 }
 
 /// Node's `link.unpair`: the places that ask this one are unlinked and their sign-ins end.
-fn unpair(
+pub(super) fn unpair(
     lease: &WorkspaceLease,
+    live: &super::bot_link_sync::Live,
     sessions: Option<&Arc<StandaloneAuth>>,
     state: &Map<String, Value>,
-    computer: Option<&str>,
+    peer: Option<&str>,
 ) -> io::Result<()> {
-    let (rest, ended) = bot_link::unpair(state, computer);
+    let (rest, ended) = bot_link::unpair(state, peer);
     store(lease, rest.as_ref())?;
+    live.forget(peer);
     for id in ended {
         if let Some(sessions) = sessions {
             sessions.revoke_link(&id)?;
@@ -122,14 +126,14 @@ fn unpair(
     Ok(())
 }
 
-fn unavailable() -> Response {
+pub(super) fn unavailable() -> Response {
     error(
         StatusCode::SERVICE_UNAVAILABLE,
         "The link to the person's other places could not be read or kept.",
     )
 }
 
-async fn json_body(body: Body, limit: usize) -> Result<Value, Response> {
+pub(super) async fn json_body(body: Body, limit: usize) -> Result<Value, Response> {
     let bytes = to_bytes(body, limit)
         .await
         .map_err(|_| error(StatusCode::PAYLOAD_TOO_LARGE, "body too large"))?;
@@ -142,7 +146,7 @@ async fn json_body(body: Body, limit: usize) -> Result<Value, Response> {
 
 fn status(facts: &Facts) -> Response {
     if let Read::Link(state) = &facts.state {
-        return Json(bot_link::status(state)).into_response();
+        return Json(bot_link::status(state, &|key| facts.live.online(key))).into_response();
     }
     let mut origins: Vec<&str> = Vec::new();
     for ended in &facts.ended {
@@ -158,7 +162,7 @@ fn status(facts: &Facts) -> Response {
     Json(body).into_response()
 }
 
-fn forbidden(message: &'static str) -> Response {
+pub(super) fn forbidden(message: &'static str) -> Response {
     error(StatusCode::FORBIDDEN, message)
 }
 
@@ -235,9 +239,10 @@ async fn switch(facts: &Facts, body: Body) -> Response {
 }
 
 /// Runs `act` with the workspace held and the link's files read afresh.
-async fn locked<F>(reads: &Reads, act: F) -> Response
+pub(super) async fn with_lease<T, F>(reads: &Reads, act: F) -> Result<T, Response>
 where
-    F: FnOnce(&WorkspaceLease, Facts) -> io::Result<Response> + Send + 'static,
+    T: Send + 'static,
+    F: FnOnce(&WorkspaceLease, Facts) -> io::Result<T> + Send + 'static,
 {
     let lease = reads.lease.clone().lock_owned().await;
     let asked = reads.clone();
@@ -247,13 +252,22 @@ where
     })
     .await
     {
-        Ok(Ok(response)) => response,
-        _ => unavailable(),
+        Ok(Ok(value)) => Ok(value),
+        _ => Err(unavailable()),
     }
 }
 
+async fn locked<F>(reads: &Reads, act: F) -> Response
+where
+    F: FnOnce(&WorkspaceLease, Facts) -> io::Result<Response> + Send + 'static,
+{
+    with_lease(reads, act)
+        .await
+        .unwrap_or_else(|refusal| refusal)
+}
+
 /// A sign-in that is no longer one person's own ends every link that asks this place (Node's `stillOwn`).
-fn ends_when_shared(
+pub(super) fn ends_when_shared(
     reads: &Reads,
     lease: &WorkspaceLease,
     facts: &Facts,
@@ -264,6 +278,7 @@ fn ends_when_shared(
     if let Read::Link(state) = &facts.state {
         unpair(
             lease,
+            &reads.link,
             reads.app.desktop.session_authority().as_ref(),
             state,
             None,
@@ -302,11 +317,18 @@ async fn pair(
                 .filter(|value| value.encode_utf16().count() <= 200)
         });
         let sessions = reads.app.desktop.session_authority();
+        let live = reads.link.clone();
         return locked(reads, move |lease, facts| match &facts.state {
             Read::Unserved => Ok(error(StatusCode::NOT_IMPLEMENTED, NOT_SERVED)),
             Read::Off => Ok(Json(json!({"ok": true})).into_response()),
             Read::Link(state) => {
-                unpair(lease, sessions.as_ref(), state, computer.as_deref())?;
+                unpair(
+                    lease,
+                    &live,
+                    sessions.as_ref(),
+                    state,
+                    computer.as_deref().map(bot_link::peer_key).as_deref(),
+                )?;
                 Ok(Json(json!({"ok": true})).into_response())
             }
         })
@@ -353,6 +375,7 @@ async fn pair(
         _ => return forbidden("Only this place's owner can link their computer to it."),
     };
     let environment = reads.app.desktop.environment_id().to_owned();
+    let live = reads.link.clone();
     locked(reads, move |lease, facts| {
         if let Some(refused) = (!facts.single).then(|| forbidden(NOT_OWN)) {
             return Ok(refused);
@@ -386,6 +409,7 @@ async fn pair(
         }
         if let Some(replaced) = replaced {
             sessions.revoke_link(&replaced)?;
+            live.wake();
         }
         Ok(Json(json!({"token": token, "place": {"id": environment, "name": pair.name}})).into_response())
     })
@@ -416,17 +440,25 @@ fn file_asked(uri: &Uri) -> bool {
         && name.is_some_and(|name| !name.is_empty() && name.encode_utf16().count() <= 255)
 }
 
-/// The link's own sign-in asks to exchange. Rust takes nothing from it yet: it answers 503, which a dialer reads as "try
+/// The link's own sign-in asks to exchange. `file` is not served yet: it answers 503, which a dialer reads as "try
 /// again later" (dial.ts keeps the link and retries on any answer but 401 and 403).
-async fn linked(reads: &Reads, session: String, method: Method, uri: Uri, body: Body) -> Response {
+async fn linked(
+    reads: &Reads,
+    session: String,
+    method: Method,
+    uri: Uri,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
     let kept = reads.clone();
+    let own = session.clone();
     let answer = locked(reads, move |lease, facts| {
         let state = match &facts.state {
             Read::Unserved => return Ok(error(StatusCode::SERVICE_UNAVAILABLE, TRY_LATER)),
             Read::Off => return Ok(forbidden(LINK_OFF)),
             Read::Link(state) => state,
         };
-        if bot_link::peer_of_session(state, &session).is_none() {
+        if bot_link::peer_of_session(state, &own).is_none() {
             return Ok(forbidden(LINK_OFF));
         }
         ends_when_shared(&kept, lease, &facts)
@@ -445,11 +477,7 @@ async fn linked(reads: &Reads, session: String, method: Method, uri: Uri, body: 
     if method != Method::POST {
         return error(StatusCode::METHOD_NOT_ALLOWED, "method not allowed");
     }
-    match json_body(body, 4 * 1024 * 1024).await {
-        Ok(value) if bot_link::sync(&value) => error(StatusCode::SERVICE_UNAVAILABLE, TRY_LATER),
-        Ok(_) => error(StatusCode::BAD_REQUEST, "send { ack, frames, wait }"),
-        Err(refusal) => refusal,
-    }
+    super::bot_link_sync::exchange(reads, session, headers, body).await
 }
 
 pub(super) async fn serve(
@@ -463,7 +491,7 @@ pub(super) async fn serve(
 ) -> Response {
     let path = uri.path().to_owned();
     let mut response = if let Some(Extension(LinkSession(session))) = link {
-        linked(&reads, session, method, uri, body).await
+        linked(&reads, session, method, uri, headers, body).await
     } else {
         let phone =
             match super::move_state::authorize(&reads, &headers, &method, companion.is_some()) {
@@ -522,18 +550,10 @@ async fn route(facts: &Facts, path: &str, phone: bool, method: &Method, body: Bo
                 return error(StatusCode::METHOD_NOT_ALLOWED, "method not allowed");
             }
             let bots = match &facts.state {
-                Read::Link(state) => state["peers"].as_object().map_or(0, |peers| {
-                    peers
-                        .values()
-                        .map(|peer| peer["bots"].as_array().map_or(0, Vec::len))
-                        .sum()
-                }),
-                _ => 0,
+                Read::Link(state) => bot_link::bots(state, &|key| facts.live.online(key)),
+                _ => Vec::new(),
             };
-            if bots > 0 {
-                return error(StatusCode::NOT_IMPLEMENTED, NOT_SERVED);
-            }
-            Json(json!({"bots": []})).into_response()
+            Json(json!({"bots": bots})).into_response()
         }
         _ => {
             if phone {

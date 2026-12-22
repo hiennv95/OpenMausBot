@@ -1,0 +1,238 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Done in 4s using pnpm v10.33.0
+✖ a place that asks is answered like pinned Node: hello, hand-off refused, replays, acks, goodbye on format 2 (7188.306958ms)
+✖ a place that asks is answered like pinned Node: hello, hand-off refused, replays, acks, goodbye on format 3 (4257.041958ms)
+✖ ten places held at once starve nothing, and unlinking ends a held request (2842.183125ms)
+✖ a client that vanishes while held frees the request and the place can ask again (1814.842333ms)
+✖ a hand-off to a bot of this place is refused and starts nothing (1265.217708ms)
+✖ a real pinned Node dialer links, takes Rust's hello, sends its bots and keeps asking on format 2 (23611.4945ms)
+✖ a real pinned Node dialer links, takes Rust's hello, sends its bots and keeps asking on format 3 (25843.082209ms)
+✔ a real Node dialer keeps its link and retries when Rust cannot answer, and a dead link is not retried as paired (8346.088375ms)
+✖ what is kept for a place stays bounded, a level is each place's own, and a loop of new sessions writes nothing (1529.548041ms)
+✖ a place unlinked and linked again hears nothing meant for its old session on format 2 (3542.375042ms)
+✖ a place unlinked and linked again hears nothing meant for its old session on format 3 (3722.431459ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 1
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 84768.273083
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-link-sync.test.mjs:216:3
+✖ a place that asks is answered like pinned Node: hello, hand-off refused, replays, acks, goodbye on format 2 (7188.306958ms)
+  AssertionError [ERR_ASSERTION]: a new session starts with the place's hello
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not take work from the person's other places yet. Try again later."
+  -     frames: [
+  -       {
+  -         frame: {
+  -           bots: '<bots>',
+  -           place: {
+  -             id: '9ca29215-dbf2-4a35-b0f3-34027030b620',
+  -             kind: 'computer',
+  -             name: 'Desk'
+  -           },
+  -           t: 'hello'
+  -         },
+  -         seq: 1
+  -       }
+  -     ],
+  -     session: '<session>'
+      },
+  +   level: null,
+  +   status: 503
+  -   level: '3',
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-sync.test.mjs:231:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-sync.test.mjs:237:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, level: null, body: { error: "This server does not take work from the person's other places yet. Try again later." } },
+    expected: { status: 200, level: '3', body: { session: '<session>', frames: [Array] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-sync.test.mjs:216:3
+✖ a place that asks is answered like pinned Node: hello, hand-off refused, replays, acks, goodbye on format 3 (4257.041958ms)
+  AssertionError [ERR_ASSERTION]: a new session starts with the place's hello
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not take work from the person's other places yet. Try again later."
+  -     frames: [
+  -       {
+  -         frame: {
+  -           bots: '<bots>',
+  -           place: {
+  -             id: '538c9665-1699-4632-85e6-03b13c014793',
+  -             kind: 'computer',
+  -             name: 'Desk'
+  -           },
+  -           t: 'hello'
+  -         },
+  -         seq: 1
+  -       }
+  -     ],
+  -     session: '<session>'
+      },
+  +   level: null,
+  +   status: 503
+  -   level: '3',
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-sync.test.mjs:231:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-sync.test.mjs:237:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, level: null, body: { error: "This server does not take work from the person's other places yet. Try again later." } },
+    expected: { status: 200, level: '3', body: { session: '<session>', frames: [Array] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-sync.test.mjs:310:1
+✖ ten places held at once starve nothing, and unlinking ends a held request (2842.183125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-sync.test.mjs:324:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-sync.test.mjs:330:1
+✖ a client that vanishes while held frees the request and the place can ask again (1814.842333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-sync.test.mjs:342:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-sync.test.mjs:352:1
+✖ a hand-off to a bot of this place is refused and starts nothing (1265.217708ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'find')
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-sync.test.mjs:360:37)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-sync.test.mjs:399:3
+✖ a real pinned Node dialer links, takes Rust's hello, sends its bots and keeps asking on format 2 (23611.4945ms)
+  Error: timed out waiting
+      at waitFor (file://<worktree>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-sync.test.mjs:404:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-sync.test.mjs:399:3
+✖ a real pinned Node dialer links, takes Rust's hello, sends its bots and keeps asking on format 3 (25843.082209ms)
+  Error: timed out waiting
+      at waitFor (file://<worktree>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-sync.test.mjs:404:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-sync.test.mjs:447:1
+✖ what is kept for a place stays bounded, a level is each place's own, and a loop of new sessions writes nothing (1529.548041ms)
+  TypeError [Error]: Cannot read properties of undefined (reading '0')
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-sync.test.mjs:452:49)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-sync.test.mjs:473:3
+✖ a place unlinked and linked again hears nothing meant for its old session on format 2 (3542.375042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not take work from the person's other places yet. Try again later."
+  -     frames: [],
+  -     session: '<session>'
+      },
+  +   level: null,
+  +   status: 503
+  -   level: '3',
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-sync.test.mjs:483:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, level: null, body: { error: "This server does not take work from the person's other places yet. Try again later." } },
+    expected: { status: 200, level: '3', body: { session: '<session>', frames: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-sync.test.mjs:473:3
+✖ a place unlinked and linked again hears nothing meant for its old session on format 3 (3722.431459ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not take work from the person's other places yet. Try again later."
+  -     frames: [],
+  -     session: '<session>'
+      },
+  +   level: null,
+  +   status: 503
+  -   level: '3',
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-sync.test.mjs:483:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, level: null, body: { error: "This server does not take work from the person's other places yet. Try again later." } },
+    expected: { status: 200, level: '3', body: { session: '<session>', frames: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
