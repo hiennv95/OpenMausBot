@@ -6,6 +6,7 @@ import { copyFileSync, mkdirSync, realpathSync, renameSync, rmSync, symlinkSync,
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { connect } from "node:net";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -649,5 +650,40 @@ for (const format of [3, 2]) {
     }
     noDivergence();
     assert.ok(seen.some(([, leaf]) => leaf === "alternate-screen") && seen.every(([status]) => status === 200 || status === 404), JSON.stringify(seen));
+  });
+}
+
+for (const format of [3, 2]) {
+  test(`a client that stalls half way through a body does not hold up the owner on format ${format}`, {
+    skip: process.platform === "win32", timeout: 240_000,
+  }, async (t) => {
+    const rigged = await rig(t, { format });
+    const { seeded } = rigged;
+    const rust = rigged.live.rust.url;
+    const { hostname, port } = new URL(rust);
+    const sockets = [];
+    t.after(() => { for (const socket of sockets) socket.destroy(); });
+    const stall = (path, type, declared, sent) => {
+      const socket = connect(Number(port), hostname);
+      socket.on("error", () => {});
+      socket.write([`POST ${path} HTTP/1.1`, `host: ${hostname}:${port}`, `origin: ${rust}`, `${ownerHeader}: ${rigged.owner}`,
+        `content-type: ${type}`, `content-length: ${declared}`, "", sent].join("\r\n"));
+      sockets.push(socket);
+    };
+    const quick = async (path, init = {}) => {
+      const response = await fetch(rust + path, {
+        ...init, headers: { origin: rust, [ownerHeader]: rigged.owner, "content-type": "application/json" }, signal: AbortSignal.timeout(5_000),
+      });
+      return response.status;
+    };
+    const file = `/api/threads/${seeded.active}/messages/${seeded.planted.note}/file`;
+    for (let index = 0; index < 12; index++) stall(file, "application/json", 400, '{"path":"');
+    stall("/api/attachments?uploadId=" + randomUUID(), "image/png", 5_000, PNG.subarray(0, 20).toString("latin1"));
+    stall("/api/files?name=a.txt&uploadId=" + randomUUID(), "text/plain", 5_000, "partial");
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    assert.equal(await quick(`/api/threads/${seeded.active}/messages?limit=5`), 200);
+    assert.equal(await quick(`/api/threads/${seeded.active}/messages/${seeded.planted.note}/image`), 404);
+    assert.equal(await quick(`/api/bots/${seeded.bot}/active-branch`, { method: "POST", body: JSON.stringify({ threadId: seeded.firstTask, messageId: "seed-line-224" }) }), 200);
+    assert.equal(await quick(file, { method: "POST", body: JSON.stringify({ path: NOTE_NAME }) }), 200);
   });
 }
