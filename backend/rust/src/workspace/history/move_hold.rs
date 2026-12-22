@@ -268,8 +268,8 @@ impl Moves<'_> {
             .unwrap_or(false))
     }
 
-    /// Nobody but its one owner signs in here (Node's own-home.ts `takesMove`).
-    pub(super) fn takes_move(&self) -> io::Result<bool> {
+    /// Nobody but one person signs in here, though a guest may hold a link (Node's own-home.ts `oneOwner`).
+    pub(super) fn one_owner(&self) -> io::Result<bool> {
         let root = self.lease.open_root()?;
         let config: Value =
             parse(&crate::workspace::provider_settings::read_config(&root)?).unwrap_or(Value::Null);
@@ -295,12 +295,17 @@ impl Moves<'_> {
             )
         };
         let admins = list("admins", "OMB_SIGNIN_EMAILS");
-        if !list("members", "OMB_SIGNIN_MEMBER_EMAILS").is_empty()
-            || admins.len() > 1
-            || admins.iter().any(|admin| admin.starts_with('@'))
-        {
+        Ok(list("members", "OMB_SIGNIN_MEMBER_EMAILS").is_empty()
+            && admins.len() <= 1
+            && !admins.iter().any(|admin| admin.starts_with('@')))
+    }
+
+    /// Nobody but its one owner signs in here, not even a guest (Node's own-home.ts `takesMove`).
+    pub(super) fn takes_move(&self) -> io::Result<bool> {
+        if !self.one_owner()? {
             return Ok(false);
         }
+        let root = self.lease.open_root()?;
         match folder::read(&root, "sessions.json", MAX_ROSTER_BYTES) {
             Ok(bytes) => {
                 let Ok(file) = parse::<Value>(&bytes) else {

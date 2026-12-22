@@ -14,6 +14,7 @@ use sha2::{Digest, Sha256};
 use std::sync::{Arc, Weak};
 use std::time::Duration;
 
+const NOT_OWNER: &str = "Only this place's owner moves a bot to or from it.";
 const SWEEP_EVERY: Duration = Duration::from_secs(15);
 
 pub(super) fn require_desktop_main(
@@ -28,10 +29,7 @@ pub(super) fn require_desktop_main(
                 .get(header::UPGRADE)
                 .is_some_and(|value| value.as_bytes().eq_ignore_ascii_case(b"websocket")));
     if companion || browser || reads.app.desktop.authorize_write(headers).is_err() {
-        return Err(Box::new(error(
-            StatusCode::FORBIDDEN,
-            "Only this place's owner moves a bot to or from it.",
-        )));
+        return Err(Box::new(error(StatusCode::FORBIDDEN, NOT_OWNER)));
     }
     Ok(())
 }
@@ -92,6 +90,24 @@ pub(super) fn authorize(
     Ok(false)
 }
 
+/// A paired phone is this place's owner only where nobody else signs in (Node's own-home.ts `ownServerOwner`).
+pub(super) async fn require_one_owner(reads: &Reads) -> Result<(), Box<Response>> {
+    let (app, lease) = (reads.app.clone(), reads.lease.clone().lock_owned().await);
+    let one_owner = tokio::task::spawn_blocking(move || {
+        lease.ensure_current()?;
+        moves(&app.desktop, &app.workspace, &lease, now_ms()?).one_owner()
+    })
+    .await;
+    match one_owner {
+        Ok(Ok(true)) => Ok(()),
+        Ok(Ok(false)) => Err(Box::new(error(StatusCode::FORBIDDEN, NOT_OWNER))),
+        _ => Err(Box::new(error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Could not estimate this bot's move.",
+        ))),
+    }
+}
+
 pub(super) async fn serve(
     State(reads): State<Reads>,
     uri: Uri,
@@ -142,7 +158,13 @@ pub(super) async fn serve(
     {
         return *refusal;
     }
-    write(reads, move |moves| act(moves, &id, ask)).await
+    write(reads, move |moves| {
+        if phone && ask.place() && !moves.one_owner()? {
+            return Ok((StatusCode::FORBIDDEN, json!({"error": NOT_OWNER})));
+        }
+        act(moves, &id, ask)
+    })
+    .await
 }
 
 fn act(moves: &Moves<'_>, id: &str, ask: Ask) -> Result<(StatusCode, Value), Stop> {

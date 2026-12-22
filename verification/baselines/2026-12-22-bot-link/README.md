@@ -91,3 +91,9 @@ Browser-cookie sessions of the admin scope also pass the new gate for `GET`; for
 origin, as Node needs. No test drives a cookie session here.
 
 No parser of outside input was added: the bodies still go through `move_body::read`. No fuzz target was needed.
+
+## Who owns the place, for a phone
+
+In review, the first version let an admin phone read a bot's size where other people sign in. Node counts an admin phone as the owner only where one person signs in (`own-home.ts` `oneOwner`: no members, at most one admin named by address). The same missing check covered the place states. Rust now applies that rule to both. Desktop requests are unchanged.
+
+`owner-red.log`: before the fix, 3 of 4 sign-in lists fail (members, two admins, a whole domain), each at the size route, which the test asks first. `owner-green.log`: after it, `bot-link`, `bot-move-states`, `move-state`, `bot-move-size` and `desktop-readiness` pass, 99 of 99, 0 skipped. Lists were set in `config.json`; the environment variables that override them were not compared.

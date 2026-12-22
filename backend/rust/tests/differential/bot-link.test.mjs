@@ -94,9 +94,10 @@ async function startRust(root, owner) {
   return { child, lines, url: line.split(" ").at(-1), dir: root };
 }
 
-async function startNode(source, owner, seeded) {
+async function startNode(source, owner, seeded, signIn) {
   const node = await launchVerificationServer({ OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0" },
-    undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (_config, copy) => {
+    undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (config, copy) => {
+      if (signIn) config.signIn = signIn;
       copyVerificationWorkspace(source, copy);
       copyFileSync(join(source, "environment-id"), join(copy, "environment-id"));
     }, { starter: seeded.starter, members: [seeded.starter, ...Object.values(seeded.bots)] });
@@ -105,7 +106,6 @@ async function startNode(source, owner, seeded) {
   });
   return { node, url: node.info.url, dir: node.info.dataDir };
 }
-
 
 const phoneHeaders = (token) => ({ authorization: `Bearer ${token}` });
 
@@ -273,5 +273,63 @@ for (const format of [2, 3]) {
         assert.deepEqual(timeless(b), timeless(a), `reopened ${bot}`);
       }
     });
+  });
+}
+
+for (const [name, signIn] of [
+  ["one admin is named", { admins: ["ada@example.test"] }],
+  ["members sign in too", { members: ["bo@example.test"] }],
+  ["two admins are named", { admins: ["ada@example.test", "bo@example.test"] }],
+  ["a whole domain is admin", { admins: ["@example.test"] }],
+]) {
+  test(`an admin phone is the owner of the place only as pinned Node says when ${name}`, {
+    skip: process.platform === "win32", timeout: 120_000,
+  }, async (t) => {
+    const root = await mkdtemp(join(tmpdir(), "omb-bot-link-owner-"));
+    const owner = randomBytes(32).toString("base64url");
+    let node;
+    let rust;
+    t.after(async () => {
+      if (rust) { await waitForExit(rust.child, { signal: "SIGTERM" }); rust.lines.close(); }
+      await node?.node.close();
+      await removeTempDir(root);
+    });
+    const seeded = await seedFixture(root, 3);
+    await writeFile(join(root, "environment-id"), randomUUID());
+    node = await startNode(root, owner, seeded, signIn);
+    const config = JSON.parse(await readFile(join(root, "config.json"), "utf8").catch(() => "{}"));
+    await writeFile(join(root, "config.json"), JSON.stringify({ ...config, signIn }));
+    rust = await startRust(root, owner);
+    const desktop = (side) => ({ "content-type": "application/json", origin: side.url, [ownerHeader]: owner });
+    await waitFor(async () => (await request(rust.url, `/api/bot-moves/${seeded.bots.walk}`, { headers: desktop(rust) })).status === 200, 10_000);
+    const phones = await Promise.all([node, rust].map(async (side) => {
+      const invite = await request(side.url, "/api/auth/pairing", { method: "POST", headers: desktop(side), body: JSON.stringify({ scopes: ["admin", "client"] }) });
+      assert.equal(invite.status, 200, JSON.stringify(invite));
+      const paired = await request(side.url, "/api/auth/pair", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: invite.body.code, label: "Phone", cookie: false, attemptId: randomUUID() }),
+      });
+      assert.equal(paired.status, 200, JSON.stringify(paired));
+      return paired.body.token;
+    }));
+    const statuses = [];
+    for (const [method, path, body] of [
+      ["GET", "place/size"], ["PUT", "place/size"], ["GET", "missing/size"], ["GET", "place"],
+      ["POST", "place", { v: 1, state: "place-moved", team: GARAGE }],
+      ["POST", "place", { v: 1, state: "place-arrived", team: GARAGE, on: [] }],
+      ["POST", "place", { v: 1, state: "repoint", team: SHED, from: GARAGE.id }],
+      ["POST", "place", { v: 1, state: "place-returning", team: GARAGE }],
+      ["POST", "place", { v: 1, state: "place-moving", team: GARAGE }],
+      ["POST", "place", { v: 1, state: "place-moved", team: GARAGE }],
+      ["POST", "stay", { v: 1, state: "moving", team: ACME }],
+      ["DELETE", "stay"],
+    ]) {
+      const [theirs, ours] = await Promise.all([node, rust].map((side, i) => request(side.url, `/api/bot-moves/${path.replace(/^(place|stay)/, (bot) => seeded.bots[bot])}`, {
+        method, headers: { "content-type": "application/json", ...phoneHeaders(phones[i]) }, body: body && JSON.stringify(body),
+      })));
+      assert.deepEqual(timeless(ours), timeless(theirs), `${method} ${path} ${JSON.stringify(body)}`);
+      statuses.push(theirs.status);
+    }
+    assert.equal(statuses.includes(403), name !== "one admin is named", JSON.stringify(statuses));
   });
 }

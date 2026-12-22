@@ -30,7 +30,11 @@ pub(super) async fn get(
         return StatusCode::NOT_FOUND.into_response();
     };
     match super::move_state::authorize(&reads, &headers, &method, companion.is_some()) {
-        Ok(true) => {}
+        Ok(true) => {
+            if let Err(refusal) = super::move_state::require_one_owner(&reads).await {
+                return *refusal;
+            }
+        }
         Ok(false) => {
             if let Err(refusal) = super::move_state::require_desktop_main(&reads, &headers, false) {
                 return *refusal;

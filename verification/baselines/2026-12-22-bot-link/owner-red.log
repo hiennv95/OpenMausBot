@@ -1,0 +1,118 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 391
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+✔ an admin phone is the owner of the place only as pinned Node says when one admin is named (3294.347959ms)
+✖ an admin phone is the owner of the place only as pinned Node says when members sign in too (2837.447375ms)
+✖ an admin phone is the owner of the place only as pinned Node says when two admins are named (3176.374375ms)
+✖ an admin phone is the owner of the place only as pinned Node says when a whole domain is admin (3405.079792ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 1
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13105.647541
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-link.test.mjs:285:3
+✖ an admin phone is the owner of the place only as pinned Node says when members sign in too (2837.447375ms)
+  AssertionError [ERR_ASSERTION]: GET place/size undefined
+  + actual - expected
+  
+    {
+      body: {
+  +     bytes: 0,
+  +     cap: 200000,
+  +     conversations: 0,
+  +     files: 0,
+  +     overCap: false,
+  +     rows: 0,
+  +     v: 1
+  -     error: "Only this place's owner moves a bot to or from it."
+      },
+  +   status: 200
+  -   status: 403
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/backend/rust/tests/differential/bot-link.test.mjs:330:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, bytes: 0, files: 0, conversations: 0, rows: 0, cap: 200000, overCap: false } },
+    expected: { status: 403, body: { error: "Only this place's owner moves a bot to or from it." } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link.test.mjs:285:3
+✖ an admin phone is the owner of the place only as pinned Node says when two admins are named (3176.374375ms)
+  AssertionError [ERR_ASSERTION]: GET place/size undefined
+  + actual - expected
+  
+    {
+      body: {
+  +     bytes: 0,
+  +     cap: 200000,
+  +     conversations: 0,
+  +     files: 0,
+  +     overCap: false,
+  +     rows: 0,
+  +     v: 1
+  -     error: "Only this place's owner moves a bot to or from it."
+      },
+  +   status: 200
+  -   status: 403
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/backend/rust/tests/differential/bot-link.test.mjs:330:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, bytes: 0, files: 0, conversations: 0, rows: 0, cap: 200000, overCap: false } },
+    expected: { status: 403, body: { error: "Only this place's owner moves a bot to or from it." } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link.test.mjs:285:3
+✖ an admin phone is the owner of the place only as pinned Node says when a whole domain is admin (3405.079792ms)
+  AssertionError [ERR_ASSERTION]: GET place/size undefined
+  + actual - expected
+  
+    {
+      body: {
+  +     bytes: 0,
+  +     cap: 200000,
+  +     conversations: 0,
+  +     files: 0,
+  +     overCap: false,
+  +     rows: 0,
+  +     v: 1
+  -     error: "Only this place's owner moves a bot to or from it."
+      },
+  +   status: 200
+  -   status: 403
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/backend/rust/tests/differential/bot-link.test.mjs:330:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, bytes: 0, files: 0, conversations: 0, rows: 0, cap: 200000, overCap: false } },
+    expected: { status: 403, body: { error: "Only this place's owner moves a bot to or from it." } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
