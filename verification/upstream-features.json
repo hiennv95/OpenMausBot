@@ -188,7 +188,7 @@
       "server/vault-store.test.ts",
       "server/workspace-backup-thread-rows.test.ts"
     ],
-    "status": "Pinned Node writes format 2 and reads through 3. The leased Rust inline reader matches pinned roster authority with SQLite absent or holding conflicting shadow rows. On a stopped Node-created format-2 workspace, the Rust test router matches the authorized snapshot, transcript page and current/stale SSE resume handshake. It preserves existing database and WAL bytes. Inspecting clean WAL databases can initialize empty WAL and shared-memory sidecars. Switchback with the rebuilt pinned bundle and published 0.1.204 server covers a settled format-3 fixture. Production startup and recovery across supported layouts remain open.",
+    "status": "Pinned Node writes format 2 and reads through 3. The leased Rust inline reader matches pinned roster authority with SQLite absent or holding conflicting shadow rows. On a stopped Node-created format-2 workspace, the Rust test router matches the authorized snapshot, transcript page and current/stale SSE resume handshake. It preserves existing database and WAL bytes. Inspecting clean WAL databases can initialize empty WAL and shared-memory sidecars. Switchback with the rebuilt pinned bundle and published 0.1.204 server covers a settled format-3 fixture. Rust recovers Node's pending registry saves in a 13-case differential on a default-feature debug build; a default-release rerun is pending. Production startup and recovery across supported layouts remain open.",
     "disposition": "unverified",
     "referenceEvidence": [
       "backend/rust/tests/registry.rs",
@@ -196,7 +196,9 @@
       "backend/rust/src/workspace/projection.rs",
       "verification/fixtures/workspace-projection.mjs",
       "verification/workspace-layout.test.mjs",
-      "verification/packaged-switchback.mjs"
+      "verification/packaged-switchback.mjs",
+      "backend/rust/tests/differential/registry-recovery.test.mjs",
+      "verification/baselines/2026-12-19-storage/README.md"
     ],
     "contracts": {
       "durableFiles": [
@@ -248,7 +250,7 @@
       "server/routes/bots-create.test.ts",
       "server/routes/bot-patch.test.ts"
     ],
-    "status": "Rust fixture only Added from 0.1.213, not yet verified against Rust: OMB_MAX_WORKSPACE_BOTS.",
+    "status": "The default release deletes an idle ordinary bot on formats 2 and 3 without the dispatch switch, matching pinned Node's responses, default-bot refusal, bot.deleted frame, owned rows and files, channel cleanup and Node reopen. Format-3 undo recovery is checked at interrupted checkpoints with each backend. Deleting an active bot still differs from Node on turn journals. Creation and the rest of the lifecycle remain open. Added from 0.1.213, not yet verified against Rust: OMB_MAX_WORKSPACE_BOTS.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [
@@ -286,7 +288,9 @@
     },
     "referenceEvidence": [
       "backend/rust/src/registry/write/bots.rs",
-      "backend/rust/tests/differential/task-writes.test.mjs"
+      "backend/rust/tests/differential/task-writes.test.mjs",
+      "verification/baselines/2026-12-19-bot-registry/README.md",
+      "backend/rust/tests/differential/conversation-writes.test.mjs"
     ]
   },
   {
@@ -352,7 +356,7 @@
       "server/decision-log.test.ts",
       "server/decision-log-wiring.test.ts"
     ],
-    "status": "Rust fixture only; queued unaddressed notes in mentions-only rooms are committed after the active digest, including after restart. Node resumes the resulting transcript and receipts. Room steer matches Node when queued lines pick different members with the same name. The multi-member round is verified on Node and remains open in Rust. The default Rust backend serves decision history and Settings Activity as JSON and CSV under owner and standalone admin authorization. It runs journal retention on startup and under the workspace lease while idle. Node reads contract-fixture Rust decisions after switchback. Journal recording parity remains open. The plain Claude route, built by default and off unless OMB_CLAUDE_DISPATCH=1, has fixture evidence for durable Stop retry after restart, including a newer Node write during switchback. It records the engine process group before the prompt is written, refuses dispatch when the engine's identity cannot be read, ends a group left by a killed backend before serving, and confirms an unconfirmed runner exit only once that group is gone. Processes that leave the group, real-engine acceptance, and the open registry rows under Blocks enabling keep production enablement closed. The opt-in Claude dispatch opens Ask-mode permission cards and matches pinned Node for allow, always-allow, deny, Stop, saved command and built-in tool grants, own-file reads and the safety floor on the fixture binary, except the stricter cases in verification/deviation-registry.md; the default-binary run is pending and question cards remain open.",
+    "status": "In the contract fixture, queued unaddressed notes in mentions-only rooms are committed after the active digest, including after restart. Node resumes the resulting transcript and receipts. Room steer matches Node when queued lines pick different members with the same name. The multi-member round is verified on Node and remains open in Rust. The default Rust backend serves decision history and Settings Activity as JSON and CSV under owner and standalone admin authorization. It runs journal retention on startup and under the workspace lease while idle. Node reads contract-fixture Rust decisions after switchback. Journal recording parity remains open. The plain Claude route, built by default and off unless OMB_CLAUDE_DISPATCH=1, has fixture evidence for durable Stop retry after restart, including a newer Node write during switchback. It records the engine process group before the prompt is written, refuses dispatch when the engine's identity cannot be read, ends a group left by a killed backend before serving, and confirms an unconfirmed runner exit only once that group is gone. Processes that leave the group, real-engine acceptance, and the open registry rows under Blocks enabling keep production enablement closed. The opt-in Claude dispatch opens Ask-mode permission cards and matches pinned Node for allow, always-allow, deny, Stop, saved command and built-in tool grants, own-file reads and the safety floor on the fixture binary, except the stricter cases in verification/deviation-registry.md; the default-binary run is pending. Question cards match pinned Node in backend/rust/tests/differential/conversation-writes.test.mjs; an answer given after Stop remains open.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -383,7 +387,8 @@
       "verification/baselines/2026-12-16-pinned/claude-contract/stop-recovery.md",
       "verification/baselines/2026-12-16-pinned/claude-contract/default-dispatch.md",
       "verification/engine-invocation.mjs",
-      "verification/baselines/2026-12-16-pinned/claude-contract/ask-approval.md"
+      "verification/baselines/2026-12-16-pinned/claude-contract/ask-approval.md",
+      "backend/rust/tests/differential/conversation-writes.test.mjs"
     ]
   },
   {
@@ -409,7 +414,7 @@
       "server/branch-leaf-index.test.ts",
       "server/routes/threads-page-leaf.test.ts"
     ],
-    "status": "Rust fixture verified with desktop and reference phone clients",
+    "status": "The contract-fixture differential in backend/rust/tests/differential/task-writes.test.mjs checks choosing a conversation version (leaf persistence and a busy thread) on formats 2 and 3, active-branch reads and room thread branch switching against pinned Node, including Node switchback. Phone clients and production evidence remain open.",
     "disposition": "unverified",
     "referenceEvidence": [
       "backend/rust/tests/differential/task-writes.test.mjs"
@@ -442,7 +447,7 @@
       "server/store.test.ts",
       "shared/data-context.test.ts"
     ],
-    "status": "Plain-text forks, automation markers, Data card context and send receipts verified in the Rust fixture. Bot API retry remains open Added from 0.1.213, not yet verified against Rust: server/routes/put-back-files.ts.",
+    "status": "Plain-text forks, automation markers, Data card context and send receipts verified in the Rust fixture. An encrypted Companion edit retries its own thread like pinned Node (backend/rust/tests/differential/conversation-writes.test.mjs). Bot API retry remains open. Added from 0.1.213, not yet verified against Rust: server/routes/put-back-files.ts.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [
@@ -457,7 +462,8 @@
       ]
     },
     "referenceEvidence": [
-      "backend/rust/tests/differential/task-writes.test.mjs"
+      "backend/rust/tests/differential/task-writes.test.mjs",
+      "backend/rust/tests/differential/conversation-writes.test.mjs"
     ]
   },
   {
@@ -501,7 +507,10 @@
       ]
     },
     "referenceEvidence": [
-      "backend/rust/tests/differential/task-writes.test.mjs"
+      "backend/rust/tests/differential/task-writes.test.mjs",
+      "verification/baselines/2026-12-20-bot-api/README.md",
+      "verification/baselines/2026-12-20-bot-api-body/README.md",
+      "verification/baselines/2026-12-20-bot-api-limit/README.md"
     ]
   },
   {
@@ -1142,7 +1151,7 @@
       "server/skills-index.test.ts",
       "server/routes/bot-messages-mcp.test.ts"
     ],
-    "status": "Upstream evidence identified Added from 0.1.213, not yet verified against Rust: OMB_MCP_SIGN_IN_KEY.",
+    "status": "Upstream evidence identified Rust strips OMB_MCP_SIGN_IN_KEY from the engine environment (backend/rust/src/engine/claude_invocation/environment.rs); its MCP sign-in use, added in 0.1.213, is not ported.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [
@@ -2814,7 +2823,7 @@
       "server/routes/bot-cloud-computer.test.ts",
       "server/cloud-send-memory.test.ts"
     ],
-    "status": "Default Rust release matches the pinned Node bot-move size estimate for desktop main in an isolated HTTP differential, including portable files and persisted transcript row counts. Paired owner authority and the full Bot Link, move and botMove workflows remain open. The standalone descriptor differential remains a failing gate. Production placement, transfer, failure and recovery evidence is open. Added from 0.1.213, not yet verified against Rust: server/routes/cloud-computer-aside.ts, cloud-computer-lifecycle.json.",
+    "status": "Default Rust release matches the pinned Node bot-move size estimate for desktop main in an isolated HTTP differential, including portable files and persisted transcript row counts. Paired owner authority and the full Bot Link, move and botMove workflows remain open. The typed-code session comparison in verification/mobile-standalone-baseline.test.mjs still fails because Rust does not advertise botLink, botMove and move. Rust's move file-selection rules match pinned Node on generated paths (backend/rust/tests/bot_move_files.rs) but are not wired to a route. Production placement, transfer, failure and recovery evidence is open. Added from 0.1.213, not yet verified against Rust: server/routes/cloud-computer-aside.ts, cloud-computer-lifecycle.json.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [
@@ -2837,7 +2846,13 @@
       "environment": [
         "OMB_TEST_LOOPBACK_CLOUD"
       ]
-    }
+    },
+    "referenceEvidence": [
+      "backend/rust/tests/differential/move-size.test.mjs",
+      "backend/rust/tests/bot_move_files.rs",
+      "verification/baselines/2026-12-22-bot-move-files/README.md",
+      "verification/mobile-standalone-baseline.test.mjs"
+    ]
   },
   {
     "id": "browser-extension-access",
@@ -3058,8 +3073,13 @@
       "server/routes/internal-mcp.test.ts",
       "server/routes/internal-threads.test.ts"
     ],
-    "status": "Pinned route and test references classified. Production candidate evidence is open. Added from 0.1.213, not yet verified against Rust: server/routes/internal-profile-model.ts, server/routes/internal-session-history.ts, server/routes/internal-tool-results.ts.",
-    "disposition": "unverified"
+    "status": "Pinned route and test references classified. With opt-in Claude dispatch, Rust registers the hook endpoint as pinned Node does (backend/rust/tests/differential/conversation-writes.test.mjs); /api/internal/data/mcp is served only by an opt-in data build (backend/rust/tests/data_mcp.rs); agents tool calls under /api/internal/ answer 501 (verification/deviation-registry.md). Production candidate evidence is open. Added from 0.1.213, not yet verified against Rust: server/routes/internal-profile-model.ts, server/routes/internal-session-history.ts, server/routes/internal-tool-results.ts.",
+    "disposition": "unverified",
+    "referenceEvidence": [
+      "backend/rust/tests/differential/conversation-writes.test.mjs",
+      "backend/rust/tests/data_mcp.rs",
+      "verification/deviation-registry.md"
+    ]
   },
   {
     "id": "mobile-data-boundary",
