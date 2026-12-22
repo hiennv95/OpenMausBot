@@ -1,0 +1,146 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 387
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+[doctor] first start of 0.1.213: 11 checks, 0 fixed, 0 need a person.
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:22334
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:22333
+[omb-turn] bot=5e9f9474-fe53-4769-a7cb-925e57421b8a text="first question" images=0 depth=0 card=false
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] bot=5e9f9474-fe53-4769-a7cb-925e57421b8a text="edited question" images=0 depth=0 card=false
+title generation: provider-error Error
+[omb-turn] bot=5e9f9474-fe53-4769-a7cb-925e57421b8a text="needs a card" images=0 depth=0 card=false
+[omb-turn] bot=5e9f9474-fe53-4769-a7cb-925e57421b8a text="slow turn" images=0 depth=0 card=false
+auto-recall: Rollback bot (5e9f9474-fe53-4769-a7cb-925e57421b8a) got 0 note and 2 conversation passage(s) in eed9a7bf-d78e-4bc2-8407-d44c46e15423
+Error: Custom { kind: AlreadyExists, error: "workspace lease owner is still active" }
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:21926
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:21925
+[omb-turn] bot=5e9f9474-fe53-4769-a7cb-925e57421b8a text="queued behind it" images=0 depth=0 card=false
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] bot=5e9f9474-fe53-4769-a7cb-925e57421b8a text="OpenMausBot restarted while your previous turn here was running and cu" images=0 depth=0 card=true
+openmausbot server on http://127.0.0.1:20061
+file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-2-xBLBjJ/dist-server/chunk-POPYW2PJ.js:4
+TA_DIR_HOST",UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,MAX_PID=2147483647,MAX_BOOT_ID=128,MAX_REAPER_GENERATIONS=128,MACHINE_ID=/^[0-9a-f]{32}$/,DataDirLeaseError=class extends Error{name="DataDirLeaseError"};function leaseError(message,cause){return Object.assign(new DataDirLeaseError(message),{cause})}function isPid(value){return Number.isInteger(value)&&value>0&&value<=MAX_PID}var cachedBootSession;function readBootSession(){try{if(process.platform==="linux")
+                                                                                                                                                                                                                                                                                                            ^
+
+DataDirLeaseError: OpenMausBot is already using this data directory (process 19270). Close the other instance first. If no OpenMausBot is running, delete this lease record and start again: "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-2-xBLBjJ/workspace/openmausbot-server.lease".
+    at leaseError (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-2-xBLBjJ/dist-server/chunk-POPYW2PJ.js:4:301)
+    at acquireDataDirLeaseInternal (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-2-xBLBjJ/dist-server/chunk-POPYW2PJ.js:40:125)
+    at acquireDataDirLease (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-2-xBLBjJ/dist-server/chunk-POPYW2PJ.js:42:495)
+    at acquireDataDirLeaseForProcess (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-2-xBLBjJ/dist-server/chunk-POPYW2PJ.js:46:435)
+    at file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-2-xBLBjJ/dist-server/index.js:16341:138
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at async node:internal/modules/esm/loader:650:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {
+  cause: undefined
+}
+
+Node.js v26.13.0
+✖ Published Node 0.1.213 and the default Rust release hand format 2 back and forth (5857.186083ms)
+[doctor] first start of 0.1.213: 11 checks, 0 fixed, 0 need a person.
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:20944
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:20943
+[omb-turn] bot=413e16e5-b15d-455a-b152-69356a241f83 text="first question" images=0 depth=0 card=false
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] bot=413e16e5-b15d-455a-b152-69356a241f83 text="edited question" images=0 depth=0 card=false
+title generation: provider-error Error
+[omb-turn] bot=413e16e5-b15d-455a-b152-69356a241f83 text="needs a card" images=0 depth=0 card=false
+[omb-turn] bot=413e16e5-b15d-455a-b152-69356a241f83 text="slow turn" images=0 depth=0 card=false
+auto-recall: Rollback bot (413e16e5-b15d-455a-b152-69356a241f83) got 0 note and 2 conversation passage(s) in 52572e1f-3fc6-4f92-8fb5-583623ed633e
+Error: Custom { kind: AlreadyExists, error: "workspace lease owner is still active" }
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:19820
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:19819
+[omb-turn] bot=413e16e5-b15d-455a-b152-69356a241f83 text="queued behind it" images=0 depth=0 card=false
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] bot=413e16e5-b15d-455a-b152-69356a241f83 text="OpenMausBot restarted while your previous turn here was running and cu" images=0 depth=0 card=true
+openmausbot server on http://127.0.0.1:20424
+file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-3-PM4ocG/dist-server/chunk-POPYW2PJ.js:4
+TA_DIR_HOST",UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,MAX_PID=2147483647,MAX_BOOT_ID=128,MAX_REAPER_GENERATIONS=128,MACHINE_ID=/^[0-9a-f]{32}$/,DataDirLeaseError=class extends Error{name="DataDirLeaseError"};function leaseError(message,cause){return Object.assign(new DataDirLeaseError(message),{cause})}function isPid(value){return Number.isInteger(value)&&value>0&&value<=MAX_PID}var cachedBootSession;function readBootSession(){try{if(process.platform==="linux")
+                                                                                                                                                                                                                                                                                                            ^
+
+DataDirLeaseError: OpenMausBot is already using this data directory (process 19453). Close the other instance first. If no OpenMausBot is running, delete this lease record and start again: "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-3-PM4ocG/workspace/openmausbot-server.lease".
+    at leaseError (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-3-PM4ocG/dist-server/chunk-POPYW2PJ.js:4:301)
+    at acquireDataDirLeaseInternal (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-3-PM4ocG/dist-server/chunk-POPYW2PJ.js:40:125)
+    at acquireDataDirLease (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-3-PM4ocG/dist-server/chunk-POPYW2PJ.js:42:495)
+    at acquireDataDirLeaseForProcess (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-3-PM4ocG/dist-server/chunk-POPYW2PJ.js:46:435)
+    at file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-3-PM4ocG/dist-server/index.js:16341:138
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at async node:internal/modules/esm/loader:650:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {
+  cause: undefined
+}
+
+Node.js v26.13.0
+✖ Published Node 0.1.213 and the default Rust release hand format 3 back and forth (6119.313958ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 40685.182917
+
+✖ failing tests:
+
+test at verification/packaged-switchback.mjs:448:3
+✖ Published Node 0.1.213 and the default Rust release hand format 2 back and forth (5857.186083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'bots.5e9f9474-fe53-4769-a7cb-925e57421b8a.tasks[9f01882f-f1f1-41b7-a007-c96843c0142b].futureThread: dropped'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d444c92f3d53ef5/verification/packaged-switchback.mjs:542:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'bots.5e9f9474-fe53-4769-a7cb-925e57421b8a.tasks[9f01882f-f1f1-41b7-a007-c96843c0142b].futureThread: dropped' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/packaged-switchback.mjs:448:3
+✖ Published Node 0.1.213 and the default Rust release hand format 3 back and forth (6119.313958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'threads.dc634625-41eb-43f0-bac5-bb1c8c4f59be.record.futureThread: dropped'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d444c92f3d53ef5/verification/packaged-switchback.mjs:542:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'threads.dc634625-41eb-43f0-bac5-bb1c8c4f59be.record.futureThread: dropped' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

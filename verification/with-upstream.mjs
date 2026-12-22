@@ -35,7 +35,7 @@ try {
   mkdirSync(join(source, fixtureDirectory), { recursive: true });
   for (const file of [
     "companion-devices.mjs", "companion-direct.mjs", "companion-noise.mjs", "harness-mcp-oracle.mjs", "registry-oracle.mjs",
-    "task-rollback.mjs",
+    "task-rollback.mjs", "flip-folder.mjs",
   ]) {
     copyFileSync(join(repository, fixtureDirectory, file), join(source, fixtureDirectory, file), constants.COPYFILE_EXCL);
   }

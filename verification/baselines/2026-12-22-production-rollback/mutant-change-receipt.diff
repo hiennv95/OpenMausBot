@@ -1,0 +1,13 @@
+diff --git a/backend/rust/src/registry/write.rs b/backend/rust/src/registry/write.rs
+index fa4f9bfa..1fad8c6e 100644
+--- a/backend/rust/src/registry/write.rs
++++ b/backend/rust/src/registry/write.rs
+@@ -121,7 +121,7 @@ impl DesktopSendId {
+     }
+ 
+     fn scoped_creation_key(&self, owner: &str, device: Option<&str>) -> String {
+-        let scope = json!([owner, ["loopback", null, device], self.0]);
++        let scope = json!([owner, ["loopback", null, device], self.0, 1]);
+         URL_SAFE_NO_PAD.encode(Sha256::digest(scope.to_string().as_bytes()))
+     }
+ }

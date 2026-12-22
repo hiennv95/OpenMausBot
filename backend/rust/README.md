@@ -149,6 +149,8 @@ OMB_PUBLISHED_NODE_ARCHIVE=/path/to/openmausbot-0.1.213.tgz \
   node verification/with-upstream.mjs node --test verification/packaged-switchback.mjs
 ```
 
+With that archive the same file also hands formats 2 and 3 back and forth between Node 0.1.213 and the default release binary (`backend/rust/target/release/omb-backend`, or `OMB_RUST_RELEASE_BIN`). Node creates and writes, Rust writes, Node writes, Rust opens again, and each stop is compared with the one before for lost conversations, branches, pins, receipts, queued messages, settings, notes, paired sessions, secret-file modes and unknown fields. The Node package gets the pinned source's `node_modules` through a symlink, because the archive ships none. Evidence: [production rollback](../../verification/baselines/2026-12-22-production-rollback/README.md).
+
 To exercise the separate IPv4 LAN listener, run the mobile differential with a private IPv4 address assigned to the test machine:
 
 ```sh

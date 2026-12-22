@@ -1,0 +1,12 @@
+diff --git a/backend/rust/src/registry/write.rs b/backend/rust/src/registry/write.rs
+index fa4f9bfa..04674434 100644
+--- a/backend/rust/src/registry/write.rs
++++ b/backend/rust/src/registry/write.rs
+@@ -420,6 +420,7 @@ impl BotThreadMetadata {
+             }
+             None => {}
+         }
++        row.retain(|key, _| !key.starts_with("future"));
+     }
+ 
+     pub fn save(

@@ -1,0 +1,34 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 336
+Progress: resolved 613, reused 613, downloaded 0, added 608
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.5s using pnpm v10.33.0
+[doctor] secret-modes: Others can read groups.json (0644). Fixed: Made groups.json owner-only.
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:19871
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:19870
+openmausbot server on http://127.0.0.1:19914
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:20612
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:20611
+openmausbot server on http://127.0.0.1:21554
+✔ Published Node 0.1.213 can resume and write the workspace after Rust writes (2443.262625ms)
+ℹ Published Node archive SHA-256 717b354fa3b2889c54e6235779eb6f02da593f428ff32a70886b63d6425f3d9a
+ℹ Packaged Node server index.js SHA-256 80ccff2742fb4ee89626e620abafec554fab0caa83e7ac228675464714ec099b
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2825.79
