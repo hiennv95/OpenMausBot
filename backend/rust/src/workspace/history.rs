@@ -1,5 +1,6 @@
 mod bot_lifecycle;
 mod bot_link_local;
+pub(crate) use bot_link_local::guard;
 mod branch;
 mod coordinator_record;
 mod edits;

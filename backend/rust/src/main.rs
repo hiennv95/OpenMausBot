@@ -177,6 +177,14 @@ async fn main() -> io::Result<()> {
         harness,
     )));
     let router = router.layer(axum::middleware::from_fn(protocol::private_json));
+    #[cfg(unix)]
+    let router = match &desktop {
+        Some(owner) => router.layer(axum::middleware::from_fn_with_state(
+            owner.clone(),
+            workspace::link_guard,
+        )),
+        None => router,
+    };
     #[cfg(all(unix, feature = "companion-direct"))]
     let (router, lan) = companion_host::attach(router, desktop, address, stopping.clone()).await?;
     tokio::pin!(signal);

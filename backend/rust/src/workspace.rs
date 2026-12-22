@@ -21,7 +21,9 @@ mod folder;
 #[cfg(unix)]
 pub(crate) mod harness_roster;
 #[cfg(unix)]
-mod history;
+pub(crate) mod history;
+#[cfg(unix)]
+pub(crate) use history::guard as link_guard;
 #[cfg(unix)]
 mod inbox;
 #[cfg(unix)]

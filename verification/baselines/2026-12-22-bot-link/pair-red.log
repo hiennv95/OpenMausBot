@@ -1,0 +1,576 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Done in 2.8s using pnpm v10.33.0
+▶ the accepting side of pairing keeps one record and ends sign-ins like pinned Node on format 2
+  ✖ pairing is refused to everyone but an admin phone, writing nothing (5.802458ms)
+  ✖ a phone pairs a computer and the record is the same (13.691625ms)
+  ✖ pairing again replaces the sign-in and a second computer adds one (28.19275ms)
+  ✖ the link's sign-in reaches only sync and file, on every route (39.378333ms)
+  ✖ a link asking to exchange is told to try later, never that it is unpaired (0.3975ms)
+  ✖ unlinking one computer ends its sign-in only, unlinking all removes the record (12.191458ms)
+  ✖ ten computers fit and the eleventh is refused (13.09625ms)
+  ✖ a second admin ends every link at the next ask, like Node (41.836875ms)
+  ✔ no token reaches the logs (0.393083ms)
+✖ the accepting side of pairing keeps one record and ends sign-ins like pinned Node on format 2 (3266.546ms)
+▶ the accepting side of pairing keeps one record and ends sign-ins like pinned Node on format 3
+  ✖ pairing is refused to everyone but an admin phone, writing nothing (2.939916ms)
+  ✖ a phone pairs a computer and the record is the same (26.289834ms)
+  ✖ pairing again replaces the sign-in and a second computer adds one (37.280083ms)
+  ✖ the link's sign-in reaches only sync and file, on every route (22.853042ms)
+  ✖ a link asking to exchange is told to try later, never that it is unpaired (0.28425ms)
+  ✖ unlinking one computer ends its sign-in only, unlinking all removes the record (11.424709ms)
+  ✖ ten computers fit and the eleventh is refused (14.689042ms)
+  ✖ a second admin ends every link at the next ask, like Node (36.230416ms)
+  ✔ no token reaches the logs (0.259875ms)
+✖ the accepting side of pairing keeps one record and ends sign-ins like pinned Node on format 3 (3294.594417ms)
+✖ each side reopens the other's link on format 2 (2895.645042ms)
+✖ each side reopens the other's link on format 3 (3234.329125ms)
+✖ a restart keeps the link and its sign-in (2957.051542ms)
+▶ a record Rust cannot read is never written over
+  ✖ not JSON (2965.726834ms)
+  ✖ another version (2838.25175ms)
+✖ a record Rust cannot read is never written over (5804.340417ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 2
+ℹ fail 24
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21870.902125
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:241:13
+✖ pairing is refused to everyone but an admin phone, writing nothing (5.802458ms)
+  AssertionError [ERR_ASSERTION]: chat phone
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     error: 'forbidden: this session lacks the admin scope',
+  -     errorKey: 'serverError.auth.lacksScope',
+  -     errorParams: {
+  -       scope: 'admin'
+  -     }
+  -   },
+  -   status: 403
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:231:55)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:245:15)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:241:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 403, body: { error: 'forbidden: this session lacks the admin scope', errorKey: 'serverError.auth.lacksScope', errorParams: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:255:13
+✖ a phone pairs a computer and the record is the same (13.691625ms)
+  AssertionError [ERR_ASSERTION]: answer
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     place: {
+  -       id: '<id>',
+  -       name: 'Desk'
+  -     },
+  -     token: '<token>'
+  -   },
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:231:55)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:258:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:255:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { token: '<token>', place: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:264:13
+✖ pairing again replaces the sign-in and a second computer adds one (28.19275ms)
+  AssertionError [ERR_ASSERTION]: again
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     place: {
+  -       id: '<id>',
+  -       name: 'Desk 2'
+  -     },
+  -     token: '<token>'
+  -   },
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:231:55)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:266:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:264:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { token: '<token>', place: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:278:13
+✖ the link's sign-in reaches only sync and file, on every route (39.378333ms)
+  TypeError [Error]: Cannot read properties of undefined (reading '1')
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:291:88)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:278:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:302:13
+✖ a link asking to exchange is told to try later, never that it is unpaired (0.3975ms)
+  TypeError [Error]: Cannot read properties of undefined (reading '1')
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:303:162)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:302:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:312:13
+✖ unlinking one computer ends its sign-in only, unlinking all removes the record (12.191458ms)
+  AssertionError [ERR_ASSERTION]: one
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     ok: true
+  -   },
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:231:55)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:314:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:312:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { ok: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:326:13
+✖ ten computers fit and the eleventh is refused (13.09625ms)
+  AssertionError [ERR_ASSERTION]: place 0
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     place: {
+  -       id: '<id>',
+  -       name: 'Desk'
+  -     },
+  -     token: '<token>'
+  -   },
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:231:55)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:329:15)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:326:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { token: '<token>', place: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:336:13
+✖ a second admin ends every link at the next ask, like Node (41.836875ms)
+  AssertionError [ERR_ASSERTION]: pair
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     place: {
+  -       id: '<id>',
+  -       name: 'Desk'
+  -     },
+  -     token: '<token>'
+  -   },
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:231:55)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:339:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:336:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { token: '<token>', place: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:241:13
+✖ pairing is refused to everyone but an admin phone, writing nothing (2.939916ms)
+  AssertionError [ERR_ASSERTION]: chat phone
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     error: 'forbidden: this session lacks the admin scope',
+  -     errorKey: 'serverError.auth.lacksScope',
+  -     errorParams: {
+  -       scope: 'admin'
+  -     }
+  -   },
+  -   status: 403
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:231:55)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:245:15)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:241:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 403, body: { error: 'forbidden: this session lacks the admin scope', errorKey: 'serverError.auth.lacksScope', errorParams: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:255:13
+✖ a phone pairs a computer and the record is the same (26.289834ms)
+  AssertionError [ERR_ASSERTION]: answer
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     place: {
+  -       id: '<id>',
+  -       name: 'Desk'
+  -     },
+  -     token: '<token>'
+  -   },
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:231:55)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:258:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:255:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { token: '<token>', place: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:264:13
+✖ pairing again replaces the sign-in and a second computer adds one (37.280083ms)
+  AssertionError [ERR_ASSERTION]: again
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     place: {
+  -       id: '<id>',
+  -       name: 'Desk 2'
+  -     },
+  -     token: '<token>'
+  -   },
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:231:55)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:266:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:264:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { token: '<token>', place: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:278:13
+✖ the link's sign-in reaches only sync and file, on every route (22.853042ms)
+  TypeError [Error]: Cannot read properties of undefined (reading '1')
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:291:88)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:278:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:302:13
+✖ a link asking to exchange is told to try later, never that it is unpaired (0.28425ms)
+  TypeError [Error]: Cannot read properties of undefined (reading '1')
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:303:162)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:302:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:312:13
+✖ unlinking one computer ends its sign-in only, unlinking all removes the record (11.424709ms)
+  AssertionError [ERR_ASSERTION]: one
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     ok: true
+  -   },
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:231:55)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:314:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:312:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { ok: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:326:13
+✖ ten computers fit and the eleventh is refused (14.689042ms)
+  AssertionError [ERR_ASSERTION]: place 0
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     place: {
+  -       id: '<id>',
+  -       name: 'Desk'
+  -     },
+  -     token: '<token>'
+  -   },
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:231:55)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:329:15)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:326:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { token: '<token>', place: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:336:13
+✖ a second admin ends every link at the next ask, like Node (36.230416ms)
+  AssertionError [ERR_ASSERTION]: pair
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     place: {
+  -       id: '<id>',
+  -       name: 'Desk'
+  -     },
+  -     token: '<token>'
+  -   },
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:231:55)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:339:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:336:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { token: '<token>', place: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:351:3
+✖ each side reopens the other's link on format 2 (2895.645042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      200,
+  +   404
+  -   200
+    ]
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:361:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 200, 404 ],
+    expected: [ 200, 200 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:351:3
+✖ each side reopens the other's link on format 3 (3234.329125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      200,
+  +   404
+  -   200
+    ]
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:361:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 200, 404 ],
+    expected: [ 200, 200 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:385:1
+✖ a restart keeps the link and its sign-in (2957.051542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:391:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:405:13
+✖ not JSON (2965.726834ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 501
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:411:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:405:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 501,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-pair.test.mjs:405:13
+✖ another version (2838.25175ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 501
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:411:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-pair.test.mjs:405:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 501,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -12,6 +12,7 @@ const ENDED_MAX: usize = 10;
 
 struct Place {
     id: String,
+    name: String,
 }
 
 #[derive(Debug, PartialEq)]
@@ -24,9 +25,11 @@ pub enum Word {
 pub enum Switch {
     Cloud {
         origin: String,
+        key: String,
     },
     Other {
         origin: String,
+        key: String,
         place_matches: bool,
         via: bool,
     },
@@ -43,17 +46,15 @@ pub enum Switch {
 pub struct Pair {
     pub has_kind: bool,
     pub invite: bool,
+    pub computer_id: String,
+    pub computer_name: String,
+    pub name: String,
+    pub kind: Option<String>,
 }
 
 #[derive(Debug, PartialEq)]
 pub struct Ended {
     pub origin: String,
-}
-
-#[derive(Debug, PartialEq)]
-pub enum Record {
-    Off,
-    Linked,
 }
 
 fn units(text: &str) -> usize {
@@ -79,8 +80,10 @@ fn hex8(text: &str) -> bool {
             .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }
 
-fn name(raw: &str) -> Option<()> {
-    (1..=120).contains(&units(trim(raw))).then_some(())
+fn name(raw: &str) -> Option<String> {
+    (1..=120)
+        .contains(&units(trim(raw)))
+        .then(|| trim(raw).to_owned())
 }
 
 fn place(value: &Value) -> Option<Place> {
@@ -88,8 +91,10 @@ fn place(value: &Value) -> Option<Place> {
         .as_object()
         .filter(|body| only(body, &["id", "name"]))?;
     let id = text(body, "id").filter(|id| (1..=200).contains(&units(id)))?;
-    name(text(body, "name")?)?;
-    Some(Place { id: id.to_owned() })
+    Some(Place {
+        id: id.to_owned(),
+        name: name(text(body, "name")?)?,
+    })
 }
 
 fn origin(body: &Map<String, Value>) -> Option<String> {
@@ -107,7 +112,7 @@ fn token(body: &Map<String, Value>) -> Option<()> {
         .then_some(())
 }
 
-fn named(body: &Map<String, Value>) -> Option<()> {
+fn named(body: &Map<String, Value>) -> Option<String> {
     name(text(body, "name")?)
 }
 
@@ -126,9 +131,10 @@ pub fn switch(body: &Value) -> Option<Switch> {
             }
             token(body)?;
             named(body)?;
-            place(body.get("cloud")?)?;
+            let cloud = place(body.get("cloud")?)?;
             Some(Switch::Cloud {
                 origin: origin(body)?,
+                key: peer_key(&cloud.id),
             })
         }
         Some(Value::Bool(true)) => {
@@ -156,6 +162,7 @@ pub fn switch(body: &Value) -> Option<Switch> {
             let peer = place(body.get("peer")?)?;
             Some(Switch::Other {
                 origin: origin(body)?,
+                key: peer_key(&peer.id),
                 place_matches: peer.id == environment_id,
                 via: body.contains_key("via"),
             })
@@ -205,17 +212,39 @@ pub fn switch(body: &Value) -> Option<Switch> {
     }
 }
 
+/// The body of `POST /api/bot-link/sync`: `{fresh?, ack, frames, wait}`, strict.
+pub fn sync(body: &Value) -> bool {
+    let Some(body) = body
+        .as_object()
+        .filter(|b| only(b, &["fresh", "ack", "frames", "wait"]))
+    else {
+        return false;
+    };
+    let whole = |key: &str, most: f64| {
+        body.get(key)
+            .and_then(Value::as_f64)
+            .is_some_and(|n| n >= 0.0 && n.fract() == 0.0 && n <= most)
+    };
+    body.get("fresh").is_none_or(Value::is_boolean)
+        && whole("ack", 9_007_199_254_740_991.0)
+        && whole("wait", 25_000.0)
+        && body
+            .get("frames")
+            .and_then(Value::as_array)
+            .is_some_and(|f| f.len() <= 500)
+}
+
 /// The body of `POST /api/bot-link/pair`.
 pub fn pair(body: &Value) -> Option<Pair> {
     let body = body.as_object()?;
     if !only(body, &["computer", "name", "kind", "invite"]) {
         return None;
     }
-    place(body.get("computer")?)?;
-    named(body)?;
-    let has_kind = match body.get("kind") {
-        None => false,
-        Some(Value::String(kind)) if kind == "computer" || kind == "server" => true,
+    let computer = place(body.get("computer")?)?;
+    let name = named(body)?;
+    let kind = match body.get("kind") {
+        None => None,
+        Some(Value::String(kind)) if kind == "computer" || kind == "server" => Some(kind.clone()),
         Some(_) => return None,
     };
     let invite = match body.get("invite") {
@@ -223,7 +252,14 @@ pub fn pair(body: &Value) -> Option<Pair> {
         Some(Value::Bool(true)) => true,
         Some(_) => return None,
     };
-    Some(Pair { has_kind, invite })
+    Some(Pair {
+        has_kind: kind.is_some(),
+        invite,
+        computer_id: computer.id,
+        computer_name: computer.name,
+        name,
+        kind,
+    })
 }
 
 fn loopback(host: &str) -> bool {
@@ -296,23 +332,420 @@ pub fn ended(bytes: &[u8], now: u64) -> Vec<Ended> {
     kept
 }
 
-/// `bot-link.json` as this place reads it: a record that is not valid JSON, not version 2, or another place's, is no link.
-/// One that may be this place's own counts as a link, and is never touched.
-pub fn record(bytes: &[u8], own: &str) -> Record {
-    let Ok(Value::Object(state)) = crate::json_input::from_slice::<Value>(bytes) else {
-        return Record::Off;
-    };
-    let ours = state.get("v").and_then(Value::as_u64) == Some(2)
-        && matches!(text(&state, "role"), Some("dialer" | "acceptor"))
-        && state
-            .get("self")
-            .and_then(Value::as_object)
-            .and_then(|place| text(place, "id"))
-            == Some(own)
-        && ["peers", "threads", "work"]
+pub const PEERS_MAX: usize = 10;
+
+pub fn peer_key(id: &str) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(id.as_bytes())[..4]
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+pub enum Read {
+    /// No record, or one this place does not read as its link.
+    Off,
+    /// A record Node reads as a link that Rust does not serve yet (a place it asks, a link that lapsed).
+    Unserved,
+    /// This place's own record, as Node's schema reads it: unknown keys dropped, names trimmed.
+    Link(Map<String, Value>),
+}
+
+fn obj(value: &Value) -> Option<&Map<String, Value>> {
+    value.as_object()
+}
+
+fn limited(value: &Value, most: usize) -> Option<Value> {
+    (units(value.as_str()?) <= most).then(|| value.clone())
+}
+
+type Field<'a> = (&'a str, &'a dyn Fn(&Value) -> Option<Value>, bool);
+
+fn pick(from: &Map<String, Value>, fields: &[Field]) -> Option<Map<String, Value>> {
+    let mut out = Map::new();
+    for (key, check, required) in fields {
+        match from.get(*key) {
+            Some(value) => {
+                out.insert((*key).to_owned(), check(value)?);
+            }
+            None if *required => return None,
+            None => {}
+        }
+    }
+    Some(out)
+}
+
+fn text_value(value: &Value) -> Option<Value> {
+    value.is_string().then(|| value.clone())
+}
+
+fn number_value(value: &Value) -> Option<Value> {
+    value.is_number().then(|| value.clone())
+}
+
+fn bool_value(value: &Value) -> Option<Value> {
+    value.is_boolean().then(|| value.clone())
+}
+
+fn one_of(value: &Value, names: &[&str]) -> Option<Value> {
+    names.contains(&value.as_str()?).then(|| value.clone())
+}
+
+fn bot_id(value: &Value) -> Option<Value> {
+    let id = value.as_str()?;
+    ((1..=128).contains(&id.len())
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-'))
+    .then(|| value.clone())
+}
+
+fn state_place(value: &Value) -> Option<Value> {
+    let place = place(value)?;
+    Some(serde_json::json!({"id": place.id, "name": place.name}))
+}
+
+fn linked_bot(value: &Value) -> Option<Value> {
+    let bot = obj(value)?;
+    let short = |most: usize| move |value: &Value| limited(value, most);
+    let (title, description, model, tag) = (short(200), short(400), short(200), short(64));
+    let name_value = |value: &Value| name(value.as_str()?).map(Value::String);
+    let level = |value: &Value| one_of(value, &["ask", "edits", "auto", "full", "custom"]);
+    pick(
+        bot,
+        &[
+            ("id", &bot_id, true),
+            ("name", &name_value, true),
+            ("title", &title, false),
+            ("description", &description, false),
+            ("model", &model, false),
+            ("level", &level, false),
+            ("color", &tag, false),
+            ("mascotBody", &tag, false),
+            ("mascotFaceColor", &tag, false),
+            ("mascotBodyColor", &tag, false),
+            ("mascotMaterial", &tag, false),
+            ("chief", &bool_value, false),
+            ("threadId", &bot_id, false),
+            ("paused", &bool_value, false),
+        ],
+    )
+    .map(Value::Object)
+}
+
+fn state_peer(value: &Value) -> Option<Value> {
+    let peer = obj(value)?;
+    let bots = |value: &Value| {
+        value
+            .as_array()?
             .iter()
-            .all(|key| state.get(*key).is_some_and(Value::is_object));
-    if ours { Record::Linked } else { Record::Off }
+            .map(linked_bot)
+            .collect::<Option<Vec<_>>>()
+            .map(Value::Array)
+    };
+    let kind = |value: &Value| one_of(value, &["cloud", "server", "computer"]);
+    let level = |value: &Value| {
+        let n = value.as_f64()?;
+        (n.fract() == 0.0 && n > 0.0).then(|| value.clone())
+    };
+    pick(
+        peer,
+        &[
+            ("place", &state_place, true),
+            ("bots", &bots, true),
+            ("sessionId", &text_value, false),
+            ("seenAt", &number_value, true),
+            ("kind", &kind, false),
+            ("level", &level, false),
+        ],
+    )
+    .map(Value::Object)
+}
+
+fn record_of(value: &Value, each: impl Fn(&Value) -> Option<Value>) -> Option<Value> {
+    let mut out = Map::new();
+    for (key, one) in obj(value)? {
+        out.insert(key.clone(), each(one)?);
+    }
+    Some(Value::Object(out))
+}
+
+fn thread(value: &Value) -> Option<Value> {
+    pick(
+        obj(value)?,
+        &[("threadId", &text_value, true), ("at", &number_value, true)],
+    )
+    .map(Value::Object)
+}
+
+fn work(value: &Value) -> Option<Value> {
+    let done = |value: &Value| {
+        pick(
+            obj(value)?,
+            &[
+                ("ok", &bool_value, true),
+                ("outcome", &text_value, false),
+                ("text", &text_value, false),
+            ],
+        )
+        .map(Value::Object)
+    };
+    pick(
+        obj(value)?,
+        &[
+            ("peer", &text_value, true),
+            ("root", &text_value, true),
+            ("from", &text_value, true),
+            ("person", &text_value, false),
+            ("at", &number_value, true),
+            ("child", &text_value, false),
+            ("done", &done, false),
+            ("ackedAt", &number_value, false),
+        ],
+    )
+    .map(Value::Object)
+}
+
+fn literal_true(value: &Value) -> Option<Value> {
+    (value == &Value::Bool(true)).then(|| value.clone())
+}
+
+/// `bot-link.json` as this place reads it (Node's `stateSchema` and `readState`): a record that is not JSON, fails the
+/// schema, is another place's, or names only this place, is no link. Anything else is this place's link.
+pub fn read(bytes: &[u8], own: &str, now: u64) -> Read {
+    let Ok(Value::Object(state)) = crate::json_input::from_slice::<Value>(bytes) else {
+        return Read::Off;
+    };
+    let role = |value: &Value| one_of(value, &["dialer", "acceptor"]);
+    let version = |value: &Value| (value.as_u64() == Some(2)).then(|| value.clone());
+    let peers = |value: &Value| record_of(value, state_peer);
+    let threads = |value: &Value| record_of(value, thread);
+    let works = |value: &Value| record_of(value, work);
+    let links = |value: &Value| {
+        record_of(value, |link| {
+            let link = obj(link)?;
+            let mut known = state_peer(&Value::Object(
+                link.iter()
+                    .filter(|(key, _)| {
+                        ![
+                            "role",
+                            "origin",
+                            "token",
+                            "account",
+                            "sleeps",
+                            "via",
+                            "dialed",
+                            "environmentId",
+                        ]
+                        .contains(&key.as_str())
+                    })
+                    .map(|(key, value)| (key.clone(), value.clone()))
+                    .collect(),
+            ))?;
+            let own_link = pick(
+                link,
+                &[
+                    ("role", &role, true),
+                    ("origin", &text_value, false),
+                    ("token", &text_value, false),
+                    ("account", &text_value, false),
+                    ("sleeps", &bool_value, false),
+                    (
+                        "via",
+                        &|v: &Value| (v == "tunnel").then(|| v.clone()),
+                        false,
+                    ),
+                    ("dialed", &literal_true, false),
+                    ("environmentId", &text_value, true),
+                ],
+            )?;
+            link.get("kind")?;
+            known.as_object_mut()?.extend(own_link);
+            Some(known)
+        })
+    };
+    let Some(mut clean) = pick(
+        &state,
+        &[
+            ("v", &version, true),
+            ("role", &role, true),
+            ("self", &state_place, true),
+            ("origin", &text_value, false),
+            ("token", &text_value, false),
+            ("account", &text_value, false),
+            ("sleeps", &bool_value, false),
+            ("dialed", &literal_true, false),
+            ("peers", &peers, true),
+            ("threads", &threads, true),
+            ("work", &works, true),
+            ("links", &links, false),
+        ],
+    ) else {
+        return Read::Off;
+    };
+    if clean["self"]["id"] != own {
+        return Read::Off;
+    }
+    let peers = clean["peers"].as_object().cloned().unwrap_or_default();
+    let itself = peers
+        .values()
+        .filter(|peer| peer["place"]["id"] == own)
+        .count();
+    if itself > 0 {
+        return if itself == peers.len() {
+            Read::Off
+        } else {
+            Read::Unserved
+        };
+    }
+    let lapsed = peers.values().any(|peer| {
+        peer["seenAt"]
+            .as_f64()
+            .is_none_or(|at| now as f64 - at > LINK_EXPIRES_MS)
+    });
+    let dials = clean["role"] != "acceptor" || clean.contains_key("links");
+    if dials || lapsed {
+        return Read::Unserved;
+    }
+    clean.remove("links");
+    Read::Link(clean)
+}
+
+/// A JavaScript object's own keys: array indexes first, ascending, then the rest as they were added.
+fn js_entries(map: &Map<String, Value>) -> Vec<(&String, &Value)> {
+    let index = |key: &str| {
+        key.parse::<u32>()
+            .ok()
+            .filter(|n| *n != u32::MAX && n.to_string() == key)
+    };
+    let mut indexed: Vec<_> = map
+        .iter()
+        .filter_map(|(k, v)| index(k).map(|n| (n, k, v)))
+        .collect();
+    indexed.sort_by_key(|(n, ..)| *n);
+    indexed
+        .into_iter()
+        .map(|(_, k, v)| (k, v))
+        .chain(map.iter().filter(|(k, _)| index(k).is_none()))
+        .collect()
+}
+
+pub fn status(state: &Map<String, Value>) -> Value {
+    let empty = Map::new();
+    let peers = js_entries(state["peers"].as_object().unwrap_or(&empty));
+    let bots = |peer: &Value| peer["bots"].as_array().map_or(0, Vec::len);
+    serde_json::json!({
+        "on": true,
+        "role": "acceptor",
+        "online": false,
+        "self": state["self"],
+        "peers": peers.iter().map(|(_, peer)| serde_json::json!({
+            "id": peer["place"]["id"], "name": peer["place"]["name"], "online": false, "bots": bots(peer)
+        })).collect::<Vec<_>>(),
+        "links": peers.iter().map(|(key, peer)| serde_json::json!({
+            "key": key, "role": "acceptor", "kind": peer.get("kind").unwrap_or(&Value::from("computer")),
+            "environmentId": peer["place"]["id"], "name": peer["place"]["name"], "online": false,
+            "bots": bots(peer), "seenAt": peer["seenAt"]
+        })).collect::<Vec<_>>(),
+        "bots": peers.iter().map(|(_, peer)| bots(peer)).sum::<usize>(),
+        "waiting": 0,
+    })
+}
+
+/// The key of the place whose link this session is.
+pub fn peer_of_session(state: &Map<String, Value>, session: &str) -> Option<String> {
+    state["peers"]
+        .as_object()?
+        .iter()
+        .find(|(_, peer)| peer["sessionId"] == session)
+        .map(|(key, _)| key.clone())
+}
+
+pub enum Paired {
+    Full,
+    Done {
+        state: Map<String, Value>,
+        replaced: Option<String>,
+    },
+}
+
+/// Node's `link.pair`: one more place that asks this one, with the sign-in it uses.
+pub fn link_pair(
+    state: Option<&Map<String, Value>>,
+    me: (&str, &str),
+    session: &str,
+    computer: (&str, &str),
+    kind: Option<&str>,
+    now: u64,
+) -> Paired {
+    let key = peer_key(computer.0);
+    let mut state = state.cloned().unwrap_or_else(|| {
+        serde_json::json!({
+            "v": 2, "role": "acceptor", "self": {"id": me.0, "name": me.1},
+            "peers": {}, "threads": {}, "work": {}
+        })
+        .as_object()
+        .cloned()
+        .unwrap_or_default()
+    });
+    let Some(peers) = state.get_mut("peers").and_then(Value::as_object_mut) else {
+        return Paired::Full;
+    };
+    let known = peers.get(&key).cloned();
+    if known.is_none() && peers.len() >= PEERS_MAX {
+        return Paired::Full;
+    }
+    let replaced = known
+        .as_ref()
+        .and_then(|peer| peer["sessionId"].as_str().map(str::to_owned));
+    let bots = match &known {
+        Some(peer) if peer["place"]["id"] == computer.0 => peer["bots"].clone(),
+        _ => Value::Array(Vec::new()),
+    };
+    let mut peer = Map::new();
+    peer.insert(
+        "place".into(),
+        serde_json::json!({"id": computer.0, "name": computer.1}),
+    );
+    peer.insert("bots".into(), bots);
+    peer.insert("sessionId".into(), Value::from(session));
+    peer.insert("seenAt".into(), Value::from(now));
+    if let Some(kind) = kind.filter(|kind| *kind != "computer") {
+        peer.insert("kind".into(), Value::from(kind));
+    }
+    peers.insert(key, Value::Object(peer));
+    state.insert("self".into(), serde_json::json!({"id": me.0, "name": me.1}));
+    Paired::Done { state, replaced }
+}
+
+/// Node's `link.unpair`: one place that asks this one (or all of them) is unlinked, and its sign-ins end. The record goes
+/// with the last one.
+pub fn unpair(
+    state: &Map<String, Value>,
+    computer: Option<&str>,
+) -> (Option<Map<String, Value>>, Vec<String>) {
+    let mut state = state.clone();
+    let mut ended = Vec::new();
+    let wanted = computer.map(peer_key);
+    if let Some(peers) = state.get_mut("peers").and_then(Value::as_object_mut) {
+        let gone: Vec<String> = peers
+            .keys()
+            .filter(|key| wanted.as_ref().is_none_or(|wanted| wanted == *key))
+            .cloned()
+            .collect();
+        for key in gone {
+            if let Some(session) = peers
+                .remove(&key)
+                .and_then(|peer| peer["sessionId"].as_str().map(str::to_owned))
+            {
+                ended.push(session);
+            }
+        }
+        if peers.is_empty() {
+            return (None, ended);
+        }
+    }
+    (Some(state), ended)
 }
 
 #[cfg(test)]
@@ -350,13 +783,34 @@ mod tests {
     }
 
     #[test]
-    fn a_record_that_is_not_this_place_s_is_no_link() {
+    fn a_record_is_read_by_node_s_schema() {
         let mine = json!({"v": 2, "role": "acceptor", "self": {"id": "me", "name": "Desk"}, "peers": {}, "threads": {}, "work": {}});
         let bytes = mine.to_string().into_bytes();
-        assert_eq!(record(&bytes, "me"), Record::Linked);
-        assert_eq!(record(&bytes, "you"), Record::Off);
-        assert_eq!(record(b"{", "me"), Record::Off);
-        assert_eq!(record(br#"{"v":1}"#, "me"), Record::Off);
+        assert!(matches!(read(&bytes, "me", 0), Read::Link(_)));
+        assert!(matches!(read(&bytes, "you", 0), Read::Off));
+        assert!(matches!(read(b"{", "me", 0), Read::Off));
+        assert!(matches!(read(br#"{"v":1}"#, "me", 0), Read::Off));
+        let strange = json!({"v": 2, "role": "acceptor", "self": {"id": "me", "name": "Desk"}, "peers": {"0a1b2c3d": {"place": {"id": "x", "name": "X"}}}, "threads": {}, "work": {}});
+        assert!(matches!(
+            read(strange.to_string().as_bytes(), "me", 0),
+            Read::Off
+        ));
+    }
+
+    #[test]
+    fn pairing_and_unpairing_keep_one_record() {
+        let Paired::Done { state, replaced } =
+            link_pair(None, ("me", "Desk"), "s1", ("c1", "Laptop"), None, 5)
+        else {
+            panic!()
+        };
+        assert_eq!(replaced, None);
+        let key = peer_key("c1");
+        assert_eq!(peer_of_session(&state, "s1"), Some(key));
+        let (rest, ended) = unpair(&state, Some("other"));
+        assert!(rest.is_some() && ended.is_empty());
+        let (rest, ended) = unpair(&state, Some("c1"));
+        assert!(rest.is_none() && ended == ["s1"]);
     }
 
     #[test]

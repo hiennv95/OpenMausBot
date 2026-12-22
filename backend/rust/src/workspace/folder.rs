@@ -119,6 +119,14 @@ pub(in crate::workspace) fn write_private_atomic(
     saved
 }
 
+pub(in crate::workspace) fn remove(dir: &File, name: &str) -> io::Result<()> {
+    match unlinkat(dir, name, AtFlags::empty()) {
+        Ok(()) => Ok(()),
+        Err(Errno::NOENT) => Ok(()),
+        Err(error) => Err(error.into()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

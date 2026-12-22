@@ -1551,7 +1551,79 @@ pub(super) struct StandaloneAuth {
     store: Mutex<SessionStore>,
 }
 
+const LINK_USER: &str = "bot-link:";
+
 impl StandaloneAuth {
+    /// A sign-in for one computer's bot link alone, with the scopes of the admin phone that paired it (Node's
+    /// `issue(auth, label, computerId)`). Returns the token, once, and the session's id.
+    pub(super) fn issue_link(
+        &self,
+        label: &str,
+        computer: &str,
+        by: &SessionRead,
+    ) -> io::Result<(String, String)> {
+        let token = generate_token()?;
+        let mut store = self.lock();
+        let now = (store.now)();
+        let lifetime = store.session_ttl_ms;
+        let id = uuid::Uuid::new_v4().to_string();
+        let mut extra = serde_json::Map::new();
+        extra.insert(
+            "userId".into(),
+            json!(truncate_utf16(&format!("{LINK_USER}{computer}"), 200)),
+        );
+        store.sessions.push(StoredSession {
+            id: id.clone(),
+            token_hash: sha_hex(&token),
+            label: device_label(label),
+            scopes: by.authority.scopes.clone(),
+            created_at: now,
+            last_seen_at: now,
+            expires_at: now + lifetime,
+            device_kind: None,
+            installation: None,
+            access_token: None,
+            cookie_only: None,
+            extra,
+        });
+        if let Err(error) = store.persist() {
+            store.sessions.retain(|session| session.id != id);
+            return Err(error);
+        }
+        Ok((token, id))
+    }
+
+    /// The bot link's sign-in this request carries, by bearer or cookie. It reaches the link's own routes and nothing
+    /// else: such a record never passes `local_session`, so no other route takes it for a sign-in.
+    pub(super) fn link_session_of(&self, headers: &HeaderMap) -> Option<String> {
+        let proofs = [
+            bearer_token(headers),
+            cookie_value(headers, self.desktop.cookie_name()),
+        ];
+        let store = self.lock();
+        let now = (store.now)();
+        proofs.into_iter().flatten().find_map(|proof| {
+            let digest = sha_hex(proof);
+            store
+                .sessions
+                .iter()
+                .find(|session| {
+                    same_digest(&session.token_hash, &digest)
+                        && session.expires_at > now
+                        && session
+                            .extra
+                            .get("userId")
+                            .and_then(Value::as_str)
+                            .is_some_and(|user| user.starts_with(LINK_USER))
+                })
+                .map(|session| session.id.clone())
+        })
+    }
+
+    pub(super) fn revoke_link(&self, id: &str) -> io::Result<()> {
+        self.lock().revoke_session(id, false).map(drop)
+    }
+
     pub(super) fn has_other_people(&self) -> bool {
         self.lock().has_other_people()
     }

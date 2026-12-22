@@ -1,0 +1,46 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Done in 2.9s using pnpm v10.33.0
+▶ the accepting side of pairing keeps one record and ends sign-ins like pinned Node on format 2
+  ✔ pairing is refused to everyone but an admin phone, writing nothing (33.782ms)
+  ✔ a phone pairs a computer and the record is the same (29.404458ms)
+  ✔ pairing again replaces the sign-in and a second computer adds one (75.499542ms)
+  ✔ the link's sign-in reaches only sync and file, on every route (252.4975ms)
+  ✔ a link asking to exchange is told to try later, never that it is unpaired (6.857708ms)
+  ✔ unlinking one computer ends its sign-in only, unlinking all removes the record (52.203ms)
+  ✔ ten computers fit and the eleventh is refused (333.998208ms)
+  ✔ a second admin ends every link at the next ask, like Node (93.203125ms)
+  ✔ no token reaches the logs (0.248792ms)
+✔ the accepting side of pairing keeps one record and ends sign-ins like pinned Node on format 2 (5407.310625ms)
+▶ the accepting side of pairing keeps one record and ends sign-ins like pinned Node on format 3
+  ✔ pairing is refused to everyone but an admin phone, writing nothing (20.204417ms)
+  ✔ a phone pairs a computer and the record is the same (28.817458ms)
+  ✔ pairing again replaces the sign-in and a second computer adds one (74.364791ms)
+  ✔ the link's sign-in reaches only sync and file, on every route (225.303875ms)
+  ✔ a link asking to exchange is told to try later, never that it is unpaired (5.521792ms)
+  ✔ unlinking one computer ends its sign-in only, unlinking all removes the record (47.699375ms)
+  ✔ ten computers fit and the eleventh is refused (300.946125ms)
+  ✔ a second admin ends every link at the next ask, like Node (60.995084ms)
+  ✔ no token reaches the logs (0.05925ms)
+✔ the accepting side of pairing keeps one record and ends sign-ins like pinned Node on format 3 (4551.503333ms)
+▶ each side reopens the other's link on format 2
+  ✔ both open the record Rust wrote (3847.303833ms)
+  ✔ both open the record Node wrote (2857.043583ms)
+✔ each side reopens the other's link on format 2 (9639.28275ms)
+▶ each side reopens the other's link on format 3
+  ✔ both open the record Rust wrote (3131.032375ms)
+  ✔ both open the record Node wrote (3095.787042ms)
+✔ each side reopens the other's link on format 3 (9150.517208ms)
+✔ a restart keeps the link and its sign-in (3361.61925ms)
+▶ a record Rust cannot read is never written over
+  ✔ not JSON (4379.618458ms)
+  ✔ another version (3781.923708ms)
+✔ a record Rust cannot read is never written over (8161.911208ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 40793.330416

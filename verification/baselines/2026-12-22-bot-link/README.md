@@ -185,3 +185,35 @@ No parser of outside input was added: the bodies still go through `move_body::re
 In review, the first version let an admin phone read a bot's size where other people sign in. Node counts an admin phone as the owner only where one person signs in (`own-home.ts` `oneOwner`: no members, at most one admin named by address). The same missing check covered the place states. Rust now applies that rule to both. Desktop requests are unchanged.
 
 `owner-red.log`: before the fix, 3 of 4 sign-in lists fail (members, two admins, a whole domain), each at the size route, which the test asks first. `owner-green.log`: after it, `bot-link`, `bot-move-states`, `move-state`, `bot-move-size` and `desktop-readiness` pass, 99 of 99, 0 skipped. Lists were set in `config.json`; the environment variables that override them were not compared.
+
+## The accepting side of pairing
+
+Test: `backend/rust/tests/differential/bot-link-pair.test.mjs` (30 tests: formats 2 and 3; pinned Node and Rust over copies of one seeded root).
+
+What Rust serves now (Node `routes/bot-link.ts:351-396`, `bot-link/link.ts:786-802`, `host/bot-link-host.ts:178`):
+
+- `POST /api/bot-link/pair` from an admin phone on a one-owner server: issues a link sign-in (`userId: "bot-link:<computer id>"`, the phone's scopes, label `Bot link · <name>`, the store's own lifetime), writes `bot-link.json` (`{v:2, role:"acceptor", self, peers, threads, work}`, mode 600, tmp file, fsync, rename, under the workspace lease) and answers `{token, place}`. A second pairing of the same computer replaces its sign-in; ten computers fit, the eleventh is 409.
+- `DELETE /api/bot-link/pair[?computer=id]` unlinks one computer or all, revokes their sign-ins and removes the record with the last peer.
+- `GET /api/bot-link` for such a record: Node's status (`peers`, `links` in JavaScript key order: array-index keys first, which `peerKey` hex strings such as `60750991` are; `bots`, `waiting`, `online:false`).
+- `bot-link.json` is read with Node's whole `stateSchema` and `readState` (`bot_link::read`). A record Node rejects (not JSON, version, shape, another place's id, a place linked to itself) is no link, so Node's `{on:false}` is what Rust answers. A record Node reads that Rust does not serve (a place this one asks, a lapsed link, a `links` map) stays 501 and nothing is written over it, which `a record Rust cannot read is never written over` checks for a record that is not JSON and one of version 3.
+- Anything else that is not an admin phone on a one-owner server: unchanged refusals, writing nothing. `single()` false at pairing is 403 NOT_OWN, as Node; at a sync it also unpairs every link, as `stillOwn` does.
+
+Link sign-ins (`standalone_sessions.rs` `issue_link`, `link_session_of`, `revoke_link`; `workspace/history/bot_link_local.rs` `guard`):
+
+- A tower layer over the whole router (applied in `main.rs`, so Companion and every other merged route is behind it) lets a link bearer reach `POST /api/bot-link/sync` and `GET`/`PUT /api/bot-link/file` only. Any other method or path, declared or not, answers 403 "This sign-in is only for the link between a computer and its Cloud.", as Node's `linkSessionRefusal` (`routes/bot-link.ts:84`) does. The record carries `userId`, so the existing `local_session` rule already keeps it from authenticating anywhere else.
+- `the link's sign-in reaches only sync and file, on every route` reads every `.route("…")` of `src/**/*.rs` (96 paths, the declared route list), and sends each of GET, POST, PUT, PATCH, DELETE with the link bearer (the event streams too): every one is 403 with that message. The one defect tried (the layer lets any path through) fails 2 of 30 tests (the walk, both formats).
+- Revoking: unlinking one computer, pairing it again, ends its sign-in, and Node and Rust answer the same afterwards (`unlinking one computer…`, `pairing again…`). After a second admin signs in, a pairing and the record are the same as Node's (`a second admin…`); the sync that would then unpair the links (`ends_when_shared`) is not exercised by a test. A guest at pairing time is 403 NOT_OWN in `bot-link-local.test.mjs`.
+- Persistence: a restart keeps the record and the sign-in (`a restart keeps the link and its sign-in`). Node reads the record and sessions Rust wrote and Rust reads Node's, formats 2 and 3 (`each side reopens the other's link`, 4 cases, with `self.id` rewritten to the new place's id because a record is only this place's own).
+- No token appears in `bot-link.json`, in `GET /api/bot-link`, or in Rust's stderr (checked in the test). `sessions.json` holds the hash only, as Node does.
+
+What a Node dialer reads (`dial.ts` `exchange`, about lines 225-310): `401` or `403` from sync sets `needsPairing` and stops the loop; any other non-OK status is `throw new Error("<far> answered <status>")`, logged "could not be reached…; trying again in N s" with backoff, and the link stays paired. So a refusal that is "try later" exists: Rust answers a valid link sign-in on `sync` and `file` with **503** and no power header (Node parks only on 503 with its power header saying asleep, and only for a Cloud-kind peer), after checking the body as Node does (400 "send { ack, frames, wait }" for a body Node's `syncRequest` rejects; 4 MiB limit) and that the session belongs to a peer (403 "This link is off" otherwise, as Node). I read this in the source; no real Node dialer was run against it, because Rust's pairing is not advertised, so no dialer is offered a Rust place yet.
+
+Not done: `sync` and `bots` against a real Node dialer, `file`, the dialing side, hand-offs, `move`. `botLink`, `botMove` and `move` stay unadvertised and `paired` stays red.
+
+Logs:
+- [pair-red.log](pair-red.log): the test file against the binary built from cdb616c0: 26 tests, 2 pass, 24 fail, 0 skipped.
+- [pair-green.log](pair-green.log): 30 of 30, 0 skipped.
+- [pair-defect.log](pair-defect.log) (cut of the run, scrubbed): the layer allowing every path: 26 pass, 4 fail. Reverted.
+- [pair-regression.log](pair-regression.log): bot-link-local, bot-link, bot-arrive, bot-move-states, move-state, bot-move-size, desktop-readiness, companion-revoke-reconnect, mobile-standalone-baseline, standalone-network: 201 tests, 199 pass, 2 fail (`paired` and its parent), 0 skipped. `bot-link-local` was changed: a desktop owner on `pair`, `sync` and `file` is now 403 (Node checks the owner first), and a record of this place's own acceptor link is served like Node (a dialer record stays 501).
+- [pair-clippy-default.log](pair-clippy-default.log), [pair-clippy-all.log](pair-clippy-all.log): clippy `-D warnings` clean, default and `--all-features --all-targets`; [pair-unit.log](pair-unit.log): 5 unit tests of `bot_link`. `cargo fmt --check` clean.
+- Not run: `fuzz/fuzz_targets/bot_link_bodies.rs` now also feeds `bot_link::sync`, `read`, `status` and `unpair`; cargo-fuzz is not installed and the target was not compiled.

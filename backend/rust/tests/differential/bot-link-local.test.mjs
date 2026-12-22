@@ -340,7 +340,8 @@ const RECORDS = [
   ["a record that is not JSON", { "bot-link.json": "{ not json" }, "off"],
   ["a record of another version", { "bot-link.json": JSON.stringify({ v: 1, role: "dialer" }) }, "off"],
   ["a record another place wrote", { "bot-link.json": (environment) => JSON.stringify(record(`${environment}-other`)) }, "off"],
-  ["a record of this place's own link", { "bot-link.json": (environment) => JSON.stringify(record(environment)) }, "linked"],
+  ["a record of this place's own link", { "bot-link.json": (environment) => JSON.stringify(record(environment)) }, "served"],
+  ["a record of a link this place asks for", { "bot-link.json": (environment) => JSON.stringify(record(environment, { role: "dialer", origin: CLOUD_URL, token: "t".repeat(24) })) }, "linked"],
   ["an ended link not yet told", { "bot-link-ended.json": () => JSON.stringify([ended(Date.now()), ended(Date.now(), "https://other.example.test")]) }, "ended"],
   ["an ended link past the link's term", { "bot-link-ended.json": () => JSON.stringify([ended(Date.now() - 31 * 86_400_000)]) }, "ended"],
   ["more than ten ended links", { "bot-link-ended.json": () => JSON.stringify(Array.from({ length: 11 }, () => ended(Date.now()))) }, "ended"],
@@ -359,11 +360,15 @@ for (const format of [2, 3]) {
           await waitFor(async () => (await request(live.rust.url, "/api/bots?messages=0", { headers: live.ownerHeaders(live.rust.url) })).status === 200, 10_000);
           const written = Object.fromEntries(await Promise.all(Object.keys(files).map(async (name) => [name, await readFile(join(live.root, name), "utf8")])));
           const asked = (requests) => ask(live, requests, (url) => live.ownerHeaders(url));
-          if (kind === "linked") {
+          if (kind === "served") {
+            const [theirs, ours] = await Promise.all(live.sides.map((side) => request(side.url, "/api/bot-link", { headers: live.ownerHeaders(side.url) })));
+            assert.equal(theirs.body.on, true, JSON.stringify(theirs));
+            assert.deepEqual(ours, theirs);
+          } else if (kind === "linked") {
             const [theirs, ours] = await Promise.all(live.sides.map((side) => request(side.url, "/api/bot-link", { headers: live.ownerHeaders(side.url) })));
             assert.equal(theirs.body.on, true, JSON.stringify(theirs));
             assert.equal(ours.status, 501, JSON.stringify(ours));
-            for (const [method, path, body] of REQUESTS.filter(([, path]) => !/dial|commands|nope/.test(path))) {
+            for (const [method, path, body] of REQUESTS.filter(([, path]) => !/dial|commands|nope|pair|sync|file/.test(path))) {
               const raw = encode(body);
               const answer = await request(live.rust.url, path, { method, headers: { "content-type": "application/json", ...live.ownerHeaders(live.rust.url) }, body: raw });
               assert.equal(answer.status, 501, `${method} ${path} ${JSON.stringify(answer)}`);
