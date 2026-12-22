@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdir, mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { upstreamPath } from "../../../../verification/upstream-source.mjs";
+import { importUpstream, upstreamPath } from "../../../../verification/upstream-source.mjs";
 import { removeTempDir, waitForExit } from "../../../../server/testing/cleanup.ts";
 import { openSse } from "../../../../server/testing/sse.ts";
 import { freePortBlock } from "../../../../server/testing/ports.ts";
@@ -127,10 +127,13 @@ async function rig(t, side, spec) {
   await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === asker.thread && frame.event.type === "turn.started");
   await waitFor(() => stat(join(capture, "token")).then(() => true, () => false), 15_000);
   const mcp = JSON.parse(await readFile(join(capture, "mcp.json"), "utf8")).mcpServers;
+  mcp.agents ??= { env: { OMB_COMMS_TOKEN: "absent" } };
   const names = new Map(Object.entries(ids).flatMap(([key, one]) => [[one.bot, key], [one.thread, `${key}:thread`]]));
   const named = (value) => JSON.parse(JSON.stringify(value).replace(/[0-9a-f-]{36}/g, (id) => names.get(id) ?? id));
-  const agent = (path, authorization = `Bearer ${mcp.agents.env.OMB_COMMS_TOKEN}`, method = "GET") => fetch(server.url + path, {
-    method, signal: AbortSignal.timeout(10_000), headers: authorization ? { authorization } : {},
+  const agent = (path, authorization = `Bearer ${mcp.agents.env.OMB_COMMS_TOKEN}`, method = "GET", body) => fetch(server.url + path, {
+    method, signal: AbortSignal.timeout(10_000),
+    headers: { ...(authorization ? { authorization } : {}), ...(body === undefined ? {} : { "content-type": "application/json" }) },
+    ...(body === undefined ? {} : { body: typeof body === "string" ? body : JSON.stringify(body) }),
   }).then(async (response) => {
     const text = await response.text();
     return named({ status: response.status, body: text ? JSON.parse(text) : null });
@@ -146,7 +149,7 @@ async function rig(t, side, spec) {
     child.stdout.setEncoding("utf8");
     child.stdout.on("data", (chunk) => {
       out += chunk;
-      const lines = out.split("\n").filter(Boolean);
+      const lines = out.split("\n").slice(0, -1).filter(Boolean);
       const answer = lines.map((line) => JSON.parse(line)).find((frame) => frame.id === 2);
       if (!answer) return;
       clearTimeout(timer);
@@ -156,8 +159,19 @@ async function rig(t, side, spec) {
     child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) + "\n");
     child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name, arguments: argumentsOf } }) + "\n");
   });
+  const turn = async (key) => {
+    await rm(join(capture, "token"), { force: true });
+    await rm(finish, { force: true });
+    const target = ids[key];
+    const sent = await call(server, "POST", `/api/bots/${target.bot}/messages`, { threadId: target.thread, text: "Next.", sendId: randomUUID() });
+    assert.equal(sent.status, 202, JSON.stringify(sent.body));
+    await waitFor(() => stat(join(capture, "token")).then(() => true, () => false), 15_000);
+    const env = JSON.parse(await readFile(join(capture, "mcp.json"), "utf8")).mcpServers.agents.env;
+    assert.equal(env.OMB_BOT_ID, target.bot);
+    return `Bearer ${env.OMB_COMMS_TOKEN}`;
+  };
   return {
-    ids, agent, named, server, finish, tools,
+    ids, agent, named, server, finish, tools, turn,
     hooks: `Bearer ${(await readFile(join(capture, "token"), "utf8")).trim()}`,
     token: `Bearer ${mcp.agents.env.OMB_COMMS_TOKEN}`,
     end: async () => {
@@ -269,4 +283,194 @@ test("the list_bots tool answers like pinned Node's agents server", {
   assert.match(node.listed.result.content[0].text, /- peer — Analyst/);
   assert.equal(node.forged.result.isError, true);
   assert.deepEqual(rust, node);
+});
+
+/** Saved-result ids and times as stable words, so two servers' answers compare. */
+function tidy(value) {
+  const seen = new Map();
+  const text = JSON.stringify(value)
+    .replace(/r-[0-9a-f-]{36}/g, (id) => `<saved ${seen.set(id, seen.get(id) ?? seen.size + 1).get(id)}>`)
+    .replace(/"expiresAt":(\d+)/g, (_, at) => {
+      assert.ok(Math.abs(Number(at) - (Date.now() + 3_600_000)) < 300_000, "expires in about an hour");
+      return '"expiresAt":"in an hour"';
+    });
+  return JSON.parse(text);
+}
+
+const save = (rigged, text, extra = {}, token) => rigged.agent("/api/internal/tool-result", token, "POST", { text, ...extra });
+const read = (rigged, id, offset, token) =>
+  rigged.agent(`/api/internal/tool-result?id=${encodeURIComponent(id)}${offset === undefined ? "" : `&offset=${encodeURIComponent(offset)}`}`, token);
+const savedId = (answer) => answer.body.id;
+
+test("tool-result saves and pages a bounded text like pinned Node", {
+  skip: process.platform === "win32", timeout: 180_000,
+}, async (t) => {
+  const spec = { bots: [bot("asker"), bot("peer")] };
+  const { node, rust } = await both(t, spec, async (rigged) => {
+    const out = {};
+    const long = await save(rigged, "0123456789".repeat(4000));
+    out.long = long;
+    const id = savedId(long);
+    out.pages = [];
+    for (const offset of [undefined, "0", "16000", "32000", "40000", "40001", "-1", "1.5", "1e3", "0x10", " 7 ", "", "abc", "9007199254740992", "+5"]) {
+      out.pages.push([offset, await read(rigged, id, offset)]);
+    }
+    const pair = savedId(await save(rigged, "a\u{1F600}b", { truncated: true }));
+    out.pair = [await read(rigged, pair, 2), await read(rigged, pair, 1), await read(rigged, pair, 4), await read(rigged, pair, 5)];
+    out.badIds = [];
+    for (const bad of ["", "r-", id.toUpperCase(), id.slice(0, -1), `${id}0`, "r-zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz"]) {
+      out.badIds.push(await read(rigged, bad, "0"));
+    }
+    out.missingId = await rigged.agent("/api/internal/tool-result");
+    out.unknown = await read(rigged, "r-00000000-0000-4000-8000-000000000000", "0");
+    out.badBodies = [];
+    for (const body of ["", "{}", "[]", "null", '{"text":""}', '{"text":5}', '{"text":"x","truncated":"yes"}', '{"text":"x","truncated":null}', JSON.stringify({ text: "x".repeat(131_073) })]) {
+      out.badBodies.push(await rigged.agent("/api/internal/tool-result", undefined, "POST", body));
+    }
+    out.exact = await save(rigged, "x".repeat(131_072));
+    out.claimed = [
+      await save(rigged, "x", { botId: rigged.ids.peer.bot }),
+      await save(rigged, "x", { fromBotId: rigged.ids.peer.bot }),
+      await save(rigged, "x", { threadId: rigged.ids.peer.thread }),
+      await save(rigged, "x", { fromThreadId: rigged.ids.peer.thread }),
+      await rigged.agent(`/api/internal/tool-result?id=${id}&self=${rigged.ids.peer.bot}`),
+    ];
+    out.other = [
+      await rigged.agent("/api/internal/tool-result", null, "POST", { text: "x" }),
+      await rigged.agent("/api/internal/tool-result", `Bearer ${"cd".repeat(32)}`, "POST", { text: "x" }),
+      await rigged.agent("/api/internal/tool-result", rigged.hooks, "POST", { text: "x" }),
+      await read(rigged, id, "0", null),
+      await read(rigged, id, "0", rigged.hooks),
+    ];
+    const peerToken = await rigged.turn("peer");
+    out.peerReadsAskers = await read(rigged, id, "0", peerToken);
+    const peerId = savedId(await save(rigged, "peer secret", {}, peerToken));
+    out.askerReadsPeers = await read(rigged, peerId, "0");
+    out.peerReadsOwn = await read(rigged, peerId, "0", peerToken);
+    return tidy(out);
+  });
+  assert.equal(node.long.status, 201);
+  assert.equal(node.long.body.length, 40_000);
+  assert.equal(node.pair[0].body.offset, 1);
+  assert.equal(node.askerReadsPeers.status, 404);
+  assert.equal(node.exact.status, 201);
+  assert.deepEqual(rust, node);
+});
+
+test("an ended turn's token can neither read nor save", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const { node, rust } = await both(t, { bots: [bot("asker")] }, async (rigged) => {
+    const id = savedId(await save(rigged, "kept across turns"));
+    await rigged.end();
+    const out = {
+      readAfter: await read(rigged, id, "0"),
+      saveAfter: await save(rigged, "late"),
+    };
+    return tidy(out);
+  });
+  assert.equal(node.readAfter.status, 401);
+  assert.equal(node.saveAfter.status, 401);
+  assert.deepEqual(rust, node);
+});
+
+test("a bot keeps sixteen saved results and two mebibytes, the oldest going first", {
+  skip: process.platform === "win32", timeout: 180_000,
+}, async (t) => {
+  const { node, rust } = await both(t, { bots: [bot("asker")] }, async (rigged) => {
+    const out = { count: [], bytes: [] };
+    const ids = [];
+    for (let at = 0; at < 17; at += 1) ids.push(savedId(await save(rigged, `result ${at}`)));
+    for (const id of [ids[0], ids[1], ids[16]]) out.count.push((await read(rigged, id, "0")).status);
+    const wide = [];
+    for (let at = 0; at < 9; at += 1) wide.push(savedId(await save(rigged, "\u00e9".repeat(131_072))));
+    for (const id of [ids[16], wide[0], wide[1], wide[8]]) out.bytes.push((await read(rigged, id, "0")).status);
+    return out;
+  });
+  assert.deepEqual(node.count, [404, 200, 200]);
+  assert.deepEqual(node.bytes, [404, 404, 200, 200]);
+  assert.deepEqual(rust, node);
+});
+
+const secrets = [
+  "key sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789 end",
+  "sk-proj-abcdefghijklmnopqrstuvwxyz",
+  "token=ghp_abcdefghijklmnopqrstuvwxyz0123456789",
+  "github_pat_11ABCDEFG0123456789_abcdefghijklmnop",
+  "xoxb-" + "1234567890-abcdefghijklmnop",
+  "AKIAABCDEFGHIJKLMNOP and ASIAABCDEFGHIJKLMNOP",
+  "AIzaSyA-abcdefghijklmnopqrstuvwxyz012345",
+  "ya29.a0AfH6SMBabcdefghijklmnop",
+  "npm_abcdefghijklmnopqrstuvwxyz",
+  "Authorization: Bearer abcdefghijklmnop1234",
+  "Authorization: Basic dXNlcjpwYXNzd29yZA==",
+  "password: hunter22hunter22",
+  'api_key="abcdefgh12345678"',
+  "MY_SERVICE_KEY=abc",
+  "curl --token abcdef123456 https://x",
+  "postgres://admin:s3cretpassw0rd@db.example.com/app",
+  "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghijklmno",
+  "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----",
+  "-----BEGIN RSA PRIVATE KEY-----\nnever closed",
+  "bak_abcdefghijklmnopqrstuvwxyz0123",
+  "whsec_abcdefghijklmnopqrstuvwx",
+  "SG.abcdefghijklmnopqrstuv.abcdefghijklmnopqrstuvwxyzabcdefghijklmnopq",
+  "hf_abcdefghijklmnopqrstuvwxyz01234",
+  "short",
+  "a secret=🙂🙂🙂🙂🙂🙂🙂🙂 and nothing else",
+  "plain prose with Basic configuration and a hotkey=ctrl",
+];
+
+test("a saved result is redacted as pinned Node redacts it, across a table of secrets", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const { node, rust } = await both(t, { bots: [bot("asker")] }, async (rigged) => {
+    const out = [];
+    for (const text of secrets) {
+      const saved = await save(rigged, text);
+      out.push([text, saved.status, (await read(rigged, savedId(saved), "0")).body.text]);
+    }
+    const crossing = "x_key=1 ".repeat(16_000);
+    const edge = await save(rigged, crossing);
+    out.push(["edge", edge.body.length, edge.body.truncated, (await read(rigged, savedId(edge), "131000")).body]);
+    return tidy(out);
+  });
+  assert.ok(node.some(([, , text]) => typeof text === "string" && text.includes("redacted")), "Node redacts some of the table");
+  assert.deepEqual(rust, node);
+});
+
+test("tool_result_read pages a saved result and a long list_bots saves its rest, like pinned Node", {
+  skip: process.platform === "win32", timeout: 300_000,
+}, async (t) => {
+  const crowd = Array.from({ length: 140 }, (_, at) => bot(`crowd${at}`, { title: "Analyst", description: "d".repeat(150) }));
+  const { node, rust } = await both(t, { bots: [bot("asker"), ...crowd] }, async (rigged) => {
+    const out = {};
+    const id = savedId(await save(rigged, "0123456789".repeat(4000)));
+    out.read = [];
+    for (const args of [{ id }, { id, offset: 16000 }, { id, offset: 40000 }, { id, offset: 40001 }, { id, offset: -1 }, { id, offset: 1.5 }, { id, offset: "5" }, { id, offset: null }, { id: 5 }, { id: "nope" }, {}]) {
+      out.read.push([args, (await rigged.tools("tool_result_read", args)).result]);
+    }
+    out.forged = (await rigged.tools("tool_result_read", { id }, { token: "ab".repeat(32) })).result;
+    const long = (await rigged.tools("list_bots")).result;
+    out.long = long;
+    const notice = long.content[0].text.match(/tool_result_read with id "(r-[0-9a-f-]{36})" and offset (\d+)/);
+    assert.ok(notice, long.content[0].text.slice(-400));
+    out.rest = (await rigged.tools("tool_result_read", { id: notice[1], offset: Number(notice[2]) })).result;
+    return tidy(out);
+  });
+  assert.equal(node.long.isError, false);
+  assert.match(node.long.content[0].text, /temporarily saved/);
+  assert.deepEqual(rust, node);
+});
+
+const fenceRoutes = ["/api/internal/agents", "/api/internal/tool-result", "/api/internal/tool-result/", "/api/internal/tool-results", "/api/internal/hook",
+  "/api/internal/hook/x", "/api/internal/HOOK", "/api/internal/data/mcp", "/api/internal/tool-timing", "/api/internal/threads", "/api/internal/session-search"];
+const fenceMethods = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
+
+test("the Bot API fence refuses the routes pinned Node's own fence module refuses", async () => {
+  const { botApiRouteRefused, BOT_API_REFUSAL } = await importUpstream("server/bot-api-fence.ts");
+  const table = fenceMethods.flatMap((method) => fenceRoutes.map((path) => ({ method, path, refused: botApiRouteRefused(method, path) })));
+  const golden = JSON.parse(await readFile(fileURLToPath(new URL("../fixtures/bot-api-fence.json", import.meta.url)), "utf8"));
+  assert.deepEqual(golden, { refusal: BOT_API_REFUSAL, table });
+  assert.ok(table.some((row) => !row.refused) && table.some((row) => row.refused));
 });

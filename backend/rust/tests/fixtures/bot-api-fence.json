@@ -1,0 +1,390 @@
+{
+ "refusal": "This call came in through the Bot API, so it can only answer from what this bot already knows.",
+ "table": [
+  {
+   "method": "GET",
+   "path": "/api/internal/agents",
+   "refused": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/internal/tool-result",
+   "refused": false
+  },
+  {
+   "method": "GET",
+   "path": "/api/internal/tool-result/",
+   "refused": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/internal/tool-results",
+   "refused": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/internal/hook",
+   "refused": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/internal/hook/x",
+   "refused": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/internal/HOOK",
+   "refused": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/internal/data/mcp",
+   "refused": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/internal/tool-timing",
+   "refused": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/internal/threads",
+   "refused": true
+  },
+  {
+   "method": "GET",
+   "path": "/api/internal/session-search",
+   "refused": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/internal/agents",
+   "refused": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/internal/tool-result",
+   "refused": false
+  },
+  {
+   "method": "POST",
+   "path": "/api/internal/tool-result/",
+   "refused": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/internal/tool-results",
+   "refused": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/internal/hook",
+   "refused": false
+  },
+  {
+   "method": "POST",
+   "path": "/api/internal/hook/x",
+   "refused": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/internal/HOOK",
+   "refused": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/internal/data/mcp",
+   "refused": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/internal/tool-timing",
+   "refused": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/internal/threads",
+   "refused": true
+  },
+  {
+   "method": "POST",
+   "path": "/api/internal/session-search",
+   "refused": true
+  },
+  {
+   "method": "PUT",
+   "path": "/api/internal/agents",
+   "refused": true
+  },
+  {
+   "method": "PUT",
+   "path": "/api/internal/tool-result",
+   "refused": true
+  },
+  {
+   "method": "PUT",
+   "path": "/api/internal/tool-result/",
+   "refused": true
+  },
+  {
+   "method": "PUT",
+   "path": "/api/internal/tool-results",
+   "refused": true
+  },
+  {
+   "method": "PUT",
+   "path": "/api/internal/hook",
+   "refused": true
+  },
+  {
+   "method": "PUT",
+   "path": "/api/internal/hook/x",
+   "refused": true
+  },
+  {
+   "method": "PUT",
+   "path": "/api/internal/HOOK",
+   "refused": true
+  },
+  {
+   "method": "PUT",
+   "path": "/api/internal/data/mcp",
+   "refused": true
+  },
+  {
+   "method": "PUT",
+   "path": "/api/internal/tool-timing",
+   "refused": true
+  },
+  {
+   "method": "PUT",
+   "path": "/api/internal/threads",
+   "refused": true
+  },
+  {
+   "method": "PUT",
+   "path": "/api/internal/session-search",
+   "refused": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/internal/agents",
+   "refused": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/internal/tool-result",
+   "refused": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/internal/tool-result/",
+   "refused": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/internal/tool-results",
+   "refused": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/internal/hook",
+   "refused": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/internal/hook/x",
+   "refused": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/internal/HOOK",
+   "refused": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/internal/data/mcp",
+   "refused": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/internal/tool-timing",
+   "refused": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/internal/threads",
+   "refused": true
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/internal/session-search",
+   "refused": true
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/internal/agents",
+   "refused": true
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/internal/tool-result",
+   "refused": true
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/internal/tool-result/",
+   "refused": true
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/internal/tool-results",
+   "refused": true
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/internal/hook",
+   "refused": true
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/internal/hook/x",
+   "refused": true
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/internal/HOOK",
+   "refused": true
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/internal/data/mcp",
+   "refused": true
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/internal/tool-timing",
+   "refused": true
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/internal/threads",
+   "refused": true
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/internal/session-search",
+   "refused": true
+  },
+  {
+   "method": "HEAD",
+   "path": "/api/internal/agents",
+   "refused": true
+  },
+  {
+   "method": "HEAD",
+   "path": "/api/internal/tool-result",
+   "refused": true
+  },
+  {
+   "method": "HEAD",
+   "path": "/api/internal/tool-result/",
+   "refused": true
+  },
+  {
+   "method": "HEAD",
+   "path": "/api/internal/tool-results",
+   "refused": true
+  },
+  {
+   "method": "HEAD",
+   "path": "/api/internal/hook",
+   "refused": true
+  },
+  {
+   "method": "HEAD",
+   "path": "/api/internal/hook/x",
+   "refused": true
+  },
+  {
+   "method": "HEAD",
+   "path": "/api/internal/HOOK",
+   "refused": true
+  },
+  {
+   "method": "HEAD",
+   "path": "/api/internal/data/mcp",
+   "refused": true
+  },
+  {
+   "method": "HEAD",
+   "path": "/api/internal/tool-timing",
+   "refused": true
+  },
+  {
+   "method": "HEAD",
+   "path": "/api/internal/threads",
+   "refused": true
+  },
+  {
+   "method": "HEAD",
+   "path": "/api/internal/session-search",
+   "refused": true
+  },
+  {
+   "method": "OPTIONS",
+   "path": "/api/internal/agents",
+   "refused": true
+  },
+  {
+   "method": "OPTIONS",
+   "path": "/api/internal/tool-result",
+   "refused": true
+  },
+  {
+   "method": "OPTIONS",
+   "path": "/api/internal/tool-result/",
+   "refused": true
+  },
+  {
+   "method": "OPTIONS",
+   "path": "/api/internal/tool-results",
+   "refused": true
+  },
+  {
+   "method": "OPTIONS",
+   "path": "/api/internal/hook",
+   "refused": true
+  },
+  {
+   "method": "OPTIONS",
+   "path": "/api/internal/hook/x",
+   "refused": true
+  },
+  {
+   "method": "OPTIONS",
+   "path": "/api/internal/HOOK",
+   "refused": true
+  },
+  {
+   "method": "OPTIONS",
+   "path": "/api/internal/data/mcp",
+   "refused": true
+  },
+  {
+   "method": "OPTIONS",
+   "path": "/api/internal/tool-timing",
+   "refused": true
+  },
+  {
+   "method": "OPTIONS",
+   "path": "/api/internal/threads",
+   "refused": true
+  },
+  {
+   "method": "OPTIONS",
+   "path": "/api/internal/session-search",
+   "refused": true
+  }
+ ]
+}

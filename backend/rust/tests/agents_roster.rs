@@ -165,10 +165,13 @@ async fn a_bot_api_conversation_gets_no_list_but_may_still_reach_its_results() {
         "This call came in through the Bot API, so it can only answer from what this bot already knows."
     );
     assert_eq!(
-        rig.get("/api/internal/tool-result?id=x", &rig.token)
-            .await
-            .0,
-        StatusCode::NOT_IMPLEMENTED
+        rig.get(
+            "/api/internal/tool-result?id=r-00000000-0000-4000-8000-000000000000",
+            &rig.token
+        )
+        .await
+        .0,
+        StatusCode::NOT_FOUND
     );
 }
 
@@ -211,4 +214,37 @@ async fn without_a_roster_source_the_route_stays_not_ported() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::NOT_IMPLEMENTED);
+}
+
+#[tokio::test]
+async fn the_bot_api_fence_refuses_exactly_what_pinned_nodes_fence_module_refuses() {
+    let golden: Value = serde_json::from_str(include_str!("fixtures/bot-api-fence.json")).unwrap();
+    let rig = rig(Stub {
+        bots: Some(bots()),
+        api_thread: true,
+    });
+    for row in golden["table"].as_array().unwrap() {
+        let (method, path) = (
+            row["method"].as_str().unwrap(),
+            row["path"].as_str().unwrap(),
+        );
+        let response = router(Arc::clone(&rig.harness))
+            .oneshot(
+                Request::builder()
+                    .method(method)
+                    .uri(path)
+                    .header("authorization", &rig.token)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = to_bytes(response.into_body(), 1 << 20).await.unwrap();
+        let fenced = status == StatusCode::FORBIDDEN
+            && (method == "HEAD"
+                || serde_json::from_slice::<Value>(&bytes)
+                    .is_ok_and(|body| body["error"] == golden["refusal"]));
+        assert_eq!(fenced, row["refused"].as_bool().unwrap(), "{method} {path}");
+    }
 }

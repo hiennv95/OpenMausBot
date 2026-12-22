@@ -4,6 +4,7 @@
 mod agents;
 #[cfg(unix)]
 mod agents_call;
+mod bounds;
 mod capability;
 mod catalog;
 mod hook;
@@ -15,6 +16,7 @@ mod proxy;
 mod roster;
 mod routes;
 mod stdio;
+mod tool_results;
 
 pub use agents::{Profile, Unported, advertised_schema, agents_tools, available_tools};
 pub use capability::{

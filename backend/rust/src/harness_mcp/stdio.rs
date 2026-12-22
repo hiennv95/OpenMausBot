@@ -159,7 +159,9 @@ fn handle(server: &Server, message: &Json, env: &dyn Fn(&str) -> Option<String>)
                     let runs = resolved_tool(&name, &arguments);
                     if agents.available.iter().any(|tool| tool_name(tool) == runs) {
                         #[cfg(unix)]
-                        if let Some((text, is_error)) = super::agents_call::call(runs, env) {
+                        if let Some((text, is_error)) =
+                            super::agents_call::call(runs, &arguments, env)
+                        {
                             return Some(reply(id, Ok(text_result(text, is_error))));
                         }
                         Ok(text_result(not_ported("agents", &name), true))

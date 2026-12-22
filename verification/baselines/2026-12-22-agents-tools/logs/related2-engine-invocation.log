@@ -1,0 +1,10 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 222
+Progress: resolved 613, reused 613, downloaded 0, added 444
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3.4s using pnpm v10.33.0
+{"missingInRust":[],"extraInRust":[],"mcpServers":["agents","data","phone"],"rustDefault":{"flags":["--allowedTools","--autocompact","--disallowedTools","--include-partial-messages","--input-format","--mcp-config","--model","--output-format","--permission-mode","--permission-prompt-tool","--session-id","--setting-sources","--settings","--strict-mcp-config","--verbose"],"missingEnvKeys":[],"extraEnvKeys":["PWD","SHLVL"],"envValueDifferences":{"OMB_ENGINE_TAG":{"node":"ee33ed3c0ceec176a6b575509b8f15a4","rust":"721dffb9372929d372dfd7d45e0e4500"},"OMB_HOOK_URL":{"node":"http://127.0.0.1:22576","rust":"http://127.0.0.1:55843"},"OMB_MCP_CLOCK_DIR":{"node":"<data>/tmp/omb-claude-MUfoiF/mcp-clock","rust":"<data>/tmp/.tmplQztV7/mcp-clock"}},"mcpServers":["agents","phone"],"missingMcpServers":["data"],"nodeHookEvents":["PostToolUse","PostToolUseFailure","PreCompact","SessionStart"],"hookEvents":["PostToolUse","PostToolUseFailure","PreCompact","SessionStart"],"nodeSystemPromptBytes":26040,"systemPromptBytes":26040,"promptLead":{"node":"Current time when this message was sent: Tuesday, <date/time> Asia/Saigon (Vietnam time, UTC+07:00).","rust":"Current time when this message was sent: Tuesday, <date/time> Asia/Saigon (Vietnam time, UTC+07:00)."},"systemPromptEqual":true,"systemPromptFirstDifference":null}}

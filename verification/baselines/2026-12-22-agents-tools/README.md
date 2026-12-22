@@ -128,3 +128,54 @@ Registry row "Agents server mounted, but every agents tool call is refused as no
 /api/internal/agents` and the `list_bots` tool match pinned Node on a personal server (hidden bots, self, department wall,
 coordinator rule, Bot API fence, forged, ended and wrong-kind tokens); a roster with team-only facts answers 501; every other
 agents tool still answers an explicit not-ported error. Evidence `verification/baselines/2026-12-22-agents-tools/`.
+
+## 5. Wave 2, slice 1: `tool-result` and `tool_result_read`
+
+Node: `tool-results.ts` (store, limits), `routes/internal-tool-results.ts:15-46` (routes), `drivers/agents-result.ts:17-33`
+(`boundedAgentResult`), `drivers/agents-call.ts:144,245-254` (`capResult`, `tool_result_read`),
+`drivers/agents-schema.ts` (`outOfBounds`), `bot-api-fence.ts` (the route list).
+
+Rust: `src/harness_mcp/tool_results.rs` (the store: one per backend process, as Node's is one per server), the two routes in
+`routes.rs`, `agents_call.rs` (`tool_result_read`, and `list_bots` and every error now saved through the route when over
+24000 units), and `bounds.rs` (the schema bounds check every ported call is held to before it runs; `offset: -1` reads
+"tool_result_read was not run: offset must be at least 0 (it is -1)" on both).
+
+Authority and limits, each compared with pinned Node by `tests/differential/agents-tools.test.mjs`:
+- A result belongs to the bot and conversation that saved it. Another bot's turn gets 404, the same answer as for an id
+  that never existed; a forged, missing, hooks-kind or ended-turn bearer gets 401 or 403 before any id is looked at; a
+  body or query naming another bot or conversation gets 403.
+- Ids are `r-` plus a v4 UUID and are read only in that shape (400 otherwise). Offsets are read as JavaScript `Number`
+  would (`1e3`, `0x10`, ` 7 `, `""`, `+5` accepted; `-1`, `1.5`, `abc`, 2^53 refused), counted in UTF-16 units, and one that
+  points at a pair's second half starts at the pair.
+- Save: text 1 to 131072 units (else 400), `truncated` a boolean when present. The text is redacted before it is cut. 16
+  results and 2 MiB per owner, 128 results and 16 MiB in all, the oldest going first; one hour. Pages are 16000 units.
+- A Bot API conversation may use exactly these two routes and the hook route. `tests/fixtures/bot-api-fence.json` is
+  Node's own `botApiRouteRefused` over 7 methods and 11 paths; the differential test asserts Node's module still gives
+  that table, and `tests/agents_roster.rs` asserts the Rust gate refuses exactly the same rows.
+
+Redaction: `redact_credentials` against Node's `redactSecretsInText` through the route, on a table of 26 secret shapes (a
+provider key, a token assignment, bearer and basic headers, a URL password, a JWT, closed and unclosed private key blocks,
+a short text, an emoji value, prose that must stay) and on a text whose redaction grows past the limit and is cut: all
+equal.
+
+Not compared with Node, covered by Rust unit tests only: the one-hour expiry (`tool_results.rs`, with a fake clock) and
+that a result is kept across turns of one conversation (the fake CLI keeps one process per conversation, so a second turn
+cannot be captured). A bot sharing a conversation with another bot (a room) is the one case where the owning bot and
+the owning conversation differ; the defect that dropped only the bot check was not caught by the differential, only by the
+unit test, and no room fixture exists here yet.
+
+Differences: a lone surrogate in a saved text is a 400 here (the JSON reader refuses it) and is kept by Node; no timing
+receipt is sent; a Bot API thread whose key acts as the owner is still fenced here, where Node lets it through
+(`bot-api.ts` `actsAsOwner`, `index.ts` `botApiThread`), which is stricter, never looser. A Bot API turn cannot be run by
+either side with the fake CLI (Node refuses to start one because its engine cannot be confined; Rust dispatch answers
+503), so the fence is compared as a table and not through a live turn.
+
+| Run | Result |
+| --- | ------ |
+| Red: build of the branch base (`logs/red2-tool-results.log`) | 10 tests, 6 pass, 4 fail (the four new tool-result tests; routes answer 501) |
+| Green (`logs/green2-tool-results.log`) | 10 tests, 10 pass, 0 skipped |
+| Defect: result read by id alone (`logs/defect2-other-bot-reads.log`) | the paging test fails; reverted and rebuilt |
+| `cargo test --release` lib, `harness_mcp`, `agents_roster` (`logs/cargo-test-2.log`) | 229 + 3 + 7 pass |
+| fmt; clippy `-D warnings`, default and `--all-features` | clean (`logs/clippy-*-2.log`) |
+| agents-tools + desktop-readiness + hosted-independence | 23 tests, 23 pass, 0 skipped (`logs/related2-quick.log`) |
+| `verification/engine-invocation.mjs` | exit 0 (`logs/related2-engine-invocation.log`) |

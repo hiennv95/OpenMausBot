@@ -21,11 +21,12 @@ const lease = acquireDataDirLease(DATA_DIR);
 const ids = {};
 try {
   const store = new Store(() => ({ instanceId: "claude", model: "claude-sonnet-5" }));
-  for (const { key, patch = {}, ...fields } of [{ key: "maus", name: "Fixture MausBot", patch: { defaultBot: {} } }, ...spec.bots]) {
+  for (const { key, patch = {}, task, ...fields } of [{ key: "maus", name: "Fixture MausBot", patch: { defaultBot: {} } }, ...spec.bots]) {
     const bot = store.createBot(fields, { seedMessages: false });
     assert.ok(bot);
     store.patchBot(bot.id, { approvalMode: "ask", autoApprove: false, ...patch });
     ids[key] = { bot: bot.id, thread: store.bot(bot.id).threadId };
+    if (task) store.patchTask(bot.id, ids[key].thread, task);
   }
   if (spec.coordination) writeDepartmentCoordination(spec.coordination);
   flushLaterSaves();

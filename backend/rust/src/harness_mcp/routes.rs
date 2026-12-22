@@ -12,6 +12,7 @@ use super::catalog::catalog;
 use super::hook;
 use super::json::Json;
 use super::roster::{self, RosterSource};
+use super::tool_results::{MAX_UNITS, ToolResults};
 
 pub const MAX_BODY_BYTES: usize = 1_000_000;
 pub const TURN_ENDED_REFUSAL: &str = "This bot turn has already ended (it finished or was stopped), so this call was refused. \
@@ -25,6 +26,7 @@ pub struct Harness {
     pub capabilities: Arc<Capabilities>,
     bot_exists: Box<dyn Fn(&str) -> bool + Send + Sync>,
     roster: Option<Box<dyn RosterSource>>,
+    tool_results: ToolResults,
     #[cfg(feature = "data")]
     data: Option<Arc<crate::data::tools::DataService>>,
 }
@@ -42,6 +44,7 @@ impl Harness {
             capabilities,
             bot_exists: Box::new(bot_exists),
             roster: None,
+            tool_results: ToolResults::default(),
             #[cfg(feature = "data")]
             data: None,
         }
@@ -188,6 +191,12 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
             }
         }
         (&Method::GET, "/api/internal/agents") => agents_roster(&harness, &capability),
+        (&Method::GET, "/api/internal/tool-result") => {
+            read_tool_result(&harness, &capability, &query)
+        }
+        (&Method::POST, "/api/internal/tool-result") => {
+            save_tool_result(&harness, &capability, body).await
+        }
         (&Method::POST, "/api/internal/data/mcp") => data_mcp(&harness, &capability, body).await,
         (&Method::POST, "/api/internal/hook") => {
             hook_event(&harness, &capability, authorization, body).await
@@ -238,6 +247,128 @@ fn agents_roster(harness: &Harness, capability: &Capability) -> Response {
             &format!("the bot list needs {what}, which the Rust backend has not ported"),
         ),
     }
+}
+
+const SAVED_RESULT_UNAVAILABLE: &str = "Saved result unavailable in this bot's conversation, expired, or offset out of range. Do not repeat an action to retrieve its output.";
+
+fn number(value: usize) -> Json {
+    Json::Number(serde_json::Number::from(value as u64))
+}
+
+async fn save_tool_result(harness: &Harness, capability: &Capability, body: Body) -> Response {
+    let body = match read_body(body).await {
+        Ok(body) => body,
+        Err((status, message)) => return error(status, message),
+    };
+    if !harness.capabilities.is_active(capability) {
+        return error(StatusCode::UNAUTHORIZED, TURN_ENDED_REFUSAL);
+    }
+    if let Some(refusal) = body_identity_refusal(&body, capability) {
+        return error(StatusCode::FORBIDDEN, refusal);
+    }
+    let truncated = match body.get("truncated") {
+        None => Some(false),
+        Some(Json::Bool(flag)) => Some(*flag),
+        Some(_) => None,
+    };
+    let text = body
+        .get("text")
+        .and_then(Json::as_str)
+        .filter(|text| !text.is_empty() && text.encode_utf16().count() <= MAX_UNITS);
+    let (Some(text), Some(truncated), Json::Object(_)) = (text, truncated, &body) else {
+        return error(
+            StatusCode::BAD_REQUEST,
+            "Expected bounded text and an optional truncated boolean.",
+        );
+    };
+    let saved =
+        harness
+            .tool_results
+            .save(&capability.bot_id, &capability.thread_id, text, truncated);
+    json(
+        StatusCode::CREATED,
+        &Json::Object(vec![
+            ("id".into(), Json::String(saved.id)),
+            ("length".into(), number(saved.length)),
+            ("truncated".into(), Json::Bool(saved.truncated)),
+            ("expiresAt".into(), number(saved.expires_at as usize)),
+        ]),
+    )
+}
+
+fn read_tool_result(
+    harness: &Harness,
+    capability: &Capability,
+    query: &[(String, String)],
+) -> Response {
+    let first = |key: &str| {
+        query
+            .iter()
+            .find(|(name, _)| name == key)
+            .map(|(_, value)| value.as_str())
+    };
+    let id = first("id").unwrap_or_default();
+    let offset = js_safe_integer(first("offset").unwrap_or("0"));
+    let well_formed = id.len() == 38
+        && id.starts_with("r-")
+        && id[2..]
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte) || byte == b'-');
+    let (true, Some(offset)) = (well_formed, offset) else {
+        return error(
+            StatusCode::BAD_REQUEST,
+            "Expected a saved result id and a non-negative integer offset.",
+        );
+    };
+    match harness
+        .tool_results
+        .read(&capability.bot_id, &capability.thread_id, id, offset)
+    {
+        Some(page) => json(
+            StatusCode::OK,
+            &Json::Object(vec![
+                ("id".into(), Json::String(page.id)),
+                ("text".into(), Json::String(page.text)),
+                ("offset".into(), number(page.offset)),
+                ("nextOffset".into(), number(page.next_offset)),
+                ("length".into(), number(page.length)),
+                ("truncated".into(), Json::Bool(page.truncated)),
+                ("expiresAt".into(), number(page.expires_at as usize)),
+            ]),
+        ),
+        None => error(StatusCode::NOT_FOUND, SAVED_RESULT_UNAVAILABLE),
+    }
+}
+
+/// `Number(text)` when it is a non-negative safe integer.
+fn js_safe_integer(text: &str) -> Option<usize> {
+    const WHITESPACE: &[char] = &['\u{feff}', '\u{a0}', '\u{2028}', '\u{2029}'];
+    let text = text.trim_matches(|c: char| c.is_whitespace() || WHITESPACE.contains(&c));
+    let radix = |digits: &str, base| {
+        digits
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric())
+            .then(|| u64::from_str_radix(digits, base).ok())
+            .flatten()
+    };
+    let value = if text.is_empty() {
+        0.0
+    } else if let Some(digits) = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
+        radix(digits, 16)? as f64
+    } else if let Some(digits) = text.strip_prefix("0o").or_else(|| text.strip_prefix("0O")) {
+        radix(digits, 8)? as f64
+    } else if let Some(digits) = text.strip_prefix("0b").or_else(|| text.strip_prefix("0B")) {
+        radix(digits, 2)? as f64
+    } else if text
+        .bytes()
+        .all(|byte| byte.is_ascii_digit() || b"+-.eE".contains(&byte))
+    {
+        text.parse::<f64>().ok()?
+    } else {
+        return None;
+    };
+    (value >= 0.0 && value.fract() == 0.0 && value <= 9_007_199_254_740_991.0)
+        .then_some(value as usize)
 }
 
 async fn data_mcp(harness: &Harness, capability: &Capability, body: Body) -> Response {
