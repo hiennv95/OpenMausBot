@@ -38,6 +38,8 @@ pub(super) async fn drain_turns() {
 mod read_grant;
 mod snapshot_cache;
 use read_grant::ReadGrant;
+#[cfg(unix)]
+mod admin_routes;
 mod bot_lifecycle;
 #[cfg(unix)]
 mod engine_fill;
@@ -1161,7 +1163,8 @@ pub(super) async fn owned_reads(
         .merge(shell_reads::router(
             desktop.clone(),
             directory.to_path_buf(),
-        ));
+        ))
+        .merge(admin_routes::router(desktop.clone()));
     let mut present = false;
     for name in [
         "data-format.json",

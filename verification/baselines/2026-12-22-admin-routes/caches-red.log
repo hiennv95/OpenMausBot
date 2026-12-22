@@ -1,0 +1,80 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Done in 4.9s using pnpm v10.33.0
+workspace lease release failed: workspace lease owner changed
+▶ the default backend answers cache administration exactly as pinned Node does
+  ✖ standalone (4574.089667ms)
+workspace lease release failed: workspace lease owner changed
+  ✖ cache switch set (2688.760125ms)
+✖ the default backend answers cache administration exactly as pinned Node does (7263.850208ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7912.20025
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/admin-routes.test.mjs:122:13
+✖ standalone (4574.089667ms)
+  AssertionError [ERR_ASSERTION]: GET /api/caches  as owner
+  + actual - expected
+  
+    {
+      allow: null,
+  +   cache: null,
+  -   cache: 'no-store',
+      status: 404,
+  +   text: '',
+  +   type: null
+  -   text: '{"error":"no route: GET /api/caches"}',
+  -   type: 'application/json'
+    }
+  
+      at compare (file://<worktree>/backend/rust/tests/differential/admin-routes.test.mjs:98:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/admin-routes.test.mjs:123:46)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/admin-routes.test.mjs:122:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, type: null, cache: null, allow: null, text: '' },
+    expected: { status: 404, type: 'application/json', cache: 'no-store', allow: null, text: '{"error":"no route: GET /api/caches"}' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/admin-routes.test.mjs:122:13
+✖ cache switch set (2688.760125ms)
+  AssertionError [ERR_ASSERTION]: GET /api/caches  as owner
+  + actual - expected
+  
+    {
+      allow: null,
+  +   cache: null,
+  -   cache: 'no-store',
+      status: 404,
+  +   text: '',
+  +   type: null
+  -   text: '{"error":"no route: GET /api/caches"}',
+  -   type: 'application/json'
+    }
+  
+      at compare (file://<worktree>/backend/rust/tests/differential/admin-routes.test.mjs:98:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/admin-routes.test.mjs:123:46)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/admin-routes.test.mjs:122:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, type: null, cache: null, allow: null, text: '' },
+    expected: { status: 404, type: 'application/json', cache: 'no-store', allow: null, text: '{"error":"no route: GET /api/caches"}' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

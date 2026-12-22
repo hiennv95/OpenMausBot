@@ -27,7 +27,6 @@ mod test_upstream;
 
 #[cfg(test)]
 pub mod announcements;
-#[cfg(test)]
 pub mod caches;
 #[cfg(test)]
 pub mod perf_diagnostics;

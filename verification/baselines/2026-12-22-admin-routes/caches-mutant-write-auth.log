@@ -1,0 +1,78 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Done in 4.1s using pnpm v10.33.0
+workspace lease release failed: workspace lease owner changed
+▶ the default backend answers cache administration exactly as pinned Node does
+  ✖ standalone (3959.146209ms)
+workspace lease release failed: workspace lease owner changed
+  ✖ cache switch set (2988.083333ms)
+✖ the default backend answers cache administration exactly as pinned Node does (6948.324083ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7808.008084
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/admin-routes.test.mjs:122:13
+✖ standalone (3959.146209ms)
+  AssertionError [ERR_ASSERTION]: POST /api/caches  as no browser headers
+  + actual - expected
+  
+    {
+      allow: null,
+      cache: 'no-store',
+  +   status: 404,
+  +   text: '{"error":"no route: POST /api/caches"}',
+  -   status: 403,
+  -   text: '{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}',
+      type: 'application/json'
+    }
+  
+      at compare (file://<worktree>/backend/rust/tests/differential/admin-routes.test.mjs:98:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/admin-routes.test.mjs:123:46)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/admin-routes.test.mjs:122:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, type: 'application/json', cache: 'no-store', allow: null, text: '{"error":"no route: POST /api/caches"}' },
+    expected: { status: 403, type: 'application/json', cache: 'no-store', allow: null, text: '{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/admin-routes.test.mjs:122:13
+✖ cache switch set (2988.083333ms)
+  AssertionError [ERR_ASSERTION]: POST /api/caches  as no browser headers
+  + actual - expected
+  
+    {
+      allow: null,
+      cache: 'no-store',
+  +   status: 404,
+  +   text: '{"error":"no route: POST /api/caches"}',
+  -   status: 403,
+  -   text: '{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}',
+      type: 'application/json'
+    }
+  
+      at compare (file://<worktree>/backend/rust/tests/differential/admin-routes.test.mjs:98:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/admin-routes.test.mjs:123:46)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/admin-routes.test.mjs:122:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, type: 'application/json', cache: 'no-store', allow: null, text: '{"error":"no route: POST /api/caches"}' },
+    expected: { status: 403, type: 'application/json', cache: 'no-store', allow: null, text: '{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
