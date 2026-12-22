@@ -1,0 +1,14 @@
+
+thread 'every_config_section_is_carried_as_node_carries_it_or_refused' (11037730) panicked at tests/workspace_backup_export.rs:660:13:
+assertion `left == right` failed: Rust did not refuse {"rooms":{"turnTimeoutMinutes":1441}}: {"ok":false,"error":"rooms.turnTimeoutMinutes Too big: expected number to be <=1440"}
+  left: Null
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_config_section_is_carried_as_node_carries_it_or_refused
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 32.51s
+
+error: test failed, to rerun pass `--test workspace_backup_export`

@@ -55,7 +55,7 @@ pub struct Created {
     pub summary: Value,
 }
 
-fn refuse<T>(text: impl Into<String>) -> Result<T, BackupError> {
+pub(super) fn refuse<T>(text: impl Into<String>) -> Result<T, BackupError> {
     Err(BackupError::Refused(text.into()))
 }
 
@@ -63,7 +63,7 @@ fn utf16_order(a: &str, b: &str) -> std::cmp::Ordering {
     a.encode_utf16().cmp(b.encode_utf16())
 }
 
-fn private_json(path: &Path) -> Result<Value, BackupError> {
+pub(super) fn private_json(path: &Path) -> Result<Value, BackupError> {
     let file = OpenOptions::new()
         .read(true)
         .custom_flags(rustix::fs::OFlags::NOFOLLOW.bits() as i32)
@@ -93,13 +93,13 @@ fn write_json(path: &Path, value: &Value) -> Result<(), BackupError> {
     Ok(())
 }
 
-struct Copied {
-    size: u64,
-    mode: u32,
-    sha256: String,
+pub(super) struct Copied {
+    pub(super) size: u64,
+    pub(super) mode: u32,
+    pub(super) sha256: String,
 }
 
-fn hash_file(path: &Path) -> Result<Copied, BackupError> {
+pub(super) fn hash_file(path: &Path) -> Result<Copied, BackupError> {
     let mut input = File::open(path)?;
     let mut hash = Sha256::new();
     let mut buffer = vec![0u8; 1 << 20];
@@ -232,7 +232,7 @@ fn snapshot_database(root: &Path, name: &str, label: &str, to: &Path) -> Result<
     Ok(())
 }
 
-fn database_counts(path: &Path) -> Result<(i64, i64), BackupError> {
+pub(super) fn database_counts(path: &Path) -> Result<(i64, i64), BackupError> {
     if !path.exists() {
         return Ok((0, 0));
     }
@@ -270,7 +270,7 @@ fn identifier(value: &Value) -> bool {
     })
 }
 
-fn count_roster(data: &Path, file: &str) -> Result<usize, BackupError> {
+pub(super) fn count_roster(data: &Path, file: &str) -> Result<usize, BackupError> {
     let path = data.join(file);
     if !path.exists() {
         return Ok(0);
@@ -408,7 +408,7 @@ static THREAD_ROWS: LazyLock<Regex> = LazyLock::new(|| {
 
 /// Node's `forbiddenArchivePath`: a spelling that differs only by case from something the backup never carries.
 /// The three exemptions are a legacy mailbox file, the thread rows and the bot-link state: a backup carries those.
-fn forbidden(path: &str) -> bool {
+pub(super) fn forbidden(path: &str) -> bool {
     let folded = path.to_lowercase();
     let top = folded.split('/').next().unwrap_or_default();
     let exempt = LEGACY_MAILBOX.is_match(&folded)
@@ -423,122 +423,220 @@ fn forbidden(path: &str) -> bool {
                     .contains(&folded.as_str())))
 }
 
-const PROFILE_KEYS: [&str; 4] = ["name", "email", "aboutMe", "avatarUrl"];
-const FEATURE_FLAGS: [&str; 27] = [
-    "skillAuthoring",
-    "skillReview",
-    "skillReviewSteps",
-    "showToolCalls",
-    "browser",
-    "sharedComputers",
-    "claudeUserMcp",
-    "claudeUserSkills",
-    "llmThreadTitles",
-    "smartSetupChoices",
-    "autoRecall",
-    "skillsLibrary",
-    "shareLearnedSkills",
-    "roomMemoryCapture",
-    "parallelRoomJobs",
-    "acpPlanLines",
-    "agentsToolBridge",
-    "continueAfterLimit",
-    "savedSteps",
-    "usbPhoneTakeover",
-    "cloudComputerAutoReplace",
-    "phonePush",
-    "skillBurger",
-    "threadTabs",
-    "suggestedReplies",
-    "promotions",
-    "pointAndAsk",
+type SectionCheck = dyn Fn(&Value) -> Option<Map<String, Value>>;
+
+enum Kind {
+    Bool,
+    Int(i64, i64),
+    Num(f64, f64),
+    Text(usize),
+    Enum(&'static [&'static str]),
+}
+
+use Kind::{Bool, Enum, Int, Num, Text};
+
+const PROFILE: &[(&str, Kind)] = &[
+    ("name", Text(usize::MAX)),
+    ("email", Text(usize::MAX)),
+    ("aboutMe", Text(24_000)),
+    ("avatarUrl", Enum(&[""])),
+];
+const BUDGETS: &[(&str, Kind)] = &[
+    ("monthlyUsd", Num(0.0, 1_000_000.0)),
+    ("warnAtPercent", Int(1, 100)),
+];
+const PRICE: &[(&str, Kind)] = &[
+    ("inputPerMillion", Num(0.0, 1_000_000.0)),
+    ("outputPerMillion", Num(0.0, 1_000_000.0)),
+    ("cachedInputPerMillion", Num(0.0, 1_000_000.0)),
+];
+const ROOMS: &[(&str, Kind)] = &[("turnTimeoutMinutes", Int(1, 1_440))];
+const THREADS: &[(&str, Kind)] = &[
+    ("maxConcurrentPerBot", Int(1, 16)),
+    ("eventLogMaxBytes", Int(256 * 1024, 4 * 1024 * 1024 * 1024)),
+    ("eventLogRetentionDays", Int(1, 3650)),
+];
+const LOCAL_VM: &[(&str, Kind)] = &[
+    ("mode", Enum(&["shared", "per-bot", "pool"])),
+    ("maxInstances", Int(1, 8)),
+    ("idleTimeoutMinutes", Int(5, 1_440)),
+    ("preserveInstalledApps", Bool),
+    ("memoryGb", Int(2, 128)),
+    ("cpus", Int(1, 64)),
+];
+const FEATURES: &[(&str, Kind)] = &[
+    ("skillAuthoring", Bool),
+    ("skillReview", Bool),
+    ("skillReviewSteps", Int(3, 100)),
+    ("showToolCalls", Bool),
+    ("browser", Bool),
+    ("sharedComputers", Bool),
+    ("claudeUserMcp", Bool),
+    ("claudeUserSkills", Bool),
+    ("llmThreadTitles", Bool),
+    ("smartSetupChoices", Bool),
+    ("autoRecall", Bool),
+    ("skillsLibrary", Bool),
+    ("shareLearnedSkills", Enum(&["off", "ask", "auto"])),
+    ("roomMemoryCapture", Bool),
+    ("parallelRoomJobs", Bool),
+    ("acpPlanLines", Bool),
+    ("agentsToolBridge", Bool),
+    ("continueAfterLimit", Bool),
+    ("savedSteps", Bool),
+    ("usbPhoneTakeover", Bool),
+    ("cloudComputerAutoReplace", Bool),
+    ("phonePush", Bool),
+    ("skillBurger", Bool),
+    ("threadTabs", Bool),
+    ("suggestedReplies", Bool),
+    ("promotions", Bool),
+    ("pointAndAsk", Bool),
 ];
 
-/// `portableWorkspaceConfig` (workspace-backup-policy.ts) keeps the nine portable keys and `threadTitles.followUp` of the
-/// parsed config, which drops unknown nested fields and fills defaults. Rust has no copy of that schema, so it carries a value
-/// only when it is already in the schema's own form and refuses every other one: an unknown or secret-looking field, a value of
-/// the wrong type, and the sections (budgets, billing, rooms, threads, localVm, browserProfiles) it does not know.
-fn portable_config(config: &Value) -> Result<Value, BackupError> {
+/// A JSON number JavaScript and serde_json print the same way: an integer, or a fraction in the range both write in plain decimals.
+fn plain_number(value: &Value) -> Option<f64> {
+    let number = value.as_f64()?;
+    let plain = value.is_i64()
+        || value.is_u64()
+        || (number.fract() != 0.0 && (1e-6..1e15).contains(&number.abs()));
+    (plain && number.abs() < 9_007_199_254_740_991.0).then_some(number)
+}
+
+fn fits(kind: &Kind, value: &Value) -> bool {
+    match kind {
+        Bool => value.is_boolean(),
+        Int(low, high) => value.as_i64().is_some_and(|n| (*low..=*high).contains(&n)),
+        Num(low, high) => plain_number(value).is_some_and(|n| n >= *low && n <= *high),
+        Text(limit) => value
+            .as_str()
+            .is_some_and(|s| s.encode_utf16().count() <= *limit),
+        Enum(words) => value.as_str().is_some_and(|s| words.contains(&s)),
+    }
+}
+
+/// The object in the schema's key order, or None when it has a key the schema does not (Node drops it), a value outside the
+/// schema's type or limits, or lacks a required key (the first of `required`).
+fn in_form(value: &Value, spec: &[(&str, Kind)], required: usize) -> Option<Map<String, Value>> {
+    let fields = value.as_object()?;
+    let known = |key: &String| spec.iter().any(|(name, _)| name == key);
+    if !fields.keys().all(known) {
+        return None;
+    }
+    let mut out = Map::new();
+    for (index, (name, kind)) in spec.iter().enumerate() {
+        match fields.get(*name) {
+            Some(v) if fits(kind, v) => {
+                out.insert((*name).into(), v.clone());
+            }
+            Some(_) => return None,
+            None if index < required => return None,
+            None => {}
+        }
+    }
+    Some(out)
+}
+
+fn billing_in_form(value: &Value) -> Option<Map<String, Value>> {
+    let fields = value.as_object()?;
+    if !fields.keys().all(|k| k == "currency" || k == "prices") {
+        return None;
+    }
+    let mut out = Map::new();
+    if let Some(currency) = fields.get("currency") {
+        let code = currency
+            .as_str()
+            .filter(|c| c.len() == 3 && c.bytes().all(|b| b.is_ascii_uppercase()))?;
+        out.insert("currency".into(), code.into());
+    }
+    if let Some(prices) = fields.get("prices") {
+        let mut kept = Map::new();
+        for (model, price) in prices.as_object()? {
+            let canonical_index = model.bytes().all(|b| b.is_ascii_digit())
+                && (model == "0" || !model.starts_with('0'));
+            if !(1..=160).contains(&model.encode_utf16().count())
+                || canonical_index
+                || model == "__proto__"
+            {
+                return None;
+            }
+            kept.insert(model.clone(), Value::Object(in_form(price, PRICE, 2)?));
+        }
+        out.insert("prices".into(), Value::Object(kept));
+    }
+    Some(out)
+}
+
+/// `threadTitles.model` is dropped by Node's portable config but must still be what the schema accepts.
+fn title_model_in_form(model: &Value) -> bool {
+    let trimmed = |v: Option<&Value>, max: usize| {
+        v.and_then(Value::as_str)
+            .is_some_and(|s| s == s.trim() && (1..=max).contains(&s.encode_utf16().count()))
+    };
+    model.as_object().is_some_and(|m| {
+        m.keys().all(|k| k == "instanceId" || k == "model")
+            && trimmed(m.get("instanceId"), 200)
+            && trimmed(m.get("model"), 500)
+            && m["model"].as_str().is_some_and(|s| {
+                s.bytes().next().is_some_and(|b| b.is_ascii_alphanumeric())
+                    && s.bytes().all(|b| (0x21..=0x7e).contains(&b))
+            })
+    })
+}
+
+/// `portableWorkspaceConfig` (workspace-backup-policy.ts) keeps nine sections of the parsed config and `threadTitles.followUp`;
+/// the parse drops unknown nested fields, fills defaults and checks every value. Rust has no copy of that schema, so it carries a
+/// value only when it already is in the schema's own form (type, limits, key order) and refuses every other one: an unknown or
+/// secret-looking field, a wrong type, a value out of range, and browser profiles other than none (their stored form is migrated).
+pub(super) fn portable_config(config: &Value) -> Result<Value, BackupError> {
     let unsupported = |what: &str| {
         refuse(format!(
-            "The Rust backup cannot carry this configuration yet ({what}); export with the Node server."
+            "The Rust backup cannot carry this configuration ({what} is not in the form the app stores); export with the Node server."
         ))
     };
     let Some(config) = config.as_object() else {
         return refuse("Invalid workspace configuration in backup.");
     };
     let mut out = Map::new();
-    if let Some(profile) = config.get("profile") {
-        let Some(fields) = profile
-            .as_object()
-            .filter(|f| f.keys().all(|k| PROFILE_KEYS.contains(&k.as_str())))
-        else {
-            return unsupported("profile");
+    let sections: [(&str, &SectionCheck); 7] = [
+        ("profile", &|v| in_form(v, PROFILE, 0)),
+        ("language", &|_| None),
+        ("budgets", &|v| in_form(v, BUDGETS, 0)),
+        ("billing", &billing_in_form),
+        ("rooms", &|v| in_form(v, ROOMS, 1)),
+        ("threads", &|v| in_form(v, THREADS, 1)),
+        ("localVm", &|v| in_form(v, LOCAL_VM, 0)),
+    ];
+    for (name, check) in sections {
+        let Some(value) = config.get(name) else {
+            continue;
         };
-        let text = |k: &str| {
-            fields.get(k).is_none_or(|v| {
-                v.as_str()
-                    .is_some_and(|s| s.encode_utf16().count() <= 24_000)
-            })
-        };
-        if !["name", "email", "aboutMe"].iter().all(|k| text(k))
-            || fields.get("avatarUrl").is_some_and(|v| v != "")
-        {
-            return unsupported("profile");
+        if name == "language" {
+            if !value.is_string() {
+                return unsupported(name);
+            }
+            out.insert(name.into(), value.clone());
+        } else {
+            let Some(kept) = check(value) else {
+                return unsupported(name);
+            };
+            out.insert(name.into(), Value::Object(kept));
         }
-        out.insert(
-            "profile".into(),
-            Value::Object(
-                PROFILE_KEYS
-                    .iter()
-                    .filter_map(|k| fields.get(*k).map(|v| ((*k).into(), v.clone())))
-                    .collect(),
-            ),
-        );
-    }
-    if let Some(language) = config.get("language") {
-        if !language.is_string() {
-            return unsupported("language");
-        }
-        out.insert("language".into(), language.clone());
     }
     if let Some(features) = config.get("features") {
-        let Some(fields) = features.as_object() else {
+        let Some(kept) = in_form(features, FEATURES, 0) else {
             return unsupported("features");
         };
-        let mut kept = Map::new();
-        for key in FEATURE_FLAGS {
-            let Some(value) = fields.get(key) else {
-                continue;
-            };
-            let fine = match key {
-                "shareLearnedSkills" => value
-                    .as_str()
-                    .is_some_and(|s| ["off", "ask", "auto"].contains(&s)),
-                "skillReviewSteps" => value.as_u64().is_some_and(|n| (3..=100).contains(&n)),
-                _ => value.is_boolean(),
-            };
-            if !fine {
-                return unsupported("features");
-            }
-            kept.insert(key.into(), value.clone());
-        }
-        if kept.len() != fields.len() {
-            return unsupported("features");
-        }
         out.insert("features".into(), Value::Object(kept));
     }
-    for section in [
-        "budgets",
-        "billing",
-        "rooms",
-        "threads",
-        "localVm",
-        "browserProfiles",
-    ] {
-        if config.contains_key(section) {
-            return unsupported(section);
-        }
+    if config
+        .get("browserProfiles")
+        .is_some_and(|p| p.as_array().is_none_or(|a| !a.is_empty()))
+    {
+        return unsupported("browserProfiles");
+    }
+    if config.contains_key("browserProfiles") {
+        out.insert("browserProfiles".into(), json!([]));
     }
     if let Some(titles) = config.get("threadTitles") {
         let Some(fields) = titles
@@ -547,7 +645,9 @@ fn portable_config(config: &Value) -> Result<Value, BackupError> {
         else {
             return unsupported("threadTitles");
         };
-        if fields.get("model").is_some_and(|m| !m.is_null())
+        if fields
+            .get("model")
+            .is_some_and(|m| !m.is_null() && !title_model_in_form(m))
             || fields.get("followUp").is_some_and(|f| !f.is_boolean())
         {
             return unsupported("threadTitles");
@@ -754,6 +854,23 @@ fn add_tree(writer: &mut tar::Writer<File>, base: &Path, name: &str) -> io::Resu
     Ok(())
 }
 
+/// A new private job folder `<root>/.backups/<id>`.
+pub(super) fn new_job(root: &Path) -> Result<(String, PathBuf), BackupError> {
+    let backups = root.join(".backups");
+    fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(&backups)?;
+    if fs::symlink_metadata(&backups)?.file_type().is_symlink() {
+        return refuse("The backup directory must be a real directory, not a symbolic link.");
+    }
+    fs::set_permissions(&backups, fs::Permissions::from_mode(0o700))?;
+    let id = uuid::Uuid::new_v4().to_string();
+    let job = backups.join(&id);
+    fs::DirBuilder::new().mode(0o700).create(&job)?;
+    Ok((id, job))
+}
+
 /// Creates `<data_dir>/.backups/<id>/workspace.ombbackup`. Blocking: call it from `spawn_blocking`.
 pub fn create(data_dir: &Path, options: &ExportOptions) -> Result<Created, BackupError> {
     if std::env::var("OMB_CLOUD_ROLE").is_ok_and(|role| role == "team") {
@@ -774,18 +891,7 @@ pub fn create(data_dir: &Path, options: &ExportOptions) -> Result<Created, Backu
         return refuse("The Rust backup does not follow links at the top of the data folder.");
     }
     local_auth_outside_snapshot(&root)?;
-    let backups = root.join(".backups");
-    fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(&backups)?;
-    if fs::symlink_metadata(&backups)?.file_type().is_symlink() {
-        return refuse("The backup directory must be a real directory, not a symbolic link.");
-    }
-    fs::set_permissions(&backups, fs::Permissions::from_mode(0o700))?;
-    let id = uuid::Uuid::new_v4().to_string();
-    let job = backups.join(&id);
-    fs::DirBuilder::new().mode(0o700).create(&job)?;
+    let (id, job) = new_job(&root)?;
     let made = (|| {
         let snapshot = job.join("snapshot");
         fs::DirBuilder::new()

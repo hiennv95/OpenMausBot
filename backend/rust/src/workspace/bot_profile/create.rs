@@ -1,3 +1,4 @@
+use super::arrive::{self, Arrival, Caller};
 use super::*;
 
 const TOP_LEVEL: &[&str] = &["name", "title", "description", "modelSelection", "section"];
@@ -12,18 +13,65 @@ const EXTRA: &[&str] = &[
 ];
 
 pub(super) async fn create(State(writes): State<ConversationWrites>, request: Request) -> Response {
-    if let Err(refusal) = writes.app.desktop.authorize_write(request.headers()) {
+    let headers = request.headers().clone();
+    let session = match writes.app.desktop.session_authority() {
+        Some(sessions) => match sessions.write_admin_session(&headers) {
+            Ok(session) => session.map(|session| (session, None)),
+            Err(refusal) => match sessions.read_workspace_session(&headers, false) {
+                Ok(Some(session)) => Some((session, Some(refusal))),
+                Ok(None) => return *refusal,
+                Err(refusal) => return *refusal,
+            },
+        },
+        None => None,
+    };
+    let phone = session.is_some();
+    if let Err(refusal) = writes.app.desktop.authorize_write(&headers)
+        && !phone
+    {
         return crate::protocol::refusal_response(refusal);
     }
     let bytes = match Bytes::from_request(request, &()).await {
         Ok(bytes) => bytes,
         Err(refusal) => return refusal.into_response(),
     };
-    let Some(body) = serde_json::from_slice::<Value>(&bytes)
-        .ok()
-        .and_then(|value| value.as_object().cloned())
-    else {
+    let Ok(body) = omb_backend::json_input::from_slice::<Value>(&bytes) else {
+        return error(StatusCode::BAD_REQUEST, "invalid JSON body");
+    };
+    let Some(body) = body.as_object().cloned() else {
         return error(StatusCode::BAD_REQUEST, "bot must be a JSON object");
+    };
+    let arriving = body.contains_key("arriving");
+    let not_admin = session.and_then(|(_, refusal)| refusal);
+    if arriving && not_admin.is_some() {
+        return error(
+            StatusCode::FORBIDDEN,
+            "forbidden: only a move makes a bot that arrives",
+        );
+    }
+    if let Some(refusal) = not_admin {
+        return *refusal;
+    }
+    if arriving && !phone && !arrive::is_owner_request(&headers) {
+        return error(
+            StatusCode::FORBIDDEN,
+            "forbidden: only a move makes a bot that arrives",
+        );
+    }
+    if phone && !arriving {
+        return crate::protocol::refusal_response(
+            writes
+                .app
+                .desktop
+                .authorize_write(&headers)
+                .err()
+                .unwrap_or(crate::desktop::Refusal::DesktopOrPaired),
+        );
+    }
+    let caller = if phone {
+        Caller::Phone
+    } else {
+        Caller::DesktopMain
     };
     let Some(slot) = writes.slot() else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
@@ -31,7 +79,16 @@ pub(super) async fn create(State(writes): State<ConversationWrites>, request: Re
     tokio::task::spawn_blocking(move || {
         let _slot = slot;
         writes
-            .with_lease(Gate::Write, |lease| save(&writes, lease, &body))
+            .with_lease(Gate::Write, |lease| {
+                if !arriving {
+                    return save(&writes, lease, &body, None);
+                }
+                let now = super::super::now_ms().unwrap_or_default();
+                match arrive::check(&writes, lease, &caller, &body, now) {
+                    Ok(arrival) => save(&writes, lease, &body, Some(arrival)),
+                    Err(refusal) => *refusal,
+                }
+            })
             .unwrap_or_else(|| StatusCode::SERVICE_UNAVAILABLE.into_response())
     })
     .await
@@ -171,6 +228,7 @@ fn save(
     writes: &ConversationWrites,
     lease: &omb_backend::workspace_lease::WorkspaceLease,
     body: &Map<String, Value>,
+    arrival: Option<Arrival>,
 ) -> Response {
     let config = lease
         .open_root()
@@ -178,7 +236,14 @@ fn save(
         .ok()
         .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
         .unwrap_or(Value::Null);
-    let mut settings = match settings(body, &config) {
+    let asked = match &arrival {
+        Some(_) => match arrive::asked(body) {
+            Ok(asked) => asked,
+            Err(refusal) => return *refusal,
+        },
+        None => body.clone(),
+    };
+    let mut settings = match settings(&asked, &config) {
         Ok(settings) => settings,
         Err(refusal) => return *refusal,
     };
@@ -200,7 +265,7 @@ fn save(
             .and_then(Value::as_str)
             .is_none_or(|text| text.trim().is_empty())
     };
-    let setup = blank("soul") && blank("description");
+    let setup = arrival.is_none() && blank("soul") && blank("description");
     if setup && config["features"]["smartSetupChoices"] != false {
         return error(
             StatusCode::NOT_IMPLEMENTED,
@@ -233,19 +298,34 @@ fn save(
     }) {
         return error(StatusCode::NOT_IMPLEMENTED, "a bot model must be selected");
     }
+    let model = if let Some(arrival) = &arrival {
+        settings.insert("color".into(), json!(arrival.color));
+        match arrive::offered(lease, body, model) {
+            Ok(model) => model,
+            Err(refusal) => return *refusal,
+        }
+    } else {
+        model
+    };
     if !["name", "color", "mascotBody"]
         .iter()
-        .all(|field| settings.contains_key(*field))
+        .all(|field| settings.contains_key(*field) || (arrival.is_some() && *field == "mascotBody"))
     {
         return error(
             StatusCode::NOT_IMPLEMENTED,
             "automatic bot name and look selection is not available",
         );
     }
-    let (bot, thread) = (
-        uuid::Uuid::new_v4().to_string(),
-        uuid::Uuid::new_v4().to_string(),
-    );
+    if arrival.is_some() && arrive::at_limit(lease) {
+        return arrive::over_limit();
+    }
+    let (bot, thread) = match &arrival {
+        Some(arrival) => (arrival.id.clone(), arrival.thread.clone()),
+        None => (
+            uuid::Uuid::new_v4().to_string(),
+            uuid::Uuid::new_v4().to_string(),
+        ),
+    };
     let at = super::super::now_ms().unwrap_or_default();
     let mut record = json!({
         "id": bot, "threadId": thread, "title": "", "description": "", "soul": "",
@@ -254,6 +334,17 @@ fn save(
         "tasks": [{"threadId": thread, "title": "New thread", "createdAt": at, "updatedAt": at,
             "lastThreadOrderAt": at, "resumeCursors": {}, "unread": false}],
     });
+    if let Some(arrival) = &arrival {
+        let fields = record.as_object_mut().expect("bot record");
+        fields.shift_remove("mascotMaterial");
+        record["tasks"][0]
+            .as_object_mut()
+            .expect("task")
+            .shift_remove("lastThreadOrderAt");
+        record["movedTo"] = json!({"team": arrival.team, "state": "moving", "at": at, "back": true,
+            "arrival": true, "had": {"mcp": []}});
+        record["hidden"] = json!(true);
+    }
     if settings
         .get("avatarUrl")
         .and_then(Value::as_str)
@@ -319,20 +410,21 @@ fn save(
             "Data, spreadsheets and reports"
         ]);
     }
-    let greeting_saved = match writes
-        .writable
-        .messages()
-        .append_greeting(lease, &thread, &greeting)
-    {
-        Ok(()) => {
-            super::super::projection::append_snapshot(&mut wire, &greeting);
-            true
-        }
-        Err(cause) => {
-            eprintln!("could not save greeting: {cause}");
-            false
-        }
-    };
+    let greeting_saved = arrival.is_none()
+        && match writes
+            .writable
+            .messages()
+            .append_greeting(lease, &thread, &greeting)
+        {
+            Ok(()) => {
+                super::super::projection::append_snapshot(&mut wire, &greeting);
+                true
+            }
+            Err(cause) => {
+                eprintln!("could not save greeting: {cause}");
+                false
+            }
+        };
     state.snapshot["bots"]
         .as_array_mut()
         .expect("bots")

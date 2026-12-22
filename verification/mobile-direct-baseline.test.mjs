@@ -514,7 +514,7 @@ test("the reference phone pairs, sends, retries and replays chat through Node an
           [path, "wrong bearer", {}, 401],
           [path, phone.token, { origin: "https://example.invalid" }, 403],
           [`/api/bots/${id}/interrupt`, "wrong bearer", { "x-openmausbot-desktop-owner": owner }, 401],
-          [`/api/bots/${id}/tasks`, phone.token, { "x-openmausbot-desktop-owner": owner }, 404],
+          [`/api/bot-moves/${id}`, phone.token, { "x-openmausbot-desktop-owner": owner }, 404],
           [`/api/bots/%41/messages`, phone.token, {}, 404],
         ];
         for (const [route, token, headers, status] of sends) {
@@ -617,16 +617,24 @@ test("the reference phone pairs, sends, retries and replays chat through Node an
     });
     assert.equal(send.status, 403);
     await send.arrayBuffer();
+    const task = await fetch(`${rustUrl}/api/bots/${rustBot}/tasks`, {
+      method: "POST", headers: { ...headers, "content-type": "application/json" }, body: "{}", signal: t.signal,
+    });
+    assert.equal(task.status, 403);
+    await task.arrayBuffer();
   }
   const sessionResponse = await fetch(rustUrl + "/api/auth/session", { headers: companionHeaders, signal: t.signal });
   assert.equal(sessionResponse.status, 403);
   await sessionResponse.arrayBuffer();
-  const write = await fetch(rustUrl + "/api/bots/fixture/tasks", {
-    method: "POST", headers: { ...companionHeaders, "content-type": "application/json" },
-    body: "{}", signal: t.signal,
-  });
-  assert.equal(write.status, 403);
-  await write.arrayBuffer();
+  const [nodeWrite, rustWrite] = await Promise.all([upstream.info.url, rustUrl].map(async (url) => {
+    const write = await fetch(url + "/api/bots/fixture/tasks", {
+      method: "POST", headers: { ...companionHeaders, "content-type": "application/json" },
+      body: "{}", signal: t.signal,
+    });
+    return { status: write.status, body: await write.json() };
+  }));
+  assert.equal(nodeWrite.status, 404);
+  assert.deepEqual(rustWrite, nodeWrite);
 
   const beforeRevoke = await snapshot(nativePhone);
   const [first, second, unaffected] = await Promise.all([

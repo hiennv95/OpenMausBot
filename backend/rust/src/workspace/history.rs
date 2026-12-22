@@ -1,4 +1,5 @@
 mod bot_lifecycle;
+mod bot_link_local;
 mod branch;
 mod coordinator_record;
 mod edits;
@@ -2017,6 +2018,11 @@ pub(super) fn router(
             axum::routing::any(move_size::get),
         )
         .route("/api/bot-moves/{id}", axum::routing::any(move_state::serve))
+        .route("/api/bot-link", axum::routing::any(bot_link_local::serve))
+        .route(
+            "/api/bot-link/{*rest}",
+            axum::routing::any(bot_link_local::serve),
+        )
         .route("/api/notifications", get(notifications::feed))
         .route("/api/groups/{id}/threads/summary", get(room_summary::get))
         .route("/api/threads/{id}/goals", get(goals::get))

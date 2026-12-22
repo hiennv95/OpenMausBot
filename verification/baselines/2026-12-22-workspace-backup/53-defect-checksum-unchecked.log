@@ -1,0 +1,14 @@
+
+---- rust_stages_what_node_stages_and_refuses_what_node_refuses stdout ----
+
+thread 'rust_stages_what_node_stages_and_refuses_what_node_refuses' (11114945) panicked at tests/workspace_backup_stage.rs:447:5:
+wrong-checksum: Node {"ok":false,"error":"A workspace backup file failed its checksum."}, Rust staged
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    rust_stages_what_node_stages_and_refuses_what_node_refuses
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 38.28s
+
+error: test failed, to rerun pass `--test workspace_backup_stage`

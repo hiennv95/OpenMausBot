@@ -39,6 +39,20 @@ doc = false
 bench = false
 
 [[bin]]
+name = "backup_tar"
+path = "fuzz_targets/backup_tar.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "backup_manifest"
+path = "fuzz_targets/backup_manifest.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "backup_container"
 path = "fuzz_targets/backup_container.rs"
 test = false
@@ -48,6 +62,13 @@ bench = false
 [[bin]]
 name = "device_store"
 path = "fuzz_targets/device_store.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "bot_link_bodies"
+path = "fuzz_targets/bot_link_bodies.rs"
 test = false
 doc = false
 bench = false

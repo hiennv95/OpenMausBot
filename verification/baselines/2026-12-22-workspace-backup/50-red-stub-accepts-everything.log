@@ -1,0 +1,40 @@
+char-device: Node {"ok":false,"error":"The archive contains unsafe, duplicate or unsupported entries."}, Rust staged
+fifo: Node {"ok":false,"error":"The archive contains unsafe, duplicate or unsupported entries."}, Rust staged
+duplicate-entry: Node {"ok":false,"error":"The archive contains unsafe, duplicate or unsupported entries."}, Rust staged
+case-twin: Node {"ok":false,"error":"The archive contains unsafe, duplicate or unsupported entries."}, Rust staged
+no-manifest: Node {"ok":false,"error":"The archive has no workspace data or manifest."}, Rust staged
+no-data-dir: Node {"ok":false,"error":"The archive has no workspace data or manifest."}, Rust staged
+missing-parent: Node {"ok":false,"error":"An archive entry has an unsafe parent."}, Rust staged
+missing-file: Node {"ok":false,"error":"Archive entries do not match the backup manifest."}, Rust staged
+extra-file: Node {"ok":false,"error":"Archive entries do not match the backup manifest."}, Rust staged
+changed-contents: Node {"ok":false,"error":"Staged workspace files do not match the backup manifest."}, Rust staged
+wrong-checksum: Node {"ok":false,"error":"A workspace backup file failed its checksum."}, Rust staged
+wrong-size: Node {"ok":false,"error":"Workspace backup contents do not match their summary or exceed the limit."}, Rust staged
+bad-mode: Node {"ok":false,"error":"Unsafe or duplicate workspace backup entry."}, Rust staged
+wrong-version: Node {"ok":false,"error":"Invalid or unsupported workspace backup metadata."}, Rust staged
+wrong-format: Node {"ok":false,"error":"Invalid or unsupported workspace backup metadata."}, Rust staged
+unknown-manifest-key: Node {"ok":false,"error":"Invalid or unsupported workspace backup metadata."}, Rust staged
+unknown-summary-key: Node {"ok":false,"error":"Invalid or unsupported workspace backup metadata."}, Rust staged
+relative-source: Node {"ok":false,"error":"Invalid or unsupported workspace backup metadata."}, Rust staged
+bytes-mismatch: Node {"ok":false,"error":"Workspace backup contents do not match their summary or exceed the limit."}, Rust staged
+roster-mismatch: Node {"ok":false,"error":"The backup roster does not match its summary."}, Rust staged
+not-portable-config: Node {"ok":false,"error":"Staged workspace files do not match the backup manifest."}, Rust staged
+duplicate-manifest-path: Node {"ok":false,"error":"Unsafe or duplicate workspace backup entry."}, Rust staged
+bad-client-state: Node {"ok":false,"error":"Invalid or oversized workspace client preferences."}, Rust staged
+wrong-password: Node {"ok":false,"error":"The backup password is incorrect, or the backup file is damaged. Nothing was restored."}, Rust staged
+newer-version: Node {"ok":false,"error":"This backup was made by a newer OpenMausBot version. Update the app before restoring it."}, Rust staged
+truncated: Node {"ok":false,"error":"The backup password is incorrect, or the backup file is damaged. Nothing was restored."}, Rust staged
+cut-in-half: Node {"ok":false,"error":"The backup password is incorrect, or the backup file is damaged. Nothing was restored."}, Rust staged
+bit-flip: Node {"ok":false,"error":"The backup password is incorrect, or the backup file is damaged. Nothing was restored."}, Rust staged
+not-a-backup: Node {"ok":false,"error":"This is not a supported encrypted workspace backup."}, Rust staged
+oversized: Node {"ok":false,"error":"Invalid or oversized workspace backup file."}, Rust staged
+gzip-payload: Node {"ok":false,"error":"Compressed payloads are not supported in this workspace backup version."}, Rust staged
+
+
+failures:
+    rust_stages_a_backup_pinned_node_made_and_one_rust_made
+    rust_stages_what_node_stages_and_refuses_what_node_refuses
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.87s
+
+error: test failed, to rerun pass `--test workspace_backup_stage`

@@ -454,10 +454,6 @@ fn a_config_not_in_normal_form_is_refused_where_node_would_change_or_reject_it()
         assert_eq!(node["ok"], false, "{invalid}");
         assert_eq!(rust["ok"], false, "{invalid}");
     }
-    for known_section in [r#"{"budgets":{}}"#, r#"{"rooms":{}}"#, r#"{"localVm":{}}"#] {
-        let (_, rust) = outcomes(&[("config.json", known_section)]);
-        assert_eq!(rust["ok"], false, "{known_section}");
-    }
 }
 
 #[test]
@@ -498,4 +494,185 @@ fn every_spelling_forbidden_archive_path_decides_is_decided_as_node_decides_it()
         seen[0] >= 6 && seen[1] >= 8,
         "the list must hold both refusals and carried spellings: {seen:?}"
     );
+}
+
+/// Pinned Node's export and staging of many configs in one process: for each, the `config.json` it archived, or why it refused.
+const NODE_CONFIGS: &str = r#"
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createWorkspaceBackupSnapshot, stageWorkspaceBackup } from './server/workspace-backup.ts';
+const [password, ...configs] = process.argv.slice(1);
+const out = [];
+for (const text of configs) {
+  const dir = mkdtempSync(join(tmpdir(), 'omb-cfg-'));
+  writeFileSync(join(dir, 'config.json'), text);
+  try {
+    const made = await createWorkspaceBackupSnapshot(dir, { password });
+    const into = mkdtempSync(join(tmpdir(), 'omb-cfg-stage-'));
+    const staged = await stageWorkspaceBackup(into, made.path, { password, currentAppVersion: '9.9.9' });
+    out.push({ ok: true, config: readFileSync(join(into, '.backups', staged.id, 'staged', 'data', 'config.json'), 'utf8') });
+  } catch (error) { out.push({ ok: false, error: String(error.message).slice(0, 160) }); }
+}
+process.stdout.write(JSON.stringify(out));
+"#;
+
+const STAGE_CONFIGS: &str = r#"
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { stageWorkspaceBackup } from './server/workspace-backup.ts';
+const [password, ...backups] = process.argv.slice(1);
+const out = [];
+for (const backup of backups) {
+  const into = mkdtempSync(join(tmpdir(), 'omb-cfg-stage-'));
+  try {
+    const staged = await stageWorkspaceBackup(into, backup, { password, currentAppVersion: '9.9.9' });
+    out.push({ ok: true, config: readFileSync(join(into, '.backups', staged.id, 'staged', 'data', 'config.json'), 'utf8') });
+  } catch (error) { out.push({ ok: false, error: String(error.message).slice(0, 160) }); }
+}
+process.stdout.write(JSON.stringify(out));
+"#;
+
+fn compare_configs(configs: &[String]) -> Vec<(Value, Value)> {
+    let mut args = vec![PASSWORD];
+    args.extend(configs.iter().map(String::as_str));
+    let from_node: Vec<Value> = serde_json::from_str(&node(NODE_CONFIGS, &args)).unwrap();
+    let work = tempfile::tempdir().unwrap();
+    let mut made = Vec::new();
+    for (index, config) in configs.iter().enumerate() {
+        let dir = work.path().join(index.to_string());
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join("config.json"), config).unwrap();
+        let options = ExportOptions {
+            password: PASSWORD,
+            app_version: "0.1.213",
+            client_state: Default::default(),
+        };
+        made.push(
+            create(&dir, &options)
+                .map(|m| m.path.to_string_lossy().into_owned())
+                .map_err(|e| e.to_string()),
+        );
+    }
+    let paths: Vec<&str> = made.iter().filter_map(|m| m.as_deref().ok()).collect();
+    let mut args = vec![PASSWORD];
+    args.extend(paths);
+    let mut staged = serde_json::from_str::<Vec<Value>>(&node(STAGE_CONFIGS, &args))
+        .unwrap()
+        .into_iter();
+    let from_rust = made.into_iter().map(|m| match m {
+        Ok(_) => staged.next().unwrap(),
+        Err(error) => json!({"ok": false, "refused": true, "error": error}),
+    });
+    from_node.into_iter().zip(from_rust).collect()
+}
+
+const VALID_CONFIGS: &[&str] = &[
+    r#"{"budgets":{"monthlyUsd":0,"warnAtPercent":1}}"#,
+    r#"{"budgets":{"warnAtPercent":100,"monthlyUsd":1000000}}"#,
+    r#"{"budgets":{"monthlyUsd":12.5}}"#,
+    r#"{"budgets":{}}"#,
+    r#"{"billing":{"currency":"USD","prices":{"openai/gpt-5":{"inputPerMillion":1.5,"outputPerMillion":0},"default":{"outputPerMillion":2,"inputPerMillion":1,"cachedInputPerMillion":0.25}}}}"#,
+    r#"{"billing":{"prices":{}}}"#,
+    r#"{"rooms":{"turnTimeoutMinutes":1}}"#,
+    r#"{"rooms":{"turnTimeoutMinutes":1440}}"#,
+    r#"{"threads":{"maxConcurrentPerBot":16}}"#,
+    r#"{"threads":{"eventLogRetentionDays":3650,"eventLogMaxBytes":262144,"maxConcurrentPerBot":1}}"#,
+    r#"{"threads":{"maxConcurrentPerBot":2,"eventLogMaxBytes":4294967296}}"#,
+    r#"{"localVm":{"mode":"pool","maxInstances":8,"idleTimeoutMinutes":5,"preserveInstalledApps":false,"memoryGb":128,"cpus":64}}"#,
+    r#"{"localVm":{"cpus":1,"memoryGb":2,"mode":"per-bot"}}"#,
+    r#"{"browserProfiles":[]}"#,
+    r#"{"threadTitles":{"followUp":true,"model":{"instanceId":"codex","model":"gpt-5"}}}"#,
+    r#"{"threadTitles":{"model":null}}"#,
+    r#"{"language":"vi","profile":{"avatarUrl":"","name":"x","aboutMe":"y"},"rooms":{"turnTimeoutMinutes":30},"budgets":{"monthlyUsd":5}}"#,
+];
+
+const INVALID_CONFIGS: &[&str] = &[
+    r#"{"budgets":{"monthlyUsd":-1}}"#,
+    r#"{"budgets":{"monthlyUsd":1000001}}"#,
+    r#"{"budgets":{"monthlyUsd":"5"}}"#,
+    r#"{"budgets":{"warnAtPercent":0}}"#,
+    r#"{"budgets":{"warnAtPercent":101}}"#,
+    r#"{"budgets":{"warnAtPercent":1.5}}"#,
+    r#"{"billing":{"currency":"usd"}}"#,
+    r#"{"billing":{"currency":"USDX"}}"#,
+    r#"{"billing":{"prices":{"m":{"inputPerMillion":-1,"outputPerMillion":0}}}}"#,
+    r#"{"billing":{"prices":{"m":{"inputPerMillion":1}}}}"#,
+    r#"{"billing":{"prices":{"":{"inputPerMillion":1,"outputPerMillion":1}}}}"#,
+    r#"{"rooms":{"turnTimeoutMinutes":0}}"#,
+    r#"{"rooms":{"turnTimeoutMinutes":1441}}"#,
+    r#"{"rooms":{}}"#,
+    r#"{"threads":{"maxConcurrentPerBot":0}}"#,
+    r#"{"threads":{"maxConcurrentPerBot":17}}"#,
+    r#"{"threads":{}}"#,
+    r#"{"threads":{"maxConcurrentPerBot":1,"eventLogMaxBytes":262143}}"#,
+    r#"{"threads":{"maxConcurrentPerBot":1,"eventLogMaxBytes":4294967297}}"#,
+    r#"{"threads":{"maxConcurrentPerBot":1,"eventLogRetentionDays":0}}"#,
+    r#"{"threads":{"maxConcurrentPerBot":1,"extra":true}}"#,
+    r#"{"localVm":{"mode":"x"}}"#,
+    r#"{"localVm":{"maxInstances":0}}"#,
+    r#"{"localVm":{"maxInstances":9}}"#,
+    r#"{"localVm":{"idleTimeoutMinutes":4}}"#,
+    r#"{"localVm":{"idleTimeoutMinutes":1441}}"#,
+    r#"{"localVm":{"memoryGb":1}}"#,
+    r#"{"localVm":{"memoryGb":129}}"#,
+    r#"{"localVm":{"cpus":0}}"#,
+    r#"{"localVm":{"cpus":65}}"#,
+    r#"{"localVm":{"memoryGb":4.5}}"#,
+    r#"{"threadTitles":{"model":{"instanceId":"codex","model":"gpt-5","extra":1}}}"#,
+    r#"{"threadTitles":{"model":{"instanceId":"codex","model":"has space"}}}"#,
+    r#"{"threadTitles":{"model":{"instanceId":"","model":"m"}}}"#,
+    r#"{"features":{"skillReviewSteps":2}}"#,
+    r#"{"features":{"skillReviewSteps":101}}"#,
+    r#"{"features":{"shareLearnedSkills":"maybe"}}"#,
+    r#"{"profile":{"aboutMe":"x","avatarUrl":5}}"#,
+];
+
+/// Node changes or accepts these (it drops unknown nested fields, trims, migrates); Rust must not carry them as they are.
+const NOT_IN_FORM: &[&str] = &[
+    r#"{"budgets":{"monthlyUsd":5,"apiKey":"sk-live-1"}}"#,
+    r#"{"billing":{"prices":{"123":{"inputPerMillion":1,"outputPerMillion":1}}}}"#,
+    r#"{"billing":{"prices":{"m":{"inputPerMillion":1,"outputPerMillion":1,"token":"sk-live-1"}}}}"#,
+    r#"{"localVm":{"mode":"shared","password":"sk-live-1"}}"#,
+    r#"{"browserProfiles":[{"id":"p","name":"P"}]}"#,
+    r#"{"threadTitles":{"model":{"instanceId":" codex ","model":"gpt-5"}}}"#,
+    r#"{"budgets":{"monthlyUsd":1e3}}"#,
+    r#"{"budgets":{"monthlyUsd":10.0}}"#,
+];
+
+#[test]
+fn every_config_section_is_carried_as_node_carries_it_or_refused() {
+    let configs: Vec<String> = VALID_CONFIGS
+        .iter()
+        .chain(INVALID_CONFIGS)
+        .chain(NOT_IN_FORM)
+        .map(|c| (*c).to_owned())
+        .collect();
+    let results = compare_configs(&configs);
+    for (index, (node, rust)) in results.iter().enumerate() {
+        let config = &configs[index];
+        if index < VALID_CONFIGS.len() {
+            assert_eq!(node["ok"], true, "Node refused {config}: {node}");
+            assert_eq!(rust, node, "{config}");
+        } else if index < VALID_CONFIGS.len() + INVALID_CONFIGS.len() {
+            assert_eq!(node["ok"], false, "Node accepted {config}: {node}");
+            assert_eq!(
+                rust["refused"], true,
+                "Rust did not refuse {config}: {rust}"
+            );
+        } else {
+            assert_eq!(
+                rust["refused"], true,
+                "Rust did not refuse {config}: {rust}"
+            );
+            if node["ok"] == true {
+                let kept = node["config"].as_str().unwrap();
+                assert!(
+                    !kept.contains("sk-live"),
+                    "Node kept the secret in {config}"
+                );
+            }
+        }
+    }
 }

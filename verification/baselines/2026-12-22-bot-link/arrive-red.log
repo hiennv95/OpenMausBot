@@ -1,0 +1,691 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 150
+Progress: resolved 613, reused 613, downloaded 0, added 407
+Progress: resolved 613, reused 613, downloaded 0, added 610
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3.8s using pnpm v10.33.0
+▶ a bot that arrives by a move is made like pinned Node on format 2
+  ✖ callers: only a move's own caller makes one (10.682208ms)
+  ✖ a request that is not a good arrival is refused and nothing is written (67.787083ms)
+  ✖ a desktop move makes a bot held, hidden and silent, then again is refused (21.728875ms)
+  ✖ a refused try may be retried with the same id (2.0715ms)
+  ✖ the bots that arrived are still held after a restart, and each opens the other's folder (2597.063583ms)
+✖ a bot that arrives by a move is made like pinned Node on format 2 (7047.546292ms)
+▶ a bot that arrives by a move is made like pinned Node on format 3
+  ✖ callers: only a move's own caller makes one (6.271125ms)
+  ✖ a request that is not a good arrival is refused and nothing is written (85.85375ms)
+  ✖ a desktop move makes a bot held, hidden and silent, then again is refused (50.289417ms)
+  ✖ a refused try may be retried with the same id (3.304167ms)
+  ✖ the bots that arrived are still held after a restart, and each opens the other's folder (2602.069291ms)
+✖ a bot that arrives by a move is made like pinned Node on format 3 (7668.38125ms)
+✖ a bot arrives only where one person signs in, like pinned Node on format 2 (3826.341ms)
+✖ a bot arrives only where one person signs in, like pinned Node on format 3 (4797.935583ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 0
+ℹ fail 14
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23957.010291
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-arrive.test.mjs:218:13
+✖ callers: only a move's own caller makes one (10.682208ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/bots {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}
+  node: {"status":403,"body":{"error":"forbidden: only a move makes a bot that arrives"}}
+  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'this bot creation setting is not available'
+  -     error: 'forbidden: only a move makes a bot that arrives'
+      },
+  +   status: 501
+  -   status: 403
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:196:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:228:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:218:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'this bot creation setting is not available' } },
+    expected: { status: 403, body: { error: 'forbidden: only a move makes a bot that arrives' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-arrive.test.mjs:234:13
+✖ a request that is not a good arrival is refused and nothing is written (67.787083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'bad[0] {\n' +
+  +     '  node: {"status":400,"body":{"error":"invalid JSON body"}}\n' +
+  +     '  rust: {"status":400,"body":{"error":"bot must be a JSON object"}}',
+  +   'bad[4] {"arriving":{"id":"my-cloud","name":"My Cloud"}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[5] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":null}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[6] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":[]}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[7] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[8] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":null}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[9] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"},"extra":1}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[10] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"team-acme","name":"Acme"}}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[11] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"  "}}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[12] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"}}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[13] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"computer-","name":"x"}}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[14] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"place-s0A1B2C3D","name":"x"}}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[15] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my cloud","name":"x"}}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[16] {"threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[17] {"id":5,"threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[18] {"id":"short","threadId":"ahort","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[19] {"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","threadId":"baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[20] {"id":"has space!","threadId":"aas space!","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[21] {"id":"link-0a1b2c3d-abc","threadId":"aink-0a1b2c3d-abc","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"id must not begin with \\"link-\\": that is how a bot in another place is addressed here"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[22] {"id":"LINK-0a1b2c3d-abc","threadId":"aINK-0a1b2c3d-abc","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"id must not begin with \\"link-\\": that is how a bot in another place is addressed here"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[23] {"id":"1af375b1-d460-4771-99cc-5de364bfc1f0","threadId":"aaf375b1-d460-4771-99cc-5de364bfc1f0","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":409,"body":{"error":"a bot with this id already exists here"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[24] {"id":"1AF375B1-D460-4771-99CC-5DE364BFC1F0","threadId":"aAF375B1-D460-4771-99CC-5DE364BFC1F0","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":409,"body":{"error":"a bot with this id already exists here"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[25] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"1af375b1-d460-4771-99cc-5de364bfc1f0","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":409,"body":{"error":"this conversation id is already used here"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[26] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"895a42af-26de-4dc8-8f41-21cfbc26197d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":409,"body":{"error":"this conversation id is already used here"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[27] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":409,"body":{"error":"this conversation id is already used here"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[28] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":5,"name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[29] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"x","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[30] {"id":"895a42af-26de-4dc8-8f41-21cfbc26197d","threadId":"a95a42af-26de-4dc8-8f41-21cfbc26197d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":409,"body":{"error":"a bot with this id already exists here"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[31] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":"yes"}\n' +
+  +     '  node: {"status":400,"body":{"error":"requireAvailableModel must be true or false"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[32] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":true}\n' +
+  +     '  node: {"status":400,"body":{"error":"requireAvailableModel requires modelSelection"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[33] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":"claude","arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"modelSelection is not valid"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[34] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":[],"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"modelSelection is not valid"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[35] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"modelSelection.instanceId is not valid"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[36] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":" ","model":"m"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"modelSelection.instanceId is not valid"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[37] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"modelSelection.model is not valid"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[38] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"nowhere","model":"m"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":true}\n' +
+  +     '  node: {"status":400,"body":{"error":"model instance \\"nowhere\\" is unavailable"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[39] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"no-such-model"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":true}\n' +
+  +     '  node: {"status":400,"body":{"error":"model \\"no-such-model\\" is not offered by instance \\"claude\\""}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[40] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"name must be at most 100 characters","errorKey":"serverError.botDefaults.nameLength"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[41] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":5,"useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"name must be a string"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[42] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"place-sa59525b0","name":"Here"}}}\n' +
+  +     '  node: {"status":409,"body":{"error":"A bot does not move to the place it is in."}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:268:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:234:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'bad[0] {\n  node: {"status":400,"body":{"error":"invalid JSON body"}}\n  rust: {"status":400,"body":{"error":"bot must be a JSON object"}}', `bad[4] {"arriving":{"id":"my-cloud","name":"My Cloud"}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[5] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":null}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[6] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":[]}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[7] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[8] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":null}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[9] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"},"extra":1}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[10] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"team-acme","name":"Acme"}}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[11] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"  "}}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[12] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"}}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[13] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"computer-","name":"x"}}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[14] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"place-s0A1B2C3D","name":"x"}}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[15] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my cloud","name":"x"}}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[16] {"threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[17] {"id":5,"threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, 'bad[18] {"id":"short","threadId":"ahort","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[19] {"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","threadId":"baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[20] {"id":"has space!","threadId":"aas space!","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[21] {"id":"link-0a1b2c3d-abc","threadId":"aink-0a1b2c3d-abc","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"id must not begin with \\"link-\\": that is how a bot in another place is addressed here"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[22] {"id":"LINK-0a1b2c3d-abc","threadId":"aINK-0a1b2c3d-abc","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"id must not begin with \\"link-\\": that is how a bot in another place is addressed here"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[23] {"id":"1af375b1-d460-4771-99cc-5de364bfc1f0","threadId":"aaf375b1-d460-4771-99cc-5de364bfc1f0","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":409,"body":{"error":"a bot with this id already exists here"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[24] {"id":"1AF375B1-D460-4771-99CC-5DE364BFC1F0","threadId":"aAF375B1-D460-4771-99CC-5DE364BFC1F0","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":409,"body":{"error":"a bot with this id already exists here"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[25] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"1af375b1-d460-4771-99cc-5de364bfc1f0","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":409,"body":{"error":"this conversation id is already used here"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[26] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"895a42af-26de-4dc8-8f41-21cfbc26197d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":409,"body":{"error":"this conversation id is already used here"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[27] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":409,"body":{"error":"this conversation id is already used here"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[28] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":5,"name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[29] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"x","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[30] {"id":"895a42af-26de-4dc8-8f41-21cfbc26197d","threadId":"a95a42af-26de-4dc8-8f41-21cfbc26197d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":409,"body":{"error":"a bot with this id already exists here"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[31] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":"yes"}\n  node: {"status":400,"body":{"error":"requireAvailableModel must be true or false"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[32] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":true}\n  node: {"status":400,"body":{"error":"requireAvailableModel requires modelSelection"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[33] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":"claude","arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"modelSelection is not valid"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[34] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":[],"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"modelSelection is not valid"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[35] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"modelSelection.instanceId is not valid"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[36] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":" ","model":"m"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"modelSelection.instanceId is not valid"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[37] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"modelSelection.model is not valid"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[38] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"nowhere","model":"m"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":true}\n  node: {"status":400,"body":{"error":"model instance \\"nowhere\\" is unavailable"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[39] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"no-such-model"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":true}\n  node: {"status":400,"body":{"error":"model \\"no-such-model\\" is not offered by instance \\"claude\\""}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[40] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"name must be at most 100 characters","errorKey":"serverError.botDefaults.nameLength"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[41] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":5,"useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"name must be a string"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[42] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"place-sa59525b0","name":"Here"}}}\n  node: {"status":409,"body":{"error":"A bot does not move to the place it is in."}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-arrive.test.mjs:272:13
+✖ a desktop move makes a bot held, hidden and silent, then again is refused (21.728875ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/bots {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":true}
+  node: {"status":201,"body":{"bot":{"id":"<bot>","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","title":"","description":"","soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","notifications":true,"color":"cyan","unread":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"createdAt":0,"avatarUrl":null,"autoApprove":false,"movedTo":{"team":{"id":"my-cloud","name":"My Cloud"},"state":"moving","at":0,"back":true,"arrival":true,"had":{"mcp":[]}},"hidden":true,"approvalMode":"full","waitingForTeammates":false,"mainThreadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","tasks":[{"threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","title":"Main","createdAt":0,"updatedAt":0,"unread":false,"activity":"idle","busy":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"followsBotModel":true,"waitingForTeammates":false}],"messages":[],"activeLeafId":null}}}
+  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'this bot creation setting is not available'
+  -     bot: {
+  -       activeLeafId: null,
+  -       approvalMode: 'full',
+  -       autoApprove: false,
+  -       avatarUrl: null,
+  -       color: 'cyan',
+  -       createdAt: 0,
+  -       description: '',
+  -       hidden: true,
+  -       id: '<bot>',
+  -       mainThreadId: 'a22c4f0f-6b0e-4834-a63d-a22a48210d2d',
+  -       messages: [],
+  -       modelSelection: {
+  -         instanceId: 'claude',
+  -         model: 'claude-sonnet-5'
+  -       },
+  -       movedTo: {
+  -         arrival: true,
+  -         at: 0,
+  -         back: true,
+  -         had: {
+  -           mcp: []
+  -         },
+  -         state: 'moving',
+  -         team: {
+  -           id: 'my-cloud',
+  -           name: 'My Cloud'
+  -         }
+  -       },
+  -       name: 'Walker',
+  -       notifications: true,
+  -       soul: '',
+  -       soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  -       tasks: [
+  -         {
+  -           activity: 'idle',
+  -           busy: false,
+  -           createdAt: 0,
+  -           followsBotModel: true,
+  -           modelSelection: {
+  -             instanceId: 'claude',
+  -             model: 'claude-sonnet-5'
+  -           },
+  -           threadId: 'a22c4f0f-6b0e-4834-a63d-a22a48210d2d',
+  -           title: 'Main',
+  -           unread: false,
+  -           updatedAt: 0,
+  -           waitingForTeammates: false
+  -         }
+  -       ],
+  -       threadId: 'a22c4f0f-6b0e-4834-a63d-a22a48210d2d',
+  -       title: '',
+  -       unread: false,
+  -       waitingForTeammates: false
+  -     }
+      },
+  +   status: 501
+  -   status: 201
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:196:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:273:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:272:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'this bot creation setting is not available' } },
+    expected: { status: 201, body: { bot: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-arrive.test.mjs:288:13
+✖ a refused try may be retried with the same id (2.0715ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/bots {"id":"1a4cd4d8-23a8-451a-906f-47c91b213952","threadId":"aa4cd4d8-23a8-451a-906f-47c91b213952","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"no-such-model"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":true}
+  node: {"status":400,"body":{"error":"model \"no-such-model\" is not offered by instance \"claude\""}}
+  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'this bot creation setting is not available'
+  -     error: 'model "no-such-model" is not offered by instance "claude"'
+      },
+  +   status: 501
+  -   status: 400
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:196:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:289:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:288:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'this bot creation setting is not available' } },
+    expected: { status: 400, body: { error: 'model "no-such-model" is not offered by instance "claude"' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-arrive.test.mjs:301:13
+✖ the bots that arrived are still held after a restart, and each opens the other's folder (2597.063583ms)
+  Error: verification fixture roster differs from its seed; see <tmp>
+      at launchVerificationServer (file://<worktree>/scripts/control-omb.ts:501:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startNode (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:98:16)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:308:26)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:301:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/bot-arrive.test.mjs:218:13
+✖ callers: only a move's own caller makes one (6.271125ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/bots {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}
+  node: {"status":403,"body":{"error":"forbidden: only a move makes a bot that arrives"}}
+  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'this bot creation setting is not available'
+  -     error: 'forbidden: only a move makes a bot that arrives'
+      },
+  +   status: 501
+  -   status: 403
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:196:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:228:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:218:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'this bot creation setting is not available' } },
+    expected: { status: 403, body: { error: 'forbidden: only a move makes a bot that arrives' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-arrive.test.mjs:234:13
+✖ a request that is not a good arrival is refused and nothing is written (85.85375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'bad[0] {\n' +
+  +     '  node: {"status":400,"body":{"error":"invalid JSON body"}}\n' +
+  +     '  rust: {"status":400,"body":{"error":"bot must be a JSON object"}}',
+  +   'bad[4] {"arriving":{"id":"my-cloud","name":"My Cloud"}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[5] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":null}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[6] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":[]}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[7] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[8] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":null}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[9] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"},"extra":1}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[10] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"team-acme","name":"Acme"}}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[11] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"  "}}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[12] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"}}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[13] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"computer-","name":"x"}}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[14] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"place-s0A1B2C3D","name":"x"}}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[15] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my cloud","name":"x"}}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[16] {"threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[17] {"id":5,"threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     `  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n` +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[18] {"id":"short","threadId":"ahort","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[19] {"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","threadId":"baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[20] {"id":"has space!","threadId":"aas space!","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[21] {"id":"link-0a1b2c3d-abc","threadId":"aink-0a1b2c3d-abc","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"id must not begin with \\"link-\\": that is how a bot in another place is addressed here"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[22] {"id":"LINK-0a1b2c3d-abc","threadId":"aINK-0a1b2c3d-abc","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"id must not begin with \\"link-\\": that is how a bot in another place is addressed here"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[23] {"id":"3aa8660c-1035-4fd0-b87d-0e437af35682","threadId":"aaa8660c-1035-4fd0-b87d-0e437af35682","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":409,"body":{"error":"a bot with this id already exists here"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[24] {"id":"3AA8660C-1035-4FD0-B87D-0E437AF35682","threadId":"aAA8660C-1035-4FD0-B87D-0E437AF35682","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":409,"body":{"error":"a bot with this id already exists here"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[25] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"3aa8660c-1035-4fd0-b87d-0e437af35682","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":409,"body":{"error":"this conversation id is already used here"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[26] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"4d1f7899-52b1-4544-a971-083ac7cd0ac5","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":409,"body":{"error":"this conversation id is already used here"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[27] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":409,"body":{"error":"this conversation id is already used here"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[28] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":5,"name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[29] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"x","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[30] {"id":"4d1f7899-52b1-4544-a971-083ac7cd0ac5","threadId":"ad1f7899-52b1-4544-a971-083ac7cd0ac5","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":409,"body":{"error":"a bot with this id already exists here"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[31] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":"yes"}\n' +
+  +     '  node: {"status":400,"body":{"error":"requireAvailableModel must be true or false"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[32] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":true}\n' +
+  +     '  node: {"status":400,"body":{"error":"requireAvailableModel requires modelSelection"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[33] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":"claude","arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"modelSelection is not valid"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[34] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":[],"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"modelSelection is not valid"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[35] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"modelSelection.instanceId is not valid"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[36] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":" ","model":"m"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"modelSelection.instanceId is not valid"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[37] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"modelSelection.model is not valid"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[38] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"nowhere","model":"m"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":true}\n' +
+  +     '  node: {"status":400,"body":{"error":"model instance \\"nowhere\\" is unavailable"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[39] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"no-such-model"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":true}\n' +
+  +     '  node: {"status":400,"body":{"error":"model \\"no-such-model\\" is not offered by instance \\"claude\\""}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[40] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"name must be at most 100 characters","errorKey":"serverError.botDefaults.nameLength"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[41] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":5,"useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n' +
+  +     '  node: {"status":400,"body":{"error":"name must be a string"}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}',
+  +   'bad[42] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"place-sae1bcc8d","name":"Here"}}}\n' +
+  +     '  node: {"status":409,"body":{"error":"A bot does not move to the place it is in."}}\n' +
+  +     '  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:268:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:234:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'bad[0] {\n  node: {"status":400,"body":{"error":"invalid JSON body"}}\n  rust: {"status":400,"body":{"error":"bot must be a JSON object"}}', `bad[4] {"arriving":{"id":"my-cloud","name":"My Cloud"}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[5] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":null}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[6] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":[]}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[7] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[8] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":null}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[9] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"},"extra":1}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[10] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"team-acme","name":"Acme"}}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[11] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"  "}}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[12] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"}}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[13] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"computer-","name":"x"}}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[14] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"place-s0A1B2C3D","name":"x"}}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[15] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my cloud","name":"x"}}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[16] {"threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, `bad[17] {"id":5,"threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"send arriving: { team: { id, name } } with the bot's own id"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}`, 'bad[18] {"id":"short","threadId":"ahort","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[19] {"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","threadId":"baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[20] {"id":"has space!","threadId":"aas space!","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[21] {"id":"link-0a1b2c3d-abc","threadId":"aink-0a1b2c3d-abc","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"id must not begin with \\"link-\\": that is how a bot in another place is addressed here"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[22] {"id":"LINK-0a1b2c3d-abc","threadId":"aINK-0a1b2c3d-abc","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"id must not begin with \\"link-\\": that is how a bot in another place is addressed here"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[23] {"id":"3aa8660c-1035-4fd0-b87d-0e437af35682","threadId":"aaa8660c-1035-4fd0-b87d-0e437af35682","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":409,"body":{"error":"a bot with this id already exists here"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[24] {"id":"3AA8660C-1035-4FD0-B87D-0E437AF35682","threadId":"aAA8660C-1035-4FD0-B87D-0E437AF35682","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":409,"body":{"error":"a bot with this id already exists here"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[25] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"3aa8660c-1035-4fd0-b87d-0e437af35682","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":409,"body":{"error":"this conversation id is already used here"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[26] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"4d1f7899-52b1-4544-a971-083ac7cd0ac5","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":409,"body":{"error":"this conversation id is already used here"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[27] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":409,"body":{"error":"this conversation id is already used here"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[28] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":5,"name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[29] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"x","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"id and threadId must be ids of letters, digits, - and _ (8 to 128)"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[30] {"id":"4d1f7899-52b1-4544-a971-083ac7cd0ac5","threadId":"ad1f7899-52b1-4544-a971-083ac7cd0ac5","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":409,"body":{"error":"a bot with this id already exists here"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[31] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":"yes"}\n  node: {"status":400,"body":{"error":"requireAvailableModel must be true or false"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[32] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":true}\n  node: {"status":400,"body":{"error":"requireAvailableModel requires modelSelection"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[33] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":"claude","arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"modelSelection is not valid"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[34] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":[],"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"modelSelection is not valid"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[35] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"modelSelection.instanceId is not valid"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[36] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":" ","model":"m"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"modelSelection.instanceId is not valid"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[37] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"modelSelection.model is not valid"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[38] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"nowhere","model":"m"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":true}\n  node: {"status":400,"body":{"error":"model instance \\"nowhere\\" is unavailable"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[39] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"no-such-model"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":true}\n  node: {"status":400,"body":{"error":"model \\"no-such-model\\" is not offered by instance \\"claude\\""}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[40] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"name must be at most 100 characters","errorKey":"serverError.botDefaults.nameLength"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[41] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":5,"useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}}}\n  node: {"status":400,"body":{"error":"name must be a string"}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}', 'bad[42] {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"place-sae1bcc8d","name":"Here"}}}\n  node: {"status":409,"body":{"error":"A bot does not move to the place it is in."}}\n  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-arrive.test.mjs:272:13
+✖ a desktop move makes a bot held, hidden and silent, then again is refused (50.289417ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/bots {"id":"222c4f0f-6b0e-4834-a63d-a22a48210d2d","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":true}
+  node: {"status":201,"body":{"bot":{"id":"<bot>","threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","name":"Walker","title":"","description":"","soul":"","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","notifications":true,"color":"cyan","unread":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"createdAt":0,"avatarUrl":null,"autoApprove":false,"movedTo":{"team":{"id":"my-cloud","name":"My Cloud"},"state":"moving","at":0,"back":true,"arrival":true,"had":{"mcp":[]}},"hidden":true,"approvalMode":"full","waitingForTeammates":false,"mainThreadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","tasks":[{"threadId":"a22c4f0f-6b0e-4834-a63d-a22a48210d2d","title":"Main","createdAt":0,"updatedAt":0,"unread":false,"activity":"idle","busy":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5"},"followsBotModel":true,"waitingForTeammates":false}],"messages":[],"activeLeafId":null}}}
+  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'this bot creation setting is not available'
+  -     bot: {
+  -       activeLeafId: null,
+  -       approvalMode: 'full',
+  -       autoApprove: false,
+  -       avatarUrl: null,
+  -       color: 'cyan',
+  -       createdAt: 0,
+  -       description: '',
+  -       hidden: true,
+  -       id: '<bot>',
+  -       mainThreadId: 'a22c4f0f-6b0e-4834-a63d-a22a48210d2d',
+  -       messages: [],
+  -       modelSelection: {
+  -         instanceId: 'claude',
+  -         model: 'claude-sonnet-5'
+  -       },
+  -       movedTo: {
+  -         arrival: true,
+  -         at: 0,
+  -         back: true,
+  -         had: {
+  -           mcp: []
+  -         },
+  -         state: 'moving',
+  -         team: {
+  -           id: 'my-cloud',
+  -           name: 'My Cloud'
+  -         }
+  -       },
+  -       name: 'Walker',
+  -       notifications: true,
+  -       soul: '',
+  -       soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  -       tasks: [
+  -         {
+  -           activity: 'idle',
+  -           busy: false,
+  -           createdAt: 0,
+  -           followsBotModel: true,
+  -           modelSelection: {
+  -             instanceId: 'claude',
+  -             model: 'claude-sonnet-5'
+  -           },
+  -           threadId: 'a22c4f0f-6b0e-4834-a63d-a22a48210d2d',
+  -           title: 'Main',
+  -           unread: false,
+  -           updatedAt: 0,
+  -           waitingForTeammates: false
+  -         }
+  -       ],
+  -       threadId: 'a22c4f0f-6b0e-4834-a63d-a22a48210d2d',
+  -       title: '',
+  -       unread: false,
+  -       waitingForTeammates: false
+  -     }
+      },
+  +   status: 501
+  -   status: 201
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:196:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:273:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:272:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'this bot creation setting is not available' } },
+    expected: { status: 201, body: { bot: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-arrive.test.mjs:288:13
+✖ a refused try may be retried with the same id (3.304167ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/bots {"id":"1a4cd4d8-23a8-451a-906f-47c91b213952","threadId":"aa4cd4d8-23a8-451a-906f-47c91b213952","name":"Walker","useDefaults":false,"modelSelection":{"instanceId":"claude","model":"no-such-model"},"arriving":{"team":{"id":"my-cloud","name":"My Cloud"}},"requireAvailableModel":true}
+  node: {"status":400,"body":{"error":"model \"no-such-model\" is not offered by instance \"claude\""}}
+  rust: {"status":501,"body":{"error":"this bot creation setting is not available"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'this bot creation setting is not available'
+  -     error: 'model "no-such-model" is not offered by instance "claude"'
+      },
+  +   status: 501
+  -   status: 400
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:196:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:289:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:288:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'this bot creation setting is not available' } },
+    expected: { status: 400, body: { error: 'model "no-such-model" is not offered by instance "claude"' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-arrive.test.mjs:301:13
+✖ the bots that arrived are still held after a restart, and each opens the other's folder (2602.069291ms)
+  Error: verification fixture roster differs from its seed; see <tmp>
+      at launchVerificationServer (file://<worktree>/scripts/control-omb.ts:501:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startNode (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:98:16)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:308:26)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:301:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-arrive.test.mjs:332:3
+✖ a bot arrives only where one person signs in, like pinned Node on format 2 (3826.341ms)
+  AssertionError [ERR_ASSERTION]: nobody on the list: desktop
+  + actual - expected
+  
+    {
+  +   error: 'this bot creation setting is not available',
+  +   made: false,
+  +   status: 501
+  -   error: undefined,
+  -   made: true,
+  -   status: 201
+    }
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:365:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, error: 'this bot creation setting is not available', made: false },
+    expected: { status: 201, error: undefined, made: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-arrive.test.mjs:332:3
+✖ a bot arrives only where one person signs in, like pinned Node on format 3 (4797.935583ms)
+  AssertionError [ERR_ASSERTION]: nobody on the list: desktop
+  + actual - expected
+  
+    {
+  +   error: 'this bot creation setting is not available',
+  +   made: false,
+  +   status: 501
+  -   error: undefined,
+  -   made: true,
+  -   status: 201
+    }
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-arrive.test.mjs:365:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, error: 'this bot creation setting is not available', made: false },
+    expected: { status: 201, error: undefined, made: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

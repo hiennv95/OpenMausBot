@@ -1,3 +1,4 @@
+pub mod bot_link;
 #[cfg(unix)]
 pub mod bot_move_files;
 pub mod companion;

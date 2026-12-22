@@ -3,9 +3,13 @@
 mod export;
 mod gcm;
 mod scrypt;
+mod stage;
 mod tar;
 
 pub use export::{Created, ExportOptions, create};
+pub use stage::{Staged, stage};
+#[doc(hidden)]
+pub use stage::{check_manifest, check_tar};
 
 use gcm::{Gcm, TAG_BYTES};
 use rustix::fs::OFlags;

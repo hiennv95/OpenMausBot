@@ -10,6 +10,7 @@ use axum::{
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
+mod arrive;
 mod create;
 mod history;
 

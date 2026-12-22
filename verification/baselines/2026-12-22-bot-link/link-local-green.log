@@ -1,0 +1,82 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 321
+Progress: resolved 613, reused 613, downloaded 0, added 530
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.7s using pnpm v10.33.0
+▶ every bot-link route that needs no other place answers like pinned Node on format 2
+  ✔ desktop owner (104.8895ms)
+  ✔ no sign-in at all (91.05175ms)
+  ✔ a page of a browser (74.538125ms)
+  ✔ the companion with the desktop's token (65.904125ms)
+  ✔ the companion with nothing (78.497917ms)
+  ✔ an admin phone (63.838167ms)
+  ✔ a chat-only phone (46.872584ms)
+  ✔ an unknown token (28.185083ms)
+  ✔ a revoked phone (54.329458ms)
+  ✔ nothing was written by either (5.761209ms)
+✔ every bot-link route that needs no other place answers like pinned Node on format 2 (3618.810916ms)
+▶ every bot-link route that needs no other place answers like pinned Node on format 3
+  ✔ desktop owner (84.466792ms)
+  ✔ no sign-in at all (76.087625ms)
+  ✔ a page of a browser (49.175542ms)
+  ✔ the companion with the desktop's token (89.057916ms)
+  ✔ the companion with nothing (49.230917ms)
+  ✔ an admin phone (54.069ms)
+  ✔ a chat-only phone (33.869375ms)
+  ✔ an unknown token (43.17925ms)
+  ✔ a revoked phone (51.835083ms)
+  ✔ nothing was written by either (5.267917ms)
+✔ every bot-link route that needs no other place answers like pinned Node on format 3 (4543.364083ms)
+▶ who may ask the link follows who signs in here, like pinned Node on format 2
+  ✔ nobody on the list (3532.059708ms)
+  ✔ one admin named by address (3880.551583ms)
+  ✔ a member (3762.715292ms)
+  ✔ two admins (3956.286292ms)
+  ✔ an @domain admin (3013.566375ms)
+  ✔ one admin and a member (3520.673208ms)
+  ✔ a guest who may sign in (2614.53475ms)
+✔ who may ask the link follows who signs in here, like pinned Node on format 2 (24281.178708ms)
+▶ who may ask the link follows who signs in here, like pinned Node on format 3
+  ✔ nobody on the list (3001.167625ms)
+  ✔ one admin named by address (3081.130459ms)
+  ✔ a member (3101.129875ms)
+  ✔ two admins (4055.860792ms)
+  ✔ an @domain admin (2910.146083ms)
+  ✔ one admin and a member (2998.392917ms)
+  ✔ a guest who may sign in (3014.286959ms)
+✔ who may ask the link follows who signs in here, like pinned Node on format 3 (22162.770292ms)
+▶ what the link keeps on disk is read like pinned Node and never rewritten, format 2
+  ✔ no record (2833.661792ms)
+  ✔ a record that is not JSON (3150.693ms)
+  ✔ a record of another version (3405.164416ms)
+  ✔ a record another place wrote (3922.342625ms)
+  ✔ a record of this place's own link (2978.22325ms)
+  ✔ an ended link not yet told (2989.071958ms)
+  ✔ an ended link past the link's term (2941.942ms)
+  ✔ more than ten ended links (2801.933583ms)
+  ✔ an ended list that is not one (2760.695083ms)
+  ✔ an ended file that is not JSON (2792.65525ms)
+✔ what the link keeps on disk is read like pinned Node and never rewritten, format 2 (30577.391209ms)
+▶ what the link keeps on disk is read like pinned Node and never rewritten, format 3
+  ✔ no record (2973.291167ms)
+  ✔ a record that is not JSON (2970.101292ms)
+  ✔ a record of another version (2976.335542ms)
+  ✔ a record another place wrote (2989.096667ms)
+  ✔ a record of this place's own link (2967.793958ms)
+  ✔ an ended link not yet told (3215.235459ms)
+  ✔ an ended link past the link's term (3039.94425ms)
+  ✔ more than ten ended links (3208.146541ms)
+  ✔ an ended list that is not one (3190.801667ms)
+  ✔ an ended file that is not JSON (3061.102208ms)
+✔ what the link keeps on disk is read like pinned Node and never rewritten, format 3 (30592.722042ms)
+ℹ tests 60
+ℹ suites 0
+ℹ pass 60
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 116296.256958

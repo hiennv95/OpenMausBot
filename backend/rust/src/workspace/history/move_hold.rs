@@ -1,6 +1,6 @@
 use super::super::projection::truthy;
 use super::move_body::{Place, personal_team};
-use crate::workspace::{Workspace, folder};
+use crate::workspace::{Workspace, folder, own_home};
 use omb_backend::registry;
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Map, Value, json};
@@ -16,8 +16,6 @@ const ROUTINES: [&str; 2] = ["routines.json", "routines-events.json"];
 const WAITS: [&str; 2] = ["waits.json", "waits-events.json"];
 const OTHER_AUTOMATIONS: [&str; 2] = ["webhooks.json", "app-triggers.json"];
 const HISTORY_ROWS: [&str; 3] = ["runs", "routineRequestReceipts", "webhookRunReceipts"];
-pub(super) const NOT_ONE_OWNER: &str =
-    "Other people can sign in here, so bots don't move to or from this place.";
 
 /// What Rust has no way to do the way Node does, so the move stops where it is instead of pretending.
 pub(super) enum Stop {
@@ -268,62 +266,12 @@ impl Moves<'_> {
             .unwrap_or(false))
     }
 
-    /// Nobody but one person signs in here, though a guest may hold a link (Node's own-home.ts `oneOwner`).
     pub(super) fn one_owner(&self) -> io::Result<bool> {
-        let root = self.lease.open_root()?;
-        let config: Value =
-            parse(&crate::workspace::provider_settings::read_config(&root)?).unwrap_or(Value::Null);
-        let list = |key: &str, variable: &str| -> Vec<String> {
-            let split = |text: &str| -> Vec<String> {
-                text.split(|c: char| c == ',' || c.is_whitespace())
-                    .map(str::to_lowercase)
-                    .filter(|entry| !entry.is_empty())
-                    .collect()
-            };
-            let named = std::env::var(variable)
-                .map(|value| split(&value))
-                .unwrap_or_default();
-            if !named.is_empty() {
-                return named;
-            }
-            let stored = config["signIn"][key].as_array().into_iter().flatten();
-            split(
-                &stored
-                    .filter_map(Value::as_str)
-                    .collect::<Vec<_>>()
-                    .join(","),
-            )
-        };
-        let admins = list("admins", "OMB_SIGNIN_EMAILS");
-        Ok(list("members", "OMB_SIGNIN_MEMBER_EMAILS").is_empty()
-            && admins.len() <= 1
-            && !admins.iter().any(|admin| admin.starts_with('@')))
+        own_home::one_owner(&self.lease.open_root()?)
     }
 
-    /// Nobody but its one owner signs in here, not even a guest (Node's own-home.ts `takesMove`).
     pub(super) fn takes_move(&self) -> io::Result<bool> {
-        if !self.one_owner()? {
-            return Ok(false);
-        }
-        let root = self.lease.open_root()?;
-        match folder::read(&root, "sessions.json", MAX_ROSTER_BYTES) {
-            Ok(bytes) => {
-                let Ok(file) = parse::<Value>(&bytes) else {
-                    return Ok(false);
-                };
-                let now = self.now as f64;
-                Ok(!file["sessions"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .any(|session| {
-                        session["audience"] == "guest"
-                            && session["expiresAt"].as_f64().is_none_or(|at| at > now)
-                    }))
-            }
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(true),
-            Err(error) => Err(error),
-        }
+        own_home::takes_move(&self.lease.open_root()?, self.now)
     }
 
     fn busy(&self, id: &str) -> bool {

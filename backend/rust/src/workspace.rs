@@ -24,6 +24,8 @@ mod history;
 mod inbox;
 #[cfg(unix)]
 mod limit_resets;
+#[cfg(unix)]
+mod own_home;
 mod phone_activity;
 #[cfg(unix)]
 mod phone_history;

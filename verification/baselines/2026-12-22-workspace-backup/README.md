@@ -64,3 +64,36 @@ nested fields, wrong types, `threadTitles.model` set, and the sections `budgets`
 | 30, 32 | `workspace_backup_export` 6 pass: valid configs carried byte-for-byte as Node carries them; an unknown field in `profile` or `features` (Node drops it, Rust refuses), invalid types (both refuse), known unported sections (Rust refuses); 21 spellings (case variants of excluded names, thread rows, link state, mailbox files, hook tokens...) get the same outcome and the same entry list from Node and Rust |
 | 31-defect-thread-rows-exemption.log | deliberate defect (thread-rows exemption removed): the spelling test fails; reverted. The legacy-mailbox exemption cannot be reached in Node either (`excludedWorkspaceAuthPath` skips those names first), so no test can tell it from absent |
 | 33, 34, 35 | clippy default and `--all-features` clean, `cargo fmt --check` clean, bot_move_files test |
+
+## Slice 1c: the six other config sections
+
+`budgets`, `billing`, `rooms`, `threads`, `localVm`, `browserProfiles` and `threadTitles.model` now go through the same normal-form gate
+(`in_form` over a per-section spec with the schema's types, limits (limits taken from config.ts, local-vm-settings.ts, container-limits.ts, shared/bot-threads.ts)
+and key order). `browserProfiles` is carried only as `[]` (a stored profile is migrated by Node, so a non-empty list is refused). Numbers are carried only when
+JavaScript and serde_json print them the same way (integers, plain fractions), so `1e3` and `10.0` are refused. A price key that JavaScript would reorder (an array index such as `123`) is refused.
+
+| Log | What |
+| --- | --- |
+| 40, 42 | `every_config_section_is_carried_as_node_carries_it_or_refused`: 17 valid configs equal Node's archived config byte for byte; 38 invalid ones (every limit on both sides, missing required keys, strict extra keys, wrong types) are rejected by Node and refused by Rust itself (not merely by Node's later staging); 8 not-in-form ones (unknown nested secret, reordering key, migrated profile, number spelling) are refused. 7 pass in the file |
+| 41-defect-rooms-limit.log | deliberate defect (rooms limit 1441): fails; reverted. A first version of the test counted a refusal by Node's staging as Rust's refusal and missed this defect: the test now requires Rust's own refusal |
+| 43, 44 | clippy default and `--all-features` clean |
+
+## Slice 2: restore staging (`stage`)
+
+`workspace_backup/stage.rs` and the reader half of `tar.rs` follow `stageWorkspaceBackup` (workspace-backup.ts:574-690) in its order: decrypt (tag first, `open`),
+`inspectTar` (compression signature, every entry: name rules, root, type, duplicates and case twins, directory sizes, size limits, parents), extract into
+`.backups/<id>/staged` only, `validateManifest`, entry-count and file-set checks, per-entry type/size/checksum, rosters, config normal form, webhook secrets,
+message-database counts, then the newer-version refusal, `ready.json`, and the plaintext archive removed. Any failure removes the job folder. Nothing is written outside `.backups/<id>`.
+
+| Log | What |
+| --- | --- |
+| 50-red-stub-accepts-everything.log | RED: the tests against a stub `stage` that accepts everything: 2 fail, listing 30+ refusal cases Node refuses and the stub staged |
+| 51, 52, 60 | GREEN: `workspace_backup_stage` 2 pass. 38 hand-built archives (path escape, absolute, backslash, colon, device name, other root, symlink, hardlink, char device, FIFO, duplicate, case twin, no manifest, no data, missing parent, missing and extra files, changed contents, wrong checksum, size, mode, version, format, unknown keys, relative source, bytes and roster mismatches, non-portable config, duplicate manifest path, bad client state, wrong password, newer version, truncated, cut in half, bit flip, not a backup, 50 GiB sparse file, bad tar checksum, tar cut short, gzip payload) get Node's own refusal and, except where Node's words come from the tar library or the duplicate/case-twin ordering, Node's own words; each refused one leaves no job folder and the workspace untouched. A backup made by pinned Node and one made by Rust are both staged, with their config, a long path and the message database intact, and no plaintext archive left |
+| 53-defect-checksum-unchecked.log | deliberate defect (checksum comparison disabled): the refusal test fails; reverted |
+| 54, 62 | unit tests (12): scrypt and GCM vectors, 200 noise or damaged tars never panic and are refused, wrong-shaped manifests refused |
+| 55, 56 | clippy `-D warnings` default and `--all-features` clean; fmt clean |
+| 61, 63, 64 | container (3), bot_move_files (1), export (7) rerun after the last change: all pass |
+
+Fuzz targets `backup_tar` and `backup_manifest` (fuzz/fuzz_targets) are written and registered but NOT compiled or run: cargo-fuzz is not installed and
+`fuzz/Cargo.lock` cannot be refreshed offline. The unit test above is a deterministic stand-in, not a replacement.
+Different from Node: a tar that ends inside an entry's data, or whose header checksum is wrong, gets our own words ("The archive is damaged...") where Node's come from the tar library; Rust refuses a config Node would accept if it holds a value outside the normal form.

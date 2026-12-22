@@ -1,0 +1,193 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 376
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.4s using pnpm v10.33.0
+▶ bot move size matches pinned Node on format 2
+  ✔ conversations and rows come from the stored history (6.204875ms)
+  ✔ plain files and nested folders (10.048417ms)
+  ✔ a bot with no folders (12.234458ms)
+  ✔ only task folders (7.577916ms)
+  ✔ files carried otherwise or never moved (20.531292ms)
+  ✔ files named like carried folders (26.213709ms)
+  ✔ secrets and dependency folders (18.148416ms)
+  ✔ names that are not portable (65.32825ms)
+  ✔ thread folder names (32.696458ms)
+  ✔ links are never followed (28.858375ms)
+  ✔ the bot's workspace folder is itself a link (15.284834ms)
+  ✔ the bot's task folder is itself a link (7.373209ms)
+  ✔ a folder that cannot be read (16.209708ms)
+  ✔ a file in place of a bot folder (49.190333ms)
+  ✔ empty files and empty folders (16.092792ms)
+  ✔ another bot's folders are not counted (14.043416ms)
+  ✔ a very deep tree (155.555959ms)
+  ✔ counts of the plain layout are what the rules give (193.665292ms)
+  ✔ callers and routes (63.081916ms)
+✔ bot move size matches pinned Node on format 2 (5413.820125ms)
+▶ bot move size matches pinned Node on format 3
+  ✔ conversations and rows come from the stored history (3.536791ms)
+  ✔ plain files and nested folders (8.131ms)
+  ✔ a bot with no folders (6.502291ms)
+  ✔ only task folders (7.702708ms)
+  ✔ files carried otherwise or never moved (16.469083ms)
+  ✔ files named like carried folders (13.023917ms)
+  ✔ secrets and dependency folders (22.893667ms)
+  ✔ names that are not portable (52.07775ms)
+  ✔ thread folder names (23.916083ms)
+  ✔ links are never followed (19.026125ms)
+  ✔ the bot's workspace folder is itself a link (9.368417ms)
+  ✔ the bot's task folder is itself a link (11.649709ms)
+  ✔ a folder that cannot be read (9.009792ms)
+  ✔ a file in place of a bot folder (39.360125ms)
+  ✔ empty files and empty folders (6.902166ms)
+  ✔ another bot's folders are not counted (7.409292ms)
+  ✔ a very deep tree (117.987583ms)
+  ✔ counts of the plain layout are what the rules give (155.698666ms)
+  ✔ callers and routes (37.185292ms)
+✔ bot move size matches pinned Node on format 3 (3580.346375ms)
+▶ bot move states match pinned Node on format 2
+  ✔ the route needs the desktop owner and a known method (153.567209ms)
+  ✔ ids that are not a bot (59.642084ms)
+  ✔ a body that is not one of the ten states is refused before anything changes (313.822458ms)
+  ✔ the team's name is trimmed and unknown fields are dropped (47.495375ms)
+  ✔ a bot moves to a team: hold, hold again, move, move again (158.076667ms)
+  ✔ a bot that moved to a place of the person's own leaves its rooms and comes back when that place ends (83.33175ms)
+  ✔ a bot that stays here is never held (37.6165ms)
+  ✔ a bot coming back is held, arrives once and answers the same again (273.83225ms)
+  ✔ a bot that is live here is not coming from anywhere (9.9135ms)
+  ✔ places of the person's own use states of their own (205.886917ms)
+  ✔ a bot does not move to the place it is in (2.316458ms)
+  ✔ a hold changes the bot for phones and the app with one frame (49.719583ms)
+  ✔ a hold that lapsed lets the bot go on, and a restart in the middle keeps every hold (18566.721375ms)
+  ✔ each opens the folder the other wrote, and the move goes on there (2756.028333ms)
+✔ bot move states match pinned Node on format 2 (27858.647208ms)
+▶ bot move states match pinned Node on format 3
+  ✔ the route needs the desktop owner and a known method (211.161167ms)
+  ✔ ids that are not a bot (32.88325ms)
+  ✔ a body that is not one of the ten states is refused before anything changes (336.4355ms)
+  ✔ the team's name is trimmed and unknown fields are dropped (68.928042ms)
+  ✔ a bot moves to a team: hold, hold again, move, move again (131.21375ms)
+  ✔ a bot that moved to a place of the person's own leaves its rooms and comes back when that place ends (162.046375ms)
+  ✔ a bot that stays here is never held (69.664ms)
+  ✔ a bot coming back is held, arrives once and answers the same again (389.966125ms)
+  ✔ a bot that is live here is not coming from anywhere (5.373959ms)
+  ✔ places of the person's own use states of their own (387.621292ms)
+  ✔ a bot does not move to the place it is in (1.059167ms)
+  ✔ a hold changes the bot for phones and the app with one frame (117.939583ms)
+  ✔ a send to a bot that is moving is refused and nothing is written (79.394125ms)
+  ✔ a hold that lapsed lets the bot go on, and a restart in the middle keeps every hold (17997.735042ms)
+  ✔ each opens the folder the other wrote, and the move goes on there (2825.917792ms)
+✔ bot move states match pinned Node on format 3 (26918.852542ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ revoking a phone while it receives a streamed reply ends its stream and leaves everything else running (22184.83675ms)
+ℹ {"topology":"T1","closeCode":4001,"removedNotice":true,"streamEnded":"aborted","partialOnly":true,"nothingAfterClose":true,"completionReachedRevoked":false,"newConnectionAfter":"closed 4001","turnOk":true,"otherStreamText":true,"otherSnapshot":200,"otherReconnect":"connected","saved":1}
+ℹ {"topology":"T2","closeCode":4001,"removedNotice":true,"streamEnded":"aborted","partialOnly":true,"nothingAfterClose":true,"completionReachedRevoked":false,"newConnectionAfter":"closed 4001","turnOk":true,"otherStreamText":true,"otherSnapshot":200,"otherReconnect":"connected","saved":1}
+ℹ {"topology":"T3","closeCode":4001,"removedNotice":true,"streamEnded":"aborted","partialOnly":true,"nothingAfterClose":true,"completionReachedRevoked":false,"newConnectionAfter":"closed 4001","turnOk":true,"otherStreamText":true,"otherSnapshot":200,"otherReconnect":"connected","saved":1}
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ a phone whose network drops mid-stream gets every missed event once, in order, and can still Stop (9003.179ms)
+ℹ {"topology":"T1","missedWhileAway":3,"dropEndedAbruptly":"aborted","hello":{"kind":"hello","resumed":true},"missedSomething":true,"noDuplicate":true,"sameEventsInOrder":true,"stop":{"status":200,"body":{"ok":true}},"stopReason":"interrupted"}
+ℹ {"topology":"T2","missedWhileAway":3,"dropEndedAbruptly":"aborted","hello":{"kind":"hello","resumed":true},"missedSomething":true,"noDuplicate":true,"sameEventsInOrder":true,"stop":{"status":200,"body":{"ok":true}},"stopReason":"interrupted"}
+ℹ {"topology":"T3","missedWhileAway":3,"dropEndedAbruptly":"aborted","hello":{"kind":"hello","resumed":true},"missedSomething":true,"noDuplicate":true,"sameEventsInOrder":true,"stop":{"status":200,"body":{"ok":true}},"stopReason":"interrupted"}
+✔ Rust previews Node-exported BotMRR v2 uploads through the desktop route (5020.666792ms)
+community catalog unavailable: teams[0]: unsafe catalog path
+community catalog unavailable: invalid or repeated slug at teams[1]
+community catalog unavailable: community file exceeds 2000000 bytes
+✔ the Rust backend serves a validated community catalog from disk (285.80875ms)
+✔ the offline team preview matches Node's legacy manifests and stays inside the catalog root (85.595541ms)
+✔ Electron's existing probe verifies the Rust child and its mounted assets (3334.864042ms)
+✔ the workspace banner requires desktop owner proof for writes (2585.768167ms)
+✔ the production banner survives failed publication, process exit, and Node switchback (4834.60675ms)
+✔ the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it (7078.838375ms)
+✔ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (3357.766833ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (1035.591458ms)
+✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (6305.72075ms)
+✔ standalone sessions keep one workspace writer even before a roster exists (80.841208ms)
+✔ the desktop main process reads Node's saved bot holds and arrivals through Rust (5960.770125ms)
+✔ the pinned standalone server pairs, scopes, and revokes a native phone session (4584.06325ms)
+pairing refused from 127.0.0.1: exchange refused
+▶ the default Rust standalone typed-code session matches pinned Node over HTTP
+  ✖ paired (1.2095ms)
+  ✔ identity (0.134875ms)
+  ✔ administrative (0.090792ms)
+  ✔ reused (0.074625ms)
+  ✔ revoked (0.055084ms)
+  ✔ ended (0.070459ms)
+  ✔ invalid (0.052875ms)
+  ✔ workspace (0.123791ms)
+  ✔ startup (0.118417ms)
+  ✔ rePair (0.072166ms)
+  ✔ logout (0.051ms)
+  ✔ endedWorkspace (0.040166ms)
+✖ the default Rust standalone typed-code session matches pinned Node over HTTP (3648.279792ms)
+✔ the default Rust backend projects hidden providers and config by session scope (3572.470042ms)
+✔ positive control: the confinement kills a child that connects out or resolves a name (577.710167ms)
+ℹ connect: {"code":null,"signal":"SIGKILL","stdout":"attempt connect\n"}
+ℹ lookup: {"code":null,"signal":"SIGKILL","stdout":"attempt lookup\n"}
+ℹ udp: {"code":null,"signal":"SIGKILL","stdout":"attempt udp\n"}
+✔ negative control: loopback and unix sockets work under the confinement (166.566209ms)
+✔ a seeded workspace runs a chat turn, restarts and stops with no outbound attempt (2446.652625ms)
+✔ a fresh directory serves its first reads, restarts and stops with no outbound attempt (232.722ms)
+✔ with no engine installed a chat turn fails locally and nothing goes out (1039.104417ms)
+✔ hosted-service environment with OMB_CLOUD_ROLE gives no local access and causes no request (1633.282083ms)
+ℹ cloud role turn: 202
+✔ hosted-service environment without OMB_CLOUD_ROLE gives no local access and causes no request (1967.41125ms)
+✔ hosted workspace authority settings stop the server before it listens, with no request (62.164208ms)
+✔ Companion listeners follow the configuration and stay off the real network (1185.833791ms)
+ℹ LAN without a directory: exit 1, Error: Custom { kind: InvalidInput, error: "OMB_COMPANION_LAN requires OMB_COMPANION_DIR" }
+ℹ LAN 127.0.0.1:0: exit 1, Error: Custom { kind: InvalidInput, error: "OMB_COMPANION_LAN requires a private or link-local IPv4 address and port" }
+ℹ LAN 0.0.0.0:0: exit 1, Error: Custom { kind: InvalidInput, error: "OMB_COMPANION_LAN requires a private or link-local IPv4 address and port" }
+ℹ LAN 203.0.113.9:0: exit 1, Error: Custom { kind: InvalidInput, error: "OMB_COMPANION_LAN requires a private or link-local IPv4 address and port" }
+ℹ LAN [::1]:0: exit 1, Error: Custom { kind: InvalidInput, error: "OMB_COMPANION_LAN requires a private or link-local IPv4 address and port" }
+ℹ allowed address, not on this machine: exit 1, Error: Os { code: 49, kind: AddrNotAvailable, message: "Can't assign requested address" }
+ℹ tests 109
+ℹ suites 0
+ℹ pass 107
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 55531.552833
+
+✖ failing tests:
+
+test at verification/mobile-standalone-baseline.test.mjs:329:13
+✖ paired (1.2095ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      environment: {
+        capabilities: {
+  -       botLink: 3,
+  -       botMove: 1,
+          emailSignIn: false,
+          jobs: true,
+  -       move: 1,
+          moveBack: 1,
+          remoteSessions: true,
+          selfUpdate: 'desktop-managed'
+        },
+        environmentId: 'environment-id',
+  
+      at TestContext.<anonymous> (file://<worktree>/verification/mobile-standalone-baseline.test.mjs:329:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file://<worktree>/verification/mobile-standalone-baseline.test.mjs:329:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { token: 'session-token', session: { id: 'session-id', label: 'Fixture Android', scopes: [Array], createdAt: 0, lastSeenAt: 0, expiresAt: 0, deviceKind: 'phone' }, environment: { environmentId: 'environment-id', label: 'fixture-host.local', platform: 'darwin', version: '0.1.213', capabilities: [Object] } },
+    expected: { token: 'session-token', session: { id: 'session-id', label: 'Fixture Android', scopes: [Array], createdAt: 0, lastSeenAt: 0, expiresAt: 0, deviceKind: 'phone' }, environment: { environmentId: 'environment-id', label: 'fixture-host.local', platform: 'darwin', version: '0.1.213', capabilities: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
