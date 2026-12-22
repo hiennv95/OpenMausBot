@@ -1,0 +1,442 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 389
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+▶ a paired phone holds, advances and releases a bot move like pinned Node on format 2
+  ✖ a phone that may not change settings is refused as Node refuses it, and nothing is written (3.575916ms)
+  ✖ an admin phone reads, holds, moves and releases a bot (8.851667ms)
+  ✖ an admin phone moves a bot between places of the person's own (6.034917ms)
+  ✖ a revoked phone stops at once (17.542792ms)
+  ✖ each opens the folder the other wrote after a phone moved a bot (5024.914666ms)
+✖ a paired phone holds, advances and releases a bot move like pinned Node on format 2 (7732.513916ms)
+▶ a paired phone holds, advances and releases a bot move like pinned Node on format 3
+  ✖ a phone that may not change settings is refused as Node refuses it, and nothing is written (2.504792ms)
+  ✖ an admin phone reads, holds, moves and releases a bot (23.536708ms)
+  ✖ an admin phone moves a bot between places of the person's own (17.785583ms)
+  ✖ a revoked phone stops at once (19.2155ms)
+  ✖ each opens the folder the other wrote after a phone moved a bot (5015.386333ms)
+✖ a paired phone holds, advances and releases a bot move like pinned Node on format 3 (7883.177291ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 0
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16075.612542
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-link.test.mjs:188:13
+✖ a phone that may not change settings is refused as Node refuses it, and nothing is written (3.575916ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/fee2d81f-2057-4cef-982f-8b27a296a5e1 {"v":1,"state":"moving","team":{"id":"team-acme","name":"Acme"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     code: 'session_unknown',
+  +     error: 'unauthorized: this session has expired or was revoked; pair this device again',
+  +     errorKey: 'serverError.auth.sessionExpired'
+  -     error: 'forbidden: this session lacks the admin scope',
+  -     errorKey: 'serverError.auth.lacksScope',
+  -     errorParams: {
+  -       scope: 'admin'
+  -     }
+      },
+  +   status: 401
+  -   status: 403
+    }
+  
+      at both (file://<worktree>:158:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>:193:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>:188:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 401, body: { error: 'unauthorized: this session has expired or was revoked; pair this device again', errorKey: 'serverError.auth.sessionExpired', code: 'session_unknown' } },
+    expected: { status: 403, body: { error: 'forbidden: this session lacks the admin scope', errorKey: 'serverError.auth.lacksScope', errorParams: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link.test.mjs:204:13
+✖ an admin phone reads, holds, moves and releases a bot (8.851667ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/fee2d81f-2057-4cef-982f-8b27a296a5e1 {"v":1,"state":"moving","team":{"id":"team-acme","name":"Acme"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     code: 'session_unknown',
+  +     error: 'unauthorized: this session has expired or was revoked; pair this device again',
+  +     errorKey: 'serverError.auth.sessionExpired'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'team-acme',
+  -         name: 'Acme'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 401
+  -   status: 200
+    }
+  
+      at both (file://<worktree>:158:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>:205:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>:204:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 401, body: { error: 'unauthorized: this session has expired or was revoked; pair this device again', errorKey: 'serverError.auth.sessionExpired', code: 'session_unknown' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link.test.mjs:231:13
+✖ an admin phone moves a bot between places of the person's own (6.034917ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/f14742d9-9cdc-4bcf-bc26-8b51217ef0ad {"v":1,"state":"place-moving","team":{"id":"place-s0a1b2c3d","name":"Garage"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     code: 'session_unknown',
+  +     error: 'unauthorized: this session has expired or was revoked; pair this device again',
+  +     errorKey: 'serverError.auth.sessionExpired'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'place-s0a1b2c3d',
+  -         name: 'Garage'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 401
+  -   status: 200
+    }
+  
+      at both (file://<worktree>:158:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>:232:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>:231:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 401, body: { error: 'unauthorized: this session has expired or was revoked; pair this device again', errorKey: 'serverError.auth.sessionExpired', code: 'session_unknown' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link.test.mjs:250:13
+✖ a revoked phone stops at once (17.542792ms)
+  AssertionError [ERR_ASSERTION]: GET /api/bot-moves/d9ccf52f-dbbe-43c0-a404-f7798483cf0a 
+  + actual - expected
+  
+    {
+      body: {
+  +     code: 'session_unknown',
+  -     code: 'session_revoked',
+        error: 'unauthorized: this session has expired or was revoked; pair this device again',
+        errorKey: 'serverError.auth.sessionExpired'
+      },
+      status: 401
+    }
+  
+      at both (file://<worktree>:158:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>:255:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>:250:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 401, body: { error: 'unauthorized: this session has expired or was revoked; pair this device again', errorKey: 'serverError.auth.sessionExpired', code: 'session_unknown' } },
+    expected: { status: 401, body: { error: 'unauthorized: this session has expired or was revoked; pair this device again', errorKey: 'serverError.auth.sessionExpired', code: 'session_revoked' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link.test.mjs:261:13
+✖ each opens the folder the other wrote after a phone moved a bot (5024.914666ms)
+  AssertionError [ERR_ASSERTION]: persisted records after before the restart
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: null,
+      bots: {
+        '22cee91c-950e-4d65-aa91-33e14da44f66': {
+          hidden: null,
+  ...
+          hidden: null,
+  +       movedTo: null
+  -       movedTo: {
+  -         at: '<ms>',
+  -         held: [],
+  -         state: 'moving',
+  -         team: {
+  -           id: 'place-s0a1b2c3d',
+  -           name: 'Garage'
+  -         }
+  -       }
+        },
+        'f8a4264c-56dc-422a-92af-8f82af0ccc6a': {
+          hidden: null,
+          movedTo: null
+        },
+        'fee2d81f-2057-4cef-982f-8b27a296a5e1': {
+          hidden: null,
+  +       movedTo: null
+  -       movedTo: {
+  -         at: '<ms>',
+  -         held: [],
+  -         state: 'moving',
+  -         team: {
+  -           id: 'team-acme',
+  -           name: 'Acme'
+  -         }
+  -       }
+        }
+      },
+      rooms: {
+        '0fab59f7-2680-43a0-8863-4b90ada2caea': [
+          'c2df3138-8502-47db-87bf-73340100249a',
+  
+      at agree (file://<worktree>:183:16)
+      at async TestContext.<anonymous> (file://<worktree>:262:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>:261:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: { 'c9a9a693-35cd-4127-8aaa-6b24517f0478': [Object], 'f8a4264c-56dc-422a-92af-8f82af0ccc6a': [Object], 'de92493a-3dc4-4520-ac66-12c6f79ef36d': [Object], '89bb1a06-454b-4483-aba7-bbcf29d7c94a': [Object], '46a54e6b-5b10-4dcf-941c-101ce595dfc9': [Object], '22cee91c-950e-4d65-aa91-33e14da44f66': [Object], '23078daa-f98d-419a-8939-eb40b47fbb61': [Object], 'f14742d9-9cdc-4bcf-bc26-8b51217ef0ad': [Object], '3cc94273-221c-4426-b19e-edf6bafc2be9': [Object], 'e8796212-8b8f-42f1-b705-3dfe4549cb1b': [Object], 'd9ccf52f-dbbe-43c0-a404-f7798483cf0a': [Object], 'a239c286-399f-4437-952f-2315820b4d26': [Object], 'c2df3138-8502-47db-87bf-73340100249a': [Object], 'fee2d81f-2057-4cef-982f-8b27a296a5e1': [Object], 'b2d71a64-2584-40cb-aaf3-31d3aad16925': [Object] }, rooms: { 'f705b561-d109-443c-a361-6c694c26aaee': [Array], '0fab59f7-2680-43a0-8863-4b90ada2caea': [Array], 'daec70c2-e42e-4071-9e17-6e13991b178d': [Array] }, arrivals: null },
+    expected: { bots: { 'c9a9a693-35cd-4127-8aaa-6b24517f0478': [Object], 'f8a4264c-56dc-422a-92af-8f82af0ccc6a': [Object], 'de92493a-3dc4-4520-ac66-12c6f79ef36d': [Object], '89bb1a06-454b-4483-aba7-bbcf29d7c94a': [Object], '46a54e6b-5b10-4dcf-941c-101ce595dfc9': [Object], '22cee91c-950e-4d65-aa91-33e14da44f66': [Object], '23078daa-f98d-419a-8939-eb40b47fbb61': [Object], 'f14742d9-9cdc-4bcf-bc26-8b51217ef0ad': [Object], '3cc94273-221c-4426-b19e-edf6bafc2be9': [Object], 'e8796212-8b8f-42f1-b705-3dfe4549cb1b': [Object], 'd9ccf52f-dbbe-43c0-a404-f7798483cf0a': [Object], 'a239c286-399f-4437-952f-2315820b4d26': [Object], 'c2df3138-8502-47db-87bf-73340100249a': [Object], 'fee2d81f-2057-4cef-982f-8b27a296a5e1': [Object], 'b2d71a64-2584-40cb-aaf3-31d3aad16925': [Object] }, rooms: { 'f705b561-d109-443c-a361-6c694c26aaee': [Array], '0fab59f7-2680-43a0-8863-4b90ada2caea': [Array], 'daec70c2-e42e-4071-9e17-6e13991b178d': [Array] }, arrivals: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link.test.mjs:188:13
+✖ a phone that may not change settings is refused as Node refuses it, and nothing is written (2.504792ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/d70d0e9b-63e8-4a2d-a726-097814017c96 {"v":1,"state":"moving","team":{"id":"team-acme","name":"Acme"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     code: 'session_unknown',
+  +     error: 'unauthorized: this session has expired or was revoked; pair this device again',
+  +     errorKey: 'serverError.auth.sessionExpired'
+  -     error: 'forbidden: this session lacks the admin scope',
+  -     errorKey: 'serverError.auth.lacksScope',
+  -     errorParams: {
+  -       scope: 'admin'
+  -     }
+      },
+  +   status: 401
+  -   status: 403
+    }
+  
+      at both (file://<worktree>:158:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>:193:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>:188:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 401, body: { error: 'unauthorized: this session has expired or was revoked; pair this device again', errorKey: 'serverError.auth.sessionExpired', code: 'session_unknown' } },
+    expected: { status: 403, body: { error: 'forbidden: this session lacks the admin scope', errorKey: 'serverError.auth.lacksScope', errorParams: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link.test.mjs:204:13
+✖ an admin phone reads, holds, moves and releases a bot (23.536708ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/d70d0e9b-63e8-4a2d-a726-097814017c96 {"v":1,"state":"moving","team":{"id":"team-acme","name":"Acme"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     code: 'session_unknown',
+  +     error: 'unauthorized: this session has expired or was revoked; pair this device again',
+  +     errorKey: 'serverError.auth.sessionExpired'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'team-acme',
+  -         name: 'Acme'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 401
+  -   status: 200
+    }
+  
+      at both (file://<worktree>:158:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>:205:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>:204:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 401, body: { error: 'unauthorized: this session has expired or was revoked; pair this device again', errorKey: 'serverError.auth.sessionExpired', code: 'session_unknown' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link.test.mjs:231:13
+✖ an admin phone moves a bot between places of the person's own (17.785583ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/335d9c2a-49ad-445a-ba09-9891fad82bce {"v":1,"state":"place-moving","team":{"id":"place-s0a1b2c3d","name":"Garage"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     code: 'session_unknown',
+  +     error: 'unauthorized: this session has expired or was revoked; pair this device again',
+  +     errorKey: 'serverError.auth.sessionExpired'
+  -     movedTo: {
+  -       at: '<ms>',
+  -       held: [],
+  -       state: 'moving',
+  -       team: {
+  -         id: 'place-s0a1b2c3d',
+  -         name: 'Garage'
+  -       }
+  -     },
+  -     v: 1
+      },
+  +   status: 401
+  -   status: 200
+    }
+  
+      at both (file://<worktree>:158:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>:232:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>:231:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 401, body: { error: 'unauthorized: this session has expired or was revoked; pair this device again', errorKey: 'serverError.auth.sessionExpired', code: 'session_unknown' } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link.test.mjs:250:13
+✖ a revoked phone stops at once (19.2155ms)
+  AssertionError [ERR_ASSERTION]: GET /api/bot-moves/57468be3-a3e4-47ec-9512-922954403a28 
+  + actual - expected
+  
+    {
+      body: {
+  +     code: 'session_unknown',
+  -     code: 'session_revoked',
+        error: 'unauthorized: this session has expired or was revoked; pair this device again',
+        errorKey: 'serverError.auth.sessionExpired'
+      },
+      status: 401
+    }
+  
+      at both (file://<worktree>:158:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>:255:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>:250:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 401, body: { error: 'unauthorized: this session has expired or was revoked; pair this device again', errorKey: 'serverError.auth.sessionExpired', code: 'session_unknown' } },
+    expected: { status: 401, body: { error: 'unauthorized: this session has expired or was revoked; pair this device again', errorKey: 'serverError.auth.sessionExpired', code: 'session_revoked' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link.test.mjs:261:13
+✖ each opens the folder the other wrote after a phone moved a bot (5015.386333ms)
+  AssertionError [ERR_ASSERTION]: persisted records after before the restart
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: null,
+      bots: {
+        '10fe30d8-6f74-4a59-93ab-e782c7f64e80': {
+          hidden: null,
+  ...
+          hidden: null,
+  +       movedTo: null
+  -       movedTo: {
+  -         at: '<ms>',
+  -         held: [],
+  -         state: 'moving',
+  -         team: {
+  -           id: 'place-s0a1b2c3d',
+  -           name: 'Garage'
+  -         }
+  -       }
+        },
+        '56a02941-52d3-44f2-9fab-79056aec9dd7': {
+          hidden: null,
+          movedTo: null
+        },
+  ...
+          hidden: null,
+  +       movedTo: null
+  -       movedTo: {
+  -         at: '<ms>',
+  -         held: [],
+  -         state: 'moving',
+  -         team: {
+  -           id: 'team-acme',
+  -           name: 'Acme'
+  -         }
+  -       }
+        },
+        'e63b4062-9074-4d81-b543-0a80152ca638': {
+          hidden: null,
+          movedTo: null
+        },
+  
+      at agree (file://<worktree>:183:16)
+      at async TestContext.<anonymous> (file://<worktree>:262:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>:261:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: { '8a224ffe-61cd-457d-9997-19f8b2887e21': [Object], 'e63e7e28-c080-46b1-801b-295056e4160c': [Object], '85401546-0994-486c-a81b-d6099d45ce07': [Object], '1e42ac4f-9343-401c-b90b-40fab7e66800': [Object], '10fe30d8-6f74-4a59-93ab-e782c7f64e80': [Object], 'bb23cbcf-6ae0-447b-918b-4a64ecaa2a42': [Object], '56a02941-52d3-44f2-9fab-79056aec9dd7': [Object], '335d9c2a-49ad-445a-ba09-9891fad82bce': [Object], 'f57efd97-44b2-435a-9834-0ad4bcb03203': [Object], '957491bf-45c2-4a6a-ac35-b353290e832d': [Object], '57468be3-a3e4-47ec-9512-922954403a28': [Object], '626d0e00-fd2f-47eb-9ef0-aba164573d43': [Object], 'e63b4062-9074-4d81-b543-0a80152ca638': [Object], 'd70d0e9b-63e8-4a2d-a726-097814017c96': [Object], '28319462-a5b6-4fe2-a9f0-7b4673e27c1b': [Object] }, rooms: { 'e88fa42a-7cc1-4c8e-af8c-154a11060fcc': [Array], '06ecb6e1-4bb4-4275-aab6-24d3b470b8a1': [Array], 'f6722a06-cf66-4999-87df-07efcfa84393': [Array] }, arrivals: null },
+    expected: { bots: { '8a224ffe-61cd-457d-9997-19f8b2887e21': [Object], 'e63e7e28-c080-46b1-801b-295056e4160c': [Object], '85401546-0994-486c-a81b-d6099d45ce07': [Object], '1e42ac4f-9343-401c-b90b-40fab7e66800': [Object], '10fe30d8-6f74-4a59-93ab-e782c7f64e80': [Object], 'bb23cbcf-6ae0-447b-918b-4a64ecaa2a42': [Object], '56a02941-52d3-44f2-9fab-79056aec9dd7': [Object], '335d9c2a-49ad-445a-ba09-9891fad82bce': [Object], 'f57efd97-44b2-435a-9834-0ad4bcb03203': [Object], '957491bf-45c2-4a6a-ac35-b353290e832d': [Object], '57468be3-a3e4-47ec-9512-922954403a28': [Object], '626d0e00-fd2f-47eb-9ef0-aba164573d43': [Object], 'e63b4062-9074-4d81-b543-0a80152ca638': [Object], 'd70d0e9b-63e8-4a2d-a726-097814017c96': [Object], '28319462-a5b6-4fe2-a9f0-7b4673e27c1b': [Object] }, rooms: { 'e88fa42a-7cc1-4c8e-af8c-154a11060fcc': [Array], '06ecb6e1-4bb4-4275-aab6-24d3b470b8a1': [Array], 'f6722a06-cf66-4999-87df-07efcfa84393': [Array] }, arrivals: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

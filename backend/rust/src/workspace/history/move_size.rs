@@ -29,18 +29,14 @@ pub(super) async fn get(
     else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    let gate = if matches!(method, Method::GET | Method::HEAD) {
-        reads.app.desktop.authorize_read(&headers).map(drop)
-    } else {
-        reads.app.desktop.authorize_write(&headers)
-    };
-    if let Err(refusal) = gate {
-        return crate::protocol::refusal_response(refusal);
-    }
-    if let Err(refusal) =
-        super::move_state::require_desktop_main(&reads, &headers, companion.is_some())
-    {
-        return *refusal;
+    match super::move_state::authorize(&reads, &headers, &method, companion.is_some()) {
+        Ok(true) => {}
+        Ok(false) => {
+            if let Err(refusal) = super::move_state::require_desktop_main(&reads, &headers, false) {
+                return *refusal;
+            }
+        }
+        Err(refusal) => return *refusal,
     }
     if method != Method::GET {
         return error(StatusCode::METHOD_NOT_ALLOWED, "method not allowed");

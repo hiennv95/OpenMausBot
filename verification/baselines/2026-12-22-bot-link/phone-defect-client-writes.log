@@ -1,0 +1,114 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 394
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+▶ a paired phone holds, advances and releases a bot move like pinned Node on format 2
+  ✖ a phone that may not change settings is refused as Node refuses it, and nothing is written (17.233375ms)
+  ✔ an admin phone reads, holds, moves and releases a bot (165.719791ms)
+  ✔ an admin phone moves a bot between places of the person's own (119.472583ms)
+  ✔ a revoked phone stops at once (25.391ms)
+  ✔ each opens the folder the other wrote after a phone moved a bot (2232.90475ms)
+✖ a paired phone holds, advances and releases a bot move like pinned Node on format 2 (6413.408917ms)
+▶ a paired phone holds, advances and releases a bot move like pinned Node on format 3
+  ✖ a phone that may not change settings is refused as Node refuses it, and nothing is written (21.214625ms)
+  ✔ an admin phone reads, holds, moves and releases a bot (244.485334ms)
+  ✔ an admin phone moves a bot between places of the person's own (248.255959ms)
+  ✔ a revoked phone stops at once (20.70925ms)
+  ✔ each opens the folder the other wrote after a phone moved a bot (1619.340625ms)
+✖ a paired phone holds, advances and releases a bot move like pinned Node on format 3 (5030.085542ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 8
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11824.267
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-link.test.mjs:188:13
+✖ a phone that may not change settings is refused as Node refuses it, and nothing is written (17.233375ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/cae0f816-f464-4229-871c-f31e4d1f387c {"v":1,"state":"moving","team":{"id":"team-acme","name":"Acme"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     movedTo: {
+  +       at: '<ms>',
+  +       held: [],
+  +       state: 'moving',
+  +       team: {
+  +         id: 'team-acme',
+  +         name: 'Acme'
+  +       }
+  -     error: 'forbidden: this session lacks the admin scope',
+  -     errorKey: 'serverError.auth.lacksScope',
+  -     errorParams: {
+  -       scope: 'admin'
+        },
+  +     v: 1
+      },
+  +   status: 200
+  -   status: 403
+    }
+  
+      at both (file://<worktree>:158:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>:193:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>:188:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, movedTo: [Object] } },
+    expected: { status: 403, body: { error: 'forbidden: this session lacks the admin scope', errorKey: 'serverError.auth.lacksScope', errorParams: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link.test.mjs:188:13
+✖ a phone that may not change settings is refused as Node refuses it, and nothing is written (21.214625ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/b15fbd96-3f28-45f6-9740-619cea010061 {"v":1,"state":"moving","team":{"id":"team-acme","name":"Acme"}}
+  + actual - expected
+  
+    {
+      body: {
+  +     movedTo: {
+  +       at: '<ms>',
+  +       held: [],
+  +       state: 'moving',
+  +       team: {
+  +         id: 'team-acme',
+  +         name: 'Acme'
+  +       }
+  -     error: 'forbidden: this session lacks the admin scope',
+  -     errorKey: 'serverError.auth.lacksScope',
+  -     errorParams: {
+  -       scope: 'admin'
+        },
+  +     v: 1
+      },
+  +   status: 200
+  -   status: 403
+    }
+  
+      at both (file://<worktree>:158:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>:193:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>:188:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, movedTo: [Object] } },
+    expected: { status: 403, body: { error: 'forbidden: this session lacks the admin scope', errorKey: 'serverError.auth.lacksScope', errorParams: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

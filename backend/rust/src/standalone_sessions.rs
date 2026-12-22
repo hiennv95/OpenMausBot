@@ -1498,6 +1498,16 @@ impl SessionRead {
         }
     }
 
+    fn require_own_page(&self, headers: &HeaderMap) -> Result<(), Box<Response>> {
+        if self.authority.cookie_only == Some(true) && !proves_same_origin(headers) {
+            return Err((StatusCode::FORBIDDEN, Json(json!({
+                "error": "forbidden: this browser's session makes changes only from its own page",
+                "errorKey": "serverError.auth.browserSessionOwnPage",
+            }))).into_response().into());
+        }
+        Ok(())
+    }
+
     pub(super) fn require_client(&self) -> Result<(), Box<Response>> {
         if self.authority.scopes.contains(&Scope::Client) {
             Ok(())
@@ -1605,13 +1615,20 @@ impl StandaloneAuth {
             return Ok(None);
         };
         grant.require_client()?;
-        if grant.authority.cookie_only == Some(true) && !proves_same_origin(headers) {
-            return Err((StatusCode::FORBIDDEN, Json(json!({
-                "error": "forbidden: this browser's session makes changes only from its own page",
-                "errorKey": "serverError.auth.browserSessionOwnPage",
-            }))).into_response().into());
-        }
+        grant.require_own_page(headers)?;
         Ok(Some(grant))
+    }
+
+    /// A paired phone or a browser's session holding the admin scope, asking to change something.
+    pub(super) fn write_admin_session(
+        self: &Arc<Self>,
+        headers: &HeaderMap,
+    ) -> Result<Option<SessionRead>, Box<Response>> {
+        let grant = self.read_workspace_session(headers, true)?;
+        if let Some(grant) = &grant {
+            grant.require_own_page(headers)?;
+        }
+        Ok(grant)
     }
 
     pub(super) fn read_session(

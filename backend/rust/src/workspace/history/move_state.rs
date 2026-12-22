@@ -62,6 +62,36 @@ fn moves<'a>(
     }
 }
 
+/// Whether a paired phone asks (a session holding the admin scope) rather than the desktop's main process.
+pub(super) fn authorize(
+    reads: &Reads,
+    headers: &HeaderMap,
+    method: &Method,
+    companion: bool,
+) -> Result<bool, Box<Response>> {
+    let reading = matches!(*method, Method::GET | Method::HEAD);
+    if !companion && let Some(sessions) = reads.app.desktop.session_authority() {
+        let session = if reading {
+            sessions.read_workspace_session(headers, true)?
+        } else {
+            sessions.write_admin_session(headers)?
+        };
+        if session.is_some() {
+            return Ok(true);
+        }
+    }
+    let gate = if reading {
+        reads.app.desktop.authorize_read(headers).map(drop)
+    } else {
+        reads.app.desktop.authorize_write(headers)
+    };
+    gate.map_err(|refusal| Box::new(crate::protocol::refusal_response(refusal)))?;
+    if companion {
+        require_desktop_main(reads, headers, true)?;
+    }
+    Ok(false)
+}
+
 pub(super) async fn serve(
     State(reads): State<Reads>,
     uri: Uri,
@@ -70,14 +100,10 @@ pub(super) async fn serve(
     companion: Option<Extension<CompanionRead>>,
     body: Body,
 ) -> Response {
-    let gate = if matches!(method, Method::GET | Method::HEAD) {
-        reads.app.desktop.authorize_read(&headers).map(drop)
-    } else {
-        reads.app.desktop.authorize_write(&headers)
+    let phone = match authorize(&reads, &headers, &method, companion.is_some()) {
+        Ok(phone) => phone,
+        Err(refusal) => return *refusal,
     };
-    if let Err(refusal) = gate {
-        return crate::protocol::refusal_response(refusal);
-    }
     let Some(id) = uri
         .path()
         .strip_prefix("/api/bot-moves/")
@@ -89,10 +115,6 @@ pub(super) async fn serve(
         )
             .into_response();
     };
-    let is_companion = companion.is_some();
-    if is_companion {
-        return *require_desktop_main(&reads, &headers, true).expect_err("a companion is refused");
-    }
     let id = id.to_owned();
     match method {
         Method::GET => return read(reads, id).await,
@@ -115,6 +137,7 @@ pub(super) async fn serve(
         Err(Refused::Shape) => return error(StatusCode::BAD_REQUEST, move_body::SEND),
     };
     if ask.place()
+        && !phone
         && let Err(refusal) = require_desktop_main(&reads, &headers, false)
     {
         return *refusal;

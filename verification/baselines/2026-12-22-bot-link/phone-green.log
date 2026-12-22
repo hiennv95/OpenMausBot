@@ -1,0 +1,30 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 271
+Progress: resolved 613, reused 613, downloaded 0, added 560
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.9s using pnpm v10.33.0
+▶ a paired phone holds, advances and releases a bot move like pinned Node on format 2
+  ✔ a phone that may not change settings is refused as Node refuses it, and nothing is written (21.184791ms)
+  ✔ an admin phone reads, holds, moves and releases a bot (132.421417ms)
+  ✔ an admin phone moves a bot between places of the person's own (95.704ms)
+  ✔ a revoked phone stops at once (22.237333ms)
+  ✔ each opens the folder the other wrote after a phone moved a bot (2272.421916ms)
+✔ a paired phone holds, advances and releases a bot move like pinned Node on format 2 (6499.983167ms)
+▶ a paired phone holds, advances and releases a bot move like pinned Node on format 3
+  ✔ a phone that may not change settings is refused as Node refuses it, and nothing is written (47.853916ms)
+  ✔ an admin phone reads, holds, moves and releases a bot (331.878959ms)
+  ✔ an admin phone moves a bot between places of the person's own (210.741084ms)
+  ✔ a revoked phone stops at once (23.893791ms)
+  ✔ each opens the folder the other wrote after a phone moved a bot (2785.5595ms)
+✔ a paired phone holds, advances and releases a bot move like pinned Node on format 3 (7441.150041ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14496.005125
