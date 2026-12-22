@@ -302,7 +302,13 @@ async fn refresh_listed(
                         | "droidAgent"
                         | "grokAgent"
                         | "grokBuild"
-                ) && entry.enabled
+                        | "hermesAgent"
+                        | "codex"
+                ) && (entry.driver != "codex"
+                    || (!truthy(&config["instances"][&entry.id]["endpoint"])
+                        && !truthy(&config["instances"][&entry.id]["managed"])
+                        && !entry.allows_anonymous_codex_catalog()))
+                    && entry.enabled
                     && !entry.hidden
                     && config["instances"][&entry.id]["environment"].is_null()
             })
@@ -346,6 +352,25 @@ async fn refresh_listed(
             }
             saved
         };
+        if entry.driver == "codex" {
+            // Pinned Node refreshes a ChatGPT plan's models from the account, which this backend does not read yet.
+            if !save_refresh(
+                lease,
+                &stopping,
+                workspace_events,
+                &workspace,
+                &config_bytes,
+                &entry.id,
+                None,
+                observed_at,
+                &build,
+            )
+            .await
+            {
+                return;
+            }
+            continue;
+        }
         if entry.driver == "clineAgent" && !cline_unconfigured(&env) {
             continue;
         }
@@ -426,6 +451,7 @@ async fn refresh_listed(
                     "kimiAgent" => kimi_catalog::refresh(&env).await,
                     "grokAgent" => grok_catalog::refresh(&env).await,
                     "qwenAgent" => qwen_catalog::refresh(&env).await,
+                    "hermesAgent" => None,
                     _ => cline_unconfigured(&env).then(|| {
                         startup_catalog::ModelCatalog::from_value(json!({
                             "default": "cline-default",
@@ -506,7 +532,7 @@ async fn refresh_listed(
     }
 }
 
-/// Saves a startup refresh and announces it; false once the workspace or its settings changed.
+/// Announces a startup refresh that ran, saving its list when it has one; false once the workspace or its settings changed.
 #[allow(clippy::too_many_arguments)]
 async fn save_refresh(
     lease: &Mutex<WorkspaceLease>,
@@ -529,21 +555,26 @@ async fn save_refresh(
     if !read_config(&root).is_ok_and(|latest| latest == config_bytes) {
         return false;
     }
-    let Some(refreshed) = refreshed else {
-        return true;
-    };
-    let checked_at = if refreshed.confirmed {
-        observed_at
-    } else {
-        0.0
-    };
-    let _ = startup_catalog::write_instance(&root, id, &refreshed.catalog, checked_at, build);
+    if let Some(refreshed) = refreshed {
+        let checked_at = if refreshed.confirmed {
+            observed_at
+        } else {
+            0.0
+        };
+        let _ = startup_catalog::write_instance(&root, id, &refreshed.catalog, checked_at, build);
+    }
     if let Some(events) = workspace_events
         && has_bots(workspace)
     {
         events.publish_provider_refresh(&root);
     }
     true
+}
+
+fn truthy(value: &Value) -> bool {
+    !matches!(value, Value::Null | Value::Bool(false))
+        && value.as_str() != Some("")
+        && value.as_f64() != Some(0.0)
 }
 
 /// When Droid's `settings.json` last changed, in milliseconds since the epoch.

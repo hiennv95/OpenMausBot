@@ -182,7 +182,7 @@ impl ProviderInstance {
         }
     }
 
-    pub(super) fn allows_anonymous_codex_catalog(&self) -> bool {
+    pub fn allows_anonymous_codex_catalog(&self) -> bool {
         self.is_native_codex() && self.codex_home.as_deref().unwrap_or("").is_empty()
     }
 
