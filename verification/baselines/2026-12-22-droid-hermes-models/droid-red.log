@@ -1,0 +1,268 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 389
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid lists its models and settings.json adds its own (22602.076208ms)
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid lists its models in a CRLF help and has no settings.json (22472.899084ms)
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid names a default that is not listed (22080.694459ms)
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid prints no model list (22275.287542ms)
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid prints its models on stderr only (22307.709375ms)
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid prints nothing (22158.062292ms)
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid fails after printing its models (23030.869416ms)
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid has a settings.json that is not JSON (22380.861417ms)
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid has a settings.json that is null (22347.513417ms)
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid has a settings.json whose custom models are not a list (22667.903667ms)
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid has a custom model whose id is a number (23043.419958ms)
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid has favorites that are not a list (22926.152292ms)
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid has a custom model whose name is not text (23038.164416ms)
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid prints more than a megabyte (22903.984666ms)
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid fails and has no saved list (22273.00925ms)
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid is not installed and has no saved list (22104.188ms)
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid never answers (42436.8425ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 0
+ℹ fail 17
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 403497.729834
+
+✖ failing tests:
+
+test at verification/startup-catalog-replay.test.mjs:696:3
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid lists its models and settings.json adds its own (22602.076208ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:699:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at verification/startup-catalog-replay.test.mjs:696:3
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid lists its models in a CRLF help and has no settings.json (22472.899084ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:699:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:696:3
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid names a default that is not listed (22080.694459ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:699:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:696:3
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid prints no model list (22275.287542ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:699:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:696:3
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid prints its models on stderr only (22307.709375ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:699:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:696:3
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid prints nothing (22158.062292ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:699:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:696:3
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid fails after printing its models (23030.869416ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:699:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:696:3
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid has a settings.json that is not JSON (22380.861417ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:699:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:696:3
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid has a settings.json that is null (22347.513417ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:699:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:696:3
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid has a settings.json whose custom models are not a list (22667.903667ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:699:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:696:3
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid has a custom model whose id is a number (23043.419958ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:699:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:696:3
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid has favorites that are not a list (22926.152292ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:699:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:696:3
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid has a custom model whose name is not text (23038.164416ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:699:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:696:3
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid prints more than a megabyte (22903.984666ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:699:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:696:3
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid fails and has no saved list (22273.00925ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:699:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:696:3
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid is not installed and has no saved list (22104.188ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:699:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/startup-catalog-replay.test.mjs:703:1
+✖ a stale Droid catalog refreshes at startup like pinned Node when Droid never answers (42436.8425ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async droidStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:641:36)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:706:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+done
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 313
+Progress: resolved 613, reused 613, downloaded 0, added 559
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.5s using pnpm v10.33.0
+Session persistence failed during shutdown; account sign-in will be required again.
+[data-directory] lease release failed: OpenMausBot will not release a data-directory lease owned by another process.
+workspace lease release failed: workspace lease owner changed
+✖ startup config frames of an installed Droid arrive on the same side of the announcement as pinned Node (11123.505083ms)
+ℹ {"node":{"before":0,"after":1},"rust":{"before":0,"after":0}}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11520.325708
+
+✖ failing tests:
+
+test at verification/startup-catalog-replay.test.mjs:877:1
+✖ startup config frames of an installed Droid arrive on the same side of the announcement as pinned Node (11123.505083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   after: 0,
+  -   after: 1,
+      before: 0
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:906:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { before: 0, after: 0 },
+    expected: { before: 0, after: 1 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

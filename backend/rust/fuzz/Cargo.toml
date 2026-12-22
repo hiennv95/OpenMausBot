@@ -79,3 +79,10 @@ path = "fuzz_targets/manifest_frontmatter.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "droid_models"
+path = "fuzz_targets/droid_models.rs"
+test = false
+doc = false
+bench = false

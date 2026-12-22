@@ -544,6 +544,168 @@ test("a stale catalog of a Droid that is not installed stays for the next start 
   assert.deepEqual(await saved(root), expected);
 });
 
+const droidHelp = [
+  "Usage: droid exec [options] [prompt]",
+  "",
+  "Options:",
+  "  -o, --output-format <format>  Output format",
+  "",
+  "Available Models:",
+  "  claude-opus-5        Claude Opus 5 (default)",
+  "  gpt-5.6-sol          GPT-5.6 Sol",
+  "  glm-5.2              GLM: five",
+  "  gpt-5.6-sol          Duplicate id",
+  "  not a row",
+  "  kimi-k3     Kimi K3  ",
+  "",
+  "Model details:",
+  "  - Claude Opus 5: supports reasoning: Yes; supported: [off, low, medium, high, xhigh]; default: high",
+  "  - GPT-5.6 Sol: supports reasoning: No; supported: []; default: none",
+  "  - GLM: five: supports reasoning: Yes; supported: [ , low,]; default: low",
+  "  - Kimi K3: supports reasoning: Yes; supported: []; default: none",
+  "",
+  "Other:",
+  "  claude-haiku-4-5  Not listed",
+  "",
+].join("\n");
+const droidSettings = JSON.stringify({
+  customModels: [
+    { id: "custom:openmausbot-ollama-x", model: "x" },
+    { id: "custom:mine", displayName: "Mine", model: "m" },
+    { model: "only-model" },
+    { displayName: "nameless" },
+    { id: "claude-opus-5", displayName: "Custom Opus" },
+    7,
+  ],
+  modelFavorites: ["gpt-5.6-sol", "custom:mine", "gpt-5.6-sol"],
+  sessionDefaultSettings: { model: "gpt-5.6-sol" },
+});
+const droidWatched = [
+  "KIMI_DISABLE_TELEMETRY", "GEMINI_TELEMETRY_ENABLED", "QWEN_TELEMETRY_ENABLED", "QWEN_USAGE_STATISTICS_ENABLED",
+  "FACTORY_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "OMB_CLOUD_TOKEN", "XAI_API_KEY",
+];
+
+const droidScript = (spec) => `#!${process.execPath}
+const fs = require("fs");
+const spec = ${JSON.stringify(spec)};
+const argv = process.argv.slice(2);
+if (argv[0] !== "exec") { console.log("1.0.0"); process.exit(0); }
+let grandchild = null;
+if (spec.hang) grandchild = require("child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" }).pid;
+const env = Object.fromEntries(${JSON.stringify(droidWatched)}.map((name) => [name, process.env[name] ?? null]));
+fs.writeFileSync(process.env.HOME + "/droid-call.json", JSON.stringify({ argv, pid: process.pid, grandchild, env }));
+if (spec.stderr) process.stderr.write(spec.stderr);
+if (spec.flood) {
+  const chunk = "x".repeat(65536);
+  let sent = 0;
+  const pump = () => {
+    while (sent < spec.flood) {
+      sent += chunk.length;
+      if (!process.stdout.write(chunk)) return void process.stdout.once("drain", pump);
+    }
+    process.exit(spec.code ?? 0);
+  };
+  pump();
+} else {
+  process.stdout.write(spec.stdout ?? "", () => {
+    if (spec.hang) setInterval(() => {}, 1000);
+    else process.exit(spec.code ?? 0);
+  });
+}
+`;
+
+const alive = (pid) => {
+  try { process.kill(pid, 0); return true; } catch { return false; }
+};
+
+async function droidStartup(t, { spec, settings, usageData = true, initialCatalog = { ...stale, checkedAt: 1 }, unchanged = false, installed = true, wait = 20_000 }) {
+  const path = "providers/engine-models/fixture-Droid.json";
+  const bin = await mkdtemp(join(tmpdir(), "omb-droid-bin-"));
+  const home = await mkdtemp(join(tmpdir(), "omb-droid-home-"));
+  t.after(() => Promise.all([removeTempDir(bin), removeTempDir(home)]));
+  const cli = installed ? join(bin, "droid") : join(bin, "missing", "droid");
+  if (installed) await writeFile(cli, droidScript(spec), { mode: 0o700 });
+  if (settings !== undefined) {
+    await mkdir(join(home, ".factory"));
+    await writeFile(join(home, ".factory", "settings.json"), settings);
+  }
+  const { node, root, rust } = await fixture(t, (config) => {
+    config.instances = { "fixture-Droid": { driver: "droidAgent", config: { cli } } };
+    if (!usageData) config.privacy = { usageData: false };
+  }, { HOME: home, OPENAI_API_KEY: "sk-fixture", ANTHROPIC_API_KEY: "sk-fixture", XAI_API_KEY: "xai-fixture", OMB_CLOUD_TOKEN: "fixture" },
+  { path, initialCatalog, nodeFiles: settings === undefined ? {} : { ".factory/settings.json": settings } });
+  const published = (base) => waitFor(async () => {
+    const events = await replay(base);
+    return events.length > 0 && events;
+  }, wait);
+  const [nodeEvents, rustEvents] = await Promise.all([published(node.info.url), published(rust)]);
+  if (!unchanged) {
+    const refreshed = (directory) => waitFor(async () => (await cache(directory, path)).checkedAt !== initialCatalog.checkedAt, wait);
+    await Promise.all([refreshed(node.info.dataDir), refreshed(root)]);
+  }
+  const saved = async (directory) => {
+    const { build: _build, checkedAt, ...rest } = await cache(directory, path);
+    return { ...rest, confirmed: checkedAt !== 0 };
+  };
+  const calls = async (directory) => {
+    try { return JSON.parse(await readFile(join(directory, "droid-call.json"), "utf8")); } catch { return null; }
+  };
+  const [nodeCall, rustCall] = await Promise.all([calls(node.info.dataDir), calls(home)]);
+  t.after(() => {
+    for (const call of [nodeCall]) for (const pid of [call?.pid, call?.grandchild].filter(Boolean)) try { process.kill(pid, "SIGKILL"); } catch {}
+  });
+  const expected = await saved(node.info.dataDir);
+  t.diagnostic(JSON.stringify({ nodeEvents, rustEvents, expected, nodeCall, rustCall }));
+  assert.deepEqual(nodeEvents, [{ kind: "config", seq: 1 }]);
+  assert.deepEqual(rustEvents, nodeEvents);
+  assert.deepEqual(await saved(root), expected);
+  assert.equal(Boolean(rustCall), Boolean(nodeCall));
+  if (nodeCall) {
+    assert.deepEqual(rustCall.argv, nodeCall.argv);
+    assert.deepEqual(rustCall.env, nodeCall.env);
+    if (!usageData) assert.equal(rustCall.env.KIMI_DISABLE_TELEMETRY, "1");
+    assert.equal(rustCall.env.OPENAI_API_KEY, null);
+    assert.equal(rustCall.env.OMB_CLOUD_TOKEN, null);
+  }
+  if (rustCall) {
+    for (const pid of [rustCall.pid, rustCall.grandchild].filter(Boolean)) {
+      await waitFor(() => !alive(pid), 5_000).catch(() => assert.fail(`pid ${pid} of the Droid CLI is still running`));
+    }
+  }
+  return { expected, call: rustCall };
+}
+
+for (const [name, options] of [
+  ["lists its models and settings.json adds its own", { spec: { stdout: droidHelp }, settings: droidSettings, usageData: false }],
+  ["lists its models in a CRLF help and has no settings.json", { spec: { stdout: droidHelp.replaceAll("\n", "\r\n") } }],
+  ["names a default that is not listed", { spec: { stdout: droidHelp }, settings: JSON.stringify({ sessionDefaultSettings: { model: "nope" }, customModels: null, modelFavorites: null }) }],
+  ["prints no model list", { spec: { stdout: "Usage: droid exec\n\nOptions:\n  --help\n" } }],
+  ["prints its models on stderr only", { spec: { stderr: droidHelp } }],
+  ["prints nothing", { spec: {} }],
+  ["fails after printing its models", { spec: { stdout: droidHelp, code: 3 }, settings: droidSettings }],
+  ["has a settings.json that is not JSON", { spec: { stdout: droidHelp }, settings: "{" }],
+  ["has a settings.json that is null", { spec: { stdout: droidHelp }, settings: "null" }],
+  ["has a settings.json whose custom models are not a list", { spec: { stdout: droidHelp }, settings: JSON.stringify({ customModels: { id: "x" } }) }],
+  ["has a custom model whose id is a number", { spec: { stdout: droidHelp }, settings: JSON.stringify({ customModels: [{ id: 5 }] }) }],
+  ["has favorites that are not a list", { spec: { stdout: droidHelp }, settings: JSON.stringify({ modelFavorites: "x" }) }],
+  ["has a custom model whose name is not text", { spec: { stdout: droidHelp }, settings: JSON.stringify({ customModels: [{ model: 5 }] }), unchanged: true }],
+  ["prints more than a megabyte", { spec: { stdout: droidHelp, flood: 3 * 1024 * 1024 } }],
+  ["fails and has no saved list", { spec: { stdout: droidHelp, code: 1 }, initialCatalog: {} }],
+  ["is not installed and has no saved list", { installed: false, initialCatalog: {} }],
+]) {
+  test(`a stale Droid catalog refreshes at startup like pinned Node when Droid ${name}`, {
+    skip: !binary, timeout: 60_000,
+  }, async (t) => {
+    await droidStartup(t, options);
+  });
+}
+
+test("a stale Droid catalog refreshes at startup like pinned Node when Droid never answers", {
+  skip: !binary, timeout: 90_000,
+}, async (t) => {
+  await droidStartup(t, { spec: { stdout: droidHelp, hang: true }, wait: 40_000 });
+});
+
 const grokConfig = `[models]
 default = "fixture-own"
 [model.fixture-own]
@@ -711,3 +873,36 @@ for (const [name, seed, installed] of [
     t.after(() => Promise.all(roots.map(removeTempDir)));
   });
 }
+
+test("startup config frames of an installed Droid arrive on the same side of the announcement as pinned Node", {
+  skip: !binary || process.platform === "win32", timeout: 60_000,
+}, async (t) => {
+  const roots = await Promise.all(["node", "rust"].map((side) => mkdtemp(join(tmpdir(), `omb-startup-droid-${side}-`))));
+  t.after(() => Promise.all(roots.map(removeTempDir)));
+  const [nodeRoot, rustRoot] = roots;
+  execFileSync(process.execPath, [upstreamPath("backend/rust/tests/fixtures/task-rollback.mjs"), rustRoot, "seed-message-pin-inline", randomUUID()], {
+    env: { HOME: rustRoot, OMB_DATA_DIR: rustRoot, OMB_THREAD_ROWS: "off", PATH: dirname(process.execPath) },
+    timeout: 15_000,
+  });
+  copyVerificationWorkspace(rustRoot, nodeRoot);
+  const environmentId = randomUUID();
+  const cli = join(rustRoot, "droid");
+  await writeFile(cli, droidScript({ stdout: droidHelp }), { mode: 0o700 });
+  for (const root of roots) {
+    await writeFile(join(root, "environment-id"), environmentId);
+    await writeFile(join(root, "config.json"), JSON.stringify({ instances: { "fixture-Droid": { driver: "droidAgent", config: { cli } } } }));
+  }
+  const PATH = "/nonexistent";
+  const nodeEnv = {
+    ...verificationServerEnvironment({ OMB_VERIFY_LOOPBACK_ONLY: "1", OMB_DEV_TRUST_LOCAL_BROWSER: "0" }, nodeRoot, await freePortBlock([0, 1])),
+    PATH,
+  };
+  await mkdir(nodeEnv.TMPDIR, { recursive: true });
+  const node = await startupFrames(t, process.execPath, verificationServerArgs(nodeEnv, upstreamPath(".")), { cwd: upstreamPath("."), env: nodeEnv }, "");
+  const rust = await startupFrames(t, binary, [], {
+    env: { OMB_DESKTOP_PARENT: "1", OMB_DATA_DIR: rustRoot, HOME: rustRoot, PATH },
+  }, JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: randomBytes(32).toString("base64url") }) + "\n");
+  t.diagnostic(JSON.stringify({ node, rust }));
+  assert.deepEqual(rust, node);
+  assert.ok(node.after > 0, JSON.stringify({ node, rust }));
+});

@@ -5,8 +5,8 @@ use omb_backend::engine::{
         Entries, bot_box_requested, executable_identity, parse_version, resolve_cli,
         strip_credentials, version_line,
     },
-    codex_catalog, codex_login, grok_catalog, kimi_catalog, pi_catalog, provider_view,
-    qwen_catalog, startup_catalog,
+    codex_catalog, codex_login, droid_catalog, grok_catalog, kimi_catalog, pi_catalog,
+    provider_view, qwen_catalog, startup_catalog,
 };
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Map, Value, json};
@@ -23,6 +23,7 @@ use tokio::sync::{Mutex, watch};
 
 const CODEX_READ_DEADLINE: Duration = Duration::from_secs(8);
 const PI_READ_DEADLINE: Duration = Duration::from_secs(15);
+const DROID_READ_DEADLINE: Duration = Duration::from_secs(15);
 const PICKER_REFRESH_DEADLINE: Duration = Duration::from_secs(9);
 
 pub(crate) struct CodexLogins {
@@ -301,6 +302,14 @@ struct Startup<'a> {
     config_bytes: Vec<u8>,
 }
 
+fn cli_name<'a>(entry: &'a ProviderInstance, default: &'a str) -> &'a str {
+    entry
+        .cli_path()
+        .map(str::trim)
+        .filter(|cli| !cli.is_empty())
+        .unwrap_or(default)
+}
+
 /// Only these drivers' reads depend on their CLI; every other one listed runs nothing.
 fn listed_cli(entry: &ProviderInstance, env: &Entries<String>) -> Cli {
     let default = match entry.driver.as_str() {
@@ -308,13 +317,10 @@ fn listed_cli(entry: &ProviderInstance, env: &Entries<String>) -> Cli {
         "kimiAgent" => "kimi",
         "grokAgent" => "grok",
         "qwenAgent" => "qwen",
+        "droidAgent" => "droid",
         _ => return Cli::Missing,
     };
-    let cli = entry
-        .cli_path()
-        .map(str::trim)
-        .filter(|cli| !cli.is_empty())
-        .unwrap_or(default);
+    let cli = cli_name(entry, default);
     match env.get("PATH") {
         Some(path) if resolve_cli(cli, OsStr::new(path), &entry.id).is_ok() => Cli::Found,
         _ => Cli::Missing,
@@ -508,20 +514,30 @@ async fn refresh_instance(startup: &Startup<'_>, entry: ProviderInstance) -> boo
         return true;
     }
     if entry.driver == "droidAgent" {
-        // Droid lists its models in `droid exec --help`, which this backend does not read yet. One that is not
-        // installed fails the read, so Node keeps the saved list for the next start.
-        let cli = entry.cli_path().unwrap_or("droid");
-        let installed = env
-            .get("PATH")
-            .is_some_and(|path| resolve_cli(cli, OsStr::new(path), &entry.id).is_ok());
-        let Some(saved) = saved.filter(|_| !installed) else {
-            return true;
-        };
-        let refreshed = Some(pi_catalog::Refreshed {
-            catalog: saved.catalog,
-            confirmed: false,
+        let cli = env.get("PATH").and_then(|path| {
+            resolve_cli(cli_name(&entry, "droid"), OsStr::new(path), &entry.id).ok()
         });
-        if !save_refresh(
+        let config: Value = serde_json::from_slice(config_bytes).unwrap_or_default();
+        let env = droid_catalog::child_env(
+            &env,
+            std::env::var("FACTORY_API_KEY").ok(),
+            droid_catalog::usage_data_on(&config, host),
+        );
+        let mut stopped = stopping.clone();
+        let Ok(refreshed) = droid_catalog::refresh(
+            cli.as_deref().map(Path::new),
+            &env,
+            saved.as_ref().map(|saved| &saved.catalog),
+            DROID_READ_DEADLINE,
+            async {
+                let _ = stopped.changed().await;
+            },
+        )
+        .await
+        else {
+            return false;
+        };
+        return save_refresh(
             lease,
             stopping,
             workspace_events,
@@ -532,11 +548,7 @@ async fn refresh_instance(startup: &Startup<'_>, entry: ProviderInstance) -> boo
             observed_at,
             build,
         )
-        .await
-        {
-            return false;
-        }
-        return true;
+        .await;
     }
     if entry.driver != "piAgent" {
         let mut stopped = stopping.clone();

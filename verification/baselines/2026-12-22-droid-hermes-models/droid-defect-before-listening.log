@@ -1,0 +1,48 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 242
+Progress: resolved 613, reused 613, downloaded 0, added 524
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.9s using pnpm v10.33.0
+Session persistence failed during shutdown; account sign-in will be required again.
+[data-directory] lease release failed: OpenMausBot will not release a data-directory lease owned by another process.
+workspace lease release failed: workspace lease owner changed
+✖ startup config frames of an installed Droid arrive on the same side of the announcement as pinned Node (10721.881042ms)
+ℹ {"node":{"before":0,"after":1},"rust":{"before":1,"after":0}}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11129.625458
+
+✖ failing tests:
+
+test at verification/startup-catalog-replay.test.mjs:877:1
+✖ startup config frames of an installed Droid arrive on the same side of the announcement as pinned Node (10721.881042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   after: 0,
+  +   before: 1
+  -   after: 1,
+  -   before: 0
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:906:10)
+      at runNextTicks (node:internal/process/task_queues:65:5)
+      at process.processTimers (node:internal/timers:615:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { before: 1, after: 0 },
+    expected: { before: 0, after: 1 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

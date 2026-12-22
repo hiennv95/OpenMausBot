@@ -12,6 +12,7 @@ libFuzzer targets for the parsers that read input from outside the backend. None
 | `sse_replay` | Frames pushed into the SSE replay buffer |
 | `registry_roster` | `bots.json` and `groups.json` beside a row-backed `registry.db` |
 | `manifest_frontmatter` | YAML front matter of a bot manifest (the binary's `botmrr/frontmatter.rs`) |
+| `droid_models` | The text of `droid exec --help`, then the text of Droid's `settings.json` merged over what it listed |
 
 ```sh
 rustup toolchain install nightly --profile minimal

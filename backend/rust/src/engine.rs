@@ -6,6 +6,8 @@ pub mod codex_catalog;
 pub mod codex_login;
 pub mod default_selection;
 #[cfg(unix)]
+pub mod droid_catalog;
+#[cfg(unix)]
 pub mod engine_status;
 #[cfg(unix)]
 pub mod grok_catalog;
