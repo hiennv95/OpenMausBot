@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { execFile, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { copyFileSync, mkdirSync, realpathSync } from "node:fs";
+import { copyFileSync, mkdirSync, realpathSync, renameSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -24,6 +24,31 @@ const SOUND = "abcdefghij".repeat(10);
 const NOTE_NAME = "11111111-1111-4111-8111-111111111111.txt";
 const SOUND_NAME = "22222222-2222-4222-8222-222222222222.mp3";
 const OTHER_NAME = "33333333-3333-4333-8333-333333333333.txt";
+const BOUNDARY = {
+  note: [NOTE_NAME, "note.txt"], renamed: [NOTE_NAME, "../evil.sh"], retyped: [NOTE_NAME, "x.pdf"], coded: [NOTE_NAME, "main.rs"],
+  suffix: [`${NOTE_NAME}?v=1`, "note.txt"], escape: ["../config.json", "config.json"], encodedEscape: ["%2e%2e/config.json", "config.json"],
+  absolute: ["/etc/hosts", "hosts"], fileUrl: ["file:///etc/hosts", "hosts"], webUrl: ["http://example.test/a.txt", "a.txt"],
+  linkOut: ["link-out.txt", "link-out.txt"], linkIn: ["link-in.txt", "link-in.txt"], folder: ["folder", "folder"], pipe: ["pipe.txt", "pipe.txt"],
+  big: ["big.bin", "big.bin"], secret: [".openmausbot-secrets/key.txt", "key.txt"], missing: ["gone.txt", "gone.txt"], swap: ["swap.txt", "swap.txt"],
+  unicode: [NOTE_NAME, "r\u00e9sum\u00e9 \u202e.txt"],
+};
+
+function plant(dir) {
+  const attachments = join(dir, "attachments");
+  mkdirSync(join(attachments, "folder"), { recursive: true });
+  mkdirSync(join(attachments, ".openmausbot-secrets"), { recursive: true });
+  writeFileSync(join(attachments, ".openmausbot-secrets", "key.txt"), "secret");
+  writeFileSync(join(attachments, "swap.txt"), "first version");
+  for (const [name, target] of [["link-out.txt", "../config.json"], ["link-in.txt", NOTE_NAME]]) {
+    rmSync(join(attachments, name), { force: true });
+    symlinkSync(target, join(attachments, name));
+  }
+  rmSync(join(attachments, "pipe.txt"), { force: true });
+  execFileSync("mkfifo", [join(attachments, "pipe.txt")]);
+  writeFileSync(join(attachments, "big.bin"), "");
+  truncateSync(join(attachments, "big.bin"), 501 * 1024 * 1024);
+}
+
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=", "base64");
 
 const TIME_KEYS = new Set(["at", "createdAt", "updatedAt"]);
@@ -36,7 +61,7 @@ const timeless = (value) => {
   return value;
 };
 
-const KEPT_HEADERS = ["content-type", "content-length", "content-range", "content-disposition", "cache-control", "x-content-type-options", "accept-ranges"];
+const KEPT_HEADERS = ["content-type", "content-length", "content-range", "content-disposition", "cache-control", "x-content-type-options", "accept-ranges", "cdn-cache-control", "cloudflare-cdn-cache-control", "pragma", "vary"];
 
 async function request(origin, path, { method = "GET", headers = {}, body } = {}) {
   const response = await fetch(origin + path, {
@@ -74,13 +99,19 @@ const seedModule = (bot) => `
   const mine = say(other.threadId, "user", "needle in the other bot\\n<attached-file path=\\"/api/attachments/${OTHER_NAME}\\" name=\\"other.txt\\" />");
   say(bot.threadId, "user", "needle with a file\\n<attached-file path=\\"/api/attachments/${NOTE_NAME}\\" name=\\"note.txt\\" />");
   say(bot.threadId, "bot", "needle reply", { attachments: [{ kind: "file", path: "/api/attachments/${SOUND_NAME}", name: "sound.mp3", bytes: 100, mime: "audio/mpeg" }] });
+  const planted = {};
+  for (const [key, [path, name]] of Object.entries(${JSON.stringify(BOUNDARY)})) {
+    planted[key] = say(bot.threadId, "user", "boundary " + key + "\\n<attached-file path=\\"" + path.replaceAll("&", "&amp;").replaceAll('"', "&quot;") + "\\" name=\\"" + name + "\\" />").id;
+  }
+  const shared = say(bot.threadId, "bot", "shared a file", { attachments: [{ kind: "file", path: "${NOTE_NAME}", name: "shared.txt", bytes: 100, mime: "text/plain" }, { kind: "image", path: "${SOUND_NAME}", name: "pic.png", bytes: 100, mime: "image/png" }] });
+  const card = store.appendMessage(bot.threadId, { role: "bot", kind: "activity", text: "" });
   const room = store.createGroup("History room", [bot.id], false, undefined, { completed: true });
   say(room.threadId, "user", "needle in the room");
   flushLaterSaves();
   closeThreadRows();
   closeMessageDb();
   lease.release();
-  console.log(JSON.stringify({ other: other.id, otherThread: other.threadId, otherMessage: mine.id, room: room.id, roomThread: room.threadId, mainThread: bot.threadId }));
+  console.log(JSON.stringify({ planted, sharedMessage: shared.id, cardMessage: card.id, other: other.id, otherThread: other.threadId, otherMessage: mine.id, room: room.id, roomThread: room.threadId, mainThread: bot.threadId }));
 `;
 
 async function seed(root, format) {
@@ -95,6 +126,7 @@ async function seed(root, format) {
   await writeFile(join(attachments, NOTE_NAME), NOTE);
   await writeFile(join(attachments, SOUND_NAME), SOUND);
   await writeFile(join(attachments, OTHER_NAME), "belongs to the other bot");
+  plant(root);
   return { ...base, ...extra };
 }
 
@@ -125,6 +157,7 @@ async function rig(t, { format = 3, signIn, dispatch = true }) {
         copyFileSync(join(source, "environment-id"), join(copy, "environment-id"));
         mkdirSync(join(copy, "attachments"), { recursive: true });
         for (const name of [NOTE_NAME, SOUND_NAME, OTHER_NAME]) copyFileSync(join(source, "attachments", name), join(copy, "attachments", name));
+        plant(copy);
       }, { starter: seeded.bot, members: [seeded.bot, seeded.other] });
     live.nodes.push(node);
     return { url: node.info.url, dir: node.info.dataDir, close: () => node.close() };
@@ -268,6 +301,59 @@ async function fileBattery(rigged, actor, name) {
   agree(await both(rigged, actor, "POST", fileRoute(seeded.active, withNote.id), { body: { path: `/api/attachments/${NOTE_NAME}` }, type: "text/plain" }));
 }
 
+async function boundaryBattery(rigged, actor, name) {
+  who = name;
+  const { seeded } = rigged;
+  const route = (thread, message) => `/api/threads/${thread}/messages/${message}/file`;
+  const post = (message, body, extra = {}) => both(rigged, actor, "POST", route(seeded.active, message), { body, ...extra });
+  let opened = 0;
+  for (const [key, [href]] of Object.entries(BOUNDARY)) {
+    const id = seeded.planted[key];
+    const answer = agree(await post(id, { path: href }));
+    if (answer.status === 200) opened++;
+    agree(await post(id, { path: href, listFolder: false }));
+  }
+  const note = seeded.planted.note;
+  for (const body of [{}, { path: "" }, { path: 7 }, { path: "x".repeat(9000) }, { path: `${NOTE_NAME}\0` }, { path: "swap.txt" }, { path: "/etc/hosts" },
+    { path: `${NOTE_NAME}`, entry: "a/b" }, { path: `${NOTE_NAME}`, entry: ".." }, { path: `${NOTE_NAME}`, entry: 5 }, { path: `./${NOTE_NAME}` },
+    { path: `folder/../${NOTE_NAME}` }, { path: `%${NOTE_NAME}` }, { path: `${NOTE_NAME}#frag` }]) {
+    agree(await post(note, body));
+  }
+  for (const href of [NOTE_NAME, SOUND_NAME, OTHER_NAME, "/etc/hosts"]) {
+    agree(await post(seeded.sharedMessage, { path: href }));
+    agree(await post(seeded.cardMessage, { path: href }));
+  }
+  agree(await post(note, "[]"));
+  agree(await post(note, "{", {}));
+  agree(await post(note, { path: NOTE_NAME }, { type: "text/plain" }));
+  if (name === "owner") agree(await post(note, Buffer.from(JSON.stringify({ path: NOTE_NAME, pad: "x".repeat(1_000_100) }))));
+  agree(await both(rigged, actor, "POST", route(seeded.otherThread, seeded.planted.note), { body: { path: NOTE_NAME } }));
+  agree(await both(rigged, actor, "POST", route(seeded.roomThread, seeded.planted.note), { body: { path: NOTE_NAME } }));
+  agree(await both(rigged, actor, "POST", `/api/threads/${seeded.active}/messages/bad.id/file`, { body: { path: NOTE_NAME } }));
+  agree(await both(rigged, actor, "GET", route(seeded.active, note)));
+  return opened;
+}
+
+async function swapAndRemove(rigged, actor, name) {
+  who = name;
+  const { seeded } = rigged;
+  const route = (message) => `/api/threads/${seeded.active}/messages/${message}/file`;
+  const dirs = [rigged.live.node.dir, rigged.live.rust.dir].map((dir) => join(dir, "attachments"));
+  const ask = async (key) => agree(await both(rigged, actor, "POST", route(seeded.planted[key]), { body: { path: BOUNDARY[key][0] } }));
+  const statuses = [];
+  statuses.push((await ask("swap")).status);
+  for (const dir of dirs) { rmSync(join(dir, "swap.txt")); symlinkSync("../config.json", join(dir, "swap.txt")); }
+  statuses.push((await ask("swap")).status);
+  for (const dir of dirs) { rmSync(join(dir, "swap.txt")); mkdirSync(join(dir, "swap.txt")); }
+  statuses.push((await ask("swap")).status);
+  for (const dir of dirs) { rmSync(join(dir, "swap.txt"), { recursive: true }); writeFileSync(join(dir, "other.tmp"), "second version"); renameSync(join(dir, "other.tmp"), join(dir, "swap.txt")); }
+  statuses.push((await ask("swap")).status);
+  for (const dir of dirs) rmSync(join(dir, "swap.txt"));
+  statuses.push((await ask("swap")).status);
+  for (const dir of dirs) rmSync(join(dir, "attachments-gone"), { force: true });
+  return statuses;
+}
+
 async function writeBattery(rigged, actor, tag, name = tag) {
   who = name;
   const seeded = rigged.seeded;
@@ -360,13 +446,25 @@ for (const format of [3, 2]) {
 
 for (const format of [3, 2]) {
   test(`a file a message shares is opened only through its own conversation like pinned Node on format ${format}`, {
-    skip: process.platform === "win32", timeout: 300_000,
+    skip: process.platform === "win32", timeout: 400_000,
   }, async (t) => {
     const rigged = await rig(t, { format });
-    const phones = { admin: await pair(rigged, ["admin", "client"], "Admin phone"), client: await pair(rigged, ["client"], "Chat phone") };
+    const phones = { admin: await pair(rigged, ["admin", "client"], "Admin phone"), client: await pair(rigged, ["client"], "Chat phone"),
+      revoked: await pair(rigged, ["admin", "client"], "Lost phone") };
+    for (const [index, side] of sidesOf(rigged).entries()) {
+      await request(side.url, `/api/auth/sessions/${phones.revoked[index].id}`, { method: "DELETE", headers: { origin: side.url, [ownerHeader]: rigged.owner } });
+    }
     const callers = actors(rigged, phones);
-    for (const name of ["owner", "admin", "client", "anonymous", "unknown"]) await fileBattery(rigged, callers[name], name);
+    const opened = {};
+    for (const name of DEFAULT_ACTORS) {
+      await fileBattery(rigged, callers[name], name);
+      opened[name] = await boundaryBattery(rigged, callers[name], name);
+    }
+    const statuses = await swapAndRemove(rigged, callers.admin, "admin swap");
     noDivergence();
+    assert.ok(opened.owner >= 6 && opened.admin >= 6 && opened.client >= 6, JSON.stringify(opened));
+    assert.equal(opened.revoked + opened.anonymous + opened.unknown, 0, JSON.stringify(opened));
+    assert.deepEqual(statuses, [200, 403, 400, 200, 404]);
   });
 }
 

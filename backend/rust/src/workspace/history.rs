@@ -6,6 +6,7 @@ mod edits;
 mod export;
 mod goals;
 mod inbox_reads;
+mod message_file;
 mod move_body;
 mod move_hold;
 mod move_size;
@@ -2030,6 +2031,10 @@ pub(super) fn router(
         .route("/api/threads/{id}/messages", get(messages))
         .route("/api/threads/{id}/messages/{message_id}/image", get(image))
         .route("/api/threads/{id}/messages/{message_id}/tool", get(tool))
+        .route(
+            "/api/threads/{id}/messages/{message_id}/file",
+            axum::routing::post(message_file::post).get(message_file::get),
+        )
         .with_state(reads)
 }
 
