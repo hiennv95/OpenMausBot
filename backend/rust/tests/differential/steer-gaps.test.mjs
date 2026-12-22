@@ -198,8 +198,9 @@ async function trace(t, side, format, scenario, options) {
     return entry;
   });
   const rowShape = ({ id: _id, at: _at, parentId: _parent, ...row }) => row;
-  const normalize = (text) => text.replaceAll(`/private${world.root}`, world.root).replace(/Current time when this message was sent:[^\n]*\n\n/g, "")
-    .replaceAll(world.root, "<root>").replaceAll(bot, "<bot>").replaceAll(thread, "<thread>").split("\n\n").at(-1);
+  const whole = (text) => text.replaceAll(`/private${world.root}`, world.root).replace(/Current time when this message was sent:[^\n]*\n\n/g, "")
+    .replaceAll(world.root, "<root>").replaceAll(bot, "<bot>").replaceAll(thread, "<thread>");
+  const normalize = (text) => whole(text).split("\n\n").at(-1);
   const stored = rows();
   const index = new Map(stored.map((row, position) => [row.id, `row ${position}`]));
   return relabel({
@@ -214,7 +215,7 @@ async function trace(t, side, format, scenario, options) {
       ...(row.role === "user" ? rowShape(row) : { role: row.role, kind: row.kind, text: normalize(row.text ?? row.tool?.name ?? "") }),
       parent: index.get(row.parentId) ?? null,
     })),
-    steers: (await lines(files.steers)).map((line) => normalize(typeof line === "string" ? line : JSON.stringify(line))),
+    steers: (await lines(files.steers)).map((line) => whole(typeof line === "string" ? line : JSON.stringify(line))),
     prompts: (await lines(files.prompts)).map((prompt) => normalize(prompt.message.content)),
     followups: followups(),
     restarted,
@@ -268,4 +269,39 @@ for (const format of [2, 3]) {
     assert.deepEqual(rust.followups, []);
     assert.deepEqual(rust.restarted.queue, []);
   });
+}
+
+const completed = (stream, thread) => stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed", 60_000);
+
+const REPLIES = [
+  ["a reply to the bot's text", (row) => row.role === "bot" && row.text === "hello from fake claude", 0],
+  ["a reply to the person's own message, steered by the chip behind it", (row) => row.role === "user" && row.text === "First.", 1],
+];
+
+for (const format of [2, 3]) {
+  for (const [name, find, steer] of REPLIES) {
+    test(`Claude steers a queued chip that is ${name} into the running turn like pinned Node, format ${format}`, {
+      skip: process.platform === "win32", timeout: 240_000,
+    }, async (t) => {
+      const scenario = async ({ live, send, ask, rows, bot, thread, files, labels }) => {
+        const quoted = rows().find(find).id;
+        labels.set(quoted, "<quoted>");
+        const answers = [await send("Second.", { followUp: "queue", replyToId: quoted }), await send("Third.", { followUp: "queue" })];
+        answers.push(await ask("POST", `/api/bots/${bot}/queue/${answers[steer].body.queueId}/steer`, { threadId: thread }));
+        await waitFor(() => existsSync(files.steers), 60_000);
+        await writeFile(files.finish, "ok");
+        await completed(live().stream, thread);
+        return answers;
+      };
+      const [node, rust] = await Promise.all(["node", "rust"].map((side) => trace(t, side, format, scenario)));
+      const steered = node.answers[2];
+      assert.equal(steered.status, 200, JSON.stringify(node.answers));
+      assert.equal(steered.body.steered, true, JSON.stringify(steered));
+      assert.deepEqual(steered.body.queueIds, ["<queue 1>", "<queue 2>"]);
+      assert.deepEqual(node.rows.filter((row) => row.steered).map((row) => [row.text, row.replyToId]), [["Second.", "<quoted>"], ["Third.", undefined]]);
+      assert.match(node.steers[0], /reply to an earlier message/);
+      assert.deepEqual(node.followups, []);
+      assert.deepEqual(rust, node);
+    });
+  }
 }
