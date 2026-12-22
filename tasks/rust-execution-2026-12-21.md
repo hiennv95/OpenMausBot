@@ -68,7 +68,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `workspace-access`, `workspace-storage`
 
 - [ ] **B3 · Vòng đời bot** — Tạo, đổi, pause, chuyển máy và resume. Khi xóa bot đang chạy, so Stop, queue, đường dẫn journal còn lại, tombstone và undo sau restart.
-  Đợt ba 22/12: điện thoại quản trị giữ, chuyển và nhả bot được; Rust nhận bot chuyển đến (`arriving`), chỉ khi máy chủ có một người dùng ([bằng chứng](../verification/baselines/2026-12-22-bot-link/README.md)). Còn: bot có lịch, webhook hoặc việc đang chờ, `botLink`, `move`; `paired` vẫn đỏ vì chưa báo ba khả năng này.
+  Đợt ba 22/12: điện thoại quản trị giữ, chuyển và nhả bot được; Rust nhận bot chuyển đến (`arriving`), chỉ khi máy chủ có một người dùng ([bằng chứng](../verification/baselines/2026-12-22-bot-link/README.md)). Phần `botLink` không cần nơi khác đã khớp Node. Còn: ghép nối và trao đổi giữa hai máy của `botLink`, bot có lịch, webhook hoặc việc đang chờ, `move`; `paired` vẫn đỏ vì chưa báo ba khả năng này.
 
   Tiến độ 22/12: quy tắc chọn file khi chuyển bot khớp Node trên khoảng 1.000 đường dẫn sinh ra, gồm loại secret, `github/`, `providers/` và tên Windows dành riêng ([bằng chứng](../verification/baselines/2026-12-22-bot-move-files/README.md)). Route `GET /api/bot-moves/:bot/size` đã có sẵn nhưng lệch Node khi thư mục bot là liên kết, thư mục không đọc được, cây quá sâu và câu trả lời khi từ chối. Nay route dùng chung quy tắc trên và khớp Node trên format 2 và 3 ([bằng chứng](../verification/baselines/2026-12-22-bot-move-size/README.md)). Khác Node: Rust dừng ở 500.000 mục thư mục. Chưa thử mức trần 200.000 file. Các trạng thái chuyển khớp Node trên format 2 và 3, và bot đang chuyển không chạy lượt nào từ tin mới, tin sửa hay hàng chờ ([bằng chứng](../verification/baselines/2026-12-22-bot-move-states/README.md)). Bot có lịch, webhook, app event hoặc việc đang chờ thì Rust từ chối chuyển. Còn: các trường hợp bị từ chối đó, `botLink`, chép sang máy khác và `move`.
 
@@ -148,7 +148,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `hosted-sign-in-and-cloud`, `automatic-service-requests`, `standalone-network-exposure`, `remote-storage-flag`
 
 - [ ] **F2 · Backup và restore** — Khôi phục bản sao độc lập, so transcript, receipt, cấu hình, quyền, thiết bị và pending work. Kiểm tra backup hỏng không ghi đè dữ liệu tốt.
-  Đợt ba 22/12: file mã hóa và bản sao lưu do Rust tạo được Node khôi phục ([bằng chứng](../verification/baselines/2026-12-22-workspace-backup/README.md)). Khóa tạo từ mật khẩu dùng crate `scrypt`, cần 128 MB trong lúc chạy. Còn: đọc và áp dụng bản khôi phục, route, quyền, chạy fuzz.
+  Đợt ba 22/12: file mã hóa và bản sao lưu do Rust tạo được Node khôi phục ([bằng chứng](../verification/baselines/2026-12-22-workspace-backup/README.md)). Khóa tạo từ mật khẩu dùng crate `scrypt`, cần 128 MB trong lúc chạy. Rust cũng đọc và kiểm tra bản sao lưu vào thư mục tạm, chấp nhận hoặc từ chối 42 bản hỏng hoặc độc hại giống Node. Còn: áp dụng bản khôi phục, route, quyền, hồ sơ trình duyệt đã lưu, chạy fuzz.
 
   `workspace-backup`
 
