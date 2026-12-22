@@ -1,0 +1,44 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 321
+Progress: resolved 613, reused 613, downloaded 0, added 571
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.5s using pnpm v10.33.0
+crash guard: uncaught exception outside any turn [EADDRINUSE]: Error: listen EADDRINUSE: address already in use 127.0.0.1:53552 — the server closes and starts again
+    at Server.setupListenHandle [as _listen2] (node:net:2390:16)
+    at listenInCluster (node:net:2499:12)
+    at node:net:2728:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+✖ pinned Node moves to a fresh port when another process took its first one (5051.486917ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5483.331084
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/projection-corpus.test.mjs:332:1
+✖ pinned Node moves to a fresh port when another process took its first one (5051.486917ms)
+  AssertionError [ERR_ASSERTION]: pinned Node exited before serving the workspace
+  
+  70 !== null
+  
+      at file:///Users/hiennv/projects/OpenMausBot/backend/rust/tests/differential/projection-corpus.test.mjs:116:16
+      at waitFor (file:///Users/hiennv/projects/OpenMausBot/companion/test/e2e/wait.ts:5:25)
+      at async startNode (file:///Users/hiennv/projects/OpenMausBot/backend/rust/tests/differential/projection-corpus.test.mjs:115:7)
+      at async TestContext.<anonymous> (file:///Users/hiennv/projects/OpenMausBot/backend/rust/tests/differential/projection-corpus.test.mjs:347:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 70,
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

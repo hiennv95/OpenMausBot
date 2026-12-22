@@ -3,6 +3,7 @@ import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { cp, mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -98,20 +99,28 @@ async function startRust(fixture, dir, owner) {
   return { child, url };
 }
 
-async function startNode(fixture, dir, owner) {
-  const port = await freePortBlock([0, 1]);
-  const env = verificationServerEnvironment({
-    OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", OMB_VERIFY_LOOPBACK_ONLY: "1",
-  }, dir, port);
-  const source = upstreamPath(".");
-  const child = spawn(process.execPath, verificationServerArgs(env, source), { cwd: source, env, stdio: ["ignore", "ignore", "inherit"] });
-  fixture.children.push(child);
-  const url = `http://127.0.0.1:${port}`;
-  await waitFor(async () => {
-    assert.equal(child.exitCode, null, "pinned Node exited before serving the workspace");
-    return (await get(url, "/api/health").catch(() => null))?.body?.pid === child.pid;
-  }, 20_000);
-  return { child, url };
+// node --test runs each file in its own process with no worker id, so a probed port can be taken by another file
+// before Node binds it; a fresh port is tried when Node exits before serving.
+async function startNode(fixture, dir, owner, attempts = 3, pickPort = () => freePortBlock([0, 1])) {
+  for (let attempt = 1; ; attempt++) {
+    const port = await pickPort();
+    const env = verificationServerEnvironment({
+      OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", OMB_VERIFY_LOOPBACK_ONLY: "1",
+    }, dir, port);
+    const source = upstreamPath(".");
+    const child = spawn(process.execPath, verificationServerArgs(env, source), { cwd: source, env, stdio: ["ignore", "ignore", "inherit"] });
+    fixture.children.push(child);
+    const url = `http://127.0.0.1:${port}`;
+    try {
+      await waitFor(async () => {
+        assert.equal(child.exitCode, null, "pinned Node exited before serving the workspace");
+        return (await get(url, "/api/health").catch(() => null))?.body?.pid === child.pid;
+      }, 20_000);
+      return { child, url };
+    } catch (error) {
+      if (child.exitCode === null || attempt >= attempts) throw error;
+    }
+  }
 }
 
 const copyable = (source) => (path) => path !== join(source, LEASE_FILE) && path !== join(source, "tmp") && !path.endsWith(".sock");
@@ -319,3 +328,23 @@ for (const scenario of SCENARIOS) {
     if (WRITABLE.has(scenario)) assert.ok(await compareCorpusWrites(scenario, generated) > 10);
   });
 }
+
+test("pinned Node moves to a fresh port when another process took its first one", {
+  skip: process.platform === "win32", timeout: 60_000,
+}, async (t) => {
+  const base = await mkdtemp(join(tmpdir(), "omb-projection-port-"));
+  const fixture = { children: [] };
+  const taken = createServer();
+  await new Promise((resolve) => taken.listen(0, "127.0.0.1", resolve));
+  t.after(async () => {
+    await Promise.all(fixture.children.map((child) => waitForExit(child, { signal: "SIGTERM" })));
+    taken.close();
+    await removeTempDir(base);
+  });
+  let picks = 0;
+  let fresh;
+  const pickPort = async () => (++picks === 1 ? taken.address().port : (fresh ??= await freePortBlock([0, 1])));
+  const node = await startNode(fixture, base, randomBytes(32).toString("base64url"), 3, pickPort);
+  assert.equal(fixture.children.length, 2);
+  assert.equal(new URL(node.url).port, String(fresh));
+});
