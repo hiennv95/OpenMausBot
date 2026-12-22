@@ -1,0 +1,148 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 269
+Progress: resolved 613, reused 613, downloaded 0, added 540
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.9s using pnpm v10.33.0
+▶ every bot-link route that needs no other place answers like pinned Node on format 2
+  ✔ desktop owner (32.395959ms)
+  ✔ no sign-in at all (16.849541ms)
+  ✔ a page of a browser (16.211667ms)
+  ✔ the companion with the desktop's token (29.555458ms)
+  ✔ the companion with nothing (23.364208ms)
+  ✔ an admin phone (27.152625ms)
+  ✔ a chat-only phone (12.40625ms)
+  ✔ an unknown token (10.372708ms)
+  ✔ a revoked phone (23.175041ms)
+  ✔ nothing was written by either (2.496583ms)
+✔ every bot-link route that needs no other place answers like pinned Node on format 2 (3475.748375ms)
+▶ every bot-link route that needs no other place answers like pinned Node on format 3
+  ✔ desktop owner (77.046791ms)
+  ✔ no sign-in at all (39.53825ms)
+  ✔ a page of a browser (63.233375ms)
+  ✔ the companion with the desktop's token (92.869791ms)
+  ✔ the companion with nothing (26.543041ms)
+  ✔ an admin phone (50.50325ms)
+  ✔ a chat-only phone (33.672916ms)
+  ✔ an unknown token (27.825125ms)
+  ✔ a revoked phone (63.381083ms)
+  ✔ nothing was written by either (4.675917ms)
+✔ every bot-link route that needs no other place answers like pinned Node on format 3 (3628.715833ms)
+▶ who may ask the link follows who signs in here, like pinned Node on format 2
+  ✔ nobody on the list (3106.254708ms)
+  ✔ one admin named by address (3314.778584ms)
+  ✔ a member (3400.19975ms)
+  ✔ two admins (3302.928708ms)
+  ✔ an @domain admin (3426.195541ms)
+  ✔ one admin and a member (3406.674666ms)
+  ✖ a guest who may sign in (3423.186667ms)
+✖ who may ask the link follows who signs in here, like pinned Node on format 2 (23381.513917ms)
+▶ who may ask the link follows who signs in here, like pinned Node on format 3
+  ✔ nobody on the list (2935.383209ms)
+  ✔ one admin named by address (2788.556792ms)
+  ✔ a member (2795.894875ms)
+  ✔ two admins (3036.340625ms)
+  ✔ an @domain admin (3451.976292ms)
+  ✔ one admin and a member (3539.775084ms)
+  ✖ a guest who may sign in (3401.134583ms)
+✖ who may ask the link follows who signs in here, like pinned Node on format 3 (21949.930584ms)
+▶ what the link keeps on disk is read like pinned Node and never rewritten, format 2
+  ✔ no record (2779.657667ms)
+  ✔ a record that is not JSON (2838.68925ms)
+  ✔ a record of another version (3610.706ms)
+  ✔ a record another place wrote (3340.061208ms)
+  ✔ a record of this place's own link (3101.27625ms)
+  ✔ an ended link not yet told (3552.649375ms)
+  ✔ an ended link past the link's term (3559.635208ms)
+  ✔ more than ten ended links (3039.68775ms)
+  ✔ an ended list that is not one (2614.240958ms)
+  ✔ an ended file that is not JSON (3283.563875ms)
+✔ what the link keeps on disk is read like pinned Node and never rewritten, format 2 (31721.3215ms)
+▶ what the link keeps on disk is read like pinned Node and never rewritten, format 3
+  ✔ no record (3495.375291ms)
+  ✔ a record that is not JSON (3396.879417ms)
+  ✔ a record of another version (3020.785875ms)
+  ✔ a record another place wrote (2998.804166ms)
+  ✔ a record of this place's own link (3460.364417ms)
+  ✔ an ended link not yet told (3807.057041ms)
+  ✔ an ended link past the link's term (3614.208792ms)
+  ✔ more than ten ended links (3411.428417ms)
+  ✔ an ended list that is not one (3643.761875ms)
+  ✔ an ended file that is not JSON (3743.679375ms)
+✔ what the link keeps on disk is read like pinned Node and never rewritten, format 3 (34593.362917ms)
+ℹ tests 60
+ℹ suites 0
+ℹ pass 56
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 119151.306292
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-link-local.test.mjs:312:13
+✖ a guest who may sign in (3423.186667ms)
+  AssertionError [ERR_ASSERTION]: an admin phone
+  + actual - expected
+  
+  + [
+  +   'POST /api/bot-link/pair {"computer":{"id":"computer-x","name":"Laptop"},"name":"Desk"}\n' +
+  +     `  node: {"status":403,"body":{"error":"This place is no longer one person's own, so its links to that person's other places ended."}}\n` +
+  +     '  rust: {"status":400,"body":{"error":"send { computer: { id, name }, name, kind: \\"computer\\" | \\"server\\" }: say what kind of place is asking."}}',
+  +   'POST /api/bot-link/pair {"computer":{"id":"computer-x","name":"Laptop"},"name":"Desk","kind":"server","invite":true}\n' +
+  +     `  node: {"status":403,"body":{"error":"This place is no longer one person's own, so its links to that person's other places ended."}}\n` +
+  +     '  rust: {"status":403,"body":{"error":"Only My Cloud makes a one-time pairing for a server."}}',
+  +   'POST /api/bot-link/pair {"computer":{"id":"computer-x","name":"Laptop"},"name":"Desk","kind":"computer"}\n' +
+  +     `  node: {"status":403,"body":{"error":"This place is no longer one person's own, so its links to that person's other places ended."}}\n` +
+  +     `  rust: {"status":501,"body":{"error":"This server does not serve that part of the link to the person's other places yet. Nothing was changed."}}`
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-local.test.mjs:325:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-local.test.mjs:312:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ `POST /api/bot-link/pair {"computer":{"id":"computer-x","name":"Laptop"},"name":"Desk"}\n  node: {"status":403,"body":{"error":"This place is no longer one person's own, so its links to that person's other places ended."}}\n  rust: {"status":400,"body":{"error":"send { computer: { id, name }, name, kind: \\"computer\\" | \\"server\\" }: say what kind of place is asking."}}`, `POST /api/bot-link/pair {"computer":{"id":"computer-x","name":"Laptop"},"name":"Desk","kind":"server","invite":true}\n  node: {"status":403,"body":{"error":"This place is no longer one person's own, so its links to that person's other places ended."}}\n  rust: {"status":403,"body":{"error":"Only My Cloud makes a one-time pairing for a server."}}`, `POST /api/bot-link/pair {"computer":{"id":"computer-x","name":"Laptop"},"name":"Desk","kind":"computer"}\n  node: {"status":403,"body":{"error":"This place is no longer one person's own, so its links to that person's other places ended."}}\n  rust: {"status":501,"body":{"error":"This server does not serve that part of the link to the person's other places yet. Nothing was changed."}}` ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-local.test.mjs:312:13
+✖ a guest who may sign in (3401.134583ms)
+  AssertionError [ERR_ASSERTION]: an admin phone
+  + actual - expected
+  
+  + [
+  +   'POST /api/bot-link/pair {"computer":{"id":"computer-x","name":"Laptop"},"name":"Desk"}\n' +
+  +     `  node: {"status":403,"body":{"error":"This place is no longer one person's own, so its links to that person's other places ended."}}\n` +
+  +     '  rust: {"status":400,"body":{"error":"send { computer: { id, name }, name, kind: \\"computer\\" | \\"server\\" }: say what kind of place is asking."}}',
+  +   'POST /api/bot-link/pair {"computer":{"id":"computer-x","name":"Laptop"},"name":"Desk","kind":"server","invite":true}\n' +
+  +     `  node: {"status":403,"body":{"error":"This place is no longer one person's own, so its links to that person's other places ended."}}\n` +
+  +     '  rust: {"status":403,"body":{"error":"Only My Cloud makes a one-time pairing for a server."}}',
+  +   'POST /api/bot-link/pair {"computer":{"id":"computer-x","name":"Laptop"},"name":"Desk","kind":"computer"}\n' +
+  +     `  node: {"status":403,"body":{"error":"This place is no longer one person's own, so its links to that person's other places ended."}}\n` +
+  +     `  rust: {"status":501,"body":{"error":"This server does not serve that part of the link to the person's other places yet. Nothing was changed."}}`
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-local.test.mjs:325:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-local.test.mjs:312:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ `POST /api/bot-link/pair {"computer":{"id":"computer-x","name":"Laptop"},"name":"Desk"}\n  node: {"status":403,"body":{"error":"This place is no longer one person's own, so its links to that person's other places ended."}}\n  rust: {"status":400,"body":{"error":"send { computer: { id, name }, name, kind: \\"computer\\" | \\"server\\" }: say what kind of place is asking."}}`, `POST /api/bot-link/pair {"computer":{"id":"computer-x","name":"Laptop"},"name":"Desk","kind":"server","invite":true}\n  node: {"status":403,"body":{"error":"This place is no longer one person's own, so its links to that person's other places ended."}}\n  rust: {"status":403,"body":{"error":"Only My Cloud makes a one-time pairing for a server."}}`, `POST /api/bot-link/pair {"computer":{"id":"computer-x","name":"Laptop"},"name":"Desk","kind":"computer"}\n  node: {"status":403,"body":{"error":"This place is no longer one person's own, so its links to that person's other places ended."}}\n  rust: {"status":501,"body":{"error":"This server does not serve that part of the link to the person's other places yet. Nothing was changed."}}` ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

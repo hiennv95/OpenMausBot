@@ -10,6 +10,7 @@ libFuzzer targets for the parsers that read input from outside the backend. None
 | `backup_manifest` | A backup's `manifest.json`, through the same checks as Node's `validateManifest` |
 | `backup_container` | A `.ombbackup` file: its size, magic and header checks, before any key is derived |
 | `device_store` | `devices.json`, then save and reload |
+| `bot_link_bodies` | The bodies of `PUT /api/bot-link` and `POST /api/bot-link/pair`, `bot-link.json` and `bot-link-ended.json` |
 | `harness_json` | Harness MCP request JSON |
 | `redact_credentials` | Text and held credentials passed to credential redaction |
 | `sse_replay` | Frames pushed into the SSE replay buffer |

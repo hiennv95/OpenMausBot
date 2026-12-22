@@ -67,6 +67,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "bot_link_bodies"
+path = "fuzz_targets/bot_link_bodies.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "harness_json"
 path = "fuzz_targets/harness_json.rs"
 test = false

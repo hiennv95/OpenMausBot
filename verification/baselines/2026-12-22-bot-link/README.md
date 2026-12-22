@@ -120,12 +120,59 @@ were closed, `move: 1` and `botLink: 3` come together in `paired`.
 
 No parser of outside bytes was added (the body goes through `omb_backend::json_input`), so no fuzz target; cargo-fuzz was not run.
 
+## 2c. `botLink`, the part that needs no other place (commit after 534e3068)
+
+Node: routes/bot-link.ts, bot-link/link-state.ts, link-peers.ts (`load`, `readEnded`), link-grants.ts, protocol.ts. Rust:
+`src/bot_link.rs` (the bodies, the two files, the address rules; `cargo test --lib bot_link`, 4 tests),
+`src/workspace/history/bot_link_local.rs` (the routes). Rust is desktop-managed, so as in Node (`kind: "computer"`) its
+`/dial` and `/commands` answer 403 to everyone and `botLinkDial`/`botLinkCommands` are never advertised.
+
+What the files hold (Node's zod, link-state.ts):
+- `bot-link.json`, mode 600, written whole by temp file, fsync and rename (atomic.ts): `{v: 2, role: "dialer"|"acceptor", self: {id, name},
+  origin?, token?, account?, sleeps?, dialed?, peers: {key: {place, bots[<=500], sessionId?, seenAt, kind?, level?}},
+  threads, work, links?}`. A record that is not JSON, not `v: 2`, not valid, or whose `self.id` is not this place's identity
+  reads as no link, and the file stays as it is (`readState(raw, own)`).
+- `bot-link-ended.json`: an array of at most ten `{origin, token, at}`; each older than 30 days is dropped on reading; a list
+  that fails the schema (more than ten, a wrong entry) reads as none.
+- `bot-link-commands.json` (`{v: 1, places}`) belongs to a server or Cloud; a desktop-managed place never has one.
+
+What Rust does with them, and does not: it writes none of them in this commit. It reads the ended list for `GET /api/bot-link`
+(`{on: false, ended: [origins]}`) and decides only whether a record may be this place's own. A record that may be (`v: 2`, a
+role, this identity, `peers`, `threads` and `work` objects) makes every route under `/api/bot-link` except `/dial` and
+`/commands` answer 501 with nothing written; the record is not validated further, so a `v: 2` record with this identity
+that Node would read as invalid is refused where Node says `{on: false}`. Rust never overwrites or removes a record.
+
+Routes served, each compared with Node for the desktop's main process, no sign-in, a browser page, the Companion with and
+without the desktop's token, an admin phone, a chat-only phone, an unknown token and a revoked phone:
+- `GET /api/bot-link`, `PUT /api/bot-link` (`on: false`, `tunnel`, the word on a Cloud's sleep, and every 400 and 405), only for the
+  desktop's own app (a phone gets 403); `GET /api/bot-link/bots` (`{bots: []}`).
+- `POST` and `DELETE /api/bot-link/pair`: the owner check (an admin phone where one person signs in, never the desktop),
+  405, the guest/member refusal (403 "no longer one person's own"), 400 for the body and for a missing `kind`, 403 for `invite`.
+  `DELETE` with nothing linked answers `{ok: true}`.
+- `/sync` and `/file`: 403 "This link is off" for every caller that passes the auth layer.
+- Bodies are bounded as in Node (16 KiB for the switch and the pairing: 413 `body too large`).
+- A server with a member, two admins, an `@domain` admin, one admin and a member, one admin by address, nobody, and a guest
+  session in `sessions.json`: same answers as Node (the guest list is read from the file; Rust cannot create a guest).
+
+Refused with 501 and nothing written: turning a link on (`on: true`, after Node's own 400s), a pairing that would succeed,
+and the word "awake" with `heardAt` for an origin in the ended list (Node would send that Cloud its goodbye; Rust dials nothing).
+
+- [link-local-red.log](link-local-red.log): the test file against the binary built from 534e3068: 60 tests, 2 pass, 58 fail, 0 skipped.
+- [link-local-green.log](link-local-green.log): 60 of 60 pass, 0 skipped: formats 2 and 3; 8 callers over 53 requests; six sign-in lists
+  and a guest; ten file scenarios (no record, not JSON, version 1, another place's, this place's own link, ended links fresh, old,
+  eleven, malformed, not JSON) with the files byte-identical afterwards.
+- [link-local-defect.log](link-local-defect.log): the single-owner check skipped before a pairing; 56 pass, 4 fail (the guest, both formats). Reverted.
+- [link-local-readiness.log](link-local-readiness.log): desktop-readiness, 11 of 11, with `PUT /api/bot-link` added to its write-route allowlist
+  (Node serves it; Rust answers it and writes nothing). [link-local-regression.log](link-local-regression.log) is the wider run made
+  before that line was added: 199 tests, 196 pass, 0 skipped, 3 fail: the allowlist, and `paired` with its suite.
+- Not run: the fuzz target `fuzz/fuzz_targets/bot_link_bodies.rs` (cargo-fuzz is not installed, and the target was not compiled).
+
 ## 3. What is missing, in order
 
 1. `botMove: 1`: serve the bots with routines, webhooks, app events or waits (Node moves them; Rust 503s) and the 501 creation settings, then advertise.
 2. `move`: `cloud-send` comparison, chats by row, manifest, changes and the arrival of lines stamped as the owner's (`move: 1`).
-3. `botLink`: local state files and routes first (`bot-link.json`, `pair`, the switch, grants), then `sync`, `bots` and `file`
-   between two loopback processes, then hand-offs.
+3. `botLink`, after 2c: writing `bot-link.json` and `bot-link-ended.json`, `pair`, `sync`, `bots` with real peers and `file` between
+   two loopback processes, the link sessions Rust's session store does not hold yet, then hand-offs.
 4. Advertise `botLink: 3`, `botMove: 1` and `move: 1` together; `paired` goes green then and not before.
 
 Browser-cookie sessions of the admin scope also pass the new gate for `GET`; for writes they must come from the page's own
