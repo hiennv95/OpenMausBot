@@ -122,7 +122,7 @@ fn body(
 }
 
 /// Decrypts `input` into a new private file at `staging`. The tag is checked over the whole body
-/// first, so no unauthenticated plaintext is ever written; a failure leaves no staging file.
+/// first and again as it is decrypted, in case the file changed; a failure leaves no staging file.
 /// Blocking and 128 MiB while the key is derived: call it from `spawn_blocking`.
 pub fn open(input: &Path, password: &str, staging: &Path) -> Result<(), BackupError> {
     let file = OpenOptions::new()
@@ -164,7 +164,12 @@ pub fn open(input: &Path, password: &str, staging: &Path) -> Result<(), BackupEr
         out.write_all(bytes)?;
         Ok(())
     })
-    .and_then(|()| Ok(out.sync_all()?));
+    .and_then(|()| {
+        if !gcm.verify(&tag) {
+            return Err(BackupError::Damaged);
+        }
+        Ok(out.sync_all()?)
+    });
     if written.is_err() {
         let _ = std::fs::remove_file(staging);
     }

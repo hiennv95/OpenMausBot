@@ -1,8 +1,5 @@
-//! scrypt (RFC 7914) on the `pbkdf2` crate: ROMix, BlockMix and Salsa20/8 only.
-use pbkdf2::pbkdf2_hmac;
-use sha2::Sha256;
+//! The backup's key derivation: the `scrypt` crate, one at a time.
 use std::sync::Mutex;
-use zeroize::{Zeroize, Zeroizing};
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct BadParameters;
@@ -11,87 +8,6 @@ pub struct BadParameters;
 /// one derivation at a time, and callers run it off the async threads.
 static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
-fn salsa8(block: &mut [u32; 16]) {
-    let mut x = *block;
-    for _ in 0..4 {
-        macro_rules! q {
-            ($d:expr, $a:expr, $b:expr, $n:expr) => {
-                x[$d] ^= x[$a].wrapping_add(x[$b]).rotate_left($n)
-            };
-        }
-        q!(4, 0, 12, 7);
-        q!(8, 4, 0, 9);
-        q!(12, 8, 4, 13);
-        q!(0, 12, 8, 18);
-        q!(9, 5, 1, 7);
-        q!(13, 9, 5, 9);
-        q!(1, 13, 9, 13);
-        q!(5, 1, 13, 18);
-        q!(14, 10, 6, 7);
-        q!(2, 14, 10, 9);
-        q!(6, 2, 14, 13);
-        q!(10, 6, 2, 18);
-        q!(3, 15, 11, 7);
-        q!(7, 3, 15, 9);
-        q!(11, 7, 3, 13);
-        q!(15, 11, 7, 18);
-        q!(1, 0, 3, 7);
-        q!(2, 1, 0, 9);
-        q!(3, 2, 1, 13);
-        q!(0, 3, 2, 18);
-        q!(6, 5, 4, 7);
-        q!(7, 6, 5, 9);
-        q!(4, 7, 6, 13);
-        q!(5, 4, 7, 18);
-        q!(11, 10, 9, 7);
-        q!(8, 11, 10, 9);
-        q!(9, 8, 11, 13);
-        q!(10, 9, 8, 18);
-        q!(12, 15, 14, 7);
-        q!(13, 12, 15, 9);
-        q!(14, 13, 12, 13);
-        q!(15, 14, 13, 18);
-    }
-    for (word, mixed) in block.iter_mut().zip(x) {
-        *word = word.wrapping_add(mixed);
-    }
-    x.zeroize();
-}
-
-fn block_mix(input: &[u32], output: &mut [u32], r: usize) {
-    let mut x = [0u32; 16];
-    x.copy_from_slice(&input[(2 * r - 1) * 16..2 * r * 16]);
-    for i in 0..2 * r {
-        for (word, from) in x.iter_mut().zip(&input[i * 16..i * 16 + 16]) {
-            *word ^= from;
-        }
-        salsa8(&mut x);
-        let at = if i % 2 == 0 { i / 2 } else { r + i / 2 } * 16;
-        output[at..at + 16].copy_from_slice(&x);
-    }
-    x.zeroize();
-}
-
-fn ro_mix(block: &mut [u32], n: usize, r: usize) {
-    let words = 32 * r;
-    let mut table = Zeroizing::new(vec![0u32; n * words]);
-    let mut scratch = Zeroizing::new(vec![0u32; words]);
-    for i in 0..n {
-        table[i * words..(i + 1) * words].copy_from_slice(block);
-        block_mix(block, &mut scratch, r);
-        block.copy_from_slice(&scratch);
-    }
-    for _ in 0..n {
-        let j = block[(2 * r - 1) * 16] as usize & (n - 1);
-        for (word, from) in block.iter_mut().zip(&table[j * words..(j + 1) * words]) {
-            *word ^= from;
-        }
-        block_mix(block, &mut scratch, r);
-        block.copy_from_slice(&scratch);
-    }
-}
-
-/// `out.len()` is dkLen. `n` must be a power of two above 1 and at most 2^32, and `r * p` below 2^30.
 pub fn scrypt(
     password: &[u8],
     salt: &[u8],
@@ -100,25 +16,18 @@ pub fn scrypt(
     p: u32,
     out: &mut [u8],
 ) -> Result<(), BadParameters> {
-    if n < 2 || !n.is_power_of_two() || r == 0 || p == 0 || u64::from(r) * u64::from(p) >= 1 << 30 {
+    if n < 2 || !n.is_power_of_two() {
         return Err(BadParameters);
     }
-    let (n, r, p) = (n as usize, r as usize, p as usize);
+    let params = ::scrypt::Params::new(
+        n.trailing_zeros() as u8,
+        r,
+        p,
+        ::scrypt::Params::RECOMMENDED_LEN,
+    )
+    .map_err(|_| BadParameters)?;
     let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
-    let mut bytes = Zeroizing::new(vec![0u8; p * 128 * r]);
-    pbkdf2_hmac::<Sha256>(password, salt, 1, &mut bytes);
-    let mut words = Zeroizing::new(vec![0u32; p * 32 * r]);
-    for (word, chunk) in words.iter_mut().zip(bytes.chunks_exact(4)) {
-        *word = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
-    }
-    for block in words.chunks_exact_mut(32 * r) {
-        ro_mix(block, n, r);
-    }
-    for (chunk, word) in bytes.chunks_exact_mut(4).zip(words.iter()) {
-        chunk.copy_from_slice(&word.to_le_bytes());
-    }
-    pbkdf2_hmac::<Sha256>(password, &bytes, 1, out);
-    Ok(())
+    ::scrypt::scrypt(password, salt, &params, out).map_err(|_| BadParameters)
 }
 
 #[cfg(test)]

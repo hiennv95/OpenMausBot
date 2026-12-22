@@ -5,7 +5,7 @@ AES-256-GCM body (header as AAD), tag 16; key = scrypt N=2^17 r=8 p=1. No route,
 slices 1-3 of F2 (export, restore, safety) are not started.
 
 Code: `backend/rust/src/workspace_backup.rs` (`seal`, `open`), `workspace_backup/gcm.rs` (streaming GCM on `aes`, `ctr`, `ghash`),
-`workspace_backup/scrypt.rs` (ROMix/BlockMix/Salsa20-8 on `pbkdf2`; the `scrypt` crate was not on disk and was not downloaded).
+`workspace_backup/scrypt.rs` (the `scrypt` 0.11.0 crate behind a one-at-a-time lock).
 `open` checks the tag over the whole body first and only then writes plaintext, so no unauthenticated byte reaches disk
 (Node writes it first and deletes the job afterwards); a failure leaves no staging file.
 
@@ -22,3 +22,7 @@ Code: `backend/rust/src/workspace_backup.rs` (`seal`, `open`), `workspace_backup
 Not done: fuzz target `fuzz/fuzz_targets/backup_container.rs` is written but not compiled or run (cargo-fuzz not installed, and
 `fuzz/Cargo.lock` could not be refreshed offline). `cargo deny` not installed; new crates are all `MIT OR Apache-2.0`.
 Node/Rust comparison of scrypt at N=2^17 is covered by the container test (keys must agree to decrypt).
+
+## The `scrypt` crate
+
+Logs 01-09 were recorded with a hand-written scrypt. The user then approved downloading the `scrypt` crate, which replaced it; `scrypt` 0.11.0 and `salsa20` 0.10.2 were the only packages added, both MIT OR Apache-2.0, and no locked version moved. The tag is now also checked as the body is decrypted. After both changes the 3 container tests pass (`10-crate-container.log`); the 10 unit vectors passed with the crate, before the second tag check was added. Peak memory was not measured again.
