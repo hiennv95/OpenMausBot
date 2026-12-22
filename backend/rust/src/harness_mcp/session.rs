@@ -370,11 +370,12 @@ pub fn peer_author(text: &str) -> Option<String> {
 }
 
 static SPAN: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^(\d{1,4})\s*([hdw])$").expect("span"));
-static DAY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d{4}-\d{2}-\d{2}$").expect("day"));
-static EPOCH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d{12,}$").expect("epoch"));
+    LazyLock::new(|| Regex::new(r"^([0-9]{1,4})\s*([hdw])$").expect("span"));
+static DAY: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$").expect("day"));
+static EPOCH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9]{12,}$").expect("epoch"));
 static STAMP: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(:\d{2})?(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})?$")
+    Regex::new(r"^([0-9]{4}-[0-9]{2}-[0-9]{2})T([0-9]{2}:[0-9]{2})(:[0-9]{2})?(\.[0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2})?$")
         .expect("stamp")
 });
 
@@ -533,5 +534,8 @@ mod tests {
         assert_eq!(parse_since("1700000000000", 0), Ok(Some(1_700_000_000_000)));
         assert_eq!(parse_since("last tuesday", 0), Ok(None));
         assert!(parse_since("last 2 tuesdays", 0).is_err());
+        for text in ["٣d", "٢٠٢٦-٠١-٠١", "2026-01-01T10:00+٠١:٠٠"] {
+            assert_ne!(parse_since(text, 0).map(|at| at.is_some()), Ok(true));
+        }
     }
 }
