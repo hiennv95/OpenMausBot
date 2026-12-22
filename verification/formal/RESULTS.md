@@ -223,3 +223,24 @@ Rust tests are in `backend/rust/tests/workspace_lease.rs`, plus the unit tests i
 - **Bounded checking only.** The bounds are 2–3 crashes, 1 PID reuse, 2 spawns, 4–5 tokens, and at most 3 processes acting at a time. This is not a proof for unbounded runs.
 - **The liveness harness is narrow.** It kills everything at once and then runs one solo acquirer with weak fairness. It does not show that contending live acquirers always eventually make progress, and they can starve each other with `busy` errors by design.
 - **One step per syscall.** Reading an immutable election record and probing its pid are merged into one step. Every other read and probe is a separate step.
+
+## Re-check against upstream 7e949472 and Rust at 042276da, 22 December 2026
+
+- Node: `git diff 0674580e 7e949472 -- electron/data-dir-lease.mjs server/data-dir-lease.ts` is empty, so findings 1–4 still describe the pinned reference.
+- Rust: the lease protocol is unchanged since the model was written. The changes add the configured path, the delegated root handle and `ensure_current`, a read-only check of the held record. The line numbers above are from 2026-12-14. Current ones: `acquire` `:277`, `acquire_delegated` `:289`, `claim` `:310` (checks `:317` and `:320`, `linkat` `:321`, post-link check `:337`), `release_owned` `:378` (unlink `:382`), `validate_parent` `:418` (`getppid` `:419`, start ticks `:440`), `check_delegated` `:470`, `retire_dead_owner` `:554` (unconditional unlink `:567`), generation limit `:602`, `prove_dead` start check `:122`.
+- TLC v1.7.4 (jar SHA-256 `936a2620…`, as above; it prints `TLC2 Version 2.19 of 08 August 2024`), one worker. The v1.8.0 prerelease jar now has SHA-256 `b6cd3c35…`, not the one recorded above, so it was not used.
+
+| config | result | states generated / distinct | depth | output |
+|---|---|---|---|---|
+| `main` | **pass** | 3,481,135 / 1,294,824 | 49 | `runs/main.2026-12-22.out` |
+| `linux_rust_child` | **pass** | 4,330,819 / 1,636,117 | 56 | `runs/linux_rust_child.2026-12-22.out` |
+| `node_root` | **MutualExclusion violated** (finding 1) | 460,992 / 171,765 | 17 | `runs/node_root.2026-12-22.out` |
+
+Scenarios listed above as untested that now have tests:
+
+- 1 and 3: `a_claim_that_fails_its_post_link_check_removes_its_own_record` fails the third check, the one after `linkat`, in `claim`, which root and child acquisition share. Removing that check (`:337`) fails it: `runs/rust-mutant-no-post-link-check.2026-12-22.log`, 13 of 14 lease unit tests; restored, 14 of 14 (`runs/rust-lease-unit.2026-12-22.log`).
+- 8: `recovery_stops_at_the_generation_limit_without_touching_the_stale_record`.
+- 9: `concurrent_child_slot_recovery_uses_claim_because_acquire_delegated_requires_a_live_parent_and_leaves_a_single_replacement_owner`.
+- 4 is covered only by written reaper records (`recovery_continues_past_a_reaper_that_crashed`), not by killing a Rust reaper mid-protocol.
+
+Still untested: 2 (a parent's release racing a starting child, for which only the Node reference is unsafe), 5, 6 (needs Linux), 7 and 10.
