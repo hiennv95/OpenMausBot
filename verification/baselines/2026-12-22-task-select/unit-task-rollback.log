@@ -1,0 +1,19 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 182
+Progress: resolved 613, reused 613, downloaded 0, added 492
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3.2s using pnpm v10.33.0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/task_rollback.rs (backend/rust/target/clippy/debug/deps/task_rollback-e4cd22ee4d47532d)
+
+running 4 tests
+test task_writer_before_abrupt_exit ... ignored, fixture subprocess
+test refuses_unfinished_recovery_and_rolls_back_a_failed_transaction ... ok
+test leased_registry_reads_preserve_a_committed_node_wal ... ok
+test node_reopens_the_rust_commit_and_continues_writing ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.51s
+

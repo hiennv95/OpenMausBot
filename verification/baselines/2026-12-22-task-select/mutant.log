@@ -1,0 +1,638 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 289
+Progress: resolved 613, reused 613, downloaded 0, added 573
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.8s using pnpm v10.33.0
+TAP version 13
+# Subtest: a paired phone and the owner create tasks like pinned Node on format 2
+not ok 1 - a paired phone and the owner create tasks like pinned Node on format 2
+  ---
+  duration_ms: 4420.256958
+  type: 'test'
+  location: '<worktree>/backend/rust/tests/differential/task-select.test.mjs:309:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    owner with the same id
+    + actual - expected
+    ... Skipped lines
+    
+      {
+        body: {
+          bot: {
+            activeLeafId: '1c394d4f-7502-4c49-b246-dd09ca213a59',
+            activity: 'idle',
+    ...
+                busy: false,
+    -           createdAt: 0,
+    -           followsBotModel: true,
+    -           modelSelection: {
+    -             instanceId: 'claude',
+    -             model: 'claude-sonnet-5'
+    -           },
+    -           threadId: '<created thread>',
+    -           title: 'New thread',
+    -           unread: false,
+    -           updatedAt: 0,
+    -           waitingForTeammates: false
+    -         },
+    -         {
+    -           activity: 'idle',
+    -           alwaysAllow: [],
+    -           approvalMode: 'ask',
+    -           autoApprove: false,
+    -           busy: false,
+                createdAt: 1797947977096,
+                followsBotModel: true,
+                lastThreadOrderAt: 1797947977110,
+                modelSelection: {
+                  instanceId: 'claude',
+    ...
+        },
+    +   status: 200
+    -   status: 201
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    status: 201
+    body:
+      bot:
+        id: '478817d5-2073-4d63-875a-bc4b0140f7a6'
+        threadId: '2daab680-f78c-4eba-81f2-5cc0c9a47cfb'
+        name: 'Fixture Starter'
+        title: ''
+        description: ''
+        soul: ''
+        soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+        notifications: true
+        color: 'green'
+        unread: false
+        modelSelection:
+          instanceId: 'claude'
+          model: 'claude-sonnet-5'
+        createdAt: 1797947977068
+        defaultBot:
+        approvalMode: 'custom'
+        autoApprove: false
+        alwaysAllow:
+          0: 'Read'
+        busy: false
+        activity: 'idle'
+        waitingForTeammates: false
+        mainThreadId: 'dcaeec2d-70c1-4699-9d0d-57e07564e27c'
+        avatarUrl: ~
+        tasks:
+          0:
+            threadId: '<created thread>'
+            title: 'New thread'
+            createdAt: 0
+            updatedAt: 0
+            approvalMode: 'ask'
+            autoApprove: false
+            alwaysAllow:
+            unread: false
+            activity: 'idle'
+            busy: false
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+          1:
+            threadId: '<created thread>'
+            title: 'New thread'
+            createdAt: 0
+            updatedAt: 0
+            approvalMode: 'ask'
+            autoApprove: false
+            alwaysAllow:
+            unread: false
+            activity: 'idle'
+            busy: false
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+          2:
+            threadId: '2daab680-f78c-4eba-81f2-5cc0c9a47cfb'
+            title: 'New thread'
+            createdAt: 1797947977096
+            updatedAt: 1797947977110
+            approvalMode: 'ask'
+            autoApprove: false
+            alwaysAllow:
+            unread: false
+            lastThreadOrderAt: 1797947977110
+            busy: false
+            activity: 'idle'
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+          3:
+            threadId: '225553ba-a3fc-4364-83c5-ce710c058d1e'
+            title: 'First Node task'
+            createdAt: 1797947977075
+            updatedAt: 1797947977075
+            approvalMode: 'ask'
+            autoApprove: false
+            alwaysAllow:
+            unread: false
+            busy: false
+            activity: 'idle'
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+          4:
+            threadId: 'dcaeec2d-70c1-4699-9d0d-57e07564e27c'
+            title: 'Main'
+            createdAt: 1797947977068
+            updatedAt: 1797947977091
+            unread: false
+            lastThreadOrderAt: 1797947977091
+            busy: false
+            activity: 'idle'
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+        messages:
+          0:
+            id: '1c394d4f-7502-4c49-b246-dd09ca213a59'
+            at: 1797947977110
+            parentId: ~
+            role: 'user'
+            kind: 'text'
+            text: 'Already selected in Node'
+        hasMore: false
+        activeLeafId: '1c394d4f-7502-4c49-b246-dd09ca213a59'
+      task:
+        threadId: '<created thread>'
+        title: 'New thread'
+        createdAt: 0
+        updatedAt: 0
+        approvalMode: 'ask'
+        autoApprove: false
+        alwaysAllow:
+        unread: false
+        activity: 'idle'
+        busy: false
+        modelSelection:
+          instanceId: 'claude'
+          model: 'claude-sonnet-5'
+        followsBotModel: true
+        waitingForTeammates: false
+  actual:
+    status: 200
+    body:
+      bot:
+        id: '478817d5-2073-4d63-875a-bc4b0140f7a6'
+        threadId: '2daab680-f78c-4eba-81f2-5cc0c9a47cfb'
+        name: 'Fixture Starter'
+        title: ''
+        description: ''
+        soul: ''
+        soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+        notifications: true
+        color: 'green'
+        unread: false
+        modelSelection:
+          instanceId: 'claude'
+          model: 'claude-sonnet-5'
+        createdAt: 1797947977068
+        defaultBot:
+        approvalMode: 'custom'
+        autoApprove: false
+        alwaysAllow:
+          0: 'Read'
+        busy: false
+        activity: 'idle'
+        waitingForTeammates: false
+        mainThreadId: 'dcaeec2d-70c1-4699-9d0d-57e07564e27c'
+        avatarUrl: ~
+        tasks:
+          0:
+            threadId: '<created thread>'
+            title: 'New thread'
+            createdAt: 0
+            updatedAt: 0
+            approvalMode: 'ask'
+            autoApprove: false
+            alwaysAllow:
+            unread: false
+            activity: 'idle'
+            busy: false
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+          1:
+            threadId: '2daab680-f78c-4eba-81f2-5cc0c9a47cfb'
+            title: 'New thread'
+            createdAt: 1797947977096
+            updatedAt: 1797947977110
+            approvalMode: 'ask'
+            autoApprove: false
+            alwaysAllow:
+            unread: false
+            lastThreadOrderAt: 1797947977110
+            busy: false
+            activity: 'idle'
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+          2:
+            threadId: '225553ba-a3fc-4364-83c5-ce710c058d1e'
+            title: 'First Node task'
+            createdAt: 1797947977075
+            updatedAt: 1797947977075
+            approvalMode: 'ask'
+            autoApprove: false
+            alwaysAllow:
+            unread: false
+            busy: false
+            activity: 'idle'
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+          3:
+            threadId: 'dcaeec2d-70c1-4699-9d0d-57e07564e27c'
+            title: 'Main'
+            createdAt: 1797947977068
+            updatedAt: 1797947977091
+            unread: false
+            lastThreadOrderAt: 1797947977091
+            busy: false
+            activity: 'idle'
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+        messages:
+          0:
+            id: '1c394d4f-7502-4c49-b246-dd09ca213a59'
+            at: 1797947977110
+            parentId: ~
+            role: 'user'
+            kind: 'text'
+            text: 'Already selected in Node'
+        hasMore: false
+        activeLeafId: '1c394d4f-7502-4c49-b246-dd09ca213a59'
+      task:
+        threadId: '<created thread>'
+        title: 'New thread'
+        createdAt: 0
+        updatedAt: 0
+        approvalMode: 'ask'
+        autoApprove: false
+        alwaysAllow:
+        unread: false
+        activity: 'idle'
+        busy: false
+        modelSelection:
+          instanceId: 'claude'
+          model: 'claude-sonnet-5'
+        followsBotModel: true
+        waitingForTeammates: false
+  operator: 'deepStrictEqual'
+  stack: |-
+    compare (file://<worktree>/backend/rust/tests/differential/task-select.test.mjs:320:14)
+    TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/task-select.test.mjs:334:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: a paired phone and the owner create tasks like pinned Node on format 3
+not ok 2 - a paired phone and the owner create tasks like pinned Node on format 3
+  ---
+  duration_ms: 4029.989625
+  type: 'test'
+  location: '<worktree>/backend/rust/tests/differential/task-select.test.mjs:309:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    owner with the same id
+    + actual - expected
+    ... Skipped lines
+    
+      {
+        body: {
+          bot: {
+            activeLeafId: '399c4d71-b5be-4859-ba46-968f6e6f513c',
+            activity: 'idle',
+    ...
+                busy: false,
+    -           createdAt: 0,
+    -           followsBotModel: true,
+    -           modelSelection: {
+    -             instanceId: 'claude',
+    -             model: 'claude-sonnet-5'
+    -           },
+    -           threadId: '<created thread>',
+    -           title: 'New thread',
+    -           unread: false,
+    -           updatedAt: 0,
+    -           waitingForTeammates: false
+    -         },
+    -         {
+    -           activity: 'idle',
+    -           alwaysAllow: [],
+    -           approvalMode: 'ask',
+    -           autoApprove: false,
+    -           busy: false,
+                createdAt: 1797947981483,
+                followsBotModel: true,
+                lastThreadOrderAt: 1797947981491,
+                modelSelection: {
+                  instanceId: 'claude',
+    ...
+        },
+    +   status: 200
+    -   status: 201
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    status: 201
+    body:
+      bot:
+        id: '54652b82-f5b4-4350-8097-f6a9d8662e1b'
+        threadId: 'a12f8b49-7a85-482b-a49b-3efd6e3fc1dc'
+        name: 'Fixture Starter'
+        title: ''
+        description: ''
+        soul: ''
+        soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+        notifications: true
+        color: 'green'
+        modelSelection:
+          instanceId: 'claude'
+          model: 'claude-sonnet-5'
+        createdAt: 1797947981452
+        defaultBot:
+        approvalMode: 'custom'
+        autoApprove: false
+        alwaysAllow:
+          0: 'Read'
+        busy: false
+        activity: 'idle'
+        unread: false
+        waitingForTeammates: false
+        mainThreadId: '44ec91d6-0222-495d-9325-abfba40dd97e'
+        avatarUrl: ~
+        tasks:
+          0:
+            threadId: '<created thread>'
+            title: 'New thread'
+            createdAt: 0
+            updatedAt: 0
+            approvalMode: 'ask'
+            autoApprove: false
+            alwaysAllow:
+            unread: false
+            activity: 'idle'
+            busy: false
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+          1:
+            threadId: '<created thread>'
+            title: 'New thread'
+            createdAt: 0
+            updatedAt: 0
+            approvalMode: 'ask'
+            autoApprove: false
+            alwaysAllow:
+            unread: false
+            activity: 'idle'
+            busy: false
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+          2:
+            threadId: 'a12f8b49-7a85-482b-a49b-3efd6e3fc1dc'
+            title: 'New thread'
+            createdAt: 1797947981483
+            updatedAt: 1797947981491
+            approvalMode: 'ask'
+            autoApprove: false
+            alwaysAllow:
+            unread: false
+            lastThreadOrderAt: 1797947981491
+            busy: false
+            activity: 'idle'
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+          3:
+            threadId: 'babd1cd4-9755-43bb-9d6c-87add57ecdca'
+            title: 'First Node task'
+            createdAt: 1797947981462
+            updatedAt: 1797947981462
+            approvalMode: 'ask'
+            autoApprove: false
+            alwaysAllow:
+            unread: false
+            busy: false
+            activity: 'idle'
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+          4:
+            threadId: '44ec91d6-0222-495d-9325-abfba40dd97e'
+            title: 'Main'
+            createdAt: 1797947981452
+            updatedAt: 1797947981478
+            unread: false
+            lastThreadOrderAt: 1797947981478
+            busy: false
+            activity: 'idle'
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+        messages:
+          0:
+            id: '399c4d71-b5be-4859-ba46-968f6e6f513c'
+            at: 1797947981491
+            parentId: ~
+            role: 'user'
+            kind: 'text'
+            text: 'Already selected in Node'
+        hasMore: false
+        activeLeafId: '399c4d71-b5be-4859-ba46-968f6e6f513c'
+      task:
+        threadId: '<created thread>'
+        title: 'New thread'
+        createdAt: 0
+        updatedAt: 0
+        approvalMode: 'ask'
+        autoApprove: false
+        alwaysAllow:
+        unread: false
+        activity: 'idle'
+        busy: false
+        modelSelection:
+          instanceId: 'claude'
+          model: 'claude-sonnet-5'
+        followsBotModel: true
+        waitingForTeammates: false
+  actual:
+    status: 200
+    body:
+      bot:
+        id: '54652b82-f5b4-4350-8097-f6a9d8662e1b'
+        threadId: 'a12f8b49-7a85-482b-a49b-3efd6e3fc1dc'
+        name: 'Fixture Starter'
+        title: ''
+        description: ''
+        soul: ''
+        soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+        notifications: true
+        color: 'green'
+        modelSelection:
+          instanceId: 'claude'
+          model: 'claude-sonnet-5'
+        createdAt: 1797947981452
+        defaultBot:
+        approvalMode: 'custom'
+        autoApprove: false
+        alwaysAllow:
+          0: 'Read'
+        busy: false
+        activity: 'idle'
+        unread: false
+        waitingForTeammates: false
+        mainThreadId: '44ec91d6-0222-495d-9325-abfba40dd97e'
+        avatarUrl: ~
+        tasks:
+          0:
+            threadId: '<created thread>'
+            title: 'New thread'
+            createdAt: 0
+            updatedAt: 0
+            approvalMode: 'ask'
+            autoApprove: false
+            alwaysAllow:
+            unread: false
+            activity: 'idle'
+            busy: false
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+          1:
+            threadId: 'a12f8b49-7a85-482b-a49b-3efd6e3fc1dc'
+            title: 'New thread'
+            createdAt: 1797947981483
+            updatedAt: 1797947981491
+            approvalMode: 'ask'
+            autoApprove: false
+            alwaysAllow:
+            unread: false
+            lastThreadOrderAt: 1797947981491
+            busy: false
+            activity: 'idle'
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+          2:
+            threadId: 'babd1cd4-9755-43bb-9d6c-87add57ecdca'
+            title: 'First Node task'
+            createdAt: 1797947981462
+            updatedAt: 1797947981462
+            approvalMode: 'ask'
+            autoApprove: false
+            alwaysAllow:
+            unread: false
+            busy: false
+            activity: 'idle'
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+          3:
+            threadId: '44ec91d6-0222-495d-9325-abfba40dd97e'
+            title: 'Main'
+            createdAt: 1797947981452
+            updatedAt: 1797947981478
+            unread: false
+            lastThreadOrderAt: 1797947981478
+            busy: false
+            activity: 'idle'
+            modelSelection:
+              instanceId: 'claude'
+              model: 'claude-sonnet-5'
+            followsBotModel: true
+            waitingForTeammates: false
+        messages:
+          0:
+            id: '399c4d71-b5be-4859-ba46-968f6e6f513c'
+            at: 1797947981491
+            parentId: ~
+            role: 'user'
+            kind: 'text'
+            text: 'Already selected in Node'
+        hasMore: false
+        activeLeafId: '399c4d71-b5be-4859-ba46-968f6e6f513c'
+      task:
+        threadId: '<created thread>'
+        title: 'New thread'
+        createdAt: 0
+        updatedAt: 0
+        approvalMode: 'ask'
+        autoApprove: false
+        alwaysAllow:
+        unread: false
+        activity: 'idle'
+        busy: false
+        modelSelection:
+          instanceId: 'claude'
+          model: 'claude-sonnet-5'
+        followsBotModel: true
+        waitingForTeammates: false
+  operator: 'deepStrictEqual'
+  stack: |-
+    compare (file://<worktree>/backend/rust/tests/differential/task-select.test.mjs:320:14)
+    TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/task-select.test.mjs:334:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8987.845
