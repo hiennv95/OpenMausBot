@@ -1560,7 +1560,7 @@
       "server/cli-service-trust.e2e.test.ts",
       "scripts/smoke-packaged-server.mjs"
     ],
-    "status": "verification/upstream.test.mjs checks that pinned source MCP stdio advertises exactly the inventoried tools; its committed logs ran against upstream 0674580e and need a rerun at 7e949472. No packaged MCP smoke has been recorded. Packaged MCP, candidate package and tool behavior remain open.",
+    "status": "verification/upstream.test.mjs checks that pinned source MCP stdio advertises exactly the inventoried tools, and passed against upstream 7e949472 on 2026-12-22. No packaged MCP smoke has been recorded. Packaged MCP, candidate package and tool behavior remain open.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -1600,7 +1600,8 @@
       ]
     },
     "referenceEvidence": [
-      "verification/upstream.test.mjs"
+      "verification/upstream.test.mjs",
+      "verification/baselines/2026-12-22-mcp-stdio-7e949472/upstream-mcp-stdio.log"
     ]
   },
   {
