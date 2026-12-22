@@ -30,13 +30,12 @@ pub(super) async fn edit(
     let peer = if paired {
         FixturePeer::Companion
     } else {
-        match conversations
-            .app
-            .desktop
-            .authorize_fixture_mutation(request.headers())
-        {
+        match crate::workspace::phone_history::mutation_peer(
+            &conversations.app.desktop,
+            request.headers(),
+        ) {
             Ok(peer) => peer,
-            Err(refusal) => return crate::protocol::refusal_response(refusal),
+            Err(refusal) => return *refusal,
         }
     };
     let Some(slot) = conversations.slot() else {

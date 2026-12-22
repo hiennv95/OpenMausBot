@@ -4,8 +4,10 @@ pub(crate) use bot_link_local::guard;
 mod branch;
 mod coordinator_record;
 mod edits;
+mod export;
 mod goals;
 mod inbox_reads;
+mod message_file;
 mod move_body;
 mod move_hold;
 mod move_size;
@@ -796,7 +798,6 @@ impl History {
         read_receipt(db, ReceiptOwner::Bot(bot), thread, send_id)
     }
 
-    #[cfg(feature = "contract-fixture")]
     pub(super) fn references_attachment(&self, name: &str) -> io::Result<bool> {
         let guard = self.database()?;
         let Some(db) = guard.as_ref() else {
@@ -2027,9 +2028,14 @@ pub(super) fn router(
         .route("/api/notifications", get(notifications::feed))
         .route("/api/groups/{id}/threads/summary", get(room_summary::get))
         .route("/api/threads/{id}/goals", get(goals::get))
+        .route("/api/threads/{id}/export", get(export::get))
         .route("/api/threads/{id}/messages", get(messages))
         .route("/api/threads/{id}/messages/{message_id}/image", get(image))
         .route("/api/threads/{id}/messages/{message_id}/tool", get(tool))
+        .route(
+            "/api/threads/{id}/messages/{message_id}/file",
+            axum::routing::post(message_file::post).get(message_file::get),
+        )
         .with_state(reads)
 }
 

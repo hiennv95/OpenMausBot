@@ -1005,13 +1005,13 @@ test("the default backend matches Node's snapshot of a settled format-3 workspac
 });
 
 const DEFAULT_WRITE_ROUTES = [
-  "DELETE /api/auth/pairing/{id}", "DELETE /api/auth/sessions/{id}", "DELETE /api/bot-moves/{id}", "DELETE /api/bots/{id}", "DELETE /api/push/activity",
+  "DELETE /api/attachments/{name}", "DELETE /api/auth/pairing/{id}", "DELETE /api/auth/sessions/{id}", "DELETE /api/bot-moves/{id}", "DELETE /api/bots/{id}", "DELETE /api/push/activity",
   "DELETE /api/workspace/banner", "PATCH /api/bots/{id}/profile", "PATCH /api/bots/{id}/tasks/{thread}", "PATCH /api/push/activity",
-  "POST /api/auth/logout", "POST /api/auth/pair", "POST /api/auth/pairing", "POST /api/auth/stream-ticket",
+  "POST /api/attachments", "POST /api/auth/logout", "POST /api/auth/pair", "POST /api/auth/pairing", "POST /api/auth/stream-ticket",
   "POST /api/bot-moves/{id}", "POST /api/bots", "POST /api/bots/{id}/active-branch", "POST /api/bots/{id}/bot-api", "POST /api/bots/{id}/bot-api/{action}", "POST /api/bots/{id}/messages",
-  "POST /api/bots/{id}/read", "POST /api/bots/{id}/tasks", "POST /api/bots/{id}/tasks/{thread}", "POST /api/notifications/clear",
+  "POST /api/bots/{id}/read", "POST /api/bots/{id}/tasks", "POST /api/bots/{id}/tasks/{thread}", "POST /api/files", "POST /api/notifications/clear",
   "POST /api/notifications/read-all", "POST /api/notifications/{id}/read", "POST /api/pair",
-  "POST /api/push/activity", "POST /api/stop-line", "PUT /api/bot-link", "PUT /api/push/activity", "PUT /api/time-zone",
+  "POST /api/push/activity", "POST /api/stop-line", "POST /api/threads/{id}/messages/{message_id}/file", "PUT /api/bot-link", "PUT /api/push/activity", "PUT /api/time-zone",
   "PUT /api/workspace/banner",
 ];
 

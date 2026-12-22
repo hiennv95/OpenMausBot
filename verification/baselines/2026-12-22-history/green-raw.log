@@ -1,0 +1,98 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 337
+Progress: resolved 613, reused 613, downloaded 0, added 549
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.9s using pnpm v10.33.0
+✔ every history read answers like pinned Node for each caller on format 3 (3341.023833ms)
+✔ every history write answers like pinned Node for each caller on format 3 (2903.361ms)
+✔ every history read answers like pinned Node for each caller on format 2 (3316.941292ms)
+✔ every history write answers like pinned Node for each caller on format 2 (3582.215209ms)
+✔ a file a message shares is opened only through its own conversation like pinned Node on format 3 (5254.635833ms)
+✔ a file a message shares is opened only through its own conversation like pinned Node on format 2 (4708.1135ms)
+✔ history authority matches pinned Node for admin and chat phones when one admin is named (3475.863708ms)
+✔ history authority matches pinned Node for admin and chat phones when members sign in too (3314.779375ms)
+✔ history authority matches pinned Node for admin and chat phones when two admins are named (4254.053291ms)
+✔ history authority matches pinned Node for admin and chat phones when a whole domain is admin (3882.813417ms)
+✔ a send ID retried after a leaf change keeps its receipt on format 3 like pinned Node (8279.126334ms)
+✔ a send ID retried after a leaf change keeps its receipt on format 2 like pinned Node (6675.694292ms)
+✖ forking a conversation copies its history like pinned Node on format 3 (2849.181458ms)
+✖ forking a conversation copies its history like pinned Node on format 2 (2708.307292ms)
+✔ a leaf chosen between two pages pages like pinned Node on format 3 (2750.778541ms)
+✔ a leaf chosen between two pages pages like pinned Node on format 2 (2837.186417ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 14
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 64530.310083
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/history.test.mjs:594:3
+✖ forking a conversation copies its history like pinned Node on format 3 (2849.181458ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bots/59b0563c-1c2a-4438-8b52-281200df3035/tasks/a3b4907b-4ea3-47f6-95eb-2a9c063cfd88/forks "not json"
+  + actual - expected
+  
+    {
+  +   body: '',
+  +   headers: {},
+  +   status: 404
+  -   body: {
+  -     error: 'invalid JSON body'
+  -   },
+  -   headers: {
+  -     'cache-control': 'no-store',
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+  -   },
+  -   status: 400
+    }
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/history.test.mjs:615:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: {}, body: '' },
+    expected: { status: 400, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'invalid JSON body' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/history.test.mjs:594:3
+✖ forking a conversation copies its history like pinned Node on format 2 (2708.307292ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bots/9ea715c2-c12b-4da5-be34-5c831da37fda/tasks/2723183b-fa8f-418d-8c38-6c9a87463d50/forks "not json"
+  + actual - expected
+  
+    {
+  +   body: '',
+  +   headers: {},
+  +   status: 404
+  -   body: {
+  -     error: 'invalid JSON body'
+  -   },
+  -   headers: {
+  -     'cache-control': 'no-store',
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+  -   },
+  -   status: 400
+    }
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/history.test.mjs:615:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: {}, body: '' },
+    expected: { status: 400, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'invalid JSON body' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

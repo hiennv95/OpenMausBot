@@ -18,7 +18,7 @@ use std::path::Path as FsPath;
 use std::sync::Arc;
 use tokio::sync::{Mutex, Semaphore, watch};
 
-mod attachments;
+use super::attachments;
 use super::bot_api;
 use super::folder;
 #[cfg(feature = "contract-fixture")]

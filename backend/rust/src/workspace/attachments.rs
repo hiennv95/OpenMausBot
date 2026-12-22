@@ -1,4 +1,5 @@
 use super::history::History;
+use super::phone_history::{Needs, phone};
 use crate::desktop::{Desktop, FixturePeer};
 use axum::body::{Body, Bytes};
 use axum::extract::{DefaultBodyLimit, Request, State};
@@ -382,6 +383,7 @@ fn parse_audio_range(header: Option<&str>, size: u64) -> AudioRange {
 enum UploadOwner {
     Desktop,
     Companion(String),
+    Phone(String),
 }
 
 struct OwnerIndex {
@@ -450,24 +452,24 @@ pub(super) fn router(
         .with_state(state)
 }
 
-fn peer(request: &Request, uploads: &Uploads) -> Result<UploadOwner, Rejection> {
+fn peer(request: &Request, uploads: &Uploads, needs: Needs) -> Result<UploadOwner, Box<Response>> {
     if request.extensions().get::<CompanionUpload>().is_some() {
         return request
             .extensions()
             .get::<CompanionDevice>()
             .map(|device| UploadOwner::Companion(device.id().to_owned()))
-            .ok_or_else(not_found);
+            .ok_or_else(|| Box::new(refused(not_found())));
+    }
+    if let Some(id) = phone(&uploads.desktop, request.headers(), needs)? {
+        return Ok(UploadOwner::Phone(id));
     }
     match uploads
         .desktop
         .authorize_fixture_mutation(request.headers())
     {
         Ok(FixturePeer::Local) => Ok(UploadOwner::Desktop),
-        Ok(FixturePeer::Companion) => Err(not_found()),
-        Err(refusal) => {
-            let (status, _, message) = refusal.wire();
-            Err((status, message.to_owned()))
-        }
+        Ok(FixturePeer::Companion) => Err(Box::new(refused(not_found()))),
+        Err(refusal) => Err(Box::new(crate::protocol::refusal_response(refusal))),
     }
 }
 
@@ -655,9 +657,9 @@ fn digest(path: &Path) -> io::Result<(u64, String)> {
 }
 
 async fn upload_image(State(uploads): State<Uploads>, request: Request) -> Response {
-    let peer = match peer(&request, &uploads) {
+    let peer = match peer(&request, &uploads, Needs::Client) {
         Ok(peer) => peer,
-        Err(refusal) => return refused(refusal),
+        Err(refusal) => return *refusal,
     };
     let _slot = match upload_slot(&uploads) {
         Ok(slot) => slot,
@@ -885,9 +887,9 @@ fn write_new(dir: &File, path: &Path, bytes: &[u8]) -> io::Result<()> {
 }
 
 async fn upload_file(State(uploads): State<Uploads>, request: Request) -> Response {
-    let peer = match peer(&request, &uploads) {
+    let peer = match peer(&request, &uploads, Needs::Client) {
         Ok(peer) => peer,
-        Err(refusal) => return refused(refusal),
+        Err(refusal) => return *refusal,
     };
     let _slot = match upload_slot(&uploads) {
         Ok(slot) => slot,
@@ -1207,11 +1209,37 @@ async fn receive_new(
     Ok(saved)
 }
 
-async fn download(State(uploads): State<Uploads>, request: Request) -> Response {
-    if request.extensions().get::<CompanionUpload>().is_none()
-        && let Err(refusal) = uploads.desktop.authorize_fixture_read(request.headers())
+fn outside_route(request: &Request, uploads: &Uploads) -> Option<Response> {
+    let name = request.uri().path().rsplit('/').next().unwrap_or_default();
+    if name
+        .bytes()
+        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'.' | b'-'))
     {
-        return crate::protocol::refusal_response(refusal);
+        return None;
+    }
+    if let Err(response) = phone(&uploads.desktop, request.headers(), Needs::Admin) {
+        return Some(*response);
+    }
+    Some(error(
+        StatusCode::NOT_FOUND,
+        format!("no route: {} {}", request.method(), request.uri().path()),
+    ))
+}
+
+async fn download(State(uploads): State<Uploads>, request: Request) -> Response {
+    if let Some(response) = outside_route(&request, &uploads) {
+        return response;
+    }
+    if request.extensions().get::<CompanionUpload>().is_none() {
+        match phone(&uploads.desktop, request.headers(), Needs::Client) {
+            Ok(Some(_)) => {}
+            Ok(None) => {
+                if let Err(refusal) = uploads.desktop.authorize_fixture_read(request.headers()) {
+                    return crate::protocol::refusal_response(refusal);
+                }
+            }
+            Err(response) => return *response,
+        }
     }
     let name = request
         .uri()
@@ -1257,6 +1285,10 @@ async fn download(State(uploads): State<Uploads>, request: Request) -> Response 
             headers.insert(
                 header::CACHE_CONTROL,
                 HeaderValue::from_static("private, no-store"),
+            );
+            headers.insert(
+                header::X_CONTENT_TYPE_OPTIONS,
+                HeaderValue::from_static("nosniff"),
             );
             headers.insert(
                 header::CONTENT_RANGE,
@@ -1328,9 +1360,12 @@ fn not_found() -> Rejection {
 }
 
 async fn discard(State(uploads): State<Uploads>, request: Request) -> Response {
-    let peer = match peer(&request, &uploads) {
+    if let Some(response) = outside_route(&request, &uploads) {
+        return response;
+    }
+    let peer = match peer(&request, &uploads, Needs::Client) {
         Ok(peer) => peer,
-        Err(refusal) => return refused(refusal),
+        Err(refusal) => return *refusal,
     };
     let name = request
         .uri()

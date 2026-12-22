@@ -1,0 +1,32 @@
+   Compiling omb-backend v0.1.0 (<worktree>/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.35s
+     Running unittests src/main.rs (backend/rust/target/unit/debug/deps/omb_backend-60a0f297b9287afb)
+
+running 24 tests
+test workspace::attachments::tests::audio_ranges_match_the_pinned_cases ... ok
+test workspace::attachments::tests::declared_lengths_reject_non_integers ... ok
+test workspace::attachments::tests::mime_tables_match_the_pinned_contract ... ok
+test workspace::attachments::tests::attachment_reads_refuse_linked_directories_and_bound_existing_files ... ok
+test workspace::attachments::tests::shared_names_reject_paths_and_keep_short_extensions ... ok
+test workspace::attachments::tests::stored_names_never_escape_the_attachments_dir ... ok
+test workspace::attachments::tests::upload_ids_match_the_pinned_format ... ok
+test workspace::attachments::tests::discards_require_the_uploader ... ok
+test workspace::attachments::tests::attachment_reads_and_retries_refuse_symlinks ... ok
+test workspace::attachments::tests::companion_uploads_belong_to_the_companion ... ok
+test workspace::attachments::tests::discards_refuse_files_named_by_a_message ... ok
+test workspace::attachments::tests::streaming_quota_includes_other_partial_uploads_and_cancellation_cleans_them ... ok
+test workspace::attachments::tests::upload_writes_stay_on_the_open_directory_after_replacement ... ok
+test workspace::attachments::tests::generic_files_keep_a_short_extension_and_streams ... ok
+test workspace::attachments::tests::upload_validation_matches_the_pinned_statuses ... ok
+test workspace::attachments::tests::companion_devices_cannot_claim_or_discard_each_others_uploads ... ok
+test workspace::attachments::tests::image_upload_round_trips_through_download_and_discard ... ok
+test workspace::attachments::tests::uploads_require_the_desktop_owner ... ok
+test workspace::attachments::tests::upload_ids_stay_stable_across_retries ... ok
+test workspace::attachments::tests::upload_slots_are_bounded_and_cancelled_bodies_release_them ... ok
+test workspace::attachments::tests::uploads_refuse_linked_directories_without_cleaning_or_writing_targets ... ok
+test workspace::attachments::tests::voice_notes_support_byte_ranges ... ok
+test workspace::attachments::tests::uploads_conflict_when_the_stored_name_is_not_a_regular_file ... ok
+test workspace::attachments::tests::discard_waits_for_leased_message_publication ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.12s
+

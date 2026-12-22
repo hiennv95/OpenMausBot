@@ -75,6 +75,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `bot-registry`, `compute-placement-and-moves`
 
 - [ ] **B4 · Lịch sử** — Đối chiếu fork, chỉnh sửa, retry, rewind, leaf, tìm kiếm, tệp và phân trang. Kiểm tra đúng nhánh, quyền và receipt khi đổi hội thoại giữa lượt.
+  Đợt ba 22/12: file đính kèm, xuất hội thoại, mở file đính kèm trong tin nhắn, và điện thoại sửa tin hoặc chọn phiên bản đã khớp Node ([bằng chứng](../verification/baselines/2026-12-22-history/README.md)). Còn: tách hội thoại (hai test đỏ), file bot liên kết từ workspace, xem trước, đổi hội thoại giữa lượt.
 
   `conversation-branch`, `conversation-edit-and-retry`, `conversation-assets-and-search`
 

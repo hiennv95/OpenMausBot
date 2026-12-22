@@ -31,13 +31,10 @@ pub(super) async fn select(
     let peer = if companion {
         FixturePeer::Companion
     } else {
-        match writes
-            .app
-            .desktop
-            .authorize_fixture_mutation(request.headers())
+        match crate::workspace::phone_history::mutation_peer(&writes.app.desktop, request.headers())
         {
             Ok(peer) => peer,
-            Err(refusal) => return crate::protocol::refusal_response(refusal),
+            Err(refusal) => return *refusal,
         }
     };
     let bytes = match Bytes::from_request(request, &()).await {
