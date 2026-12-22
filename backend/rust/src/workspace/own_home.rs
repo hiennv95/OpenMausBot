@@ -32,10 +32,9 @@ fn list(config: &Value, key: &str, variable: &str) -> Vec<String> {
 /// Node's own-home.ts `oneOwner` on a server nobody manages: no members on the sign-in list, and at most one admin, named
 /// by address.
 pub(super) fn one_owner(root: &File) -> io::Result<bool> {
-    let config: Value = super::provider_settings::read_config(root)
-        .ok()
-        .and_then(|bytes| omb_backend::json_input::from_slice(&bytes).ok())
-        .unwrap_or(Value::Null);
+    let config: Value =
+        omb_backend::json_input::from_slice(&super::provider_settings::read_config(root)?)
+            .unwrap_or(Value::Null);
     let sign_in = &config["signIn"];
     let admins = list(sign_in, "admins", "OMB_SIGNIN_EMAILS");
     Ok(

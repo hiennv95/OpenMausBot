@@ -1,7 +1,8 @@
 use super::move_body::{self, Ask, Refused};
-use super::move_hold::{Held, Moves, NOT_ONE_OWNER, Stop};
+use super::move_hold::{Held, Moves, Stop};
 use super::{LeaseMutex, Reads, error};
 use crate::desktop::Desktop;
+use crate::workspace::own_home::NOT_ONE_OWNER;
 use crate::workspace::{CompanionRead, Workspace, now_ms};
 use axum::body::Body;
 use axum::extract::State;
