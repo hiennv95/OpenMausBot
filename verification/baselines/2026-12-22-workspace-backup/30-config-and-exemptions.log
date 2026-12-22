@@ -1,0 +1,22 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 284
+Progress: resolved 613, reused 613, downloaded 0, added 558
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.9s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (backend/rust)
+    Finished `test` profile [optimized + debuginfo] target(s) in 39.46s
+     Running tests/workspace_backup_export.rs (target/dbg/debug/deps/workspace_backup_export-2e6031ad32a3eebc)
+
+running 6 tests
+test what_a_rust_export_cannot_carry_is_refused_and_leaves_the_workspace_alone ... ok
+test a_format_3_workspace_is_exported_with_its_threads_taken_from_the_rows ... ok
+test pinned_node_restores_a_rust_export_and_lists_what_its_own_export_lists ... ok
+test a_config_in_the_schemas_own_form_is_carried_exactly_as_node_carries_it ... ok
+test a_config_not_in_normal_form_is_refused_where_node_would_change_or_reject_it ... ok
+test every_spelling_forbidden_archive_path_decides_is_decided_as_node_decides_it ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.67s
+

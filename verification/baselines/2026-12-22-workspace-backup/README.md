@@ -48,3 +48,19 @@ Refused by Rust (Node carries them): any symbolic link (Node follows or skips so
 Not ported: `parseStoredConfig` normalisation of `config.json` (the portable keys are copied as stored; the fixtures use valid configs), the i18n
 text of the too-large-Data error, `threads`/`messages` counts only from `messages.db`. `forbiddenArchivePath` exemptions (legacy mailbox, thread rows,
 link state) are approximated. Not run against a live server, with a held lease, or on Linux. No route, restore, journal or kill-at-each-stage test exists yet.
+
+## Slice 1b: config.json normal form, and the forbiddenArchivePath exemptions
+
+`portable_config` (export.rs) does not copy `config.json` as stored. Rust has no copy of Node's zod `storedAppConfigSchema` (which drops unknown nested fields
+and checks every value), so it carries a value only when it already is in the schema's own form, in the schema's own key order, for `profile`,
+`language`, `features` (the 27 keys of `featureConfigSchema`) and `threadTitles.followUp`, and refuses everything else with a message: unknown or secret-looking
+nested fields, wrong types, `threadTitles.model` set, and the sections `budgets`, `billing`, `rooms`, `threads`, `localVm`, `browserProfiles`
+(not ported: a workspace that sets one cannot be exported by Rust yet). No existing Rust code parses these (settings_status.rs, compat.rs and provider_settings.rs read other fields).
+`forbidden()` is now Node's `forbiddenArchivePath` with its three exemptions (legacy mailbox, thread rows, bot-link state); `bot_move_files.rs` only made
+`excluded`, `excluded_auth` and `LINK_STATE_FILES` public and added `set_aside_registry_copy`.
+
+| Log | What |
+| --- | --- |
+| 30, 32 | `workspace_backup_export` 6 pass: valid configs carried byte-for-byte as Node carries them; an unknown field in `profile` or `features` (Node drops it, Rust refuses), invalid types (both refuse), known unported sections (Rust refuses); 21 spellings (case variants of excluded names, thread rows, link state, mailbox files, hook tokens...) get the same outcome and the same entry list from Node and Rust |
+| 31-defect-thread-rows-exemption.log | deliberate defect (thread-rows exemption removed): the spelling test fails; reverted. The legacy-mailbox exemption cannot be reached in Node either (`excludedWorkspaceAuthPath` skips those names first), so no test can tell it from absent |
+| 33, 34, 35 | clippy default and `--all-features` clean, `cargo fmt --check` clean, bot_move_files test |

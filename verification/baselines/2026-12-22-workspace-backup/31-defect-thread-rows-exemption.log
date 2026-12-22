@@ -1,0 +1,14 @@
+
+thread 'every_spelling_forbidden_archive_path_decides_is_decided_as_node_decides_it' (10946600) panicked at tests/workspace_backup_export.rs:491:9:
+assertion `left == right` failed: Registry.db: Node {"ok":true,"paths":["Registry.db"],"config":null}, Rust {"ok":false,"error":"A workspace filename conflicts with a protected authentication or runtime path."}
+  left: Bool(false)
+ right: Bool(true)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_spelling_forbidden_archive_path_decides_is_decided_as_node_decides_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 6.49s
+
+error: test failed, to rerun pass `--test workspace_backup_export`

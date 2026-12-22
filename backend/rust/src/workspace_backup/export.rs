@@ -3,9 +3,13 @@
 //! links, a Team Cloud's private-thread filter and a followed top-level link.
 use super::tar;
 use super::{BackupError, MAX_WORKSPACE_BACKUP_BYTES, check_password, seal};
-use crate::bot_move_files::{omitted_from_workspace_backup, valid_relative};
+use crate::bot_move_files::{
+    LINK_STATE_FILES, excluded, excluded_auth, omitted_from_workspace_backup,
+    set_aside_registry_copy, valid_relative,
+};
 use crate::json_input;
 use crate::registry::{Part, read_part};
+use regex::Regex;
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -14,20 +18,10 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
 const MAX_FILES: usize = 100_000;
 const MAX_METADATA: u64 = 16 * 1024 * 1024;
-const PORTABLE_CONFIG_KEYS: [&str; 9] = [
-    "profile",
-    "language",
-    "budgets",
-    "billing",
-    "rooms",
-    "threads",
-    "localVm",
-    "features",
-    "browserProfiles",
-];
 const DATABASES: [(&str, &str, &str); 3] = [
     ("messages.db", "messages-snapshot.db", "message"),
     ("runtime.db", "runtime-snapshot.db", "runtime"),
@@ -405,6 +399,166 @@ fn local_auth_outside_snapshot(data_dir: &Path) -> Result<(), BackupError> {
     Ok(())
 }
 
+static LEGACY_MAILBOX: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^(?:email\.json\.enc|email-key)(?:$|\.\d+\.[0-9a-f-]+\.tmp$)").unwrap()
+});
+static THREAD_ROWS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^(?:registry\.db(?:-wal|-shm|-journal)?|registry\.generation|registry-history\.json|registry-stop\.json|bots\.before-rows\.json|groups\.before-rows\.json|registry-backups)$").unwrap()
+});
+
+/// Node's `forbiddenArchivePath`: a spelling that differs only by case from something the backup never carries.
+/// The three exemptions are a legacy mailbox file, the thread rows and the bot-link state: a backup carries those.
+fn forbidden(path: &str) -> bool {
+    let folded = path.to_lowercase();
+    let top = folded.split('/').next().unwrap_or_default();
+    let exempt = LEGACY_MAILBOX.is_match(&folded)
+        || THREAD_ROWS.is_match(top)
+        || set_aside_registry_copy(top)
+        || LINK_STATE_FILES.contains(&top);
+    !exempt
+        && (excluded(top)
+            || excluded_auth(&folded)
+            || (path != folded
+                && ["config.json", "webhooks.json", "webhooks-events.json"]
+                    .contains(&folded.as_str())))
+}
+
+const PROFILE_KEYS: [&str; 4] = ["name", "email", "aboutMe", "avatarUrl"];
+const FEATURE_FLAGS: [&str; 27] = [
+    "skillAuthoring",
+    "skillReview",
+    "skillReviewSteps",
+    "showToolCalls",
+    "browser",
+    "sharedComputers",
+    "claudeUserMcp",
+    "claudeUserSkills",
+    "llmThreadTitles",
+    "smartSetupChoices",
+    "autoRecall",
+    "skillsLibrary",
+    "shareLearnedSkills",
+    "roomMemoryCapture",
+    "parallelRoomJobs",
+    "acpPlanLines",
+    "agentsToolBridge",
+    "continueAfterLimit",
+    "savedSteps",
+    "usbPhoneTakeover",
+    "cloudComputerAutoReplace",
+    "phonePush",
+    "skillBurger",
+    "threadTabs",
+    "suggestedReplies",
+    "promotions",
+    "pointAndAsk",
+];
+
+/// `portableWorkspaceConfig` (workspace-backup-policy.ts) keeps the nine portable keys and `threadTitles.followUp` of the
+/// parsed config, which drops unknown nested fields and fills defaults. Rust has no copy of that schema, so it carries a value
+/// only when it is already in the schema's own form and refuses every other one: an unknown or secret-looking field, a value of
+/// the wrong type, and the sections (budgets, billing, rooms, threads, localVm, browserProfiles) it does not know.
+fn portable_config(config: &Value) -> Result<Value, BackupError> {
+    let unsupported = |what: &str| {
+        refuse(format!(
+            "The Rust backup cannot carry this configuration yet ({what}); export with the Node server."
+        ))
+    };
+    let Some(config) = config.as_object() else {
+        return refuse("Invalid workspace configuration in backup.");
+    };
+    let mut out = Map::new();
+    if let Some(profile) = config.get("profile") {
+        let Some(fields) = profile
+            .as_object()
+            .filter(|f| f.keys().all(|k| PROFILE_KEYS.contains(&k.as_str())))
+        else {
+            return unsupported("profile");
+        };
+        let text = |k: &str| {
+            fields.get(k).is_none_or(|v| {
+                v.as_str()
+                    .is_some_and(|s| s.encode_utf16().count() <= 24_000)
+            })
+        };
+        if !["name", "email", "aboutMe"].iter().all(|k| text(k))
+            || fields.get("avatarUrl").is_some_and(|v| v != "")
+        {
+            return unsupported("profile");
+        }
+        out.insert(
+            "profile".into(),
+            Value::Object(
+                PROFILE_KEYS
+                    .iter()
+                    .filter_map(|k| fields.get(*k).map(|v| ((*k).into(), v.clone())))
+                    .collect(),
+            ),
+        );
+    }
+    if let Some(language) = config.get("language") {
+        if !language.is_string() {
+            return unsupported("language");
+        }
+        out.insert("language".into(), language.clone());
+    }
+    if let Some(features) = config.get("features") {
+        let Some(fields) = features.as_object() else {
+            return unsupported("features");
+        };
+        let mut kept = Map::new();
+        for key in FEATURE_FLAGS {
+            let Some(value) = fields.get(key) else {
+                continue;
+            };
+            let fine = match key {
+                "shareLearnedSkills" => value
+                    .as_str()
+                    .is_some_and(|s| ["off", "ask", "auto"].contains(&s)),
+                "skillReviewSteps" => value.as_u64().is_some_and(|n| (3..=100).contains(&n)),
+                _ => value.is_boolean(),
+            };
+            if !fine {
+                return unsupported("features");
+            }
+            kept.insert(key.into(), value.clone());
+        }
+        if kept.len() != fields.len() {
+            return unsupported("features");
+        }
+        out.insert("features".into(), Value::Object(kept));
+    }
+    for section in [
+        "budgets",
+        "billing",
+        "rooms",
+        "threads",
+        "localVm",
+        "browserProfiles",
+    ] {
+        if config.contains_key(section) {
+            return unsupported(section);
+        }
+    }
+    if let Some(titles) = config.get("threadTitles") {
+        let Some(fields) = titles
+            .as_object()
+            .filter(|f| f.keys().all(|k| k == "followUp" || k == "model"))
+        else {
+            return unsupported("threadTitles");
+        };
+        if fields.get("model").is_some_and(|m| !m.is_null())
+            || fields.get("followUp").is_some_and(|f| !f.is_boolean())
+        {
+            return unsupported("threadTitles");
+        }
+        if let Some(follow) = fields.get("followUp") {
+            out.insert("threadTitles".into(), json!({"followUp": follow}));
+        }
+    }
+    Ok(Value::Object(out))
+}
+
 fn example_paths(paths: &[String]) -> String {
     format!(
         "{}{}",
@@ -446,12 +600,7 @@ impl Walk<'_> {
             if omitted_from_workspace_backup(&path) {
                 continue;
             }
-            let folded = path.to_lowercase();
-            if omitted_from_workspace_backup(&folded)
-                || (path != folded
-                    && ["config.json", "webhooks.json", "webhooks-events.json"]
-                        .contains(&folded.as_str()))
-            {
+            if forbidden(&path) {
                 return refuse(
                     "A workspace filename conflicts with a protected authentication or runtime path.",
                 );
@@ -540,19 +689,8 @@ impl Walk<'_> {
                 copy_regular(from, to)?
             }
         } else if path == "config.json" {
-            let Value::Object(config) = private_json(from)? else {
-                return refuse("Invalid workspace configuration in backup.");
-            };
-            let mut portable = Map::new();
-            for key in PORTABLE_CONFIG_KEYS {
-                if let Some(v) = config.get(key) {
-                    portable.insert(key.into(), v.clone());
-                }
-            }
-            if let Some(follow) = config.get("threadTitles").and_then(|t| t.get("followUp")) {
-                portable.insert("threadTitles".into(), json!({"followUp": follow}));
-            }
-            write_json(to, &Value::Object(portable))?;
+            let portable = portable_config(&private_json(from)?)?;
+            write_json(to, &portable)?;
             hash_file(to)?
         } else if path == "webhooks.json" || path == "webhooks-events.json" {
             let Value::Object(mut value) = private_json(from)? else {

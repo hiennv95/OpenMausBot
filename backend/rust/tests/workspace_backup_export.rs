@@ -341,3 +341,161 @@ fn what_a_rust_export_cannot_carry_is_refused_and_leaves_the_workspace_alone() {
     assert_eq!(leaves(&root), 0, "a refused export leaves no job folder");
     assert_eq!(tree(&root), before);
 }
+
+/// Pinned Node's export of a folder, then its staging: the `config.json` the archive holds, or the error Node gave.
+const NODE_OUTCOME: &str = r#"
+import { readdirSync, readFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createWorkspaceBackupSnapshot, stageWorkspaceBackup } from './server/workspace-backup.ts';
+const [dir, password, names] = process.argv.slice(1);
+try {
+  const made = await createWorkspaceBackupSnapshot(dir, { password });
+  const into = mkdtempSync(join(tmpdir(), 'omb-stage-'));
+  const staged = await stageWorkspaceBackup(into, made.path, { password, currentAppVersion: '9.9.9' });
+  const manifest = JSON.parse(readFileSync(join(into, '.backups', staged.id, 'staged', 'manifest.json'), 'utf8'));
+  const config = (() => { try { return readFileSync(join(into, '.backups', staged.id, 'staged', 'data', 'config.json'), 'utf8'); } catch { return null; } })();
+  process.stdout.write(JSON.stringify({ ok: true, paths: manifest.entries.map((e) => e.path), config }));
+} catch (error) {
+  process.stdout.write(JSON.stringify({ ok: false, error: String(error.message).slice(0, 200) }));
+}
+"#;
+
+fn rust_outcome(root: &Path) -> Value {
+    let options = ExportOptions {
+        password: PASSWORD,
+        app_version: "0.1.213",
+        client_state: Default::default(),
+    };
+    match create(root, &options) {
+        Err(error) => json!({"ok": false, "error": error.to_string()}),
+        Ok(made) => {
+            let into = tempfile::tempdir().unwrap();
+            let staged = staged_in(&made.path, into.path());
+            let paths: Vec<_> = staged["manifest"]["entries"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|e| e["path"].clone())
+                .collect();
+            json!({"ok": true, "paths": paths, "config": staged["files"].get("config.json").cloned().unwrap_or(Value::Null)})
+        }
+    }
+}
+
+fn staged_in(backup: &Path, into: &Path) -> Value {
+    let script = NODE_STAGES.replace(
+        "const db = new DatabaseSync(join(dir, 'data', 'messages.db'), { readOnly: true });\nconst rows = db.prepare('SELECT * FROM messages ORDER BY id').all();\nconst mode = db.prepare('PRAGMA journal_mode').get();",
+        "const rows = [], mode = null;",
+    );
+    serde_json::from_str(&node(
+        &script,
+        &[backup.to_str().unwrap(), PASSWORD, into.to_str().unwrap()],
+    ))
+    .unwrap()
+}
+
+fn outcomes(files: &[(&str, &str)]) -> (Value, Value) {
+    let work = tempfile::tempdir().unwrap();
+    let (a, b) = (work.path().join("a"), work.path().join("b"));
+    for dir in [&a, &b] {
+        for (name, text) in files {
+            let file = dir.join(name);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, text).unwrap();
+        }
+    }
+    let from_node: Value =
+        serde_json::from_str(&node(NODE_OUTCOME, &[a.to_str().unwrap(), PASSWORD, ""])).unwrap();
+    (from_node, rust_outcome(&b))
+}
+
+#[test]
+fn a_config_in_the_schemas_own_form_is_carried_exactly_as_node_carries_it() {
+    for config in [
+        r#"{"profile":{"name":"Ada","email":"a@b.c","aboutMe":"hi","avatarUrl":""},"language":"vi","features":{"skillAuthoring":false,"browser":true,"shareLearnedSkills":"ask","skillReviewSteps":10,"pointAndAsk":true},"threadTitles":{"followUp":true}}"#,
+        r#"{"profile":{"name":" padded "},"computerName":"Mac","features":{}}"#,
+        r#"{"threadTitles":{"followUp":false,"model":null}}"#,
+        "{}",
+    ] {
+        let (node, rust) = outcomes(&[("config.json", config)]);
+        assert_eq!(node["ok"], true, "{config}");
+        assert_eq!(rust, node, "{config}");
+    }
+}
+
+#[test]
+fn a_config_not_in_normal_form_is_refused_where_node_would_change_or_reject_it() {
+    let secret_in_profile = r#"{"profile":{"name":"Ada","apiKey":"sk-live-123"}}"#;
+    let secret_in_features = r#"{"features":{"browser":true,"token":"sk-live-123"}}"#;
+    let (node, rust) = outcomes(&[("config.json", secret_in_profile)]);
+    assert!(
+        node["config"]
+            .as_str()
+            .is_some_and(|c| !c.contains("sk-live")),
+        "Node drops an unknown nested field"
+    );
+    assert_eq!(rust["ok"], false);
+    let (node, rust) = outcomes(&[("config.json", secret_in_features)]);
+    assert!(
+        node["config"]
+            .as_str()
+            .is_some_and(|c| !c.contains("sk-live"))
+    );
+    assert_eq!(rust["ok"], false);
+    for invalid in [
+        r#"{"language":5}"#,
+        r#"{"features":{"browser":"yes"}}"#,
+        r#"{"profile":{"name":3}}"#,
+        r#"{"threadTitles":{"followUp":"x"}}"#,
+        "[]",
+    ] {
+        let (node, rust) = outcomes(&[("config.json", invalid)]);
+        assert_eq!(node["ok"], false, "{invalid}");
+        assert_eq!(rust["ok"], false, "{invalid}");
+    }
+    for known_section in [r#"{"budgets":{}}"#, r#"{"rooms":{}}"#, r#"{"localVm":{}}"#] {
+        let (_, rust) = outcomes(&[("config.json", known_section)]);
+        assert_eq!(rust["ok"], false, "{known_section}");
+    }
+}
+
+#[test]
+fn every_spelling_forbidden_archive_path_decides_is_decided_as_node_decides_it() {
+    // The exemptions are a legacy mailbox file, the thread rows and the bot-link state.
+    let mut seen = [0, 0];
+    for name in [
+        "Email.json.enc",
+        "EMAIL-KEY",
+        "Email-Key.1.ab-c.tmp",
+        "Registry.db",
+        "REGISTRY.GENERATION",
+        "Registry-Backups/x",
+        "Bots.before-rows.json",
+        "Registry.db.damaged-1",
+        "Bot-Link.json",
+        "BOT-LINK-FILES/f",
+        "Bot-Link-Ended.json",
+        "Sessions.json",
+        "Tools/x",
+        "Providers/x",
+        "Logins-Key",
+        "Hook-Tokens/a",
+        "Environment-Id",
+        "Platform-V1/x",
+        "Config.json.bak.20261222-101010",
+        "Webhooks.json",
+        "plain.txt",
+    ] {
+        let (node, rust) = outcomes(&[(name, "x")]);
+        assert_eq!(rust["ok"], node["ok"], "{name}: Node {node}, Rust {rust}");
+        seen[usize::from(node["ok"] == true)] += 1;
+        if node["ok"] == true {
+            assert_eq!(rust["paths"], node["paths"], "{name}");
+        }
+    }
+    assert!(
+        seen[0] >= 6 && seen[1] >= 8,
+        "the list must hold both refusals and carried spellings: {seen:?}"
+    );
+}

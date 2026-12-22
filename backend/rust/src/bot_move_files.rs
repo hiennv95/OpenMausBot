@@ -13,7 +13,7 @@ fn re(pattern: &str) -> Regex {
     Regex::new(&pattern.replace(r"\w", W).replace("{TMP}", TMP)).expect("a fixed pattern")
 }
 
-const LINK_STATE_FILES: [&str; 5] = [
+pub const LINK_STATE_FILES: [&str; 5] = [
     "bot-link.json",
     "bot-link-ended.json",
     "bot-link-rooms.json",
@@ -133,14 +133,18 @@ static CARRIED_OTHERWISE: LazyLock<Regex> = LazyLock::new(|| {
 static RESERVED: LazyLock<Regex> =
     LazyLock::new(|| re(r"(?i)^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)"));
 
-fn excluded_auth(path: &str) -> bool {
+pub fn excluded_auth(path: &str) -> bool {
     path.split(['/', '\\'])
         .any(|part| part == ".openmausbot-secrets")
         || AUTH.iter().any(|pattern| pattern.is_match(path))
         || LOWERED_AUTH.is_match(&path.to_lowercase())
 }
 
-fn excluded(name: &str) -> bool {
+pub fn set_aside_registry_copy(name: &str) -> bool {
+    SET_ASIDE.is_match(name)
+}
+
+pub fn excluded(name: &str) -> bool {
     EXCLUDED.contains(&name)
         || LINK_STATE_FILES.contains(&name)
         || SET_ASIDE.is_match(name)
