@@ -1,0 +1,20 @@
+(version 1)
+(deny default)
+(allow process-fork)
+(allow process-exec (literal (param "ENGINE")))
+(allow sysctl-read)
+(allow file-read-metadata)
+; dyld resolves the executable's path from "/" and loads the shared cache from the Cryptexes volume (macOS 26, Darwin 27.3).
+(allow file-read*
+  (literal "/")
+  (subpath "/System/Library")
+  (subpath "/System/Volumes/Preboot/Cryptexes")
+  (subpath "/usr/lib")
+  (literal "/dev/null")
+  (literal (param "ENGINE"))
+  (subpath (param "RUNTIME")))
+(allow file-write-data (literal "/dev/null"))
+(allow file-read* file-write*
+  (subpath (param "WORKSPACE"))
+  (subpath (param "HOME"))
+  (subpath (param "TEMP")))

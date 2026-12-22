@@ -1,0 +1,8 @@
+own rw:
+   -> 134
+other .env:
+   -> 134
+symlink:
+   -> 134
+subshell:
+   -> 134

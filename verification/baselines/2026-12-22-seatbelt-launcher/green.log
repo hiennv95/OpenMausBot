@@ -1,0 +1,17 @@
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.16s
+     Running unittests src/lib.rs (target/debug/build/omb-backend/af23c460ab525c44/out/omb_backend-af23c460ab525c44)
+
+running 9 tests
+test engine::seatbelt::tests::a_missing_directory_is_refused_before_launch ... ok
+test engine::seatbelt::tests::a_profile_the_kernel_refuses_runs_nothing ... ok
+test engine::seatbelt::tests::a_symlink_out_of_the_workspace_is_denied ... ok
+test engine::seatbelt::tests::the_bot_reads_and_writes_its_own_workspace_home_and_temp ... ok
+test engine::seatbelt::tests::the_engine_cannot_open_a_network_connection ... ok
+test engine::seatbelt::tests::a_subprocess_is_confined_like_its_parent ... ok
+test engine::seatbelt::tests::the_engine_inherits_no_environment_but_its_home_and_temp ... ok
+test engine::seatbelt::tests::another_bots_files_and_another_projects_history_are_denied ... ok
+test engine::seatbelt::tests::odd_directory_names_keep_the_boundary ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 167 filtered out; finished in 0.37s
+

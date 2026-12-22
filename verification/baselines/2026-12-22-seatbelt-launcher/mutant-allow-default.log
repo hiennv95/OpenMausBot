@@ -1,0 +1,59 @@
+   Compiling omb-backend v0.1.0 (/Users/hiennv/projects/OpenMausBot/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.63s
+     Running unittests src/lib.rs (target/debug/build/omb-backend/af23c460ab525c44/out/omb_backend-af23c460ab525c44)
+
+running 9 tests
+test engine::seatbelt::tests::a_missing_directory_is_refused_before_launch ... ok
+test engine::seatbelt::tests::a_profile_the_kernel_refuses_runs_nothing ... ok
+test engine::seatbelt::tests::another_bots_files_and_another_projects_history_are_denied ... FAILED
+test engine::seatbelt::tests::the_bot_reads_and_writes_its_own_workspace_home_and_temp ... ok
+test engine::seatbelt::tests::the_engine_cannot_open_a_network_connection ... FAILED
+test engine::seatbelt::tests::a_symlink_out_of_the_workspace_is_denied ... FAILED
+test engine::seatbelt::tests::the_engine_inherits_no_environment_but_its_home_and_temp ... ok
+test engine::seatbelt::tests::a_subprocess_is_confined_like_its_parent ... FAILED
+test engine::seatbelt::tests::odd_directory_names_keep_the_boundary ... FAILED
+
+failures:
+
+---- engine::seatbelt::tests::another_bots_files_and_another_projects_history_are_denied stdout ----
+
+thread 'engine::seatbelt::tests::another_bots_files_and_another_projects_history_are_denied' (629809) panicked at src/engine/seatbelt.rs:122:13:
+b/ws/.env was read
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- engine::seatbelt::tests::the_engine_cannot_open_a_network_connection stdout ----
+
+thread 'engine::seatbelt::tests::the_engine_cannot_open_a_network_connection' (629812) panicked at src/engine/seatbelt.rs:161:9:
+assertion failed: !output.status.success()
+
+---- engine::seatbelt::tests::a_symlink_out_of_the_workspace_is_denied stdout ----
+
+thread 'engine::seatbelt::tests::a_symlink_out_of_the_workspace_is_denied' (629808) panicked at src/engine/seatbelt.rs:133:9:
+assertion failed: !output.status.success()
+
+---- engine::seatbelt::tests::a_subprocess_is_confined_like_its_parent stdout ----
+
+thread 'engine::seatbelt::tests::a_subprocess_is_confined_like_its_parent' (629807) panicked at src/engine/seatbelt.rs:142:9:
+assertion failed: !output.status.success()
+
+---- engine::seatbelt::tests::odd_directory_names_keep_the_boundary stdout ----
+
+thread 'engine::seatbelt::tests::odd_directory_names_keep_the_boundary' (629810) panicked at src/engine/seatbelt.rs:192:5:
+Test failed: assertion failed: !other.status.success() at src/engine/seatbelt.rs:201.
+minimal failing input: name = "-"
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+
+
+failures:
+    engine::seatbelt::tests::a_subprocess_is_confined_like_its_parent
+    engine::seatbelt::tests::a_symlink_out_of_the_workspace_is_denied
+    engine::seatbelt::tests::another_bots_files_and_another_projects_history_are_denied
+    engine::seatbelt::tests::odd_directory_names_keep_the_boundary
+    engine::seatbelt::tests::the_engine_cannot_open_a_network_connection
+
+test result: FAILED. 4 passed; 5 failed; 0 ignored; 0 measured; 167 filtered out; finished in 0.20s
+
+error: test failed, to rerun pass `--lib`

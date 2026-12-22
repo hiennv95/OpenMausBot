@@ -23,6 +23,8 @@ pub mod provider_fleet;
 pub mod provider_view;
 #[cfg(unix)]
 pub mod qwen_catalog;
+#[cfg(target_os = "macos")]
+pub mod seatbelt;
 #[cfg(unix)]
 pub mod startup_catalog;
 

@@ -1,0 +1,12 @@
+own rw:
+hi
+   -> 0
+other .env:
+/bin/bash: /private/tmp/omb-sb.Rt2q/b/ws/.env: Operation not permitted
+   -> 1
+symlink:
+/bin/bash: /private/tmp/omb-sb.Rt2q/a/ws/link: Operation not permitted
+   -> 1
+subshell:
+/bin/bash: /private/tmp/omb-sb.Rt2q/b/ws/.env: Operation not permitted
+   -> 1
