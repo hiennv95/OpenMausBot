@@ -1,0 +1,22 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ revoking a phone while it receives a streamed reply ends its stream and leaves everything else running (21536.187333ms)
+ℹ {"topology":"T1","closeCode":4001,"removedNotice":true,"streamEnded":"aborted","partialOnly":true,"nothingAfterClose":true,"completionReachedRevoked":false,"newConnectionAfter":"closed 4001","turnOk":true,"otherStreamText":true,"otherSnapshot":200,"otherReconnect":"connected","saved":1}
+ℹ {"topology":"T2","closeCode":4001,"removedNotice":true,"streamEnded":"aborted","partialOnly":true,"nothingAfterClose":true,"completionReachedRevoked":false,"newConnectionAfter":"closed 4001","turnOk":true,"otherStreamText":true,"otherSnapshot":200,"otherReconnect":"connected","saved":1}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22132.881417
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/companion-revoke-reconnect.test.mjs:240:1
+✖ revoking a phone while it receives a streamed reply ends its stream and leaves everything else running (21536.187333ms)
+  Error: the revoked session closing did not happen within 5 s
+      at Timeout._onTimeout (<repo>/backend/rust/tests/differential/companion-revoke-reconnect.test.mjs:227:63)
+      at listOnTimeout (node:internal/timers:685:17)
+      at process.processTimers (node:internal/timers:618:7)

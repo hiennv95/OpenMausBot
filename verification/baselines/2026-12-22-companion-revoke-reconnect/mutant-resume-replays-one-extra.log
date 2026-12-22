@@ -1,0 +1,50 @@
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✖ a phone whose network drops mid-stream gets every missed event once, in order, and can still Stop (8577.741083ms)
+ℹ {"topology":"T1","missedWhileAway":3,"dropEndedAbruptly":"aborted","hello":{"kind":"hello","resumed":true},"missedSomething":true,"noDuplicate":true,"sameEventsInOrder":true,"stop":{"status":200,"body":{"ok":true}},"stopReason":"interrupted"}
+ℹ {"topology":"T2","missedWhileAway":3,"dropEndedAbruptly":"aborted","hello":{"kind":"hello","resumed":true},"missedSomething":true,"noDuplicate":false,"sameEventsInOrder":false,"stop":{"status":200,"body":{"ok":true}},"stopReason":"interrupted"}
+ℹ {"topology":"T3","missedWhileAway":3,"dropEndedAbruptly":"aborted","hello":{"kind":"hello","resumed":true},"missedSomething":true,"noDuplicate":false,"sameEventsInOrder":false,"stop":{"status":200,"body":{"ok":true}},"stopReason":"interrupted"}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9048.672583
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/companion-revoke-reconnect.test.mjs:304:1
+✖ a phone whose network drops mid-stream gets every missed event once, in order, and can still Stop (8577.741083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      dropEndedAbruptly: 'aborted',
+      hello: {
+        kind: 'hello',
+        resumed: true
+      },
+      missedSomething: true,
+  +   noDuplicate: false,
+  +   sameEventsInOrder: false,
+  -   noDuplicate: true,
+  -   sameEventsInOrder: true,
+      stop: {
+        body: {
+          ok: true
+        },
+        status: 200
+  
+      at TestContext.<anonymous> (<repo>/backend/rust/tests/differential/companion-revoke-reconnect.test.mjs:382:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { dropEndedAbruptly: 'aborted', hello: { kind: 'hello', resumed: true }, missedSomething: true, noDuplicate: false, sameEventsInOrder: false, stop: { status: 200, body: [Object] }, stopReason: 'interrupted' },
+    expected: { dropEndedAbruptly: 'aborted', hello: { kind: 'hello', resumed: true }, missedSomething: true, noDuplicate: true, sameEventsInOrder: true, stop: { status: 200, body: [Object] }, stopReason: 'interrupted' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
