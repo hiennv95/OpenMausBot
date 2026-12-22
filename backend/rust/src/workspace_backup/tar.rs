@@ -176,8 +176,8 @@ fn pax_path(body: &[u8]) -> (Option<String>, Option<u64>) {
 }
 
 /// Every entry of an uncompressed tar, with where its data starts. Reads headers and skips data, so memory stays small.
-/// A header that is not valid, or a tar cut short, is an `InvalidData` error.
-pub fn read_entries(path: &std::path::Path) -> io::Result<Vec<Entry>> {
+/// A header that is not valid, or a tar cut short, is an `InvalidData` error. It stops at the first entry past `most`.
+pub fn read_entries(path: &std::path::Path, most: usize) -> io::Result<Vec<Entry>> {
     use std::io::{Seek, SeekFrom};
     let mut file = std::fs::File::open(path)?;
     let length = file.metadata()?.len();
@@ -208,8 +208,9 @@ pub fn read_entries(path: &std::path::Path) -> io::Result<Vec<Entry>> {
             .take()
             .map_or_else(|| field_number(&block[124..136]), Ok)?;
         let kind = block[156];
-        let end = at
-            .checked_add(size.div_ceil(BLOCK as u64) * BLOCK as u64)
+        let end = size
+            .checked_next_multiple_of(BLOCK as u64)
+            .and_then(|padded| at.checked_add(padded))
             .ok_or_else(|| invalid("size"))?;
         if end > length {
             return Err(invalid("cut short"));
@@ -248,6 +249,9 @@ pub fn read_entries(path: &std::path::Path) -> io::Result<Vec<Entry>> {
                     size,
                     offset: at,
                 });
+                if entries.len() > most {
+                    return Ok(entries);
+                }
             }
         }
         at = end;

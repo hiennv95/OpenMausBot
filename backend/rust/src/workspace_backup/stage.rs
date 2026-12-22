@@ -208,7 +208,7 @@ fn validate_manifest(value: &Value) -> Result<Manifest, BackupError> {
             {
                 return bad("A backup file has no valid checksum.");
             }
-            bytes += size;
+            bytes = bytes.saturating_add(size);
             files += 1;
         }
         entries.push(Declared {
@@ -247,7 +247,7 @@ fn inspect(archive: &Path) -> Result<Vec<Entry>, BackupError> {
     if head[..2] == [0x1f, 0x8b] || head == [0x28, 0xb5, 0x2f, 0xfd] {
         return bad("Compressed payloads are not supported in this workspace backup version.");
     }
-    let entries = read_entries(archive).map_err(|e| match e.kind() {
+    let entries = read_entries(archive, MAX_FILES + 2).map_err(|e| match e.kind() {
         io::ErrorKind::InvalidData => {
             BackupError::Refused("The archive is damaged or not a supported tar.".into())
         }
@@ -275,7 +275,7 @@ fn inspect(archive: &Path) -> Result<Vec<Entry>, BackupError> {
         if name == "manifest.json" && (directory || entry.size > MAX_METADATA) {
             problem.get_or_insert("Invalid backup metadata file.");
         }
-        bytes += entry.size;
+        bytes = bytes.saturating_add(entry.size);
         if bytes > MAX_WORKSPACE_BACKUP_BYTES + MAX_METADATA {
             problem.get_or_insert("The archive exceeds the extracted size limit.");
         }
@@ -285,7 +285,8 @@ fn inspect(archive: &Path) -> Result<Vec<Entry>, BackupError> {
     if let Some(problem) = problem {
         return bad(problem);
     }
-    let kind_of = |n: &str| kept.iter().find(|e| e.name == n).map(|e| e.kind);
+    let kinds: HashMap<&str, Kind> = kept.iter().map(|e| (e.name.as_str(), e.kind)).collect();
+    let kind_of = |n: &str| kinds.get(n).copied();
     if kind_of("data") != Some(Kind::Directory) || kind_of("manifest.json") != Some(Kind::File) {
         return bad("The archive has no workspace data or manifest.");
     }
@@ -532,6 +533,53 @@ mod tests {
             }
             assert!(check_tar_bytes(&path, &bytes).is_err(), "seed {seed}");
         }
+    }
+
+    #[test]
+    fn a_tar_of_too_many_entries_is_refused_and_a_full_one_is_judged_quickly() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.tar");
+        let tar = |files: usize| {
+            let mut writer = super::super::tar::Writer::new(Vec::new());
+            writer.file("manifest.json", 0o600, 0, &b""[..]).unwrap();
+            writer.directory("data", 0o700).unwrap();
+            for at in 0..files {
+                writer
+                    .file(&format!("data/{at}"), 0o600, 0, &b""[..])
+                    .unwrap();
+            }
+            writer.finish().unwrap()
+        };
+        let started = std::time::Instant::now();
+        assert_eq!(
+            check_tar_bytes(&path, &tar(MAX_FILES)),
+            Ok(MAX_FILES + 2),
+            "the most a backup holds"
+        );
+        assert!(started.elapsed() < std::time::Duration::from_secs(30));
+        assert!(check_tar_bytes(&path, &tar(MAX_FILES + 1)).is_err());
+        assert_eq!(
+            read_entries(&path, 10).unwrap().len(),
+            11,
+            "it stops reading"
+        );
+    }
+
+    #[test]
+    fn a_size_near_the_largest_number_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.tar");
+        let mut writer = super::super::tar::Writer::new(Vec::new());
+        writer.directory("data", 0o700).unwrap();
+        writer.file("data/a", 0o600, 0, &b""[..]).unwrap();
+        let mut bytes = writer.finish().unwrap();
+        let header = &mut bytes[512..1024];
+        header[124..136].copy_from_slice(&[0x80, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255]);
+        header[148..156].fill(b' ');
+        let sum: u32 = header.iter().map(|byte| u32::from(*byte)).sum();
+        header[148..156].copy_from_slice(format!("{sum:06o}\0 ").as_bytes());
+        assert!(check_tar_bytes(&path, &bytes).is_err());
+        assert!(read_entries(&path, 10).is_err());
     }
 
     fn check_tar_bytes(path: &Path, bytes: &[u8]) -> Result<usize, ()> {
