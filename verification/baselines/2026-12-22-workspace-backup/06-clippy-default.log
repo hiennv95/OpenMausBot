@@ -1,0 +1,25 @@
+    Checking arraydeque v0.5.1
+    Checking jiff-core v1.1.1
+    Checking fastrand v2.5.0
+    Checking fallible-streaming-iterator v0.1.9
+    Checking base64 v0.22.1
+    Checking matchit v0.8.4
+    Checking tempfile v3.27.0
+    Checking rusqlite v0.32.1
+    Checking saphyr-parser v0.4.1
+    Checking axum v0.8.9
+    Checking jiff v1.1.1
+    Checking pbkdf2 v0.12.2
+    Checking url v2.5.9
+    Checking regex v1.13.1
+    Checking ghash v0.5.1
+    Checking unicode-normalization v0.1.25
+    Checking ctr v0.9.2
+    Checking aes v0.8.4
+    Checking sha2 v0.10.9
+    Checking uuid v1.28.0
+    Checking rand_xorshift v0.4.0
+    Checking unarray v0.1.4
+    Checking proptest v1.11.0
+    Checking omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a038140979d04349d/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 25.13s

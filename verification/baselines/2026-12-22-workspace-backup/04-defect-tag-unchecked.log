@@ -1,0 +1,25 @@
+Done in 4.1s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (backend/rust)
+    Finished `test` profile [optimized + debuginfo] target(s) in 41.42s
+     Running tests/workspace_backup_container.rs (target/dbg/debug/deps/workspace_backup_container-30a1e248dc4c5df2)
+
+running 3 tests
+test a_backup_that_cannot_be_trusted_is_refused_and_leaves_no_plaintext ... FAILED
+test rust_opens_what_pinned_node_sealed ... ok
+test pinned_node_opens_what_rust_sealed ... ok
+
+failures:
+
+---- a_backup_that_cannot_be_trusted_is_refused_and_leaves_no_plaintext stdout ----
+
+thread 'a_backup_that_cannot_be_trusted_is_refused_and_leaves_no_plaintext' (10589654) panicked at tests/workspace_backup_container.rs:109:53:
+called `Result::unwrap_err()` on an `Ok` value: ()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_backup_that_cannot_be_trusted_is_refused_and_leaves_no_plaintext
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.28s
+
+error: test failed, to rerun pass `--test workspace_backup_container`

@@ -1,0 +1,12 @@
+Done in 2.6s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (backend/rust)
+    Finished `test` profile [optimized + debuginfo] target(s) in 46.10s
+     Running tests/workspace_backup_container.rs (target/dbg/debug/deps/workspace_backup_container-30a1e248dc4c5df2)
+
+running 3 tests
+test rust_opens_what_pinned_node_sealed ... ok
+test a_backup_that_cannot_be_trusted_is_refused_and_leaves_no_plaintext ... ok
+test pinned_node_opens_what_rust_sealed ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.97s
+

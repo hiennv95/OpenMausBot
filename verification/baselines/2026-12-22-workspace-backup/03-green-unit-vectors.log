@@ -1,0 +1,20 @@
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3.8s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (backend/rust)
+    Finished `test` profile [optimized + debuginfo] target(s) in 17.21s
+     Running unittests src/lib.rs (target/dbg/debug/deps/omb_backend-63828c8e1df8712b)
+
+running 10 tests
+test workspace_backup::scrypt::tests::refuses_what_scrypt_does_not_define ... ok
+test workspace_backup::gcm::tests::mcgrew_viega_test_13_empty ... ok
+test workspace_backup::gcm::tests::refuses_past_the_gcm_length_limit ... ok
+test workspace_backup::gcm::tests::mcgrew_viega_test_15_four_blocks ... ok
+test workspace_backup::gcm::tests::mcgrew_viega_test_14_one_zero_block ... ok
+test workspace_backup::gcm::tests::mcgrew_viega_test_16_partial_block_with_aad_in_every_chunking ... ok
+test workspace_backup::gcm::tests::decrypt_verifies_and_a_flipped_bit_does_not ... ok
+test workspace_backup::scrypt::tests::rfc_7914_empty ... ok
+test workspace_backup::scrypt::tests::rfc_7914_pleaseletmein ... ok
+test workspace_backup::scrypt::tests::rfc_7914_password_nacl ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 202 filtered out; finished in 0.04s
+

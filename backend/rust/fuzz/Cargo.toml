@@ -39,6 +39,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "backup_container"
+path = "fuzz_targets/backup_container.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "device_store"
 path = "fuzz_targets/device_store.rs"
 test = false

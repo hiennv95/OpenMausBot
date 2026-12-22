@@ -1,0 +1,18 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 390
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (backend/rust)
+error[E0432]: unresolved import `omb_backend::workspace_backup`
+ --> tests/workspace_backup_container.rs:6:18
+  |
+6 | use omb_backend::workspace_backup::{BackupError, open, seal};
+  |                  ^^^^^^^^^^^^^^^^ could not find `workspace_backup` in `omb_backend`
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `omb-backend` (test "workspace_backup_container") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...

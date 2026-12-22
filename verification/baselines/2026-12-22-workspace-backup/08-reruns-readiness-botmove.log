@@ -1,0 +1,12 @@
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (538.850875ms)
+✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (4434.496625ms)
+✔ standalone sessions keep one workspace writer even before a roster exists (49.96825ms)
+ℹ tests 51
+ℹ suites 0
+ℹ pass 51
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24860.218792

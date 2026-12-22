@@ -1,0 +1,11 @@
+ℹ LAN 203.0.113.9:0: exit 1, Error: Custom { kind: InvalidInput, error: "OMB_COMPANION_LAN requires a private or link-local IPv4 address and port" }
+ℹ LAN [::1]:0: exit 1, Error: Custom { kind: InvalidInput, error: "OMB_COMPANION_LAN requires a private or link-local IPv4 address and port" }
+ℹ allowed address, not on this machine: exit 1, Error: Os { code: 49, kind: AddrNotAvailable, message: "Can't assign requested address" }
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7519.812
