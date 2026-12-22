@@ -40,3 +40,27 @@ Already matched Node on the build before this work. A question that outlives Sto
 | [gap3-baseline-already-green.log](gap3-baseline-already-green.log) | 4 passed on the build before gap 1 |
 | [gap3-green.log](gap3-green.log) | 4 passed |
 | [gap3-defect-answer-steered-not-queued.log](gap3-defect-answer-steered-not-queued.log) | The two busy tests fail |
+
+## 4. A busy steer of a queued chip that the engine does not take
+
+Two cases, again only the first with a Node twin.
+
+| Case | Node | Rust before | Rust now |
+| --- | --- | --- | --- |
+| `POST /queue/:id/steer` while Stop is still ending the turn | 200 `queued`; `bot.queued` shows the queue empty and then whole again (Node takes the queue and puts it back), the chips run together after the stopped turn | 200 `queued`, but no frames for the take and the put back | same frames as Node |
+| The engine's input refuses the write | not reachable (see gap 1) | already correct: 200 `queued`, the chips go back first in order, run once after the turn | unchanged |
+
+The second case had no test; it passes on the build before and fails when the put back is removed.
+
+| Log | Result |
+| --- | --- |
+| [gap4-red.log](gap4-red.log) | On the build before: the two Stop-window tests fail on the frames, the two refused-write tests pass |
+| [all-green.log](all-green.log) | All 16 tests of `steer-gaps.test.mjs`: 16 passed |
+| [gap4-defect-no-hold-frames.log](gap4-defect-no-hold-frames.log) | Without the take and put back the Stop-window tests fail |
+| [gap4-defect-no-restored-chip.log](gap4-defect-no-restored-chip.log) | Without the put back after a refused write the refused-write tests fail |
+| [final-conversation-writes.log](final-conversation-writes.log) | The 34 steer, queue, Stop, reply and question tests of `conversation-writes.test.mjs`: 34 passed |
+| [final-unit-workspace.log](final-unit-workspace.log) | `workspace::` unit tests through `with-upstream.mjs`: 143 passed, 1 ignored |
+
+## Wait conditions
+
+The tests wait for a bot reply row with `turnTerminal`, not for the reply text alone, so the server is not stopped before the turn settles.

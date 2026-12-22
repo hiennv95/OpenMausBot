@@ -101,6 +101,13 @@ pub(super) async fn steer(
         return missing_queued();
     }
     let response = still_queued(&target.thread);
+    {
+        let _held = conversations.writable.lease.clone().lock_owned().await;
+        let workspace = &conversations.app.workspace;
+        let mut taken = Vec::new();
+        workspace.change_queue(&target.thread, |items| taken = std::mem::take(items));
+        workspace.change_queue(&target.thread, |items| *items = taken);
+    }
     if target.local {
         let thread = target.thread;
         tokio::task::spawn_blocking(move || dispatch.start_next(conversations, &bot, &thread));

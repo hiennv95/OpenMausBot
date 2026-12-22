@@ -249,6 +249,10 @@ async function trace(t, side, format, scenario, options) {
 
 
 
+const replied = (rows, text) => rows().some((row) => row.role === "bot" && row.kind === "text" && row.turnTerminal === true && row.text.endsWith(text));
+
+const completed = (stream, thread) => stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed", 60_000);
+
 for (const format of [2, 3]) {
   test(`Claude queues a send made while Stop is still ending the turn like pinned Node, format ${format}`, {
     skip: process.platform === "win32", timeout: 240_000,
@@ -259,7 +263,7 @@ for (const format of [2, 3]) {
       const answers = [await send("Second.")];
       answers.push(await stopping);
       await writeFile(files.finish, "ok");
-      await waitFor(() => rows().some((row) => row.role === "bot" && row.kind === "text" && row.text.endsWith("Second.")), 30_000);
+      await waitFor(() => replied(rows, "Second."), 30_000);
       return answers;
     };
     const [node, rust] = await Promise.all(["node", "rust"].map((side) => trace(t, side, format, scenario, { ignoreInterrupt: true })));
@@ -280,7 +284,7 @@ for (const format of [2, 3]) {
     const scenario = async ({ send, files, rows }) => {
       const answers = [await send("Second.")];
       await writeFile(files.finish, "ok");
-      await waitFor(() => rows().some((row) => row.role === "bot" && row.kind === "text" && row.text.endsWith("Second.")), 30_000);
+      await waitFor(() => replied(rows, "Second."), 30_000);
       return answers;
     };
     const rust = await trace(t, "rust", format, scenario, { closedInput: true });
@@ -295,8 +299,6 @@ for (const format of [2, 3]) {
     assert.deepEqual(rust.restarted.queue, []);
   });
 }
-
-const completed = (stream, thread) => stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed", 60_000);
 
 const REPLIES = [
   ["a reply to the bot's text", (row) => row.role === "bot" && row.text === "hello from fake claude", 0],
@@ -349,7 +351,7 @@ for (const format of [2, 3]) {
         else await writeFile(files.finish, "ok");
         answers.push(await respond({ behavior: "answer", message: " Blue " }));
         if (busy) await writeFile(files.finish, "ok");
-        await waitFor(() => rows().some((row) => row.role === "bot" && row.kind === "text" && row.text.endsWith("Blue")), 30_000);
+        await waitFor(() => replied(rows, "Blue"), 30_000);
         answers.push(await respond({ behavior: "answer", message: "Blue" }), await respond({ behavior: "answer", message: "Red" }));
         return answers;
       };
@@ -364,4 +366,52 @@ for (const format of [2, 3]) {
       assert.deepEqual(rust, node);
     });
   }
+}
+
+const queueTwo = async ({ send }) => [await send("Second.", { followUp: "queue" }), await send("Third.", { followUp: "queue" })];
+
+for (const format of [2, 3]) {
+  test(`Claude keeps a queued chip steered while Stop is still ending the turn like pinned Node, format ${format}`, {
+    skip: process.platform === "win32", timeout: 240_000,
+  }, async (t) => {
+    const scenario = async ({ send, ask, rows, bot, thread, files }) => {
+      const answers = await queueTwo({ send });
+      const stopping = ask("POST", `/api/bots/${bot}/interrupt`, { threadId: thread }, 20_000);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      answers.push(await ask("POST", `/api/bots/${bot}/queue/${answers[0].body.queueId}/steer`, { threadId: thread }));
+      answers.push(await ask("POST", `/api/bots/${bot}/queue/${randomUUID()}/steer`, { threadId: thread }));
+      answers.push(await stopping);
+      await writeFile(files.finish, "ok");
+      await waitFor(() => replied(rows, "Third."), 30_000);
+      return answers;
+    };
+    const [node, rust] = await Promise.all(["node", "rust"].map((side) => trace(t, side, format, scenario, { ignoreInterrupt: true })));
+    assert.deepEqual(node.answers.slice(2, 4).map(({ status, body }) => [status, body?.queued, body?.steered]), [[200, true, undefined], [404, undefined, undefined]], JSON.stringify(node.answers));
+    assert.equal(node.rows.filter((row) => row.text === "Second.").length, 1);
+    assert.equal(node.prompts.filter((prompt) => prompt.includes("Third.")).length, 1);
+    assert.deepEqual(node.followups, []);
+    assert.deepEqual(rust, node);
+  });
+
+  // Pinned Node reports a write into a pipe nobody reads as steered and loses the words; here they stay queued, in order.
+  test(`Claude keeps a queued chip its engine refused, format ${format}`, {
+    skip: process.platform === "win32", timeout: 240_000,
+  }, async (t) => {
+    const scenario = async ({ send, ask, rows, bot, thread, files }) => {
+      const answers = await queueTwo({ send });
+      answers.push(await ask("POST", `/api/bots/${bot}/queue/${answers[0].body.queueId}/steer`, { threadId: thread }));
+      await writeFile(files.finish, "ok");
+      await waitFor(() => replied(rows, "Third."), 30_000);
+      return answers;
+    };
+    const rust = await trace(t, "rust", format, scenario, { closedInput: true });
+    assert.deepEqual([rust.answers[2].status, rust.answers[2].body], [200, { ok: true, queued: true, threadId: "<thread>" }]);
+    const shown = rust.frames.filter((frame) => frame.kind === "bot.queued").map((frame) => (frame.queues["<thread>"] ?? []).map((item) => item.text));
+    assert.deepEqual(shown, [["Second."], ["Second.", "Third."], [], ["Second.", "Third."], []], JSON.stringify(rust.frames));
+    assert.deepEqual(rust.steers, []);
+    assert.deepEqual(rust.prompts, ["First.", "Third."]);
+    assert.deepEqual(rust.rows.filter((row) => row.role === "user").map((row) => row.text), ["Persisted request", "First.", "Second.", "Third."].filter((text) => format === 3 || text !== "Persisted request"));
+    assert.deepEqual(rust.followups, []);
+    assert.deepEqual(rust.restarted.queue, []);
+  });
 }

@@ -1,0 +1,165 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 399
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running unittests src/main.rs (.cargo-target/debug/deps/omb_backend-4cd67c8fb5073105)
+
+running 144 tests
+test workspace::audit::retention::tests::a_successful_write_throttles_only_its_own_journal ... ok
+test workspace::bot_profile::history::tests::profile_history_uses_ecmascript_whitespace ... ok
+test workspace::claude_dispatch::asks::tests::duplicate_keys_keep_first_position_and_last_value ... ok
+test workspace::claude_dispatch::asks::tests::reply_carries_only_a_valid_tool_use_id ... ok
+test workspace::claude_dispatch::control::tests::dropped_guard_reports_failed_settlement_and_releases_thread ... ok
+test workspace::claude_dispatch::control::tests::stop_waits_for_exact_turn_and_leaves_other_threads_running ... ok
+
+running 1 test
+test workspace::claude_dispatch::grants::tests::a_name_beginning_with_two_dots_is_outside_as_node_reads_it ... ok
+test workspace::claude_dispatch::asks::tests::the_floor_knows_the_home_directory_without_the_variable ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 253 filtered out; finished in 0.01s
+
+test workspace::claude_dispatch::asks::tests::the_floor_knows_the_home_directory_without_the_variable ... ok
+test workspace::claude_dispatch::grants::tests::a_reading_command_keeps_every_character_the_shell_reads ... ok
+test workspace::claude_dispatch::grants::tests::a_saved_command_scope_is_exact_and_holds_no_credential ... ok
+test workspace::claude_dispatch::asks::tests::summary_follows_node_field_order_and_limits ... ok
+test workspace::bot_profile::history::tests::literal_redaction_words_do_not_disable_exact_soul_restore ... ok
+test workspace::audit::retention::tests::keeps_a_month_until_its_end_at_the_utc_cutoff ... ok
+test workspace::claude_dispatch::grants::tests::a_node_saved_rule_rust_masks_grants_nothing_and_keeps_the_store_usable ... ok
+test workspace::audit::retention::tests::idle_retention_uses_the_workspace_lease ... ok
+test workspace::audit::thread::tests::native_journal_redacts_keys_held_values_and_inline_data_and_skips_fragments ... ok
+test workspace::claude_dispatch::grants::tests::only_built_in_tools_that_send_nothing_have_a_grant_key ... ok
+test workspace::claude_dispatch::grants::tests::only_a_bare_google_token_is_a_credential_node_saves ... ok
+test workspace::claude_dispatch::grants::tests::outbound_names_ask_and_reads_do_not ... ok
+test workspace::claude_dispatch::floor::tests::readings_match_the_recorded_pinned_node_corpus ... ok
+test workspace::claude_dispatch::grants::tests::a_missing_store_grants_nothing_and_takes_the_first_rule ... ok
+test workspace::claude_dispatch::prepare::tests::desktop_phone_mount_keeps_the_turn_token_and_refuses_unsupported_takeover ... ok
+test workspace::claude_dispatch::prepare::tests::another_threads_first_question_keeps_the_launch_roster ... ok
+test workspace::claude_dispatch::prepare::tests::phone_read_ack_preserves_launch_roster ... ok
+test workspace::claude_dispatch::prepare::tests::only_the_requested_threads_cursor_can_invalidate_preparation ... ok
+test workspace::claude_dispatch::prepare::tests::the_claude_host_environment_leaves_out_the_dispatch_switch_and_tags_the_run ... ok
+test workspace::claude_dispatch::questions::tests::answers_are_read_back_by_question_text ... ok
+test workspace::claude_dispatch::grants::tests::own_file_reads_stay_inside_the_bot_folders ... ok
+test workspace::audit::thread::tests::thread_log_rotation_retains_recent_whole_records_in_private_files ... ok
+test workspace::claude_dispatch::grants::tests::a_store_node_would_refuse_still_grants_nothing_and_is_never_overwritten ... ok
+test workspace::claude_dispatch::grants::tests::a_store_node_reads_as_unreadable_is_damaged_in_rust_too ... ok
+test workspace::claude_dispatch::reply::tests::a_long_provider_candidate_stays_masked_until_its_delimiter ... ok
+test workspace::claude_dispatch::reply::tests::a_valid_fixed_key_does_not_hide_adjacent_long_prose ... ok
+test workspace::claude_dispatch::reply::tests::ambiguous_suffix_is_released_on_mismatch_and_discarded_at_item_boundary ... ok
+test workspace::claude_dispatch::reply::tests::finished_replies_hide_private_envelopes_and_credentials ... ok
+test workspace::claude_dispatch::reply::tests::fragments_and_overlaps_do_not_reach_live_replies ... ok
+test workspace::claude_dispatch::reply::tests::independent_live_keys_receive_independent_masks ... ok
+test workspace::claude_dispatch::reply::tests::live_replies_skip_split_envelopes_and_keep_surrounding_text ... ok
+test workspace::claude_dispatch::reply::tests::ordinary_words_and_near_misses_remain_visible ... ok
+test workspace::claude_dispatch::reply::tests::overlapping_held_and_provider_credentials_are_masked_together ... ok
+test workspace::claude_dispatch::reply::tests::overlong_impossible_exact_tokens_stay_visible ... ok
+test workspace::claude_dispatch::reply::tests::oversized_gitlab_key_with_a_dot_at_the_cap_stays_masked ... ok
+test workspace::claude_dispatch::grants::tests::each_bot_keeps_at_most_200_rules ... ok
+test workspace::claude_dispatch::reply::tests::repeated_prefix_retains_a_bounded_suffix ... ok
+test workspace::claude_dispatch::user_skills::tests::user_skills_link_the_persons_folder_leave_out_shadowed_names_and_go_when_off ... ok
+test workspace::claude_dispatch::reply::tests::provider_keys_and_jwts_are_redacted_across_every_split ... ok
+test workspace::claude_turn::tests::a_capped_line_never_grows_past_its_allowance ... ok
+test workspace::claude_turn::tests::a_command_cpu_read_renews_only_when_it_changed_since_the_last_read_of_that_command ... ok
+test workspace::claude_turn::tests::a_12_mib_tool_result_echo_is_streamed_past_under_a_fixed_heap_bound ... ok
+test workspace::claude_turn::tests::a_large_final_message_completes_the_turn_like_pinned_node ... ok
+test workspace::claude_turn::tests::a_skipped_frame_is_a_replay_only_by_its_own_marks ... ok
+test workspace::claude_turn::tests::a_skipped_replay_over_its_allowance_acknowledges_its_steer ... ok
+test workspace::claude_dispatch::reply::properties::a_saved_reply_shows_no_part_of_overlapping_held_credentials ... ok
+test workspace::claude_dispatch::reply::properties::a_private_goal_envelope_split_across_deltas_is_never_published ... ok
+test workspace::claude_turn::tests::claude_production_limits_match_the_pinned_node_watchdog ... ok
+test workspace::claude_turn::tests::claude_runner_classifies_signed_out_only_before_model_activity ... ok
+test workspace::claude_turn::tests::claude_runner_closes_input_after_the_final_result ... ok
+test workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_is_skipped_without_being_held ... ok
+test workspace::claude_dispatch::reply::properties::a_held_credential_split_across_deltas_is_never_published ... ok
+test workspace::claude_turn::tests::claude_runner_persists_session_before_reply_and_node_reopens_it ... ok
+test workspace::claude_turn::tests::claude_runner_stops_while_a_delta_observer_is_pending ... ok
+test workspace::claude_turn::tests::claude_runner_stops_while_waiting_for_the_workspace_lock ... ok
+test workspace::claude_turn::tests::claude_runner_withholds_reply_on_session_persistence_failure ... ok
+test workspace::claude_turn::tests::interrupt_preserves_the_cli_zero_cost_result ... ok
+test workspace::claude_turn::tests::only_a_tool_with_a_command_is_a_running_command ... ok
+test workspace::claude_turn::tests::a_frame_the_runner_must_read_fails_the_turn_past_the_line_limit ... ok
+test workspace::claude_turn::tests::a_tool_result_echo_over_the_line_limit_still_ends_its_tool ... ok
+test workspace::first_bot::tests::written_by_is_the_package_version ... ok
+test workspace::folder::tests::read_guards_reject_non_files_symlinks_and_overflow ... ok
+test workspace::folder::tests::selection_matrix_matches_the_picker_rules ... ok
+test workspace::history::active_branch_follows_the_selected_leaf_instead_of_row_order ... ok
+test workspace::history::move_size::tests::excluded_entries_count_toward_the_scan_limit ... ok
+test workspace::history::prompt_branch_tests::claude_replays_the_selected_ancestry_without_loading_large_sibling_branches ... ok
+test workspace::history::properties::concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused ... ok
+test workspace::history::queue::tests::a_cancelled_followup_leaves_the_queue_once ... ok
+test workspace::history::queue::tests::a_rejected_queue_batch_leaves_every_receipt_pending ... ok
+test workspace::history::queue::tests::only_a_definite_steer_refusal_returns_the_batch_to_the_queue ... ok
+test workspace::history::queue::tests::queued_chips_keep_row_validation_and_order_without_rendering_prompts ... ok
+test workspace::history::quote::an_excerpt_counts_utf16_units_and_keeps_whole_characters ... ok
+test workspace::history::replay_digest_renders_structured_activity_in_node_order ... ok
+test workspace::history::replay_starts_after_the_latest_fresh_divider_on_the_selected_branch ... ok
+test workspace::history::search::tests::active_path_chains_rows_without_parents_and_skips_other_branches ... ok
+test workspace::history::search::tests::limits_follow_javascript_number_coercion ... ok
+test workspace::history::search::tests::patterns_longer_than_sqlite_allows_fail_like_node ... ok
+test workspace::history::search::tests::query_text_never_reaches_the_sql_as_syntax ... ok
+test workspace::claude_dispatch::reply::properties::a_key_at_any_distance_behind_a_gitlab_token_is_never_published ... ok
+test workspace::history::search::tests::scoped_search_filters_hidden_threads_before_the_result_limit ... ok
+test workspace::history::search::tests::snippets_count_javascript_string_indices ... ok
+test workspace::history::search::tests::the_first_owner_of_a_thread_names_the_hit ... ok
+test workspace::inbox::js::tests::clip_counts_utf16_units_and_never_splits_a_pair ... ok
+test workspace::inbox::js::tests::values_follow_javascript_truthiness_and_arithmetic ... ok
+test workspace::inbox::person_wait::tests::a_direct_question_is_passed_once_the_person_writes_after_it ... ok
+test workspace::inbox::person_wait::tests::a_room_question_is_passed_only_by_a_reply_a_mention_or_that_bot_speaking_later ... ok
+test workspace::inbox::person_wait::tests::a_routine_question_rests_until_a_later_report_or_the_person_settles_it ... ok
+test workspace::inbox::person_wait::tests::waits_follow_each_card_kind_and_its_settlement ... ok
+test workspace::inbox::tests::cards_left_open_rest_on_the_person_within_the_window ... ok
+test workspace::inbox::tests::durable_lines_keep_guests_out_and_settle_by_tab ... ok
+test workspace::claude_dispatch::reply::properties::a_google_access_token_split_across_deltas_is_never_published ... ok
+test workspace::inbox::tests::open_questions_follow_the_conversation_and_its_owner ... ok
+test workspace::claude_dispatch::reply::properties::chunking_never_changes_what_is_published ... ok
+test workspace::inbox::tests::the_view_keeps_active_rows_first_and_stops_at_its_limit ... ok
+test workspace::inbox::tests::titles_fall_back_from_room_to_task_to_bot_and_text_is_clipped ... ok
+test workspace::limit_resets::tests::zero_account_checks_cache_and_refresh_at_the_pinned_intervals ... ok
+test workspace::projection::startup::tests::a_pending_elevation_is_revoked_and_unknown_levels_fall_back ... ok
+test workspace::projection::startup::tests::main_thread_follows_the_saved_choice_then_the_latest_person_line ... ok
+test workspace::inbox::tests::pinned_node_reads_the_same_durable_lines ... ok
+test workspace::properties::a_stream_yields_exactly_the_frames_its_person_may_see ... ok
+test workspace::provider_settings::held_bots_resolves_selections_in_roster_order ... ok
+test workspace::read_grant::tests::duplicate_visible_holders_cannot_expose_a_hidden_first_owners_transcript ... ok
+test workspace::read_grant::tests::explicit_cross_department_rooms_keep_the_pinned_exception ... ok
+test workspace::read_grant::tests::nested_inbox_origins_spend_and_hidden_computer_help_are_filtered ... ok
+test workspace::read_grant::tests::permission_changes_invalidate_scoped_replay_without_invalidating_ordinary_edits ... ok
+test workspace::read_grant::tests::pinned_standalone_member_visibility_filters_every_owned_surface ... ok
+test workspace::read_grant::tests::restricted_bot_transitions_withdraw_old_copy_and_never_replay_hidden_words ... ok
+test workspace::snapshot_cache::tests::benchmark_cursor_only_snapshot_encoding ... ignored, snapshot encoding benchmark
+test workspace::snapshot_cache::tests::cursor_changes_preserve_each_audience_projection ... ok
+test workspace::snapshot_cache::tests::large_snapshots_are_served_without_retaining_the_encoded_body ... ok
+test workspace::tests::a_snapshot_that_reads_history_waits_for_the_lease ... ok
+test workspace::tests::an_empty_workspace_keeps_the_callers_lease_without_mounting_roster_reads ... ok
+test workspace::tests::companion_advances_past_private_and_unclassified_frames ... ok
+test workspace::tests::companion_delivers_scrubbed_runtime_delta ... ok
+test workspace::tests::heartbeat_intervals_match_node_timer_bounds ... ok
+test workspace::tests::owned_read_router_holds_the_lease_and_mounts_only_reads ... ok
+test workspace::history::search::tests::random_queries_scan_without_errors_and_agree_with_unicode_lowercase ... ok
+test workspace::inbox::tests::malformed_excessive_and_non_regular_files_list_no_lines ... ok
+test workspace::tests::person_frames_reach_only_the_named_person ... ok
+test workspace::tests::provider_refresh_with_incomplete_status_leaves_replay_unchanged ... ok
+test workspace::tests::resume_prefers_last_event_id_and_rejects_uncovered_cursors ... ok
+test workspace::tests::resume_rejects_a_cursor_pushed_out_of_replay ... ok
+test workspace::tests::parked_streams_wake_only_for_frames_they_may_see ... ok
+test workspace::tests::scoped_sessions_read_narrowed_snapshots_and_idle_streams_end_on_revoke ... ok
+test workspace::tests::snapshot_bytes_stay_separate_and_follow_updates ... ok
+test workspace::tests::stalled_subscriber_releases_its_slot_when_replay_evicts_its_cursor ... ok
+test workspace::turn_target::tests::a_body_holding_a_key_serde_json_reserves_is_refused ... ok
+test workspace::writable::task_create::tests::create_task_body_matches_the_fixture_contract ... ok
+test workspace::tests::owned_reads_settle_a_bot_append_that_a_kill_interrupted ... ok
+test workspace::claude_dispatch::reply::properties::a_shaped_key_split_across_deltas_is_never_published ... ok
+test workspace::claude_dispatch::grants::tests::a_store_may_reach_8_mib_but_not_pass_it ... ok
+test workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events ... ok
+test workspace::projection::tests::reads_a_pinned_inline_workspace_with_the_same_phone_snapshot ... ok
+test workspace::claude_turn::tests::stop_ends_a_turn_the_cpu_watchdog_keeps_renewing_and_no_process_of_it_survives ... ok
+test workspace::claude_turn::tests::stop_interrupts_a_line_that_is_still_being_skipped ... ok
+test workspace::claude_turn::tests::claude_runner_renews_a_silent_command_only_while_its_processes_gain_cpu_time ... ok
+test workspace::claude_turn::tests::claude_runner_renews_on_every_engine_event_and_waits_longer_for_a_running_tool ... ok
+
+test result: ok. 143 passed; 0 failed; 1 ignored; 0 measured; 110 filtered out; finished in 25.52s
+
