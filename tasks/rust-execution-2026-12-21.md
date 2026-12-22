@@ -99,7 +99,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `chat-turns`
 
 - [ ] **D3 · API và công cụ nội bộ** — So quyền Bot API, rotate/revoke key, hook, MCP, ACP và phạm vi tool theo bot. Giải thích chênh lệch MCP data trong log merge bằng fixture có và không có quyền.
-  Đợt ba 22/12: đã kiểm kê công cụ nội bộ của bot và quyền gọi từng route. `list_bots` khớp Node, gồm bot lưu trữ, quy tắc phòng ban và token hết hạn ([bằng chứng](../verification/baselines/2026-12-22-agents-tools/README.md)). Còn: các công cụ đọc và ghi khác, cổng nhận Bot API từ ngoài (kiểm tra khóa, giới hạn tần suất).
+  Đợt ba 22/12: đã kiểm kê công cụ nội bộ của bot và quyền gọi từng route. `list_bots` và `tool_result_read` khớp Node, gồm bot lưu trữ, quy tắc phòng ban và token hết hạn ([bằng chứng](../verification/baselines/2026-12-22-agents-tools/README.md)). Còn: các công cụ đọc và ghi khác, cổng nhận Bot API từ ngoài (kiểm tra khóa, giới hạn tần suất).
 
   `bot-api`, `internal-agent-contracts`
 
