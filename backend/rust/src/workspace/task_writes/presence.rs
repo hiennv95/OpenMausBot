@@ -42,6 +42,7 @@ struct Shared {
     brief: Map<String, Value>,
     order: Vec<String>,
     people: Vec<Person>,
+    people_dirty: bool,
     persisted_at: Option<u64>,
 }
 
@@ -262,6 +263,7 @@ impl Shared {
             brief,
             order,
             people: load_people(dir),
+            people_dirty: false,
             persisted_at: None,
         }
     }
@@ -322,24 +324,29 @@ impl Shared {
         {
             if self.people[index].language == language {
                 self.people[index].at = at;
-                return;
+            } else {
+                let mut person = self.people.remove(index);
+                person.language = language.to_owned();
+                person.at = at;
+                self.people.push(person);
+                self.people_dirty = true;
             }
-            let mut person = self.people.remove(index);
-            person.language = language.to_owned();
-            person.at = at;
-            self.people.push(person);
         } else {
             self.people.push(Person {
                 name: PEOPLE_KEY.to_owned(),
                 language: language.to_owned(),
                 at,
             });
+            self.people_dirty = true;
         }
         while self.people.len() > MAX_PEOPLE {
             self.people.remove(0);
         }
-        if let Err(cause) = write_bytes(&self.dir, PEOPLE_FILE, &self.people_bytes()) {
-            eprintln!("fixture person languages save failed: {cause}");
+        if self.people_dirty {
+            match write_bytes(&self.dir, PEOPLE_FILE, &self.people_bytes()) {
+                Ok(()) => self.people_dirty = false,
+                Err(cause) => eprintln!("fixture person languages save failed: {cause}"),
+            }
         }
     }
 
@@ -350,7 +357,9 @@ impl Shared {
         {
             self.set_brief("timeZone", json!(zone));
         }
-        let relabel = language.as_deref() != self.language();
+        let relabel = language
+            .as_deref()
+            .is_some_and(|tag| Some(tag) != self.language());
         if let Some(language) = language {
             self.set_brief("language", json!(language));
         }
@@ -372,10 +381,13 @@ impl Shared {
             || self.persisted_at.is_none()
             || at.saturating_sub(self.persisted_at.unwrap_or(0)) >= PERSIST_EVERY_MS
         {
-            self.persisted_at = Some(at);
-            if let Err(cause) = write_bytes(&self.dir, BRIEF_FILE, &self.brief_bytes()) {
-                eprintln!("fixture brief save failed: {cause}");
-            }
+            self.persisted_at = match write_bytes(&self.dir, BRIEF_FILE, &self.brief_bytes()) {
+                Ok(()) => Some(at),
+                Err(cause) => {
+                    eprintln!("fixture brief save failed: {cause}");
+                    None
+                }
+            };
         }
         returned
     }
@@ -528,6 +540,47 @@ mod tests {
                 "{bad:?} must reset like the pinned parser"
             );
         }
+    }
+
+    #[test]
+    fn presence_retries_failed_writes_on_the_next_ping() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut state = Shared::load(dir.path());
+        state.heard("en");
+        state.arrive(None, Some("en".to_owned()));
+        for name in [BRIEF_FILE, PEOPLE_FILE] {
+            let file = dir.path().join(name);
+            std::fs::remove_file(&file).unwrap();
+            std::fs::create_dir(&file).unwrap();
+        }
+        state.heard("vi");
+        state.arrive(None, Some("vi".to_owned()));
+        for name in [BRIEF_FILE, PEOPLE_FILE] {
+            std::fs::remove_dir(dir.path().join(name)).unwrap();
+        }
+        state.heard("vi");
+        state.arrive(None, Some("vi".to_owned()));
+        let reopened = Shared::load(dir.path());
+        assert_eq!(reopened.language(), Some("vi"));
+        assert_eq!(
+            reopened
+                .people
+                .first()
+                .map(|person| person.language.as_str()),
+            Some("vi")
+        );
+    }
+
+    #[test]
+    fn ping_without_language_keeps_the_brief_write_throttle() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut state = Shared::load(dir.path());
+        state.arrive(None, Some("vi".to_owned()));
+        let file = dir.path().join(BRIEF_FILE);
+        std::fs::remove_file(&file).unwrap();
+        state.arrive(None, None);
+        assert_eq!(state.language(), Some("vi"));
+        assert!(!file.exists());
     }
 
     #[test]
