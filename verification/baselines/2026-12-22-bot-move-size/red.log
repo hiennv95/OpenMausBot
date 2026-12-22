@@ -1,0 +1,396 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 131
+Progress: resolved 613, reused 613, downloaded 0, added 228
+Progress: resolved 613, reused 613, downloaded 0, added 521
+Progress: resolved 613, reused 613, downloaded 0, added 609
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 4.7s using pnpm v10.33.0
+▶ bot move size matches pinned Node on format 2
+  ✔ conversations and rows come from the stored history (3.905667ms)
+  ✔ plain files and nested folders (11.113042ms)
+  ✔ a bot with no folders (9.761875ms)
+  ✔ only task folders (3.204458ms)
+  ✔ files carried otherwise or never moved (20.190875ms)
+  ✔ files named like carried folders (18.386625ms)
+  ✔ secrets and dependency folders (17.725291ms)
+  ✔ names that are not portable (36.908ms)
+  ✔ thread folder names (22.040916ms)
+  ✔ links are never followed (18.384375ms)
+  ✖ the bot's workspace folder is itself a link (14.93675ms)
+  ✖ the bot's task folder is itself a link (6.46675ms)
+  ✖ a folder that cannot be read (6.142333ms)
+  ✔ a file in place of a bot folder (15.904083ms)
+  ✔ empty files and empty folders (7.037042ms)
+  ✔ another bot's folders are not counted (10.445708ms)
+  ✖ a very deep tree (99.448042ms)
+  ✔ counts of the plain layout are what the rules give (173.209208ms)
+  ✖ callers and routes (19.884834ms)
+✖ bot move size matches pinned Node on format 2 (3526.463833ms)
+▶ bot move size matches pinned Node on format 3
+  ✔ conversations and rows come from the stored history (4.801375ms)
+  ✔ plain files and nested folders (10.89325ms)
+  ✔ a bot with no folders (13.408125ms)
+  ✔ only task folders (5.082083ms)
+  ✔ files carried otherwise or never moved (50.157083ms)
+  ✔ files named like carried folders (27.100792ms)
+  ✔ secrets and dependency folders (39.95175ms)
+  ✔ names that are not portable (97.2455ms)
+  ✔ thread folder names (32.661083ms)
+  ✔ links are never followed (15.144959ms)
+  ✖ the bot's workspace folder is itself a link (8.723333ms)
+  ✖ the bot's task folder is itself a link (8.194375ms)
+  ✖ a folder that cannot be read (12.410792ms)
+  ✔ a file in place of a bot folder (14.729791ms)
+  ✔ empty files and empty folders (6.081167ms)
+  ✔ another bot's folders are not counted (9.273208ms)
+  ✖ a very deep tree (90.849875ms)
+  ✔ counts of the plain layout are what the rules give (125.887292ms)
+  ✖ callers and routes (12.269209ms)
+✖ bot move size matches pinned Node on format 3 (2965.775709ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 28
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6926.552166
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-move-size.test.mjs:217:15
+✖ the bot's workspace folder is itself a link (14.93675ms)
+  AssertionError [ERR_ASSERTION]: GET /api/bot-moves/fcbd7a05-ee6d-4569-9a19-0fe08529ef08/size
+  + actual - expected
+  
+    {
+      body: {
+  +     bytes: 0,
+  -     bytes: 9,
+        cap: 200000,
+        conversations: 3,
+  +     files: 0,
+  -     files: 1,
+        overCap: false,
+        rows: 6,
+        v: 1
+      },
+      status: 200
+  
+      at both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:220:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:217:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, bytes: 0, files: 0, conversations: 3, rows: 6, cap: 200000, overCap: false } },
+    expected: { status: 200, body: { v: 1, bytes: 9, files: 1, conversations: 3, rows: 6, cap: 200000, overCap: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-size.test.mjs:217:15
+✖ the bot's task folder is itself a link (6.46675ms)
+  AssertionError [ERR_ASSERTION]: GET /api/bot-moves/fcbd7a05-ee6d-4569-9a19-0fe08529ef08/size
+  + actual - expected
+  
+    {
+      body: {
+  +     bytes: 0,
+  -     bytes: 9,
+        cap: 200000,
+        conversations: 3,
+  +     files: 0,
+  -     files: 1,
+        overCap: false,
+        rows: 6,
+        v: 1
+      },
+      status: 200
+  
+      at both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:220:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:217:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, bytes: 0, files: 0, conversations: 3, rows: 6, cap: 200000, overCap: false } },
+    expected: { status: 200, body: { v: 1, bytes: 9, files: 1, conversations: 3, rows: 6, cap: 200000, overCap: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-size.test.mjs:217:15
+✖ a folder that cannot be read (6.142333ms)
+  AssertionError [ERR_ASSERTION]: GET /api/bot-moves/fcbd7a05-ee6d-4569-9a19-0fe08529ef08/size
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "Could not estimate this bot's move."
+  -     bytes: 2,
+  -     cap: 200000,
+  -     conversations: 3,
+  -     files: 1,
+  -     overCap: false,
+  -     rows: 6,
+  -     v: 1
+      },
+  +   status: 503
+  -   status: 200
+    }
+  
+      at both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:220:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:217:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "Could not estimate this bot's move." } },
+    expected: { status: 200, body: { v: 1, bytes: 2, files: 1, conversations: 3, rows: 6, cap: 200000, overCap: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-size.test.mjs:217:15
+✖ a very deep tree (99.448042ms)
+  AssertionError [ERR_ASSERTION]: GET /api/bot-moves/fcbd7a05-ee6d-4569-9a19-0fe08529ef08/size
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "Could not estimate this bot's move."
+  -     bytes: 1,
+  -     cap: 200000,
+  -     conversations: 3,
+  -     files: 1,
+  -     overCap: false,
+  -     rows: 6,
+  -     v: 1
+      },
+  +   status: 503
+  -   status: 200
+    }
+  
+      at both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:220:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:217:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "Could not estimate this bot's move." } },
+    expected: { status: 200, body: { v: 1, bytes: 1, files: 1, conversations: 3, rows: 6, cap: 200000, overCap: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-size.test.mjs:233:13
+✖ callers and routes (19.884834ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/fcbd7a05-ee6d-4569-9a19-0fe08529ef08/size
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "Only this place's owner moves a bot to or from it."
+  -     error: 'forbidden: this change must come from the desktop app or a paired device',
+  -     errorKey: 'serverError.auth.desktopOrPaired'
+      },
+      status: 403
+    }
+  
+      at both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:256:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:233:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 403, body: { error: "Only this place's owner moves a bot to or from it." } },
+    expected: { status: 403, body: { error: 'forbidden: this change must come from the desktop app or a paired device', errorKey: 'serverError.auth.desktopOrPaired' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-size.test.mjs:217:15
+✖ the bot's workspace folder is itself a link (8.723333ms)
+  AssertionError [ERR_ASSERTION]: GET /api/bot-moves/0925ae69-f0be-44b5-96ed-9af0fea26c74/size
+  + actual - expected
+  
+    {
+      body: {
+  +     bytes: 0,
+  -     bytes: 9,
+        cap: 200000,
+        conversations: 3,
+  +     files: 0,
+  -     files: 1,
+        overCap: false,
+        rows: 6,
+        v: 1
+      },
+      status: 200
+  
+      at both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:220:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:217:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, bytes: 0, files: 0, conversations: 3, rows: 6, cap: 200000, overCap: false } },
+    expected: { status: 200, body: { v: 1, bytes: 9, files: 1, conversations: 3, rows: 6, cap: 200000, overCap: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-size.test.mjs:217:15
+✖ the bot's task folder is itself a link (8.194375ms)
+  AssertionError [ERR_ASSERTION]: GET /api/bot-moves/0925ae69-f0be-44b5-96ed-9af0fea26c74/size
+  + actual - expected
+  
+    {
+      body: {
+  +     bytes: 0,
+  -     bytes: 9,
+        cap: 200000,
+        conversations: 3,
+  +     files: 0,
+  -     files: 1,
+        overCap: false,
+        rows: 6,
+        v: 1
+      },
+      status: 200
+  
+      at both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:220:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:217:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, bytes: 0, files: 0, conversations: 3, rows: 6, cap: 200000, overCap: false } },
+    expected: { status: 200, body: { v: 1, bytes: 9, files: 1, conversations: 3, rows: 6, cap: 200000, overCap: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-size.test.mjs:217:15
+✖ a folder that cannot be read (12.410792ms)
+  AssertionError [ERR_ASSERTION]: GET /api/bot-moves/0925ae69-f0be-44b5-96ed-9af0fea26c74/size
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "Could not estimate this bot's move."
+  -     bytes: 2,
+  -     cap: 200000,
+  -     conversations: 3,
+  -     files: 1,
+  -     overCap: false,
+  -     rows: 6,
+  -     v: 1
+      },
+  +   status: 503
+  -   status: 200
+    }
+  
+      at both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:220:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:217:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "Could not estimate this bot's move." } },
+    expected: { status: 200, body: { v: 1, bytes: 2, files: 1, conversations: 3, rows: 6, cap: 200000, overCap: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-size.test.mjs:217:15
+✖ a very deep tree (90.849875ms)
+  AssertionError [ERR_ASSERTION]: GET /api/bot-moves/0925ae69-f0be-44b5-96ed-9af0fea26c74/size
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "Could not estimate this bot's move."
+  -     bytes: 1,
+  -     cap: 200000,
+  -     conversations: 3,
+  -     files: 1,
+  -     overCap: false,
+  -     rows: 6,
+  -     v: 1
+      },
+  +   status: 503
+  -   status: 200
+    }
+  
+      at both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:220:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:217:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "Could not estimate this bot's move." } },
+    expected: { status: 200, body: { v: 1, bytes: 1, files: 1, conversations: 3, rows: 6, cap: 200000, overCap: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-size.test.mjs:233:13
+✖ callers and routes (12.269209ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bot-moves/0925ae69-f0be-44b5-96ed-9af0fea26c74/size
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "Only this place's owner moves a bot to or from it."
+  -     error: 'forbidden: this change must come from the desktop app or a paired device',
+  -     errorKey: 'serverError.auth.desktopOrPaired'
+      },
+      status: 403
+    }
+  
+      at both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:256:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:233:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 403, body: { error: "Only this place's owner moves a bot to or from it." } },
+    expected: { status: 403, body: { error: 'forbidden: this change must come from the desktop app or a paired device', errorKey: 'serverError.auth.desktopOrPaired' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

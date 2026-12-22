@@ -1,0 +1,128 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 331
+Progress: resolved 613, reused 613, downloaded 0, added 592
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.8s using pnpm v10.33.0
+▶ bot move size matches pinned Node on format 2
+  ✔ conversations and rows come from the stored history (2.519042ms)
+  ✔ plain files and nested folders (5.711916ms)
+  ✔ a bot with no folders (6.194334ms)
+  ✔ only task folders (2.114292ms)
+  ✔ files carried otherwise or never moved (9.61025ms)
+  ✔ files named like carried folders (7.553208ms)
+  ✔ secrets and dependency folders (15.183541ms)
+  ✔ names that are not portable (15.354792ms)
+  ✔ thread folder names (9.29125ms)
+  ✖ links are never followed (5.74275ms)
+  ✔ the bot's workspace folder is itself a link (3.804708ms)
+  ✔ the bot's task folder is itself a link (2.515333ms)
+  ✔ a folder that cannot be read (3.194541ms)
+  ✔ a file in place of a bot folder (8.58125ms)
+  ✔ empty files and empty folders (2.2765ms)
+  ✔ another bot's folders are not counted (3.137875ms)
+  ✔ a very deep tree (30.536917ms)
+  ✔ counts of the plain layout are what the rules give (48.861125ms)
+  ✔ callers and routes (13.949375ms)
+✖ bot move size matches pinned Node on format 2 (3101.385125ms)
+▶ bot move size matches pinned Node on format 3
+  ✔ conversations and rows come from the stored history (2.809958ms)
+  ✔ plain files and nested folders (6.250375ms)
+  ✔ a bot with no folders (4.483042ms)
+  ✔ only task folders (2.217167ms)
+  ✔ files carried otherwise or never moved (10.089792ms)
+  ✔ files named like carried folders (11.647917ms)
+  ✔ secrets and dependency folders (13.048417ms)
+  ✔ names that are not portable (28.568375ms)
+  ✔ thread folder names (16.595917ms)
+  ✖ links are never followed (11.020875ms)
+  ✔ the bot's workspace folder is itself a link (7.280834ms)
+  ✔ the bot's task folder is itself a link (15.091208ms)
+  ✔ a folder that cannot be read (10.923917ms)
+  ✔ a file in place of a bot folder (21.065333ms)
+  ✔ empty files and empty folders (6.315708ms)
+  ✔ another bot's folders are not counted (6.124834ms)
+  ✔ a very deep tree (64.015833ms)
+  ✔ counts of the plain layout are what the rules give (85.741417ms)
+  ✔ callers and routes (12.079875ms)
+✖ bot move size matches pinned Node on format 3 (2757.076292ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 36
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6264.93775
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-move-size.test.mjs:217:15
+✖ links are never followed (5.74275ms)
+  AssertionError [ERR_ASSERTION]: GET /api/bot-moves/6f6e77e7-7dab-4216-a26b-6de30b22c52a/size
+  + actual - expected
+  
+    {
+      body: {
+  +     bytes: 1571,
+  -     bytes: 4,
+        cap: 200000,
+        conversations: 3,
+  +     files: 4,
+  -     files: 1,
+        overCap: false,
+        rows: 6,
+        v: 1
+      },
+      status: 200
+  
+      at both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:220:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:217:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, bytes: 1571, files: 4, conversations: 3, rows: 6, cap: 200000, overCap: false } },
+    expected: { status: 200, body: { v: 1, bytes: 4, files: 1, conversations: 3, rows: 6, cap: 200000, overCap: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-size.test.mjs:217:15
+✖ links are never followed (11.020875ms)
+  AssertionError [ERR_ASSERTION]: GET /api/bot-moves/cc48ab8d-7e94-454d-b1ce-20b021fb4480/size
+  + actual - expected
+  
+    {
+      body: {
+  +     bytes: 473,
+  -     bytes: 4,
+        cap: 200000,
+        conversations: 3,
+  +     files: 4,
+  -     files: 1,
+        overCap: false,
+        rows: 6,
+        v: 1
+      },
+      status: 200
+  
+      at both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:205:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:220:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a1bcab800ec46c1a2/backend/rust/tests/differential/bot-move-size.test.mjs:217:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, bytes: 473, files: 4, conversations: 3, rows: 6, cap: 200000, overCap: false } },
+    expected: { status: 200, body: { v: 1, bytes: 4, files: 1, conversations: 3, rows: 6, cap: 200000, overCap: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

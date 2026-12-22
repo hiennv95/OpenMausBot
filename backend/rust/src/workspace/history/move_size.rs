@@ -1,20 +1,18 @@
 use super::{Reads, error, projected_bot, sql};
-use crate::workspace::{CompanionRead, folder};
+use crate::workspace::CompanionRead;
 use axum::extract::State;
 use axum::http::{HeaderMap, Method, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
-use rustix::fs::{AtFlags, Dir, FileType, Mode, openat, statat};
-use rustix::io::Errno;
+use omb_backend::bot_move_files::{MAX_BOT_FILES, moved_file_path, walks_into};
+use rustix::fs::{AtFlags, Dir, FileType, Mode, OFlags, openat, statat};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashSet;
 use std::fs::File;
 use std::io;
 
-const MAX_FILES: usize = 200_000;
 const MAX_ENTRIES: usize = 500_000;
-const MAX_DEPTH: usize = 128;
 
 pub(super) async fn get(
     State(reads): State<Reads>,
@@ -31,6 +29,14 @@ pub(super) async fn get(
     else {
         return StatusCode::NOT_FOUND.into_response();
     };
+    let gate = if matches!(method, Method::GET | Method::HEAD) {
+        reads.app.desktop.authorize_read(&headers).map(drop)
+    } else {
+        reads.app.desktop.authorize_write(&headers)
+    };
+    if let Err(refusal) = gate {
+        return crate::protocol::refusal_response(refusal);
+    }
     if let Err(refusal) =
         super::move_state::require_desktop_main(&reads, &headers, companion.is_some())
     {
@@ -67,7 +73,7 @@ pub(super) async fn get(
     let result = tokio::task::spawn_blocking(move || {
         let _permit = permit;
         lease.ensure_current()?;
-        let mut estimate = estimate_files(&lease.open_root()?, &id, MAX_FILES)?;
+        let mut estimate = estimate_files(&lease.open_root()?, &id, MAX_BOT_FILES)?;
         let guard = reads
             .history
             .database
@@ -108,14 +114,6 @@ struct Estimate {
     over_cap: bool,
 }
 
-#[derive(Clone, Copy)]
-enum Location {
-    Workspace,
-    ThreadFolders,
-    Thread,
-    Nested,
-}
-
 fn estimate_files(root: &File, bot: &str, cap: usize) -> io::Result<Estimate> {
     let mut estimate = Estimate {
         v: 1,
@@ -127,103 +125,73 @@ fn estimate_files(root: &File, bot: &str, cap: usize) -> io::Result<Estimate> {
         over_cap: false,
     };
     let mut entries = MAX_ENTRIES;
-    for (name, location) in [
-        ("workspaces", Location::Workspace),
-        ("task-workspaces", Location::ThreadFolders),
-    ] {
-        if let Some(parent) = optional_dir(root, name)?
-            && let Some(dir) = optional_dir(&parent, bot)?
-        {
-            scan(
-                &dir,
-                location,
-                name.len() + 1 + bot.len(),
-                0,
-                &mut entries,
-                &mut estimate,
-            )?;
-        }
+    for parent in ["workspaces", "task-workspaces"] {
+        scan(
+            root,
+            &format!("{parent}/{bot}"),
+            &mut entries,
+            &mut estimate,
+        )?;
     }
     Ok(estimate)
 }
 
-fn optional_dir(parent: &File, name: &str) -> io::Result<Option<File>> {
-    match openat(parent, name, folder::DIR, Mode::empty()) {
-        Ok(dir) => Ok(Some(File::from(dir))),
-        Err(Errno::NOENT | Errno::NOTDIR | Errno::LOOP) => Ok(None),
-        Err(error) => Err(error.into()),
-    }
-}
-
+/// A folder that cannot be opened or listed counts as empty, and links on the way to it are followed;
+/// links below it are never followed.
 fn scan(
-    dir: &File,
-    location: Location,
-    prefix: usize,
-    depth: usize,
+    root: &File,
+    relative: &str,
     remaining: &mut usize,
     estimate: &mut Estimate,
 ) -> io::Result<()> {
-    if estimate.over_cap {
+    let Ok(dir) = openat(
+        root,
+        relative,
+        OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+        Mode::empty(),
+    ) else {
         return Ok(());
-    }
-    if depth >= MAX_DEPTH {
-        return Err(io::ErrorKind::FileTooLarge.into());
-    }
-    for entry in Dir::read_from(dir)? {
-        let entry = entry?;
-        let filename = entry.file_name();
-        if matches!(filename.to_bytes(), b"." | b"..") {
+    };
+    let Ok(listing) = Dir::new(dir) else {
+        return Ok(());
+    };
+    let mut names = Vec::new();
+    for entry in listing {
+        let Ok(entry) = entry else {
+            return Ok(());
+        };
+        if matches!(entry.file_name().to_bytes(), b"." | b"..") {
             continue;
         }
         *remaining = remaining
             .checked_sub(1)
             .ok_or(io::ErrorKind::FileTooLarge)?;
-        let Ok(name) = filename.to_str() else {
-            continue;
-        };
-        let length = prefix + 1 + name.encode_utf16().count();
-        if length > 4096
-            || !portable_component(name)
-            || matches!(name, ".openmausbot-secrets" | "node_modules")
-        {
+        if let Ok(name) = entry.file_name().to_str() {
+            names.push(name.to_owned());
+        }
+    }
+    for name in names {
+        if estimate.over_cap {
+            break;
+        }
+        if name == "node_modules" {
             continue;
         }
-        if matches!(location, Location::Workspace | Location::Thread)
-            && matches!(name, ".claude" | ".agents" | ".grok")
-            || matches!(location, Location::Workspace) && matches!(name, "skills" | "memory")
-        {
-            continue;
-        }
-        let Ok(stat) = statat(dir, filename, AtFlags::SYMLINK_NOFOLLOW) else {
+        let path = format!("{relative}/{name}");
+        let Ok(stat) = statat(root, path.as_str(), AtFlags::SYMLINK_NOFOLLOW) else {
             continue;
         };
         match FileType::from_raw_mode(stat.st_mode) {
-            FileType::Directory => {
-                let next = match location {
-                    Location::ThreadFolders if segment_id(name, 200) => Location::Thread,
-                    Location::ThreadFolders => continue,
-                    _ => Location::Nested,
-                };
-                if let Some(child) = optional_dir(dir, name)? {
-                    scan(&child, next, length, depth + 1, remaining, estimate)?;
-                }
-            }
-            FileType::RegularFile
-                if !(matches!(location, Location::ThreadFolders)
-                    || matches!(location, Location::Workspace) && name == "MEMORY.md") =>
-            {
+            FileType::Directory if walks_into(&path) => scan(root, &path, remaining, estimate)?,
+            FileType::RegularFile if moved_file_path(&path) => {
                 estimate.files += 1;
-                let size = u64::try_from(stat.st_size).map_err(io::Error::other)?;
                 estimate.bytes = estimate
                     .bytes
-                    .checked_add(size)
+                    .checked_add(u64::try_from(stat.st_size).map_err(io::Error::other)?)
                     .ok_or(io::ErrorKind::FileTooLarge)?;
                 estimate.over_cap = estimate.files > estimate.cap;
             }
             _ => {}
-        }
-        if estimate.over_cap {
-            break;
         }
     }
     Ok(())
@@ -235,42 +203,6 @@ pub(super) fn segment_id(value: &str, limit: usize) -> bool {
         && value
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-}
-
-fn portable_component(name: &str) -> bool {
-    if name.contains(['\\', ':']) || name.ends_with(['.', ' ']) {
-        return false;
-    }
-    let base = name
-        .split('.')
-        .next()
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    !matches!(
-        base.as_str(),
-        "con"
-            | "prn"
-            | "aux"
-            | "nul"
-            | "com1"
-            | "com2"
-            | "com3"
-            | "com4"
-            | "com5"
-            | "com6"
-            | "com7"
-            | "com8"
-            | "com9"
-            | "lpt1"
-            | "lpt2"
-            | "lpt3"
-            | "lpt4"
-            | "lpt5"
-            | "lpt6"
-            | "lpt7"
-            | "lpt8"
-            | "lpt9"
-    )
 }
 
 #[cfg(test)]
@@ -288,10 +220,12 @@ mod tests {
         let name = OsStr::from_bytes(b"\xff");
         #[cfg(not(target_os = "linux"))]
         let name = ".openmausbot-secrets";
-        std::fs::write(workspace.path().join(name), b"data").unwrap();
-        let directory = File::open(workspace.path()).unwrap();
-        let mut estimate = estimate_files(&directory, "test", MAX_FILES).unwrap();
-        let error = scan(&directory, Location::Workspace, 0, 0, &mut 0, &mut estimate).unwrap_err();
+        let folder = workspace.path().join("workspaces/test");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join(name), b"data").unwrap();
+        let root = File::open(workspace.path()).unwrap();
+        let mut estimate = estimate_files(&root, "test", MAX_BOT_FILES).unwrap();
+        let error = scan(&root, "workspaces/test", &mut 0, &mut estimate).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::FileTooLarge);
         assert_eq!(estimate.files, 0);
     }
