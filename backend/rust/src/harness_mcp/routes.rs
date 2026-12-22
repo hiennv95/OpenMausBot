@@ -12,6 +12,7 @@ use super::catalog::catalog;
 use super::hook;
 use super::json::Json;
 use super::roster::{self, RosterSource};
+use super::session::{self, HistorySource};
 use super::tool_results::{MAX_UNITS, ToolResults};
 
 pub const MAX_BODY_BYTES: usize = 1_000_000;
@@ -27,6 +28,7 @@ pub struct Harness {
     bot_exists: Box<dyn Fn(&str) -> bool + Send + Sync>,
     roster: Option<Box<dyn RosterSource>>,
     tool_results: ToolResults,
+    history: Option<Arc<dyn HistorySource>>,
     #[cfg(feature = "data")]
     data: Option<Arc<crate::data::tools::DataService>>,
 }
@@ -45,6 +47,7 @@ impl Harness {
             bot_exists: Box::new(bot_exists),
             roster: None,
             tool_results: ToolResults::default(),
+            history: None,
             #[cfg(feature = "data")]
             data: None,
         }
@@ -53,6 +56,12 @@ impl Harness {
     /// The bots and department rule behind the agents server's reads; without it they answer not ported.
     pub fn with_roster(mut self, roster: impl RosterSource + 'static) -> Self {
         self.roster = Some(Box::new(roster));
+        self
+    }
+
+    /// The conversations behind `session-search` and `session-read`; without them both answer not ported.
+    pub fn with_history(mut self, history: impl HistorySource + 'static) -> Self {
+        self.history = Some(Arc::new(history));
         self
     }
 
@@ -191,6 +200,9 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
             }
         }
         (&Method::GET, "/api/internal/agents") => agents_roster(&harness, &capability),
+        (&Method::GET, path @ ("/api/internal/session-search" | "/api/internal/session-read")) => {
+            session_history(&harness, &capability, path.ends_with("search"), query).await
+        }
         (&Method::GET, "/api/internal/tool-result") => {
             read_tool_result(&harness, &capability, &query)
         }
@@ -245,6 +257,44 @@ fn agents_roster(harness: &Harness, capability: &Capability) -> Response {
         Err(roster::Unsupported(what)) => error(
             StatusCode::NOT_IMPLEMENTED,
             &format!("the bot list needs {what}, which the Rust backend has not ported"),
+        ),
+    }
+}
+
+async fn session_history(
+    harness: &Harness,
+    capability: &Capability,
+    searching: bool,
+    query: Vec<(String, String)>,
+) -> Response {
+    let Some(source) = harness.history.clone() else {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: session history",
+        );
+    };
+    let thread = capability.thread_id.clone();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_millis() as i64);
+    let answered = tokio::task::spawn_blocking(move || {
+        if searching {
+            session::search(source.as_ref(), &thread, &query, now)
+        } else {
+            session::read(source.as_ref(), &thread, &query)
+        }
+    })
+    .await;
+    match answered {
+        Ok((status, body)) => (
+            StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            [(header::CONTENT_TYPE, "application/json")],
+            body.to_string(),
+        )
+            .into_response(),
+        Err(_) => error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "The conversation history could not be read, so no answer is given",
         ),
     }
 }
@@ -342,31 +392,7 @@ fn read_tool_result(
 
 /// `Number(text)` when it is a non-negative safe integer.
 fn js_safe_integer(text: &str) -> Option<usize> {
-    const WHITESPACE: &[char] = &['\u{feff}', '\u{a0}', '\u{2028}', '\u{2029}'];
-    let text = text.trim_matches(|c: char| c.is_whitespace() || WHITESPACE.contains(&c));
-    let radix = |digits: &str, base| {
-        digits
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric())
-            .then(|| u64::from_str_radix(digits, base).ok())
-            .flatten()
-    };
-    let value = if text.is_empty() {
-        0.0
-    } else if let Some(digits) = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
-        radix(digits, 16)? as f64
-    } else if let Some(digits) = text.strip_prefix("0o").or_else(|| text.strip_prefix("0O")) {
-        radix(digits, 8)? as f64
-    } else if let Some(digits) = text.strip_prefix("0b").or_else(|| text.strip_prefix("0B")) {
-        radix(digits, 2)? as f64
-    } else if text
-        .bytes()
-        .all(|byte| byte.is_ascii_digit() || b"+-.eE".contains(&byte))
-    {
-        text.parse::<f64>().ok()?
-    } else {
-        return None;
-    };
+    let value = crate::js_data::number(text);
     (value >= 0.0 && value.fract() == 0.0 && value <= 9_007_199_254_740_991.0)
         .then_some(value as usize)
 }

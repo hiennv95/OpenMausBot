@@ -28,6 +28,25 @@ try {
     ids[key] = { bot: bot.id, thread: store.bot(bot.id).threadId };
     if (task) store.patchTask(bot.id, ids[key].thread, task);
   }
+  for (const { key, bot, title, patch = {}, raw } of spec.tasks ?? []) {
+    const task = store.createTask(ids[bot].bot, title, false);
+    assert.ok(task);
+    if (Object.keys(patch).length) store.patchTask(ids[bot].bot, task.threadId, patch);
+    if (raw) {
+      Object.assign(store.bot(ids[bot].bot).tasks.find((one) => one.threadId === task.threadId), raw);
+      store.patchTask(ids[bot].bot, task.threadId, { pinned: false });
+    }
+    ids[key] = { bot: ids[bot].bot, thread: task.threadId };
+  }
+  for (const { key, name, members, patch = {} } of spec.rooms ?? []) {
+    const room = store.createGroup(name, members.map((member) => ids[member].bot));
+    if (Object.keys(patch).length) store.patchGroup(room.id, patch);
+    ids[key] = { room: room.id, thread: room.threadId };
+  }
+  for (const { thread, ...message } of spec.messages ?? []) {
+    store.appendMessage(ids[thread].thread, { role: "user", kind: "text", ...message });
+  }
+  for (const key of spec.deleted ?? []) store.deleteTasks(ids[key].bot, [ids[key].thread]);
   if (spec.coordination) writeDepartmentCoordination(spec.coordination);
   flushLaterSaves();
   closeThreadRows();

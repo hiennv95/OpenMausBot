@@ -154,10 +154,16 @@ async fn main() -> io::Result<()> {
     #[cfg(unix)]
     let harness = match (&workspace_lease, &workspace_events) {
         (Some(lease), Some(events)) => {
-            harness.with_roster(workspace::harness_roster::WorkspaceRoster {
-                workspace: std::sync::Arc::downgrade(events),
-                directory: lease.lock().await.directory().to_owned(),
-            })
+            let directory = lease.lock().await.directory().to_owned();
+            harness
+                .with_roster(workspace::harness_roster::WorkspaceRoster {
+                    workspace: std::sync::Arc::downgrade(events),
+                    directory: directory.clone(),
+                })
+                .with_history(workspace::harness_history::WorkspaceHistory {
+                    workspace: std::sync::Arc::downgrade(events),
+                    directory,
+                })
         }
         _ => harness,
     };

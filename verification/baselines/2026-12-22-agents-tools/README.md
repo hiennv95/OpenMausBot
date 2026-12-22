@@ -180,7 +180,8 @@ either side with the fake CLI (Node refuses to start one because its engine cann
 | agents-tools + desktop-readiness + hosted-independence | 23 tests, 23 pass, 0 skipped (`logs/related2-quick.log`) |
 | `verification/engine-invocation.mjs` | exit 0 (`logs/related2-engine-invocation.log`) |
 
-## 6. Slices not started: `session_search`, `session_read`, `list_rooms`
+## 6. Notes made before slice 2 (kept)
+
 
 Stopped at the end of slice 1. What the next slice needs, found by reading `routes/internal-session-history.ts` and what it
 calls:
@@ -205,3 +206,48 @@ calls:
 - Output limit: `session_read` cuts text at 8000 units and appends `…`; `session_search` takes at most 25 hits (default 12).
 
 `list_rooms` was not read.
+
+## 7. Wave 2, slice 2: `session_search` and `session_read`
+
+Correction to section 6: `workspace/history/search.rs` is the UI `/api/search` (a `LIKE` scan), not the recall query, so it
+is not reused. Rust now runs Node's own FTS5 query (`message-db.ts:824-866`, `780`) on `messages_fts` through
+`workspace/harness_history.rs`, and the routes and tool text live in `harness_mcp/session.rs` and `agents_call.rs`.
+
+| Piece | Node | Rust |
+|---|---|---|
+| `GET session-search`, `GET session-read` | `routes/internal-session-history.ts` | `harness_mcp/routes.rs` `session_history` |
+| sender and conversation check (`unknown sender`, `source conversation does not belong to sender`) | `resolveSender` | `HistorySource::scope` |
+| own threads: main, tasks, member rooms, less Bot API threads (`index.ts:1016`, `1157-1160`) | `recallThreads` | `scope`; also excludes tasks with `routineRunId` (Rust has no routines) |
+| `ftsQuery`, stop words, CJK boundary | `message-db.ts:742-760` | `session::fts_query` |
+| `bm25`, `snippet(...,48)`, digests last, `since`/`until` on `m.at` | `recallMessages` | `HistorySource::recall` |
+| `session_read` alias, blank arguments dropped | `agents-call.ts` `resolve`, `dropBlankArguments` | `agents_call::session_arguments` |
+| tool text, `recallWhen` in the host zone, 8000-unit read cut | `agents-call.ts:800-870` | `agents_call::session`, `read_message` |
+
+Refused with "not ported to the Rust backend" (never answered short): `scope` `threads`, `memory`, `team`; `scope` `all`
+(the default) for a bot whose memory is on, because memory-file and team-memory hits are not held; a `since`/`until`
+that contains a digit and is none of span, today, yesterday, `YYYY-MM-DD`, a millisecond time or an ISO date-time
+(Node falls back to `Date.parse`); a room whose `audienceFloor` is set or whose member has a `visibility` other than
+everyone; any hit or read that Node would disclose to a room (a call made inside a room that reads a private thread),
+because the disclosure line is a write. A digit-free `since` answers Node's 400, as `Date.parse` is `NaN` there.
+
+Differences kept on purpose: a `q` with a NUL answers 400 "q cannot contain a NUL character" (Node passes it to SQLite and
+answers its raw "unterminated string"); a missing or damaged FTS index answers 503 with a plain sentence; the Rust
+main-thread task title is `Main` where Node has retitled it, so route bodies compare without `task` for the main thread.
+
+Tests (`tests/differential/agents-tools.test.mjs`, now 14): a 40-call table of `session_search` (operators, quotes, `*`,
+parentheses, `NEAR`, a 7200-character query, CJK and kana, limits, ranges, archived, deleted, Bot API and other-bot
+content, a room) and `session_read` plus the route (forged, hooks, ended and no token, another bot's thread) are equal
+to pinned Node over a Node-written history; rows Rust wrote through its own routes are found by Node's `recallMessages`
+on a copy of the same `messages.db` with the same hits as Rust's route, and Node's FTS `integrity-check` passes on it.
+Not tested: digest rows, rows after an edit/delete/branch (those writers belong to the history work), a damaged index.
+
+| Run | Result |
+|---|---|
+| `logs/red3-session.log` (build of the branch base) | 14 tests, 10 pass, 4 fail (the four new ones) |
+| `logs/green3-session.log` | 14 pass, 0 fail, 0 skipped |
+| `logs/defect3-bot-api-thread-read.log` (Bot API tasks left in the thread list) | caught: `recent`; reverted |
+| `logs/cargo-test-3.log` (`--lib`, `harness_mcp`, `agents_roster`) | 233 + 3 + 7 pass, 4 ignored |
+| `logs/related3-quick.log` (agents-tools, desktop-readiness, hosted-independence) | 27 pass, 0 skipped |
+| `logs/related3-conversation-writes.log` | 111 tests, 106 pass, 0 fail, 3 skipped, 2 todo |
+| `logs/related3-engine-invocation.log` | exit 0 |
+| `cargo fmt --check`; clippy `-D warnings --all-targets`, default and `--all-features` | clean (`logs/clippy-*-3.log`) |

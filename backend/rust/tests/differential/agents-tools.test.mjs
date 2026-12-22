@@ -171,7 +171,7 @@ async function rig(t, side, spec) {
     return `Bearer ${env.OMB_COMMS_TOKEN}`;
   };
   return {
-    ids, agent, named, server, finish, tools, turn,
+    ids, agent, named, server, finish, tools, turn, dir,
     hooks: `Bearer ${(await readFile(join(capture, "token"), "utf8")).trim()}`,
     token: `Bearer ${mcp.agents.env.OMB_COMMS_TOKEN}`,
     end: async () => {
@@ -473,4 +473,213 @@ test("the Bot API fence refuses the routes pinned Node's own fence module refuse
   const golden = JSON.parse(await readFile(fileURLToPath(new URL("../fixtures/bot-api-fence.json", import.meta.url)), "utf8"));
   assert.deepEqual(golden, { refusal: BOT_API_REFUSAL, table });
   assert.ok(table.some((row) => !row.refused) && table.some((row) => row.refused));
+});
+
+
+const A = 1_767_268_800_000;
+const minute = 60_000;
+const longText = `zebra ${"lorem ipsum ".repeat(900)}END`;
+const sessionSpec = () => ({
+  bots: [
+    bot("asker", { patch: { memoryEnabled: false } }),
+    bot("peer"),
+    bot("memo"),
+  ],
+  tasks: [
+    { key: "work", bot: "asker", title: "Pricing refactor" },
+    { key: "old", bot: "asker", title: "Old audit", patch: { archivedAt: A + 90 * minute } },
+    { key: "gone", bot: "asker", title: "Doomed" },
+    { key: "api", bot: "asker", title: "From the API", raw: { botApi: true } },
+    { key: "peerWork", bot: "peer", title: "Peer private" },
+  ],
+  rooms: [{ key: "team", name: "Pricing room", members: ["asker", "peer"] }],
+  messages: [
+    { thread: "asker", text: "Please audit the pricing page", at: A },
+    { thread: "asker", role: "bot", text: "The pricing audit found three broken links on /plans", at: A + minute },
+    { thread: "asker", text: "猫のabc 検索 テスト カタカナ", at: A + 2 * minute },
+    { thread: "asker", role: "bot", text: "[Message from @peer, another bot in this OpenMausBot workspace] pricing numbers attached", at: A + 3 * minute },
+    { thread: "asker", text: longText, at: A + 4 * minute },
+    { thread: "asker", text: "tabs\tand\n\nnewlines  about   widgets", at: A + 5 * minute },
+    { thread: "asker", text: "AND OR NOT NEAR * ^ : ( ) \"quoted\" - pricing", at: A + 6 * minute },
+    { thread: "work", text: "refactor the pricing table in the task", at: A + 10 * minute },
+    { thread: "old", text: "archived pricing audit notes", at: A + 20 * minute },
+    { thread: "gone", text: "vanishedword was said here", at: A + 30 * minute },
+    { thread: "api", text: "apiword said by an outside key", at: A + 40 * minute },
+    { thread: "peer", text: "secretword in the peer's private conversation", at: A + 50 * minute },
+    { thread: "peerWork", text: "secretword in the peer's task", at: A + 60 * minute },
+    { thread: "team", text: "roomword pricing decided in the room", at: A + 70 * minute },
+    { thread: "asker", text: "Zebra pricing again on the next day", at: A + 26 * 60 * minute },
+  ],
+  deleted: ["gone"],
+});
+
+/** Message ids as stable words, so two servers' answers compare. */
+const idsAsWords = (value) => {
+  const seen = new Map();
+  return JSON.parse(JSON.stringify(value).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, (id) => `<id ${seen.set(id, seen.get(id) ?? seen.size + 1).get(id)}>`));
+};
+
+const sessionRound = async (rigged) => {
+  const call = (name, args) => rigged.tools(name, args);
+  const calls = {
+    plain: ["session_search", { query: "pricing" }],
+    stopwords: ["session_search", { query: "the pricing of the audit" }],
+    onlyStop: ["session_search", { query: "the of" }],
+    phrase: ["session_search", { query: "broken links" }],
+    miss: ["session_search", { query: "nonexistentword" }],
+    cjk: ["session_search", { query: "猫" }],
+    cjkMixed: ["session_search", { query: "猫のabc" }],
+    kana: ["session_search", { query: "カタカナ" }],
+    operators: ["session_search", { query: "AND OR NOT" }],
+    star: ["session_search", { query: "*" }],
+    quote: ["session_search", { query: "\"quoted\" -" }],
+    paren: ["session_search", { query: "( ) : ^" }],
+    near: ["session_search", { query: "NEAR/2 pricing" }],
+    huge: ["session_search", { query: "pricing ".repeat(900) }],
+    whitespace: ["session_search", { query: "tabs and widgets" }],
+    peer: ["session_search", { query: "numbers attached" }],
+    limit1: ["session_search", { query: "pricing", limit: 1 }],
+    limit99: ["session_search", { query: "pricing", limit: 99 }],
+    limitText: ["session_search", { query: "pricing", limit: 2.9 }],
+    recent: ["session_search", { since: "9999d", until: "2026-06-30" }],
+    recentWindow: ["session_search", { since: "2026-01-01", until: "2026-01-01" }],
+    recentEpoch: ["session_search", { since: String(A + 5 * minute), until: String(A + 10 * minute) }],
+    recentNone: ["session_search", { since: "1h" }],
+    untilOnly: ["session_search", { query: "pricing", until: "2026-01-01" }],
+    spanSince: ["session_search", { query: "pricing", since: "9999d" }],
+    stamp: ["session_search", { query: "pricing", since: "2026-01-01T12:02:00Z", until: "2026-01-01T12:06:30.500Z" }],
+    badSince: ["session_search", { query: "pricing", since: "next week" }],
+    noQuery: ["session_search", {}],
+    blanks: ["session_search", { query: "  ", since: "", scope: null }],
+    archived: ["session_search", { query: "archived" }],
+    deleted: ["session_search", { query: "vanishedword" }],
+    botApi: ["session_search", { query: "apiword" }],
+    otherBot: ["session_search", { query: "secretword" }],
+    room: ["session_search", { query: "roomword" }],
+    scopeConversations: ["session_search", { query: "pricing", scope: "conversations" }],
+    scopeAll: ["session_search", { query: "pricing", scope: "all" }],
+    scopeBad: ["session_search", { query: "pricing", scope: "nowhere" }],
+  };
+  const out = {};
+  for (const [key, [name, args]] of Object.entries(calls)) out[key] = await call(name, args);
+  return idsAsWords(out);
+};
+
+test("session_search answers like pinned Node's agents server over a Node-written history", {
+  skip: process.platform === "win32", timeout: 300_000,
+}, async (t) => {
+  const { node, rust } = await both(t, sessionSpec(), sessionRound);
+  assert.equal(node.plain.result.isError, false, JSON.stringify(node.plain));
+  assert.match(node.plain.result.content[0].text, /pricing/);
+  assert.match(node.room.result.content[0].text, /room "Pricing room"/);
+  assert.match(node.otherBot.result.content[0].text, /^Nothing of yours/);
+  for (const key of Object.keys(node)) assert.deepEqual(rust[key], node[key], key);
+});
+
+const hitsFor = async (rigged, query) => (await rigged.agent(`/api/internal/session-search?fromBotId=${rigged.ids.asker.bot}&q=${encodeURIComponent(query)}&scope=conversations`)).body.hits;
+const rawThread = (rigged, name) => rigged.ids[name.replace(/:thread$/, "")].thread;
+
+const readRound = async (rigged) => {
+  const out = {};
+  const messages = {};
+  for (const [key, query] of Object.entries({ first: "audit", long: "lorem", cjk: "猫", peer: "numbers", work: "refactor", archived: "archived", room: "roomword" })) {
+    const hit = (await hitsFor(rigged, query))[0];
+    messages[key] = { thread_id: rawThread(rigged, hit.threadId), message_id: hit.messageId };
+  }
+  for (const [key, args] of Object.entries(messages)) out[key] = await rigged.tools("session_read", args);
+  out.viaSearch = await rigged.tools("session_search", messages.first);
+  out.missing = await rigged.tools("session_read", { thread_id: messages.first.thread_id, message_id: "no-such" });
+  out.noMessage = await rigged.tools("session_read", { thread_id: messages.first.thread_id });
+  out.blankThread = await rigged.tools("session_read", { thread_id: " ", message_id: messages.first.message_id });
+  out.otherBotThread = await rigged.tools("session_read", { thread_id: rigged.ids.peer.thread, message_id: messages.first.message_id });
+  out.peerPrivate = await (async () => {
+    const hit = (await rigged.agent(`/api/internal/session-search?fromBotId=${rigged.ids.peer.bot}&q=secretword`)).status;
+    return hit;
+  })();
+  out.route = {
+    both: await rigged.agent(`/api/internal/session-read?fromBotId=${rigged.ids.asker.bot}&threadId=${messages.first.thread_id}&messageId=${messages.first.message_id}`),
+    none: await rigged.agent(`/api/internal/session-read?fromBotId=${rigged.ids.asker.bot}`),
+    notBot: await rigged.agent("/api/internal/session-read?fromBotId=nobody&threadId=a&messageId=b"),
+    noToken: await rigged.agent("/api/internal/session-read", null),
+    hooks: await rigged.agent("/api/internal/session-read", rigged.hooks),
+    searchBad: await rigged.agent(`/api/internal/session-search?fromBotId=${rigged.ids.asker.bot}`),
+    searchLimit: await rigged.agent(`/api/internal/session-search?fromBotId=${rigged.ids.asker.bot}&q=pricing&limit=abc`),
+    searchHooks: await rigged.agent("/api/internal/session-search?q=x", rigged.hooks),
+  };
+  for (const { body } of Object.values(out.route)) {
+    for (const row of [body, ...(body?.hits ?? [])]) if (row?.threadId === "asker:thread") delete row.task;
+  }
+  await rigged.end();
+  out.ended = await rigged.tools("session_search", { query: "pricing" });
+  out.endedRoute = await rigged.agent(`/api/internal/session-search?fromBotId=${rigged.ids.asker.bot}&q=pricing`);
+  out.forged = await rigged.tools("session_read", messages.first, { token: "ab".repeat(32) });
+  return idsAsWords(out);
+};
+
+test("session_read answers like pinned Node, and another bot's conversation stays unread", {
+  skip: process.platform === "win32", timeout: 300_000,
+}, async (t) => {
+  const { node, rust } = await both(t, sessionSpec(), readRound);
+  assert.equal(node.first.result.isError, false, JSON.stringify(node.first));
+  assert.match(node.long.result.content[0].text, /…\n/);
+  assert.equal(node.otherBotThread.result.isError, true);
+  assert.equal(node.ended.result.isError, true);
+  for (const key of Object.keys(node)) assert.deepEqual(rust[key], node[key], key);
+});
+
+test("what this backend does not hold is refused in words, never answered short", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const rigged = await rig(t, "rust", sessionSpec());
+  for (const scope of ["memory", "team", "threads"]) {
+    const refused = await rigged.tools("session_search", { query: "pricing", scope });
+    assert.equal(refused.result.isError, true, scope);
+    assert.match(refused.result.content[0].text, /not ported to the Rust backend/, scope);
+  }
+  for (const since of ["last 2 tuesdays", "2026-01-01 10:00", "Jan 1 2026"]) {
+    const refused = await rigged.tools("session_search", { query: "pricing", since });
+    assert.equal(refused.result.isError, true, since);
+    assert.match(refused.result.content[0].text, /not ported to the Rust backend/, since);
+  }
+  const nul = await rigged.tools("session_search", { query: "pricing\u0000audit" });
+  assert.equal(nul.result.isError, true);
+  assert.match(nul.result.content[0].text, /NUL/);
+  const on = await rig(t, "rust", { ...sessionSpec(), bots: [bot("asker"), bot("peer"), bot("memo")] });
+  const all = await on.tools("session_search", { query: "pricing" });
+  assert.equal(all.result.isError, true);
+  assert.match(all.result.content[0].text, /not ported to the Rust backend/);
+  const mine = await on.tools("session_search", { query: "pricing", scope: "conversations" });
+  assert.equal(mine.result.isError, false, JSON.stringify(mine));
+});
+
+const recallNode = fileURLToPath(new URL("../fixtures/recall-node.mjs", import.meta.url));
+
+test("rows Rust writes are searchable by pinned Node's recall exactly as by Rust's own tool", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const rigged = await rig(t, "rust", { bots: [bot("asker", { patch: { memoryEnabled: false } })] });
+  const texts = ["Pricing 猫のabc 検索 notes", "quote \"marks\" and AND OR *", "tabs\tand\n\nlines of pricing", "カタカナ and ひらがな plus 漢字text"];
+  for (const text of texts) {
+    const sent = await call(rigged.server, "POST", `/api/bots/${rigged.ids.asker.bot}/messages`, { threadId: rigged.ids.asker.thread, text, sendId: randomUUID() });
+    assert.ok([200, 202].includes(sent.status), JSON.stringify(sent.body));
+  }
+  await rigged.end();
+  const token = await rigged.turn("asker");
+  const queries = ["pricing", "猫", "猫のabc", "marks", "AND OR", "カタカナ", "ひらがな", "漢字", "漢字text", "lines", "list team", "nothing-here"];
+  const copy = join(tmpdir(), `omb-recall-${randomUUID()}`);
+  t.after(() => rm(copy, { recursive: true, force: true }));
+  await run("/bin/cp", ["-R", rigged.dir, copy]);
+  const node = JSON.parse((await run(process.execPath, [recallNode, copy, JSON.stringify({ threads: [rigged.ids.asker.thread], queries })], {
+    env: { HOME: copy, OMB_DATA_DIR: copy, OMB_THREAD_ROWS: "off", PATH: process.env.PATH }, timeout: 30_000,
+  })).stdout.trim().split("\n").at(-1));
+  let found = 0;
+  for (const query of queries) {
+    const answer = await rigged.agent(`/api/internal/session-search?fromBotId=${rigged.ids.asker.bot}&q=${encodeURIComponent(query)}&limit=25&scope=conversations`, token);
+    assert.equal(answer.status, 200, JSON.stringify(answer));
+    const mine = answer.body.hits
+      .map(({ threadId, messageId, at, role, snippet, from, peer }) => ({ threadId: rigged.ids.asker.thread, messageId, at, role, snippet, ...(from ? { from } : {}), ...(peer ? { peer } : {}) }));
+    assert.deepEqual(mine, node.hits[query], query);
+    found += mine.length;
+  }
+  assert.ok(found >= texts.length, "Rust's own rows are found");
 });

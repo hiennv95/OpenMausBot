@@ -1932,7 +1932,7 @@ fn reject_legacy_transcript(directory: &Path, thread: &str) -> io::Result<()> {
     Ok(())
 }
 
-fn open_reader(directory: &Path) -> io::Result<Option<Connection>> {
+pub(in crate::workspace) fn open_reader(directory: &Path) -> io::Result<Option<Connection>> {
     let file = directory.join("messages.db");
     if !exists(&file)? {
         return Ok(None);

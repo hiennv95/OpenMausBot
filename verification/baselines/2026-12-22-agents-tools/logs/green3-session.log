@@ -1,0 +1,45 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 337
+Progress: resolved 613, reused 613, downloaded 0, added 555
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.8s using pnpm v10.33.0
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ GET /api/internal/agents lists the reachable bots and refuses a wrong caller like pinned Node (4202.984458ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a closed or chief-only department rule narrows the list like pinned Node (12281.220417ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ an ended turn's token no longer lists bots like pinned Node (3584.039667ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ the list_bots tool answers like pinned Node's agents server (4563.8525ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ tool-result saves and pages a bounded text like pinned Node (3851.427916ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ an ended turn's token can neither read nor save (3634.226458ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a bot keeps sixteen saved results and two mebibytes, the oldest going first (3961.028208ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a saved result is redacted as pinned Node redacts it, across a table of secrets (3422.187917ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ tool_result_read pages a saved result and a long list_bots saves its rest, like pinned Node (9439.76425ms)
+✔ the Bot API fence refuses the routes pinned Node's own fence module refuses (1.979ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ session_search answers like pinned Node's agents server over a Node-written history (12829.854584ms)
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ session_read answers like pinned Node, and another bot's conversation stays unread (6466.978792ms)
+✔ what this backend does not hold is refused in words, never answered short (2960.145875ms)
+✔ rows Rust writes are searchable by pinned Node's recall exactly as by Rust's own tool (2131.686916ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 73727.705959
