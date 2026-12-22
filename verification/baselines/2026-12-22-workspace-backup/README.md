@@ -64,3 +64,16 @@ nested fields, wrong types, `threadTitles.model` set, and the sections `budgets`
 | 30, 32 | `workspace_backup_export` 6 pass: valid configs carried byte-for-byte as Node carries them; an unknown field in `profile` or `features` (Node drops it, Rust refuses), invalid types (both refuse), known unported sections (Rust refuses); 21 spellings (case variants of excluded names, thread rows, link state, mailbox files, hook tokens...) get the same outcome and the same entry list from Node and Rust |
 | 31-defect-thread-rows-exemption.log | deliberate defect (thread-rows exemption removed): the spelling test fails; reverted. The legacy-mailbox exemption cannot be reached in Node either (`excludedWorkspaceAuthPath` skips those names first), so no test can tell it from absent |
 | 33, 34, 35 | clippy default and `--all-features` clean, `cargo fmt --check` clean, bot_move_files test |
+
+## Slice 1c: the six other config sections
+
+`budgets`, `billing`, `rooms`, `threads`, `localVm`, `browserProfiles` and `threadTitles.model` now go through the same normal-form gate
+(`in_form` over a per-section spec with the schema's types, limits (limits taken from config.ts, local-vm-settings.ts, container-limits.ts, shared/bot-threads.ts)
+and key order). `browserProfiles` is carried only as `[]` (a stored profile is migrated by Node, so a non-empty list is refused). Numbers are carried only when
+JavaScript and serde_json print them the same way (integers, plain fractions), so `1e3` and `10.0` are refused. A price key that JavaScript would reorder (an array index such as `123`) is refused.
+
+| Log | What |
+| --- | --- |
+| 40, 42 | `every_config_section_is_carried_as_node_carries_it_or_refused`: 17 valid configs equal Node's archived config byte for byte; 38 invalid ones (every limit on both sides, missing required keys, strict extra keys, wrong types) are rejected by Node and refused by Rust itself (not merely by Node's later staging); 8 not-in-form ones (unknown nested secret, reordering key, migrated profile, number spelling) are refused. 7 pass in the file |
+| 41-defect-rooms-limit.log | deliberate defect (rooms limit 1441): fails; reverted. A first version of the test counted a refusal by Node's staging as Rust's refusal and missed this defect: the test now requires Rust's own refusal |
+| 43, 44 | clippy default and `--all-features` clean |
