@@ -39,6 +39,20 @@ doc = false
 bench = false
 
 [[bin]]
+name = "backup_tar"
+path = "fuzz_targets/backup_tar.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "backup_manifest"
+path = "fuzz_targets/backup_manifest.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "backup_container"
 path = "fuzz_targets/backup_container.rs"
 test = false

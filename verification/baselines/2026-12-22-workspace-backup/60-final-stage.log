@@ -1,0 +1,8 @@
+     Running tests/workspace_backup_stage.rs (target/dbg/debug/deps/workspace_backup_stage-daf7b191726d6368)
+
+running 2 tests
+test rust_stages_a_backup_pinned_node_made_and_one_rust_made ... ok
+test rust_stages_what_node_stages_and_refuses_what_node_refuses ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.39s
+

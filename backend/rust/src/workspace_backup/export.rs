@@ -55,7 +55,7 @@ pub struct Created {
     pub summary: Value,
 }
 
-fn refuse<T>(text: impl Into<String>) -> Result<T, BackupError> {
+pub(super) fn refuse<T>(text: impl Into<String>) -> Result<T, BackupError> {
     Err(BackupError::Refused(text.into()))
 }
 
@@ -63,7 +63,7 @@ fn utf16_order(a: &str, b: &str) -> std::cmp::Ordering {
     a.encode_utf16().cmp(b.encode_utf16())
 }
 
-fn private_json(path: &Path) -> Result<Value, BackupError> {
+pub(super) fn private_json(path: &Path) -> Result<Value, BackupError> {
     let file = OpenOptions::new()
         .read(true)
         .custom_flags(rustix::fs::OFlags::NOFOLLOW.bits() as i32)
@@ -93,13 +93,13 @@ fn write_json(path: &Path, value: &Value) -> Result<(), BackupError> {
     Ok(())
 }
 
-struct Copied {
-    size: u64,
-    mode: u32,
-    sha256: String,
+pub(super) struct Copied {
+    pub(super) size: u64,
+    pub(super) mode: u32,
+    pub(super) sha256: String,
 }
 
-fn hash_file(path: &Path) -> Result<Copied, BackupError> {
+pub(super) fn hash_file(path: &Path) -> Result<Copied, BackupError> {
     let mut input = File::open(path)?;
     let mut hash = Sha256::new();
     let mut buffer = vec![0u8; 1 << 20];
@@ -232,7 +232,7 @@ fn snapshot_database(root: &Path, name: &str, label: &str, to: &Path) -> Result<
     Ok(())
 }
 
-fn database_counts(path: &Path) -> Result<(i64, i64), BackupError> {
+pub(super) fn database_counts(path: &Path) -> Result<(i64, i64), BackupError> {
     if !path.exists() {
         return Ok((0, 0));
     }
@@ -270,7 +270,7 @@ fn identifier(value: &Value) -> bool {
     })
 }
 
-fn count_roster(data: &Path, file: &str) -> Result<usize, BackupError> {
+pub(super) fn count_roster(data: &Path, file: &str) -> Result<usize, BackupError> {
     let path = data.join(file);
     if !path.exists() {
         return Ok(0);
@@ -408,7 +408,7 @@ static THREAD_ROWS: LazyLock<Regex> = LazyLock::new(|| {
 
 /// Node's `forbiddenArchivePath`: a spelling that differs only by case from something the backup never carries.
 /// The three exemptions are a legacy mailbox file, the thread rows and the bot-link state: a backup carries those.
-fn forbidden(path: &str) -> bool {
+pub(super) fn forbidden(path: &str) -> bool {
     let folded = path.to_lowercase();
     let top = folded.split('/').next().unwrap_or_default();
     let exempt = LEGACY_MAILBOX.is_match(&folded)
@@ -588,7 +588,7 @@ fn title_model_in_form(model: &Value) -> bool {
 /// the parse drops unknown nested fields, fills defaults and checks every value. Rust has no copy of that schema, so it carries a
 /// value only when it already is in the schema's own form (type, limits, key order) and refuses every other one: an unknown or
 /// secret-looking field, a wrong type, a value out of range, and browser profiles other than none (their stored form is migrated).
-fn portable_config(config: &Value) -> Result<Value, BackupError> {
+pub(super) fn portable_config(config: &Value) -> Result<Value, BackupError> {
     let unsupported = |what: &str| {
         refuse(format!(
             "The Rust backup cannot carry this configuration ({what} is not in the form the app stores); export with the Node server."
@@ -854,6 +854,23 @@ fn add_tree(writer: &mut tar::Writer<File>, base: &Path, name: &str) -> io::Resu
     Ok(())
 }
 
+/// A new private job folder `<root>/.backups/<id>`.
+pub(super) fn new_job(root: &Path) -> Result<(String, PathBuf), BackupError> {
+    let backups = root.join(".backups");
+    fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(&backups)?;
+    if fs::symlink_metadata(&backups)?.file_type().is_symlink() {
+        return refuse("The backup directory must be a real directory, not a symbolic link.");
+    }
+    fs::set_permissions(&backups, fs::Permissions::from_mode(0o700))?;
+    let id = uuid::Uuid::new_v4().to_string();
+    let job = backups.join(&id);
+    fs::DirBuilder::new().mode(0o700).create(&job)?;
+    Ok((id, job))
+}
+
 /// Creates `<data_dir>/.backups/<id>/workspace.ombbackup`. Blocking: call it from `spawn_blocking`.
 pub fn create(data_dir: &Path, options: &ExportOptions) -> Result<Created, BackupError> {
     if std::env::var("OMB_CLOUD_ROLE").is_ok_and(|role| role == "team") {
@@ -874,18 +891,7 @@ pub fn create(data_dir: &Path, options: &ExportOptions) -> Result<Created, Backu
         return refuse("The Rust backup does not follow links at the top of the data folder.");
     }
     local_auth_outside_snapshot(&root)?;
-    let backups = root.join(".backups");
-    fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(&backups)?;
-    if fs::symlink_metadata(&backups)?.file_type().is_symlink() {
-        return refuse("The backup directory must be a real directory, not a symbolic link.");
-    }
-    fs::set_permissions(&backups, fs::Permissions::from_mode(0o700))?;
-    let id = uuid::Uuid::new_v4().to_string();
-    let job = backups.join(&id);
-    fs::DirBuilder::new().mode(0o700).create(&job)?;
+    let (id, job) = new_job(&root)?;
     let made = (|| {
         let snapshot = job.join("snapshot");
         fs::DirBuilder::new()

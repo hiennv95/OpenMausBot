@@ -6,6 +6,8 @@ libFuzzer targets for the parsers that read input from outside the backend. None
 | --- | --- |
 | `yamux_frames` | Companion multiplexer frames from a paired phone, with flow-control accounting |
 | `companion_handshake` | Noise NKpsk0 first message, raw and with a valid handshake around a fuzzed hello |
+| `backup_tar` | The tar inside a decrypted `.ombbackup`: header, PAX and GNU names, sizes, types and the entry checks of `stageWorkspaceBackup` |
+| `backup_manifest` | A backup's `manifest.json`, through the same checks as Node's `validateManifest` |
 | `backup_container` | A `.ombbackup` file: its size, magic and header checks, before any key is derived |
 | `device_store` | `devices.json`, then save and reload |
 | `harness_json` | Harness MCP request JSON |

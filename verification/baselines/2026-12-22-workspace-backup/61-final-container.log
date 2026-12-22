@@ -1,0 +1,6 @@
+test rust_opens_what_pinned_node_sealed ... ok
+test a_backup_that_cannot_be_trusted_is_refused_and_leaves_no_plaintext ... ok
+test pinned_node_opens_what_rust_sealed ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.72s
+

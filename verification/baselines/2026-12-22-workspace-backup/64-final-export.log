@@ -1,0 +1,6 @@
+test a_config_in_the_schemas_own_form_is_carried_exactly_as_node_carries_it ... ok
+test every_config_section_is_carried_as_node_carries_it_or_refused ... ok
+test every_spelling_forbidden_archive_path_decides_is_decided_as_node_decides_it ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.54s
+
