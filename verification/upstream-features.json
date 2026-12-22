@@ -116,11 +116,13 @@
       "server/request-auth.e2e.test.ts",
       "server/live-config-auth.e2e.test.ts"
     ],
-    "status": "The Rust desktop probe matches selected pinned Node local CLI and browser authorization. Integrated standalone client reads now use a typed live session grant, preserve bearer/cookie precedence and browser binding, narrow snapshots/history/inbox/search/notifications by pinned standalone visibility, and terminate idle SSE after committed revocation. Standalone session stream tickets now issue and redeem over the production HTTP routes. The pinned differential checks the outstanding cap, bearer precedence, one-time use, route binding and refusal after revocation. The same differential checks typed-code cookie issuance and standalone logout for cookie and bearer sessions, including origin, cookie clearing, active SSE closure and survival of a sibling session. The differential also verifies that same-origin browser re-pairing closes the previous stream, invalidates the old cookie and retains pairedAgainAt on the new row. A failed publication preserves the previous grant and invitation. Scoped route, privacy and nonrenewing grant regressions pass, and seven controlled security mutations are caught. Full standalone HTTP parity still fails environment move/link capabilities and initial cursor comparison; hosted/member account authority, full production ingress and original-app qualification remain open. Added from 0.1.213, not yet verified against Rust: server/routes/bot-access-bulk.ts.",
+    "status": "The Rust desktop probe matches selected pinned Node local CLI and browser authorization. Integrated standalone client reads now use a typed live session grant, preserve bearer/cookie precedence and browser binding, narrow snapshots/history/inbox/search/notifications by pinned standalone visibility, and terminate idle SSE after committed revocation. Standalone session stream tickets now issue and redeem over the production HTTP routes. verification/mobile-standalone-baseline.test.mjs runs the same checks against pinned Node and Rust: outstanding cap, bearer precedence, one-time use, no cleartext ticket at rest and refusal after revocation. Its route-binding check sends the ticket with a forwarded-client header, so it does not isolate route binding. The same differential checks typed-code cookie issuance and standalone logout for cookie and bearer sessions, including origin, cookie clearing, active SSE closure and survival of a sibling session. The differential also verifies that same-origin browser re-pairing closes the previous stream, invalidates the old cookie and retains pairedAgainAt on the new row. A failed publication preserves the previous grant and invitation. Scoped route, privacy and nonrenewing grant regressions pass, and seven controlled security mutations are caught. Full standalone HTTP parity still fails environment move/link capabilities and initial cursor comparison; hosted/member account authority, full production ingress and original-app qualification remain open. Added from 0.1.213, not yet verified against Rust: server/routes/bot-access-bulk.ts.",
     "disposition": "unverified",
     "referenceEvidence": [
       "backend/rust/tests/differential/desktop-readiness.test.mjs",
-      "backend/rust/tests/electron-desktop-session.mjs"
+      "backend/rust/tests/electron-desktop-session.mjs",
+      "verification/mobile-standalone-baseline.test.mjs",
+      "backend/rust/src/standalone_sessions.rs"
     ],
     "contracts": {
       "headlessCommands": [
@@ -534,7 +536,7 @@
       "server/message-search.e2e.test.ts",
       "server/routes/threads-snapshot-tail.test.ts"
     ],
-    "status": "The default release supports owner-authorized desktop thread selection on settled format-3 workspaces. The pinned differential covers history paging, deferred seen marking, notification and inbox changes, committed selection through a subsequent task edit, private resume cursors, and reading that selection after switchback to pinned Node. A replaced workspace lease leaves generation unchanged. Rust fixture only",
+    "status": "The default release supports owner-authorized desktop thread selection on settled format-3 workspaces (backend/rust/tests/differential/conversation-writes.test.mjs). The contract-fixture differential in backend/rust/tests/differential/task-writes.test.mjs covers history paging, deferred seen marking, notification and inbox changes, committed selection through a subsequent task edit, private resume cursors, and reading that selection after switchback to pinned Node. Lease-replacement behavior has no committed check.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [
@@ -559,7 +561,9 @@
     },
     "referenceEvidence": [
       "backend/rust/tests/differential/task-writes.test.mjs",
-      "backend/rust/tests/task_rollback.rs"
+      "backend/rust/tests/task_rollback.rs",
+      "backend/rust/tests/differential/conversation-writes.test.mjs",
+      "verification/logs/state-invariants/13-differential-other.log"
     ]
   },
   {
@@ -588,7 +592,7 @@
       "server/thread-events.test.ts",
       "src/lib/live-events.test.ts"
     ],
-    "status": "Rust production routes serve selected workspace snapshots and scoped live and resumed SSE. A live and replay route test compares both audiences with pinned Node GET /api/config. Rust projects explicitly supplied standalone settings status for client frames, drops owner-only settings for clients, and advances past unretained events. Pinned startup replay still differs because its engine catalog refreshes publish config while Rust still lacks the complete startup producers. Broader live, reconnect and original-app acceptance remain open.",
+    "status": "Rust production routes serve selected workspace snapshots and scoped live and resumed SSE. An in-crate live and replay route test in backend/rust/src/workspace.rs compares both audiences with pinned Node GET /api/config. Rust projects explicitly supplied standalone settings status for client frames, drops owner-only settings for clients, and advances past unretained events. Pinned startup replay still differs because its engine catalog refreshes publish config while Rust still lacks the complete startup producers. Broader live, reconnect and original-app acceptance remain open.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [
@@ -597,7 +601,9 @@
     },
     "referenceEvidence": [
       "backend/rust/tests/differential/snapshot-resume.test.mjs",
-      "backend/rust/tests/sse_replay.rs"
+      "backend/rust/tests/sse_replay.rs",
+      "backend/rust/src/workspace.rs",
+      "verification/fixtures/config-audience.mjs"
     ]
   },
   {
@@ -770,7 +776,7 @@
       "server/routes/instances.test.ts",
       "server/external-runtime-timeout.e2e.test.ts"
     ],
-    "status": "Pinned Companion returns a configured engine catalog and models. Direct standalone client sessions receive a reduced projection. backend/rust/tests/engine_member_view.rs compares the reusable Rust client engine projection with the pinned instance route, including its field allowlist and own-sign-in metadata boundary. backend/rust/tests/startup_catalog.rs verifies the cache format across Node, Rust and Node, plus freshness against pinned startup decisions. backend/rust/tests/engine_status.rs compares saved startup snapshots with the pinned Node reader, including a file written by Node, CLI and driver changes, and display field validation. The saved snapshots still need the live registry to refresh them and apply the route audience rules. The default binary serves the hidden-provider projection with pinned owner and admin authorization, compared in verification/mobile-standalone-baseline.test.mjs. backend/rust/tests/codex_catalog.rs compares Rust and pinned Node model discovery through the installed Codex CLI under network denial. The default Rust backend uses the shared fleet resolver for hidden-provider reads and anonymous official Codex startup. Thirteen Node loader comparisons cover full default and explicit roster identity, legacy product additions, Computer removal and ID reuse, aliases, and ordering. The worker schedules anonymous discovery for the default fleet when no fleet is saved, or for an enabled native instance in an explicit fleet. It keeps that catalog separate from the per-instance cache used by Node rollback and excludes instances with their own Codex home. The default backend reads provider config and updates the official cache relative to the directory it leased. verification/codex-startup.test.mjs verifies startup, child shutdown and discarding a pending discovery when its workspace or executable changes. It exercises both atomic executable replacement and retargeting the CLI symlink, and verifies discovery through the upgraded executable on the next startup. The production picker validates the official cache stamp against the current host-selected CLI before serving its models, and the same fixture checks rejection during an upgrade and visibility after refresh. The standalone Codex login reader compares bounded CLI results and per-instance held sign-in state against pinned Node. The default server runs the native Codex account probe at startup and projects current in-memory observations on the owner and paired client picker. verification/codex-login-startup.test.mjs covers account isolation, invalidation when the account directory, credential file or executable changes, and the installed CLI with non-loopback connections denied. A local API-key marker does not verify a provider request. Desktop owners and paired administrators can request a bounded coalesced native Codex login recheck on GET /api/instances?fresh=1. Paired clients and read-only desktop callers do not trigger login checks. The installed CLI fixture verifies sign-out and sign-in after file changes in the same process. It also matches the pinned login reader when the native default profile directory does not exist. A fault fixture checks that credentials appearing during profile initialization invalidate the pending observation. Physical keyring verification and provider sign-in flows remain open. The complete registry, client catalog projection, config publication, account-backed execution and original app acceptance remain open. Golden pinned Claude invocation recorded in verification/baselines/2026-12-14-pinned/claude-invocation.json by verification/engine-invocation.mjs; the Rust contract fixture lacks 11 driver flags, the agents/data/phone MCP servers, hook settings and system prompt assembly, so Rust engine execution is fixture-only. Audit gap: ollama, added openai-compat endpoints, openrouter-free, bedrock, device sign-in providers.",
+    "status": "Pinned Companion returns a configured engine catalog and models. Direct standalone client sessions receive a reduced projection. backend/rust/tests/engine_member_view.rs compares the reusable Rust client engine projection with the pinned instance route, including its field allowlist and own-sign-in metadata boundary. backend/rust/tests/startup_catalog.rs verifies the cache format across Node, Rust and Node, plus freshness against pinned startup decisions. backend/rust/tests/engine_status.rs compares saved startup snapshots with the pinned Node reader, including a file written by Node, CLI and driver changes, and display field validation. The saved snapshots still need the live registry to refresh them and apply the route audience rules. The default binary serves the hidden-provider projection with pinned owner and admin authorization, compared in verification/mobile-standalone-baseline.test.mjs. backend/rust/tests/codex_catalog.rs compares Rust and pinned Node model discovery through the installed Codex CLI under network denial. The default Rust backend uses the shared fleet resolver for hidden-provider reads and anonymous official Codex startup. backend/rust/tests/provider_fleet.rs compares thirteen pinned Node fleet-loader cases covering full default and explicit roster identity, legacy product additions, Computer removal and ID reuse, aliases, and ordering. The worker schedules anonymous discovery for the default fleet when no fleet is saved, or for an enabled native instance in an explicit fleet. It keeps that catalog separate from the per-instance cache used by Node rollback and excludes instances with their own Codex home. The default backend reads provider config and updates the official cache relative to the directory it leased. verification/codex-startup.test.mjs verifies startup, child shutdown and discarding a pending discovery when its workspace or executable changes. It exercises both atomic executable replacement and retargeting the CLI symlink, and verifies discovery through the upgraded executable on the next startup. The production picker validates the official cache stamp against the current host-selected CLI before serving its models, and the same fixture checks rejection during an upgrade and visibility after refresh. The standalone Codex login reader compares bounded CLI results and per-instance held sign-in state against pinned Node. The default server runs the native Codex account probe at startup and projects current in-memory observations on the owner and paired client picker. verification/codex-login-startup.test.mjs covers account isolation, invalidation when the account directory, credential file or executable changes, and the installed CLI with non-loopback connections denied. A local API-key marker does not verify a provider request. Desktop owners and paired administrators can request a bounded coalesced native Codex login recheck on GET /api/instances?fresh=1. Paired clients and read-only desktop callers do not trigger login checks. The installed CLI fixture verifies sign-out and sign-in after file changes in the same process. It also matches the pinned login reader when the native default profile directory does not exist. A fault fixture checks that credentials appearing during profile initialization invalidate the pending observation. Physical keyring verification and provider sign-in flows remain open. The complete registry, client catalog projection, config publication, account-backed execution and original app acceptance remain open. Golden pinned Claude invocation recorded in verification/baselines/2026-12-14-pinned/claude-invocation.json by verification/engine-invocation.mjs; the Rust contract fixture lacks 11 driver flags, the agents/data/phone MCP servers, hook settings and system prompt assembly, so Rust engine execution is fixture-only. Audit gap: ollama, added openai-compat endpoints, openrouter-free, bedrock, device sign-in providers.",
     "disposition": "unverified",
     "contracts": {
       "headlessCommands": [
@@ -1070,7 +1076,17 @@
       }
     ],
     "referenceEvidence": [
-      "verification/mobile-provider-baseline.test.mjs"
+      "verification/mobile-provider-baseline.test.mjs",
+      "backend/rust/tests/provider_fleet.rs",
+      "verification/fixtures/provider-fleet.mjs",
+      "backend/rust/tests/engine_member_view.rs",
+      "backend/rust/tests/startup_catalog.rs",
+      "backend/rust/tests/engine_status.rs",
+      "backend/rust/tests/codex_catalog.rs",
+      "backend/rust/tests/codex_login.rs",
+      "verification/codex-startup.test.mjs",
+      "verification/codex-login-startup.test.mjs",
+      "verification/mobile-standalone-baseline.test.mjs"
     ]
   },
   {
@@ -1285,7 +1301,7 @@
       "server/routine-unattended-approval.e2e.test.ts",
       "server/routes/waits.test.ts"
     ],
-    "status": "Upstream evidence identified Added from 0.1.213, not yet verified against Rust: server/routes/bot-pending.ts, automation-queues.db.",
+    "status": "Open. Rust does not run schedules, waits or check-backs. /api/routines is a fixed-answer shell route that answers like pinned Node on a seeded workspace (deviation registry, Gap). Added from 0.1.213, not yet verified against Rust: server/routes/bot-pending.ts, automation-queues.db.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -1303,7 +1319,11 @@
       "environment": [
         "OMB_BURST_PART_MAX_RESTARTS"
       ]
-    }
+    },
+    "referenceEvidence": [
+      "verification/deviation-registry.md",
+      "backend/rust/tests/differential/conversation-writes.test.mjs"
+    ]
   },
   {
     "id": "credentials-and-sandbox",
@@ -1540,7 +1560,7 @@
       "server/cli-service-trust.e2e.test.ts",
       "scripts/smoke-packaged-server.mjs"
     ],
-    "status": "Pinned packaged MCP smoke passed. All advertised MCP stdio tools have inventory dispositions. Candidate package and tool behavior remain open.",
+    "status": "verification/upstream.test.mjs checks that pinned source MCP stdio advertises exactly the inventoried tools; its committed logs ran against upstream 0674580e and need a rerun at 7e949472. No packaged MCP smoke has been recorded. Packaged MCP, candidate package and tool behavior remain open.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -1578,7 +1598,10 @@
         "OMB_TUNNEL_SOCKET",
         "OMB_WEBHOOK_PORT"
       ]
-    }
+    },
+    "referenceEvidence": [
+      "verification/upstream.test.mjs"
+    ]
   },
   {
     "id": "connected-apps",
@@ -1974,7 +1997,7 @@
       "server/routes/notifications-admin.test.ts",
       "server/routes/inbox.test.ts"
     ],
-    "status": "Published Android startup observed GET /api/inbox returning 404 through Rust. The notification log and place inbox have separate contracts. A test-only reader covers durable rows. Production still needs actionable items, acknowledgements, and bounded reading at the full supported disk size. On settled format-3 workspaces the default binary acknowledges notifications (one, all, clear) and marks place inbox lines seen when a conversation is read, compared with pinned Node in backend/rust/tests/differential/conversation-writes.test.mjs.",
+    "status": "The notification log and place inbox have separate contracts. The default binary serves the place inbox read-only as pinned Node does (backend/rust/tests/differential/inbox-reads.test.mjs). Production still needs actionable items, inbox acknowledgement, and bounded reading at the full supported disk size. On settled format-3 workspaces the default binary acknowledges notifications (one, all, clear) and marks place inbox lines seen when a conversation is read, compared with pinned Node in backend/rust/tests/differential/conversation-writes.test.mjs.",
     "disposition": "unverified",
     "contracts": {
       "desktopBridgeNamespaces": [
@@ -1983,7 +2006,10 @@
       ]
     },
     "referenceEvidence": [
-      "verification/mobile-inbox-baseline.test.mjs"
+      "verification/mobile-inbox-baseline.test.mjs",
+      "backend/rust/tests/differential/conversation-writes.test.mjs",
+      "backend/rust/tests/differential/inbox-reads.test.mjs",
+      "verification/logs/state-invariants/13-differential-other.log"
     ]
   },
   {
@@ -2418,7 +2444,7 @@
       "server/routes/config-reload.test.ts",
       "server/routes/config-engine-effect.test.ts"
     ],
-    "status": "The published Android 3.0.2 trace received HTTP 404 on GET /api/config through the Rust fixture. The Rust owner settings library projects credential presence and display hints, including Live key destination binding and nested saved keys, against the pinned loadConfig and keyStatus helpers. Twenty settings fields match the pinned owner's real GET /api/config for defaults, saved values, and recoverable invalid values. The owner/client SSE differential covers billing, decision retention, Local VM, new-bot defaults, recovery model selection, and teammate-skill policy. The journal runtime and owner settings use the same decision-retention resolution. The default Rust release matches pinned Node on persisted pausedByPerson and global-pause heldBots in GET /api/config over encrypted Companion. Focused Rust checks cover named bots, department selections and roster order. The default Rust release also serves GET /api/config to typed-code standalone sessions and matches pinned Node on selected settings for client and dual-scope administrator sessions, including redaction and revocation. The complete production route, pause enforcement and mutations, startup publishers, applying recovery and teammate-skill policies at runtime, real Live calls, and credential workflows remain open.",
+    "status": "The published Android 3.0.2 trace received HTTP 404 on GET /api/config through the Rust fixture. The Rust owner settings library projects credential presence and display hints, including Live key destination binding and nested saved keys, against the pinned loadConfig and keyStatus helpers. Twenty settings fields match the pinned owner's real GET /api/config for defaults, saved values, and recoverable invalid values. The owner/client SSE differential covers billing, decision retention, Local VM, new-bot defaults, recovery model selection, and teammate-skill policy. The journal runtime calls the same decision-retention resolver as owner settings. The journal pruning differential runs only on the contract-fixture build, and standard-release retention remains open. The default Rust release matches pinned Node on persisted pausedByPerson and global-pause heldBots in GET /api/config over encrypted Companion. Focused Rust checks cover named bots, department selections and roster order. The default Rust release also serves GET /api/config to typed-code standalone sessions and matches pinned Node on selected settings for client and dual-scope administrator sessions, including redaction and revocation. The complete production route, pause enforcement and mutations, startup publishers, applying recovery and teammate-skill policies at runtime, real Live calls, and credential workflows remain open.",
     "disposition": "unverified",
     "contracts": {
       "serverCommands": [
@@ -2627,7 +2653,12 @@
     "referenceEvidence": [
       "verification/baselines/2026-12-14-pinned/published-android.txt",
       "backend/rust/tests/settings_credentials.rs",
-      "backend/rust/tests/settings_status.rs"
+      "backend/rust/tests/settings_status.rs",
+      "backend/rust/src/workspace.rs",
+      "backend/rust/src/workspace/provider_settings.rs",
+      "verification/fixtures/config-audience.mjs",
+      "verification/mobile-direct-baseline.test.mjs",
+      "verification/mobile-standalone-baseline.test.mjs"
     ]
   },
   {
@@ -3161,16 +3192,14 @@
       "server/meetings/meetbot.test.ts",
       "server/meetings/cards.test.ts"
     ],
-    "status": "Open. No Rust implementation. Independent inventory audit 2026-12-14 (verification/inventory-audit.md).",
+    "status": "Open. No Rust implementation: Rust reports meetings off to the agents mount and filters the meeting tools in harness_mcp. No meeting routes, manager or meetings/ store, and no independent evidence yet.",
     "disposition": "unverified",
     "contracts": {
       "durableFiles": [
         "meetings"
       ]
     },
-    "referenceEvidence": [
-      "verification/inventory-audit.md"
-    ]
+    "referenceEvidence": []
   },
   {
     "id": "data-workspace",
@@ -3196,7 +3225,7 @@
       "server/data/chart-compiler.test.ts",
       "server/data/card-result-tables.test.ts"
     ],
-    "status": "Open. No Rust implementation. Independent inventory audit 2026-12-14 (verification/inventory-audit.md).",
+    "status": "Partial. An opt-in data cargo feature, off in the default release, ports data_describe and data_sql and mounts the Data MCP server on Claude turns; backend/rust/tests/data_mcp.rs compares reads and refusals with a pinned Node fixture. data_load, data_show and data_export return a tool error, and the default release does not serve Data. Loaders, charts, sheets, routes and a release-binary engine run remain open.",
     "disposition": "unverified",
     "contracts": {
       "durableFiles": [
@@ -3209,7 +3238,10 @@
       ]
     },
     "referenceEvidence": [
-      "verification/inventory-audit.md"
+      "backend/rust/tests/data_mcp.rs",
+      "verification/baselines/2026-12-19-data-read/node.json",
+      "verification/baselines/2026-12-20-data-mount/README.md",
+      "verification/baselines/2026-12-20-data-mount/green.log"
     ]
   },
   {
@@ -3236,7 +3268,7 @@
       "server/skill-burger/app-results.test.ts",
       "server/skill-burger/app-failures.test.ts"
     ],
-    "status": "Open. No Rust implementation. Independent inventory audit 2026-12-14 (verification/inventory-audit.md).",
+    "status": "Open. No Rust implementation: only the OMB_SKILL_BURGER switch, which hides its tools in harness_mcp. No routes, store, runner or run history, and no independent evidence yet.",
     "disposition": "unverified",
     "contracts": {
       "durableFiles": [
@@ -3244,9 +3276,7 @@
         "skill-burger-scripts"
       ]
     },
-    "referenceEvidence": [
-      "verification/inventory-audit.md"
-    ]
+    "referenceEvidence": []
   },
   {
     "id": "sentinel",
@@ -3267,11 +3297,9 @@
       "server/sentinel/cli.test.ts",
       "server/sentinel/normalize.test.ts"
     ],
-    "status": "Open. No Rust implementation. Independent inventory audit 2026-12-14 (verification/inventory-audit.md).",
+    "status": "Open. No Rust implementation, and no committed tests or baselines.",
     "disposition": "unverified",
-    "referenceEvidence": [
-      "verification/inventory-audit.md"
-    ]
+    "referenceEvidence": []
   },
   {
     "id": "org-library",
@@ -3296,7 +3324,7 @@
     "acceptanceTests": [
       "server/org-library.test.ts"
     ],
-    "status": "Open. No Rust implementation. Independent inventory audit 2026-12-14 (verification/inventory-audit.md).",
+    "status": "Open. No Rust implementation of browse or install; Rust only recognizes org-library/ data paths when moving bot files. The /api/testing/org-library route is not ported, and there is no independent evidence yet.",
     "disposition": "unverified",
     "contracts": {
       "durableFiles": [
@@ -3305,8 +3333,6 @@
         "org-library"
       ]
     },
-    "referenceEvidence": [
-      "verification/inventory-audit.md"
-    ]
+    "referenceEvidence": []
   }
 ]

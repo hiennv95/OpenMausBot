@@ -13,6 +13,8 @@ Chuyển backend, Companion và phần điều phối agent runtime sang Rust. D
 | Backend | Node.js + Rust đang migration | Rust |
 | Companion | Node.js + Rust đang migration | Rust |
 | Agent runtime | Engine integration hiện tại | Rust orchestration và runtime độc lập |
+| Relay và connector | TypeScript + Rust song song | Rust, dùng `omb-relay` và `omb-connector` của upstream sau khi kiểm parity |
+| Hosted cloud (`cloudflare/`) | Cloudflare Workers | Ngoài phạm vi, C2 và F1 thay bằng relay tự quản |
 | Desktop host | Electron | C++ |
 | Desktop UI | React + TypeScript | Slint `.slint` |
 | UI logic | TypeScript | C++ |
@@ -83,7 +85,7 @@ flowchart TB
 | Feature parity | 55 nhóm inventory được xử lý đầy đủ |
 | Acceptance coverage | Truy vết đủ 157 mục hiện có và các mục phát hiện thêm |
 | Security | Không còn blocker Critical hoặc High |
-| Node.js | Không cần cài trên máy người dùng |
+| Node.js | Không cần cài trên máy người dùng, không thành phần nào chạy bằng Node |
 | Rust development | Build và test Rust thuần không cần Node |
 | Desktop | C++ + Slint native |
 | Desktop platforms | macOS arm64 và Windows x64 |
