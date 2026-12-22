@@ -14,3 +14,10 @@ formats 2 and 3 by `backend/rust/tests/differential/bot-move-states.test.mjs`.
 Not done here: `botLink`, place-to-place transfer, copying, the `botMove`/`botLink`/`move` capabilities. Rust refuses
 (503, nothing written) a move that needs routines, webhooks, app events, waits, a `computer-*` team's logins or MCP
 lists it cannot switch; companions are refused; a send to a moving bot is refused only on the turn-target route.
+
+## Turns of a moving bot
+
+Before this, only a new message was refused. `steer-gaps.test.mjs` compares the other ways a turn starts, with a second bot that may move, on format 3.
+
+- [moving-turns-red.log](moving-turns-red.log): on the build with the move states alone, an edit ran the engine for a bot held for a move (202 where Node answers 409), and a queued chip was started at boot.
+- [moving-turns-green.log](moving-turns-green.log): a hold while the bot answers is refused as busy, and a send, an edit and a queued chip of a moving or moved bot are refused with Node's words. The engine never runs. An answer to an old question card goes through the same check and was not run separately.

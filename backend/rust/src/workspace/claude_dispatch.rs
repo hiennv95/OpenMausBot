@@ -21,7 +21,7 @@ use super::{
     },
     history::{
         History, LiveOutcome, RESTART_INTERRUPTED, SendReceipt, Settlement, StartedTurn,
-        StoredReceipt, TurnStart, new_reply_item_id,
+        StoredReceipt, TurnStart, bot_turn_refusal, new_reply_item_id,
     },
     projection::append_snapshot,
     turn_target::{
@@ -318,7 +318,12 @@ impl Dispatch {
             if recover_stop(&conversations, &held, &target, None).is_err() {
                 return;
             }
-            let Ok(refusal) = hold_message(&conversations.app.workspace, &held, bot) else {
+            let Ok(refusal) = bot_turn_refusal(&held, bot).and_then(|moving| {
+                moving.map_or_else(
+                    || hold_message(&conversations.app.workspace, &held, bot),
+                    |moving| Ok(Some(moving)),
+                )
+            }) else {
                 return;
             };
             let Ok(Some(StartedTurn {
@@ -1454,6 +1459,9 @@ impl RunningTurn {
                 &self.request_id,
                 &outcome,
             )?;
+            if let Err(cause) = History::end_cut_turns(held, thread) {
+                eprintln!("Claude dispatch: could not end Node's record of a cut turn: {cause}");
+            }
             if matches!(outcome, LiveOutcome::Answered(_))
                 && let Some(link) = suggested_link
             {

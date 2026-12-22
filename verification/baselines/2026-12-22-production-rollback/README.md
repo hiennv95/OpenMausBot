@@ -28,7 +28,9 @@ No data loss was found. On both formats, after Rust and after Node: the data-for
 
 One backend at a time: Node refuses to start while Rust holds the folder (`DataDirLeaseError`) and Rust refuses while Node holds it (`workspace lease owner is still active`); the holder keeps answering `/api/health`.
 
-## Defect (red), reported first
+## Defect, found red and then fixed
+
+Fixed after this run: when a turn on the thread is answered or stopped, Rust ends Node's record of the cut turn the way Node ends one that newer work overtook (`workspace/history/coordinator_record.rs`). A turn that failed or was cut leaves the record for Node, and so does a record that handed out work to other bots. [rollback-fixed.log](rollback-fixed.log): 6 pass, 0 fail. The round trip no longer waits for a second answer and checks that the thread stays as Rust left it. The text below describes the state before the fix.
 
 **R3-1. After Rust answers a turn Node had cut, Node answers it again.** `Published Node 0.1.213 does not answer a request again after Rust finished it` fails on formats 2 and 3. Node's shutdown leaves its coordinator record in `runtime.db` as `running`; Rust answers the cut turn and its queued message once and never closes that record (the log prints `[{"status":"running","finished_at":null}]` after Rust has answered). When Node reopens it resumes the record and runs the turn again, so the same user message gets a second bot reply and its `requestPending` flips back to `true`. No row or receipt is duplicated or lost, but the engine runs a second time. Fixing it means Rust settling Node's `assignments` row, which is in `backend/rust/src/workspace/claude_dispatch/*`, out of scope here. Deviation registry row "Node resumes a turn cut by a restart; Rust does not" covers the other direction.
 

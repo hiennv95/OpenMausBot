@@ -1,14 +1,17 @@
 use super::move_body::{self, Ask, Refused};
 use super::move_hold::{Held, Moves, NOT_ONE_OWNER, Stop};
-use super::{Reads, error};
-use crate::workspace::{CompanionRead, now_ms};
+use super::{LeaseMutex, Reads, error};
+use crate::desktop::Desktop;
+use crate::workspace::{CompanionRead, Workspace, now_ms};
 use axum::body::Body;
 use axum::extract::State;
 use axum::http::{HeaderMap, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
+use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use std::sync::{Arc, Weak};
 use std::time::Duration;
 
 const SWEEP_EVERY: Duration = Duration::from_secs(15);
@@ -46,14 +49,15 @@ fn self_team(environment_id: &str) -> String {
 }
 
 fn moves<'a>(
-    reads: &'a Reads,
-    lease: &'a omb_backend::workspace_lease::WorkspaceLease,
+    desktop: &Desktop,
+    workspace: &'a Workspace,
+    lease: &'a WorkspaceLease,
     now: u64,
 ) -> Moves<'a> {
     Moves {
         lease,
-        workspace: &reads.app.workspace,
-        self_team: self_team(reads.app.desktop.environment_id()),
+        workspace,
+        self_team: self_team(desktop.environment_id()),
         now,
     }
 }
@@ -179,7 +183,7 @@ async fn read(reads: Reads, id: String) -> Response {
     let result = tokio::task::spawn_blocking(move || {
         let _permit = permit;
         lease.ensure_current()?;
-        moves(&reads, &lease, now_ms()?).state(&id)
+        moves(&reads.app.desktop, &reads.app.workspace, &lease, now_ms()?).state(&id)
     })
     .await;
     match result {
@@ -212,7 +216,12 @@ async fn write(
     let lease = reads.lease.clone().lock_owned().await;
     let result = tokio::task::spawn_blocking(move || {
         lease.ensure_current()?;
-        work(&moves(&reads, &lease, now_ms()?))
+        work(&moves(
+            &reads.app.desktop,
+            &reads.app.workspace,
+            &lease,
+            now_ms()?,
+        ))
     })
     .await;
     match result {
@@ -232,8 +241,13 @@ async fn write(
     }
 }
 
-/// Lapsing holds not renewed in time let their bots go on, as a stopped move does.
-pub(super) fn sweep_lapsed(reads: Reads) {
+/// Lapsing holds not renewed in time let their bots go on, as a stopped move does. Ends once the server lets the
+/// workspace go, which it must not hold up.
+pub(super) fn sweep_lapsed(
+    desktop: Arc<Desktop>,
+    workspace: Arc<Workspace>,
+    lease: Weak<LeaseMutex<WorkspaceLease>>,
+) {
     let Ok(runtime) = tokio::runtime::Handle::try_current() else {
         return;
     };
@@ -242,13 +256,16 @@ pub(super) fn sweep_lapsed(reads: Reads) {
             tokio::time::interval_at(tokio::time::Instant::now() + SWEEP_EVERY, SWEEP_EVERY);
         loop {
             tick.tick().await;
-            let Ok(lease) = reads.lease.clone().try_lock_owned() else {
+            let Some(lease) = lease.upgrade() else {
+                return;
+            };
+            let Ok(lease) = lease.try_lock_owned() else {
                 continue;
             };
-            let reads = reads.clone();
+            let (desktop, workspace) = (desktop.clone(), workspace.clone());
             let _ = tokio::task::spawn_blocking(move || {
                 lease.ensure_current()?;
-                moves(&reads, &lease, now_ms()?)
+                moves(&desktop, &workspace, &lease, now_ms()?)
                     .sweep()
                     .map_err(|_| std::io::Error::other("sweep"))
             })

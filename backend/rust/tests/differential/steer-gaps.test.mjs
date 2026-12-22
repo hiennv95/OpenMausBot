@@ -80,7 +80,7 @@ async function seedWorkspace(root) {
   return JSON.parse(stdout.trim().split("\n").at(-1));
 }
 
-async function rig(t, side, format, { ignoreInterrupt = false, closedInput = false } = {}) {
+async function rig(t, side, format, { ignoreInterrupt = false, closedInput = false, movable = false } = {}) {
   const root = await mkdtemp(join(tmpdir(), `omb-steer-gaps-${format}-${side}-`));
   const children = [];
   const streams = [];
@@ -119,6 +119,16 @@ async function rig(t, side, format, { ignoreInterrupt = false, closedInput = fal
     assert.equal(set.status, 200, JSON.stringify(set.body));
     await waitForExit(prepared.child, { signal: "SIGTERM", graceMs: 10_000 });
     ({ id: bot, threadId: thread } = first);
+  }
+  if (movable) {
+    const prepared = { ...await startNode(children, dir, owner), owner };
+    const made = await call(prepared, "POST", "/api/bots", { name: "Mover" });
+    ({ id: bot, threadId: thread } = made.body.bot);
+    const set = await call(prepared, "PATCH", `/api/bots/${bot}`, {
+      approvalMode: "ask", modelSelection: { instanceId: "claude", model: "claude-opus-5" },
+    });
+    assert.equal(set.status, 200, JSON.stringify(set.body));
+    await waitForExit(prepared.child, { signal: "SIGTERM", graceMs: 10_000 });
   }
   assert.equal(JSON.parse(await readFile(join(dir, "data-format.json"), "utf8")).format, format);
   const start = async () => {
@@ -415,3 +425,60 @@ for (const format of [2, 3]) {
     assert.deepEqual(rust.restarted.queue, []);
   });
 }
+
+const ACME = { id: "team-acme", name: "Acme" };
+
+test("Claude takes no new words, edit or late start for a bot that is moving like pinned Node", {
+  skip: process.platform === "win32", timeout: 240_000,
+}, async (t) => {
+  const scenario = async ({ send, ask, rows, bot, thread, files }) => {
+    const move = (state) => ask("POST", `/api/bot-moves/${bot}`, { v: 1, state, team: ACME });
+    const first = rows().find((row) => row.role === "user" && row.text === "First.").id;
+    const edit = async () => {
+      const { status, body } = await ask("POST", `/api/bots/${bot}/messages/${first}/edit`, { threadId: thread, text: "Edited.", sendId: randomUUID() });
+      return { request: "edit", status, body };
+    };
+    const answers = [await move("moving")];
+    await writeFile(files.finish, "ok");
+    await waitFor(() => replied(rows, "First."), 30_000);
+    answers.push(await waitFor(async () => {
+      const held = await move("moving");
+      return held.status === 200 && held;
+    }, 10_000));
+    answers.push(await send("Second."), await edit(), await move("moved"), await send("Third."), await edit());
+    return answers;
+  };
+  const [node, rust] = await Promise.all(["node", "rust"].map((side) => trace(t, side, 3, scenario, { movable: true })));
+  assert.deepEqual(node.answers.map(({ status }) => status), [409, 200, 409, 409, 200, 409, 409], JSON.stringify(node.answers));
+  assert.ok(node.answers[0].body.busy, JSON.stringify(node.answers[0]));
+  assert.deepEqual(node.prompts, ["First."]);
+  assert.deepEqual(rust, node);
+});
+
+test("Claude starts no queued chip of a bot that is moving like pinned Node", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const opened = async (side) => {
+    const { dir, bot, thread, files, rows, followups, start } = await rig(t, side, 3, { movable: true });
+    const first = await start();
+    const held = await call(first.api, "POST", `/api/bot-moves/${bot}`, { v: 1, state: "moving", team: ACME });
+    assert.equal(held.status, 200, JSON.stringify(held.body));
+    first.stream.close();
+    await waitForExit(first.child, { signal: "SIGTERM", graceMs: 10_000 });
+    const db = new DatabaseSync(join(dir, "messages.db"));
+    const sendId = randomUUID();
+    db.prepare("INSERT INTO chat_followups VALUES (?, 'bot', ?, ?, ?, 'pending', ?)")
+      .run(randomUUID(), bot, thread, sendId, JSON.stringify({ text: "Queued.", prompt: "Queued.", queuedAt: Date.now(), sendId }));
+    db.close();
+    await start();
+    const notice = await waitFor(() => rows().find((row) => row.tool?.name?.startsWith("error: queued message could not start")), 10_000);
+    return {
+      notice: notice.tool, queued: rows().filter((row) => row.text === "Queued.").map((row) => [row.role, row.requestPending ?? null]),
+      followups: followups(), ran: existsSync(files.prompts),
+    };
+  };
+  const [node, rust] = await Promise.all(["node", "rust"].map(opened));
+  assert.match(node.notice.name, /is moving to Acme/);
+  assert.equal(node.ran, false);
+  assert.deepEqual(rust, node);
+});

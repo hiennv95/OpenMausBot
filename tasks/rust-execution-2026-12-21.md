@@ -51,7 +51,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 - [ ] **A2 · Provider và model** — Hoàn thiện /api/instances, trạng thái đăng nhập, refresh theo thời gian và khi đổi provider. Kiểm tra catalog nóng, cũ, CLI thiếu và model mặc định trên cả hai layout. Chạy một lượt thật cho từng provider được hỗ trợ.
 
-  Tiến độ 22/12: làm mới catalog lúc khởi động khớp Node cho Pi, Kimi, Qwen, Cline chưa cấu hình, Droid chưa cài, Grok, Grok Build chưa đăng nhập và claudeApi dựng sẵn ([Qwen](../verification/baselines/2026-12-22-qwen-startup/README.md), [Grok](../verification/baselines/2026-12-22-grok-startup/README.md), [claudeApi](../verification/baselines/2026-12-22-claude-api-startup/README.md)). Không khởi động CLI Claude cho instance chưa có catalog lưu. Còn: Cline đã cấu hình, Droid đã cài, Grok Build đã đăng nhập, lượt chạy provider thật.
+  Tiến độ 22/12: làm mới catalog lúc khởi động khớp Node cho Pi, Kimi, Qwen, Cline chưa cấu hình, Droid chưa cài, Grok, Grok Build chưa đăng nhập và claudeApi dựng sẵn ([Qwen](../verification/baselines/2026-12-22-qwen-startup/README.md), [Grok](../verification/baselines/2026-12-22-grok-startup/README.md), [claudeApi](../verification/baselines/2026-12-22-claude-api-startup/README.md)). Không khởi động CLI Claude cho instance chưa có catalog lưu. Droid đã cài và Hermes không cần tài khoản cũng đã khớp ([bằng chứng](../verification/baselines/2026-12-22-droid-hermes-models/README.md)); hai fuzz target mới chưa chạy vì máy thiếu cargo-fuzz. Còn: Cline đã cấu hình, Hermes dùng tài khoản hosted, Grok Build đã đăng nhập, lượt chạy provider thật.
 
   `engine-adapters`, `model-catalog-feeds`
 
@@ -67,7 +67,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 - [ ] **B3 · Vòng đời bot** — Tạo, đổi, pause, chuyển máy và resume. Khi xóa bot đang chạy, so Stop, queue, đường dẫn journal còn lại, tombstone và undo sau restart.
 
-  Tiến độ 22/12: quy tắc chọn file khi chuyển bot khớp Node trên khoảng 1.000 đường dẫn sinh ra, gồm loại secret, `github/`, `providers/` và tên Windows dành riêng ([bằng chứng](../verification/baselines/2026-12-22-bot-move-files/README.md)). Route `GET /api/bot-moves/:bot/size` đã có sẵn nhưng lệch Node khi thư mục bot là liên kết, thư mục không đọc được, cây quá sâu và câu trả lời khi từ chối. Nay route dùng chung quy tắc trên và khớp Node trên format 2 và 3 ([bằng chứng](../verification/baselines/2026-12-22-bot-move-size/README.md)). Khác Node: Rust dừng ở 500.000 mục thư mục. Chưa thử mức trần 200.000 file. Còn: các trạng thái chuyển, `botLink` và `move`.
+  Tiến độ 22/12: quy tắc chọn file khi chuyển bot khớp Node trên khoảng 1.000 đường dẫn sinh ra, gồm loại secret, `github/`, `providers/` và tên Windows dành riêng ([bằng chứng](../verification/baselines/2026-12-22-bot-move-files/README.md)). Route `GET /api/bot-moves/:bot/size` đã có sẵn nhưng lệch Node khi thư mục bot là liên kết, thư mục không đọc được, cây quá sâu và câu trả lời khi từ chối. Nay route dùng chung quy tắc trên và khớp Node trên format 2 và 3 ([bằng chứng](../verification/baselines/2026-12-22-bot-move-size/README.md)). Khác Node: Rust dừng ở 500.000 mục thư mục. Chưa thử mức trần 200.000 file. Các trạng thái chuyển khớp Node trên format 2 và 3, và bot đang chuyển không chạy lượt nào từ tin mới, tin sửa hay hàng chờ ([bằng chứng](../verification/baselines/2026-12-22-bot-move-states/README.md)). Bot có lịch, webhook, app event hoặc việc đang chờ thì Rust từ chối chuyển. Còn: các trường hợp bị từ chối đó, `botLink`, chép sang máy khác và `move`.
 
   `bot-registry`, `compute-placement-and-moves`
 
@@ -90,6 +90,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `credentials-and-sandbox`
 
 - [ ] **D2 · Gửi, duyệt và dừng** — Đối chiếu gửi mới, resume, queue, steer, approval race, Stop đúng/sai ID, timeout và crash. Mỗi lượt chỉ có một kết quả cuối. So SSE, SQLite, journal, che secret xuyên fragment và dọn tiến trình trên macOS/Linux.
+  Tiến độ 22/12: gửi tin khi Stop chưa xong, chen tin bị engine từ chối, chen tin có trích dẫn và trả lời thẻ hỏi sau Stop đã có test trên format 2 và 3 ([bằng chứng](../verification/baselines/2026-12-22-steer-gaps/README.md)).
 
   `chat-turns`
 
@@ -139,6 +140,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `workspace-appearance`, `usage-accounting`
 
 - [ ] **F1 · Standalone** — Chặn endpoint chính thức khi cài, nâng cấp, chạy và lỗi. Xác nhận không tự gửi telemetry hoặc lấy cờ storage, credential hosted không cấp quyền local và listener tuân cấu hình.
+  Tiến độ 22/12: trên macOS, backend release chạy, chat với engine giả, khởi động lại và tắt mà không kết nối ra ngoài; cách chặn có đối chứng dương ([bằng chứng](../verification/baselines/2026-12-22-standalone-network/README.md)). Còn: Linux, cài đặt, nâng cấp, updater và kết nối của engine thật.
 
   `hosted-sign-in-and-cloud`, `automatic-service-requests`, `standalone-network-exposure`, `remote-storage-flag`
 
@@ -160,6 +162,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   Tiến độ 22/12: 6 lỗi của [lần chạy đầy đủ](../verification/baselines/2026-12-22-startup-writes-full-run/README.md) chỉ có 3 nguyên nhân. `paired`, `workspace` và `startup` là ba phần của một test typed-code. Threads corpus là race port trong harness: Node nay thử port mới khi bị chiếm, có test đỏ với mutant và xanh với bản sửa ([bằng chứng](../verification/baselines/2026-12-22-corpus-port-retry/README.md)). Replay khởi động, `startup` và `workspace` xanh sau A1. Còn đỏ: `paired`, chờ `botLink`, `botMove` và `move` của B3.
 - [ ] **R2 · Ứng viên tích hợp.** Trên CI, tách binary mặc định khỏi bản contract-fixture. Chạy lint, rustfmt, ma trận Clippy, cargo deny, kiểm tra SQLite và bộ differential đầy đủ trên cùng SHA. Kiểm tra bản release mặc định qua CLI, Companion và Electron đóng gói. Dùng tài khoản thử có phép cho provider thật. Đóng mọi lỗi nghiêm trọng hoặc mức cao. Lưu bằng chứng cho từng hành vi phụ thuộc hosted hoặc xin quyết định khi thiếu phương án tương đương.
 - [ ] **R3 · Rollback.** Từ checkout sạch, cài mới, nâng cấp, ngắt giữa chừng rồi phục hồi. Trên từng layout, Node ghi → Rust đọc và ghi → Node tiền nhiệm đọc và ghi → Rust mở lại. So cả approval, pending turn, receipt, secret, device trust và cấu hình. Lặp lại trên gói cuối sau lần diễn tập sớm.
+  Tiến độ 22/12: diễn tập sớm với bản release mặc định và gói Node 0.1.213 trên format 2 và 3, không mất dữ liệu trong các bước đã thử. Đã sửa lỗi Node trả lời lại lượt Rust đã trả lời ([bằng chứng](../verification/baselines/2026-12-22-production-rollback/README.md)). Còn: gói Electron, Linux, kill -9 ở từng bước, và lặp trên gói cuối.
 - [ ] **R4 · Nghiệm thu backend.** Trên máy sạch, xác nhận bản đóng gói chạy các luồng F4 mà không tải thêm Node, gọi Node hệ thống hoặc yêu cầu cài công cụ build. Chạy lại P2 và P3 trên ứng viên cuối. Tổng RSS đỉnh đồng thời backend, Companion và helper bắt buộc ≤ 30.000.000 byte. Không có hồi quy phía client. Đo chưa kết luận thì giữ mở. Kiểm tra macOS arm64 trước, VPS Linux tiếp theo, lặp đầy đủ trên từng nền tảng công bố. Tách quyết định phát hành opt-in và bật mặc định. [#9726](../verification/sandbox-decision.md) còn mở thì không bật Claude mặc định.
 - [ ] **R5 · Sau khi backend đạt.** Đo tăng dần đến 34 bot thực sự chạy chồng thời gian. Mỗi bot có trạng thái, quyền, credential, lịch chạy và phục hồi độc lập. Gây lỗi một bot và kiểm tra 33 bot còn lại. Tính mọi tài nguyên bắt buộc kể cả engine và sandbox trong giới hạn 1.000.000.000 byte. Nếu vượt, giữ cách ly và ghi chi phí thực. Chạy lại tất cả điều kiện trên cùng bản tích hợp và duy trì kiểm tra với upstream.
 - [ ] **R6 · Mốc desktop riêng.** Chỉ khởi động D0 khi backend và Companion hoàn tất và có ủy quyền. Theo [kế hoạch Dayfold và Nếp](../docs/plans/desktop-host-migration/README.md).

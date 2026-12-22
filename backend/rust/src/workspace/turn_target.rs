@@ -140,14 +140,6 @@ async fn replay_receipt(
             Ok(StoredReceipt::New) => {
                 if let Some(target) = target {
                     let held = conversations.writable.lease.clone().blocking_lock_owned();
-                    match super::history::bot_turn_refusal(&held, &target.bot_id) {
-                        Ok(Some(message)) => {
-                            return (StatusCode::CONFLICT, Json(json!({ "error": message })))
-                                .into_response();
-                        }
-                        Ok(None) => {}
-                        Err(_) => return dispatch_unavailable(),
-                    }
                     if let Some(refusal) =
                         pause_refusal(&conversations.app.workspace, &held, &target.bot_id)
                     {
@@ -351,6 +343,13 @@ pub(super) fn pause_refusal(
     lease: &WorkspaceLease,
     bot: &str,
 ) -> Option<Response> {
+    match super::history::bot_turn_refusal(lease, bot) {
+        Ok(None) => {}
+        Ok(Some(message)) => {
+            return Some((StatusCode::CONFLICT, Json(json!({ "error": message }))).into_response());
+        }
+        Err(_) => return Some(dispatch_unavailable()),
+    }
     match hold_message(workspace, lease, bot) {
         Ok(Some(message)) => Some(
             (

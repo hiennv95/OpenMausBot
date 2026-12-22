@@ -550,8 +550,9 @@ for (const format of [2, 3]) {
     ]);
     await retries(node2);
     await settled(node2, main, () => send(node2, main, "node after switchback"));
-    // Known open risk: Node's record of the cut stays open under Rust, so Node answers the slow turn a second time (the red test below).
-    await waitFor(async () => (await rows(node2, approval.threadId)).length >= 5 && (await rows(node2, slow.threadId)).length >= 7, 30_000);
+    // Rust answered the slow turn, not the one behind the card, so Node runs only the second again.
+    await waitFor(async () => (await rows(node2, approval.threadId)).length >= 5, 30_000);
+    assert.deepEqual(await rows(node2, slow.threadId), openedSlow);
     await patchTask(node2, slow.threadId, { title: "Slow renamed" });
     assert.equal(await w.stop(node2), 0);
     const s2 = await disk(w.data, w.scratch);

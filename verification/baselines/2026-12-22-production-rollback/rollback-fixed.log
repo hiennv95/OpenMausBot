@@ -1,0 +1,198 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 392
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+[doctor] first start of 0.1.213: 11 checks, 0 fixed, 0 need a person.
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:21944
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:21943
+[omb-turn] bot=70b3a407-cecb-4419-b48e-cba35ba86413 text="first question" images=0 depth=0 card=false
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] bot=70b3a407-cecb-4419-b48e-cba35ba86413 text="edited question" images=0 depth=0 card=false
+title generation: provider-error Error
+[omb-turn] bot=70b3a407-cecb-4419-b48e-cba35ba86413 text="needs a card" images=0 depth=0 card=false
+[omb-turn] bot=70b3a407-cecb-4419-b48e-cba35ba86413 text="slow turn" images=0 depth=0 card=false
+auto-recall: Rollback bot (70b3a407-cecb-4419-b48e-cba35ba86413) got 0 note and 2 conversation passage(s) in 89974d6e-0ce0-4a0d-8455-3cc2bac6913f
+Error: Custom { kind: AlreadyExists, error: "workspace lease owner is still active" }
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:22217
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:22216
+[omb-turn] bot=70b3a407-cecb-4419-b48e-cba35ba86413 text="queued behind it" images=0 depth=0 card=false
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] bot=70b3a407-cecb-4419-b48e-cba35ba86413 text="OpenMausBot restarted while your previous turn here was running and cu" images=0 depth=0 card=true
+openmausbot server on http://127.0.0.1:20644
+file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-2-ZmyQZp/dist-server/chunk-POPYW2PJ.js:4
+TA_DIR_HOST",UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,MAX_PID=2147483647,MAX_BOOT_ID=128,MAX_REAPER_GENERATIONS=128,MACHINE_ID=/^[0-9a-f]{32}$/,DataDirLeaseError=class extends Error{name="DataDirLeaseError"};function leaseError(message,cause){return Object.assign(new DataDirLeaseError(message),{cause})}function isPid(value){return Number.isInteger(value)&&value>0&&value<=MAX_PID}var cachedBootSession;function readBootSession(){try{if(process.platform==="linux")
+                                                                                                                                                                                                                                                                                                            ^
+
+DataDirLeaseError: OpenMausBot is already using this data directory (process 29921). Close the other instance first. If no OpenMausBot is running, delete this lease record and start again: "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-2-ZmyQZp/workspace/openmausbot-server.lease".
+    at leaseError (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-2-ZmyQZp/dist-server/chunk-POPYW2PJ.js:4:301)
+    at acquireDataDirLeaseInternal (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-2-ZmyQZp/dist-server/chunk-POPYW2PJ.js:40:125)
+    at acquireDataDirLease (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-2-ZmyQZp/dist-server/chunk-POPYW2PJ.js:42:495)
+    at acquireDataDirLeaseForProcess (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-2-ZmyQZp/dist-server/chunk-POPYW2PJ.js:46:435)
+    at file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-2-ZmyQZp/dist-server/index.js:16341:138
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at async node:internal/modules/esm/loader:650:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {
+  cause: undefined
+}
+
+Node.js v26.13.0
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:21607
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:21606
+[omb-turn] bot=70b3a407-cecb-4419-b48e-cba35ba86413 text="node after switchback" images=0 depth=0 card=false
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] bot=70b3a407-cecb-4419-b48e-cba35ba86413 text="OpenMausBot restarted while your previous turn here was running and cu" images=0 depth=0 card=true
+openmausbot server on http://127.0.0.1:19822
+✔ Published Node 0.1.213 and the default Rust release hand format 2 back and forth (7234.798791ms)
+ℹ engine launches 21
+[doctor] first start of 0.1.213: 11 checks, 0 fixed, 0 need a person.
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:19865
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:19864
+[omb-turn] bot=122b6143-5719-450c-bb1b-5c804aac897b text="first question" images=0 depth=0 card=false
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] bot=122b6143-5719-450c-bb1b-5c804aac897b text="edited question" images=0 depth=0 card=false
+title generation: provider-error Error
+[omb-turn] bot=122b6143-5719-450c-bb1b-5c804aac897b text="needs a card" images=0 depth=0 card=false
+[omb-turn] bot=122b6143-5719-450c-bb1b-5c804aac897b text="slow turn" images=0 depth=0 card=false
+auto-recall: Rollback bot (122b6143-5719-450c-bb1b-5c804aac897b) got 0 note and 2 conversation passage(s) in 1bd7ef59-8d87-4bae-8c72-751fa60ac783
+Error: Custom { kind: AlreadyExists, error: "workspace lease owner is still active" }
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:20852
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:20851
+[omb-turn] bot=122b6143-5719-450c-bb1b-5c804aac897b text="queued behind it" images=0 depth=0 card=false
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] bot=122b6143-5719-450c-bb1b-5c804aac897b text="OpenMausBot restarted while your previous turn here was running and cu" images=0 depth=0 card=true
+openmausbot server on http://127.0.0.1:19676
+file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-3-kc9TC2/dist-server/chunk-POPYW2PJ.js:4
+TA_DIR_HOST",UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,MAX_PID=2147483647,MAX_BOOT_ID=128,MAX_REAPER_GENERATIONS=128,MACHINE_ID=/^[0-9a-f]{32}$/,DataDirLeaseError=class extends Error{name="DataDirLeaseError"};function leaseError(message,cause){return Object.assign(new DataDirLeaseError(message),{cause})}function isPid(value){return Number.isInteger(value)&&value>0&&value<=MAX_PID}var cachedBootSession;function readBootSession(){try{if(process.platform==="linux")
+                                                                                                                                                                                                                                                                                                            ^
+
+DataDirLeaseError: OpenMausBot is already using this data directory (process 30136). Close the other instance first. If no OpenMausBot is running, delete this lease record and start again: "/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-3-kc9TC2/workspace/openmausbot-server.lease".
+    at leaseError (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-3-kc9TC2/dist-server/chunk-POPYW2PJ.js:4:301)
+    at acquireDataDirLeaseInternal (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-3-kc9TC2/dist-server/chunk-POPYW2PJ.js:40:125)
+    at acquireDataDirLease (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-3-kc9TC2/dist-server/chunk-POPYW2PJ.js:42:495)
+    at acquireDataDirLeaseForProcess (file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-3-kc9TC2/dist-server/chunk-POPYW2PJ.js:46:435)
+    at file:///private/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-rollback-3-kc9TC2/dist-server/index.js:16341:138
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at async node:internal/modules/esm/loader:650:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {
+  cause: undefined
+}
+
+Node.js v26.13.0
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:22194
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:22193
+[omb-turn] bot=122b6143-5719-450c-bb1b-5c804aac897b text="node after switchback" images=0 depth=0 card=false
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] bot=122b6143-5719-450c-bb1b-5c804aac897b text="OpenMausBot restarted while your previous turn here was running and cu" images=0 depth=0 card=true
+openmausbot server on http://127.0.0.1:20153
+✔ Published Node 0.1.213 and the default Rust release hand format 3 back and forth (7580.039875ms)
+ℹ engine launches 21
+[doctor] first start of 0.1.213: 11 checks, 0 fixed, 0 need a person.
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:22183
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:22182
+[omb-turn] bot=acb28eec-cf4d-44f7-ac54-0fca01e7bbc3 text="slow turn" images=0 depth=0 card=false
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+openmausbot server on http://127.0.0.1:20792
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:21226
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:21225
+✔ Published Node 0.1.213 does not answer a request again after Rust finished it on format 2 (13030.064ms)
+ℹ runtime.db assignments once Rust has answered: [{"status":"failed","finished_at":1797938909638}]
+[doctor] first start of 0.1.213: 11 checks, 0 fixed, 0 need a person.
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:20414
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:20413
+[omb-turn] bot=5c370b20-473e-4cc0-b680-0b740d3d9d46 text="slow turn" images=0 depth=0 card=false
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+openmausbot server on http://127.0.0.1:19989
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:21064
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:21063
+✔ Published Node 0.1.213 does not answer a request again after Rust finished it on format 3 (13358.188209ms)
+ℹ runtime.db assignments once Rust has answered: [{"status":"failed","finished_at":1797938923004}]
+[doctor] first start of 0.1.213: 11 checks, 0 fixed, 0 need a person.
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:22546
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:22545
+[omb-turn] bot=4f8cfe26-60c5-413c-8450-7453d6f71957 text="slow turn" images=0 depth=0 card=false
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+openmausbot server on http://127.0.0.1:21806
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:21041
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:21040
+[omb-turn] bot=4f8cfe26-60c5-413c-8450-7453d6f71957 text="OpenMausBot restarted while your previous turn here was running and cu" images=0 depth=0 card=true
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Rust cannot start a bot outside Ask, loses nothing it was sent, and Node answers it afterwards on format 2 (3102.30925ms)
+[doctor] first start of 0.1.213: 11 checks, 0 fixed, 0 need a person.
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:21666
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:21665
+[omb-turn] bot=d607836b-b5ee-47d2-98b2-d75d4aa04968 text="slow turn" images=0 depth=0 card=false
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+openmausbot server on http://127.0.0.1:20682
+bot box: off (not-cloud)
+openmausbot webhook receiver on http://127.0.0.1:21764
+openmausbot open-source edition
+local requests: owner trust (desktop app)
+brand: default
+openmausbot server on http://127.0.0.1:21763
+[omb-turn] bot=d607836b-b5ee-47d2-98b2-d75d4aa04968 text="OpenMausBot restarted while your previous turn here was running and cu" images=0 depth=0 card=true
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Rust cannot start a bot outside Ask, loses nothing it was sent, and Node answers it afterwards on format 3 (3449.564708ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 48136.042541

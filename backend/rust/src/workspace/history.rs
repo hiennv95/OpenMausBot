@@ -1,5 +1,6 @@
 mod bot_lifecycle;
 mod branch;
+mod coordinator_record;
 mod edits;
 mod goals;
 mod inbox_reads;
@@ -1997,6 +1998,11 @@ pub(super) fn router(
     history: Arc<History>,
     lease: Arc<LeaseMutex<WorkspaceLease>>,
 ) -> Router {
+    move_state::sweep_lapsed(
+        app.desktop.clone(),
+        app.workspace.clone(),
+        Arc::downgrade(&lease),
+    );
     let reads = Reads {
         app,
         history,
@@ -2004,7 +2010,6 @@ pub(super) fn router(
         slots: ReadSlots::new(2, 64),
         asset_slots: ReadSlots::new(2, 16),
     };
-    move_state::sweep_lapsed(reads.clone());
     Router::new()
         .route("/api/bots/{id}", get(bot))
         .route(
