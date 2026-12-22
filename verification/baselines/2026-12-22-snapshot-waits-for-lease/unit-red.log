@@ -1,0 +1,5 @@
+test workspace::tests::a_snapshot_that_reads_history_waits_for_the_lease ... FAILED
+thread 'workspace::tests::a_snapshot_that_reads_history_waits_for_the_lease' (9787808) panicked at src/workspace.rs:1595:13:
+/api/bots answered while a writer ran
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 253 filtered out; finished in 0.04s
+error: test failed, to rerun pass `--bin omb-backend`

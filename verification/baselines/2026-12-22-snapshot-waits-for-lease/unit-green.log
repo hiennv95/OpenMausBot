@@ -1,0 +1,2 @@
+test workspace::tests::a_snapshot_that_reads_history_waits_for_the_lease ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 253 filtered out; finished in 0.45s

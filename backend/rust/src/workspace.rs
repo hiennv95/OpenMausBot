@@ -645,10 +645,9 @@ async fn full_snapshot(
     source: SnapshotHistory,
     reader: ReadGrant,
 ) -> Response {
+    let lease = source.lease.lock_owned().await;
     tokio::task::spawn_blocking(move || {
-        let Ok(_lease) = source.lease.try_lock_owned() else {
-            return reader.response(StatusCode::SERVICE_UNAVAILABLE.into_response());
-        };
+        let _lease = lease;
         let (mut projection, sequence) = {
             let state = workspace.state.lock().expect("workspace lock");
             ((*state.snapshot).clone(), state.sequence)
@@ -710,45 +709,43 @@ async fn paged_snapshot(
                 .is_some_and(|rows| rows.len() < messages)
     };
     let default_tail = (messages, tail) == (MESSAGE_PAGE_MAX, SNAPSHOT_TAIL);
-    let (mut snapshot, sequence, lease, visibility) = {
-        let mut state = workspace.state.lock().expect("workspace lock");
-        let sequence = state.sequence;
-        let visibility = reader.visibility(&state.snapshot);
-        let needs_disk = CONVERSATIONS.iter().any(|&key| {
-            state.snapshot[key].as_array().is_some_and(|items| {
-                items.iter().any(|item| {
-                    item["id"].as_str().is_some_and(|id| match key {
-                        "bots" => visibility.bot(id),
-                        _ => visibility.group(id),
-                    }) && item["threadId"]
-                        .as_str()
-                        .is_some_and(|thread| visibility.thread(thread))
-                        && needs_page(item)
+    let mut lease = None;
+    let (mut snapshot, sequence, visibility) = loop {
+        {
+            let mut state = workspace.state.lock().expect("workspace lock");
+            let sequence = state.sequence;
+            let visibility = reader.visibility(&state.snapshot);
+            let needs_disk = CONVERSATIONS.iter().any(|&key| {
+                state.snapshot[key].as_array().is_some_and(|items| {
+                    items.iter().any(|item| {
+                        item["id"].as_str().is_some_and(|id| match key {
+                            "bots" => visibility.bot(id),
+                            _ => visibility.group(id),
+                        }) && item["threadId"]
+                            .as_str()
+                            .is_some_and(|thread| visibility.thread(thread))
+                            && needs_page(item)
+                    })
                 })
-            })
-        });
-        let lease = needs_disk.then(|| source.lease.try_lock_owned());
-        if matches!(lease, Some(Err(_))) {
-            if default_tail {
+            });
+            if needs_disk && lease.is_none() {
+                lease = source.lease.clone().try_lock_owned().ok();
+            }
+            if default_tail && (!needs_disk || lease.is_none()) {
                 return snapshot_response(
                     &reader,
                     reader.encode(&mut state.snapshot, sequence, || workspace.cursor(sequence)),
                 );
             }
-            return reader.response(StatusCode::SERVICE_UNAVAILABLE.into_response());
+            if !needs_disk || lease.is_some() {
+                break (
+                    state.snapshot.with_message_limit(messages),
+                    sequence,
+                    visibility,
+                );
+            }
         }
-        if default_tail && !needs_disk {
-            return snapshot_response(
-                &reader,
-                reader.encode(&mut state.snapshot, sequence, || workspace.cursor(sequence)),
-            );
-        }
-        (
-            state.snapshot.with_message_limit(messages),
-            sequence,
-            lease,
-            visibility,
-        )
+        lease = Some(source.lease.clone().lock_owned().await);
     };
     tokio::task::spawn_blocking(move || {
         let _lease = lease;
@@ -1553,6 +1550,50 @@ mod tests {
         assert!(lease.try_lock().is_ok());
         drop(lease);
         WorkspaceLease::acquire(directory.path()).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_snapshot_that_reads_history_waits_for_the_lease() {
+        use axum::{body::Body, http::Request};
+        use omb_backend::workspace_lease::WorkspaceLease;
+        use tower::ServiceExt;
+
+        let directory = tempfile::tempdir().unwrap();
+        let lease = WorkspaceLease::acquire(directory.path()).unwrap();
+        let history = Arc::new(history::History::open(&lease).unwrap());
+        let lease = Arc::new(tokio::sync::Mutex::new(lease));
+        let (_running, stopping) = watch::channel(());
+        let bot = json!({"id": "bot", "threadId": "thread", "messages": [], "hasMore": true});
+        let (_, routes) = owned_read_router(
+            Arc::new(Desktop::for_fixture_test([b'a'; 43])),
+            stopping,
+            Fixture {
+                epoch: "owned".into(),
+                snapshot: Map::from_iter([
+                    ("bots".into(), json!([bot])),
+                    ("groups".into(), json!([])),
+                ]),
+            },
+            history,
+            lease.clone(),
+        );
+        let get = |path: &str| {
+            let request = Request::builder()
+                .uri(path)
+                .header(header::HOST, "127.0.0.1")
+                .body(Body::empty())
+                .unwrap();
+            routes.clone().oneshot(request)
+        };
+        let writer = lease.clone().lock_owned().await;
+        for path in ["/api/bots", "/api/bots?messages=50"] {
+            let answer = tokio::time::timeout(Duration::from_millis(200), get(path)).await;
+            assert!(answer.is_err(), "{path} answered while a writer ran");
+        }
+        let cached = get("/api/bots?messages=200&tail=20").await.unwrap();
+        assert_eq!(cached.status(), StatusCode::OK);
+        drop(writer);
     }
 
     #[cfg(unix)]

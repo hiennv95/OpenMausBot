@@ -1,0 +1,9 @@
+✖ Claude Ask-mode auto verdicts match pinned Node (12841.727333ms)
+  TypeError [Error]: Cannot read properties of null (reading 'bots')
+      at taskActivity (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/backend/rust/tests/differential/conversation-writes.test.mjs:1833:31)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async claudeAutoVerdictTrace (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/backend/rust/tests/differential/conversation-writes.test.mjs:123:21)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/s01-a-clean-build/backend/rust/tests/differential/conversation-writes.test.mjs:149:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+

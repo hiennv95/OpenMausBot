@@ -61,13 +61,13 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 - [ ] **B2 · Workspace và lưu trữ** — Xác định nguồn dữ liệu có thẩm quyền ở format 2 và 3. Kiểm tra lease cha/con, cạnh tranh Node/Rust, repair journal, crash, file tạo từ đường dẫn động và phục hồi không mất dữ liệu.
 
-  Tiến độ 22/12: đối chiếu lại [mô hình WorkspaceLease](../verification/formal/RESULTS.md) với Rust hiện tại và Node `7e949472`. File lease của Node không đổi so với mốc cũ, giao thức Rust chỉ thêm kiểm tra chỉ đọc. TLC chạy lại: hai cấu hình Rust đạt, race của Node vẫn tái hiện. Bỏ kiểm tra sau `linkat` thì test unit bắt được. Z3 5.5.0: 8 định lý `unsat`, 3 ca kiểm tra không rỗng `sat` như ghi chú, vị từ `dead` khớp `prove_dead` từng nhánh, bỏ một giả định thì định lý an toàn thành `sat`. Còn: parent nhả lease khi child đang khởi động, tái sử dụng PID trên Linux, giết reaper Rust giữa giao thức.
+  Tiến độ 22/12: đối chiếu lại [mô hình WorkspaceLease](../verification/formal/RESULTS.md) với Rust hiện tại và Node `7e949472`. File lease của Node không đổi so với mốc cũ, giao thức Rust chỉ thêm kiểm tra chỉ đọc. TLC chạy lại: hai cấu hình Rust đạt, race của Node vẫn tái hiện. Bỏ kiểm tra sau `linkat` thì test unit bắt được. Z3 5.5.0: 8 định lý `unsat`, 3 ca kiểm tra không rỗng `sat` như ghi chú, vị từ `dead` khớp `prove_dead` từng nhánh, bỏ một giả định thì định lý an toàn thành `sat`. Parent nhả lease hoặc chết khi child đang khởi động, và reaper bị giết ở 5 điểm của giao thức, nay có test với tiến trình thật: không có hai bên cùng giữ lease, thư mục luôn dùng lại được ([bằng chứng](../verification/baselines/2026-12-22-lease-crash/README.md)). Quyết định khi PID bị tái sử dụng trên Linux mới thử với danh tính giả lập. Mỗi lần crash để lại một file candidate, không chặn khởi động. Còn: chạy thật trên Linux.
 
   `workspace-access`, `workspace-storage`
 
 - [ ] **B3 · Vòng đời bot** — Tạo, đổi, pause, chuyển máy và resume. Khi xóa bot đang chạy, so Stop, queue, đường dẫn journal còn lại, tombstone và undo sau restart.
 
-  Tiến độ 22/12: quy tắc chọn file khi chuyển bot khớp Node trên khoảng 1.000 đường dẫn sinh ra, gồm loại secret, `github/`, `providers/` và tên Windows dành riêng ([bằng chứng](../verification/baselines/2026-12-22-bot-move-files/README.md)). Chưa nối vào route. Còn: `GET /api/bot-moves/:bot/size`, các trạng thái chuyển, `botLink` và `move`.
+  Tiến độ 22/12: quy tắc chọn file khi chuyển bot khớp Node trên khoảng 1.000 đường dẫn sinh ra, gồm loại secret, `github/`, `providers/` và tên Windows dành riêng ([bằng chứng](../verification/baselines/2026-12-22-bot-move-files/README.md)). Route `GET /api/bot-moves/:bot/size` đã có sẵn nhưng lệch Node khi thư mục bot là liên kết, thư mục không đọc được, cây quá sâu và câu trả lời khi từ chối. Nay route dùng chung quy tắc trên và khớp Node trên format 2 và 3 ([bằng chứng](../verification/baselines/2026-12-22-bot-move-size/README.md)). Khác Node: Rust dừng ở 500.000 mục thư mục. Chưa thử mức trần 200.000 file. Còn: các trạng thái chuyển, `botLink` và `move`.
 
   `bot-registry`, `compute-placement-and-moves`
 
@@ -76,7 +76,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `conversation-branch`, `conversation-edit-and-retry`, `conversation-assets-and-search`
 
 - [ ] **C1 · Companion** — Tách quyền thiết bị và server. Kiểm tra pair mới/cũ, direct standalone, revoke, lọc trường, body chậm, read mark khi đang stream, chỉnh task và reconnect mã hóa.
-  Tiến độ 22/12: đã có timeline T1, T2 và T3 bằng client tham chiếu. Điện thoại qua Companion của Node giờ gửi, dừng, duyệt và hủy hàng đợi được trên Rust ([bằng chứng](../verification/baselines/2026-12-21-v0.1.213-parity/README.md)). Còn: app phát hành trên máy thật, revoke khi đang stream, đổi mạng. Trả lời một tin và trả lời muộn cho câu hỏi đã khớp Node ([bằng chứng](../verification/baselines/2026-12-22-replies/README.md)). Thẻ duyệt không còn chặn việc đọc engine ([bằng chứng](../verification/baselines/2026-12-22-open-cards/README.md)).
+  Tiến độ 22/12: đã có timeline T1, T2 và T3 bằng client tham chiếu. Điện thoại qua Companion của Node giờ gửi, dừng, duyệt và hủy hàng đợi được trên Rust ([bằng chứng](../verification/baselines/2026-12-21-v0.1.213-parity/README.md)). Thu hồi thiết bị khi đang stream và mất kết nối rồi nối lại khớp Node trên T1, T2, T3 bằng client tham chiếu ([bằng chứng](../verification/baselines/2026-12-22-companion-revoke-reconnect/README.md)). Còn: app phát hành trên máy thật, gồm đổi mạng thật. Trả lời một tin và trả lời muộn cho câu hỏi đã khớp Node ([bằng chứng](../verification/baselines/2026-12-22-replies/README.md)). Thẻ duyệt không còn chặn việc đọc engine ([bằng chứng](../verification/baselines/2026-12-22-open-cards/README.md)).
 
   `mobile-direct`, `mobile-standalone-pairing`, `mobile-data-boundary`
 
@@ -98,6 +98,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   `bot-api`, `internal-agent-contracts`
 
 - [ ] **E1 · Ba module còn ở unit test** — Gắn riêng từng route cache, chẩn đoán và thông báo vào runtime. So quyền, phản hồi, tác dụng phụ và dữ liệu nhạy cảm qua HTTP release cho từng route.
+  Tiến độ 22/12: trên máy cá nhân Node không phục vụ quản trị cache, nên Rust trả đúng câu 404 và các từ chối của Node. Thông báo khớp Node khi đã tắt, gồm 405 cho phương thức khác ([bằng chứng](../verification/baselines/2026-12-22-admin-routes/README.md)). Khi không tắt, Node tải thông báo từ raw.githubusercontent.com, Rust không tải và luôn trả lời như đã tắt. Còn: quyết định có tải thông báo hay không, và toàn bộ chẩn đoán hiệu năng, vì Rust chưa có bộ ghi số liệu, bộ lấy mẫu tiến trình và bản ghi khởi chạy.
 
   `cache-administration`, `performance-diagnostics`, `announcements`
 
