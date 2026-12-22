@@ -86,3 +86,10 @@ path = "fuzz_targets/droid_models.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "hermes_config"
+path = "fuzz_targets/hermes_config.rs"
+test = false
+doc = false
+bench = false

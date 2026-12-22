@@ -706,6 +706,71 @@ test("a stale Droid catalog refreshes at startup like pinned Node when Droid nev
   await droidStartup(t, { spec: { stdout: droidHelp, hang: true }, wait: 40_000 });
 });
 
+const hermesScript = `#!${process.execPath}
+const fs = require("fs");
+if (process.argv[2] === "acp") fs.writeFileSync(process.env.HOME + "/hermes-acp-called", "");
+console.log("1.0.0");
+`;
+
+async function hermesStartup(t, { config, env: dotenv, installed = true }) {
+  const path = "providers/engine-models/fixture-Hermes.json";
+  const bin = await mkdtemp(join(tmpdir(), "omb-hermes-bin-"));
+  const home = await mkdtemp(join(tmpdir(), "omb-hermes-home-"));
+  t.after(() => Promise.all([removeTempDir(bin), removeTempDir(home)]));
+  const cli = installed ? join(bin, "hermes") : join(bin, "missing", "hermes");
+  if (installed) await writeFile(cli, hermesScript, { mode: 0o700 });
+  const files = { ...(config === undefined ? {} : { "config.yaml": config }), ...(dotenv === undefined ? {} : { ".env": dotenv }) };
+  await mkdir(join(home, ".hermes"));
+  for (const [name, text] of Object.entries(files)) await writeFile(join(home, ".hermes", name), text);
+  const { node, root, rust } = await fixture(t, (settings) => {
+    settings.instances = { "fixture-Hermes": { driver: "hermesAgent", config: { cli } } };
+  }, { HOME: home, HERMES_HOME: join(home, ".hermes") }, {
+    path, initialCatalog: { ...stale, checkedAt: 1 },
+    nodeFiles: Object.fromEntries(Object.entries(files).map(([name, text]) => [`.hermes/${name}`, text])),
+  });
+  const refreshed = (directory) => waitFor(async () => (await cache(directory, path)).checkedAt !== 1, 20_000);
+  await Promise.all([refreshed(node.info.dataDir), refreshed(root)]);
+  const published = (base) => waitFor(async () => {
+    const events = await replay(base);
+    return events.length > 0 && events;
+  }, 3_000).catch(() => replay(base));
+  const [nodeEvents, rustEvents] = await Promise.all([published(node.info.url), published(rust)]);
+  const saved = async (directory) => {
+    const { build: _build, checkedAt, ...rest } = await cache(directory, path);
+    return { ...rest, confirmed: checkedAt !== 0 };
+  };
+  const expected = await saved(node.info.dataDir);
+  t.diagnostic(JSON.stringify({ nodeEvents, rustEvents, expected }));
+  assert.deepEqual(nodeEvents, [{ kind: "config", seq: 1 }]);
+  assert.deepEqual(rustEvents, nodeEvents);
+  assert.deepEqual(await saved(root), expected);
+  for (const directory of [node.info.dataDir, home]) {
+    await assert.rejects(readFile(join(directory, "hermes-acp-called")), { code: "ENOENT" });
+  }
+}
+
+for (const [name, options] of [
+  ["has no config", {}],
+  ["is not installed", { installed: false }],
+  ["names a model of its own custom provider", { config: "model:\n  default: llama3\n  provider: 'custom:lab'\n" }],
+  ["names a local provider with a hosted key beside it", { config: "model: llama3\nprovider: custom\n", env: "OPENROUTER_API_KEY=sk-fixture\n" }],
+  ["names Ollama without an address", { config: "model:\n  default: llama3\n  provider: ollama\n" }],
+  ["names Ollama at another address", { config: "model:\n  default: llama3\n  provider: ollama\n  base_url: http://example.test:11434/v1\n" }],
+  ["names Ollama at its own address under providers", { config: "provider: ollama\nmodel: llama3\nproviders:\n  ollama:\n    base_url: http://localhost:11434\n" }],
+  ["names LM Studio in a nested model", { config: "model:\n  model:\n    default: m\n    provider: lmstudio\n" }],
+  ["lets a nested provider fill an automatic one", { config: "model:\n  provider: auto\n  default:\n    model: m\n    provider: vllm\n" }],
+  ["has an empty config", { config: "" }],
+  ["has a config that is a list", { config: "- a\n- b\n" }],
+  ["has a model that is a number", { config: "model: 5\nprovider: openrouter\n" }],
+  ["has a model that is a quoted text and no provider of its own", { config: "model: ' '\n" }],
+]) {
+  test(`a stale Hermes catalog refreshes at startup like pinned Node when Hermes ${name}`, {
+    skip: !binary, timeout: 60_000,
+  }, async (t) => {
+    await hermesStartup(t, options);
+  });
+}
+
 const grokConfig = `[models]
 default = "fixture-own"
 [model.fixture-own]

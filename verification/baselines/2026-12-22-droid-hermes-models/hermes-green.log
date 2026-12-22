@@ -1,0 +1,42 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 288
+Progress: resolved 613, reused 613, downloaded 0, added 609
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.7s using pnpm v10.33.0
+✔ a stale Hermes catalog refreshes at startup like pinned Node when Hermes has no config (2770.907834ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"hermes-default","options":[{"id":"hermes-default","label":"Hermes default (config)","custom":true}],"confirmed":true}}
+✔ a stale Hermes catalog refreshes at startup like pinned Node when Hermes is not installed (2893.509792ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✔ a stale Hermes catalog refreshes at startup like pinned Node when Hermes names a model of its own custom provider (4020.653792ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"hermes-default","options":[{"id":"hermes-default","label":"Hermes default (config)","custom":true}],"confirmed":true}}
+✔ a stale Hermes catalog refreshes at startup like pinned Node when Hermes names a local provider with a hosted key beside it (2744.69375ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"hermes-default","options":[{"id":"hermes-default","label":"Hermes default (config)","custom":true}],"confirmed":true}}
+✔ a stale Hermes catalog refreshes at startup like pinned Node when Hermes names Ollama without an address (2828.168584ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✔ a stale Hermes catalog refreshes at startup like pinned Node when Hermes names Ollama at another address (2720.304291ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"hermes-default","options":[{"id":"hermes-default","label":"Hermes default (config)","custom":true}],"confirmed":true}}
+✔ a stale Hermes catalog refreshes at startup like pinned Node when Hermes names Ollama at its own address under providers (2166.940708ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✔ a stale Hermes catalog refreshes at startup like pinned Node when Hermes names LM Studio in a nested model (2919.677875ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✔ a stale Hermes catalog refreshes at startup like pinned Node when Hermes lets a nested provider fill an automatic one (2139.412083ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"hermes-default","options":[{"id":"hermes-default","label":"Hermes default (config)","custom":true}],"confirmed":true}}
+✔ a stale Hermes catalog refreshes at startup like pinned Node when Hermes has an empty config (2096.826166ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"hermes-default","options":[{"id":"hermes-default","label":"Hermes default (config)","custom":true}],"confirmed":true}}
+✔ a stale Hermes catalog refreshes at startup like pinned Node when Hermes has a config that is a list (2128.086209ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"hermes-default","options":[{"id":"hermes-default","label":"Hermes default (config)","custom":true}],"confirmed":true}}
+✔ a stale Hermes catalog refreshes at startup like pinned Node when Hermes has a model that is a number (2107.44525ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"hermes-default","options":[{"id":"hermes-default","label":"Hermes default (config)","custom":true}],"confirmed":true}}
+✔ a stale Hermes catalog refreshes at startup like pinned Node when Hermes has a model that is a quoted text and no provider of its own (2062.022125ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"hermes-default","options":[{"id":"hermes-default","label":"Hermes default (config)","custom":true}],"confirmed":true}}
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34108.395958

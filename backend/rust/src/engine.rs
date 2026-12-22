@@ -12,6 +12,8 @@ pub mod engine_status;
 #[cfg(unix)]
 pub mod grok_catalog;
 #[cfg(unix)]
+pub mod hermes_catalog;
+#[cfg(unix)]
 pub mod kimi_catalog;
 #[cfg(unix)]
 pub mod local_hosts;

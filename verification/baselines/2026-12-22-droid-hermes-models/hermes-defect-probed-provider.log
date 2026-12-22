@@ -1,0 +1,92 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 198
+Progress: resolved 613, reused 613, downloaded 0, added 514
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3.3s using pnpm v10.33.0
+✖ a stale Hermes catalog refreshes at startup like pinned Node when Hermes names Ollama without an address (4545.431792ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✔ a stale Hermes catalog refreshes at startup like pinned Node when Hermes names Ollama at another address (3816.933ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"hermes-default","options":[{"id":"hermes-default","label":"Hermes default (config)","custom":true}],"confirmed":true}}
+✖ a stale Hermes catalog refreshes at startup like pinned Node when Hermes names Ollama at its own address under providers (2233.271166ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✔ a stale Hermes catalog refreshes at startup like pinned Node when Hermes names LM Studio in a nested model (2346.251083ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[{"kind":"config","seq":1}],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13900.148083
+
+✖ failing tests:
+
+test at verification/startup-catalog-replay.test.mjs:767:3
+✖ a stale Hermes catalog refreshes at startup like pinned Node when Hermes names Ollama without an address (4545.431792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   confirmed: true,
+  +   default: 'hermes-default',
+  -   confirmed: false,
+  -   default: 'fixture-stale-claude',
+      options: [
+        {
+  +       custom: true,
+  +       id: 'hermes-default',
+  +       label: 'Hermes default (config)'
+  -       id: 'fixture-stale-claude',
+  -       label: 'Fixture stale Claude'
+        }
+      ]
+    }
+  
+      at hermesStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:746:10)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:770:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { default: 'hermes-default', options: [ [Object] ], confirmed: true },
+    expected: { default: 'fixture-stale-claude', options: [ [Object] ], confirmed: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:767:3
+✖ a stale Hermes catalog refreshes at startup like pinned Node when Hermes names Ollama at its own address under providers (2233.271166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   confirmed: true,
+  +   default: 'hermes-default',
+  -   confirmed: false,
+  -   default: 'fixture-stale-claude',
+      options: [
+        {
+  +       custom: true,
+  +       id: 'hermes-default',
+  +       label: 'Hermes default (config)'
+  -       id: 'fixture-stale-claude',
+  -       label: 'Fixture stale Claude'
+        }
+      ]
+    }
+  
+      at hermesStartup (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:746:10)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a8d504ae1a6154cc9/verification/startup-catalog-replay.test.mjs:770:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { default: 'hermes-default', options: [ [Object] ], confirmed: true },
+    expected: { default: 'fixture-stale-claude', options: [ [Object] ], confirmed: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

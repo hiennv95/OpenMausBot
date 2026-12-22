@@ -17,9 +17,26 @@ Cases: a help with models, reasoning efforts, a repeated id, a default mark, CRL
 
 Where the read fails Node keeps the saved list and saves it unconfirmed, and so does Rust.
 
+## Hermes
+
+Rust read nothing for Hermes. It now reads what Node reads where Node starts no process: Hermes' `config.yaml` (default model and provider), the local model servers, and Hermes' own default entry (`hermes-default`) when nothing else is listed and the `hermes` file runs. This runs before the port is announced, as the other reads that start no process do. `engine/hermes_catalog.rs`.
+
+| Log | Result |
+| --- | --- |
+| [hermes-red.log](hermes-red.log) | Build before (Droid only, SHA-256 `514c98e3…`): 9 of 13 fail, 4 pass because a saved list kept unconfirmed is what Node also saves there |
+| [hermes-green.log](hermes-green.log) | 13 pass |
+| [hermes-defect-probed-provider.log](hermes-defect-probed-provider.log) | A Hermes set up for Ollama treated as not probed: the two Ollama cases fail |
+| [startup-file.log](startup-file.log) | The whole `startup-catalog-replay.test.mjs`: 78 tests, 78 pass. Binary SHA-256 `8043cde17c9f2dfe24a5125dc1d7fa7470677f35dc228eade9c36dc226eb8917` |
+
+Cases: no `~/.hermes`; `hermes` not installed; a custom provider; a local provider with an OpenRouter key beside it (the key is ignored, as Node ignores it); Ollama with no address, with another address and with its own address under `providers`; LM Studio in a nested `model`; an automatic provider filled by a nested one; an empty config, a config that is a list, a numeric model, a blank model. In none does Node run `hermes acp` (the fake records a call).
+
+### Not ported
+
+Where Hermes has a hosted default (an OpenRouter or Z.AI key in `.env`, or a default model whose provider is not local) Node runs `hermes acp` and lists the models its provider account offers. That needs an account and the network, so Rust keeps the saved list unconfirmed and announces, as before. A `config.yaml` that this reader cannot tell from Hermes' YAML parser (an anchor, alias or tag, a repeated key, several documents, a byte order mark, a syntax error) is treated the same way, where Node would read it as having no default. The Windows and `wsl hermes` ways of finding the file are not ported; the file is looked for on the server's `PATH`.
+
 ## Not covered
 
 - Droid read with `FACTORY_API_KEY` in the server's environment: the key is kept for Droid as Node keeps it, but the fixture's Node cannot be given one, so only a unit test (`droid_catalog::tests`) covers it.
 - An instance with its own `environment` (not refreshed, as before). Node's `augmentedPath()` adds folders to `PATH`; this backend uses the server's `PATH`.
-- The output cap counts bytes, Node counts characters; a lone surrogate escape in settings.json is refused by serde_json and read by `JSON.parse`; a number in a model name above 1e21 is printed as Node prints it only by the rule in `js_string`.
-- The fuzz target `droid_models` is written but was not built or run here: this Mac has no nightly toolchain or `cargo-fuzz`, and the fuzz crate's dependencies are not cached. The same invariants run as a proptest (`droid_catalog::tests::generated`).
+- The output cap counts bytes, Node counts characters; a lone surrogate escape in settings.json is refused by serde_json and read by `JSON.parse`; a number used as a model name is printed by the rule in `js_string`, which a unit test checks and Node was not asked about.
+- The fuzz targets `droid_models` and `hermes_config` are written but were not built or run here: this Mac has no nightly toolchain or `cargo-fuzz`, and the fuzz crate's dependencies are not cached. The same invariants run as proptests (`droid_catalog::tests::generated`, `hermes_catalog::tests`).

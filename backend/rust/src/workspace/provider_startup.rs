@@ -5,8 +5,8 @@ use omb_backend::engine::{
         Entries, bot_box_requested, executable_identity, parse_version, resolve_cli,
         strip_credentials, version_line,
     },
-    codex_catalog, codex_login, droid_catalog, grok_catalog, kimi_catalog, pi_catalog,
-    provider_view, qwen_catalog, startup_catalog,
+    codex_catalog, codex_login, droid_catalog, grok_catalog, hermes_catalog, kimi_catalog,
+    pi_catalog, provider_view, qwen_catalog, startup_catalog,
 };
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Map, Value, json};
@@ -557,7 +557,10 @@ async fn refresh_instance(startup: &Startup<'_>, entry: ProviderInstance) -> boo
                 "kimiAgent" => kimi_catalog::refresh(&env).await,
                 "grokAgent" => grok_catalog::refresh(&env).await,
                 "qwenAgent" => qwen_catalog::refresh(&env).await,
-                "hermesAgent" => None,
+                "hermesAgent" => {
+                    let cli = entry.cli_path().filter(|cli| !cli.is_empty());
+                    hermes_catalog::refresh(cli.unwrap_or("hermes"), &env).await
+                }
                 _ => cline_unconfigured(&env).then(|| {
                     startup_catalog::ModelCatalog::from_value(json!({
                         "default": "cline-default",
