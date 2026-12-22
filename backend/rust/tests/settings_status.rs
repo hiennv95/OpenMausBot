@@ -102,6 +102,8 @@ fn workspace_settings_fields_match_the_pinned_owner_endpoint() {
     }
     #[cfg(target_os = "macos")]
     assert_standalone_thread_defaults(&fixture);
+    #[cfg(target_os = "linux")]
+    assert_linux_thread_defaults(&fixture["linuxThreads"]);
 }
 
 #[test]
@@ -140,6 +142,24 @@ fn assert_standalone_thread_defaults(fixture: &Value) {
             threads(setting).as_ref(),
             case["ungated"].as_bool().unwrap().then_some(default),
             "{setting:?}"
+        );
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn assert_linux_thread_defaults(linux: &Value) {
+    let default = json!({ "maxConcurrentPerBot": linux["defaultThreads"] });
+    let cases = linux["gateCases"].as_array().unwrap();
+    assert_eq!(cases.len(), 13);
+    for case in cases {
+        let env = &case["env"];
+        let threads = owner_settings_fields("{}", |name| env[name].as_str().map(str::to_owned))
+            .unwrap()
+            .remove("threads");
+        assert_eq!(
+            threads.as_ref(),
+            case["ungated"].as_bool().unwrap().then_some(&default),
+            "{env}"
         );
     }
 }

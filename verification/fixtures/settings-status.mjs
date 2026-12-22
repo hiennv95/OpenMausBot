@@ -277,4 +277,17 @@ const threadGateCases = ["", "0", "invalid", " OFF ", "auto", " Auto ", "4", "00
   setting,
   ungated: gateHost({ OMB_TURNS_MAX_RUNNING: setting }, "darwin") === null,
 }));
-process.stdout.write(JSON.stringify({ results, signInCases, headerCases, decisionCases, privacyCases, threadGateCases }) + "\n");
+const { defaultBotThreads } = await importUpstream("server/bot-thread-limits.ts");
+const { boxMemory } = await importUpstream("server/box-memory.ts");
+const linuxThreads = {
+  defaultThreads: defaultBotThreads({ memoryGate: false, totalBytes: boxMemory().bytes }),
+  gateCases: [
+    {},
+    ...["", "0", "invalid", " OFF ", "auto", " Auto ", "4", "00"].map((setting) => ({ OMB_TURNS_MAX_RUNNING: setting })),
+    { OMB_CLOUD_ROLE: "home" },
+    { OMB_CLOUD_ROLE: "team", OMB_DESKTOP_PARENT: "1" },
+    { OMB_CLOUD_ROLE: " home" },
+    { OMB_DESKTOP_PARENT: "1", OMB_TURNS_MAX_RUNNING: "auto" },
+  ].map((env) => ({ env, ungated: gateHost(env, "linux") === null })),
+};
+process.stdout.write(JSON.stringify({ results, signInCases, headerCases, decisionCases, privacyCases, threadGateCases, linuxThreads }) + "\n");

@@ -1,0 +1,1609 @@
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ bots.json after a format 2 send is byte-identical to pinned Node's (31198.964319ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ bots.json after marking a conversation read on format 2 is byte-identical to pinned Node's (25556.75311ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ bots.json after renaming and pinning a conversation on format 2 is byte-identical to pinned Node's (26809.490011ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ bots.json after switching conversations on format 2 is byte-identical to pinned Node's (25923.923266ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ first-boot files with no engine are byte-identical to pinned Node's (3833.453926ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ first-boot files with a ready Claude are byte-identical to pinned Node's (4907.842466ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ format 2 writes leave an existing shadow mirror alone when rows are off like pinned Node (13462.608383ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[safety-floor] A command could not be read, so nothing approved it automatically. Later ones are not logged.
+title generation: provider-error Error
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✖ Claude Ask-mode auto verdicts match pinned Node (14824.713388ms)
+ℹ node save
+ℹ node saved
+ℹ node unsaved
+ℹ node sandbox
+ℹ node sandbox-always
+ℹ node save-floor
+ℹ node floor
+ℹ node save-unread
+ℹ node unread
+ℹ node tool
+ℹ node tool-other
+ℹ node outbound
+ℹ node own-cat
+ℹ node own-read
+ℹ node other-read
+ℹ node dot-name
+ℹ node next-line
+ℹ node turn-refused
+ℹ node turn-allow
+ℹ node turn-allowed
+ℹ node turn-other-tool
+ℹ node turn-shell
+ℹ node turn-shell-again
+ℹ node own-write
+ℹ rust save
+ℹ rust saved
+ℹ rust unsaved
+ℹ rust sandbox
+ℹ rust sandbox-always
+ℹ rust save-floor
+ℹ rust floor
+ℹ rust save-unread
+ℹ rust unread
+ℹ rust tool
+ℹ rust tool-other
+ℹ rust outbound
+ℹ rust own-cat
+ℹ rust own-read
+ℹ rust other-read
+ℹ rust dot-name
+ℹ rust next-line
+ℹ rust turn-refused
+ℹ rust turn-allow
+ℹ rust turn-allowed
+ℹ rust turn-other-tool
+ℹ rust turn-shell
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude question cards match pinned Node (15756.452152ms)
+ℹ node native
+ℹ node native-lines
+ℹ node native-free
+ℹ node choices
+ℹ node several
+ℹ node pick-many
+ℹ node silent
+ℹ rust native
+ℹ rust native-lines
+ℹ rust native-free
+ℹ rust choices
+ℹ rust several
+ℹ rust pick-many
+ℹ rust silent
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude Ask-mode stays stricter than pinned Node where Node is wrong (7108.145289ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+thread selection failed: workspace lease owner changed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ desktop selection persists a different conversation in the default Rust backend (8526.295058ms)
+✔ Claude dispatch stays off unless OMB_CLAUDE_DISPATCH is 1 (828.04992ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ desktop conversation writes match pinned Node and survive switchback (9292.930725ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ a Rust write survives SIGKILL and both backends reopen the same workspace (5290.331759ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ desktop HTTP dispatches and resumes plain Claude (seed-conversation-writes) (10175.345712ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ desktop HTTP dispatches and resumes plain Claude (seed) (11601.252503ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+[omb-turn] thread=bfee0209-d6d6-4dda-813d-f166900557ce turn=afe55d58-3fa3-4bd8-8cfd-dc6c767b2c89 failed: unknown
+✔ desktop HTTP exact and stale Stop preserve Claude turn ownership and failure settlement (6234.122575ms)
+ℹ {"exact":{"ok":true},"stale":{"ok":true,"outcome":"already-stopped"},"stopped":{"ok":false,"stopReason":"interrupted"},"failed":{"ok":false,"stopReason":"error"}}
+ℹ {"failedTurnRows":[{"id":"a38e9ea6-f3c7-4855-8a91-ac620eff1cb4","at":1797911296436,"parentId":"2a708d75-0d96-4b80-8c2f-9c037e3cc894","role":"user","kind":"text","text":"Summarize the release note in one sentence.","sendId":"8b9bc76f-9337-4928-b8a1-e81849ac5820","requestPending":true},{"id":"973aacd6-6ed6-4d35-b2d9-490e3de0378e","at":1797911296630,"parentId":"a38e9ea6-f3c7-4855-8a91-ac620eff1cb4","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"afe55d58-3fa3-4bd8-8cfd-dc6c767b2c89","itemId":"text-28fa673e-784e-4ed0-a31a-1b5f60447237","requestMessageId":"a38e9ea6-f3c7-4855-8a91-ac620eff1cb4"},{"id":"7bf662ba-d2b7-4bcb-a7af-65bb29c63719","at":1797911296645,"parentId":"973aacd6-6ed6-4d35-b2d9-490e3de0378e","role":"bot","kind":"text","text":"reply to: Current time when this message was sent: Tuesday, 2026-12-22 03:48 UTC (UTC+00:00).\n\n[You are joining this conversation mid-thread (the user switched this bot over to you). The conversation so far:]\n\nUser: Persisted request\nAssistant: Persisted reply\nUser: Read the short release note.\nAssistant: [What Fixture Starter did in an earlier turn: · no tool activity observed in this turn]\n\n[Now reply to the user's latest message:]\n\nSummarize the release note in one sentence.","turnId":"afe55d58-3fa3-4bd8-8cfd-dc6c767b2c89","itemId":"text-46441188-b936-4446-9861-685a14c6467e","requestMessageId":"a38e9ea6-f3c7-4855-8a91-ac620eff1cb4","turnTerminal":true,"turnCompletedAt":1797911296668,"turnSucceeded":false},{"id":"1090b414-1096-4f16-abe6-23867f6ec9aa","at":1797911296653,"parentId":"7bf662ba-d2b7-4bcb-a7af-65bb29c63719","role":"bot","kind":"activity","tool":{"name":"error: fixture turn failed","ok":false},"requestMessageId":"a38e9ea6-f3c7-4855-8a91-ac620eff1cb4"},{"id":"97c0fae3-b775-44fb-9f3f-39c9ef1b7b7e","at":1797911296671,"parentId":"1090b414-1096-4f16-abe6-23867f6ec9aa","role":"bot","kind":"digest","text":"[digest] · turn failed: fixture turn failed · no tool activity observed in this turn · reply: reply to: Current time when this message was sent: Tuesday, 2026-12-22 03:48 UTC (UTC+00:00).","digest":{"turnId":"afe55d58-3fa3-4bd8-8cfd-dc6c767b2c89","botId":"5613dd6b-4506-4408-b210-f15a671cca3a","threadId":"bfee0209-d6d6-4dda-813d-f166900557ce","at":1797911296671,"durationMs":175,"tools":[],"toolCalls":0,"memory":[],"reply":"reply to: Current time when this message was sent: Tuesday, 2026-12-22 03:48 UTC (UTC+00:00).","error":"fixture turn failed","usage":{"input":12,"output":5,"cachedInput":2,"costUsd":null},"hookCoverage":"none"},"turnId":"afe55d58-3fa3-4bd8-8cfd-dc6c767b2c89","requestMessageId":"a38e9ea6-f3c7-4855-8a91-ac620eff1cb4","turnSucceeded":false}]}
+ℹ {"exact":{"ok":true},"stale":{"ok":true,"outcome":"already-stopped"},"stopped":{"ok":false,"stopReason":"interrupted"},"failed":{"ok":false,"stopReason":"error"}}
+ℹ {"failedTurnRows":[{"id":"a0a6b371-d109-46ea-90c2-3e104c720157","at":1797911296546,"parentId":"1d903465-c266-4d6a-b297-f4a80bfb5690","role":"user","kind":"text","text":"Summarize the release note in one sentence.","sendId":"03416368-2a6a-457e-90c4-5b94b58b64e9","requestPending":true},{"id":"e0405c83-5bbc-46f3-9c1d-c9caad472f1d","at":1797911296940,"parentId":"a0a6b371-d109-46ea-90c2-3e104c720157","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"10db2f34-7194-44b4-9e7c-a5a89acb6b02","itemId":"text-03cedc69-e985-4c3a-83a8-99b29d4fc649","requestMessageId":"a0a6b371-d109-46ea-90c2-3e104c720157"},{"id":"e5020496-9211-4b2a-b133-81a518aedfae","at":1797911296977,"parentId":"e0405c83-5bbc-46f3-9c1d-c9caad472f1d","role":"bot","kind":"text","text":"reply to: Current time when this message was sent: Tuesday, 2026-12-22 03:48 UTC (UTC+00:00).\n\n[You are joining this conversation mid-thread (the user switched this bot over to you). The conversation so far:]\n\nUser: Persisted request\nAssistant: Persisted reply\nUser: Read the short release note.\nAssistant: [What Fixture Starter did in an earlier turn: · no tool activity observed in this turn]\n\n[Now reply to the user's latest message:]\n\nSummarize the release note in one sentence.","turnId":"10db2f34-7194-44b4-9e7c-a5a89acb6b02","itemId":"text-18cdfbfc-b4de-49ff-bf9a-a0704cb97e06","requestMessageId":"a0a6b371-d109-46ea-90c2-3e104c720157","turnTerminal":true,"turnCompletedAt":1797911296986,"turnSucceeded":false},{"id":"d23be0c9-5ecb-4d51-8c68-454a0909c38a","at":1797911296986,"parentId":"e5020496-9211-4b2a-b133-81a518aedfae","role":"bot","kind":"activity","requestMessageId":"a0a6b371-d109-46ea-90c2-3e104c720157","tool":{"name":"error: Claude turn failed.","ok":false}},{"id":"d64b3614-1d9e-45e7-926c-d7e5a3e1fef5","at":1797911296986,"parentId":"d23be0c9-5ecb-4d51-8c68-454a0909c38a","role":"bot","kind":"digest","text":"[digest] · turn failed: Claude turn failed. · no tool activity observed in this turn · reply: reply to: Current time when this message was sent: Tuesday, 2026-12-22 03:48 UTC (UTC+00:00).","turnId":"10db2f34-7194-44b4-9e7c-a5a89acb6b02","turnSucceeded":false,"digest":{"turnId":"10db2f34-7194-44b4-9e7c-a5a89acb6b02","botId":"5613dd6b-4506-4408-b210-f15a671cca3a","threadId":"bfee0209-d6d6-4dda-813d-f166900557ce","at":1797911296986,"durationMs":440,"tools":[],"toolCalls":0,"memory":[],"reply":"reply to: Current time when this message was sent: Tuesday, 2026-12-22 03:48 UTC (UTC+00:00).","hookCoverage":"none","error":"Claude turn failed.","usage":{"input":12,"output":5,"cachedInput":2,"costUsd":null}},"requestMessageId":"a0a6b371-d109-46ea-90c2-3e104c720157"}]}
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=f6375cb8-6d7f-447c-af1d-8ad9d837ad34 turn=f2e4e0c1-a75d-4e71-9741-9049e5f26da4 failed: unknown
+title generation: provider-error Error
+[omb-turn] thread=f6375cb8-6d7f-447c-af1d-8ad9d837ad34 turn=698318e8-53e4-4fde-87c4-9260993f04ab failed: unknown
+✔ desktop HTTP CLI discovery failure matches pinned runtime events (4774.111954ms)
+ℹ {"discoveryFailureRuntime":[{"type":"turn.started","engineStart":"cold","eventId":"4a452ca0-aecb-4fbe-bca7-320de201e77c","createdAt":"2026-12-22T03:48:21.536Z","provider":"claudeAgent","providerInstanceId":"claude","threadId":"f6375cb8-6d7f-447c-af1d-8ad9d837ad34","turnId":"657a2ad2-a05d-4dab-83d1-506304820737"},{"type":"runtime.error","setup":true,"message":"Claude CLI is unavailable.","eventId":"e5b85c7f-da57-445c-93ba-bf9355df066c","createdAt":"2026-12-22T03:48:21.536Z","provider":"claudeAgent","providerInstanceId":"claude","threadId":"f6375cb8-6d7f-447c-af1d-8ad9d837ad34","turnId":"657a2ad2-a05d-4dab-83d1-506304820737"},{"type":"turn.completed","ok":false,"stopReason":"spawn_error","cost":null,"eventId":"08a7e9bd-a4d2-452e-8cb1-8172e0a1bcf8","createdAt":"2026-12-22T03:48:21.536Z","provider":"claudeAgent","providerInstanceId":"claude","threadId":"f6375cb8-6d7f-447c-af1d-8ad9d837ad34","turnId":"657a2ad2-a05d-4dab-83d1-506304820737"}],"failure":{"id":"4763be47-c708-4c4f-bee0-21f17bab4d98","at":1797911301545,"parentId":"3a64c649-de2d-4198-9bb4-c79ac6b62482","role":"bot","kind":"activity","tool":{"name":"error: Claude CLI is unavailable.","ok":false,"setup":true},"requestMessageId":"3a64c649-de2d-4198-9bb4-c79ac6b62482"}}
+ℹ {"discoveryFailureRuntime":[{"eventId":"ev-mxy5yuxe-0","provider":"claudeAgent","threadId":"f6375cb8-6d7f-447c-af1d-8ad9d837ad34","turnId":"f2e4e0c1-a75d-4e71-9741-9049e5f26da4","createdAt":"2026-12-22T03:48:21.650Z","type":"turn.started","engineStart":"cold","providerInstanceId":"claude"},{"eventId":"ev-mxy5yuy3-1","provider":"claudeAgent","threadId":"f6375cb8-6d7f-447c-af1d-8ad9d837ad34","turnId":"f2e4e0c1-a75d-4e71-9741-9049e5f26da4","createdAt":"2026-12-22T03:48:21.675Z","type":"runtime.error","message":"`/tmp/omb-plain-claude-cjk24f/node-claude-missing` isn't installed, or isn't on this app's PATH","setup":true,"providerInstanceId":"claude"},{"eventId":"ev-mxy5yuyb-2","provider":"claudeAgent","threadId":"f6375cb8-6d7f-447c-af1d-8ad9d837ad34","turnId":"f2e4e0c1-a75d-4e71-9741-9049e5f26da4","createdAt":"2026-12-22T03:48:21.683Z","type":"turn.completed","ok":false,"stopReason":"spawn_error","cost":null,"providerInstanceId":"claude"}],"failure":{"id":"b70e134e-b3fa-4ad0-8b86-7ee7e8152ac3","at":1797911301680,"parentId":"fe9e2465-3fc3-4052-b42c-1ad0996314fb","role":"bot","kind":"activity","tool":{"name":"error: `/tmp/omb-plain-claude-cjk24f/node-claude-missing` isn't installed, or isn't on this app's PATH","ok":false,"setup":true},"requestMessageId":"fe9e2465-3fc3-4052-b42c-1ad0996314fb"}}
+✔ Claude discovery race preserves launch validation (read-ack) (1664.756861ms)
+ℹ {"scenario":"read-ack","requestId":"aa85912e-4213-4aaf-b465-e4fef4d6d0cc","turns":1,"busy":false}
+✔ Claude discovery race preserves launch validation (config-change) (1550.295971ms)
+ℹ {"scenario":"config-change","requestId":"b496a86d-384b-445c-acb8-4153ac1d783a","turns":0,"busy":false}
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ graceful shutdown keeps committed Claude output; Node resumes the turn, Rust settles it as interrupted (deliberate deviation) (8795.110938ms)
+ℹ {"shutdownRows":[{"id":"e14d7c92-ea0c-48c9-b146-7e6f9a26f622","at":1797911309360,"parentId":"b7c6d50e-b264-4a40-b87e-8ed689c89698","role":"user","kind":"text","text":"Read the short release note.","sendId":"6294499b-34f2-4529-88dc-a781065306ac","requestPending":true},{"id":"029e37c2-33b2-4e2c-b9fd-eeec86278a23","at":1797911310100,"parentId":"e14d7c92-ea0c-48c9-b146-7e6f9a26f622","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"010192d1-0ea7-4715-b9ab-979fb08dffa7","itemId":"text-f4830a36-93db-461a-a34d-6c2c02f50e79","requestMessageId":"e14d7c92-ea0c-48c9-b146-7e6f9a26f622"}]}
+ℹ {"shutdownRows":[{"id":"bd64a1fd-6ef6-46ab-93ac-bbd48f3aa2af","at":1797911309326,"parentId":"b7c6d50e-b264-4a40-b87e-8ed689c89698","role":"user","kind":"text","text":"Read the short release note.","sendId":"35eb9889-b7e7-4311-9b2c-69f8ca3e2f52","requestPending":true},{"id":"1cf1ba1b-8adb-4357-bf95-6b584609cf86","at":1797911310070,"parentId":"bd64a1fd-6ef6-46ab-93ac-bbd48f3aa2af","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"75cf9382-3166-45b0-9f23-5f08ed603b25","itemId":"text-4b067e14-91d1-4758-9691-a36d1303aa0a","requestMessageId":"bd64a1fd-6ef6-46ab-93ac-bbd48f3aa2af","turnTerminal":true,"turnCompletedAt":1797911310263,"turnSucceeded":false},{"id":"368a62fa-1675-4424-8f61-06543d492dd6","at":1797911310263,"parentId":"1cf1ba1b-8adb-4357-bf95-6b584609cf86","role":"bot","kind":"activity","requestMessageId":"bd64a1fd-6ef6-46ab-93ac-bbd48f3aa2af","tool":{"name":"error: turn interrupted — OpenMausBot restarted","ok":false,"nameCode":"chat.notice.restartInterrupted"}},{"id":"28215941-b38e-4dee-b48d-078496e927a5","at":1797911310263,"parentId":"368a62fa-1675-4424-8f61-06543d492dd6","role":"bot","kind":"digest","text":"[digest] · turn failed: turn interrupted — OpenMausBot restarted · no tool activity observed in this turn · reply: The fixture read the release note.","turnId":"75cf9382-3166-45b0-9f23-5f08ed603b25","turnSucceeded":false,"digest":{"turnId":"75cf9382-3166-45b0-9f23-5f08ed603b25","botId":"05986821-6893-4324-b3d7-12ea6ac97551","threadId":"6c620dda-26bb-44e2-bb12-4282acfbc826","at":1797911310263,"durationMs":937,"tools":[],"toolCalls":0,"memory":[],"reply":"The fixture read the release note.","hookCoverage":"none","error":"turn interrupted — OpenMausBot restarted"},"requestMessageId":"bd64a1fd-6ef6-46ab-93ac-bbd48f3aa2af"}]}
+ℹ {"reopenedRows":[{"id":"bd64a1fd-6ef6-46ab-93ac-bbd48f3aa2af","at":1797911309326,"parentId":"b7c6d50e-b264-4a40-b87e-8ed689c89698","role":"user","kind":"text","text":"Read the short release note.","sendId":"35eb9889-b7e7-4311-9b2c-69f8ca3e2f52","requestPending":true},{"id":"1cf1ba1b-8adb-4357-bf95-6b584609cf86","at":1797911310070,"parentId":"bd64a1fd-6ef6-46ab-93ac-bbd48f3aa2af","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"75cf9382-3166-45b0-9f23-5f08ed603b25","itemId":"text-4b067e14-91d1-4758-9691-a36d1303aa0a","requestMessageId":"bd64a1fd-6ef6-46ab-93ac-bbd48f3aa2af","turnTerminal":true,"turnCompletedAt":1797911310263,"turnSucceeded":false},{"id":"368a62fa-1675-4424-8f61-06543d492dd6","at":1797911310263,"parentId":"1cf1ba1b-8adb-4357-bf95-6b584609cf86","role":"bot","kind":"activity","requestMessageId":"bd64a1fd-6ef6-46ab-93ac-bbd48f3aa2af","tool":{"name":"error: turn interrupted — OpenMausBot restarted","ok":false,"nameCode":"chat.notice.restartInterrupted"}},{"id":"28215941-b38e-4dee-b48d-078496e927a5","at":1797911310263,"parentId":"368a62fa-1675-4424-8f61-06543d492dd6","role":"bot","kind":"digest","text":"[digest] · turn failed: turn interrupted — OpenMausBot restarted · no tool activity observed in this turn · reply: The fixture read the release note.","turnId":"75cf9382-3166-45b0-9f23-5f08ed603b25","turnSucceeded":false,"digest":{"turnId":"75cf9382-3166-45b0-9f23-5f08ed603b25","botId":"05986821-6893-4324-b3d7-12ea6ac97551","threadId":"6c620dda-26bb-44e2-bb12-4282acfbc826","at":1797911310263,"durationMs":937,"tools":[],"toolCalls":0,"memory":[],"reply":"The fixture read the release note.","hookCoverage":"none","error":"turn interrupted — OpenMausBot restarted"},"requestMessageId":"bd64a1fd-6ef6-46ab-93ac-bbd48f3aa2af"}]}
+ℹ {"reopenedRows":[{"id":"e14d7c92-ea0c-48c9-b146-7e6f9a26f622","at":1797911309360,"parentId":"b7c6d50e-b264-4a40-b87e-8ed689c89698","role":"user","kind":"text","text":"Read the short release note.","sendId":"6294499b-34f2-4529-88dc-a781065306ac","requestPending":true},{"id":"029e37c2-33b2-4e2c-b9fd-eeec86278a23","at":1797911310100,"parentId":"e14d7c92-ea0c-48c9-b146-7e6f9a26f622","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"010192d1-0ea7-4715-b9ab-979fb08dffa7","itemId":"text-f4830a36-93db-461a-a34d-6c2c02f50e79","requestMessageId":"e14d7c92-ea0c-48c9-b146-7e6f9a26f622"}]}
+Claude dispatch: could not settle the request: fixture rejected stop digest
+Claude dispatch: could not settle the request: fixture rejected stop digest
+Claude dispatch: could not settle the stopped request: fixture rejected stop digest
+✔ Claude Stop persists cancellation even when terminal settlement fails (1434.096709ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+Claude dispatch: could not settle the request: fixture rejected stop digest
+Claude dispatch: could not settle the request: fixture rejected stop digest
+Claude dispatch: could not settle the stopped request: fixture rejected stop digest
+✔ Claude Stop retries unfinished settlement after a backend crash (1490.818721ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+Claude dispatch: could not settle the request: fixture rejected stop digest
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude Stop leaves newer pinned Node writes intact after switchback (5725.255752ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+Claude dispatch: could not settle the request: fixture rejected Stop exit confirmation
+Claude dispatch: could not settle the request: fixture rejected Stop exit confirmation
+Claude dispatch: could not settle the stopped request: fixture rejected Stop exit confirmation
+✔ Claude confirms an unconfirmed runner exit on the next send after a restart (1581.582562ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+Claude dispatch: could not settle the request: fixture rejected Stop exit confirmation
+Claude dispatch: could not settle the request: fixture rejected Stop exit confirmation
+Claude dispatch: could not settle the stopped request: fixture rejected Stop exit confirmation
+✔ Claude drops a stale Stop receipt once the branch has moved (1751.884629ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+Claude dispatch: could not settle the request: fixture rejected stop digest
+✔ Claude Stop preserves a reply already marked terminal on disk (1651.871084ms)
+ℹ {"failedStopSettlement":{"status":503,"body":{"error":"message dispatch is unavailable"}}}
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=55208aa4-7e75-4093-9365-f78f612e0c41 turn=e54c9f8d-3cb6-4e5f-b9df-32d47817783a failed: unknown
+✔ running Claude failure before any committed reply (5775.971127ms)
+ℹ {"completed":{"eventId":"ev-mxy5zj6y-2","provider":"claudeAgent","threadId":"55208aa4-7e75-4093-9365-f78f612e0c41","turnId":"e54c9f8d-3cb6-4e5f-b9df-32d47817783a","createdAt":"2026-12-22T03:48:53.098Z","type":"turn.completed","ok":false,"stopReason":"error_during_execution","cost":0,"providerInstanceId":"claude"},"rows":[{"id":"2dd13149-0ba8-45a4-acf1-0b3380217520","at":1797911332529,"parentId":"dd1dbf73-665c-46a3-8e61-d4226282f5e6","role":"user","kind":"text","text":"Read the short release note.","sendId":"2afea7b0-5936-45db-8e7f-5eed99c1dd4a","requestPending":true},{"id":"7fe1e535-b982-47e7-8f64-f032cae01d83","at":1797911333095,"parentId":"2dd13149-0ba8-45a4-acf1-0b3380217520","role":"bot","kind":"activity","tool":{"name":"error: No conversation found with session ID: b272a895-20fa-4f44-9aa9-10e7c1bfdf2b","ok":false},"requestMessageId":"2dd13149-0ba8-45a4-acf1-0b3380217520"},{"id":"325be97f-5950-47d0-87b4-fe5ec232a7ad","at":1797911333113,"parentId":"7fe1e535-b982-47e7-8f64-f032cae01d83","role":"bot","kind":"digest","text":"[digest] · turn failed: No conversation found with session ID: b272a895-20fa-4f44-9aa9-10e7c1bfdf2b · no tool activity observed in this turn","digest":{"turnId":"e54c9f8d-3cb6-4e5f-b9df-32d47817783a","botId":"caf797e6-0110-424a-bac6-73c41e348915","threadId":"55208aa4-7e75-4093-9365-f78f612e0c41","at":1797911333112,"durationMs":215,"tools":[],"toolCalls":0,"memory":[],"reply":"","error":"No conversation found with session ID: b272a895-20fa-4f44-9aa9-10e7c1bfdf2b","hookCoverage":"none"},"turnId":"e54c9f8d-3cb6-4e5f-b9df-32d47817783a","turnSucceeded":false}]}
+ℹ {"completed":{"type":"turn.completed","ok":false,"stopReason":"error_during_execution","cost":0,"eventId":"f07c1365-e9a7-4d60-9311-27950c16fb3e","createdAt":"2026-12-22T03:48:52.501Z","provider":"claudeAgent","providerInstanceId":"claude","threadId":"55208aa4-7e75-4093-9365-f78f612e0c41","turnId":"46e0ebed-011b-47c7-a853-4d7a17d5215c"},"rows":[{"id":"aabbe078-f0bf-4c5c-a041-870f5230651c","at":1797911332501,"parentId":"dd1dbf73-665c-46a3-8e61-d4226282f5e6","role":"user","kind":"text","text":"Read the short release note.","sendId":"75c0f1ba-c072-4d95-b9a7-344dfe637d92","requestPending":true},{"id":"7ba91e77-c7f6-4988-87eb-e0e5877fe673","at":1797911333186,"parentId":"aabbe078-f0bf-4c5c-a041-870f5230651c","role":"bot","kind":"activity","requestMessageId":"aabbe078-f0bf-4c5c-a041-870f5230651c","tool":{"name":"error: Claude turn failed.","ok":false}},{"id":"98c9ae73-db6a-4a84-97de-cb8905f324da","at":1797911333186,"parentId":"7ba91e77-c7f6-4988-87eb-e0e5877fe673","role":"bot","kind":"digest","text":"[digest] · turn failed: Claude turn failed. · no tool activity observed in this turn","turnId":"46e0ebed-011b-47c7-a853-4d7a17d5215c","turnSucceeded":false,"digest":{"turnId":"46e0ebed-011b-47c7-a853-4d7a17d5215c","botId":"caf797e6-0110-424a-bac6-73c41e348915","threadId":"55208aa4-7e75-4093-9365-f78f612e0c41","at":1797911333186,"durationMs":685,"tools":[],"toolCalls":0,"memory":[],"reply":"","hookCoverage":"none","error":"Claude turn failed."}}]}
+Claude dispatch: could not settle the request: fixture rejected failure digest
+✔ running Claude failure after committed reply when SQLite rejects its digest (1367.639977ms)
+ℹ {"completed":{"type":"turn.completed","ok":false,"stopReason":"error","cost":null,"usage":{"input":12,"output":5,"cachedInput":2},"eventId":"c7895db5-a8f5-4567-9e20-1b08ae9194c6","createdAt":"2026-12-22T03:48:54.056Z","provider":"claudeAgent","providerInstanceId":"claude","threadId":"71d8e710-fb77-4538-a772-a5a9b005a077","turnId":"5c33498e-b40b-4e5c-9e6d-0fc916c16c26"},"rows":[{"id":"c8db61ed-a78a-4dd1-9818-ac1a5ea60e96","at":1797911334056,"parentId":"44b8a720-7acc-4e4d-92a6-95b92d5aba3a","role":"user","kind":"text","text":"Read the short release note.","sendId":"23038845-5fd1-4553-8341-5179030a04c9","requestPending":true},{"id":"703bed44-a69b-4ab1-b152-1490d2866fe8","at":1797911334436,"parentId":"c8db61ed-a78a-4dd1-9818-ac1a5ea60e96","role":"bot","kind":"text","text":"The fixture read the release note.","turnId":"5c33498e-b40b-4e5c-9e6d-0fc916c16c26","itemId":"text-a8ab4b81-ad61-4615-bcea-b10796ec5d19","requestMessageId":"c8db61ed-a78a-4dd1-9818-ac1a5ea60e96"},{"id":"4c1e5a71-3c44-4b26-b84c-78ec564f91c2","at":1797911334456,"parentId":"703bed44-a69b-4ab1-b152-1490d2866fe8","role":"bot","kind":"text","text":"reply to: Current time when this message was sent: Tuesday, 2026-12-22 03:48 UTC (UTC+00:00).\n\n[You are joining this conversation mid-thread (the user switched this bot over to you). The conversation so far:]\n\nUser: Persisted request\nAssistant: Persisted reply\n\n[Now reply to the user's latest message:]\n\nRead the short release note.","turnId":"5c33498e-b40b-4e5c-9e6d-0fc916c16c26","itemId":"text-3279ff96-fd9d-468d-bce9-edb82acf3bc1","requestMessageId":"c8db61ed-a78a-4dd1-9818-ac1a5ea60e96"}]}
+✔ paired Claude text keeps its item identity before and after settlement (1742.811278ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude masks persisted credentials and holds split launch secrets out of live text (7189.379993ms)
+✔ Claude discovery allows another thread to confirm its cursor (2048.795596ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ the phone receives Node's Stop label in live frames and refreshed history (7217.602531ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ a phone follows send, first text, Stop and the saved turn alike on every Companion (9074.924529ms)
+ℹ {"topology":"T1","accepted":111,"started":186,"firstText":305,"stopAnswered":333,"ended":370,"saved":395}
+ℹ {"topology":"T1","frames":["hello","bot","message","bot","message.patch","bot","bot","bot","bot","turn.started","session.started","bot","content.delta","item.completed","message","thread.token-usage.updated","message.patch","bot","turn.completed","message.patch","message.patch","message","bot","bot","message","bot","notify","bot"]}
+ℹ {"topology":"T2","accepted":11,"started":299,"firstText":471,"stopAnswered":608,"ended":606,"saved":614}
+ℹ {"topology":"T2","frames":["hello","bot","message","turn.started","session.started","content.delta","item.completed","message","message.patch","bot","bot","message.patch","message.patch","message","turn.completed","message"]}
+ℹ {"topology":"T3","accepted":52,"started":313,"firstText":482,"stopAnswered":628,"ended":627,"saved":629}
+ℹ {"topology":"T3","frames":["hello","bot","message","turn.started","session.started","content.delta","item.completed","message","message.patch","bot","bot","message.patch","message.patch","message","turn.completed","message"]}
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ a phone behind Node's Companion queues, cancels and answers a card on Rust like on pinned Node (7838.564056ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ two cards open at once are answered apart and out of order like pinned Node (7477.641191ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ a permission card the engine withdraws closes and the turn goes on like pinned Node (7350.851155ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ a question card the engine withdraws closes and the turn goes on like pinned Node (7338.038334ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ an encrypted Companion edit retries its own thread like pinned Node (7673.874325ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ encrypted Companion task metadata preserves the selected thread on format 2 like pinned Node (6517.953274ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ encrypted Companion task metadata preserves the selected thread on format 3 like pinned Node (5983.16377ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ encrypted Companion read marks preserve the held and selected threads on format 2 like pinned Node (5575.234516ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ encrypted Companion read marks preserve the held and selected threads on format 3 like pinned Node (6130.309827ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude starts with Node-captured memory and matches its memory prompt (17049.221895ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude streams a space-free CJK delta before the turn ends (10293.281516ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude completes a turn whose tool result is 12 MiB like pinned Node (5746.767688ms)
+﹣ Claude backend peak RSS on a 12 MiB tool result is logged (0.242177ms) # SKIP
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude completes a long streamed reply like pinned Node (9305.101071ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude completes a reply that starts after 33 seconds like pinned Node (35260.863421ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude plain send persists the transcript rows pinned Node writes (6246.837009ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude sends with an idle follow-up flag or Data context match pinned Node (6807.855052ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ replies quote their message in the prompt and in later replays like pinned Node (7645.220487ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude a plain send while a turn runs steers it like pinned Node (7826.203318ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude followUp steer while a turn runs steers it like pinned Node (7928.925041ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a reply sent with followUp steer while a turn runs quotes its message like pinned Node (8141.132016ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a reply sent with followUp queue while a turn runs quotes its message like pinned Node (6801.348477ms)
+✔ Claude acknowledges an oversized skipped steer replay through the runner (2037.10738ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude steers a turn while a 200-byte tool result streams like pinned Node (8574.767412ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude steers a turn while a 12 MiB tool result streams like pinned Node (8744.065813ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude queues a send while a turn runs and drains it afterwards like pinned Node (6715.493657ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude restarts a running turn with a follow-up like pinned Node (6905.252836ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a queued follow-up survives a backend crash and runs once after boot like pinned Node (10355.925846ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude cancels a queued chip on a format 2 directory like pinned Node (10321.938229ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude steers a queued chip into the running turn on a format 2 directory like pinned Node (11004.457201ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude cancels a queued chip on a format 3 directory like pinned Node (6133.791547ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude steers a queued chip into the running turn on a format 3 directory like pinned Node (8098.872479ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ the chat UI's shell reads answer like pinned Node on a seeded workspace (5297.678878ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ a fresh data directory with a ready Claude gets its model like pinned Node (4441.285828ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ a fresh data directory with a signed-out Claude gets its model like pinned Node (4732.93749ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ a fresh data directory with no engine gets its model like pinned Node (3976.323687ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ a fresh data directory gets MausBot and its greeting like pinned Node (3475.991923ms)
+✔ Rust restarts on its own fresh data directory and keeps its bot (36.892196ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ pinned Node opens a data directory first created by Rust and keeps its bot (3969.242238ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ Claude send on a format 2 directory writes the rows and task fields pinned Node writes (12460.299175ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ /api/instances describes a signed-in fake Claude like pinned Node (6115.738509ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ /api/instances describes a signed-out fake Claude like pinned Node (6142.974092ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ /api/instances describes a Claude whose auth status is unsupported like pinned Node (6349.395142ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ /api/instances describes a Claude on an API key like pinned Node (5197.572196ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ /api/instances describes no Claude like pinned Node (4296.843224ms)
+✔ /api/instances reads the Claude CLI once until a fresh read (1015.377738ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ a snapshot with a tail above 20 pages each unopened bot like pinned Node (12466.321803ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ an unopened bot snapshot retains an older person line like pinned Node (12243.358731ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ a send with no model answers 409 and writes nothing like pinned Node (4146.201955ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ a send to a removed provider is refused before storage on format 2 (6950.395003ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ a send to a removed provider is refused before storage on format 3 (5538.150597ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a send on a fresh data directory with a ready Claude matches pinned Node (5144.157894ms)
+✔ boot model fill ranks native engines using current tested-ai results (90.884203ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ marking a conversation read on a format 2 directory matches pinned Node (12945.220195ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ changing a conversation on a format 2 directory matches pinned Node (13394.977068ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ switching a conversation on a format 2 directory and back matches pinned Node (12749.000819ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ format 2 desktop task metadata, read and selection match pinned Node with dispatch off (20270.152383ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+ENOENT: no such file or directory, open '/tmp/omb-inline-rust-Q5rygf/workspace/bots.json'
+Session persistence failed during shutdown; account sign-in will be required again.
+[data-directory] lease release failed: OpenMausBot will not release a data-directory lease owned by another process.
+✔ pinned Node opens a format 2 directory after Rust sent in it and its mirror verifies (13133.417304ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude release dispatch registers the hook endpoint like pinned Node (5870.239614ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ the default build honours the desktop Companion token like pinned Node (5598.17213ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a send (14095.565486ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude ends the engine a crashed backend left, like pinned Node, then takes a stop (14061.888241ms)
+✔ Claude ends the engine a crashed backend left when the dispatch switch is off (4076.028974ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude Stop reports the cost pinned Node reports (10809.952922ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+✔ Claude Ask-mode permission cards match pinned Node (11205.144371ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ bot profile edits, validation, live frames and Node reopen on format 3 match pinned Node (17662.372717ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ bot profile edits, validation, live frames and Node reopen on format 2 match pinned Node (18084.173312ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+⚠ deleting a bot on format 2 with dispatch on removes its owned data and survives Node reopen like pinned Node (22429.64039ms) # Pinned Node recreates the deleted turn journals when its retained CLI closes
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ deleting a bot on format 2 with dispatch off removes its owned data and survives Node reopen like pinned Node (20623.715415ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+⚠ deleting a bot on format 3 with dispatch on removes its owned data and survives Node reopen like pinned Node (21806.809734ms) # Pinned Node recreates the deleted turn journals when its retained CLI closes
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ deleting a bot on format 3 with dispatch off removes its owned data and survives Node reopen like pinned Node (19759.296163ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ deleting an active bot settles Stop and removes queued messages like pinned Node (21693.322523ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ Claude writes redacted canonical and native turn journals like pinned Node (6886.755953ms)
+﹣ bot creation defaults, validation, greeting and Node reopen on format 3 match pinned Node (0.414623ms) # SKIP
+﹣ bot creation defaults, validation, greeting and Node reopen on format 2 match pinned Node (0.092144ms) # SKIP
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ bot creation without smart setup persists defaults and greeting on format 3 (16638.07062ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ bot creation without smart setup persists defaults and greeting on format 2 (16893.388014ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ bot creation without smart setup works on format 2 with dispatch off (17562.847681ms)
+✔ bot creation refuses unported smart setup before persisting a bot on format 3 (810.040874ms)
+✔ bot creation refuses unported smart setup before persisting a bot on format 2 (842.092602ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ bot creation refuses invalid approval settings like pinned Node on format 3 (5855.575527ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ bot creation refuses invalid approval settings like pinned Node on format 2 (5996.66658ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ desktop notifications retain fractional timestamps like pinned Node (7614.932093ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ desktop notification IDs use the same literal URL grammar as pinned Node (7615.492421ms)
+✔ Rust previews Node-exported BotMRR v2 uploads through the desktop route (5007.790589ms)
+community catalog unavailable: teams[0]: unsafe catalog path
+community catalog unavailable: invalid or repeated slug at teams[1]
+community catalog unavailable: community file exceeds 2000000 bytes
+✔ the Rust backend serves a validated community catalog from disk (118.164018ms)
+✔ the offline team preview matches Node's legacy manifests and stays inside the catalog root (38.036878ms)
+✔ Electron's existing probe verifies the Rust child and its mounted assets (4725.92145ms)
+✔ the workspace banner requires desktop owner proof for writes (4624.951844ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ the production banner survives failed publication, process exit, and Node switchback (8249.907372ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it (12434.693367ms)
+✔ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (4830.356644ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (1075.380764ms)
+✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (8903.375109ms)
+✔ standalone sessions keep one workspace writer even before a roster exists (30.546739ms)
+✔ the default backend refuses hosted workspace settings before opening local authority (30.91216ms)
+﹣ the default backend serves a workspace with every non-loopback connection refused (0.62724ms) # SKIP
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+place inbox: /tmp/omb-inbox-reads-3AO005/node/place-inbox.json is unreadable; starting fresh
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+place inbox: place-inbox.json is unreadable or not an inbox file (EOF while parsing an object at line 1 column 1); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid inbox file); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid inbox file); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (file too large); listing none of its lines
+place inbox: place-inbox.json is unreadable or not an inbox file (invalid data); listing none of its lines
+✔ the default backend serves the standalone inbox as pinned Node does, read-only (14745.222477ms)
+✔ standalone limit holds require admin scope on both pinned Node and default Rust (4992.878728ms)
+✔ the desktop owner can estimate the same bot files and transcript rows in Rust and pinned Node (5464.269661ms)
+✔ the desktop main process reads Node's saved bot holds and arrivals through Rust (6258.063128ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ the default backend projects the profiles corpus workspace as pinned Node does (14358.686132ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ the default backend projects the profiles:inline corpus workspace as pinned Node does (6169.048629ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ the default backend projects the apps corpus workspace as pinned Node does (15465.132606ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ the default backend projects the chiefs corpus workspace as pinned Node does (14559.362876ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ the default backend projects the threads corpus workspace as pinned Node does (15409.771692ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ the default backend projects the threads:inline corpus workspace as pinned Node does (6269.089253ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ the default backend projects the rooms corpus workspace as pinned Node does (15474.303129ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ the default backend projects the legacy corpus workspace as pinned Node does (6112.809002ms)
+✔ Rust preserves upstream's public health response (4742.477082ms)
+✔ a format-3 save pinned Node was killed in (record-before-rename) is undone by Rust as Node does (12719.067073ms)
+✔ a format-3 save pinned Node was killed in (record-after-rename) is accepted by Rust as Node does (10137.146387ms)
+✔ a format-3 save pinned Node was killed in (task-before-rename) is undone by Rust as Node does (10147.301609ms)
+✔ a format-3 save pinned Node was killed in (delete-bot-before-rename) is undone by Rust as Node does (9897.368027ms)
+✔ a format-3 save pinned Node was killed in (delete-room-before-rename) is undone by Rust as Node does (10143.98974ms)
+✔ a format-3 save pinned Node was killed in (between-two-renames) is undone by Rust as Node does (9018.982062ms)
+✔ a format-3 commit pinned Node was killed after, with no record to settle, starts in both (9292.664538ms)
+✔ a flipped folder whose marker says 2 is stamped 3 and settled by Rust as Node does (10372.325686ms)
+✔ a format-2 JSON save killed before its rename leaves a temp file both servers start past (9008.169373ms)
+✔ Rust reopens a settled folder a second time and changes nothing (10481.897787ms)
+✔ a Node undo record of an unknown shape keeps Rust refusing and the folder as it was (1468.01936ms)
+✔ a Node undo record naming one roster file twice keeps Rust refusing and the folder as it was (1377.110136ms)
+✔ a Node undo record whose saved text is not a roster keeps Rust refusing and the folder as it was (1289.852461ms)
+✔ the default backend answers conversation search exactly as pinned Node does (6126.773875ms)
+✖ snapshot and SSE preserve the upstream reconnect scenario in isolated workspaces (20342.906775ms)
+✔ the default backend reconnects from a snapshot after a real bot profile write on format 3 (5827.429768ms)
+✔ the default backend reconnects from a snapshot after a real bot profile write on format 2 (5208.367296ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ state sequence 1 matches pinned Node (15699.854255ms)
+ℹ retry retry send finish send finish retry stop retry
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ state sequence 2 matches pinned Node (22848.620533ms)
+ℹ retry send stop stop restart stop restart stop stop
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+[omb-turn] thread=707fe35d-14fa-41c1-83f4-c05203f132b8 turn=83a2f9eb-caf5-40c4-9eb8-bc3b77ee4c79 failed: unknown
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ state sequence 3 matches pinned Node (21023.725302ms)
+ℹ retry switch send answered-card card finish send fail send
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=c2d8d63b-43b6-4900-a455-ce05bff9df67 turn=7fb1c81f-5d55-4c4b-b054-f7211eede6ef failed: unknown
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ fail after an automatic approval keeps and settles the reply before it (12929.637075ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ finish after an automatic approval keeps and settles the reply before it (16854.338981ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ stop after an automatic approval keeps and settles the reply before it (14943.407058ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=6545efae-bffd-468a-b99e-6c18c10f74af turn=89610344-cde5-4d99-a9ac-a68454ac399b failed: unknown
+title generation: provider-error Error
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ fail after a permission card keeps and settles the reply before it (14405.02153ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ finish after a permission card keeps and settles the reply before it (15721.619214ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ stop after a permission card keeps and settles the reply before it (15531.294518ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=006df4e1-f2ff-4215-9a5e-f232015c2447 turn=60dc2d20-3621-43cd-a3c5-838977d73861 failed: unknown
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ an engine that dies under an open card ends the turn (15589.012743ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ an engine that finishes under an open card ends the turn (15731.311397ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ a second ask shows its own card (12938.297109ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=4857cf7f-f243-4b32-b13d-8e117e0e637a turn=dc4cee80-7ee6-475e-8ce0-ddd8e24562fa failed: unknown
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ an idle Stop after a failed turn cancels its pending request (14699.43578ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=33a63e43-5713-4905-bb35-8abefc9c04e1 turn=87188bf0-e238-4c4d-82aa-624f0fec2438 failed: unknown
+title generation: provider-error Error
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ a second idle Stop changes nothing (13959.007858ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+title generation: provider-error Error
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ an idle Stop after a finished turn matches Node (12120.886752ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=45151bbc-cf3f-487e-9ed8-22050c0c8d79 turn=20a85155-5545-4308-b31a-0411e2fc516d failed: unknown
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+✔ an idle Stop after a restart leaves the failed request alone (16431.422499ms)
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+[omb-turn] thread=69506c54-7329-43a6-a968-5282031dc020 turn=779ee770-72bb-40c1-a9c5-cebb3d130877 failed: unknown
+title generation: provider-error Error
+processes: process 1 is another program; limits: processes and threads 31321, memory 13674 MB, ulimit -u 64264, /dev/shm 16087 MB
+browser engine: unavailable (agent-browser is not installed on this machine yet); bots get no browser tools until it is installed
+✔ a turn Rust cut off by shutdown is settled as interrupted and Node does not resume it (13374.722885ms)
+workspace lease release failed: workspace lease owner changed
+✔ Rust stop-line and time-zone match the Node implementation over HTTP (5684.538963ms)
+template installation failed: fixture import rejected
+template installation failed: fixture department second row
+✔ a personal BotMRR package runs in Rust, downloads for Node reimport, and survives Node switchback (10734.735182ms)
+✔ a BotMRR team with skills and paused routines installs on Rust and reads back on Node (8961.949374ms)
+template installation failed: fixture room rejected
+fixture room task write failed: fixture task rejected
+✔ a BotMRR team installs its rooms atomically and Node can resume them (7292.836413ms)
+fixture room selection failed: fixture selection rejected
+✔ switching room threads reads the chosen branch and survives a Node rollback (6284.904426ms)
+✔ a mentions-only room records unaddressed text without starting a turn (10016.357733ms)
+✔ room mentions select the longest Unicode bot name and keep the receipt (12083.073048ms)
+✔ a room streams its configured lead's answer on the requested thread and keeps its receipt (11770.148827ms)
+✔ a room Stop retry cannot interrupt a replacement turn (6356.981327ms)
+✔ room follow-ups keep durable receipts, cancel, and drain consecutive lines once (10992.213395ms)
+✔ room queue dispatch rolls back together and a restart drains the pending batch (6197.998245ms)
+✖ a room steers its queue head through the live engine exactly once (6207.143451ms)
+✔ pinned Node exposes the order, context and cancellation of a room round (6570.59293ms)
+✔ room steer resolves the addressed bot across the queued lines (6773.619112ms)
+✔ room Stop settles the committed reply behind steered lines (10816.06931ms)
+✔ room steer recovery preserves uncertain words and never resends them to the engine (5638.223365ms)
+✔ paired phones can answer a one-time tool card through either Companion (11268.720734ms)
+task creation failed: fixture rejected insert
+HTTP shutdown deadline reached
+✔ owned SQLite snapshot, task POST, SSE and restart match Node (22553.048632ms)
+✔ default unselected Ask task creation matches pinned Node (10071.382181ms)
+✔ default unselected Ask task creation matches pinned Node on format 2 (13835.614699ms)
+✔ default selected Ask task creation matches pinned Node on format 2 (13395.664964ms)
+✔ default implicit task creation matches pinned Node on format 2 (13028.466957ms)
+✔ default selected Ask task creation matches pinned Node on format 3 (8730.14289ms)
+✔ default implicit task creation matches pinned Node on format 3 (9321.261694ms)
+✔ default implicit task creation refuses a saved model pick it cannot honor (4372.331924ms)
+✔ paired phones rename, pin and archive an existing conversation through either Companion (10880.086052ms)
+conversation edit failed: fixture rejected clearing pin
+✔ message pins belong to their conversation and follow its selection through Node rollback (8264.952013ms)
+conversation edit failed: No such file or directory (os error 2)
+✔ default message pin follows selection and survives Node reopen on format 2 (8178.502535ms)
+conversation edit failed: fixture rejected clearing pin
+✔ default message pin follows selection and survives Node reopen on format 3 (8797.04127ms)
+conversation edit failed: fixture rejected metadata
+✔ desktop renames and pins a saved conversation without moving it (9593.289196ms)
+✔ Rust opens an archived Node conversation without making it main or unread (8502.955222ms)
+conversation edit failed: fixture rejected archive journal
+✔ desktop archives and restores the main conversation across Rust restart and Node switchback (9304.850336ms)
+﹣ default archive and restore follows Node through restart on format 2 (0.268777ms) # SKIP
+﹣ default archive and restore follows Node through restart on format 3 (0.061749ms) # SKIP
+✔ conversation links follow successful replies until the person sets or clears one (10011.999991ms)
+✔ default conversation links follow successful replies through restart on format 2 (12041.940239ms)
+✔ default conversation links follow successful replies through restart on format 3 (11426.267472ms)
+✔ conversation snoozes expire in cached snapshots and wake on unread activity (10789.717735ms)
+﹣ default snooze expiration and clearing matches Node through restart on format 2 (1.022914ms) # SKIP
+﹣ default snooze expiration and clearing matches Node through restart on format 3 (0.076693ms) # SKIP
+﹣ default snooze wakes on a successful reply and stays awake after renaming on format 2 (0.029379ms) # SKIP
+﹣ default snooze wakes on a successful reply and stays awake after renaming on format 3 (0.032316ms) # SKIP
+fixture main conversation save failed: fixture rejected main choice journal
+✔ desktop chooses and clears main without switching the active conversation (9065.410668ms)
+thread selection failed: fixture rejected selection
+✔ desktop switches a saved conversation and Node reopens the Rust selection (8994.364073ms)
+✔ desktop presence activation matches Node through either Companion and leaves state untouched (10930.154712ms)
+✔ desktop notification actions match Node and leave imported private notifications untouched (9137.508239ms)
+✔ bot read uses the active branch, preserves a held mark on seen, and survives Node switchback (9235.693247ms)
+fixture branch selection failed: fixture rejected rewind
+✔ choosing a conversation version on format 3 persists its leaf and protects a busy thread (11810.114411ms)
+fixture branch selection failed: fixture rejected rewind
+✔ choosing a conversation version on format 2 persists its leaf and protects a busy thread (10995.607012ms)
+✔ editing a request on format 3 reruns a sibling once and Node can retry the Rust receipt (10007.599144ms)
+✔ editing a request on format 2 reruns a sibling once and Node can retry the Rust receipt (10298.140444ms)
+Could not append Bot API settings activity
+✔ desktop Bot API key changes remain private and Node can use or revoke the same keys (4787.414171ms)
+✔ desktop Bot API switch validation matches pinned Node (5271.840835ms)
+✔ Bot API transcripts remain readable without admitting execution or consuming their queues (5183.019764ms)
+✔ retry on format 3 keeps an automation line and its wait identity only when the words match (11909.74241ms)
+✔ retry on format 2 keeps an automation line and its wait identity only when the words match (12059.966539ms)
+✔ a persisted global pause refuses new direct chat before writing the transcript (4894.744983ms)
+✔ Data drafts reach the engine as context and survive send, edit, retry and rollback (10681.03214ms)
+✔ desktop holds unread on the active branch and a live reply releases it (9482.70967ms)
+✔ desktop startup opens a Node workspace with a selected conversation separate from main (5936.714088ms)
+✔ desktop startup opens the last bot at full depth and keeps the default snapshot cached (7402.369146ms)
+✔ Rust pages real Node chat history with older branches and a fake engine reply (5249.332798ms)
+✔ Rust refuses Claude permission requests before interactive approval is available (4914.632661ms)
+✔ decision history reads Node journals, keeps the newest rows in storage order, and denies remote readers (4832.136749ms)
+journal retention skipped: configuration could not be read
+✔ journal retention expires whole UTC months and old legacy files on fixture startup (4452.623667ms)
+Could not append Claude approval decision
+Could not append Claude approval decision
+✔ owner approval reaches the exact Claude turn once, and Stop closes its card (9748.616992ms)
+✔ Rust persists a multipart desktop reply and Node can replay its receipt (9366.764557ms)
+✔ a pinned Stop settles only the named live turn (9923.506492ms)
+✔ Stop preserves committed text and its digest (10009.770218ms)
+✔ a committed live reply survives abrupt backend exit and receipt retry (1484.231651ms)
+✔ Rust restores and cancels a durable Node follow-up (8553.345208ms)
+✔ explicit desktop follow-ups queue, cancel and drain together (9945.477861ms)
+✔ boot settles a queued message for a paused bot without launching the engine (4801.589752ms)
+✔ boot recovers an uncertain queue claim and runs each still-pending send once (5975.276436ms)
+✔ steering a queued message delivers its whole queue to the current native turn (11579.350503ms)
+✔ steering a queued message waits for a separate native continuation (9012.079864ms)
+✔ desktop Steer now sends one live message and leaves the queue intact (12136.364997ms)
+✔ desktop Restart turn queues once, interrupts the old turn and leaves its successor running (9550.767328ms)
+✔ desktop and paired phones record presence arrivals without opening the brief (8599.008425ms)
+✔ startup attributes native Codex sign-in to its account and projects a read-only mobile snapshot (389.386426ms)
+﹣ the installed Codex CLI reads two isolated accounts while external connections are denied (0.251151ms) # SKIP
+✔ leased Rust startup refreshes the official cache and preserves the Node cache (1789.564901ms)
+✔ the Rust Companion rejects unsafe LAN configuration before serving (41.050241ms)
+port 42971 is already in use — another copy of the companion may already be running; OMB_CONTROL_PORT chooses a different one
+port 42971 is already in use — another copy of the companion may already be running; OMB_COMPANION_PORT chooses a different one
+✔ the reference phone pairs, sends, resumes and is revoked through Node Companion (5900.835143ms)
+✔ the reference phone pairs, sends, retries and replays chat through Node and Rust Companion (7691.428376ms)
+✔ a paired phone can mark a bot read while the engine is still working (5702.846845ms)
+✔ a paired phone can cancel or steer queued sends and stop or restart a pinned Ask turn (16617.139875ms)
+✔ the default Rust binary refuses Companion settings it cannot honour without creating trust (43.858127ms)
+✔ the default Rust binary serves paired phones the reads Node Companion serves (7702.23148ms)
+ℹ paired catalog model or capability differences: groq, grokBuild, grok, githubCopilot, commandCode, kiro, devin, openaiCompat, mistral, minimax, minimaxCode, qoderCli, cerebras, greenference, modelgo, meta, deepseek, museCode, openai, xaiApi, openrouter, qwen, hermes, cline, pi, omp, mistralVibe
+ℹ config fields present only in Node: everyBotRules
+ℹ config fields with different values: browserEngine, features, openai, openaiCompat, opencodeGo, privacy, profile, signIn, threadTitles, toolGroups, vps
+ℹ published-app routes that differ from Node: /api/live/call 200->403, /api/instances 200->200, /api/limit-resets 200->200
+✔ the default Rust Companion manages only its phone's stored push activity (9711.793354ms)
+✔ the default Rust binary restores saved limit holds for paired phones (4680.439043ms)
+✔ pinned Companion inbox exposes durable owner news and actionable asks (6750.835502ms)
+✔ pinned paired phone can read engine instances and active usage holds with distinct client scopes (4941.932531ms)
+✔ the pinned standalone server pairs, scopes, and revokes a native phone session (4653.355619ms)
+pairing refused from 127.0.0.1: exchange refused
+▶ the default Rust standalone typed-code session matches pinned Node over HTTP
+  ✖ paired (1.452779ms)
+  ✔ identity (0.840164ms)
+  ✔ administrative (0.800941ms)
+  ✔ reused (0.087006ms)
+  ✔ revoked (0.071179ms)
+  ✔ ended (0.085494ms)
+  ✔ invalid (0.055602ms)
+  ✖ workspace (0.651517ms)
+  ✖ startup (1.694969ms)
+  ✔ rePair (0.071498ms)
+  ✔ logout (0.104642ms)
+  ✔ endedWorkspace (0.068694ms)
+✖ the default Rust standalone typed-code session matches pinned Node over HTTP (5089.375377ms)
+✔ the default Rust backend projects hidden providers and config by session scope (6203.537688ms)
+✔ topology (b): Rust backend behind a Node Companion pairs, serves, and refuses (1079.756567ms)
+✔ topology (c): Rust backend with Rust Companion pairs, serves, and refuses (1197.455127ms)
+✔ the pinned Node server boots as OSS without enterprise source (4464.241743ms)
+✔ RSS sums visible components from one snapshot without double-counting nested roots (1.145853ms)
+✔ production Rust exposes the pinned provider picker contract (3734.220971ms)
+✖ the default backend replays the Claude startup catalog refresh like pinned Node (5457.687397ms)
+ℹ {"node":{"catalog":"claude-sonnet-5-5","events":[{"kind":"config","seq":1},{"kind":"config","seq":2},{"kind":"config","seq":3},{"kind":"config","seq":4},{"kind":"config","seq":5},{"kind":"config","seq":6},{"kind":"config","seq":7},{"kind":"config","seq":8},{"kind":"config","seq":9}]},"rust":{"catalog":"claude-sonnet-5-5","events":[]}}
+✔ the default backend refreshes the bundled Claude catalog at startup like pinned Node (5548.023467ms)
+✔ standalone safety-floor config matches pinned Node when unset (4729.458378ms)
+✔ standalone safety-floor config matches pinned Node when enabled (5066.094964ms)
+✔ standalone safety-floor config matches pinned Node's environment override (6110.770316ms)
+✔ standalone helper config matches pinned Node for defaults (5061.976389ms)
+✔ standalone helper config matches pinned Node for OpenRouter shares the engine key (5253.744048ms)
+✔ standalone helper config matches pinned Node for Workers AI and timeout precedence (4876.142407ms)
+✔ standalone helper config matches pinned Node for custom decisions and separate extraction (5252.197277ms)
+✔ standalone helper config matches pinned Node for shared key is withheld from a different URL (5301.557038ms)
+✔ standalone helper config matches pinned Node for helpers are off despite saved keys (5136.82361ms)
+✔ standalone connected-service config matches pinned Node for defaults (5225.810459ms)
+✔ standalone connected-service config matches pinned Node for saved service keys (5411.004743ms)
+✔ standalone connected-service config matches pinned Node for a personal Composio key without its organization (4950.848246ms)
+✔ standalone connected-service config matches pinned Node for a personal Composio key with its organization (5098.880463ms)
+✔ standalone connected-service config matches pinned Node for a personal Composio key whose organization has no name (5517.246821ms)
+✔ standalone image config matches pinned Node for defaults (5340.619461ms)
+✔ standalone image config matches pinned Node for automatic connections use the first available provider (5430.863664ms)
+✔ standalone image config matches pinned Node for a custom fallback is ready with its saved model and no key (5308.570327ms)
+✔ standalone image config matches pinned Node for credential text in saved model fields is suppressed (5027.472765ms)
+✔ standalone image config matches pinned Node for unsafe remote HTTP is ignored (4943.845264ms)
+✔ standalone feature config matches pinned Node for defaults (5683.142787ms)
+✔ standalone feature config matches pinned Node for configured flags and review steps (5240.350603ms)
+✔ standalone feature config matches pinned Node for review steps below the minimum (5362.424841ms)
+✔ standalone feature config matches pinned Node for review steps above the maximum (5284.051403ms)
+✖ a stale isolated Claude catalog publishes one startup config event (9690.896689ms)
+ℹ {"nodeWarm":[],"nodeCold":[{"kind":"config","seq":1}],"rustWarm":[],"rustCold":[]}
+✔ standalone skill sharing config matches pinned Node when the library is off (4620.323924ms)
+✔ standalone skill sharing config matches pinned Node when the library has no saved mode (4813.169008ms)
+✔ standalone skill sharing config matches pinned Node when the saved mode is automatic (5630.603721ms)
+✔ standalone skill sharing config matches pinned Node when the saved mode is invalid (4855.152221ms)
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi lists its models (7958.482429ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[],"expected":{"default":"openai/gpt-4o","options":[{"id":"openai/gpt-4o","label":"gpt-4o","custom":true,"provider":"openai"},{"id":"ollama-cloud/glm-5.2","label":"glm-5.2","custom":true,"provider":"ollama-cloud"}],"confirmed":true}}
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi sends its list in omp pieces (7897.641263ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[],"expected":{"default":"openai/gpt-4o","options":[{"id":"openai/gpt-4o","label":"gpt-4o","custom":true,"provider":"openai"}],"confirmed":true}}
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi lists none (7585.693147ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi is not installed (7339.202574ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✖ a stale Kimi catalog refreshes at startup like pinned Node when Kimi has no config.toml (7492.175322ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[],"expected":{"default":"kimi-code/k3","options":[{"id":"kimi-code/k3","label":"Kimi K3"},{"id":"kimi-code/k3-256k","label":"Kimi K3 256K"},{"id":"kimi-code/kimi-for-coding","label":"Kimi for Coding"},{"id":"kimi-code/kimi-for-coding-highspeed","label":"Kimi for Coding Highspeed"}],"confirmed":true}}
+✖ a stale Kimi catalog refreshes at startup like pinned Node when Kimi names its own models (8009.400689ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[],"expected":{"default":"kimi-code/k3","options":[{"id":"kimi-code/k3","label":"Kimi K3"},{"id":"kimi-code/k3-256k","label":"Kimi K3 256K"},{"id":"kimi-code/kimi-for-coding","label":"Kimi for Coding"},{"id":"kimi-code/kimi-for-coding-highspeed","label":"Kimi for Coding Highspeed"},{"id":"fixture-own","label":"Fixture own model","custom":true},{"id":"fixture-plain","label":"fixture-plain","custom":true}],"confirmed":true}}
+✖ a stale Qwen catalog refreshes at startup like pinned Node when Qwen has no settings (7509.908798ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✖ a stale Qwen catalog refreshes at startup like pinned Node when Qwen names models (7694.354913ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[],"expected":{"default":"gpt-x(openai)","options":[{"id":"gpt-x(openai)","label":"gpt-x — Fixture GPT","custom":true,"provider":"openai"},{"id":"qwen-route:v1:HEbXbwsUAwVyxiiU","label":"same — First","custom":true,"provider":"openai"},{"id":"qwen-route:v1:ulu7efvlcJhBqGM-","label":"same — Second","custom":true,"provider":"openai"},{"id":"routed(openai)","label":"routed","custom":true,"provider":"proxy"},{"id":"claude-x(anthropic)","label":"claude-x","custom":true,"provider":"anthropic"}],"confirmed":true}}
+✖ a stale Qwen catalog refreshes at startup like pinned Node when Qwen names an unreachable endpoint (7545.278724ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✖ a stale catalog of a Cline nobody set up refreshes at startup like pinned Node (7798.693732ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[],"expected":{"default":"cline-default","options":[{"id":"cline-default","label":"Cline default (configured)"}],"confirmed":true}}
+✖ a stale catalog of a Droid that is not installed stays for the next start like pinned Node (8019.445169ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✖ a stale Grok catalog refreshes at startup like pinned Node when Grok has no config.toml (7604.48965ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[],"expected":{"default":"grok-4.7","options":[{"id":"grok-4.7","label":"Grok 4.7","contextWindow":500000},{"id":"grok-4.6","label":"Grok 4.6"},{"id":"grok-4.5","label":"Grok 4.5"}],"confirmed":true}}
+✖ a stale Grok catalog refreshes at startup like pinned Node when Grok names its own models (7599.684347ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[],"expected":{"default":"fixture-own","options":[{"id":"grok-4.7","label":"Grok 4.7","contextWindow":500000},{"id":"grok-4.6","label":"Grok 4.6"},{"id":"grok-4.5","label":"Grok 4.5"},{"id":"fixture-own","label":"Fixture \"own\" model","custom":true},{"id":"quoted.id","label":"quoted.id","custom":true},{"id":"grok-4","label":"duplicate","custom":true}],"confirmed":true}}
+✖ a signed-out Grok Build keeps its saved list at startup like pinned Node (7518.294951ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[],"expected":{"default":"fixture-stale-claude","options":[{"id":"fixture-stale-claude","label":"Fixture stale Claude"}],"confirmed":false}}
+✖ a stale catalog of a Claude that needs an API key it lacks refreshes at startup like pinned Node (8078.745464ms)
+ℹ {"nodeEvents":[{"kind":"config","seq":1}],"rustEvents":[],"expected":{"default":"claude-sonnet-5-5","options":[{"id":"claude-fable-5-2","label":"Claude Fable 5.2","contextWindow":1000000,"needsCliUpdate":"2.1.321"},{"id":"claude-fable-5-1","label":"Claude Fable 5.1"},{"id":"claude-fable-5","label":"Claude Fable 5"},{"id":"claude-opus-5-5","label":"Claude Opus 5.5","contextWindow":1000000},{"id":"claude-opus-5-5[1m]","label":"Claude Opus 5.5 (1M)","contextWindow":1000000},{"id":"claude-opus-5","label":"Claude Opus 5"},{"id":"claude-sonnet-5-5","label":"Claude Sonnet 5.5","contextWindow":1000000},{"id":"claude-sonnet-5-5[1m]","label":"Claude Sonnet 5.5 (1M)","contextWindow":1000000},{"id":"claude-sonnet-5","label":"Claude Sonnet 5"},{"id":"claude-haiku-5-5","label":"Claude Haiku 5.5","contextWindow":1000000},{"id":"claude-haiku-4-5","label":"Claude Haiku 4.5"},{"id":"claude-opus-4-8","label":"Claude Opus 4.8"},{"id":"claude-opus-4-7","label":"Claude Opus 4.7"},{"id":"claude-opus-4-6","label":"Claude Opus 4.6"},{"id":"claude-opus-4-5","label":"Claude Opus 4.5"},{"id":"claude-sonnet-4-6","label":"Claude Sonnet 4.6"}],"confirmed":true}}
+✔ the upstream reference is a full commit present in Git (10.008354ms)
+✔ the upstream reference is v0.1.213 and has the expected tree (4.525327ms)
+✔ feature records cite sources and tests from the pinned upstream tree (55.953982ms)
+✔ every pinned server route, Companion and phone protocol module is represented in the inventory (16.708656ms)
+✔ the inventory covers the pinned desktop bridge, CLI declarations and MCP stdio tools (24.285359ms)
+✔ the inventory names every pinned config.json field and feature switch (11.67356ms)
+✔ the inventory names every data-directory entry the pinned code joins by literal name (126.767601ms)
+✔ the inventory names every OMB_ environment variable in pinned product code (311.89364ms)
+✔ pinned MCP stdio advertises all inventoried tools (97.928748ms)
+✔ every registered upstream provider has a source and an explicit disposition (11.605336ms)
+✔ pinned Node reads the same format-2 conversation before SQLite and with conflicting shadow rows (17562.730335ms)
+ℹ tests 347
+ℹ suites 0
+ℹ pass 310
+ℹ fail 24
+ℹ cancelled 0
+ℹ skipped 11
+ℹ todo 2
+ℹ duration_ms 906393.982775
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:145:1
+✖ Claude Ask-mode auto verdicts match pinned Node (14824.713388ms)
+  TypeError [Error]: Cannot read properties of null (reading 'bots')
+      at taskActivity (file:///home/claude/openmausbot/backend/rust/tests/differential/conversation-writes.test.mjs:1833:31)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async claudeAutoVerdictTrace (file:///home/claude/openmausbot/backend/rust/tests/differential/conversation-writes.test.mjs:111:23)
+      at async TestContext.<anonymous> (file:///home/claude/openmausbot/backend/rust/tests/differential/conversation-writes.test.mjs:149:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:4276:3
+⚠ deleting a bot on format 2 with dispatch on removes its owned data and survives Node reopen like pinned Node (22429.64039ms) # Pinned Node recreates the deleted turn journals when its retained CLI closes
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      defaultRefusal: {
+        body: {
+          error: `Fixture Starter can't be deleted or archived. To take it off the sidebar, choose Hide in its menu, or turn off "Show Fixture Starter in the sidebar" in Settings → General.`
+        },
+  ...
+        false,
+  +     false,
+  +     false
+  -     true,
+  -     true
+      ],
+      queueRows: [
+        0
+      ],
+      reopenedHasBot: false,
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/backend/rust/tests/differential/conversation-writes.test.mjs:4282:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { defaultRefusal: { status: 409, body: [Object] }, deleted: { status: 200, body: [Object] }, missing: { status: 404, body: [Object] }, frames: [ [Object] ], snapshot: false, saved: false, messages: [ 0 ], paths: [ false, false, false, false ], reopenedHasBot: false, groupState: { hasBot: false, responders: 'member', responderRemoved: false }, savedGroupState: { hasBot: false, responderRemoved: false }, queueRows: [ 0 ] },
+    expected: { defaultRefusal: { status: 409, body: [Object] }, deleted: { status: 200, body: [Object] }, missing: { status: 404, body: [Object] }, frames: [ [Object] ], snapshot: false, saved: false, messages: [ 0 ], paths: [ false, false, true, true ], reopenedHasBot: false, groupState: { hasBot: false, responders: 'member', responderRemoved: false }, savedGroupState: { hasBot: false, responderRemoved: false }, queueRows: [ 0 ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/conversation-writes.test.mjs:4276:3
+⚠ deleting a bot on format 3 with dispatch on removes its owned data and survives Node reopen like pinned Node (21806.809734ms) # Pinned Node recreates the deleted turn journals when its retained CLI closes
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      defaultRefusal: {
+        body: {
+          error: `Fixture Starter can't be deleted or archived. To take it off the sidebar, choose Hide in its menu, or turn off "Show Fixture Starter in the sidebar" in Settings → General.`
+        },
+  ...
+        false,
+  +     false,
+  +     false
+  -     true,
+  -     true
+      ],
+      queueRows: [
+        0
+      ],
+      reopenedHasBot: false,
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/backend/rust/tests/differential/conversation-writes.test.mjs:4282:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { defaultRefusal: { status: 409, body: [Object] }, deleted: { status: 200, body: [Object] }, missing: { status: 404, body: [Object] }, frames: [ [Object] ], snapshot: false, saved: false, messages: [ 0 ], paths: [ false, false, false, false ], reopenedHasBot: false, groupState: { hasBot: false, responders: 'member', responderRemoved: false }, savedGroupState: { hasBot: false, responderRemoved: false }, queueRows: [ 0 ] },
+    expected: { defaultRefusal: { status: 409, body: [Object] }, deleted: { status: 200, body: [Object] }, missing: { status: 404, body: [Object] }, frames: [ [Object] ], snapshot: false, saved: false, messages: [ 0 ], paths: [ false, false, true, true ], reopenedHasBot: false, groupState: { hasBot: false, responders: 'member', responderRemoved: false }, savedGroupState: { hasBot: false, responderRemoved: false }, queueRows: [ 0 ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/snapshot-resume.test.mjs:99:1
+✖ snapshot and SSE preserve the upstream reconnect scenario in isolated workspaces (20342.906775ms)
+  AssertionError [ERR_ASSERTION]: all slots are in use while the client is stalled
+  
+  200 !== 503
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/backend/rust/tests/differential/snapshot-resume.test.mjs:250:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/task-writes.test.mjs:1909:1
+✖ a room steers its queue head through the live engine exactly once (6207.143451ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '00ae097b-762e-46ba-a79a-3f1575cbd514'
+  - '096bdac8-5efd-4f76-8106-c23f3acf3558'
+  
+      at exercise (file:///home/claude/openmausbot/backend/rust/tests/differential/task-writes.test.mjs:1979:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///home/claude/openmausbot/backend/rust/tests/differential/task-writes.test.mjs:2007:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '00ae097b-762e-46ba-a79a-3f1575cbd514',
+    expected: '096bdac8-5efd-4f76-8106-c23f3acf3558',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at verification/mobile-standalone-baseline.test.mjs:329:13
+✖ paired (1.452779ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      environment: {
+        capabilities: {
+  -       botLink: 3,
+  -       botMove: 1,
+          emailSignIn: false,
+          jobs: true,
+  -       move: 1,
+          moveBack: 1,
+          remoteSessions: true,
+          selfUpdate: 'desktop-managed'
+        },
+        environmentId: 'environment-id',
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/mobile-standalone-baseline.test.mjs:329:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/mobile-standalone-baseline.test.mjs:329:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { token: 'session-token', session: { id: 'session-id', label: 'Fixture Android', scopes: [Array], createdAt: 0, lastSeenAt: 0, expiresAt: 0, deviceKind: 'phone' }, environment: { environmentId: 'environment-id', label: 'vm', platform: 'linux', version: '0.1.213', capabilities: [Object] } },
+    expected: { token: 'session-token', session: { id: 'session-id', label: 'Fixture Android', scopes: [Array], createdAt: 0, lastSeenAt: 0, expiresAt: 0, deviceKind: 'phone' }, environment: { environmentId: 'environment-id', label: 'vm', platform: 'linux', version: '0.1.213', capabilities: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/mobile-standalone-baseline.test.mjs:329:13
+✖ workspace (0.651517ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        botQueuedMessages: {},
+        bots: [
+          {
+  ...
+        },
+  +     cursor: 'stream-epoch:0',
+  -     cursor: 'stream-epoch:9',
+        departmentMeta: {
+          coordination: {
+            enabled: false,
+            mode: 'all'
+          },
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/mobile-standalone-baseline.test.mjs:329:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/mobile-standalone-baseline.test.mjs:329:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { bots: [Array], botQueuedMessages: {}, sections: [], departmentMeta: [Object], groups: [], computerControl: [Object], together: [Object], cursor: 'stream-epoch:0' }, cookie: null },
+    expected: { status: 200, body: { cursor: 'stream-epoch:9', bots: [Array], botQueuedMessages: {}, sections: [], departmentMeta: [Object], groups: [], computerControl: [Object], together: [Object] }, cookie: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/mobile-standalone-baseline.test.mjs:329:13
+✖ startup (1.694969ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 2
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 3
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 4
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 5
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 6
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 7
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 8
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 9
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/mobile-standalone-baseline.test.mjs:329:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/mobile-standalone-baseline.test.mjs:329:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 }, { kind: 'config', seq: 2 }, { kind: 'config', seq: 3 }, { kind: 'config', seq: 4 }, { kind: 'config', seq: 5 }, { kind: 'config', seq: 6 }, { kind: 'config', seq: 7 }, { kind: 'config', seq: 8 }, { kind: 'config', seq: 9 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:100:1
+✖ the default backend replays the Claude startup catalog refresh like pinned Node (5457.687397ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 2
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 3
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 4
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 5
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 6
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 7
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 8
+  -   },
+  -   {
+  -     kind: 'config',
+  -     seq: 9
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:111:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 }, { kind: 'config', seq: 2 }, { kind: 'config', seq: 3 }, { kind: 'config', seq: 4 }, { kind: 'config', seq: 5 }, { kind: 'config', seq: 6 }, { kind: 'config', seq: 7 }, { kind: 'config', seq: 8 }, { kind: 'config', seq: 9 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:324:1
+✖ a stale isolated Claude catalog publishes one startup config event (9690.896689ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:340:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:366:3
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi lists its models (7958.482429ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:394:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:366:3
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi sends its list in omp pieces (7897.641263ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:394:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:366:3
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi lists none (7585.693147ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:394:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:366:3
+✖ a stale Pi catalog refreshes at startup like pinned Node when Pi is not installed (7339.202574ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:394:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:412:3
+✖ a stale Kimi catalog refreshes at startup like pinned Node when Kimi has no config.toml (7492.175322ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:438:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:412:3
+✖ a stale Kimi catalog refreshes at startup like pinned Node when Kimi names its own models (8009.400689ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:438:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:460:3
+✖ a stale Qwen catalog refreshes at startup like pinned Node when Qwen has no settings (7509.908798ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:488:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:460:3
+✖ a stale Qwen catalog refreshes at startup like pinned Node when Qwen names models (7694.354913ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:488:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:460:3
+✖ a stale Qwen catalog refreshes at startup like pinned Node when Qwen names an unreachable endpoint (7545.278724ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:488:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:493:1
+✖ a stale catalog of a Cline nobody set up refreshes at startup like pinned Node (7798.693732ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:515:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:519:1
+✖ a stale catalog of a Droid that is not installed stays for the next start like pinned Node (8019.445169ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:541:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:558:3
+✖ a stale Grok catalog refreshes at startup like pinned Node when Grok has no config.toml (7604.48965ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:582:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:558:3
+✖ a stale Grok catalog refreshes at startup like pinned Node when Grok names its own models (7599.684347ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:582:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:588:3
+✖ a signed-out Grok Build keeps its saved list at startup like pinned Node (7518.294951ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:610:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verification/startup-catalog-replay.test.mjs:615:1
+✖ a stale catalog of a Claude that needs an API key it lacks refreshes at startup like pinned Node (8078.745464ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     kind: 'config',
+  -     seq: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///home/claude/openmausbot/verification/startup-catalog-replay.test.mjs:635:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { kind: 'config', seq: 1 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

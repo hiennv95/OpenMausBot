@@ -44,7 +44,7 @@ hmac = "0.12.1"
 p256 = { version = "0.14", default-features = false, features = ["ecdh", "precomputed-tables"] }
 snow = { version = "0.10.3", default-features = false, features = ["std", "p256", "ring-resolver"] }
 zeroize = "1"
-rustix = { version = "1.1.5", features = ["fs", "process", "system"] }
+rustix = { version = "1.1.5", features = ["fs", "param", "process", "system"] }
 
 [dev-dependencies]
 proptest = { version = "1.11", default-features = false, features = ["std"] }

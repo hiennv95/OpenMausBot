@@ -1,0 +1,17 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/home/claude/openmausbot/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 27.93s
+     Running tests/settings_status.rs (/home/claude/thr/target/debug/deps/settings_status-c2baf2d0afff01d6)
+
+running 2 tests
+test workspace_tts_status_omits_inline_endpoint_credentials ... ok
+test workspace_settings_fields_match_the_pinned_owner_endpoint ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.40s
+

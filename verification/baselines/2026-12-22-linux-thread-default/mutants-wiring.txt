@@ -1,0 +1,11 @@
+## caught
+src/settings_status.rs:260:5: replace default_thread_limit -> Option<u32> with None
+src/settings_status.rs:260:5: replace default_thread_limit -> Option<u32> with Some(0)
+src/settings_status.rs:260:5: replace default_thread_limit -> Option<u32> with Some(1)
+src/settings_status.rs:297:13: replace default_thread_limit::read -> Option<Vec<u8>> with None
+src/settings_status.rs:297:13: replace default_thread_limit::read -> Option<Vec<u8>> with Some(vec![])
+src/settings_status.rs:297:13: replace default_thread_limit::read -> Option<Vec<u8>> with Some(vec![0])
+src/settings_status.rs:297:13: replace default_thread_limit::read -> Option<Vec<u8>> with Some(vec![1])
+## missed
+## unviable
+## timeout

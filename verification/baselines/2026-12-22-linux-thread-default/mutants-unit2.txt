@@ -1,0 +1,46 @@
+## caught
+src/settings_status/linux_threads.rs:57:5: replace box_bytes -> u64 with 0
+src/settings_status/linux_threads.rs:57:5: replace box_bytes -> u64 with 1
+src/settings_status/linux_threads.rs:59:24: replace && with || in box_bytes
+src/settings_status/linux_threads.rs:59:20: replace > with == in box_bytes
+src/settings_status/linux_threads.rs:59:20: replace > with < in box_bytes
+src/settings_status/linux_threads.rs:59:20: replace > with >= in box_bytes
+src/settings_status/linux_threads.rs:59:39: replace < with == in box_bytes
+src/settings_status/linux_threads.rs:59:39: replace < with > in box_bytes
+src/settings_status/linux_threads.rs:114:5: replace total_memory -> u64 with 0
+src/settings_status/linux_threads.rs:114:5: replace total_memory -> u64 with 1
+src/settings_status/linux_threads.rs:115:59: replace == with != in total_memory
+src/settings_status/linux_threads.rs:116:32: replace + with - in total_memory
+src/settings_status/linux_threads.rs:116:32: replace + with * in total_memory
+src/settings_status/linux_threads.rs:119:24: replace match guard bytes != 0 with true in total_memory
+src/settings_status/linux_threads.rs:119:24: replace match guard bytes != 0 with false in total_memory
+src/settings_status/linux_threads.rs:119:30: replace != with == in total_memory
+src/settings_status/linux_threads.rs:126:5: replace constrained_memory -> u64 with 0
+src/settings_status/linux_threads.rs:126:5: replace constrained_memory -> u64 with 1
+src/settings_status/linux_threads.rs:132:25: replace || with && in constrained_memory
+src/settings_status/linux_threads.rs:132:20: replace == with != in constrained_memory
+src/settings_status/linux_threads.rs:132:33: replace < with == in constrained_memory
+src/settings_status/linux_threads.rs:132:33: replace < with > in constrained_memory
+src/settings_status/linux_threads.rs:145:5: replace cgroup_memory -> u64 with 0
+src/settings_status/linux_threads.rs:145:5: replace cgroup_memory -> u64 with 1
+src/settings_status/linux_threads.rs:149:36: replace == with != in cgroup_memory
+src/settings_status/linux_threads.rs:178:34: replace match guard high != 0 && max != 0 with true in cgroup_memory
+src/settings_status/linux_threads.rs:178:34: replace match guard high != 0 && max != 0 with false in cgroup_memory
+src/settings_status/linux_threads.rs:178:44: replace && with || in cgroup_memory
+src/settings_status/linux_threads.rs:178:39: replace != with == in cgroup_memory
+src/settings_status/linux_threads.rs:178:51: replace != with == in cgroup_memory
+src/settings_status/linux_threads.rs:184:43: replace & with | in cgroup_memory
+src/settings_status/linux_threads.rs:184:43: replace & with ^ in cgroup_memory
+src/settings_status/linux_threads.rs:184:45: delete ! in cgroup_memory
+src/settings_status/linux_threads.rs:184:62: replace - with + in cgroup_memory
+src/settings_status/linux_threads.rs:184:62: replace - with / in cgroup_memory
+src/settings_status/linux_threads.rs:186:22: replace == with != in cgroup_memory
+src/settings_status/linux_threads.rs:194:13: replace == with != in cgroup_memory
+src/settings_status/linux_threads.rs:194:25: replace == with != in cgroup_memory
+## missed
+src/settings_status/linux_threads.rs:59:39: replace < with <= in box_bytes
+src/settings_status/linux_threads.rs:132:33: replace < with <= in constrained_memory
+src/settings_status/linux_threads.rs:194:18: replace || with && in cgroup_memory
+## unviable
+src/settings_status/linux_threads.rs:132:9: replace && with || in constrained_memory
+## timeout

@@ -7,6 +7,8 @@ mod browser_profiles;
 mod compat_headers;
 mod helpers;
 mod image;
+#[cfg(any(target_os = "linux", test))]
+mod linux_threads;
 mod live;
 mod media;
 mod tts;
@@ -287,7 +289,41 @@ fn default_thread_limit(env: &impl Fn(&str) -> Option<String>) -> Option<u32> {
         const GIB: u64 = 1024 * 1024 * 1024;
         Some((bytes.saturating_add(GIB) / (2 * GIB)).clamp(3, 16) as u32)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        use std::sync::OnceLock;
+        fn read(path: &[u8]) -> Option<Vec<u8>> {
+            std::fs::read(std::ffi::OsStr::from_bytes(path)).ok()
+        }
+        static LIMITED: OnceLock<bool> = OnceLock::new();
+        static BOX_BYTES: OnceLock<u64> = OnceLock::new();
+        linux_threads::default_threads(
+            env,
+            || *LIMITED.get_or_init(|| linux_threads::container_limited(&read)),
+            || {
+                *BOX_BYTES.get_or_init(|| {
+                    use rustix::process::{Resource, getrlimit};
+                    let info = rustix::system::sysinfo();
+                    #[allow(
+                        clippy::useless_conversion,
+                        reason = "sysinfo's totalram is 32 bits wide on 32-bit targets"
+                    )]
+                    let total = u64::from(info.totalram).wrapping_mul(u64::from(info.mem_unit));
+                    linux_threads::box_bytes(&linux_threads::Host {
+                        read: &read,
+                        rlimits: [
+                            getrlimit(Resource::As).current,
+                            getrlimit(Resource::Data).current,
+                        ],
+                        sysinfo_total: Some(total),
+                        page_size: rustix::param::page_size() as u64,
+                    })
+                })
+            },
+        )
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     {
         let _ = env;
         None
