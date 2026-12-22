@@ -98,7 +98,9 @@
       "packages/phone-protocol/src/sign-in-request.ts",
       "server/sessions.ts",
       "server/host/access-requests.ts",
-      "server/routes/bot-access-bulk.ts"
+      "server/routes/bot-access-bulk.ts",
+      "server/admin-audit-plan.ts",
+      "server/host/stand-in-guard.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -323,7 +325,8 @@
       "packages/phone-protocol/src/subagents.ts",
       "packages/phone-protocol/src/task-provenance.ts",
       "packages/phone-protocol/src/turn-progress.ts",
-      "server/routes/channels.ts"
+      "server/routes/channels.ts",
+      "server/draft-block.ts"
     ],
     "callers": [
       "server/routes/channels.ts",
@@ -513,7 +516,8 @@
       "server/routes/thread-pages.ts",
       "server/routes/what-changed.ts",
       "packages/phone-protocol/src/reactions.ts",
-      "packages/phone-protocol/src/thread-list.ts"
+      "packages/phone-protocol/src/thread-list.ts",
+      "server/internal-reactions.ts"
     ],
     "callers": [
       "src/state/store.tsx",
@@ -1261,7 +1265,8 @@
       "server/waits.ts",
       "server/host/proactive.ts",
       "server/saved-steps/saved-steps.ts",
-      "server/routes/bot-pending.ts"
+      "server/routes/bot-pending.ts",
+      "server/automation-queue-host.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1403,7 +1408,8 @@
       "server/routes/phone-screen.ts",
       "server/routes/web-panels.ts",
       "packages/phone-protocol/src/computer-ask.ts",
-      "server/routes/shared-computer-control.ts"
+      "server/routes/shared-computer-control.ts",
+      "server/host/computer-asks-host.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1594,7 +1600,8 @@
       "packages/phone-protocol/src/connector-scopes.ts",
       "electron/managed-composio.mjs",
       "server/routes/icloud-calendar.ts",
-      "packages/phone-protocol/src/icloud-calendar.ts"
+      "packages/phone-protocol/src/icloud-calendar.ts",
+      "server/app-trigger-host.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1684,7 +1691,8 @@
       "server/routes/sign-in-cards.ts",
       "electron/cloud-account.mjs",
       "server/cloud-move-http.ts",
-      "server/team-move-in.ts"
+      "server/team-move-in.ts",
+      "server/boat-sign-in-host.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -1791,7 +1799,8 @@
       "packages/phone-protocol/src/devs-report-status.ts",
       "shared/privacy.ts",
       "server/update-check.ts",
-      "server/devs-report-send.ts"
+      "server/devs-report-send.ts",
+      "server/host/devs-reports.ts"
     ],
     "callers": [
       "server/index.ts",
@@ -2649,7 +2658,10 @@
       "server/routes/direct-messages.ts",
       "server/routes/internal-team-setup.ts",
       "server/routes/room-plan.ts",
-      "server/routes/team-map.ts"
+      "server/routes/team-map.ts",
+      "server/host/team-away.ts",
+      "server/host/team-messages.ts",
+      "server/host/telegram-host.ts"
     ],
     "callers": [
       "server/index.ts"
@@ -2750,7 +2762,10 @@
       "packages/phone-protocol/src/cloud-hints.ts",
       "packages/phone-protocol/src/handoff-status.ts",
       "packages/phone-protocol/src/place-view.ts",
-      "server/routes/cloud-computer-aside.ts"
+      "server/routes/cloud-computer-aside.ts",
+      "server/host/cloud-computer-reset-asks.ts",
+      "server/lent-mcp.ts",
+      "server/places/place-proxy.ts"
     ],
     "callers": [
       "server/index.ts"

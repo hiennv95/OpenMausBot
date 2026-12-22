@@ -61,6 +61,14 @@ test("every pinned server route, Companion and phone protocol module is represen
   }
 });
 
+test("every pinned request handler outside server/routes is represented in the inventory", () => {
+  const classified = new Set(features.flatMap(({ sources }) => sources));
+  const handlers = git("grep", "-l", "-z", "return PASS;", revision, "--", "server", ":!server/routes", ":!*.test.ts", ":!**/testing/**")
+    .split("\0").filter(Boolean).map((path) => path.slice(revision.length + 1));
+  assert.ok(handlers.length > 20);
+  assert.deepEqual(handlers.filter((path) => !classified.has(path)), []);
+});
+
 test("the inventory covers the pinned desktop bridge, CLI declarations and MCP stdio tools", () => {
   const source = (path) => git("show", `${revision}:${path}`);
   const expectCoverage = (field, expected) => {
