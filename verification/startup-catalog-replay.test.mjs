@@ -754,6 +754,7 @@ for (const [name, options] of [
   ["is not installed", { installed: false }],
   ["names a model of its own custom provider", { config: "model:\n  default: llama3\n  provider: 'custom:lab'\n" }],
   ["names a local provider with a hosted key beside it", { config: "model: llama3\nprovider: custom\n", env: "OPENROUTER_API_KEY=sk-fixture\n" }],
+  ["has hosted keys that are commented out or empty", { env: "# OPENROUTER_API_KEY=sk-fixture\nGLM_API_KEY=\nexport ZAI_API_KEY=''\nZ_AI_API_KEY= # none\n" }],
   ["names Ollama without an address", { config: "model:\n  default: llama3\n  provider: ollama\n" }],
   ["names Ollama at another address", { config: "model:\n  default: llama3\n  provider: ollama\n  base_url: http://example.test:11434/v1\n" }],
   ["names Ollama at its own address under providers", { config: "provider: ollama\nmodel: llama3\nproviders:\n  ollama:\n    base_url: http://localhost:11434\n" }],

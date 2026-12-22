@@ -282,6 +282,35 @@ fn installed(cli: &str, env: &Entries<String>) -> bool {
     })
 }
 
+/// Whether a `.env` text gives `name` a value; a commented line or an empty value gives none.
+fn dotenv_sets(text: &str, name: &str) -> bool {
+    let blank = [' ', '\t'];
+    let Some(value) = text.split(['\r', '\n']).find_map(|line| {
+        let line = line.trim_start_matches(blank);
+        let line = line
+            .strip_prefix("export")
+            .filter(|rest| rest.starts_with(blank))
+            .map_or(line, |rest| rest.trim_start_matches(blank));
+        line.strip_prefix(name)?
+            .trim_start_matches(blank)
+            .strip_prefix('=')
+    }) else {
+        return false;
+    };
+    let value = js_data::trim(value);
+    let Some(quote) = value
+        .chars()
+        .next()
+        .filter(|first| matches!(first, '"' | '\''))
+    else {
+        return !value.is_empty() && !value.starts_with('#');
+    };
+    value[1..].split_once(quote).is_some_and(|(inner, rest)| {
+        let rest = js_data::trim(rest);
+        !js_data::trim(inner).is_empty() && (rest.is_empty() || rest.starts_with('#'))
+    })
+}
+
 /// Hermes' model list where Node's read starts no process: the local model servers, else Hermes' own default entry.
 /// `None` where Node would run `hermes acp` for the models its provider account offers, which needs the network, or
 /// where the list is empty.
@@ -299,7 +328,7 @@ pub async fn refresh(cli: &str, env: &Entries<String>) -> Option<ModelCatalog> {
     if !local {
         let secrets = std::fs::read(home.join(".env")).unwrap_or_default();
         let secrets = String::from_utf8_lossy(&secrets);
-        if default.is_some() || HOSTED_KEYS.iter().any(|name| secrets.contains(name)) {
+        if default.is_some() || HOSTED_KEYS.iter().any(|name| dotenv_sets(&secrets, name)) {
             return None;
         }
     }
@@ -375,6 +404,27 @@ mod tests {
             assert!(yaml(text).is_err(), "{text:?}");
         }
         assert_eq!(yaml("").unwrap(), Value::Null);
+    }
+
+    #[test]
+    fn a_hosted_key_counts_only_with_a_value() {
+        for (text, set) in [
+            ("KEY=sk", true),
+            ("A=1\r\n export\tKEY = 'sk' # mine\r\n", true),
+            ("KEY=sk # mine", true),
+            ("# KEY=sk", false),
+            ("KEY=", false),
+            ("KEY= # none", false),
+            ("KEY=\"\"", false),
+            ("KEY='sk", false),
+            ("KEY='sk' x", false),
+            ("KEY=\nKEY=sk", false),
+            ("KEY_TWO=sk", false),
+            ("MY_KEY=sk", false),
+            ("exportKEY=sk", false),
+        ] {
+            assert_eq!(dotenv_sets(text, "KEY"), set, "{text:?}");
+        }
     }
 
     #[test]

@@ -27,8 +27,10 @@ Rust read nothing for Hermes. It now reads what Node reads where Node starts no 
 | [hermes-green.log](hermes-green.log) | 13 pass |
 | [hermes-defect-probed-provider.log](hermes-defect-probed-provider.log) | A Hermes set up for Ollama treated as not probed: the two Ollama cases fail |
 | [startup-file.log](startup-file.log) | The whole `startup-catalog-replay.test.mjs`: 78 tests, 78 pass. Binary SHA-256 `8043cde17c9f2dfe24a5125dc1d7fa7470677f35dc228eade9c36dc226eb8917` |
+| [hermes-commented-key-red.log](hermes-commented-key-red.log) | Found in review: a hosted key that is commented out or empty in `.env` was taken as set, so the list was not read. Red on the `8043cde1…` build |
+| [startup-file-integrated.log](startup-file-integrated.log) | After the fix, on the integrated branch: 79 tests, 79 pass |
 
-Cases: no `~/.hermes`; `hermes` not installed; a custom provider; a local provider with an OpenRouter key beside it (the key is ignored, as Node ignores it); Ollama with no address, with another address and with its own address under `providers`; LM Studio in a nested `model`; an automatic provider filled by a nested one; an empty config, a config that is a list, a numeric model, a blank model. In none does Node run `hermes acp` (the fake records a call).
+Cases: hosted keys commented out or empty; no `~/.hermes`; `hermes` not installed; a custom provider; a local provider with an OpenRouter key beside it (the key is ignored, as Node ignores it); Ollama with no address, with another address and with its own address under `providers`; LM Studio in a nested `model`; an automatic provider filled by a nested one; an empty config, a config that is a list, a numeric model, a blank model. In none does Node run `hermes acp` (the fake records a call).
 
 ### Not ported
 
