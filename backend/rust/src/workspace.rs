@@ -19,6 +19,8 @@ mod fixture_turn;
 #[cfg(unix)]
 mod folder;
 #[cfg(unix)]
+pub(crate) mod harness_roster;
+#[cfg(unix)]
 mod history;
 #[cfg(unix)]
 mod inbox;

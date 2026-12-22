@@ -11,16 +11,20 @@ use super::capability::{Capabilities, Capability, Kind};
 use super::catalog::catalog;
 use super::hook;
 use super::json::Json;
+use super::roster::{self, RosterSource};
 
 pub const MAX_BODY_BYTES: usize = 1_000_000;
 pub const TURN_ENDED_REFUSAL: &str = "This bot turn has already ended (it finished or was stopped), so this call was refused. \
 Anything the call started before the turn ended may still have run.";
+pub const BOT_API_REFUSAL: &str = "This call came in through the Bot API, so it can only answer from what this bot already knows.";
+const ROSTER_UNAVAILABLE: &str = "The bot list could not be read, so no list is given";
 const DATA_NOT_PORTED: &str = "Data tools are unavailable: the Rust backend has not ported the data engine, so no data tool call runs here";
 
 /// The backend side of OpenMausBot's own MCP servers and Claude Code hooks: every call carries a turn's capability.
 pub struct Harness {
     pub capabilities: Arc<Capabilities>,
     bot_exists: Box<dyn Fn(&str) -> bool + Send + Sync>,
+    roster: Option<Box<dyn RosterSource>>,
     #[cfg(feature = "data")]
     data: Option<Arc<crate::data::tools::DataService>>,
 }
@@ -37,9 +41,16 @@ impl Harness {
         Self {
             capabilities,
             bot_exists: Box::new(bot_exists),
+            roster: None,
             #[cfg(feature = "data")]
             data: None,
         }
+    }
+
+    /// The bots and department rule behind the agents server's reads; without it they answer not ported.
+    pub fn with_roster(mut self, roster: impl RosterSource + 'static) -> Self {
+        self.roster = Some(Box::new(roster));
+        self
     }
 
     /// The bots' Data databases: without it every Data tool call is refused as unavailable.
@@ -152,6 +163,9 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
     if !(harness.bot_exists)(&capability.bot_id) {
         return error(StatusCode::UNAUTHORIZED, "unauthorized");
     }
+    if bot_api_thread(&harness, &capability) && !bot_api_route(&parts.method, &path) {
+        return error(StatusCode::FORBIDDEN, BOT_API_REFUSAL);
+    }
     if capability.kind != required_kind(&path) {
         return error(
             StatusCode::FORBIDDEN,
@@ -173,6 +187,7 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
                 None => error(StatusCode::UNAUTHORIZED, "unauthorized"),
             }
         }
+        (&Method::GET, "/api/internal/agents") => agents_roster(&harness, &capability),
         (&Method::POST, "/api/internal/data/mcp") => data_mcp(&harness, &capability, body).await,
         (&Method::POST, "/api/internal/hook") => {
             hook_event(&harness, &capability, authorization, body).await
@@ -180,6 +195,47 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
         (method, path) => error(
             StatusCode::NOT_IMPLEMENTED,
             &format!("not ported to the Rust backend: {method} {path}"),
+        ),
+    }
+}
+
+/// Security invariant: a Bot API conversation acts on a stranger's words, so it reaches only its hooks and the paging of
+/// its own long results.
+fn bot_api_route(method: &Method, path: &str) -> bool {
+    matches!(
+        (method, path),
+        (&Method::GET | &Method::POST, "/api/internal/tool-result")
+            | (&Method::POST, "/api/internal/hook")
+    )
+}
+
+fn bot_api_thread(harness: &Harness, capability: &Capability) -> bool {
+    harness
+        .roster
+        .as_ref()
+        .is_some_and(|roster| roster.bot_api_thread(&capability.bot_id, &capability.thread_id))
+}
+
+fn agents_roster(harness: &Harness, capability: &Capability) -> Response {
+    let Some(source) = &harness.roster else {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: GET /api/internal/agents",
+        );
+    };
+    let Some(roster) = source.roster() else {
+        return error(StatusCode::SERVICE_UNAVAILABLE, ROSTER_UNAVAILABLE);
+    };
+    match roster::peers(&roster, &capability.bot_id) {
+        Ok(answer) => (
+            StatusCode::OK,
+            [(header::CONTENT_TYPE, "application/json")],
+            answer.to_string(),
+        )
+            .into_response(),
+        Err(roster::Unsupported(what)) => error(
+            StatusCode::NOT_IMPLEMENTED,
+            &format!("the bot list needs {what}, which the Rust backend has not ported"),
         ),
     }
 }

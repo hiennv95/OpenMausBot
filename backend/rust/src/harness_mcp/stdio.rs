@@ -158,6 +158,10 @@ fn handle(server: &Server, message: &Json, env: &dyn Fn(&str) -> Option<String>)
                 Server::Agents(agents) => {
                     let runs = resolved_tool(&name, &arguments);
                     if agents.available.iter().any(|tool| tool_name(tool) == runs) {
+                        #[cfg(unix)]
+                        if let Some((text, is_error)) = super::agents_call::call(runs, env) {
+                            return Some(reply(id, Ok(text_result(text, is_error))));
+                        }
                         Ok(text_result(not_ported("agents", &name), true))
                     } else {
                         Err((-32602, format!("Unknown tool: {name}")))

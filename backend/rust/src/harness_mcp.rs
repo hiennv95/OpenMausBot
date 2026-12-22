@@ -2,6 +2,8 @@
 //! endpoint, each reached with a turn-scoped internal capability.
 
 mod agents;
+#[cfg(unix)]
+mod agents_call;
 mod capability;
 mod catalog;
 mod hook;
@@ -10,6 +12,7 @@ mod json;
 mod phone;
 #[cfg(unix)]
 mod proxy;
+mod roster;
 mod routes;
 mod stdio;
 
@@ -29,5 +32,6 @@ pub fn data_tools() -> Vec<serde_json::Value> {
         .filter_map(|tool| serde_json::to_value(tool).ok())
         .collect()
 }
+pub use roster::{Roster, RosterSource, Unsupported};
 pub use routes::{Harness, MAX_BODY_BYTES, TURN_ENDED_REFUSAL, router};
 pub use stdio::{MAX_LINE_BYTES, StdioServer, serve};

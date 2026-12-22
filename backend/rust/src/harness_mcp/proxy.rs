@@ -55,7 +55,7 @@ impl Unanswered {
 }
 
 /// The loopback port of `OMB_HARNESS_URL`, as Node accepts it: `http://127.0.0.1|localhost|[::1]:<port>/` and nothing more.
-fn harness_target(url: &str, token: &str) -> Option<(String, u16)> {
+pub(super) fn harness_target(url: &str, token: &str) -> Option<(String, u16)> {
     let parsed = url::Url::parse(url).ok()?;
     let host = parsed.host_str()?.to_owned();
     let loopback = matches!(host.as_str(), "127.0.0.1" | "localhost" | "[::1]");

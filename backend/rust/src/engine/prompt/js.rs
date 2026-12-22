@@ -81,7 +81,7 @@ pub(super) fn clip(value: &str, max: usize) -> String {
 
 pub(super) const ROSTER_NAME_MAX: usize = 80;
 
-pub(super) fn peer_name(value: &str) -> String {
+pub(crate) fn peer_name(value: &str) -> String {
     let cleaned: String = value
         .chars()
         .filter(|ch| {

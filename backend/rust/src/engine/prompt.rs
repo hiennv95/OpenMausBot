@@ -3,6 +3,7 @@
 
 mod clock;
 mod js;
+pub(crate) use js::peer_name;
 mod memory;
 mod roster;
 mod text;

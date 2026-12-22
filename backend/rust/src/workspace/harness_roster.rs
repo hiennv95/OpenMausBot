@@ -1,0 +1,93 @@
+use std::io;
+use std::path::PathBuf;
+use std::sync::Weak;
+
+use omb_backend::harness_mcp::{Roster, RosterSource};
+use serde_json::{Map, Value};
+
+use super::Workspace;
+
+const FIELDS: [&str; 15] = [
+    "id",
+    "name",
+    "title",
+    "description",
+    "section",
+    "hidden",
+    "chiefOfStaff",
+    "managedSections",
+    "defaultBot",
+    "visibility",
+    "createdBy",
+    "reportsTo",
+    "modelSelection",
+    "busy",
+    "activity",
+];
+const DEPARTMENTS_FILE: &str = "section-contexts.json";
+const MAX_DEPARTMENTS_BYTES: u64 = 1024 * 1024;
+
+pub(crate) struct WorkspaceRoster {
+    pub workspace: Weak<Workspace>,
+    pub directory: PathBuf,
+}
+
+impl WorkspaceRoster {
+    fn coordination(&self) -> io::Result<Value> {
+        use io::Read;
+        let file = match std::fs::File::open(self.directory.join(DEPARTMENTS_FILE)) {
+            Ok(file) => file,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Value::Null),
+            Err(error) => return Err(error),
+        };
+        let mut bytes = Vec::new();
+        file.take(MAX_DEPARTMENTS_BYTES + 1)
+            .read_to_end(&mut bytes)?;
+        if bytes.len() as u64 > MAX_DEPARTMENTS_BYTES {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        let record: Value = omb_backend::json_input::from_slice(&bytes)?;
+        Ok(record.get("coordination").cloned().unwrap_or(Value::Null))
+    }
+}
+
+impl RosterSource for WorkspaceRoster {
+    fn roster(&self) -> Option<Roster> {
+        let workspace = self.workspace.upgrade()?;
+        let coordination = self.coordination().ok()?;
+        let state = workspace.state.lock().expect("workspace lock");
+        let bots = state
+            .snapshot
+            .get("bots")
+            .and_then(Value::as_array)?
+            .iter()
+            .map(|bot| {
+                let kept: Map<String, Value> = FIELDS
+                    .iter()
+                    .filter_map(|key| {
+                        bot.get(*key)
+                            .map(|value| ((*key).to_owned(), value.clone()))
+                    })
+                    .collect();
+                Value::Object(kept)
+            })
+            .collect();
+        Some(Roster { bots, coordination })
+    }
+
+    fn bot_api_thread(&self, bot_id: &str, thread_id: &str) -> bool {
+        let Some(workspace) = self.workspace.upgrade() else {
+            return false;
+        };
+        let state = workspace.state.lock().expect("workspace lock");
+        state
+            .snapshot
+            .get("bots")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter(|bot| bot["id"] == bot_id)
+            .flat_map(|bot| bot["tasks"].as_array().into_iter().flatten())
+            .any(|task| task["threadId"] == thread_id && task["botApi"] == true)
+    }
+}
