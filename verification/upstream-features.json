@@ -188,7 +188,7 @@
       "server/vault-store.test.ts",
       "server/workspace-backup-thread-rows.test.ts"
     ],
-    "status": "Pinned Node writes format 2 and reads through 3. The leased Rust inline reader matches pinned roster authority with SQLite absent or holding conflicting shadow rows. On a stopped Node-created format-2 workspace, the Rust test router matches the authorized snapshot, transcript page and current/stale SSE resume handshake. It preserves existing database and WAL bytes. Inspecting clean WAL databases can initialize empty WAL and shared-memory sidecars. Switchback with the rebuilt pinned bundle and published 0.1.204 server covers a settled format-3 fixture. Rust recovers Node's pending registry saves in a 13-case differential on a default-feature debug build; a default-release rerun is pending. Production startup and recovery across supported layouts remain open.",
+    "status": "Pinned Node writes format 2 and reads through 3. The leased Rust inline reader matches pinned roster authority with SQLite absent or holding conflicting shadow rows. On a stopped Node-created format-2 workspace, the Rust test router matches the authorized snapshot, transcript page and current/stale SSE resume handshake. It preserves existing database and WAL bytes. Inspecting clean WAL databases can initialize empty WAL and shared-memory sidecars. Switchback with the rebuilt pinned bundle and published 0.1.204 server covers a settled format-3 fixture. Rust recovers Node's pending registry saves in a 13-case differential, passing on the default release build. Production startup and recovery across supported layouts remain open.",
     "disposition": "unverified",
     "referenceEvidence": [
       "backend/rust/tests/registry.rs",
@@ -198,7 +198,8 @@
       "verification/workspace-layout.test.mjs",
       "verification/packaged-switchback.mjs",
       "backend/rust/tests/differential/registry-recovery.test.mjs",
-      "verification/baselines/2026-12-19-storage/README.md"
+      "verification/baselines/2026-12-19-storage/README.md",
+      "verification/baselines/2026-12-22-b2-release-reruns/registry-recovery-release.log"
     ],
     "contracts": {
       "durableFiles": [

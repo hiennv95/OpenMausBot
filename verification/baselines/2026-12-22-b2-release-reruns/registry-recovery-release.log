@@ -1,0 +1,32 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 56, downloaded 0, added 0
+Progress: resolved 613, reused 296, downloaded 0, added 0
+Progress: resolved 613, reused 546, downloaded 0, added 0
+Progress: resolved 613, reused 612, downloaded 0, added 319
+Progress: resolved 613, reused 613, downloaded 0, added 607
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 6s using pnpm v10.33.0
+✔ a format-3 save pinned Node was killed in (record-before-rename) is undone by Rust as Node does (5821.173833ms)
+✔ a format-3 save pinned Node was killed in (record-after-rename) is accepted by Rust as Node does (3896.6265ms)
+✔ a format-3 save pinned Node was killed in (task-before-rename) is undone by Rust as Node does (3908.458ms)
+✔ a format-3 save pinned Node was killed in (delete-bot-before-rename) is undone by Rust as Node does (3898.5325ms)
+✔ a format-3 save pinned Node was killed in (delete-room-before-rename) is undone by Rust as Node does (3893.2725ms)
+✔ a format-3 save pinned Node was killed in (between-two-renames) is undone by Rust as Node does (3910.944458ms)
+✔ a format-3 commit pinned Node was killed after, with no record to settle, starts in both (3894.004209ms)
+✔ a flipped folder whose marker says 2 is stamped 3 and settled by Rust as Node does (3882.884708ms)
+✔ a format-2 JSON save killed before its rename leaves a temp file both servers start past (3239.755125ms)
+✔ Rust reopens a settled folder a second time and changes nothing (3937.829958ms)
+✔ a Node undo record of an unknown shape keeps Rust refusing and the folder as it was (658.144709ms)
+✔ a Node undo record naming one roster file twice keeps Rust refusing and the folder as it was (657.299209ms)
+✔ a Node undo record whose saved text is not a roster keeps Rust refusing and the folder as it was (665.363625ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 42880.8815
