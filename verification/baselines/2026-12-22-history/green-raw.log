@@ -1,0 +1,524 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 364
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.4s using pnpm v10.33.0
+✔ every history read answers like pinned Node for each caller on format 3 (4094.791167ms)
+✔ every history write answers like pinned Node for each caller on format 3 (3799.3805ms)
+✔ every history read answers like pinned Node for each caller on format 2 (3944.030458ms)
+✔ every history write answers like pinned Node for each caller on format 2 (3816.556625ms)
+✖ a file a message shares is opened only through its own conversation like pinned Node on format 3 (3707.339542ms)
+✖ a file a message shares is opened only through its own conversation like pinned Node on format 2 (3264.153167ms)
+✔ history authority matches pinned Node for admin and chat phones when one admin is named (2840.0615ms)
+✔ history authority matches pinned Node for admin and chat phones when members sign in too (2838.025667ms)
+✔ history authority matches pinned Node for admin and chat phones when two admins are named (2844.96575ms)
+✔ history authority matches pinned Node for admin and chat phones when a whole domain is admin (2847.856333ms)
+✔ a send ID retried after a leaf change keeps its receipt on format 3 like pinned Node (6415.424875ms)
+✔ a send ID retried after a leaf change keeps its receipt on format 2 like pinned Node (6258.054833ms)
+✖ forking a conversation copies its history like pinned Node on format 3 (2693.92475ms)
+✖ forking a conversation copies its history like pinned Node on format 2 (2645.100084ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 10
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 52408.037792
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/history.test.mjs:362:3
+✖ a file a message shares is opened only through its own conversation like pinned Node on format 3 (3707.339542ms)
+  AssertionError [ERR_ASSERTION]: 65 answers differ from pinned Node:
+  [owner] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/77dd91ff-8003-49ac-8328-1894e052a6ce/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/77dd91ff-8003-49ac-8328-1894e052a6ce/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that bot message does not link to this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/f53504c2-60c3-4bcc-8f19-bfd5af7e95d4/messages/aed1e87e-1b9c-40c5-983c-790b41ed7264/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/f53504c2-60c3-4bcc-8f19-bfd5af7e95d4/messages/aed1e87e-1b9c-40c5-983c-790b41ed7264/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/aed1e87e-1b9c-40c5-983c-790b41ed7264/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such message"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/missing/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such message"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/missing-thread/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such conversation"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":400,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"invalid JSON body"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":415,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"content-type must be application/json"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/77dd91ff-8003-49ac-8328-1894e052a6ce/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/77dd91ff-8003-49ac-8328-1894e052a6ce/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that bot message does not link to this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/f53504c2-60c3-4bcc-8f19-bfd5af7e95d4/messages/aed1e87e-1b9c-40c5-983c-790b41ed7264/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/f53504c2-60c3-4bcc-8f19-bfd5af7e95d4/messages/aed1e87e-1b9c-40c5-983c-790b41ed7264/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/aed1e87e-1b9c-40c5-983c-790b41ed7264/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such message"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/missing/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such message"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/missing-thread/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such conversation"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":400,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"invalid JSON body"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":415,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"content-type must be application/json"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/77dd91ff-8003-49ac-8328-1894e052a6ce/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/77dd91ff-8003-49ac-8328-1894e052a6ce/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that bot message does not link to this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/f53504c2-60c3-4bcc-8f19-bfd5af7e95d4/messages/aed1e87e-1b9c-40c5-983c-790b41ed7264/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/f53504c2-60c3-4bcc-8f19-bfd5af7e95d4/messages/aed1e87e-1b9c-40c5-983c-790b41ed7264/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/aed1e87e-1b9c-40c5-983c-790b41ed7264/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such message"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/missing/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such message"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/missing-thread/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such conversation"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":400,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"invalid JSON body"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":415,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"content-type must be application/json"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/77dd91ff-8003-49ac-8328-1894e052a6ce/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/77dd91ff-8003-49ac-8328-1894e052a6ce/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/f53504c2-60c3-4bcc-8f19-bfd5af7e95d4/messages/aed1e87e-1b9c-40c5-983c-790b41ed7264/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/f53504c2-60c3-4bcc-8f19-bfd5af7e95d4/messages/aed1e87e-1b9c-40c5-983c-790b41ed7264/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/aed1e87e-1b9c-40c5-983c-790b41ed7264/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/missing/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/missing-thread/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/77dd91ff-8003-49ac-8328-1894e052a6ce/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/77dd91ff-8003-49ac-8328-1894e052a6ce/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/f53504c2-60c3-4bcc-8f19-bfd5af7e95d4/messages/aed1e87e-1b9c-40c5-983c-790b41ed7264/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/f53504c2-60c3-4bcc-8f19-bfd5af7e95d4/messages/aed1e87e-1b9c-40c5-983c-790b41ed7264/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/aed1e87e-1b9c-40c5-983c-790b41ed7264/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/missing/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/missing-thread/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/3473ad2b-c2ae-4809-aa7d-cb1615a155d0/messages/1ae2359d-a0b8-42d9-9514-b0607fede565/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  
+  65 !== 0
+  
+      at noDivergence (file://<worktree>/backend/rust/tests/differential/history.test.mjs:211:10)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/history.test.mjs:369:5)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 65,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/history.test.mjs:362:3
+✖ a file a message shares is opened only through its own conversation like pinned Node on format 2 (3264.153167ms)
+  AssertionError [ERR_ASSERTION]: 65 answers differ from pinned Node:
+  [owner] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/d31fe19f-e298-4a9f-b7fe-78aede164ce5/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/d31fe19f-e298-4a9f-b7fe-78aede164ce5/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that bot message does not link to this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/9bd50719-30ff-4245-be95-c0ab95b0b1d9/messages/9114ceda-60df-4f65-96af-2fd38c375e5f/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/9bd50719-30ff-4245-be95-c0ab95b0b1d9/messages/9114ceda-60df-4f65-96af-2fd38c375e5f/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/9114ceda-60df-4f65-96af-2fd38c375e5f/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such message"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/missing/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such message"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/missing-thread/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such conversation"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":400,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"invalid JSON body"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [owner] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":415,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"content-type must be application/json"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/d31fe19f-e298-4a9f-b7fe-78aede164ce5/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/d31fe19f-e298-4a9f-b7fe-78aede164ce5/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that bot message does not link to this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/9bd50719-30ff-4245-be95-c0ab95b0b1d9/messages/9114ceda-60df-4f65-96af-2fd38c375e5f/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/9bd50719-30ff-4245-be95-c0ab95b0b1d9/messages/9114ceda-60df-4f65-96af-2fd38c375e5f/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/9114ceda-60df-4f65-96af-2fd38c375e5f/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such message"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/missing/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such message"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/missing-thread/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such conversation"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":400,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"invalid JSON body"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [admin] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":415,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"content-type must be application/json"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/d31fe19f-e298-4a9f-b7fe-78aede164ce5/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/d31fe19f-e298-4a9f-b7fe-78aede164ce5/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that bot message does not link to this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/9bd50719-30ff-4245-be95-c0ab95b0b1d9/messages/9114ceda-60df-4f65-96af-2fd38c375e5f/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"the linked file is unavailable"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/9bd50719-30ff-4245-be95-c0ab95b0b1d9/messages/9114ceda-60df-4f65-96af-2fd38c375e5f/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"that message does not share this file"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/9114ceda-60df-4f65-96af-2fd38c375e5f/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such message"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/missing/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such message"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/missing-thread/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such conversation"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":400,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"invalid JSON body"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [client] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":415,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"content-type must be application/json"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/d31fe19f-e298-4a9f-b7fe-78aede164ce5/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/d31fe19f-e298-4a9f-b7fe-78aede164ce5/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/9bd50719-30ff-4245-be95-c0ab95b0b1d9/messages/9114ceda-60df-4f65-96af-2fd38c375e5f/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/9bd50719-30ff-4245-be95-c0ab95b0b1d9/messages/9114ceda-60df-4f65-96af-2fd38c375e5f/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/9114ceda-60df-4f65-96af-2fd38c375e5f/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/missing/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/missing-thread/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [anonymous] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this change must come from the desktop app or a paired device","errorKey":"serverError.auth.desktopOrPaired"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/d31fe19f-e298-4a9f-b7fe-78aede164ce5/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/d31fe19f-e298-4a9f-b7fe-78aede164ce5/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/9bd50719-30ff-4245-be95-c0ab95b0b1d9/messages/9114ceda-60df-4f65-96af-2fd38c375e5f/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/9bd50719-30ff-4245-be95-c0ab95b0b1d9/messages/9114ceda-60df-4f65-96af-2fd38c375e5f/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/9114ceda-60df-4f65-96af-2fd38c375e5f/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/missing/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/missing-thread/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  [unknown] POST /api/threads/d090c1c0-8886-41f7-93ce-dba4a8d0f7c1/messages/ae638ada-53ad-4568-8fa8-c5d7937ac3fd/file
+      node: {"status":401,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"unauthorized: this session has expired or was revoked; pair this device again","errorKey":"serverError.auth.sessionExpired","code":"session_unknown"}}
+      rust: {"status":404,"headers":{},"body":""}
+  
+  65 !== 0
+  
+      at noDivergence (file://<worktree>/backend/rust/tests/differential/history.test.mjs:211:10)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/history.test.mjs:369:5)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 65,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/history.test.mjs:489:3
+✖ forking a conversation copies its history like pinned Node on format 3 (2693.92475ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bots/ec2d0dba-9ad5-40fd-b308-abbc03a6cce2/tasks/8add1842-be61-4d07-8d2a-9cf9ccf60d3b/forks "not json"
+  + actual - expected
+  
+    {
+  +   body: '',
+  +   headers: {},
+  +   status: 404
+  -   body: {
+  -     error: 'invalid JSON body'
+  -   },
+  -   headers: {
+  -     'cache-control': 'no-store',
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+  -   },
+  -   status: 400
+    }
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/history.test.mjs:510:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: {}, body: '' },
+    expected: { status: 400, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'invalid JSON body' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/history.test.mjs:489:3
+✖ forking a conversation copies its history like pinned Node on format 2 (2645.100084ms)
+  AssertionError [ERR_ASSERTION]: POST /api/bots/928198e3-76ac-4f97-b67c-1eb106d0b01c/tasks/5ea78b8a-3718-4a8d-8f77-3d87c4873f36/forks "not json"
+  + actual - expected
+  
+    {
+  +   body: '',
+  +   headers: {},
+  +   status: 404
+  -   body: {
+  -     error: 'invalid JSON body'
+  -   },
+  -   headers: {
+  -     'cache-control': 'no-store',
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+  -   },
+  -   status: 400
+    }
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/history.test.mjs:510:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: {}, body: '' },
+    expected: { status: 400, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'invalid JSON body' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

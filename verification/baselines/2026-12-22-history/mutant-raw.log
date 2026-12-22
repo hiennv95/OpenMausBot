@@ -1,0 +1,102 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 367
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.4s using pnpm v10.33.0
+✔ every history read answers like pinned Node for each caller on format 3 (3606.846292ms)
+✖ every history write answers like pinned Node for each caller on format 3 (2856.296667ms)
+✔ every history read answers like pinned Node for each caller on format 2 (3163.871375ms)
+✖ every history write answers like pinned Node for each caller on format 2 (3674.943583ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13756.707292
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/history.test.mjs:337:3
+✖ every history write answers like pinned Node for each caller on format 3 (2856.296667ms)
+  AssertionError [ERR_ASSERTION]: 7 answers differ from pinned Node:
+  [client] POST /api/attachments?uploadId=2037c746-0b5d-48a1-b121-4b5236b78cd7
+      node: {"status":201,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"path":"<data>/attachments/2037c746-0b5d-48a1-b121-4b5236b78cd7.png","mime":"image/png","bytes":68}}
+      rust: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this session lacks the admin scope","errorKey":"serverError.auth.lacksScope","errorParams":{"scope":"admin"}}}
+  [client] POST /api/attachments?uploadId=2037c746-0b5d-48a1-b121-4b5236b78cd7
+      node: {"status":201,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"path":"<data>/attachments/2037c746-0b5d-48a1-b121-4b5236b78cd7.png","mime":"image/png","bytes":68}}
+      rust: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this session lacks the admin scope","errorKey":"serverError.auth.lacksScope","errorParams":{"scope":"admin"}}}
+  [client] POST /api/attachments
+      node: {"status":400,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"content-type must be an image type"}}
+      rust: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this session lacks the admin scope","errorKey":"serverError.auth.lacksScope","errorParams":{"scope":"admin"}}}
+  [client] POST /api/attachments?uploadId=bad
+      node: {"status":400,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"uploadId must be a UUID"}}
+      rust: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this session lacks the admin scope","errorKey":"serverError.auth.lacksScope","errorParams":{"scope":"admin"}}}
+  [client] GET /api/attachments/2037c746-0b5d-48a1-b121-4b5236b78cd7.png
+      node: {"status":200,"headers":{"content-type":"image/png","content-length":"68","cache-control":"private, no-store","x-content-type-options":"nosniff"},"body":"PNG\r\n\u001a\n\u0000\u0000\u0000\rIHDR\u0000\u0000\u0000\u0001\u0000\u0000\u0000\u0001\b\u0004\u0000\u0000\u0000µ\u001c\f\u0002\u0000\u0000\u0000\u000bIDATxc``\u0000\u0000\u0000\u0003\u0000\u0001+\tM\u0000\u0000\u0000\u0000IEND®B`"}
+      rust: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such attachment"}}
+  [client] DELETE /api/attachments/2037c746-0b5d-48a1-b121-4b5236b78cd7.png
+      node: {"status":200,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"ok":true}}
+      rust: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such attachment"}}
+  [client] DELETE /api/attachments/2037c746-0b5d-48a1-b121-4b5236b78cd7.png
+      node: {"status":200,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"ok":true}}
+      rust: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such attachment"}}
+  
+  7 !== 0
+  
+      at noDivergence (file://<worktree>/backend/rust/tests/differential/history.test.mjs:211:10)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/history.test.mjs:353:5)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 7,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/history.test.mjs:337:3
+✖ every history write answers like pinned Node for each caller on format 2 (3674.943583ms)
+  AssertionError [ERR_ASSERTION]: 7 answers differ from pinned Node:
+  [client] POST /api/attachments?uploadId=205a4e9c-722d-4d52-924c-8528a6fca0bb
+      node: {"status":201,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"path":"<data>/attachments/205a4e9c-722d-4d52-924c-8528a6fca0bb.png","mime":"image/png","bytes":68}}
+      rust: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this session lacks the admin scope","errorKey":"serverError.auth.lacksScope","errorParams":{"scope":"admin"}}}
+  [client] POST /api/attachments?uploadId=205a4e9c-722d-4d52-924c-8528a6fca0bb
+      node: {"status":201,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"path":"<data>/attachments/205a4e9c-722d-4d52-924c-8528a6fca0bb.png","mime":"image/png","bytes":68}}
+      rust: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this session lacks the admin scope","errorKey":"serverError.auth.lacksScope","errorParams":{"scope":"admin"}}}
+  [client] POST /api/attachments
+      node: {"status":400,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"content-type must be an image type"}}
+      rust: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this session lacks the admin scope","errorKey":"serverError.auth.lacksScope","errorParams":{"scope":"admin"}}}
+  [client] POST /api/attachments?uploadId=bad
+      node: {"status":400,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"uploadId must be a UUID"}}
+      rust: {"status":403,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"forbidden: this session lacks the admin scope","errorKey":"serverError.auth.lacksScope","errorParams":{"scope":"admin"}}}
+  [client] GET /api/attachments/205a4e9c-722d-4d52-924c-8528a6fca0bb.png
+      node: {"status":200,"headers":{"content-type":"image/png","content-length":"68","cache-control":"private, no-store","x-content-type-options":"nosniff"},"body":"PNG\r\n\u001a\n\u0000\u0000\u0000\rIHDR\u0000\u0000\u0000\u0001\u0000\u0000\u0000\u0001\b\u0004\u0000\u0000\u0000µ\u001c\f\u0002\u0000\u0000\u0000\u000bIDATxc``\u0000\u0000\u0000\u0003\u0000\u0001+\tM\u0000\u0000\u0000\u0000IEND®B`"}
+      rust: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such attachment"}}
+  [client] DELETE /api/attachments/205a4e9c-722d-4d52-924c-8528a6fca0bb.png
+      node: {"status":200,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"ok":true}}
+      rust: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such attachment"}}
+  [client] DELETE /api/attachments/205a4e9c-722d-4d52-924c-8528a6fca0bb.png
+      node: {"status":200,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"ok":true}}
+      rust: {"status":404,"headers":{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"},"body":{"error":"no such attachment"}}
+  
+  7 !== 0
+  
+      at noDivergence (file://<worktree>/backend/rust/tests/differential/history.test.mjs:211:10)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/history.test.mjs:353:5)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 7,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
