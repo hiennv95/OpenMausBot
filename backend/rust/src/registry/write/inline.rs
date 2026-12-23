@@ -63,20 +63,28 @@ pub(super) fn create_task(
     Ok(TaskSave::Created(Box::new(task)))
 }
 
-pub(super) fn prepend_task_record(
+pub(super) fn place_task_record(
     lease: &WorkspaceLease,
     bot: &str,
     record: &Value,
+    front: bool,
 ) -> io::Result<()> {
     lease.ensure_current()?;
     let mut bots = read(lease.directory())?;
-    let tasks = bots
+    let bot = bots
         .iter_mut()
         .find(|candidate| candidate["id"] == bot)
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such bot"))?["tasks"]
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such bot"))?;
+    let tasks = bot["tasks"]
         .as_array_mut()
         .ok_or_else(|| invalid("no task array"))?;
-    tasks.insert(0, record.clone());
+    if front {
+        tasks.insert(0, record.clone());
+    } else {
+        tasks.push(record.clone());
+        let unread = tasks.iter().any(counts_as_bot_unread);
+        bot["unread"] = json!(unread);
+    }
     write(lease, &bots)
 }
 

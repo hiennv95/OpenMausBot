@@ -550,13 +550,14 @@ pub fn note_bot_thread_asked(
     )
 }
 
-/// What Node keeps when rows join a conversation: the newest of their times, and of those that move it to the top.
+/// What Node keeps when rows join a conversation: the newest of their times, and of those that move it to the top,
+/// and whether the sender had outside guests in it.
 pub fn note_bot_thread_activity(
     lease: &WorkspaceLease,
     bot: &str,
     thread: &str,
-    newest: u64,
-    order: Option<u64>,
+    (newest, order): (u64, Option<u64>),
+    outside: bool,
 ) -> io::Result<()> {
     update_bot_turn_record(
         lease,
@@ -572,6 +573,10 @@ pub fn note_bot_thread_activity(
                     task[key] = json!(at);
                     changed = true;
                 }
+            }
+            if outside && task["outside"] != true {
+                task["outside"] = json!(true);
+                changed = true;
             }
             Ok(changed)
         },

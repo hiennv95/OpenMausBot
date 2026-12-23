@@ -1,0 +1,78 @@
+▶ a conversation a send makes is made as Node makes it, on format 2
+✖ a conversation a send makes is made as Node makes it, on format 2 (4313.116041ms)
+▶ a conversation a send makes is made as Node makes it, on format 3
+✖ a conversation a send makes is made as Node makes it, on format 3 (3420.140666ms)
+✖ every caller is answered as Node answers it when it sends a conversation, format 2, one owner (2942.301042ms)
+✖ every caller is answered as Node answers it when it sends a conversation, format 2, two admins (3372.345292ms)
+✖ every caller is answered as Node answers it when it sends a conversation, format 2, a member (3132.315708ms)
+✖ every caller is answered as Node answers it when it sends a conversation, format 3, one owner (3378.266542ms)
+✖ every caller is answered as Node answers it when it sends a conversation, format 3, two admins (3625.750708ms)
+✖ every caller is answered as Node answers it when it sends a conversation, format 3, a member (3226.504ms)
+✖ a conversation a send made is whole after a restart, a kill -9 and each opening the other's folder, format 2 (2911.163042ms)
+✖ a conversation a send made is whole after a restart, a kill -9 and each opening the other's folder, format 3 (3760.829083ms)
+✖ a send killed while it makes a conversation leaves it whole or not at all, and the send again finishes it, format 2 (4005.734459ms)
+✖ a send killed while it makes a conversation leaves it whole or not at all, and the send again finishes it, format 3 (4200.953042ms)
+ℹ tests 32
+ℹ pass 0
+ℹ fail 32
+✖ failing tests:
+✖ a conversation of a bot this server has (48.988042ms)
+  AssertionError [ERR_ASSERTION]: fresh: the bots' records
+✖ the same send again adds nothing (6.5345ms)
+  AssertionError [ERR_ASSERTION]: again: the bots' records
+✖ a conversation of the other bot, two in one send (55.15975ms)
+  AssertionError [ERR_ASSERTION]: two: the bots' records
+✖ every key of a task that a conversation carries, and none that is this computer's (39.58725ms)
+  AssertionError [ERR_ASSERTION]: keys: the bots' records
+✖ a project this bot lacks, a creation time after every row, and null keys (34.804833ms)
+  AssertionError [ERR_ASSERTION]: unknown project: the bots' records
+✖ the rows that move a conversation to the top set its order, and none leaves it unset (30.19575ms)
+  AssertionError [ERR_ASSERTION]: ordered: the bots' records
+✖ rows keep the order of their keys and arrive under this folder's attachments (43.958625ms)
+  AssertionError [ERR_ASSERTION]: keys of rows: the bots' records
+✖ a conversation whose bot is not here waits, one removed here is not brought back, and one another owns is taken without a change (5.17575ms)
+  AssertionError [ERR_ASSERTION]: no such bot: the bots' records
+✖ rows of a thread other than the task's, and no rows at all, make nothing (7.317958ms)
+  AssertionError [ERR_ASSERTION]: another thread: the bots' records
+✖ rows sent to a conversation that has them keep the sender's mark of outside guests (39.042458ms)
+  AssertionError [ERR_ASSERTION]: outside: the bots' records
+✖ a conversation of a bot this server has (49.641208ms)
+  AssertionError [ERR_ASSERTION]: fresh: the bots' records
+✖ the same send again adds nothing (14.175375ms)
+  AssertionError [ERR_ASSERTION]: again: the bots' records
+✖ a conversation of the other bot, two in one send (40.03525ms)
+  AssertionError [ERR_ASSERTION]: two: the bots' records
+✖ every key of a task that a conversation carries, and none that is this computer's (21.57525ms)
+  AssertionError [ERR_ASSERTION]: keys: the bots' records
+✖ a project this bot lacks, a creation time after every row, and null keys (22.714084ms)
+  AssertionError [ERR_ASSERTION]: unknown project: the bots' records
+✖ the rows that move a conversation to the top set its order, and none leaves it unset (21.619542ms)
+  AssertionError [ERR_ASSERTION]: ordered: the bots' records
+✖ rows keep the order of their keys and arrive under this folder's attachments (19.558833ms)
+  AssertionError [ERR_ASSERTION]: keys of rows: the bots' records
+✖ a conversation whose bot is not here waits, one removed here is not brought back, and one another owns is taken without a change (11.086708ms)
+  AssertionError [ERR_ASSERTION]: no such bot: the bots' records
+✖ rows of a thread other than the task's, and no rows at all, make nothing (11.401041ms)
+  AssertionError [ERR_ASSERTION]: another thread: the bots' records
+✖ rows sent to a conversation that has them keep the sender's mark of outside guests (36.232209ms)
+  AssertionError [ERR_ASSERTION]: outside: the bots' records
+✖ every caller is answered as Node answers it when it sends a conversation, format 2, one owner (2942.301042ms)
+  AssertionError [ERR_ASSERTION]: owner: records
+✖ every caller is answered as Node answers it when it sends a conversation, format 2, two admins (3372.345292ms)
+  AssertionError [ERR_ASSERTION]: owner: records
+✖ every caller is answered as Node answers it when it sends a conversation, format 2, a member (3132.315708ms)
+  AssertionError [ERR_ASSERTION]: owner: records
+✖ every caller is answered as Node answers it when it sends a conversation, format 3, one owner (3378.266542ms)
+  AssertionError [ERR_ASSERTION]: owner: records
+✖ every caller is answered as Node answers it when it sends a conversation, format 3, two admins (3625.750708ms)
+  AssertionError [ERR_ASSERTION]: owner: records
+✖ every caller is answered as Node answers it when it sends a conversation, format 3, a member (3226.504ms)
+  AssertionError [ERR_ASSERTION]: owner: records
+✖ a conversation a send made is whole after a restart, a kill -9 and each opening the other's folder, format 2 (2911.163042ms)
+  AssertionError [ERR_ASSERTION]: after the send: records
+✖ a conversation a send made is whole after a restart, a kill -9 and each opening the other's folder, format 3 (3760.829083ms)
+  AssertionError [ERR_ASSERTION]: after the send: records
+✖ a send killed while it makes a conversation leaves it whole or not at all, and the send again finishes it, format 2 (4005.734459ms)
+  AssertionError [ERR_ASSERTION]: records
+✖ a send killed while it makes a conversation leaves it whole or not at all, and the send again finishes it, format 3 (4200.953042ms)
+  AssertionError [ERR_ASSERTION]: records

@@ -323,6 +323,24 @@ pub fn prepend_forked_task(
     bot: &str,
     record: &Value,
 ) -> io::Result<()> {
+    place_task(lease, bot, record, true)
+}
+
+/// Registers a conversation a send carried at the end of a bot's list, as Node's `patchBot({ tasks })` does, and selects nothing.
+pub fn append_carried_task(
+    lease: &mut WorkspaceLease,
+    bot: &str,
+    record: &Value,
+) -> io::Result<()> {
+    place_task(lease, bot, record, false)
+}
+
+fn place_task(
+    lease: &mut WorkspaceLease,
+    bot: &str,
+    record: &Value,
+    front: bool,
+) -> io::Result<()> {
     lease.ensure_current()?;
     let directory = lease.directory();
     let id = record["threadId"]
@@ -330,7 +348,7 @@ pub fn prepend_forked_task(
         .ok_or_else(|| invalid("a task needs a thread ID"))?
         .to_owned();
     if inline::is_inline(directory)? {
-        return inline::prepend_task_record(lease, bot, record);
+        return inline::place_task_record(lease, bot, record, front);
     }
     let mut db = open_settled_registry(directory)?;
     sql(db.pragma_update(None, "synchronous", "FULL"))?;
@@ -342,7 +360,7 @@ pub fn prepend_forked_task(
     if !bots.iter().any(|candidate| candidate["id"] == bot) {
         return Err(io::Error::new(io::ErrorKind::NotFound, "bot not found"));
     }
-    prepend_task(&transaction, "bot", bot, &id, record)?;
+    place_row(&transaction, "bot", bot, &id, record, front)?;
     let next = generation + 1;
     set_generation(&transaction, next)?;
     let staged = Generation::new(database, next).stage(directory)?;
@@ -385,12 +403,28 @@ fn prepend_task(
     id: &str,
     task: &impl Serialize,
 ) -> io::Result<()> {
-    let first: i64 = sql(db.query_row(
-        "SELECT COALESCE(MIN(seq), 1) FROM threads WHERE owner_kind = ?1 AND owner_id = ?2 AND deleted_at IS NULL",
-        (kind, owner), |row| row.get(0),
+    place_row(db, kind, owner, id, task, true)
+}
+
+fn place_row(
+    db: &Connection,
+    kind: &str,
+    owner: &str,
+    id: &str,
+    task: &impl Serialize,
+    front: bool,
+) -> io::Result<()> {
+    let (first, last): (i64, Option<i64>) = sql(db.query_row(
+        "SELECT COALESCE(MIN(seq), 1), MAX(seq) FROM threads WHERE owner_kind = ?1 AND owner_id = ?2 AND deleted_at IS NULL",
+        (kind, owner), |row| Ok((row.get(0)?, row.get(1)?)),
     ))?;
-    let sequence = first
-        .checked_sub(1)
+    let (step, from) = if front {
+        (-1, first)
+    } else {
+        (1, last.unwrap_or(-1))
+    };
+    let sequence = from
+        .checked_add(step)
         .filter(|seq| seq.unsigned_abs() <= MAX_GENERATION)
         .ok_or_else(|| invalid("thread list sequence exhausted"))?;
     sql(db.execute(

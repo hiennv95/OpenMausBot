@@ -105,6 +105,19 @@ impl Followers {
         }
     }
 
+    fn refresh_roster(&self, bots: &[Value], groups: &[Value]) {
+        if let Some(inbox) = &self.inbox {
+            inbox
+                .write()
+                .expect("inbox lock")
+                .replace_roster(bots, groups);
+        }
+        if let Some(search) = &self.search {
+            *search.write().expect("search owners lock") =
+                super::history::search::ThreadOwners::from_roster(bots, groups);
+        }
+    }
+
     fn retitle(&self, bot: &str, thread: &str, title: &Value) {
         if let Some(inbox) = &self.inbox {
             inbox
@@ -136,9 +149,14 @@ pub(super) struct ConversationWrites {
 pub(super) struct CloudWrites {
     pub(super) history: Arc<History>,
     pub(super) writable: Arc<WritableWorkspace>,
+    followers: Followers,
 }
 
 impl CloudWrites {
+    pub(super) fn refresh_roster(&self, bots: &[Value], groups: &[Value]) {
+        self.followers.refresh_roster(bots, groups);
+    }
+
     pub(super) fn slot(&self) -> Option<OwnedSemaphorePermit> {
         self.writable.pending.clone().try_acquire_owned().ok()
     }
@@ -149,6 +167,7 @@ impl ConversationWrites {
         CloudWrites {
             history: self.history.clone(),
             writable: self.writable.clone(),
+            followers: self.followers.clone(),
         }
     }
 }
@@ -180,11 +199,7 @@ impl ConversationWrites {
     }
 
     pub(super) fn refresh_roster(&self, bots: &[Value], groups: &[Value]) {
-        self.refresh_inbox(bots, groups);
-        if let Some(search) = &self.followers.search {
-            *search.write().expect("search owners lock") =
-                super::history::search::ThreadOwners::from_roster(bots, groups);
-        }
+        self.followers.refresh_roster(bots, groups);
     }
     pub(super) fn new(
         app: FixtureRouter,

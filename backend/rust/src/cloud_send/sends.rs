@@ -44,6 +44,10 @@ pub struct Merge {
     pub leaf: Option<String>,
     pub newest: u64,
     pub order: Option<u64>,
+    /// The entry a new conversation takes in its bot's list; None for a conversation the bot has.
+    pub task: Option<Value>,
+    /// The sender had outside guests in this conversation.
+    pub outside: bool,
 }
 
 pub enum Verdict {
@@ -216,7 +220,6 @@ const ROOMS: &str = "This server cannot add rows to a room's conversation from a
 const FRESH: &str = "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list.";
 const STAMPS: &str = "This server cannot add lines the owner wrote to a conversation from a send yet: it does not know the owner's name and person key to stamp them with.";
 const PATHS: &str = "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text, which Node reads as Markdown, or a folder is a Windows one.";
-const OUTSIDE: &str = "This server cannot mark a conversation as one with outside guests from a send yet: it has no writer of that mark.";
 const REPEATED: &str =
     "This server cannot add a send that names a conversation or a row twice yet.";
 const NUMBERS: &str =
@@ -248,6 +251,56 @@ fn moves_to_top(row: &Value) -> bool {
     row["kind"] == "text" && (row["turnTerminal"] == true || !truthy(row.get("turnId")))
 }
 
+const TASK_KEYS: [&str; 17] = [
+    "threadId",
+    "title",
+    "createdAt",
+    "titleFromFirstMessage",
+    "titleMode",
+    "openedBy",
+    "closedBy",
+    "archivedAt",
+    "pinned",
+    "link",
+    "linkAuto",
+    "lastReadMessageId",
+    "pinnedMessageId",
+    "routineRunId",
+    "askedAt",
+    "snoozedUntil",
+    "outside",
+];
+
+/// Node's `carriedTask` for a bot: what a conversation carries to a computer that lacks it, never that computer's turn state.
+pub fn carried_task(
+    task: &Value,
+    projects: &[Value],
+    newest: u64,
+    order: Option<u64>,
+) -> Option<Value> {
+    let mut carried = serde_json::Map::new();
+    for key in TASK_KEYS {
+        if let Some(value) = task.get(key) {
+            carried.insert(key.into(), value.clone());
+        }
+    }
+    if let Some(project) = task.get("projectId").filter(|id| truthy(Some(id)))
+        && projects.iter().any(|one| one["id"] == *project)
+    {
+        carried.insert("projectId".into(), project.clone());
+    }
+    carried.insert(
+        "updatedAt".into(),
+        json!(whole(&task["createdAt"])?.max(newest)),
+    );
+    if let Some(order) = order {
+        carried.insert("lastThreadOrderAt".into(), json!(order));
+    }
+    carried.insert("resumeCursors".into(), json!({}));
+    carried.insert("unread".into(), json!(false));
+    Some(Value::Object(carried))
+}
+
 /// What Node's `addSentChats` does: which conversations it takes, leaves waiting or finds removed, and the rows it adds
 /// to a conversation both sides have. `Unserved` when a conversation would need more than that.
 pub fn decide(
@@ -259,6 +312,7 @@ pub fn decide(
     let paths = Paths::new(&sent.data_dir, context.destination);
     let mut merges = Vec::new();
     let mut messages = 0;
+    let mut conversations = 0;
     let sent = sent.conversations.as_slice();
     let mut busy: HashSet<&str> = HashSet::new();
     for bot in roster.bots {
@@ -370,83 +424,100 @@ pub fn decide(
             if at != thread || entry.row_ids.is_empty() {
                 continue;
             }
-            if homes.get(&at) == Some(&owner) {
-                let Some(rows) = entry.rows.iter().map(arriving).collect::<Option<Vec<_>>>() else {
+            let fresh = !homes.contains_key(&at) && is_task && held_ids(db, &at)?.is_empty();
+            if homes.get(&at) != Some(&owner) && !fresh {
+                continue;
+            }
+            let Some(rows) = entry.rows.iter().map(arriving).collect::<Option<Vec<_>>>() else {
+                return Ok(Verdict::Unserved(NUMBERS));
+            };
+            let (held, held_leaf) = rows::held(db, &at)?;
+            let merged = merge_thread(&rows, entry.leaf.as_deref(), &held, held_leaf.as_deref());
+            let (added, relinked, leaf) = if fresh {
+                (rows, Vec::new(), entry.leaf.clone())
+            } else {
+                (merged.added, merged.relinked, merged.leaf)
+            };
+            if added.is_empty() {
+                continue;
+            }
+            let Some(bot) = owner.strip_prefix("bot:") else {
+                return Ok(Verdict::Unserved(if fresh { FRESH } else { ROOMS }));
+            };
+            if context.stamps && added.iter().any(unstamped) {
+                return Ok(Verdict::Unserved(STAMPS));
+            }
+            let mut added = added;
+            let ids: HashSet<&str> = added.iter().filter_map(|row| row["id"].as_str()).collect();
+            if ids.len() < added.len() || merges.iter().any(|merge: &Merge| merge.thread == at) {
+                return Ok(Verdict::Unserved(REPEATED));
+            }
+            match &paths {
+                Err(_) => return Ok(Verdict::Unserved(PATHS)),
+                Ok(Some(paths)) => {
+                    for row in &mut added {
+                        if paths.message(row).is_err() {
+                            return Ok(Verdict::Unserved(PATHS));
+                        }
+                    }
+                }
+                Ok(None) => {}
+            }
+            let Some(times) = added
+                .iter()
+                .map(|row| whole(&row["at"]))
+                .collect::<Option<Vec<_>>>()
+            else {
+                return Ok(Verdict::Unserved(NUMBERS));
+            };
+            let mut order = None;
+            for row in added.iter().filter(|row| moves_to_top(row)) {
+                let Some(at) = whole(
+                    row.get("turnCompletedAt")
+                        .filter(|at| !at.is_null())
+                        .unwrap_or(&row["at"]),
+                ) else {
                     return Ok(Verdict::Unserved(NUMBERS));
                 };
-                let (held, held_leaf) = rows::held(db, &at)?;
-                let merged =
-                    merge_thread(&rows, entry.leaf.as_deref(), &held, held_leaf.as_deref());
-                if !merged.added.is_empty() {
-                    let Some(bot) = owner.strip_prefix("bot:") else {
-                        return Ok(Verdict::Unserved(ROOMS));
-                    };
-                    if entry
+                order = order.max(Some(at));
+            }
+            let newest = times.into_iter().max().unwrap_or(0);
+            let task = if fresh {
+                let bot = roster.bots.iter().find(|candidate| candidate["id"] == bot);
+                let projects = bot.map_or(&[][..], |bot| array(bot, "projects"));
+                let Some(task) = entry
+                    .task
+                    .as_ref()
+                    .and_then(|task| carried_task(task, projects, newest, order))
+                else {
+                    return Ok(Verdict::Unserved(NUMBERS));
+                };
+                conversations += 1;
+                Some(task)
+            } else {
+                None
+            };
+            messages += added.iter().filter(|row| row["kind"] == "text").count();
+            merges.push(Merge {
+                bot: bot.to_owned(),
+                thread: at.clone(),
+                newest,
+                order,
+                relinked,
+                leaf,
+                added,
+                task,
+                outside: !fresh
+                    && entry
                         .task
                         .as_ref()
-                        .is_some_and(|task| truthy(task.get("outside")))
-                    {
-                        return Ok(Verdict::Unserved(OUTSIDE));
-                    }
-                    if context.stamps && merged.added.iter().any(unstamped) {
-                        return Ok(Verdict::Unserved(STAMPS));
-                    }
-                    let mut added = merged.added;
-                    let ids: HashSet<&str> =
-                        added.iter().filter_map(|row| row["id"].as_str()).collect();
-                    if ids.len() < added.len()
-                        || merges.iter().any(|merge: &Merge| merge.thread == at)
-                    {
-                        return Ok(Verdict::Unserved(REPEATED));
-                    }
-                    match &paths {
-                        Err(_) => return Ok(Verdict::Unserved(PATHS)),
-                        Ok(Some(paths)) => {
-                            for row in &mut added {
-                                if paths.message(row).is_err() {
-                                    return Ok(Verdict::Unserved(PATHS));
-                                }
-                            }
-                        }
-                        Ok(None) => {}
-                    }
-                    let Some(times) = added
-                        .iter()
-                        .map(|row| whole(&row["at"]))
-                        .collect::<Option<Vec<_>>>()
-                    else {
-                        return Ok(Verdict::Unserved(NUMBERS));
-                    };
-                    let mut order = None;
-                    for row in added.iter().filter(|row| moves_to_top(row)) {
-                        let Some(at) = whole(
-                            row.get("turnCompletedAt")
-                                .filter(|at| !at.is_null())
-                                .unwrap_or(&row["at"]),
-                        ) else {
-                            return Ok(Verdict::Unserved(NUMBERS));
-                        };
-                        order = order.max(Some(at));
-                    }
-                    messages += added.iter().filter(|row| row["kind"] == "text").count();
-                    merges.push(Merge {
-                        bot: bot.to_owned(),
-                        thread: at.clone(),
-                        newest: times.into_iter().max().unwrap_or(0),
-                        order,
-                        relinked: merged.relinked,
-                        leaf: merged.leaf,
-                        added,
-                    });
-                }
-            } else if !homes.contains_key(&at) && is_task && held_ids(db, &at)?.is_empty() {
-                return Ok(Verdict::Unserved(FRESH));
-            }
+                        .is_some_and(|task| truthy(task.get("outside"))),
+            });
         }
         accepted.push(thread);
     }
     let result = json!({
-        "conversations": 0,
+        "conversations": conversations,
         "messages": messages,
         "accepted": accepted,
         "waiting": waiting,
@@ -575,12 +646,37 @@ mod tests {
         let mut fresh = mine("t9", &["a"]);
         assert!(matches!(decided(&[], fresh.clone()), Verdict::Nothing(_)));
         fresh["task"] = json!({"threadId": "t9", "createdAt": 1});
-        assert!(matches!(decided(&[], fresh.clone()), Verdict::Unserved(_)));
+        let Verdict::Writes(merges, answer) = decided(&[], fresh.clone()) else {
+            panic!("makes");
+        };
+        assert_eq!(answer["conversations"], 1);
+        assert_eq!(merges[0].task.as_ref().unwrap()["threadId"], "t9");
         fresh["sent"] = json!(true);
         let Verdict::Nothing(answer) = decided(&[], fresh) else {
             panic!("adds");
         };
         assert_eq!(answer["removed"], json!(["t9"]));
+    }
+
+    #[test]
+    fn a_carried_task_keeps_what_the_sender_names_and_nothing_of_its_turns() {
+        let task = json!({"threadId": "t", "title": null, "createdAt": 5, "busy": true, "resumeCursors": {"a": 1}, "unread": true,
+            "projectId": "p", "outside": true, "other": 1, "pinned": false});
+        let kept = carried_task(&task, &[json!({"id": "p"})], 9, Some(7)).unwrap();
+        assert_eq!(
+            serde_json::to_string(&kept).unwrap(),
+            r#"{"threadId":"t","title":null,"createdAt":5,"pinned":false,"outside":true,"projectId":"p","updatedAt":9,"lastThreadOrderAt":7,"resumeCursors":{},"unread":false}"#
+        );
+        let early = carried_task(
+            &json!({"threadId": "t", "createdAt": 20, "projectId": "q"}),
+            &[json!({"id": "p"})],
+            9,
+            None,
+        )
+        .unwrap();
+        assert_eq!(early["updatedAt"], 20);
+        assert!(early.get("projectId").is_none() && early.get("lastThreadOrderAt").is_none());
+        assert!(carried_task(&json!({"createdAt": 1.5}), &[], 1, None).is_none());
     }
 
     #[test]

@@ -881,7 +881,7 @@ async fn chats_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
         },
         None => None,
     };
-    let lease = match &writes {
+    let mut lease = match &writes {
         Some(writes) => writes.writable.lease.clone(),
         None => reads.lease.clone(),
     }
@@ -909,7 +909,7 @@ async fn chats_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
                         crate::workspace::writable::cloud_merge::apply(
                             &reads.app.workspace,
                             writes,
-                            &lease,
+                            &mut lease,
                             &merges,
                         )?;
                         Sent::Answer(result)

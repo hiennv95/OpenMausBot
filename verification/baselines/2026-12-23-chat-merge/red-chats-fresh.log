@@ -1,0 +1,34 @@
+▶ a conversation a send makes is made as Node makes it, on format 2
+✖ a conversation a send makes is made as Node makes it, on format 2 (73490.604458ms)
+▶ a conversation a send makes is made as Node makes it, on format 3
+✖ a conversation a send makes is made as Node makes it, on format 3 (75993.938417ms)
+ℹ tests 22
+ℹ pass 0
+ℹ fail 22
+✖ failing tests:
+✖ a conversation of a bot this server has (10013.108541ms)
+✖ the same send again adds nothing (4.276583ms)
+  AssertionError [ERR_ASSERTION]: again: the answer
+✖ a conversation of the other bot, two in one send (10011.657583ms)
+✖ every key of a task that a conversation carries, and none that is this computer's (10009.978625ms)
+✖ a project this bot lacks, a creation time after every row, and null keys (10018.320083ms)
+✖ the rows that move a conversation to the top set its order, and none leaves it unset (10019.264125ms)
+✖ rows keep the order of their keys and arrive under this folder's attachments (10009.589709ms)
+✖ a conversation whose bot is not here waits, one removed here is not brought back, and one another owns is taken without a change (16.487084ms)
+  AssertionError [ERR_ASSERTION]: no such bot: rows and leaves
+✖ rows of a thread other than the task's, and no rows at all, make nothing (13.659333ms)
+  AssertionError [ERR_ASSERTION]: another thread: rows and leaves
+✖ rows sent to a conversation that has them keep the sender's mark of outside guests (10009.694041ms)
+✖ a conversation of a bot this server has (10032.716833ms)
+✖ the same send again adds nothing (4.712833ms)
+  AssertionError [ERR_ASSERTION]: again: the answer
+✖ a conversation of the other bot, two in one send (10026.265042ms)
+✖ every key of a task that a conversation carries, and none that is this computer's (10056.255208ms)
+✖ a project this bot lacks, a creation time after every row, and null keys (10013.275ms)
+✖ the rows that move a conversation to the top set its order, and none leaves it unset (10014.444417ms)
+✖ rows keep the order of their keys and arrive under this folder's attachments (10014.245958ms)
+✖ a conversation whose bot is not here waits, one removed here is not brought back, and one another owns is taken without a change (43.285083ms)
+  AssertionError [ERR_ASSERTION]: no such bot: rows and leaves
+✖ rows of a thread other than the task's, and no rows at all, make nothing (53.32175ms)
+  AssertionError [ERR_ASSERTION]: another thread: rows and leaves
+✖ rows sent to a conversation that has them keep the sender's mark of outside guests (10015.938166ms)

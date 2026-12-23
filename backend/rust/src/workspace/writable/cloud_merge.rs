@@ -1,21 +1,89 @@
 use super::{CloudWrites, settings};
 use crate::workspace::Workspace;
-use crate::workspace::projection::{counts_as_unread, mirror_active_task};
+use crate::workspace::projection::{counts_as_unread, mirror_active_task, wired_new_task};
 use crate::workspace::{SNAPSHOT_TAIL, history};
 use omb_backend::cloud_send::sends::Merge;
-use omb_backend::registry::note_bot_thread_activity;
+use omb_backend::registry::{append_carried_task, note_bot_thread_activity};
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::json;
 use std::io;
 
-/// Rows a send adds to conversations this server has, each conversation whole or not at all, then what open apps are told.
+/// A conversation the send made: its entry in the bot's list first, so its rows never exist without one.
+fn add_task(
+    workspace: &Workspace,
+    writes: &CloudWrites,
+    lease: &mut WorkspaceLease,
+    merge: &Merge,
+    task: &serde_json::Value,
+) -> io::Result<()> {
+    let mut persisted = task.clone();
+    if persisted["pinned"] != true {
+        persisted
+            .as_object_mut()
+            .expect("a task record")
+            .shift_remove("pinned");
+    }
+    append_carried_task(lease, &merge.bot, &persisted)?;
+    writes.writable.messages().merge_rows(
+        lease,
+        &merge.thread,
+        &merge.added,
+        &[],
+        merge.leaf.as_deref(),
+    )?;
+    let mut state = workspace.state.lock().expect("workspace lock");
+    let shown = state.snapshot["bots"]
+        .as_array_mut()
+        .expect("projected bots")
+        .iter_mut()
+        .find(|bot| bot["id"] == merge.bot.as_str())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such bot"))?;
+    match writes.writable.stored() {
+        Some(mut stored) => {
+            let next = stored.with_task(&merge.bot, task)?;
+            stored.commit(next, false, shown);
+        }
+        None => {
+            let record = task.as_object().expect("a task record");
+            let wired = wired_new_task(record, &shown["modelSelection"]);
+            shown["tasks"]
+                .as_array_mut()
+                .expect("projected tasks")
+                .push(wired);
+            shown["unread"] = json!(
+                shown["tasks"]
+                    .as_array()
+                    .expect("projected tasks")
+                    .iter()
+                    .any(counts_as_unread)
+            );
+        }
+    }
+    let published = settings(shown);
+    let (bots, groups) = (
+        state.snapshot["bots"].clone(),
+        state.snapshot["groups"].clone(),
+    );
+    writes.refresh_roster(
+        bots.as_array().expect("bots"),
+        groups.as_array().expect("groups"),
+    );
+    workspace.publish(&mut state, published);
+    Ok(())
+}
+
+/// Rows a send adds to conversations this server has, or conversations it makes, each whole or not at all, then what open apps are told.
 pub(in crate::workspace) fn apply(
     workspace: &Workspace,
     writes: &CloudWrites,
-    lease: &WorkspaceLease,
+    lease: &mut WorkspaceLease,
     merges: &[Merge],
 ) -> io::Result<()> {
     for merge in merges {
+        if let Some(task) = &merge.task {
+            add_task(workspace, writes, lease, merge, task)?;
+            continue;
+        }
         writes.writable.messages().merge_rows(
             lease,
             &merge.thread,
@@ -23,7 +91,13 @@ pub(in crate::workspace) fn apply(
             &merge.relinked,
             merge.leaf.as_deref(),
         )?;
-        note_bot_thread_activity(lease, &merge.bot, &merge.thread, merge.newest, merge.order)?;
+        note_bot_thread_activity(
+            lease,
+            &merge.bot,
+            &merge.thread,
+            (merge.newest, merge.order),
+            merge.outside,
+        )?;
         let page = writes
             .history
             .page(&merge.thread, SNAPSHOT_TAIL, history::Anchor::Latest)?
@@ -48,6 +122,9 @@ pub(in crate::workspace) fn apply(
                 {
                     task.insert(key.into(), json!(at));
                 }
+            }
+            if merge.outside {
+                task.insert("outside".into(), json!(true));
             }
             true
         };

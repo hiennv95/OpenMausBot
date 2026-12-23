@@ -2,7 +2,7 @@
 
 use libfuzzer_sys::fuzz_target;
 use omb_backend::cloud_send::copied::copy;
-use omb_backend::cloud_send::sends::sent;
+use omb_backend::cloud_send::sends::{carried_task, sent};
 use omb_backend::cloud_send::settings::{owner_ids, settings};
 use omb_backend::cloud_send::bodies::{VERIFY_IDS, names, put, verify};
 use omb_backend::cloud_send::transcript::{attached_paths, row_names, stored_name};
@@ -23,6 +23,11 @@ fuzz_target!(|data: &[u8]| {
         }
         if let Some(sends) = sent(&value) {
             assert!(sends.conversations.len() <= 200 && sends.conversations.iter().all(|one| one.row_ids.len() <= 1200 && one.rows.len() == one.row_ids.len() && one.bot.is_some() != one.room.is_some()));
+            for task in sends.conversations.iter().filter_map(|one| one.task.as_ref()) {
+                if let Some(kept) = carried_task(task, &[], 0, None) {
+                    assert!(["busy", "activity", "turnStartedAt"].iter().all(|key| kept.get(*key).is_none()) && kept["unread"] == false && kept["resumeCursors"] == serde_json::json!({}));
+                }
+            }
         }
         if let Some(copied) = copy(&value) {
             assert!(copied.bots.len() <= 10_000 && copied.seen.len() <= 10_000);

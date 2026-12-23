@@ -282,20 +282,51 @@ impl StoredBots {
         change: impl FnOnce(&mut Record) -> bool,
     ) -> io::Result<Option<Reprojection>> {
         let missing = || io::Error::new(io::ErrorKind::NotFound, "no such task");
+        self.reproject_bot(id, |record| {
+            let task = tasks_mut(record)
+                .find(|task| task["threadId"] == thread)
+                .ok_or_else(missing)?;
+            if !change(task) {
+                return Ok(false);
+            }
+            if truthy(task.get("routineRunId")) {
+                task.insert("unread".into(), json!(false));
+            }
+            Ok(true)
+        })
+    }
+
+    /// A bot with one more task at the end of its list, as Node's `patchBot({ tasks })` leaves it.
+    pub(in crate::workspace) fn with_task(
+        &self,
+        id: &str,
+        task: &Value,
+    ) -> io::Result<Reprojection> {
+        self.reproject_bot(id, |record| {
+            record
+                .get_mut("tasks")
+                .and_then(Value::as_array_mut)
+                .ok_or_else(|| unsupported("a bot without a task list"))?
+                .push(task.clone());
+            Ok(true)
+        })?
+        .ok_or_else(|| unsupported("a task that changed nothing"))
+    }
+
+    fn reproject_bot(
+        &self,
+        id: &str,
+        change: impl FnOnce(&mut Record) -> io::Result<bool>,
+    ) -> io::Result<Option<Reprojection>> {
+        let missing = || io::Error::new(io::ErrorKind::NotFound, "no such task");
         let mut record = self
             .bots
             .iter()
             .find(|bot| bot["id"] == id)
             .ok_or_else(missing)?
             .clone();
-        let task = tasks_mut(&mut record)
-            .find(|task| task["threadId"] == thread)
-            .ok_or_else(missing)?;
-        if !change(task) {
+        if !change(&mut record)? {
             return Ok(None);
-        }
-        if truthy(task.get("routineRunId")) {
-            task.insert("unread".into(), json!(false));
         }
         follow_tasks(&mut record);
         let (main, kept) = keep_main_thread(&mut record)?;
@@ -1221,6 +1252,15 @@ fn wire_settings(bot: &Record, main: Option<&str>, now: f64) -> Record {
         .collect();
     wire.insert("tasks".into(), Value::Array(shown));
     wire
+}
+
+/// A task that is not the bot's main conversation as an app reads it.
+pub(in crate::workspace) fn wired_new_task(task: &Record, bot_model: &Value) -> Value {
+    let mut wired = wire_task(task, bot_model, now());
+    if let Some(title) = visible_task_title(task, false) {
+        wired.insert("title".into(), title);
+    }
+    Value::Object(wired)
 }
 
 fn wire_task(task: &Record, bot_model: &Value, now: f64) -> Record {

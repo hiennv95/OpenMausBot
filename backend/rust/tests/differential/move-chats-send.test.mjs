@@ -122,7 +122,7 @@ for (const format of [2, 3]) {
       await unchanged("refused bodies");
     });
 
-    await t.test("what would add a conversation or a room is refused whole, and nothing is written", async () => {
+    await t.test("what would add a room is refused whole, and nothing is written", async () => {
       const refuse = async (label, body) => {
         const [theirs, ours] = await post(found, OWNER, body);
         assert.equal(theirs.status, 200, `${label}: Node takes it`);
@@ -134,9 +134,7 @@ for (const format of [2, 3]) {
         assert.deepEqual(after.bots, before[1].bots, label);
         return answered(theirs).body;
       };
-      const fresh = { ...task, threadId: "fresh-thread", task: { ...task.task, threadId: "fresh-thread" }, rows: [{ id: "fresh-row-1", at: 1, role: "user", kind: "text", text: "x", parentId: null }], leaf: "fresh-row-1", sent: false };
       const newRoom = { room: "made-room", roomInfo: { name: "Made", memberIds: [one], bulletin: "" }, threadId: "made-thread", task: null, rows: [{ id: "made-row-1", at: 1, role: "user", kind: "text", text: "x" }], leaf: "made-row-1", sent: false };
-      assert.equal((await refuse("a conversation this server lacks", send(dataDir, [fresh]))).conversations, 1);
       assert.equal((await refuse("a room this server lacks", send(dataDir, [newRoom]))).messages, 1);
     });
   });
@@ -156,16 +154,14 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
     for (const caller of found.who) {
       const again = await post(found, caller, send(dataDir, list));
       agree(again[1], again[0], `${caller} sends it again`, caller);
-      const fresh = send(dataDir, [{ ...list[0], threadId: `fresh-${caller.replace(/\W/g, "-")}`, task: { ...(list[0].task ?? { createdAt: 1 }), threadId: `fresh-${caller.replace(/\W/g, "-")}` }, rows: [{ id: `r-${caller.replace(/\W/g, "-")}`, at: 1, role: "user", kind: "text", text: "x", parentId: null }], leaf: null, sent: false }]);
+      const fresh = send(dataDir, [{ ...list[0], threadId: `fresh-${caller.replace(/\W/g, "-")}`, task: { ...(list[0].task ?? { createdAt: 1 }), threadId: `fresh-${caller.replace(/\W/g, "-")}` }, rows: [{ id: `r-${caller.replace(/\W/g, "-")}`, at: 1, role: "bot", kind: "text", text: "x", parentId: null }], leaf: null, sent: false }]);
       const [theirs, ours] = await post(found, caller, fresh);
-      if (theirs.status === 200) {
-        served++;
-        assert.equal(ours.status, 501, `${caller}: Node adds, Rust says so in words and writes nothing`);
-        assert.match(JSON.parse(ours.bytes.toString()).error, /Nothing was changed/);
-      } else agree(ours, theirs, `${caller} sends something new`, caller);
+      agree(ours, theirs, `${caller} sends something new`, caller);
+      if (theirs.status === 200) served++;
     }
     assert.ok(served > 0, "someone may send");
-    assert.deepEqual((await state(found, 1)).db, before.db, "Rust holds what it held");
+    assert.notDeepEqual((await state(found, 1)).db, before.db, "the conversations were made");
+    assert.deepEqual((await state(found, 1)).db, (await state(found, 0)).db, "Rust holds what Node holds");
   });
 }
 
