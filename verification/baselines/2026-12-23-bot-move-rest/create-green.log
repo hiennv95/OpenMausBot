@@ -1,0 +1,60 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 394
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+▶ MCP servers that arrive with a bot match pinned Node on format 2
+  ✔ the servers a bot did not use here before are switched off as it arrives (2004.610334ms)
+  ✔ the same arrival asked again answers the same and changes nothing (11.910333ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (102.842667ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (135.842166ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (59.377791ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (54.465209ms)
+  ✔ each opens the folder the other wrote (1647.499041ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 2 (6847.630667ms)
+▶ MCP servers that arrive with a bot match pinned Node on format 3
+  ✔ the servers a bot did not use here before are switched off as it arrives (3260.277917ms)
+  ✔ the same arrival asked again answers the same and changes nothing (5.313375ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (235.098833ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (279.55775ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (107.393958ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (105.145417ms)
+  ✔ each opens the folder the other wrote (1792.117ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 3 (8914.712ms)
+▶ webhooks and app events that came with a bot stay off here, named like pinned Node on format 2
+  ✔ what the bot had on there stays off here and is named (1768.5335ms)
+  ✔ another bot's, and what was not on there, is not named (44.30125ms)
+  ✔ an arrival asked again answers the kept facts, after a restart too (1812.280958ms)
+  ✔ each opens the folder the other wrote (1624.818084ms)
+✔ webhooks and app events that came with a bot stay off here, named like pinned Node on format 2 (7820.592875ms)
+▶ webhooks and app events that came with a bot stay off here, named like pinned Node on format 3
+  ✔ what the bot had on there stays off here and is named (2114.004458ms)
+  ✔ another bot's, and what was not on there, is not named (117.550667ms)
+  ✔ an arrival asked again answers the kept facts, after a restart too (1660.75775ms)
+  ✔ each opens the folder the other wrote (1621.987792ms)
+✔ webhooks and app events that came with a bot stay off here, named like pinned Node on format 3 (8249.715459ms)
+▶ a bot arrives with what it was made with, like pinned Node on format 2
+  ✔ each arrival answers like Node and writes the same record (967.872625ms)
+  ✔ what creation cannot store yet is refused in words and writes nothing (17.600583ms)
+  ✔ the bots that arrived switch off the command servers they bring, and come out the same (954.037833ms)
+  ✔ each opens the folder the other wrote (1623.557917ms)
+✔ a bot arrives with what it was made with, like pinned Node on format 2 (6062.55475ms)
+▶ a bot arrives with what it was made with, like pinned Node on format 3
+  ✔ each arrival answers like Node and writes the same record (1899.926292ms)
+  ✔ what creation cannot store yet is refused in words and writes nothing (20.611333ms)
+  ✔ the bots that arrived switch off the command servers they bring, and come out the same (1925.41775ms)
+  ✔ each opens the folder the other wrote (1641.309916ms)
+✔ a bot arrives with what it was made with, like pinned Node on format 3 (7994.494542ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 46272.399541

@@ -1,0 +1,480 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 393
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+▶ MCP servers that arrive with a bot match pinned Node on format 2
+  ✔ the servers a bot did not use here before are switched off as it arrives (2026.661083ms)
+  ✔ the same arrival asked again answers the same and changes nothing (15.7175ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (122.189ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (150.826666ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (61.371917ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (63.717042ms)
+  ✔ each opens the folder the other wrote (1790.528375ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 2 (7705.96875ms)
+▶ MCP servers that arrive with a bot match pinned Node on format 3
+  ✔ the servers a bot did not use here before are switched off as it arrives (2304.427709ms)
+  ✔ the same arrival asked again answers the same and changes nothing (4.543042ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (225.802958ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (363.522375ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (133.397833ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (137.256625ms)
+  ✔ each opens the folder the other wrote (1824.632542ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 3 (8662.127667ms)
+▶ webhooks and app events that came with a bot stay off here, named like pinned Node on format 2
+  ✔ what the bot had on there stays off here and is named (1813.547792ms)
+  ✔ another bot's, and what was not on there, is not named (50.851334ms)
+  ✔ an arrival asked again answers the kept facts, after a restart too (1631.422833ms)
+  ✔ each opens the folder the other wrote (1611.588292ms)
+✔ webhooks and app events that came with a bot stay off here, named like pinned Node on format 2 (7829.626542ms)
+▶ webhooks and app events that came with a bot stay off here, named like pinned Node on format 3
+  ✔ what the bot had on there stays off here and is named (1987.787917ms)
+  ✔ another bot's, and what was not on there, is not named (85.456208ms)
+  ✔ an arrival asked again answers the kept facts, after a restart too (1664.335041ms)
+  ✔ each opens the folder the other wrote (1625.773917ms)
+✔ webhooks and app events that came with a bot stay off here, named like pinned Node on format 3 (8070.178584ms)
+▶ a bot arrives with what it was made with, like pinned Node on format 2
+  ✖ each arrival answers like Node and writes the same record (1145.256ms)
+  ✔ what creation cannot store yet is refused in words and writes nothing (24.380709ms)
+  ✖ the bots that arrived switch off the command servers they bring, and come out the same (1106.435083ms)
+  ✖ each opens the folder the other wrote (1615.1295ms)
+✖ a bot arrives with what it was made with, like pinned Node on format 2 (6372.592583ms)
+▶ a bot arrives with what it was made with, like pinned Node on format 3
+  ✖ each arrival answers like Node and writes the same record (2296.062542ms)
+  ✔ what creation cannot store yet is refused in words and writes nothing (22.316583ms)
+  ✖ the bots that arrived switch off the command servers they bring, and come out the same (2057.291834ms)
+  ✖ each opens the folder the other wrote (1643.620417ms)
+✖ a bot arrives with what it was made with, like pinned Node on format 3 (8533.724542ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 28
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47556.661875
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:424:13
+✖ each arrival answers like Node and writes the same record (1145.256ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'an effort level the engine does not offer\n' +
+  +     '  .status: rust 201 node 400\n' +
+  +     '  .body.bot: rust {"id":"bac6d893-b36a-4dc4-8a90-dba1383a1aa5","threadId":"aac6d893-b36a-4dc4-8a90-dba1383a1aa5","title":"","description":"","soul":"","notifications":true,"unread":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5","effort":"none"},"createdAt":0,"movedTo":{"team":{"id":"my-cloud","name":"My Cloud"},"state":"moving","at":0,"back":true,"arrival":true,"had":{"mcp":[]}},"hidden":true,"name":"Walker","color":"coral","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","autoApprove":false,"approvalMode":"full","waitingForTeammates":false,"mainThreadId":"aac6d893-b36a-4dc4-8a90-dba1383a1aa5","avatarUrl":null,"tasks":[{"threadId":"aac6d893-b36a-4dc4-8a90-dba1383a1aa5","title":"Main","createdAt":0,"updatedAt":0,"unread":false,"activity":"idle","busy":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5","effort":"none"},"followsBotModel":true,"waitingForTeammates":false}],"messages":[],"activeLeafId":null} node undefined\n' +
+  +     `  .body.error: rust undefined node "effort \\"none\\" is not offered by this bot's engine"`,
+  +   'persistent effort\n' +
+  +     '  .status: rust 201 node 400\n' +
+  +     '  .body.bot: rust {"id":"b536409b-1c62-4a33-83ec-a02180b218ec","threadId":"a536409b-1c62-4a33-83ec-a02180b218ec","title":"","description":"","soul":"","notifications":true,"unread":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5","effort":"persistent"},"createdAt":0,"movedTo":{"team":{"id":"my-cloud","name":"My Cloud"},"state":"moving","at":0,"back":true,"arrival":true,"had":{"mcp":[]}},"hidden":true,"name":"Walker","color":"green","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","autoApprove":false,"approvalMode":"full","waitingForTeammates":false,"mainThreadId":"a536409b-1c62-4a33-83ec-a02180b218ec","avatarUrl":null,"tasks":[{"threadId":"a536409b-1c62-4a33-83ec-a02180b218ec","title":"Main","createdAt":0,"updatedAt":0,"unread":false,"activity":"idle","busy":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5","effort":"persistent"},"followsBotModel":true,"waitingForTeammates":false}],"messages":[],"activeLeafId":null} node undefined\n' +
+  +     `  .body.error: rust undefined node "effort \\"persistent\\" is not offered by this bot's engine"`,
+  +   'a model and an effort on an instance nobody has\n' +
+  +     '  .body.bot.color: rust "blue" node "coral"',
+  +   'a model and a variant on an instance nobody has\n' +
+  +     '  .body.bot.color: rust "red" node "green"',
+  +   'a model with padded names\n  .body.bot.color: rust "orange" node "blue"',
+  +   'a model chosen in settings\n  .body.bot.color: rust "purple" node "red"',
+  +   'a title and a description\n  .body.bot.color: rust "cyan" node "orange"',
+  +   'a department\n  .body.bot.color: rust "pink" node "purple"',
+  +   'a department that is nothing\n  .body.bot.color: rust "yellow" node "cyan"',
+  +   'standing instructions\n  .body.bot.color: rust "coral" node "yellow"',
+  +   'a mascot\n  .body.bot.color: rust "blue" node "coral"',
+  +   'approval that asks\n  .body.bot.color: rust "red" node "green"',
+  +   'no MCP servers\n  .body.bot.color: rust "orange" node "blue"',
+  +   'both off\n  .body.bot.color: rust "purple" node "red"',
+  +   'defaults asked for\n  .body.bot.color: rust "cyan" node "orange"',
+  +   'defaults asked for in the wrong way\n' +
+  +     '  .body.bot.color: rust "pink" node "purple"'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:432:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:424:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ `an effort level the engine does not offer\n  .status: rust 201 node 400\n  .body.bot: rust {"id":"bac6d893-b36a-4dc4-8a90-dba1383a1aa5","threadId":"aac6d893-b36a-4dc4-8a90-dba1383a1aa5","title":"","description":"","soul":"","notifications":true,"unread":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5","effort":"none"},"createdAt":0,"movedTo":{"team":{"id":"my-cloud","name":"My Cloud"},"state":"moving","at":0,"back":true,"arrival":true,"had":{"mcp":[]}},"hidden":true,"name":"Walker","color":"coral","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","autoApprove":false,"approvalMode":"full","waitingForTeammates":false,"mainThreadId":"aac6d893-b36a-4dc4-8a90-dba1383a1aa5","avatarUrl":null,"tasks":[{"threadId":"aac6d893-b36a-4dc4-8a90-dba1383a1aa5","title":"Main","createdAt":0,"updatedAt":0,"unread":false,"activity":"idle","busy":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5","effort":"none"},"followsBotModel":true,"waitingForTeammates":false}],"messages":[],"activeLeafId":null} node undefined\n  .body.error: rust undefined node "effort \\"none\\" is not offered by this bot's engine"`, `persistent effort\n  .status: rust 201 node 400\n  .body.bot: rust {"id":"b536409b-1c62-4a33-83ec-a02180b218ec","threadId":"a536409b-1c62-4a33-83ec-a02180b218ec","title":"","description":"","soul":"","notifications":true,"unread":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5","effort":"persistent"},"createdAt":0,"movedTo":{"team":{"id":"my-cloud","name":"My Cloud"},"state":"moving","at":0,"back":true,"arrival":true,"had":{"mcp":[]}},"hidden":true,"name":"Walker","color":"green","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","autoApprove":false,"approvalMode":"full","waitingForTeammates":false,"mainThreadId":"a536409b-1c62-4a33-83ec-a02180b218ec","avatarUrl":null,"tasks":[{"threadId":"a536409b-1c62-4a33-83ec-a02180b218ec","title":"Main","createdAt":0,"updatedAt":0,"unread":false,"activity":"idle","busy":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5","effort":"persistent"},"followsBotModel":true,"waitingForTeammates":false}],"messages":[],"activeLeafId":null} node undefined\n  .body.error: rust undefined node "effort \\"persistent\\" is not offered by this bot's engine"`, 'a model and an effort on an instance nobody has\n  .body.bot.color: rust "blue" node "coral"', 'a model and a variant on an instance nobody has\n  .body.bot.color: rust "red" node "green"', 'a model with padded names\n  .body.bot.color: rust "orange" node "blue"', 'a model chosen in settings\n  .body.bot.color: rust "purple" node "red"', 'a title and a description\n  .body.bot.color: rust "cyan" node "orange"', 'a department\n  .body.bot.color: rust "pink" node "purple"', 'a department that is nothing\n  .body.bot.color: rust "yellow" node "cyan"', 'standing instructions\n  .body.bot.color: rust "coral" node "yellow"', 'a mascot\n  .body.bot.color: rust "blue" node "coral"', 'approval that asks\n  .body.bot.color: rust "red" node "green"', 'no MCP servers\n  .body.bot.color: rust "orange" node "blue"', 'both off\n  .body.bot.color: rust "purple" node "red"', 'defaults asked for\n  .body.bot.color: rust "cyan" node "orange"', 'defaults asked for in the wrong way\n  .body.bot.color: rust "pink" node "purple"' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:451:13
+✖ the bots that arrived switch off the command servers they bring, and come out the same (1106.435083ms)
+  AssertionError [ERR_ASSERTION]: persisted records after they arrived
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        autoApprove: false,
+  +     color: 'pink',
+  -     color: 'purple',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: 'c6b7337f-f515-4bc2-8358-56c73b3168bb',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'cyan',
+  -     color: 'orange',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: 'f7e992e0-b9b4-4de1-a667-2a34d5d1c8ee',
+        mainThreadKept: {
+  ...
+        browser: false,
+  +     color: 'purple',
+  -     color: 'red',
+        composio: false,
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: '75aa3f60-2d41-401b-b766-9f3b7d96a9a9',
+  ...
+        autoApprove: false,
+  +     color: 'orange',
+  -     color: 'blue',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: '3b3a0040-f6c0-493a-bf67-396b532e76cc',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'red',
+  -     color: 'green',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: 'c3710858-22dc-4225-a35a-8f58855b1523',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'blue',
+  -     color: 'coral',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: 'fc914b33-d67f-4360-84a1-1d02bb850d0f',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'coral',
+  -     color: 'yellow',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: '84f47ab1-4508-4ca6-8bfb-58cc05ff085d',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'yellow',
+  -     color: 'cyan',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: 'f180dd99-ea84-4b46-9e87-2db47d9811db',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'pink',
+  -     color: 'purple',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: 'b9785b99-4efd-4f82-840a-fb8d9375414b',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'cyan',
+  -     color: 'orange',
+        createdAt: 0,
+        description: 'Looks around.',
+        hidden: false,
+        id: 'db3d3e5d-3c87-4a68-9a7b-dafb559187b5',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'purple',
+  -     color: 'red',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: 'af6f6b7c-2fcf-499b-a9e4-6c4d756cd74a',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'orange',
+  -     color: 'blue',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: '6363f0b0-0859-4497-9d66-f8f5831b3618',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'red',
+  -     color: 'green',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: '255a70b9-bfcc-4c1e-985a-ccfe04b1325f',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'blue',
+  -     color: 'coral',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: 'b893367e-794c-48c1-ad11-1d46dcb459b9',
+        mainThreadKept: {
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:459:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:451:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { id: 'c6b7337f-f515-4bc2-8358-56c73b3168bb', threadId: 'a6b7337f-f515-4bc2-8358-56c73b3168bb', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', color: 'pink', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: 'f7e992e0-b9b4-4de1-a667-2a34d5d1c8ee', threadId: 'a7e992e0-b9b4-4de1-a667-2a34d5d1c8ee', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', color: 'cyan', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: '75aa3f60-2d41-401b-b766-9f3b7d96a9a9', threadId: 'a5aa3f60-2d41-401b-b766-9f3b7d96a9a9', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, browser: false, composio: false, name: 'Walker', color: 'purple', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: '3b3a0040-f6c0-493a-bf67-396b532e76cc', threadId: 'ab3a0040-f6c0-493a-bf67-396b532e76cc', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, mcpServers: [], name: 'Walker', color: 'orange', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object] }, { id: 'c3710858-22dc-4225-a35a-8f58855b1523', threadId: 'a3710858-22dc-4225-a35a-8f58855b1523', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, approvalMode: 'ask', name: 'Walker', color: 'red', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: 'fc914b33-d67f-4360-84a1-1d02bb850d0f', threadId: 'ac914b33-d67f-4360-84a1-1d02bb850d0f', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, mascotBody: 'circle', mascotMaterial: 'fluffy', name: 'Walker', color: 'blue', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: '514cde7f-f0e4-49c7-8e95-5f693eb5f46f', threadId: 'a14cde7f-f0e4-49c7-8e95-5f693eb5f46f', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, color: 'teal', name: 'Walker', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: '84f47ab1-4508-4ca6-8bfb-58cc05ff085d', threadId: 'a4f47ab1-4508-4ca6-8bfb-58cc05ff085d', title: '', description: '', soul: 'Be brief.\nSign every report.', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', color: 'coral', soulHash: 'f4e8be40f70663e6541dc463e4a5cce40da409fce73a3efdf7a346091c4694d7', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: '02aae5e7-b7dd-4ded-a7cc-c81e110f60fb', threadId: 'a2aae5e7-b7dd-4ded-a7cc-c81e110f60fb', title: '', description: '', soul: 'Be brief.', notifications: false, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, color: 'blue', approvalMode: 'full', voice: 'calm', name: 'Walker', soulHash: '213c22ed7234eb11116e1e88f314c73cb3a019b5c87fe224b6ce5665bd9ec50e', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: 'f180dd99-ea84-4b46-9e87-2db47d9811db', threadId: 'a180dd99-ea84-4b46-9e87-2db47d9811db', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', color: 'yellow', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: 'b9785b99-4efd-4f82-840a-fb8d9375414b', threadId: 'a9785b99-4efd-4f82-840a-fb8d9375414b', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', section: 'Field', color: 'pink', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: 'db3d3e5d-3c87-4a68-9a7b-dafb559187b5', threadId: 'ab3d3e5d-3c87-4a68-9a7b-dafb559187b5', title: 'Scout', description: 'Looks around.', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', color: 'cyan', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: 'af6f6b7c-2fcf-499b-a9e4-6c4d756cd74a', threadId: 'bf6f6b7c-2fcf-499b-a9e4-6c4d756cd74a', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', color: 'purple', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: '6363f0b0-0859-4497-9d66-f8f5831b3618', threadId: 'a363f0b0-0859-4497-9d66-f8f5831b3618', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', color: 'orange', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: '255a70b9-bfcc-4c1e-985a-ccfe04b1325f', threadId: 'a55a70b9-bfcc-4c1e-985a-ccfe04b1325f', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', color: 'red', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: 'b893367e-794c-48c1-ad11-1d46dcb459b9', threadId: 'a893367e-794c-48c1-ad11-1d46dcb459b9', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', color: 'blue', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: '7e8e59f5-2567-438f-aaac-ddfb0cdbed39', threadId: 'ae8e59f5-2567-438f-aaac-ddfb0cdbed39', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', color: 'teal', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: '3e4fc3b9-6b09-42fa-9554-206e6bd01ff2', threadId: 'ae4fc3b9-6b09-42fa-9554-206e6bd01ff2', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', color: 'yellow', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: '492ea81f-9378-4565-969f-719fde75eaa7', threadId: 'a92ea81f-9378-4565-969f-719fde75eaa7', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', color: 'pink', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: 'bot-bb199a50e6e55250', threadId: 'd73555b5-dddf-4d22-a046-a453acf9ef5e', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', color: 'cyan', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: '222e0943-20e3-4296-b6ab-ecdbd5618501', threadId: 'tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', color: 'purple', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: 'eac82a8b-e016-427d-bff4-c7b7af7a673f', threadId: '6131429525932ec5', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', color: 'orange', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] }, { id: '31a4124d-8fa2-4e22-b878-8433173328d1', threadId: 'thread-824d10c0317fee14', title: '', description: '', soul: '', notifications: true, unread: false, resumeCursors: {}, modelSelection: [Object], createdAt: 0, tasks: [Array], hidden: false, name: 'Walker', color: 'red', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], mcpServers: [Array] } ],
+    expected: [ { id: 'c6b7337f-f515-4bc2-8358-56c73b3168bb', threadId: 'a6b7337f-f515-4bc2-8358-56c73b3168bb', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'purple', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: 'f7e992e0-b9b4-4de1-a667-2a34d5d1c8ee', threadId: 'a7e992e0-b9b4-4de1-a667-2a34d5d1c8ee', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'orange', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: '75aa3f60-2d41-401b-b766-9f3b7d96a9a9', threadId: 'a5aa3f60-2d41-401b-b766-9f3b7d96a9a9', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'red', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], composio: false, browser: false, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: '3b3a0040-f6c0-493a-bf67-396b532e76cc', threadId: 'ab3a0040-f6c0-493a-bf67-396b532e76cc', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'blue', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: 'c3710858-22dc-4225-a35a-8f58855b1523', threadId: 'a3710858-22dc-4225-a35a-8f58855b1523', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'green', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], approvalMode: 'ask', mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: 'fc914b33-d67f-4360-84a1-1d02bb850d0f', threadId: 'ac914b33-d67f-4360-84a1-1d02bb850d0f', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'coral', mascotMaterial: 'fluffy', mascotBody: 'circle', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: '514cde7f-f0e4-49c7-8e95-5f693eb5f46f', threadId: 'a14cde7f-f0e4-49c7-8e95-5f693eb5f46f', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'teal', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: '84f47ab1-4508-4ca6-8bfb-58cc05ff085d', threadId: 'a4f47ab1-4508-4ca6-8bfb-58cc05ff085d', name: 'Walker', title: '', description: '', soul: 'Be brief.\nSign every report.', soulHash: 'f4e8be40f70663e6541dc463e4a5cce40da409fce73a3efdf7a346091c4694d7', notifications: true, color: 'yellow', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: '02aae5e7-b7dd-4ded-a7cc-c81e110f60fb', threadId: 'a2aae5e7-b7dd-4ded-a7cc-c81e110f60fb', name: 'Walker', title: '', description: '', soul: 'Be brief.', soulHash: '213c22ed7234eb11116e1e88f314c73cb3a019b5c87fe224b6ce5665bd9ec50e', notifications: false, color: 'blue', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], voice: 'calm', approvalMode: 'full', mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: 'f180dd99-ea84-4b46-9e87-2db47d9811db', threadId: 'a180dd99-ea84-4b46-9e87-2db47d9811db', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'cyan', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: 'b9785b99-4efd-4f82-840a-fb8d9375414b', threadId: 'a9785b99-4efd-4f82-840a-fb8d9375414b', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'purple', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, section: 'Field', tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: 'db3d3e5d-3c87-4a68-9a7b-dafb559187b5', threadId: 'ab3d3e5d-3c87-4a68-9a7b-dafb559187b5', name: 'Walker', title: 'Scout', description: 'Looks around.', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'orange', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: 'af6f6b7c-2fcf-499b-a9e4-6c4d756cd74a', threadId: 'bf6f6b7c-2fcf-499b-a9e4-6c4d756cd74a', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'red', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: '6363f0b0-0859-4497-9d66-f8f5831b3618', threadId: 'a363f0b0-0859-4497-9d66-f8f5831b3618', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'blue', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: '255a70b9-bfcc-4c1e-985a-ccfe04b1325f', threadId: 'a55a70b9-bfcc-4c1e-985a-ccfe04b1325f', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'green', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: 'b893367e-794c-48c1-ad11-1d46dcb459b9', threadId: 'a893367e-794c-48c1-ad11-1d46dcb459b9', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'coral', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: '7e8e59f5-2567-438f-aaac-ddfb0cdbed39', threadId: 'ae8e59f5-2567-438f-aaac-ddfb0cdbed39', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'teal', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: '3e4fc3b9-6b09-42fa-9554-206e6bd01ff2', threadId: 'ae4fc3b9-6b09-42fa-9554-206e6bd01ff2', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'yellow', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: '492ea81f-9378-4565-969f-719fde75eaa7', threadId: 'a92ea81f-9378-4565-969f-719fde75eaa7', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'pink', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: 'bot-bb199a50e6e55250', threadId: 'd73555b5-dddf-4d22-a046-a453acf9ef5e', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'cyan', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: '222e0943-20e3-4296-b6ab-ecdbd5618501', threadId: 'tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'purple', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: 'eac82a8b-e016-427d-bff4-c7b7af7a673f', threadId: '6131429525932ec5', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'orange', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] }, { id: '31a4124d-8fa2-4e22-b878-8433173328d1', threadId: 'thread-824d10c0317fee14', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'red', unread: false, modelSelection: [Object], resumeCursors: {}, createdAt: 0, tasks: [Array], mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object] } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:464:13
+✖ each opens the folder the other wrote (1615.1295ms)
+  Error: verification fixture roster differs from its seed; see /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/openmausbot-verification-evidence/server-1798000679758-28347.log
+      at launchVerificationServer (file://<worktree>/scripts/control-omb.ts:501:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startNode (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:105:18)
+      at async boot (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:119:17)
+      at async Object.cross (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:193:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:466:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:464:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:424:13
+✖ each arrival answers like Node and writes the same record (2296.062542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'an effort level the engine does not offer\n' +
+  +     '  .status: rust 201 node 400\n' +
+  +     '  .body.bot: rust {"id":"e0595360-71da-4213-9379-b2af59e84292","threadId":"a0595360-71da-4213-9379-b2af59e84292","title":"","description":"","soul":"","notifications":true,"unread":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5","effort":"none"},"createdAt":0,"movedTo":{"team":{"id":"my-cloud","name":"My Cloud"},"state":"moving","at":0,"back":true,"arrival":true,"had":{"mcp":[]}},"hidden":true,"name":"Walker","color":"coral","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","autoApprove":false,"approvalMode":"full","waitingForTeammates":false,"mainThreadId":"a0595360-71da-4213-9379-b2af59e84292","avatarUrl":null,"tasks":[{"threadId":"a0595360-71da-4213-9379-b2af59e84292","title":"Main","createdAt":0,"updatedAt":0,"unread":false,"activity":"idle","busy":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5","effort":"none"},"followsBotModel":true,"waitingForTeammates":false}],"messages":[],"activeLeafId":null} node undefined\n' +
+  +     `  .body.error: rust undefined node "effort \\"none\\" is not offered by this bot's engine"`,
+  +   'persistent effort\n' +
+  +     '  .status: rust 201 node 400\n' +
+  +     '  .body.bot: rust {"id":"499096cb-ed7b-402f-add9-056d70331b85","threadId":"a99096cb-ed7b-402f-add9-056d70331b85","title":"","description":"","soul":"","notifications":true,"unread":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5","effort":"persistent"},"createdAt":0,"movedTo":{"team":{"id":"my-cloud","name":"My Cloud"},"state":"moving","at":0,"back":true,"arrival":true,"had":{"mcp":[]}},"hidden":true,"name":"Walker","color":"green","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","autoApprove":false,"approvalMode":"full","waitingForTeammates":false,"mainThreadId":"a99096cb-ed7b-402f-add9-056d70331b85","avatarUrl":null,"tasks":[{"threadId":"a99096cb-ed7b-402f-add9-056d70331b85","title":"Main","createdAt":0,"updatedAt":0,"unread":false,"activity":"idle","busy":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5","effort":"persistent"},"followsBotModel":true,"waitingForTeammates":false}],"messages":[],"activeLeafId":null} node undefined\n' +
+  +     `  .body.error: rust undefined node "effort \\"persistent\\" is not offered by this bot's engine"`,
+  +   'a model and an effort on an instance nobody has\n' +
+  +     '  .body.bot.color: rust "blue" node "coral"',
+  +   'a model and a variant on an instance nobody has\n' +
+  +     '  .body.bot.color: rust "red" node "green"',
+  +   'a model with padded names\n  .body.bot.color: rust "orange" node "blue"',
+  +   'a model chosen in settings\n  .body.bot.color: rust "purple" node "red"',
+  +   'a title and a description\n  .body.bot.color: rust "cyan" node "orange"',
+  +   'a department\n  .body.bot.color: rust "pink" node "purple"',
+  +   'a department that is nothing\n  .body.bot.color: rust "yellow" node "cyan"',
+  +   'standing instructions\n  .body.bot.color: rust "coral" node "yellow"',
+  +   'a mascot\n  .body.bot.color: rust "blue" node "coral"',
+  +   'approval that asks\n  .body.bot.color: rust "red" node "green"',
+  +   'no MCP servers\n  .body.bot.color: rust "orange" node "blue"',
+  +   'both off\n  .body.bot.color: rust "purple" node "red"',
+  +   'defaults asked for\n  .body.bot.color: rust "cyan" node "orange"',
+  +   'defaults asked for in the wrong way\n' +
+  +     '  .body.bot.color: rust "pink" node "purple"'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:432:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:424:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ `an effort level the engine does not offer\n  .status: rust 201 node 400\n  .body.bot: rust {"id":"e0595360-71da-4213-9379-b2af59e84292","threadId":"a0595360-71da-4213-9379-b2af59e84292","title":"","description":"","soul":"","notifications":true,"unread":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5","effort":"none"},"createdAt":0,"movedTo":{"team":{"id":"my-cloud","name":"My Cloud"},"state":"moving","at":0,"back":true,"arrival":true,"had":{"mcp":[]}},"hidden":true,"name":"Walker","color":"coral","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","autoApprove":false,"approvalMode":"full","waitingForTeammates":false,"mainThreadId":"a0595360-71da-4213-9379-b2af59e84292","avatarUrl":null,"tasks":[{"threadId":"a0595360-71da-4213-9379-b2af59e84292","title":"Main","createdAt":0,"updatedAt":0,"unread":false,"activity":"idle","busy":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5","effort":"none"},"followsBotModel":true,"waitingForTeammates":false}],"messages":[],"activeLeafId":null} node undefined\n  .body.error: rust undefined node "effort \\"none\\" is not offered by this bot's engine"`, `persistent effort\n  .status: rust 201 node 400\n  .body.bot: rust {"id":"499096cb-ed7b-402f-add9-056d70331b85","threadId":"a99096cb-ed7b-402f-add9-056d70331b85","title":"","description":"","soul":"","notifications":true,"unread":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5","effort":"persistent"},"createdAt":0,"movedTo":{"team":{"id":"my-cloud","name":"My Cloud"},"state":"moving","at":0,"back":true,"arrival":true,"had":{"mcp":[]}},"hidden":true,"name":"Walker","color":"green","soulHash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","autoApprove":false,"approvalMode":"full","waitingForTeammates":false,"mainThreadId":"a99096cb-ed7b-402f-add9-056d70331b85","avatarUrl":null,"tasks":[{"threadId":"a99096cb-ed7b-402f-add9-056d70331b85","title":"Main","createdAt":0,"updatedAt":0,"unread":false,"activity":"idle","busy":false,"modelSelection":{"instanceId":"claude","model":"claude-sonnet-5","effort":"persistent"},"followsBotModel":true,"waitingForTeammates":false}],"messages":[],"activeLeafId":null} node undefined\n  .body.error: rust undefined node "effort \\"persistent\\" is not offered by this bot's engine"`, 'a model and an effort on an instance nobody has\n  .body.bot.color: rust "blue" node "coral"', 'a model and a variant on an instance nobody has\n  .body.bot.color: rust "red" node "green"', 'a model with padded names\n  .body.bot.color: rust "orange" node "blue"', 'a model chosen in settings\n  .body.bot.color: rust "purple" node "red"', 'a title and a description\n  .body.bot.color: rust "cyan" node "orange"', 'a department\n  .body.bot.color: rust "pink" node "purple"', 'a department that is nothing\n  .body.bot.color: rust "yellow" node "cyan"', 'standing instructions\n  .body.bot.color: rust "coral" node "yellow"', 'a mascot\n  .body.bot.color: rust "blue" node "coral"', 'approval that asks\n  .body.bot.color: rust "red" node "green"', 'no MCP servers\n  .body.bot.color: rust "orange" node "blue"', 'both off\n  .body.bot.color: rust "purple" node "red"', 'defaults asked for\n  .body.bot.color: rust "cyan" node "orange"', 'defaults asked for in the wrong way\n  .body.bot.color: rust "pink" node "purple"' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:451:13
+✖ the bots that arrived switch off the command servers they bring, and come out the same (2057.291834ms)
+  AssertionError [ERR_ASSERTION]: persisted records after they arrived
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        autoApprove: false,
+  +     color: 'pink',
+  -     color: 'purple',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: '6643f322-3b69-487f-8c3e-69055a0caab9',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'cyan',
+  -     color: 'orange',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: '2d92e674-020e-4948-8df1-12e908299adf',
+        mainThreadKept: {
+  ...
+        browser: false,
+  +     color: 'purple',
+  -     color: 'red',
+        composio: false,
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: 'd8c91a05-581e-4e9f-beb7-5280d389fcd6',
+  ...
+        autoApprove: false,
+  +     color: 'orange',
+  -     color: 'blue',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: '062e344f-30d3-4dc3-ac10-a6eaf1d1bacb',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'red',
+  -     color: 'green',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: '68576ca8-3671-4e70-9e75-88281eec124b',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'blue',
+  -     color: 'coral',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: 'b9c008d3-cd7b-4501-a413-946325bdfdf0',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'coral',
+  -     color: 'yellow',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: 'd327f136-6944-4889-b44e-bd3844855671',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'yellow',
+  -     color: 'cyan',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: '67fa5fe2-cea8-4dc8-972e-ce8d0d864d20',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'pink',
+  -     color: 'purple',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: 'c014f3b4-bedc-4993-883e-7ad3ba6f3728',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'cyan',
+  -     color: 'orange',
+        createdAt: 0,
+        description: 'Looks around.',
+        hidden: false,
+        id: 'b246fa7d-0174-4431-992f-ea2736b3712e',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'purple',
+  -     color: 'red',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: '52f16f92-ae35-4405-a003-c405da182e7e',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'orange',
+  -     color: 'blue',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: '3ce5e283-5089-46f4-b775-c1100a6d8f1c',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'red',
+  -     color: 'green',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: 'eaf79ae1-94d2-4afb-88ac-a4dea988cdb8',
+        mainThreadKept: {
+  ...
+        autoApprove: false,
+  +     color: 'blue',
+  -     color: 'coral',
+        createdAt: 0,
+        description: '',
+        hidden: false,
+        id: '78106014-f789-4657-8f15-783ca51f8565',
+        mainThreadKept: {
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:459:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:451:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { id: '6643f322-3b69-487f-8c3e-69055a0caab9', threadId: 'a643f322-3b69-487f-8c3e-69055a0caab9', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', color: 'pink', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: '2d92e674-020e-4948-8df1-12e908299adf', threadId: 'ad92e674-020e-4948-8df1-12e908299adf', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', color: 'cyan', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: 'd8c91a05-581e-4e9f-beb7-5280d389fcd6', threadId: 'a8c91a05-581e-4e9f-beb7-5280d389fcd6', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, browser: false, composio: false, name: 'Walker', color: 'purple', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: '062e344f-30d3-4dc3-ac10-a6eaf1d1bacb', threadId: 'a62e344f-30d3-4dc3-ac10-a6eaf1d1bacb', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, mcpServers: [], name: 'Walker', color: 'orange', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined }, { id: '68576ca8-3671-4e70-9e75-88281eec124b', threadId: 'a8576ca8-3671-4e70-9e75-88281eec124b', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, approvalMode: 'ask', name: 'Walker', color: 'red', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: 'b9c008d3-cd7b-4501-a413-946325bdfdf0', threadId: 'a9c008d3-cd7b-4501-a413-946325bdfdf0', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, mascotBody: 'circle', mascotMaterial: 'fluffy', name: 'Walker', color: 'blue', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: '95ab91e0-0843-482e-975a-20567e8cffa5', threadId: 'a5ab91e0-0843-482e-975a-20567e8cffa5', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, color: 'teal', name: 'Walker', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: 'd327f136-6944-4889-b44e-bd3844855671', threadId: 'a327f136-6944-4889-b44e-bd3844855671', title: '', description: '', soul: 'Be brief.\nSign every report.', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', color: 'coral', soulHash: 'f4e8be40f70663e6541dc463e4a5cce40da409fce73a3efdf7a346091c4694d7', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: '4d8c3c7c-f64e-41fa-a119-1e743f04c020', threadId: 'ad8c3c7c-f64e-41fa-a119-1e743f04c020', title: '', description: '', soul: 'Be brief.', notifications: false, modelSelection: [Object], createdAt: 0, hidden: false, color: 'blue', approvalMode: 'full', voice: 'calm', name: 'Walker', soulHash: '213c22ed7234eb11116e1e88f314c73cb3a019b5c87fe224b6ce5665bd9ec50e', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: '67fa5fe2-cea8-4dc8-972e-ce8d0d864d20', threadId: 'a7fa5fe2-cea8-4dc8-972e-ce8d0d864d20', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', color: 'yellow', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: 'c014f3b4-bedc-4993-883e-7ad3ba6f3728', threadId: 'a014f3b4-bedc-4993-883e-7ad3ba6f3728', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', section: 'Field', color: 'pink', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: 'b246fa7d-0174-4431-992f-ea2736b3712e', threadId: 'a246fa7d-0174-4431-992f-ea2736b3712e', title: 'Scout', description: 'Looks around.', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', color: 'cyan', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: '52f16f92-ae35-4405-a003-c405da182e7e', threadId: 'a2f16f92-ae35-4405-a003-c405da182e7e', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', color: 'purple', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: '3ce5e283-5089-46f4-b775-c1100a6d8f1c', threadId: 'ace5e283-5089-46f4-b775-c1100a6d8f1c', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', color: 'orange', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: 'eaf79ae1-94d2-4afb-88ac-a4dea988cdb8', threadId: 'aaf79ae1-94d2-4afb-88ac-a4dea988cdb8', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', color: 'red', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: '78106014-f789-4657-8f15-783ca51f8565', threadId: 'a8106014-f789-4657-8f15-783ca51f8565', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', color: 'blue', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: '2c07364a-913a-4f7b-ac59-ef3f1ad3340b', threadId: 'ac07364a-913a-4f7b-ac59-ef3f1ad3340b', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', color: 'teal', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: '09e86374-d96f-4147-9a2e-d9a162046f52', threadId: 'a9e86374-d96f-4147-9a2e-d9a162046f52', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', color: 'yellow', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: '8e6824ff-7170-426c-94b5-90656f00dd18', threadId: 'ae6824ff-7170-426c-94b5-90656f00dd18', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', color: 'pink', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: 'bot-fe5f290444bc8b03', threadId: '17f4f4e3-7f0d-4b0f-803e-a58a287a2702', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', color: 'cyan', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: 'c2e41e96-f654-4b2c-958e-35f28526d7b5', threadId: 'tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', color: 'purple', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: 'bc507214-ef16-48c3-8c9b-802eabf453b0', threadId: '90ae15e798b6fa95', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', color: 'orange', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] }, { id: '2791e262-0e17-4ba3-b870-63ed487d7975', threadId: 'thread-e89cd5f14d94fe45', title: '', description: '', soul: '', notifications: true, modelSelection: [Object], createdAt: 0, hidden: false, name: 'Walker', color: 'red', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', autoApprove: false, mainThreadKept: [Object], threadsIn: undefined, mcpServers: [Array] } ],
+    expected: [ { id: '6643f322-3b69-487f-8c3e-69055a0caab9', threadId: 'a643f322-3b69-487f-8c3e-69055a0caab9', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'purple', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: '2d92e674-020e-4948-8df1-12e908299adf', threadId: 'ad92e674-020e-4948-8df1-12e908299adf', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'orange', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: 'd8c91a05-581e-4e9f-beb7-5280d389fcd6', threadId: 'a8c91a05-581e-4e9f-beb7-5280d389fcd6', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'red', modelSelection: [Object], createdAt: 0, composio: false, browser: false, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: '062e344f-30d3-4dc3-ac10-a6eaf1d1bacb', threadId: 'a62e344f-30d3-4dc3-ac10-a6eaf1d1bacb', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'blue', modelSelection: [Object], createdAt: 0, mcpServers: [], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: '68576ca8-3671-4e70-9e75-88281eec124b', threadId: 'a8576ca8-3671-4e70-9e75-88281eec124b', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'green', modelSelection: [Object], createdAt: 0, approvalMode: 'ask', mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: 'b9c008d3-cd7b-4501-a413-946325bdfdf0', threadId: 'a9c008d3-cd7b-4501-a413-946325bdfdf0', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'coral', mascotMaterial: 'fluffy', mascotBody: 'circle', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: '95ab91e0-0843-482e-975a-20567e8cffa5', threadId: 'a5ab91e0-0843-482e-975a-20567e8cffa5', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'teal', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: 'd327f136-6944-4889-b44e-bd3844855671', threadId: 'a327f136-6944-4889-b44e-bd3844855671', name: 'Walker', title: '', description: '', soul: 'Be brief.\nSign every report.', soulHash: 'f4e8be40f70663e6541dc463e4a5cce40da409fce73a3efdf7a346091c4694d7', notifications: true, color: 'yellow', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: '4d8c3c7c-f64e-41fa-a119-1e743f04c020', threadId: 'ad8c3c7c-f64e-41fa-a119-1e743f04c020', name: 'Walker', title: '', description: '', soul: 'Be brief.', soulHash: '213c22ed7234eb11116e1e88f314c73cb3a019b5c87fe224b6ce5665bd9ec50e', notifications: false, color: 'blue', modelSelection: [Object], createdAt: 0, voice: 'calm', approvalMode: 'full', mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: '67fa5fe2-cea8-4dc8-972e-ce8d0d864d20', threadId: 'a7fa5fe2-cea8-4dc8-972e-ce8d0d864d20', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'cyan', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: 'c014f3b4-bedc-4993-883e-7ad3ba6f3728', threadId: 'a014f3b4-bedc-4993-883e-7ad3ba6f3728', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'purple', modelSelection: [Object], createdAt: 0, section: 'Field', mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: 'b246fa7d-0174-4431-992f-ea2736b3712e', threadId: 'a246fa7d-0174-4431-992f-ea2736b3712e', name: 'Walker', title: 'Scout', description: 'Looks around.', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'orange', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: '52f16f92-ae35-4405-a003-c405da182e7e', threadId: 'a2f16f92-ae35-4405-a003-c405da182e7e', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'red', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: '3ce5e283-5089-46f4-b775-c1100a6d8f1c', threadId: 'ace5e283-5089-46f4-b775-c1100a6d8f1c', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'blue', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: 'eaf79ae1-94d2-4afb-88ac-a4dea988cdb8', threadId: 'aaf79ae1-94d2-4afb-88ac-a4dea988cdb8', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'green', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: '78106014-f789-4657-8f15-783ca51f8565', threadId: 'a8106014-f789-4657-8f15-783ca51f8565', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'coral', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: '2c07364a-913a-4f7b-ac59-ef3f1ad3340b', threadId: 'ac07364a-913a-4f7b-ac59-ef3f1ad3340b', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'teal', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: '09e86374-d96f-4147-9a2e-d9a162046f52', threadId: 'a9e86374-d96f-4147-9a2e-d9a162046f52', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'yellow', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: '8e6824ff-7170-426c-94b5-90656f00dd18', threadId: 'ae6824ff-7170-426c-94b5-90656f00dd18', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'pink', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: 'bot-fe5f290444bc8b03', threadId: '17f4f4e3-7f0d-4b0f-803e-a58a287a2702', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'cyan', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: 'c2e41e96-f654-4b2c-958e-35f28526d7b5', threadId: 'tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'purple', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: 'bc507214-ef16-48c3-8c9b-802eabf453b0', threadId: '90ae15e798b6fa95', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'orange', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined }, { id: '2791e262-0e17-4ba3-b870-63ed487d7975', threadId: 'thread-e89cd5f14d94fe45', name: 'Walker', title: '', description: '', soul: '', soulHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', notifications: true, color: 'red', modelSelection: [Object], createdAt: 0, mcpServers: [Array], autoApprove: false, hidden: false, mainThreadKept: [Object], threadsIn: undefined } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:464:13
+✖ each opens the folder the other wrote (1643.620417ms)
+  Error: verification fixture roster differs from its seed; see /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/openmausbot-verification-evidence/server-1798000688278-28347.log
+      at launchVerificationServer (file://<worktree>/scripts/control-omb.ts:501:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startNode (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:105:18)
+      at async boot (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:119:17)
+      at async Object.cross (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:193:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:466:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:464:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

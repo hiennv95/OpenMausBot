@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { chmod } from "node:fs/promises";
 import { test } from "node:test";
-import { ACME, CLOUD, LAPTOP, fixture, timeless } from "./bot-move-rest-harness.mjs";
+import { ACME, CLOUD, LAPTOP, MODEL, fixture, timeless } from "./bot-move-rest-harness.mjs";
 
 const SEEDED_AT = 1_700_000_000_000;
 const REMOTE = "https://example.com/mcp";
@@ -322,6 +323,149 @@ for (const format of [2, 3]) {
       await arrived("w6", ["webhook:hook-w1-on"]);
       await agree("after the swap");
       assert.ok((await record("w1")).movedTo === undefined);
+    });
+  });
+}
+
+const ids8 = () => `${randomUUID().slice(0, 8)}${randomUUID().slice(0, 8)}`;
+const flip = (id) => id.replace(/^./, id[0] === "a" ? "b" : "a");
+const arrival = (extra = {}, team = CLOUD) => {
+  const id = randomUUID();
+  return { id, threadId: flip(id), name: "Walker", useDefaults: false, modelSelection: MODEL, arriving: { team }, ...extra };
+};
+const effort = (level, extra = {}) => arrival({ modelSelection: { ...MODEL, effort: level }, ...extra });
+
+/** What an arrival may bring besides a name and a model: Node makes the bot of them all. */
+const brought = () => [
+  ["a conversation id that is not a UUID", arrival({ threadId: "thread-" + ids8() })],
+  ["a short conversation id", arrival({ threadId: ids8() })],
+  ["a conversation id of 128 characters", arrival({ threadId: "t".repeat(128) })],
+  ["a bot id that is not a UUID", arrival({ id: `bot-${ids8()}`, threadId: randomUUID() })],
+  ["a model and an effort", effort("high")],
+  ["a model, an effort and available models only", effort("max", { requireAvailableModel: true })],
+  ["every effort level", { ...effort("low") }],
+  ["an effort level the engine does not offer", effort("none")],
+  ["an effort level that is not one", effort("loud")],
+  ["an effort of the wrong kind", effort(3)],
+  ["persistent effort", effort("persistent")],
+  ["a variant", arrival({ modelSelection: { ...MODEL, variant: "fast" } })],
+  ["a variant that is not valid", arrival({ modelSelection: { ...MODEL, variant: " fast" } })],
+  ["a variant and an effort", arrival({ modelSelection: { ...MODEL, variant: "fast", effort: "high" } })],
+  ["a model with an unknown field", arrival({ modelSelection: { ...MODEL, speed: 1 } })],
+  ["a model and an effort on an instance nobody has", arrival({ modelSelection: { instanceId: "nowhere", model: "m", effort: "high" } })],
+  ["a model and a variant on an instance nobody has", arrival({ modelSelection: { instanceId: "nowhere", model: "m", variant: "v" } })],
+  ["a model with padded names", arrival({ modelSelection: { instanceId: "  claude  ", model: "  claude-sonnet-5 ", effort: "high" } })],
+  ["a model of 501 characters", arrival({ modelSelection: { instanceId: "claude", model: "m".repeat(501) } })],
+  ["a model chosen in settings", arrival({ modelSelection: undefined, settings: { modelSelection: { ...MODEL, effort: "low" } } })],
+  ["a title and a description", arrival({ title: "Scout", description: "Looks around." })],
+  ["a department", arrival({ section: "  Field  " })],
+  ["a department that is nothing", arrival({ section: null })],
+  ["a title that is too long", arrival({ title: "t".repeat(201) })],
+  ["settings of a bot", arrival({ settings: { soul: "Be brief.", color: "blue", approvalMode: "full", notifications: false, voice: "calm" } })],
+  ["standing instructions", arrival({ settings: { soul: "Be brief.\nSign every report." } })],
+  ["a colour", arrival({ settings: { color: "teal" } })],
+  ["a mascot", arrival({ settings: { mascotBody: "circle", mascotMaterial: "fluffy" } })],
+  ["a colour that is not one", arrival({ settings: { color: "mauve" } })],
+  ["approval that asks", arrival({ settings: { approvalMode: "ask" } })],
+  ["approval that is custom", arrival({ settings: { approvalMode: "custom" } })],
+  ["approval that is nothing", arrival({ settings: { approvalMode: "sometimes" } })],
+  ["no MCP servers", arrival({ settings: { mcpServers: [] } })],
+  ["both off", arrival({ settings: { browser: false, composio: false } })],
+  ["a field no bot has", arrival({ settings: { nothing: 1 } })],
+  ["settings that are not an object", arrival({ settings: [] })],
+  ["defaults asked for", arrival({ useDefaults: true })],
+  ["defaults asked for in the wrong way", arrival({ useDefaults: "no" })],
+];
+
+/** What Rust still answers 501 for, with nothing written: creation has no way to store these settings yet. */
+const refused = () => [
+  ["approval that is automatic", arrival({ settings: { approvalMode: "auto" } })],
+  ["MCP servers", arrival({ settings: { mcpServers: ["cmd-a", "cmd-b", "web-a", "ghost"] } })],
+  ["MCP servers that are nothing", arrival({ settings: { mcpServers: null } })],
+  ["a name listed twice", arrival({ settings: { mcpServers: ["cmd-a", "cmd-a"] } })],
+  ["a server name that is not valid", arrival({ settings: { mcpServers: ["Bad Name"] } })],
+  ["a server name Node keeps for itself", arrival({ settings: { mcpServers: ["agents"] } })],
+  ["a hundred servers", arrival({ settings: { mcpServers: Array.from({ length: 100 }, (_, i) => `s${i}`) } })],
+  ["a hundred and one servers", arrival({ settings: { mcpServers: Array.from({ length: 101 }, (_, i) => `s${i}`) } })],
+  ["MCP servers that are not names", arrival({ settings: { mcpServers: [1] } })],
+  ["the browser on", arrival({ settings: { browser: true } })],
+  ["the apps on", arrival({ settings: { composio: true } })],
+  ["a top-level field that is a setting", arrival({ soul: "top" })],
+  ["a copy marker", arrival({ copied: true })],
+];
+
+for (const format of [2, 3]) {
+  test(`a bot arrives with what it was made with, like pinned Node on format ${format}`, { skip: process.platform === "win32", timeout: 600_000 }, async (t) => {
+    const world = await fixture(t, format, {
+      names: ["seedbot"],
+      config: () => ({ mcpServers: { "cmd-a": { command: "node" }, "cmd-b": { command: "npx" }, "web-a": { url: REMOTE } } }),
+    });
+    const { live, ownerHeaders } = world;
+    const post = (body) => Promise.all([live.node, live.rust].map((side) => world.request(side.url, "/api/bots", {
+      method: "POST", headers: { "content-type": "application/json", ...ownerHeaders(side.url) }, body: JSON.stringify(body),
+    })));
+    const clean = (value, key) => {
+      if (typeof value === "number" && ["at", "createdAt", "updatedAt", "lastThreadOrderAt", "hold"].includes(key)) return 0;
+      if (key === "threadsIn") return undefined;
+      if (Array.isArray(value)) return value.map((item) => clean(item));
+      if (!value || typeof value !== "object") return value;
+      return Object.fromEntries(Object.entries(value).filter(([field]) => !["cursor", "seq"].includes(field)).map(([field, item]) => [field, clean(item, field)]));
+    };
+    const roster = async (dir) => clean(JSON.parse(await world.read(dir, "bots.json")).filter((bot) => made.includes(bot.id)));
+    const made = [];
+    const differ = (ours, theirs, path = "") => {
+      if (JSON.stringify(ours) === JSON.stringify(theirs)) return [];
+      if (ours && theirs && typeof ours === "object" && typeof theirs === "object") {
+        return [...new Set([...Object.keys(ours), ...Object.keys(theirs)])].flatMap((key) => differ(ours[key], theirs[key], `${path}.${key}`));
+      }
+      return [`${path}: rust ${JSON.stringify(ours)} node ${JSON.stringify(theirs)}`];
+    };
+
+    await t.test("each arrival answers like Node and writes the same record", async () => {
+      const mismatched = [];
+      const accepted = [];
+      for (const [label, body] of brought()) {
+        const [theirs, ours] = await post(body);
+        try { assert.deepEqual(clean(ours), clean(theirs)); } catch { mismatched.push(`${label}\n  ${differ(clean(ours), clean(theirs)).join("\n  ")}`); }
+        if (theirs.status === 201) { made.push(theirs.body.bot.id); accepted.push(label); }
+      }
+      assert.deepEqual(mismatched, []);
+      for (const label of ["a conversation id that is not a UUID", "a model and an effort", "settings of a bot", "no MCP servers", "a title and a description"]) {
+        assert.ok(accepted.includes(label), `Node makes a bot of: ${label}`);
+      }
+      assert.deepEqual(await roster(live.rust.dir), await roster(live.node.dir), "persisted records");
+    });
+
+    await t.test("what creation cannot store yet is refused in words and writes nothing", async () => {
+      const everyone = async () => JSON.parse(await world.read(live.rust.dir, "bots.json")).map((bot) => bot.id);
+      const before = await everyone();
+      for (const [label, body] of refused()) {
+        const ours = await world.request(live.rust.url, "/api/bots", {
+          method: "POST", headers: { "content-type": "application/json", ...ownerHeaders(live.rust.url) }, body: JSON.stringify(body),
+        });
+        assert.deepEqual(ours, { status: 501, body: { error: "this bot creation setting is not available" } }, label);
+      }
+      assert.deepEqual(await everyone(), before, "nothing written");
+    });
+
+    await t.test("the bots that arrived switch off the command servers they bring, and come out the same", async () => {
+      for (const id of made) {
+        const [theirs, ours] = await Promise.all([live.node, live.rust].map((side) => world.request(side.url, `/api/bot-moves/${id}`, {
+          method: "POST", headers: { "content-type": "application/json", ...ownerHeaders(side.url) },
+          body: JSON.stringify({ v: 1, state: "arrived", team: CLOUD, on: [] }),
+        })));
+        assert.deepEqual(timeless(ours), timeless(theirs), `arrived ${id}`);
+      }
+      assert.deepEqual(await roster(live.rust.dir), await roster(live.node.dir), "persisted records after they arrived");
+      const [theirs, ours] = await Promise.all([live.node, live.rust].map((side) => world.request(side.url, "/api/bots?messages=0", { headers: ownerHeaders(side.url) })));
+      assert.deepEqual(clean(ours), clean(theirs), "the bots a person sees");
+    });
+
+    await t.test("each opens the folder the other wrote", async () => {
+      world.members.push(...made);
+      await world.cross();
+      const [theirs, ours] = await Promise.all([live.node, live.rust].map((side) => world.request(side.url, "/api/bots?messages=0", { headers: ownerHeaders(side.url) })));
+      assert.deepEqual(clean(ours), clean(theirs));
     });
   });
 }

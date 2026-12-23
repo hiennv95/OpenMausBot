@@ -11,14 +11,15 @@ use sha2::{Digest, Sha256};
 const ROTATION: [&str; 10] = [
     "green", "blue", "red", "orange", "purple", "cyan", "pink", "yellow", "teal", "coral",
 ];
-const KEYS: [&str; 7] = [
-    "id",
-    "threadId",
-    "name",
-    "useDefaults",
-    "modelSelection",
-    "requireAvailableModel",
-    "arriving",
+const EFFORT_LEVELS: [&str; 8] = [
+    "none",
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max",
+    "ultra",
+    "persistent",
 ];
 const MAX_ROSTER_BYTES: usize = 8 * 1024 * 1024;
 
@@ -236,27 +237,7 @@ fn kept_ids(
         return Err(taken("this conversation id is already used here"));
     }
     let thread = thread.map_or_else(|| uuid::Uuid::new_v4().to_string(), str::to_owned);
-    if uuid::Uuid::parse_str(&thread).is_err() {
-        return Err(refuse(
-            StatusCode::NOT_IMPLEMENTED,
-            "this bot creation setting is not available",
-        ));
-    }
     Ok((id.to_owned(), thread))
-}
-
-/// The keys of a body that asks for an arrival and nothing more than a move sends.
-pub(super) fn plain(body: &Map<String, Value>) -> Result<(), Box<Response>> {
-    if body.keys().all(|key| KEYS.contains(&key.as_str()))
-        && body.get("useDefaults") == Some(&Value::Bool(false))
-    {
-        Ok(())
-    } else {
-        Err(refuse(
-            StatusCode::NOT_IMPLEMENTED,
-            "this bot creation setting is not available",
-        ))
-    }
 }
 
 pub(super) fn is_owner_request(headers: &HeaderMap) -> bool {
@@ -297,7 +278,8 @@ pub(super) fn over_limit() -> Response {
     )
 }
 
-/// The body a move sends, as the settings that make the bot: its name and model.
+/// The body of an arrival as the settings that make the bot: Node drops what only the move reads and makes the bot without
+/// this place's New bot defaults.
 pub(super) fn asked(body: &Map<String, Value>) -> Result<Map<String, Value>, Box<Response>> {
     let bad = |message: &str| refuse(StatusCode::BAD_REQUEST, message);
     if body
@@ -311,85 +293,147 @@ pub(super) fn asked(body: &Map<String, Value>) -> Result<Map<String, Value>, Box
     {
         return Err(bad("requireAvailableModel requires modelSelection"));
     }
-    plain(body)?;
-    if let Some(named) = body.get("modelSelection") {
-        let Some(named) = named.as_object() else {
-            return Err(bad("modelSelection is not valid"));
-        };
-        for key in ["instanceId", "model"] {
-            if named
-                .get(key)
-                .and_then(Value::as_str)
-                .is_none_or(|text| trim(text).is_empty())
-            {
-                return Err(bad(&format!("modelSelection.{key} is not valid")));
-            }
-        }
-    }
-    let mut asked = Map::new();
-    asked.insert("useDefaults".into(), Value::Bool(false));
-    if let Some(name) = body.get("name") {
-        asked.insert("name".into(), name.clone());
-    }
-    Ok(asked)
-}
-
-/// Node's `checkedModelSelection` for what a move names: the instance and model, and that the instance offers the model
-/// when the move asks for that.
-pub(super) fn offered(
-    lease: &WorkspaceLease,
-    body: &Map<String, Value>,
-    configured: Value,
-) -> Result<Value, Box<Response>> {
-    let Some(named) = body.get("modelSelection") else {
-        return Ok(configured);
-    };
-    let bad = |message: &str| refuse(StatusCode::BAD_REQUEST, message);
-    let named = named.as_object().expect("a named model is an object");
-    let text = |key: &str| trim(named[key].as_str().expect("a named model is text")).to_owned();
-    let (instance, model) = (text("instanceId"), text("model"));
-    if named.contains_key("effort") || named.contains_key("variant") {
+    if body.contains_key("copied") {
         return Err(refuse(
             StatusCode::NOT_IMPLEMENTED,
             "this bot creation setting is not available",
         ));
     }
-    if body.get("requireAvailableModel") == Some(&Value::Bool(true)) {
-        let unavailable = || Box::new(StatusCode::SERVICE_UNAVAILABLE.into_response());
-        let root = lease.open_root().map_err(|_| unavailable())?;
-        let config =
-            crate::workspace::provider_settings::read_config(&root).map_err(|_| unavailable())?;
-        let fleet = omb_backend::engine::provider_fleet::provider_fleet(&config)
-            .map_err(|_| unavailable())?;
-        let official = fleet
-            .allows_anonymous_codex_catalog()
-            .then(|| crate::workspace::provider_startup::official_catalog(&root, lease.directory()))
-            .flatten();
-        let rows = omb_backend::engine::provider_view::describe_instances(
-            &root,
-            &fleet,
-            official.as_ref(),
-        );
-        let Some(row) = rows
-            .iter()
-            .find(|row| row["instanceId"] == instance.as_str())
-        else {
+    let mut asked: Map<String, Value> = body
+        .iter()
+        .filter(|(key, _)| {
+            !matches!(
+                key.as_str(),
+                "id" | "threadId" | "arriving" | "requireAvailableModel"
+            )
+        })
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect();
+    asked.insert("useDefaults".into(), Value::Bool(false));
+    Ok(asked)
+}
+
+/// Node's `checkedModelSelection` for what a bot arrives with: the schema's own checks on the named model, that the
+/// instance offers the model when the move asks for that, and the effort or variant its engine offers.
+pub(super) fn offered(
+    lease: &WorkspaceLease,
+    require_available: bool,
+    named: Option<Value>,
+    configured: Value,
+) -> Result<Value, Box<Response>> {
+    let Some(named) = named else {
+        return Ok(configured);
+    };
+    let bad = |message: &str| refuse(StatusCode::BAD_REQUEST, message);
+    let Some(named) = named.as_object() else {
+        return Err(bad("modelSelection is not valid"));
+    };
+    let text = |key: &str, most: usize| {
+        named
+            .get(key)
+            .and_then(Value::as_str)
+            .map(trim)
+            .filter(|text| (1..=most).contains(&text.chars().count()))
+            .map(str::to_owned)
+            .ok_or_else(|| bad(&format!("modelSelection.{key} is not valid")))
+    };
+    let (instance, model) = (text("instanceId", 200)?, text("model", 500)?);
+    let effort = match named.get("effort") {
+        None => None,
+        Some(Value::String(level)) if EFFORT_LEVELS.contains(&level.as_str()) => {
+            Some(level.clone())
+        }
+        Some(_) => return Err(bad("modelSelection.effort is not valid")),
+    };
+    let variant = match named.get("variant") {
+        None => None,
+        Some(Value::String(id))
+            if (1..=256).contains(&id.chars().count())
+                && trim(id) == id
+                && !id.chars().any(char::is_control) =>
+        {
+            Some(id.clone())
+        }
+        Some(_) => return Err(bad("modelSelection.variant is not valid")),
+    };
+    if let Some(key) = named
+        .keys()
+        .find(|key| !matches!(key.as_str(), "instanceId" | "model" | "effort" | "variant"))
+    {
+        return Err(bad(&format!("unsupported bot field: {key}")));
+    }
+    if effort.is_some() && variant.is_some() {
+        return Err(bad("modelSelection is not valid"));
+    }
+    let mut selection = json!({"instanceId": instance, "model": model});
+    if let Some(effort) = &effort {
+        selection["effort"] = json!(effort);
+    }
+    if let Some(variant) = &variant {
+        selection["variant"] = json!(variant);
+    }
+    if !require_available && effort.is_none() && variant.is_none() {
+        return Ok(selection);
+    }
+    let unavailable = || Box::new(StatusCode::SERVICE_UNAVAILABLE.into_response());
+    let root = lease.open_root().map_err(|_| unavailable())?;
+    let config =
+        crate::workspace::provider_settings::read_config(&root).map_err(|_| unavailable())?;
+    let fleet =
+        omb_backend::engine::provider_fleet::provider_fleet(&config).map_err(|_| unavailable())?;
+    let official = fleet
+        .allows_anonymous_codex_catalog()
+        .then(|| crate::workspace::provider_startup::official_catalog(&root, lease.directory()))
+        .flatten();
+    let rows =
+        omb_backend::engine::provider_view::describe_instances(&root, &fleet, official.as_ref());
+    let row = rows
+        .iter()
+        .find(|row| row["instanceId"] == instance.as_str());
+    let option = row.and_then(|row| {
+        row["models"]["options"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|option| option["id"] == model.as_str())
+    });
+    if require_available {
+        let Some(row) = row else {
             return Err(bad(&format!(
                 "model instance \"{instance}\" is unavailable"
             )));
         };
-        let models = &row["models"];
-        let offered = models["default"] == model.as_str()
-            || models["options"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .any(|option| option["id"] == model.as_str());
-        if !offered {
+        if row["models"]["default"] != model.as_str() && option.is_none() {
             return Err(bad(&format!(
                 "model \"{model}\" is not offered by instance \"{instance}\""
             )));
         }
     }
-    Ok(json!({"instanceId": instance, "model": model}))
+    let Some(row) = row else {
+        return Ok(selection);
+    };
+    if row["capabilities"].is_null() {
+        return Err(refuse(
+            StatusCode::NOT_IMPLEMENTED,
+            "this bot creation setting is not available",
+        ));
+    }
+    if let Some(effort) = &effort {
+        let levels = option
+            .and_then(|option| option["effortLevels"].as_array())
+            .or_else(|| row["capabilities"]["effortLevels"].as_array());
+        if !levels
+            .into_iter()
+            .flatten()
+            .any(|level| level == effort.as_str())
+        {
+            return Err(bad(&format!(
+                "effort \"{effort}\" is not offered by this bot's engine"
+            )));
+        }
+    }
+    if variant.is_some() && row["capabilities"]["modelVariants"] != true {
+        return Err(bad("model variants are not offered by this bot's engine"));
+    }
+    Ok(selection)
 }

@@ -100,6 +100,7 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
     assert.match(line, /^openmausbot server on http:\/\/127\.0\.0\.1:[1-9]\d*$/);
     return { child, lines, url: line.split(" ").at(-1), dir };
   };
+  const members = [seeded.starter, ...Object.values(ids)];
   const startNode = async (source) => {
     const node = await launchVerificationServer({ OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0" },
       undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (nodeConfig, copy) => {
@@ -109,7 +110,7 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
         for (const name of AUTOMATION_FILES) {
           try { copyFileSync(join(source, name), join(copy, name)); } catch (error) { if (error.code !== "ENOENT") throw error; }
         }
-      }, { starter: seeded.starter, members: [seeded.starter, ...Object.values(ids)] });
+      }, { starter: seeded.starter, members });
     nodes.push({ node });
     return { node, url: node.info.url, dir: node.info.dataDir };
   };
@@ -193,5 +194,5 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
     await watch();
   };
   const environment = () => readFile(join(root, "environment-id"), "utf8").then((id) => createHash("sha256").update(id.trim()).digest("hex").slice(0, 8));
-  return { ids, seeded, live, owner, root, ownerHeaders, both, move, state, record, read, kept, agree, reboot, cross, watch, environment, request };
+  return { members, ids, seeded, live, owner, root, ownerHeaders, both, move, state, record, read, kept, agree, reboot, cross, watch, environment, request };
 }

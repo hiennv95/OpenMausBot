@@ -1562,6 +1562,13 @@ fn abandon<T>(directory: &Path, db: &mut Connection, error: io::Error) -> io::Re
     Err(error)
 }
 
+fn own_thread_id(id: &str) -> bool {
+    (8..=128).contains(&id.len())
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+}
+
 fn recover_append(directory: &Path, db: &mut Connection) -> io::Result<()> {
     let Some(raw) = meta(db, "undo")? else {
         return Ok(());
@@ -1614,13 +1621,7 @@ fn recover_append(directory: &Path, db: &mut Connection) -> io::Result<()> {
                 && undo.rows.iter().all(|row| row.prev.is_none())
         }
     };
-    if !valid_format
-        || !valid_rows
-        || undo
-            .rows
-            .iter()
-            .any(|row| Uuid::parse_str(&row.id).is_err())
-    {
+    if !valid_format || !valid_rows || undo.rows.iter().any(|row| !own_thread_id(&row.id)) {
         return Err(invalid("invalid bot append journal"));
     }
     let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;

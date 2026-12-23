@@ -54,3 +54,31 @@ an arrival whenever any automation file named the bot.
 - Defects (each reverted): [route files not read](hooks-defect-no-route-file.log), [another bot's rows named](hooks-defect-any-bot.log),
   [everything named when the request lists nothing](hooks-defect-unlisted.log): each fails at the first arrival that shows it.
 - [hooks-regression.log](hooks-regression.log): the same set as section 1: 277 tests, 275 pass, 0 skipped, 2 fail (`paired` and its suite).
+
+## 3. A bot that arrives with what it was made with
+
+Creation under `arriving` answered 501 for any setting beyond a name and a model, for an effort or variant, and for a
+conversation id that is not a UUID. It now takes the body the way Node does (`useDefaults` is forced off, `id`,
+`threadId`, `requireAvailableModel` and `arriving` are read by the move, not the profile) and goes through the same settings
+path as an ordinary bot.
+
+- Settings that ordinary creation already stores now arrive too: title, description, department, standing instructions,
+  colour (kept as asked; the rotation colour only fills a gap), mascot, `approvalMode` ask or full, `browser` and `composio`
+  false, `mcpServers: []`, and a model chosen in `settings`.
+- The named model is checked in Node's order: the schema (lengths, unknown fields, effort level, variant text, not both),
+  then `requireAvailableModel`, then that the engine offers the effort (model option first, then the engine) or variants.
+  An instance nobody has takes an effort without a check, as in Node. An engine whose capabilities Rust cannot describe
+  answers 501 rather than a guess.
+- A conversation id of letters, digits, `-` and `_` (8 to 128) is kept as it is; the append journal's recovery checked for
+  a UUID and refused such a row, so a failed write could not be settled.
+- Still refused in words (501, nothing written; tested on Rust alone because Node makes these bots): `approvalMode`
+  auto, `browser` or `composio` true, any `mcpServers` other than `[]` (or null), a top-level `soul`, and `copied`.
+  Ordinary creation cannot store them either.
+- Known difference left: an invalid `mascotMaterial` answers "mascotMaterial must be fluffy, matte, metallic, or null"
+  where Node says "mascotMaterial is not valid". It is ordinary creation's message, not the arrival's.
+- [create-red.log](create-red.log): 8 of 36 fail on the webhooks build. [create-green.log](create-green.log): 36 of 36 pass,
+  0 skipped. Defects (each reverted): [every effort offered](create-defect-effort.log) and
+  [a requested colour overwritten by the rotation](create-defect-color.log): both 8 of 36 fail.
+- [create-regression.log](create-regression.log): 287 tests, 283 pass, 4 fail, 0 skipped: `paired` and its suite, and
+  `a bot that arrives changes for phones and the app with the same frames` (format 2) and its suite, where Node sent an extra
+  `notify` frame once. The file alone passed twice afterwards ([create-arrive-rerun.log](create-arrive-rerun.log): 14 of 14).

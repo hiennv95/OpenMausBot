@@ -1,0 +1,32 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 396
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+▶ a bot that arrives by a move is made like pinned Node on format 2
+  ✔ callers: only a move's own caller makes one (14.677875ms)
+  ✔ a request that is not a good arrival is refused and nothing is written (44.088292ms)
+  ✔ a desktop move makes a bot held, hidden and silent, then again is refused (15117.778166ms)
+  ✔ a refused try may be retried with the same id (15241.772042ms)
+  ✔ the bots that arrived are still held after a restart, and each opens the other's folder (1641.02525ms)
+✔ a bot that arrives by a move is made like pinned Node on format 2 (34700.591541ms)
+▶ a bot that arrives by a move is made like pinned Node on format 3
+  ✔ callers: only a move's own caller makes one (8.368ms)
+  ✔ a request that is not a good arrival is refused and nothing is written (50.055458ms)
+  ✔ a desktop move makes a bot held, hidden and silent, then again is refused (15188.941959ms)
+  ✔ a refused try may be retried with the same id (15439.155917ms)
+  ✔ the bots that arrived are still held after a restart, and each opens the other's folder (1624.86875ms)
+✔ a bot that arrives by a move is made like pinned Node on format 3 (35210.166084ms)
+✔ a bot arrives only where one person signs in, like pinned Node on format 2 (15570.785375ms)
+✔ a bot arrives only where one person signs in, like pinned Node on format 3 (17555.630458ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 103411.043458

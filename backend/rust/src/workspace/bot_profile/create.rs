@@ -288,19 +288,28 @@ fn save(
             "department bot defaults are not available",
         );
     }
-    let model = settings
-        .shift_remove("modelSelection")
+    let named = settings.shift_remove("modelSelection");
+    let model = named
+        .clone()
         .unwrap_or_else(|| config["defaultModelSelection"].clone());
-    if ["instanceId", "model"].iter().any(|field| {
-        model[*field]
-            .as_str()
-            .is_none_or(|value| value.trim().is_empty())
-    }) {
+    if (named.is_none() || arrival.is_none())
+        && ["instanceId", "model"].iter().any(|field| {
+            model[*field]
+                .as_str()
+                .is_none_or(|value| value.trim().is_empty())
+        })
+    {
         return error(StatusCode::NOT_IMPLEMENTED, "a bot model must be selected");
     }
-    let model = if let Some(arrival) = &arrival {
-        settings.insert("color".into(), json!(arrival.color));
-        match arrive::offered(lease, body, model) {
+    let model = if arrival.is_some() {
+        if !settings.contains_key("color") {
+            settings.insert(
+                "color".into(),
+                json!(arrival.as_ref().expect("arrival").color),
+            );
+        }
+        let require = body.get("requireAvailableModel") == Some(&Value::Bool(true));
+        match arrive::offered(lease, require, named, model) {
             Ok(model) => model,
             Err(refusal) => return *refusal,
         }
