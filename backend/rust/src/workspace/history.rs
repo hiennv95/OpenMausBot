@@ -2,6 +2,8 @@ mod bot_lifecycle;
 mod bot_link_dial;
 mod bot_link_file;
 mod bot_link_local;
+mod bot_link_run;
+pub(super) use bot_link_run::Runs;
 mod bot_link_sync;
 pub(crate) use bot_link_local::guard;
 mod branch;
@@ -301,6 +303,27 @@ impl MessageWriter {
                 },
             )?;
             Ok((terminal, activity, digest))
+        })
+    }
+
+    /// A quiet activity line at the end of a conversation, which no model reads.
+    pub(super) fn append_activity(
+        &self,
+        held: &WorkspaceLease,
+        thread: &str,
+        body: Value,
+    ) -> io::Result<Value> {
+        self.write(held, |tx| {
+            let id = uuid::Uuid::new_v4().to_string();
+            let mut row = json!({
+                "id": id, "at": now_ms()?, "parentId": active_leaf(tx, thread)?, "role": "bot",
+            });
+            if let (Some(row), Value::Object(body)) = (row.as_object_mut(), body) {
+                row.extend(body);
+            }
+            insert_live_summary(tx, thread, &row)?;
+            set_leaf(tx, thread, &id)?;
+            Ok(row)
         })
     }
 
@@ -2021,6 +2044,7 @@ pub(super) fn router(
         asset_slots: ReadSlots::new(2, 16),
         link: Arc::default(),
     };
+    reads.app.workspace.runs.bind_reads(reads.clone());
     bot_link_dial::resume(&reads);
     Router::new()
         .route("/api/bots/{id}", get(bot))

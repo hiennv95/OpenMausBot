@@ -81,6 +81,8 @@ pub struct CreatedTask {
     unread: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quiet: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    opened_by: Option<Value>,
 }
 
 /// What a person's request adds to a new task beyond its title and approval.
@@ -91,6 +93,8 @@ pub struct TaskOptions {
     pub model_selection: Option<Value>,
     pub quiet: bool,
     pub device: Option<String>,
+    /// Who opened the thread when it is not the person: the bot of another place that handed work over.
+    pub opened_by: Option<Value>,
 }
 
 impl CreatedTask {
@@ -115,6 +119,7 @@ impl CreatedTask {
             approval,
             unread: false,
             quiet: options.quiet.then_some(true),
+            opened_by: options.opened_by,
         })
     }
 
@@ -1060,6 +1065,7 @@ mod tests {
             approval: TaskApproval::ask(),
             unread: false,
             quiet: None,
+            opened_by: None,
         };
         assert_eq!(task.creation_key(), Some("key"));
         let bare = CreatedTask {

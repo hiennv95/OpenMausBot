@@ -5,6 +5,7 @@ use url::Url;
 
 pub mod dial;
 pub mod frames;
+pub mod run;
 pub mod spool;
 
 pub const STATE_FILE: &str = "bot-link.json";
@@ -570,6 +571,12 @@ fn literal_true(value: &Value) -> Option<Value> {
 /// `bot-link.json` as this place reads it (Node's `stateSchema` and `readState`): a record that is not JSON, fails the
 /// schema, is another place's, or names only this place, is no link. Anything else is this place's link.
 pub fn read(bytes: &[u8], own: &str, now: u64) -> Read {
+    read_running(bytes, own, now, false)
+}
+
+/// `runs`: this place runs the work other places hand it, so a hand-off without its result is a link in use, not one
+/// this place cannot serve.
+pub fn read_running(bytes: &[u8], own: &str, now: u64, runs: bool) -> Read {
     let Ok(Value::Object(state)) = crate::json_input::from_slice::<Value>(bytes) else {
         return Read::Off;
     };
@@ -674,9 +681,10 @@ pub fn read(bytes: &[u8], own: &str, now: u64) -> Read {
                 || link["place"]["id"] == own
         })
     });
-    let running = clean["work"]
-        .as_object()
-        .is_some_and(|work| work.values().any(|row| row.get("done").is_none()));
+    let running = !runs
+        && clean["work"]
+            .as_object()
+            .is_some_and(|work| work.values().any(|row| row.get("done").is_none()));
     if asks_a_cloud || others || lapsed || running {
         return Read::Unserved;
     }

@@ -1,0 +1,28 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 2.1s using pnpm v10.33.0
+✔ a place that cancels work while it runs, or while it waits, is answered stopped by Rust as by Node, on format 2 (7328.803167ms)
+✔ bye while work runs stops the turn and leaves no row running, on format 2 (1916.254875ms)
+✔ unlinking the place while its work runs stops the turn, on format 2 (1941.116834ms)
+✔ a second admin signing in ends the link and stops its work, on format 2 (1871.976041ms)
+✔ a bot paused or held by a move takes no work that waited for it, and the place is told, on format 2 (1928.3775ms)
+✔ deleting the bot while its work runs stops the turn and tells the place, on format 2 (1893.92175ms)
+✔ a restart while work runs ends it as Rust's other cut turns end and tells the place, on format 2 (1928.560375ms)
+✔ a restart that kills Rust while work runs ends the work interrupted and tells the place, on format 2 (1823.272625ms)
+✔ a place that cancels work while it runs, or while it waits, is answered stopped by Rust as by Node, on format 3 (7630.397167ms)
+✔ bye while work runs stops the turn and leaves no row running, on format 3 (2095.891708ms)
+✔ unlinking the place while its work runs stops the turn, on format 3 (2132.449041ms)
+✔ a second admin signing in ends the link and stops its work, on format 3 (2145.266583ms)
+✔ a bot paused or held by a move takes no work that waited for it, and the place is told, on format 3 (2133.998667ms)
+✔ deleting the bot while its work runs stops the turn and tells the place, on format 3 (2201.438625ms)
+✔ a restart while work runs ends it as Rust's other cut turns end and tells the place, on format 3 (2156.72625ms)
+✔ a restart that kills Rust while work runs ends the work interrupted and tells the place, on format 3 (2133.734584ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43643.556208

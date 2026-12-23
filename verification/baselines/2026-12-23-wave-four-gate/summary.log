@@ -1,0 +1,29 @@
+    Finished `release` profile [optimized] target(s) in 0.07s
+    Finished `release` profile [optimized] target(s) in 0.07s
+fmt
+clippy '' 0
+clippy '--no-default-features' 0
+clippy '--features companion-direct' 0
+clippy '--features contract-fixture' 0
+clippy '--all-features' 0
+cargo 0
+764 0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 291 filtered out; finished in 0.01s
+test result: ok. 291 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 27.09s
+ℹ tests 1013
+ℹ pass 1005
+ℹ fail 2
+ℹ skipped 4
+ℹ todo 2
+✖ failing tests:
+✖ paired (1.2235ms)
+✔ Published Node 0.1.213 can resume and write the workspace after Rust writes (1968.427875ms)
+✔ Published Node 0.1.213 and the default Rust release hand format 2 back and forth (7304.661791ms)
+✔ Published Node 0.1.213 and the default Rust release hand format 3 back and forth (7679.671833ms)
+✔ Published Node 0.1.213 does not answer a request again after Rust finished it on format 2 (13124.011125ms)
+✔ Published Node 0.1.213 does not answer a request again after Rust finished it on format 3 (13322.906417ms)
+✔ Rust cannot start a bot outside Ask, loses nothing it was sent, and Node answers it afterwards on format 2 (3132.603375ms)
+✔ Rust cannot start a bot outside Ask, loses nothing it was sent, and Node answers it afterwards on format 3 (3424.750833ms)
+ℹ pass 7
+ℹ fail 0
+

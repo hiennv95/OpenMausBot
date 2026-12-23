@@ -1,0 +1,64 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 2.4s using pnpm v10.33.0
+✖ a file comes with the work only at the size the frame names, on format 2 (2438.73225ms)
+✖ a file comes with the work only at the size the frame names, on format 3 (2059.643666ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4881.811875
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:189:3
+✖ a file comes with the work only at the size the frame names, on format 2 (2438.73225ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   true,
+  +   'done'
+  -   false,
+  -   'refused'
+    ]
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:198:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ true, 'done' ],
+    expected: [ false, 'refused' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:189:3
+✖ a file comes with the work only at the size the frame names, on format 3 (2059.643666ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   true,
+  +   'done'
+  -   false,
+  -   'refused'
+    ]
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:198:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ true, 'done' ],
+    expected: [ false, 'refused' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -107,8 +107,21 @@ impl std::fmt::Display for ShutdownCut {
 
 impl std::error::Error for ShutdownCut {}
 
+/// How a turn ended, for what waits on it.
+pub(super) struct Ended {
+    pub(super) thread: String,
+    /// It answered.
+    pub(super) ok: bool,
+    /// Someone stopped it.
+    pub(super) stopped: bool,
+    pub(super) text: String,
+}
+
+pub(super) type EndedHook = Arc<dyn Fn(Ended) + Send + Sync>;
+
 #[derive(Clone)]
 pub(super) struct Dispatch {
+    ended: Arc<OnceLock<EndedHook>>,
     active: Arc<control::ActiveTurns>,
     /// Each thread's last request dispatched by this process, which an idle Stop cancels.
     latest: Arc<Mutex<HashMap<String, String>>>,
@@ -143,8 +156,38 @@ impl Dispatch {
         self.active.deleted(bot);
     }
 
+    /// Told of every turn that ends, once it is written down.
+    pub(super) fn on_ended(&self, hook: EndedHook) -> bool {
+        self.ended.set(hook).is_ok()
+    }
+
+    /// Something is working in this conversation now.
+    pub(super) fn engaged(&self, thread: &str) -> bool {
+        self.active.engaged(thread)
+    }
+
+    /// Stops the turn in this conversation, if one runs, and returns once it has ended.
+    pub(super) async fn stop_thread(
+        &self,
+        conversations: &ConversationWrites,
+        bot: &str,
+        thread: &str,
+    ) -> bool {
+        let held = conversations.writable.lease.lock().await;
+        let target = TurnTarget {
+            bot_id: bot.to_owned(),
+            thread: thread.to_owned(),
+        };
+        let Some(settled) = self.interrupt(conversations, &held, &target) else {
+            return true;
+        };
+        drop(held);
+        control::confirmed_stop(settled).await
+    }
+
     pub(super) fn opt_in(audit: Arc<audit::Audit>, harness: super::HarnessLink) -> Option<Self> {
         (std::env::var("OMB_CLAUDE_DISPATCH").as_deref() == Ok("1")).then(|| Self {
+            ended: Arc::default(),
             active: Arc::default(),
             latest: Arc::default(),
             harness,
@@ -416,6 +459,7 @@ impl Dispatch {
             left_question: AtomicBool::new(false),
             credentials: Mutex::default(),
             billing: OnceLock::new(),
+            answer: Mutex::default(),
         });
         active.bind(turn.clone());
         if !earlier.is_empty() {
@@ -445,7 +489,8 @@ impl Dispatch {
         let asks = (self.active.clone(), self.audit.clone());
         let settling = Settling::begin();
         tokio::spawn(async move {
-            turn.clone()
+            let ended = turn
+                .clone()
                 .run(
                     text,
                     self.harness.clone(),
@@ -455,6 +500,12 @@ impl Dispatch {
                 )
                 .await;
             drop(settling);
+            if let Some(hook) = self.ended.get() {
+                hook(Ended {
+                    thread: turn.target.thread.clone(),
+                    ..ended
+                });
+            }
             let next = (
                 turn.conversations.clone(),
                 turn.target.bot_id.clone(),
@@ -572,7 +623,7 @@ struct Launch {
     turn_id: String,
 }
 
-fn publish_row(
+pub(super) fn publish_row(
     conversations: &ConversationWrites,
     target: &TurnTarget,
     state: &mut OrderedState,
@@ -724,6 +775,7 @@ async fn stop(
                     left_question: AtomicBool::new(false),
                     credentials: Mutex::default(),
                     billing: OnceLock::new(),
+                    answer: Mutex::default(),
                 };
                 let mut state = conversations
                     .app
@@ -809,6 +861,7 @@ fn recover_stop(
         left_question: AtomicBool::new(false),
         credentials: Mutex::default(),
         billing: OnceLock::new(),
+        answer: Mutex::default(),
     };
     recovered.publish_settlement(held, &saved, None);
     Ok(true)
@@ -1028,6 +1081,8 @@ struct RunningTurn {
     credentials: Mutex<Vec<String>>,
     /// How this turn's engine is paid, as its status last said.
     billing: OnceLock<Value>,
+    /// The last words it committed.
+    answer: Mutex<String>,
 }
 
 impl RunningTurn {
@@ -1054,7 +1109,7 @@ impl RunningTurn {
         (turns, audit): (Arc<control::ActiveTurns>, Arc<audit::Audit>),
         (stopped, steering): (oneshot::Receiver<()>, mpsc::Receiver<steer::SteerRequest>),
         active: control::ActiveTurn,
-    ) {
+    ) -> Ended {
         let lease = &self.conversations.writable.lease;
         let mut stopping = self.conversations.app.stopping.clone();
         let mut stop = std::pin::pin!(async move {
@@ -1245,7 +1300,7 @@ impl RunningTurn {
             let _ = self.billing.set(status["billing"].clone());
         }
         self.settle(active, ran.then_some(provider), end, suggested_link)
-            .await;
+            .await
     }
 
     fn ensure_pending(&self, held: &WorkspaceLease) -> io::Result<()> {
@@ -1266,6 +1321,9 @@ impl RunningTurn {
             text,
             item_id,
         )?;
+        if let Some(text) = row["text"].as_str() {
+            *self.answer.lock().expect("turn answer lock") = text.to_owned();
+        }
         let mut state = self
             .conversations
             .app
@@ -1291,10 +1349,10 @@ impl RunningTurn {
         provider: Option<&str>,
         end: io::Result<EngineEnd>,
         suggested_link: Option<ThreadLink>,
-    ) {
+    ) -> Ended {
         let turn = self.clone();
         let provider = provider.map(str::to_owned);
-        let _ = tokio::task::spawn_blocking(move || {
+        tokio::task::spawn_blocking(move || {
             let held = turn.conversations.writable.lease.blocking_lock();
             let stop_requested = active.stop_requested();
             let cleanup_failed = end
@@ -1324,6 +1382,10 @@ impl RunningTurn {
             } else {
                 end
             };
+            let (answered, stopped) = (
+                matches!(end, Ok(EngineEnd::Completed(_))),
+                stop_requested || matches!(end, Ok(EngineEnd::Stopped(_))),
+            );
             let cost = match &end {
                 Ok(EngineEnd::Stopped(cost)) => *cost,
                 Ok(EngineEnd::Completed(completion)) => completion.cost,
@@ -1376,11 +1438,24 @@ impl RunningTurn {
                 eprintln!("Claude dispatch: could not release the queued sends: {cause}");
             }
             active.finish(result.is_ok());
+            let settled = result.is_ok();
             if let Err(cause) = result {
                 eprintln!("Claude dispatch: could not settle the request: {cause}");
             }
+            Ended {
+                thread: String::new(),
+                ok: answered && settled,
+                stopped,
+                text: turn.answer.lock().expect("turn answer lock").clone(),
+            }
         })
-        .await;
+        .await
+        .unwrap_or(Ended {
+            thread: String::new(),
+            ok: false,
+            stopped: false,
+            text: String::new(),
+        })
     }
 
     fn finish(
