@@ -208,6 +208,8 @@ async fn main() -> io::Result<()> {
         }
     }
     #[cfg(unix)]
+    let listening = workspace_events.clone();
+    #[cfg(unix)]
     let provider_refresh = workspace_lease.as_ref().map(|lease| {
         tokio::spawn(workspace::provider_startup::run(
             lease.clone(),
@@ -217,6 +219,10 @@ async fn main() -> io::Result<()> {
         ))
     });
     println!("openmausbot server on http://{address}");
+    #[cfg(unix)]
+    if let Some(workspace) = listening {
+        workspace.server_listens();
+    }
     #[cfg(feature = "companion-direct")]
     let listener = omb_backend::write_deadline::DeadlineListener(listener);
     #[cfg(unix)]

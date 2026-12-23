@@ -247,6 +247,9 @@ pub(super) struct Workspace {
     slots: Arc<Semaphore>,
     whole_listeners: Arc<()>,
     heartbeat: Duration,
+    /// The server listens: what asks other places may begin.
+    #[cfg(unix)]
+    pub(super) listening: tokio::sync::Notify,
 }
 
 struct OrderedState {
@@ -258,6 +261,11 @@ struct OrderedState {
 }
 
 impl Workspace {
+    #[cfg(unix)]
+    pub(super) fn server_listens(&self) {
+        self.listening.notify_one();
+    }
+
     #[cfg(unix)]
     pub(super) fn has_bot(&self, id: &str) -> bool {
         self.state
@@ -321,6 +329,8 @@ impl Workspace {
             slots: Arc::new(Semaphore::new(MAX_STREAMS)),
             whole_listeners: Arc::new(()),
             heartbeat: heartbeat_interval(std::env::var("OMB_SSE_HEARTBEAT_MS").ok().as_deref()),
+            #[cfg(unix)]
+            listening: tokio::sync::Notify::new(),
         }
     }
 
