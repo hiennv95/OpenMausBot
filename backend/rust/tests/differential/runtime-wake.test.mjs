@@ -3,6 +3,7 @@
 // row by row, the way runtime-coordinator.test.mjs compares the rest.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
@@ -199,25 +200,46 @@ for (const format of [2, 3]) {
     await writeFile(`/private/tmp/claude-501/s/629590618553/scratchpad/b3-coord/dump-${format}.json`, JSON.stringify({ node: expected, rust: actual }, null, 1));
     assert.deepEqual(actual.runtime, expected.runtime);
 
-    // Rust writes what the turn was told as the turn's own request row, which pinned Node keeps out of the conversation.
-    const told = actual.messages.filter((row) => row.role === "user");
-    assert.equal(told.length, 1);
-    assert.equal(expected.messages.filter((row) => row.role === "user").length, 0);
-    assert.equal(told[0].text, expected.prompts[0].split("</system-reminder>\n\n").at(-1).replace(/^Current time when this message was sent: [^\n]*\n\n/u, ""));
-    const kept = (rows) => rows.filter((row) => row.role !== "user").map(({ requestPending: _pending, ...row }) => row);
+    // What a teammate said never stands in the conversation as the person's message, on either server and through every reader.
+    const WORDS = "Resolve tradeoffs yourself";
+    for (const [side, place] of [["node", node], ["rust", rust]]) {
+      const thread = place.seeded.threads.walk;
+      const shown = (await request(place.url, `/api/threads/${thread}/messages?limit=50`, { headers: place.desk })).body.messages;
+      assert.deepEqual(shown.filter((row) => row.role === "user"), [], side);
+      assert.equal(JSON.stringify(shown).includes(WORDS), false, side);
+      const bots = (await request(place.url, "/api/bots?messages=50", { headers: place.desk })).body.bots;
+      assert.equal(JSON.stringify(bots).includes(WORDS), false, side);
+      const found = await request(place.url, `/api/search?${new URLSearchParams({ q: "downstream room requests", threadId: thread })}`, { headers: place.desk });
+      assert.equal(JSON.stringify(found.body).includes(WORDS), false, side);
+      assert.equal(JSON.stringify(side === "node" ? expected.frames : actual.frames).includes(WORDS), false, side);
+      const fork = await request(place.url, `/api/bots/${place.bot("walk")}/tasks/${thread}/forks`, { method: "POST", headers: { "content-type": "application/json", ...place.desk }, body: JSON.stringify({ latest: true }) });
+      assert.equal(JSON.stringify(fork.body).includes(WORDS), false, side);
+      const before = (await readFile(join(place.root, "prompts.jsonl"), "utf8")).trim().split("\n").length;
+      const sent = await request(place.url, `/api/bots/${place.bot("walk")}/messages`, { method: "POST", headers: { "content-type": "application/json", ...place.desk }, body: JSON.stringify({ threadId: thread, text: "Thanks.", sendId: randomUUID() }) });
+      assert.equal(sent.status, 202, side);
+      await waitFor(async () => {
+        await place.letStart();
+        return (await readFile(join(place.root, "prompts.jsonl"), "utf8")).trim().split("\n").length > before;
+      }, 30_000);
+      const later = (await readFile(join(place.root, "prompts.jsonl"), "utf8")).trim().split("\n").at(-1);
+      assert.equal(later.includes(WORDS), false, `${side}: a later turn's prompt`);
+    }
+    const kept = (rows) => rows.map(({ requestPending: _pending, ...row }) => row);
     assert.deepEqual(kept(actual.messages), kept(expected.messages));
     assert.deepEqual(kept(actual.messages).map((row) => row.kind), ["activity", "text", "digest"]);
 
-    // The line that says the asker is back reaches the stream a moment late in Node: it is in the conversation for both.
     // Node also patches the reply as terminal once before it patches it as succeeded; Rust patches it once.
     const early = (frame) => frame.kind === "message.patch" && frame.message?.turnTerminal === true && frame.message?.turnSucceeded === undefined;
     assert.equal(expected.frames.filter(early).length, 1);
     assert.equal(actual.frames.filter(early).length, 0);
-    const streamed = (frames) => frames.filter((frame) => !(frame.message?.role === "user" || frame.message?.kind === "activity" || early(frame)))
+    // The activity line is published when the wake begins, which may be before the test's stream is open: it is not compared, but nothing patches it.
+    const line = (frame) => frame.message?.kind === "activity";
+    assert.equal(expected.frames.some((frame) => line(frame) && frame.kind === "message.patch"), false);
+    assert.equal(actual.frames.some((frame) => line(frame) && frame.kind === "message.patch"), false);
+    const streamed = (frames) => frames.filter((frame) => !early(frame) && !line(frame))
       .map((frame) => `${frame.kind} ${frame.message?.kind} ${frame.message?.turnTerminal === true}`).sort();
     assert.deepEqual(streamed(actual.frames), streamed(expected.frames));
     assert.ok(expected.frames.some((frame) => frame.message?.kind === "activity"));
-    assert.ok(actual.frames.some((frame) => frame.message?.role === "user"));
     assert.equal(actual.prompts.length, 1);
     assert.equal(expected.prompts.length, 1);
     const [theirs, ours] = [withoutKnown(expected.prompts[0], "node"), withoutKnown(actual.prompts[0], "rust")];

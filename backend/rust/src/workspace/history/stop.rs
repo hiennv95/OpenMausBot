@@ -169,7 +169,7 @@ impl MessageWriter {
         self.write(held, |tx| {
             let Some(raw) = sql(tx
                 .query_row(
-                    "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2 AND role = 'user'",
+                    "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2",
                     params![thread, request_id],
                     |row| row.get::<_, String>(0),
                 )
@@ -285,7 +285,7 @@ fn pending(
 fn owned_request(tx: &Connection, thread: &str, intent: &StopIntent) -> io::Result<Option<Value>> {
     let user: Option<String> = sql(tx
         .query_row(
-            "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2 AND role = 'user'",
+            "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2",
             params![thread, intent.request_id],
             |row| row.get(0),
         )

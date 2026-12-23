@@ -401,6 +401,7 @@ impl Dispatch {
             let text = TurnText {
                 text: prompt,
                 context: None,
+                line: None,
                 reply: None,
             };
             let launch = Launch {
@@ -1663,7 +1664,9 @@ impl RunningTurn {
             BotReadChange::ReplyFinished,
             Some(&self.conversations.writable),
         );
-        self.message(&mut state, "message.patch", &saved.user, &saved.user);
+        if saved.user["role"] == "user" {
+            self.message(&mut state, "message.patch", &saved.user, &saved.user);
+        }
         if let Some(terminal) = &saved.terminal {
             self.message(&mut state, "message.patch", terminal, terminal);
         }

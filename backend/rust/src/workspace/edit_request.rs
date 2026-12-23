@@ -157,6 +157,7 @@ pub(super) async fn inspect(
         text: TurnText {
             text: text.to_owned(),
             context,
+            line: None,
             reply,
         },
         send_id,

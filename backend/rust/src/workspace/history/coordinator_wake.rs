@@ -2,33 +2,28 @@
 //! the record of it (pinned Node server/index.ts, the coordinator host's `run` for a resumed node).
 use super::Reads;
 use super::bot_link_dial::Asker;
+use super::records::Records;
 use crate::workspace::claude_dispatch::{Dispatch, Ended, SendOrigin, publish_row};
 use crate::workspace::turn_target::{TurnTarget, hold_message};
 use crate::workspace::turn_text::TurnText;
 use crate::workspace::writable::ConversationWrites;
 use axum::http::StatusCode;
 use omb_backend::runtime_record::envelope::{compose_report, compose_resume, withheld_as};
-use omb_backend::runtime_record::{Limits, Rec, Runtime, Store, Turn, TurnEnd};
+use omb_backend::runtime_record::{Filter, Rec, Runtime, Turn, TurnEnd};
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Value, json};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::io;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::desktop::FixturePeer;
 
 const UNREADABLE: &str = "This bot's pause state could not be read, so its turn was not started.";
 const NOT_RUN: &str = "This bot could not take its turn now, so it was not started.";
+const RESTARTED: &str =
+    "OpenMausBot closed before this work finished, and it does not pick it up again.";
 const STOPPED: &str = "Coordinated work was stopped";
-
-/// What a bot is, as the record's checks and words need it.
-struct Facts {
-    name: String,
-    hidden: bool,
-    threads: HashSet<String>,
-}
-
-type Roster = Arc<Mutex<HashMap<String, Facts>>>;
 
 struct Turns {
     writes: ConversationWrites,
@@ -39,10 +34,9 @@ struct Turns {
 pub(in crate::workspace) struct Coordinator {
     reads: Mutex<Option<Asker>>,
     turns: Mutex<Option<Arc<Turns>>>,
-    runtime: Mutex<Option<Runtime>>,
-    roster: Roster,
     /// The conversations a woken turn runs in now, with the row each ends.
     running: Mutex<HashMap<String, String>>,
+    recovered: AtomicBool,
 }
 
 fn held<T>(lock: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -57,10 +51,6 @@ fn thread_of(row: &Rec) -> &str {
     row["assignee"]["destination"]["threadId"]
         .as_str()
         .unwrap_or("")
-}
-
-fn now() -> u64 {
-    crate::workspace::now_ms().unwrap_or(0)
 }
 
 impl Coordinator {
@@ -108,48 +98,87 @@ impl Coordinator {
         held(&self.reads).as_ref().and_then(Asker::reads)
     }
 
+    /// Work this process did not start does not run again: every live row that is not waiting to be woken ends with a
+    /// reason, deepest first, and the conversation of each says so. Work handed in from another place ends on its own.
+    fn recover(
+        &self,
+        runtime: &Runtime,
+        (reads, turns, lease): (&Reads, &Turns, &WorkspaceLease),
+        woken: &[Turn],
+    ) -> io::Result<()> {
+        let mut live = runtime.store().all(&Filter {
+            non_terminal: true,
+            ..Filter::default()
+        })?;
+        live.retain(|row| {
+            text(row, "status") != "resume" && !woken.iter().any(|turn| turn.id == text(row, "id"))
+        });
+        live.retain(|row| {
+            let root = runtime.store().get(text(row, "rootId")).ok().flatten();
+            !root.is_some_and(|root| root["requester"]["kind"] == "external_runtime")
+        });
+        live.sort_by_key(|row| std::cmp::Reverse(row["depth"].as_u64().unwrap_or(0)));
+        for row in &live {
+            runtime.interrupted(text(row, "id"), RESTARTED)?;
+        }
+        for row in &live {
+            let ended = runtime.store().get(text(row, "id"))?;
+            if ended.is_some_and(|row| text(&row, "status") == "failed") {
+                let bot = row["assignee"]["botId"].as_str().unwrap_or("");
+                self.say(reads, turns, lease, bot, thread_of(row), RESTARTED);
+            }
+        }
+        Ok(())
+    }
+
+    /// A line in the conversation the person reads, saying why a turn did not run.
+    fn say(
+        &self,
+        reads: &Reads,
+        turns: &Turns,
+        lease: &WorkspaceLease,
+        bot: &str,
+        thread: &str,
+        words: &str,
+    ) {
+        let target = TurnTarget {
+            bot_id: bot.to_owned(),
+            thread: thread.to_owned(),
+        };
+        let body =
+            json!({"kind": "activity", "tool": {"name": format!("error: {words}"), "ok": false}});
+        match turns
+            .writes
+            .writable
+            .messages
+            .append_activity(lease, thread, body)
+        {
+            Ok(stored) => publish_row(
+                &turns.writes,
+                &target,
+                &mut reads.app.workspace.state.lock().expect("workspace lock"),
+                "message",
+                &stored,
+                &stored,
+            ),
+            Err(cause) => {
+                eprintln!("coordinator: the reason for {thread} was not written: {cause}")
+            }
+        }
+    }
+
     fn with_runtime<T>(
         &self,
+        reads: &Reads,
         lease: &WorkspaceLease,
         dispatch: &Dispatch,
         act: impl FnOnce(&Runtime) -> io::Result<T>,
     ) -> io::Result<T> {
-        let mut slot = held(&self.runtime);
-        if slot.is_none() {
-            let store = Store::open(&lease.directory().join("runtime.db"))?;
-            let (dispatch, roster) = (dispatch.clone(), self.roster.clone());
-            *slot = Some(
-                Runtime::new(store, Limits::default(), now)
-                    .engaging(move |thread| dispatch.engaged(thread))
-                    .validating(move |node, parent| problem(&held(&roster), node, parent)),
-            );
-        }
-        act(slot.as_ref().expect("runtime opened"))
-    }
-
-    fn refresh(&self, reads: &Reads) {
-        let state = reads.app.workspace.state.lock().expect("workspace lock");
-        let bots = state.snapshot["bots"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
-        *held(&self.roster) = bots
-            .iter()
-            .filter_map(|bot| {
-                let tasks = bot["tasks"].as_array()?;
-                Some((
-                    bot["id"].as_str()?.to_owned(),
-                    Facts {
-                        name: bot["name"].as_str().unwrap_or("").to_owned(),
-                        hidden: bot["hidden"] == true,
-                        threads: tasks
-                            .iter()
-                            .filter_map(|task| task["threadId"].as_str().map(str::to_owned))
-                            .collect(),
-                    },
-                ))
-            })
-            .collect();
+        reads
+            .app
+            .workspace
+            .records
+            .with(reads, lease, dispatch, act)
     }
 
     fn refusal(reads: &Reads, lease: &WorkspaceLease, bot: &str) -> Option<String> {
@@ -168,19 +197,21 @@ impl Coordinator {
             return;
         };
         let lease = reads.lease.clone().lock_owned().await;
-        self.refresh(&reads);
-        let this = self.clone();
-        let dispatch = turns.dispatch.clone();
+        let (this, asked, via) = (self.clone(), reads.clone(), turns.clone());
         let Ok((lease, due)) = tokio::task::spawn_blocking(move || {
-            let due = this.with_runtime(&lease, &dispatch, |runtime| {
-                runtime.tick_for(&|id| {
+            let due = this.with_runtime(&asked, &lease, &via.dispatch, |runtime| {
+                let due = runtime.tick_for(&|id| {
                     runtime
                         .store()
                         .get(id)
                         .ok()
                         .flatten()
                         .is_some_and(|row| text(&row, "status") == "resume")
-                })
+                })?;
+                if !this.recovered.swap(true, Ordering::Relaxed) {
+                    this.recover(runtime, (&asked, &via, &lease), &due)?;
+                }
+                Ok(due)
             });
             (lease, due)
         })
@@ -211,12 +242,11 @@ impl Coordinator {
         lease: tokio::sync::OwnedMutexGuard<WorkspaceLease>,
         turn: Turn,
     ) -> bool {
-        let Some(Some(row)) = self
-            .with_runtime(&lease, &turns.dispatch, |runtime| {
-                runtime.store().get(&turn.id)
-            })
-            .ok()
-        else {
+        let Ok(Some(row)) = self.with_runtime(reads, &lease, &turns.dispatch, |runtime| {
+            runtime.store().get(&turn.id)
+        }) else {
+            drop(lease);
+            self.settle(&turn.id, false, UNREADABLE, None).await;
             return false;
         };
         let (bot, thread) = (
@@ -229,9 +259,8 @@ impl Coordinator {
             thread: thread.clone(),
         };
         let named = |child: &Rec| {
-            held(&self.roster)
-                .get(child["assignee"]["botId"].as_str().unwrap_or(""))
-                .map_or_else(|| "Teammate".to_owned(), |facts| facts.name.clone())
+            Records::name(reads, child["assignee"]["botId"].as_str().unwrap_or(""))
+                .unwrap_or_else(|| "Teammate".to_owned())
         };
         let reports: Vec<String> = turn
             .settled
@@ -247,7 +276,7 @@ impl Coordinator {
         let words = compose_resume(&row, None, &reports);
         let who: Vec<String> = {
             let children = self
-                .with_runtime(&lease, &turns.dispatch, |runtime| {
+                .with_runtime(reads, &lease, &turns.dispatch, |runtime| {
                     runtime.store().children(&turn.id)
                 })
                 .unwrap_or_default();
@@ -266,34 +295,11 @@ impl Coordinator {
             format!("Resumed with {} results, reviewing", who.join(", "))
         };
         let why = Self::refusal(reads, &lease, &bot);
-        if why.is_none() {
-            match turns.writes.writable.messages.append_activity(
-                &lease,
-                &thread,
-                json!({"kind": "activity", "tool": {"name": line, "ok": true}}),
-            ) {
-                Ok(stored) => publish_row(
-                    &turns.writes,
-                    &target,
-                    &mut turns
-                        .writes
-                        .app
-                        .workspace
-                        .state
-                        .lock()
-                        .expect("workspace lock"),
-                    "message",
-                    &stored,
-                    &stored,
-                ),
-                Err(cause) => eprintln!(
-                    "coordinator: the line for {} was not written: {cause}",
-                    turn.id
-                ),
-            }
-        }
         let failure = match why {
-            Some(words) => Some(words),
+            Some(words) => {
+                drop(lease);
+                Some(words)
+            }
             None => {
                 held(&self.running).insert(thread.clone(), turn.id.clone());
                 let response = turns.dispatch.clone().start(
@@ -304,6 +310,7 @@ impl Coordinator {
                         text: words,
                         context: None,
                         reply: None,
+                        line: Some(line.into()),
                     },
                     SendOrigin {
                         send_id: None,
@@ -319,18 +326,24 @@ impl Coordinator {
             return true;
         };
         held(&self.running).remove(&thread);
-        self.settle(&turn.id, false, &failure).await;
+        self.settle(&turn.id, false, &failure, Some((&bot, &thread)))
+            .await;
         false
     }
 
-    async fn settle(self: &Arc<Self>, id: &str, ok: bool, words: &str) {
+    /// Ends the row; a failure is also said in the conversation of the bot it ran in.
+    async fn settle(self: &Arc<Self>, id: &str, ok: bool, words: &str, said: Option<(&str, &str)>) {
         let (Some(reads), Some(turns)) = (self.reads(), held(&self.turns).clone()) else {
             return;
         };
         let lease = reads.lease.clone().lock_owned().await;
         let (this, id, words) = (self.clone(), id.to_owned(), words.to_owned());
+        let said = said.map(|(bot, thread)| (bot.to_owned(), thread.to_owned()));
         let _ = tokio::task::spawn_blocking(move || {
-            let ended = this.with_runtime(&lease, &turns.dispatch, |runtime| {
+            if let Some((bot, thread)) = said.filter(|_| !ok) {
+                this.say(&reads, &turns, &lease, &bot, &thread, &words);
+            }
+            let ended = this.with_runtime(&reads, &lease, &turns.dispatch, |runtime| {
                 runtime.turn_ended(
                     &id,
                     &TurnEnd {
@@ -360,30 +373,7 @@ impl Coordinator {
         } else {
             (ended.ok, ended.text)
         };
-        self.settle(&id, ok, &words).await;
+        self.settle(&id, ok, &words, None).await;
         self.wake().await;
     }
-}
-
-/// What the host refuses to let a node run: the bot, or the conversation it runs in, is gone.
-fn problem(roster: &HashMap<String, Facts>, node: &Rec, parent: Option<&Rec>) -> Option<String> {
-    let bot = node["assignee"]["botId"].as_str().unwrap_or("");
-    if bot.starts_with("link-") || node["assignee"]["destination"]["groupId"].is_string() {
-        return None;
-    }
-    let Some(facts) = roster.get(bot).filter(|facts| !facts.hidden) else {
-        return Some("The addressed agent no longer exists".to_owned());
-    };
-    if !facts.threads.contains(thread_of(node)) {
-        return Some("Destination bot task no longer exists".to_owned());
-    }
-    let from = parent?;
-    let source = from["assignee"]["botId"].as_str().unwrap_or("");
-    if source.starts_with("link-") {
-        return None;
-    }
-    let gone = roster
-        .get(source)
-        .is_none_or(|facts| facts.hidden || !facts.threads.contains(thread_of(from)));
-    gone.then(|| "Source membership or task was removed".to_owned())
 }

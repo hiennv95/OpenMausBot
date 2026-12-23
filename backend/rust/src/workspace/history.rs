@@ -5,7 +5,9 @@ mod bot_link_local;
 mod bot_link_run;
 pub(super) use bot_link_run::Runs;
 mod coordinator_wake;
+mod records;
 pub(super) use coordinator_wake::Coordinator;
+pub(super) use records::Records;
 mod bot_link_sync;
 pub(crate) use bot_link_local::guard;
 mod branch;
@@ -470,8 +472,8 @@ impl Page {
             let request = self.messages.iter().find(|row| row["id"] == request_id);
             let Some(request) = request.filter(|row| {
                 self.active_leaf_id.as_deref() == Some(request_id)
-                    && row["role"] == "user"
-                    && row["kind"] == "text"
+                    && ((row["role"] == "user" && row["kind"] == "text")
+                        || row["kind"] == "activity")
                     && row["requestPending"] == true
                     && row["requestCancelled"] != true
             }) else {
@@ -1280,7 +1282,7 @@ fn pending_user(
     allow_cancelled: bool,
 ) -> io::Result<Value> {
     let raw: String = sql(tx.query_row(
-        "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2 AND role = 'user'",
+        "SELECT json FROM messages WHERE thread_id = ?1 AND id = ?2",
         params![thread, user_id],
         |row| row.get(0),
     ))?;
@@ -1681,6 +1683,18 @@ fn insert_request(
 ) -> io::Result<Value> {
     let leaf = active_leaf(tx, thread)?;
     let id = uuid::Uuid::new_v4().to_string();
+    if let Some(line) = &text.line {
+        let mut row = json!({
+            "id": id, "at": at, "parentId": leaf, "role": "bot", "kind": "activity",
+            "tool": { "name": line, "ok": true },
+        });
+        if pending {
+            row["requestPending"] = json!(true);
+        }
+        insert_live_summary(tx, thread, &row)?;
+        set_leaf(tx, thread, &id)?;
+        return Ok(row);
+    }
     let mut user = json!({
         "id": id, "at": at, "parentId": leaf, "role": "user", "kind": "text", "text": text.text,
     });

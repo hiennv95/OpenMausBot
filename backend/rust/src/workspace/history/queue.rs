@@ -90,6 +90,7 @@ impl QueuedSend {
         let mut text = TurnText {
             text: text.to_owned(),
             context,
+            line: None,
             reply: None,
         };
         let prompt = payload["prompt"].as_str();

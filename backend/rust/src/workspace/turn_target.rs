@@ -117,6 +117,7 @@ async fn replay_receipt(
     let mut text = TurnText {
         text: text.to_owned(),
         context,
+        line: None,
         reply: None,
     };
     let ResolvedSend {

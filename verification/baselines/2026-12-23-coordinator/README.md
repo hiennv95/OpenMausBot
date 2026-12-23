@@ -83,8 +83,6 @@ and the row is settled when the turn ends. Nothing creates such a row yet throug
 
 ## Differences from Node (the test lists each one and asserts it is exactly this)
 
-- Rust stores what the woken turn was told as a user message in the asker's thread (its dispatcher needs a stored
-  request row); Node keeps it out of the conversation. The message text equals the text after the clock in Node's prompt.
 - Node patches the reply as `turnTerminal` once, then again with `turnSucceeded`; Rust patches once. The activity line
   "Resumed with … results, reviewing" is in both conversations, but Rust's frame for it is not compared in order.
 - The engine prompt: Rust's system reminder says the bot may choose a computer with `select_computer` where Node says
@@ -95,4 +93,25 @@ and the row is settled when the turn ends. Nothing creates such a row yet throug
   `composeResume` words for questions, faults, usage limits and answers (Rust never writes those rows).
 - The person stopping the wake turn ends the row `failed` "Coordinated work was stopped"; Node's wording and the
   other stop edges are commit 3.
-- Not done yet (commit 3): a row left `running` by a kill is not ended at start; `resume` rows are woken, never ended.
+- Rust's request row for the turn is the activity line itself (role bot, kind activity, `requestPending` while it
+  runs), because its dispatcher needs a stored request row; Node keeps no row. The teammate's words are only in the
+  engine's prompt. Rows flagged `requestPending` are read by the stop and history code without asking for role "user".
+- A restart ends what was running (below); Node resumes it.
+
+# Commit 1b: the wake text stays out of the conversation, restart, one record
+
+- The wake text is never stored. `runtime-wake.test.mjs` (server level, formats 2 and 3) now asserts, on both servers: the
+  messages route, the snapshot, the SSE frames, search, a fork of the thread and the prompt of a *later* turn
+  hold no user row and not one word of the report. `wake-text-defect.log`: the coordinator was made to store the text
+  again; both tests fail. The earlier version of the test (which asserted the stored row) is the red for this change.
+- `coordinator-restart.test.mjs` (Rust only, formats 2 and 3; Node resumes such work): a root waiting on a child that
+  was running when the process was killed, and an outside place's work running, are seeded with Node's coordinator.
+  After start the waiting root and its running child end `failed`/`interrupted`, each conversation shows
+  "error: OpenMausBot closed before this work finished, and it does not pick it up again.", and the outside work is
+  untouched. `restart-defect.log`: the outside-work filter was removed; both tests fail. Not tested: the case where
+  the store cannot be read when a woken turn starts (the row now ends with a reason; no way to produce it from outside).
+- One record: `Runs` and `Coordinator` use the same `Runtime` (`history/records.rs`), so stops and holds are one memory
+  and a tick is one writer. `records.rs` has a unit test of the checks (`The addressed agent no longer exists`,
+  `Destination bot task no longer exists`, `Source membership or task was removed`; outside work is not judged).
+- `wake-restart-all.log`: runtime-record, runtime-coordinator, handoff-run, -edges, -files, -stop, runtime-wake and
+  coordinator-restart: 143 pass. `cargo test --lib` with pinned Node: 284 pass.
