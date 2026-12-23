@@ -1,5 +1,6 @@
 use super::super::projection::truthy;
 use super::move_body::{Place, personal_team};
+use super::move_mcp::{self, Mounted};
 use crate::workspace::{Workspace, folder, own_home};
 use omb_backend::registry;
 use omb_backend::workspace_lease::WorkspaceLease;
@@ -161,6 +162,10 @@ impl Moves<'_> {
     ) -> io::Result<()> {
         let mut patch = vec![("movedTo", moved_to)];
         patch.extend(more.iter().cloned());
+        self.patch(bot, patch)
+    }
+
+    fn patch(&self, bot: &Value, patch: Vec<(&str, Option<Value>)>) -> io::Result<()> {
         let id = text(bot, "id");
         let thread = bot["threadId"]
             .as_str()
@@ -253,17 +258,24 @@ impl Moves<'_> {
         self.names(id, &files, enabled_only)
     }
 
-    fn mcp_here(&self) -> Step<bool> {
+    fn mounted(&self, bot: &str) -> Step<Mounted> {
         let root = self.lease.open_root()?;
         let bytes = crate::workspace::provider_settings::read_config(&root)?;
-        Ok(parse::<Value>(&bytes)
-            .ok()
-            .and_then(|config| {
-                config["mcpServers"]
-                    .as_object()
-                    .map(|servers| !servers.is_empty())
-            })
-            .unwrap_or(false))
+        Ok(move_mcp::mounted(
+            &parse::<Value>(&bytes).unwrap_or(Value::Null),
+            bot,
+        ))
+    }
+
+    /// Takes the command servers it did not use before off the bot's own list.
+    fn switch_off_servers(&self, bot: &Value, off: &[&str]) -> Step<()> {
+        if off.is_empty() {
+            return Ok(());
+        }
+        let here = self.mounted(text(bot, "id"))?;
+        let kept = move_mcp::without_servers(&here, bot, off);
+        self.patch(bot, vec![("mcpServers", Some(kept))])?;
+        Ok(())
     }
 
     pub(super) fn one_owner(&self) -> io::Result<bool> {
@@ -542,6 +554,21 @@ impl Moves<'_> {
                 facts
             }
         };
+        if facts["on"].as_object().is_some_and(|on| {
+            on.values()
+                .any(|list| !list.as_array().is_some_and(Vec::is_empty))
+        }) {
+            return Err(Stop::Cannot(
+                "This bot has routines, webhooks or app events that only the app's server can switch on.",
+            ));
+        }
+        let off: Vec<&str> = facts["offHere"]["mcpServers"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
+        self.switch_off_servers(&bot, &off)?;
         let hidden = held
             .get("archived")
             .filter(|flag| !flag.is_null())
@@ -557,15 +584,14 @@ impl Moves<'_> {
                 "This bot has routines, webhooks or app events that only the app's server can switch on.",
             ));
         }
-        if truthy(held.get("had")) && self.mcp_here()? {
-            return Err(Stop::Cannot(
-                "The MCP servers this bot would use here are not known here.",
-            ));
-        }
+        let mcp = match held.get("had").filter(|_| truthy(held.get("had"))) {
+            Some(had) => move_mcp::new_command_servers(&self.mounted(text(bot, "id"))?, bot, had),
+            None => Vec::new(),
+        };
         Ok(json!({
             "v": 1, "from": held["team"], "hold": held["at"], "at": self.now, "place": "computer",
             "on": {"routines": [], "webhooks": [], "appEvents": []},
-            "offHere": {"webhooks": [], "appEvents": [], "mcpServers": []},
+            "offHere": {"webhooks": [], "appEvents": [], "mcpServers": mcp},
         }))
     }
 
@@ -579,10 +605,10 @@ impl Moves<'_> {
         if !personal_team(text(&held["team"], "id")) || held["team"]["id"] != team.id.as_str() {
             return Ok(Err(refusal(&bot)));
         }
-        if truthy(held.get("had")) && self.mcp_here()? {
-            return Err(Stop::Cannot(
-                "The MCP servers this bot would use here are not known here.",
-            ));
+        if truthy(held.get("had")) {
+            let off =
+                move_mcp::new_command_servers(&self.mounted(text(&bot, "id"))?, &bot, &held["had"]);
+            self.switch_off_servers(&bot, &off.iter().map(String::as_str).collect::<Vec<_>>())?;
         }
         self.set(&bot, None, &[("hidden", Some(json!(false)))])?;
         Ok(Ok(()))

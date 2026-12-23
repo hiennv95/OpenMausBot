@@ -1,0 +1,38 @@
+   Compiling omb-backend v0.1.0 (<worktree>/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.69s
+     Running unittests src/main.rs (target/unit/debug/deps/omb_backend-f9837feab68263d5)
+
+running 30 tests
+test workspace::history::move_hold::tests::a_hold_lapses_only_while_moving_and_only_with_a_time ... ok
+test workspace::history::move_hold::tests::automations_of_a_bot_are_found_but_not_their_history ... ok
+test workspace::history::move_hold::tests::a_hold_that_waits_for_a_manager_is_not_ready_to_release ... ok
+test workspace::history::move_hold::tests::a_moving_bot_says_where_it_is_going ... ok
+test workspace::history::move_mcp::tests::a_command_is_measured_in_code_points ... ok
+test workspace::history::message_file::reference::tests::links_decode_once_and_only_local_schemes_pass ... ok
+test workspace::history::active_branch_follows_the_selected_leaf_instead_of_row_order ... ok
+test workspace::history::move_mcp::tests::a_server_that_node_would_skip_is_not_mounted ... ok
+test workspace::history::move_mcp::tests::only_the_servers_the_bot_did_not_use_before_are_new ... ok
+test workspace::history::message_file::reference::tests::only_a_standalone_tag_grants_its_path ... ok
+test workspace::history::quote::an_excerpt_counts_utf16_units_and_keeps_whole_characters ... ok
+test workspace::history::replay_digest_renders_structured_activity_in_node_order ... ok
+test workspace::history::replay_starts_after_the_latest_fresh_divider_on_the_selected_branch ... ok
+test workspace::history::bot_link_sync::tests::what_waits_belongs_to_one_workspace_and_is_bounded ... ok
+test workspace::history::search::tests::active_path_chains_rows_without_parents_and_skips_other_branches ... ok
+test workspace::history::search::tests::limits_follow_javascript_number_coercion ... ok
+test workspace::history::search::tests::query_text_never_reaches_the_sql_as_syntax ... ok
+test workspace::history::search::tests::patterns_longer_than_sqlite_allows_fail_like_node ... ok
+test workspace::history::search::tests::scoped_search_filters_hidden_threads_before_the_result_limit ... ok
+test workspace::history::search::tests::snippets_count_javascript_string_indices ... ok
+test workspace::history::search::tests::the_first_owner_of_a_thread_names_the_hit ... ok
+test workspace::history::move_size::tests::excluded_entries_count_toward_the_scan_limit ... ok
+test workspace::history::properties::concurrent_reads_wait_their_turn_and_only_the_overflow_is_refused ... ok
+test workspace::history::coordinator_record::tests::only_the_threads_own_cut_turns_that_handed_out_nothing_end ... ok
+test workspace::history::queue::tests::a_cancelled_followup_leaves_the_queue_once ... ok
+test workspace::history::queue::tests::only_a_definite_steer_refusal_returns_the_batch_to_the_queue ... ok
+test workspace::history::queue::tests::a_rejected_queue_batch_leaves_every_receipt_pending ... ok
+test workspace::history::queue::tests::queued_chips_keep_row_validation_and_order_without_rendering_prompts ... ok
+test workspace::history::prompt_branch_tests::claude_replays_the_selected_ancestry_without_loading_large_sibling_branches ... ok
+test workspace::history::search::tests::random_queries_scan_without_errors_and_agree_with_unicode_lowercase ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.83s
+

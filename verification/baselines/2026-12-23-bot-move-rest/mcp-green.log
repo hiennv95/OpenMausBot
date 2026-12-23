@@ -1,0 +1,36 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 391
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+▶ MCP servers that arrive with a bot match pinned Node on format 2
+  ✔ the servers a bot did not use here before are switched off as it arrives (1986.938375ms)
+  ✔ the same arrival asked again answers the same and changes nothing (12.959583ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (86.070458ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (126.107917ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (54.566125ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (49.38625ms)
+  ✔ each opens the folder the other wrote (1639.7525ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 2 (6785.156541ms)
+▶ MCP servers that arrive with a bot match pinned Node on format 3
+  ✔ the servers a bot did not use here before are switched off as it arrives (2250.698292ms)
+  ✔ the same arrival asked again answers the same and changes nothing (3.720042ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (214.814958ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (300.234291ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (127.914459ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (132.293167ms)
+  ✔ each opens the folder the other wrote (1666.990083ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 3 (7890.614417ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15056.815125

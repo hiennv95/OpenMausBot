@@ -1,0 +1,543 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 392
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+▶ MCP servers that arrive with a bot match pinned Node on format 2
+  ✖ the servers a bot did not use here before are switched off as it arrives (6908.369ms)
+  ✖ the same arrival asked again answers the same and changes nothing (5007.554958ms)
+  ✖ a bot that comes back to a place that ended switches off what it did not use here (5042.768292ms)
+  ✖ an arrival that stopped half-way goes on from what it kept (5184.921167ms)
+  ✖ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (5028.080583ms)
+  ✖ a bot that arrives changes for phones and the app with the same frames (60.418166ms)
+  ✖ each opens the folder the other wrote (6815.958125ms)
+✖ MCP servers that arrive with a bot match pinned Node on format 2 (37052.769333ms)
+▶ MCP servers that arrive with a bot match pinned Node on format 3
+  ✖ the servers a bot did not use here before are switched off as it arrives (7022.061833ms)
+  ✖ the same arrival asked again answers the same and changes nothing (5027.505625ms)
+  ✖ a bot that comes back to a place that ended switches off what it did not use here (5053.889917ms)
+  ✖ an arrival that stopped half-way goes on from what it kept (5400.728916ms)
+  ✖ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (5041.910334ms)
+  ✖ a bot that arrives changes for phones and the app with the same frames (107.766584ms)
+  ✖ each opens the folder the other wrote (6813.2055ms)
+✖ MCP servers that arrive with a bot match pinned Node on format 3 (37661.7635ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 0
+ℹ fail 16
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 75092.13
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:139:13
+✖ the servers a bot did not use here before are switched off as it arrives (6908.369ms)
+  AssertionError [ERR_ASSERTION]: persisted records after m1 arrived
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: {
+        '1be29d0c-81f6-4a29-a4d8-36633803b415': {
+          at: '<ms>',
+          from: {
+  ...
+            'web-oauth-loopback',
+  +         'web-oauth-low-port',
+            'web-oauth-high-port'
+          ],
+          movedTo: null
+        },
+        'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': {
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:170:22)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:154:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:139:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: { 'd810b14d-657e-441c-ac87-575b72357416': [Object], '8220245d-e7da-4603-a585-a10f31eaac6a': [Object], '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], '902c6c95-c822-4cb7-b2d6-86436c2df165': [Object], '21c3d8b8-b3f6-477a-99b7-5d8b711fa738': [Object], '72cef832-2341-466b-ac56-32f7a8f9e83c': [Object], '48e3a70b-6b77-4395-ba23-df2a0e509da5': [Object], 'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': [Object], '7559bf66-3058-471b-8112-e567ace4f7d9': [Object], '411835d7-9760-4f3b-a412-8e8530b5dcb3': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object], '9546d22c-4632-491e-948e-a196439359a1': [Object] }, arrivals: { '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object] } },
+    expected: { bots: { 'd810b14d-657e-441c-ac87-575b72357416': [Object], '8220245d-e7da-4603-a585-a10f31eaac6a': [Object], '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], '902c6c95-c822-4cb7-b2d6-86436c2df165': [Object], '21c3d8b8-b3f6-477a-99b7-5d8b711fa738': [Object], '72cef832-2341-466b-ac56-32f7a8f9e83c': [Object], '48e3a70b-6b77-4395-ba23-df2a0e509da5': [Object], 'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': [Object], '7559bf66-3058-471b-8112-e567ace4f7d9': [Object], '411835d7-9760-4f3b-a412-8e8530b5dcb3': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object], '9546d22c-4632-491e-948e-a196439359a1': [Object] }, arrivals: { '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:168:13
+✖ the same arrival asked again answers the same and changes nothing (5007.554958ms)
+  AssertionError [ERR_ASSERTION]: persisted records after before
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: {
+        '1be29d0c-81f6-4a29-a4d8-36633803b415': {
+          at: '<ms>',
+          from: {
+  ...
+            'web-oauth-loopback',
+  +         'web-oauth-low-port',
+            'web-oauth-high-port'
+          ],
+          movedTo: null
+        },
+        'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': {
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:170:22)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:169:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:168:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: { 'd810b14d-657e-441c-ac87-575b72357416': [Object], '8220245d-e7da-4603-a585-a10f31eaac6a': [Object], '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], '902c6c95-c822-4cb7-b2d6-86436c2df165': [Object], '21c3d8b8-b3f6-477a-99b7-5d8b711fa738': [Object], '72cef832-2341-466b-ac56-32f7a8f9e83c': [Object], '48e3a70b-6b77-4395-ba23-df2a0e509da5': [Object], 'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': [Object], '7559bf66-3058-471b-8112-e567ace4f7d9': [Object], '411835d7-9760-4f3b-a412-8e8530b5dcb3': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object], '9546d22c-4632-491e-948e-a196439359a1': [Object] }, arrivals: { '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object] } },
+    expected: { bots: { 'd810b14d-657e-441c-ac87-575b72357416': [Object], '8220245d-e7da-4603-a585-a10f31eaac6a': [Object], '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], '902c6c95-c822-4cb7-b2d6-86436c2df165': [Object], '21c3d8b8-b3f6-477a-99b7-5d8b711fa738': [Object], '72cef832-2341-466b-ac56-32f7a8f9e83c': [Object], '48e3a70b-6b77-4395-ba23-df2a0e509da5': [Object], 'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': [Object], '7559bf66-3058-471b-8112-e567ace4f7d9': [Object], '411835d7-9760-4f3b-a412-8e8530b5dcb3': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object], '9546d22c-4632-491e-948e-a196439359a1': [Object] }, arrivals: { '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:176:13
+✖ a bot that comes back to a place that ended switches off what it did not use here (5042.768292ms)
+  AssertionError [ERR_ASSERTION]: persisted records after a line that names another place
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: {
+        '1be29d0c-81f6-4a29-a4d8-36633803b415': {
+          at: '<ms>',
+          from: {
+  ...
+            'web-oauth-loopback',
+  +         'web-oauth-low-port',
+            'web-oauth-high-port'
+          ],
+          movedTo: null
+        },
+        'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': {
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:170:22)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:181:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:176:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: { 'd810b14d-657e-441c-ac87-575b72357416': [Object], '8220245d-e7da-4603-a585-a10f31eaac6a': [Object], '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], '902c6c95-c822-4cb7-b2d6-86436c2df165': [Object], '21c3d8b8-b3f6-477a-99b7-5d8b711fa738': [Object], '72cef832-2341-466b-ac56-32f7a8f9e83c': [Object], '48e3a70b-6b77-4395-ba23-df2a0e509da5': [Object], 'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': [Object], '7559bf66-3058-471b-8112-e567ace4f7d9': [Object], '411835d7-9760-4f3b-a412-8e8530b5dcb3': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object], '9546d22c-4632-491e-948e-a196439359a1': [Object] }, arrivals: { '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object] } },
+    expected: { bots: { 'd810b14d-657e-441c-ac87-575b72357416': [Object], '8220245d-e7da-4603-a585-a10f31eaac6a': [Object], '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], '902c6c95-c822-4cb7-b2d6-86436c2df165': [Object], '21c3d8b8-b3f6-477a-99b7-5d8b711fa738': [Object], '72cef832-2341-466b-ac56-32f7a8f9e83c': [Object], '48e3a70b-6b77-4395-ba23-df2a0e509da5': [Object], 'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': [Object], '7559bf66-3058-471b-8112-e567ace4f7d9': [Object], '411835d7-9760-4f3b-a412-8e8530b5dcb3': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object], '9546d22c-4632-491e-948e-a196439359a1': [Object] }, arrivals: { '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:192:13
+✖ an arrival that stopped half-way goes on from what it kept (5184.921167ms)
+  AssertionError [ERR_ASSERTION]: persisted records after resumed
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: {
+        '1be29d0c-81f6-4a29-a4d8-36633803b415': {
+          at: '<ms>',
+          from: {
+  ...
+            'web-oauth-loopback',
+  +         'web-oauth-low-port',
+            'web-oauth-high-port'
+          ],
+          movedTo: null
+        },
+        'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': {
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:170:22)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:201:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:192:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: { 'd810b14d-657e-441c-ac87-575b72357416': [Object], '8220245d-e7da-4603-a585-a10f31eaac6a': [Object], '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], '902c6c95-c822-4cb7-b2d6-86436c2df165': [Object], '21c3d8b8-b3f6-477a-99b7-5d8b711fa738': [Object], '72cef832-2341-466b-ac56-32f7a8f9e83c': [Object], '48e3a70b-6b77-4395-ba23-df2a0e509da5': [Object], 'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': [Object], '7559bf66-3058-471b-8112-e567ace4f7d9': [Object], '411835d7-9760-4f3b-a412-8e8530b5dcb3': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object], '9546d22c-4632-491e-948e-a196439359a1': [Object] }, arrivals: { '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object] } },
+    expected: { bots: { 'd810b14d-657e-441c-ac87-575b72357416': [Object], '8220245d-e7da-4603-a585-a10f31eaac6a': [Object], '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], '902c6c95-c822-4cb7-b2d6-86436c2df165': [Object], '21c3d8b8-b3f6-477a-99b7-5d8b711fa738': [Object], '72cef832-2341-466b-ac56-32f7a8f9e83c': [Object], '48e3a70b-6b77-4395-ba23-df2a0e509da5': [Object], 'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': [Object], '7559bf66-3058-471b-8112-e567ace4f7d9': [Object], '411835d7-9760-4f3b-a412-8e8530b5dcb3': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object], '9546d22c-4632-491e-948e-a196439359a1': [Object] }, arrivals: { '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:205:13
+✖ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (5028.080583ms)
+  AssertionError [ERR_ASSERTION]: persisted records after held
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: {
+        '1be29d0c-81f6-4a29-a4d8-36633803b415': {
+          at: '<ms>',
+          from: {
+  ...
+            'web-oauth-loopback',
+  +         'web-oauth-low-port',
+            'web-oauth-high-port'
+          ],
+          movedTo: null
+        },
+        'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': {
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:170:22)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:207:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:205:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: { 'd810b14d-657e-441c-ac87-575b72357416': [Object], '8220245d-e7da-4603-a585-a10f31eaac6a': [Object], '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], '902c6c95-c822-4cb7-b2d6-86436c2df165': [Object], '21c3d8b8-b3f6-477a-99b7-5d8b711fa738': [Object], '72cef832-2341-466b-ac56-32f7a8f9e83c': [Object], '48e3a70b-6b77-4395-ba23-df2a0e509da5': [Object], 'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': [Object], '7559bf66-3058-471b-8112-e567ace4f7d9': [Object], '411835d7-9760-4f3b-a412-8e8530b5dcb3': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object], '9546d22c-4632-491e-948e-a196439359a1': [Object] }, arrivals: { '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object] } },
+    expected: { bots: { 'd810b14d-657e-441c-ac87-575b72357416': [Object], '8220245d-e7da-4603-a585-a10f31eaac6a': [Object], '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], '902c6c95-c822-4cb7-b2d6-86436c2df165': [Object], '21c3d8b8-b3f6-477a-99b7-5d8b711fa738': [Object], '72cef832-2341-466b-ac56-32f7a8f9e83c': [Object], '48e3a70b-6b77-4395-ba23-df2a0e509da5': [Object], 'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': [Object], '7559bf66-3058-471b-8112-e567ace4f7d9': [Object], '411835d7-9760-4f3b-a412-8e8530b5dcb3': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object], '9546d22c-4632-491e-948e-a196439359a1': [Object] }, arrivals: { '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:226:13
+✖ a bot that arrives changes for phones and the app with the same frames (60.418166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        hidden: true,
+        id: 'd810b14d-657e-441c-ac87-575b72357416',
+        kind: 'bot',
+  ...
+          'web-oauth-loopback',
+  +       'web-oauth-low-port',
+          'web-oauth-high-port'
+        ],
+        movedTo: {
+          at: '<ms>',
+          back: true,
+  ...
+          'web-oauth-loopback',
+  +       'web-oauth-low-port',
+          'web-oauth-high-port'
+        ],
+        movedTo: undefined
+      }
+    ]
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:235:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:226:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { kind: 'bot', id: 'd810b14d-657e-441c-ac87-575b72357416', movedTo: [Object], hidden: true, mcpServers: [Array] }, { kind: 'bot', id: 'd810b14d-657e-441c-ac87-575b72357416', movedTo: undefined, hidden: false, mcpServers: [Array] } ],
+    expected: [ { kind: 'bot', id: 'd810b14d-657e-441c-ac87-575b72357416', movedTo: [Object], hidden: true, mcpServers: [Array] }, { kind: 'bot', id: 'd810b14d-657e-441c-ac87-575b72357416', movedTo: undefined, hidden: false, mcpServers: [Array] } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:239:13
+✖ each opens the folder the other wrote (6815.958125ms)
+  AssertionError [ERR_ASSERTION]: persisted records after after the swap
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: {
+        '1be29d0c-81f6-4a29-a4d8-36633803b415': {
+          at: '<ms>',
+          from: {
+  ...
+            'web-oauth-loopback',
+  -         'web-oauth-low-port',
+            'web-oauth-high-port'
+          ],
+          movedTo: null
+        },
+        'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': {
+  ...
+            'web-oauth-loopback',
+  -         'web-oauth-low-port',
+            'web-oauth-high-port'
+          ],
+          movedTo: null
+        },
+        'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': {
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:170:22)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:243:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:239:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: { 'd810b14d-657e-441c-ac87-575b72357416': [Object], '8220245d-e7da-4603-a585-a10f31eaac6a': [Object], '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], '902c6c95-c822-4cb7-b2d6-86436c2df165': [Object], '21c3d8b8-b3f6-477a-99b7-5d8b711fa738': [Object], '72cef832-2341-466b-ac56-32f7a8f9e83c': [Object], '48e3a70b-6b77-4395-ba23-df2a0e509da5': [Object], 'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': [Object], '7559bf66-3058-471b-8112-e567ace4f7d9': [Object], '411835d7-9760-4f3b-a412-8e8530b5dcb3': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object], '9546d22c-4632-491e-948e-a196439359a1': [Object] }, arrivals: { '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'd810b14d-657e-441c-ac87-575b72357416': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object] } },
+    expected: { bots: { 'd810b14d-657e-441c-ac87-575b72357416': [Object], '8220245d-e7da-4603-a585-a10f31eaac6a': [Object], '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], '902c6c95-c822-4cb7-b2d6-86436c2df165': [Object], '21c3d8b8-b3f6-477a-99b7-5d8b711fa738': [Object], '72cef832-2341-466b-ac56-32f7a8f9e83c': [Object], '48e3a70b-6b77-4395-ba23-df2a0e509da5': [Object], 'fa5e23b8-cfaf-4edc-a86d-7f4fc8039e50': [Object], '7559bf66-3058-471b-8112-e567ace4f7d9': [Object], '411835d7-9760-4f3b-a412-8e8530b5dcb3': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object], '9546d22c-4632-491e-948e-a196439359a1': [Object] }, arrivals: { '1be29d0c-81f6-4a29-a4d8-36633803b415': [Object], '2043cc3c-36cf-4648-b21c-d21f7d409364': [Object], 'cf1abba2-fe9f-4fc2-a3e2-be0e7625dcc2': [Object], 'd810b14d-657e-441c-ac87-575b72357416': [Object], 'dd2e6a74-76ce-4e29-9221-25c2f81e4d52': [Object], 'ea43fe02-1b35-4504-a93f-481b5788fb97': [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:139:13
+✖ the servers a bot did not use here before are switched off as it arrives (7022.061833ms)
+  AssertionError [ERR_ASSERTION]: persisted records after m1 arrived
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: {
+        '078c0184-a027-4d75-a0ee-a09cac35e1e4': {
+          at: '<ms>',
+          from: {
+  ...
+            'web-oauth-loopback',
+  +         'web-oauth-low-port',
+            'web-oauth-high-port'
+          ],
+          movedTo: null
+        },
+        'd2a5fa71-8446-4064-810a-f11c6819070e': {
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:170:22)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:154:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:139:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: { 'b9e9d1e6-6104-4110-9f2e-01e83977d245': [Object], '82298b06-296b-41e6-a83d-11c37693ed91': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object], 'e851b1b2-335c-4a7b-9735-ab3a89f7d665': [Object], '3f158157-a271-4b04-a727-cf4b190722c6': [Object], 'e69dfbf6-3c3d-4ea5-971a-bc6a9bdb3642': [Object], '6b96345b-692a-4845-9aed-04baabf03c57': [Object], 'd8a94999-8f2e-48e0-9b50-d891d1981405': [Object], 'fe83480e-935b-4c3d-81ee-b6622fbe68e2': [Object], '7201f893-5767-417f-b64b-1e8cf9a14aae': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'dcee137c-f542-4099-a521-e39840df7340': [Object] }, arrivals: { '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object] } },
+    expected: { bots: { 'b9e9d1e6-6104-4110-9f2e-01e83977d245': [Object], '82298b06-296b-41e6-a83d-11c37693ed91': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object], 'e851b1b2-335c-4a7b-9735-ab3a89f7d665': [Object], '3f158157-a271-4b04-a727-cf4b190722c6': [Object], 'e69dfbf6-3c3d-4ea5-971a-bc6a9bdb3642': [Object], '6b96345b-692a-4845-9aed-04baabf03c57': [Object], 'd8a94999-8f2e-48e0-9b50-d891d1981405': [Object], 'fe83480e-935b-4c3d-81ee-b6622fbe68e2': [Object], '7201f893-5767-417f-b64b-1e8cf9a14aae': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'dcee137c-f542-4099-a521-e39840df7340': [Object] }, arrivals: { '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:168:13
+✖ the same arrival asked again answers the same and changes nothing (5027.505625ms)
+  AssertionError [ERR_ASSERTION]: persisted records after before
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: {
+        '078c0184-a027-4d75-a0ee-a09cac35e1e4': {
+          at: '<ms>',
+          from: {
+  ...
+            'web-oauth-loopback',
+  +         'web-oauth-low-port',
+            'web-oauth-high-port'
+          ],
+          movedTo: null
+        },
+        'd2a5fa71-8446-4064-810a-f11c6819070e': {
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:170:22)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:169:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:168:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: { 'b9e9d1e6-6104-4110-9f2e-01e83977d245': [Object], '82298b06-296b-41e6-a83d-11c37693ed91': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object], 'e851b1b2-335c-4a7b-9735-ab3a89f7d665': [Object], '3f158157-a271-4b04-a727-cf4b190722c6': [Object], 'e69dfbf6-3c3d-4ea5-971a-bc6a9bdb3642': [Object], '6b96345b-692a-4845-9aed-04baabf03c57': [Object], 'd8a94999-8f2e-48e0-9b50-d891d1981405': [Object], 'fe83480e-935b-4c3d-81ee-b6622fbe68e2': [Object], '7201f893-5767-417f-b64b-1e8cf9a14aae': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'dcee137c-f542-4099-a521-e39840df7340': [Object] }, arrivals: { '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object] } },
+    expected: { bots: { 'b9e9d1e6-6104-4110-9f2e-01e83977d245': [Object], '82298b06-296b-41e6-a83d-11c37693ed91': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object], 'e851b1b2-335c-4a7b-9735-ab3a89f7d665': [Object], '3f158157-a271-4b04-a727-cf4b190722c6': [Object], 'e69dfbf6-3c3d-4ea5-971a-bc6a9bdb3642': [Object], '6b96345b-692a-4845-9aed-04baabf03c57': [Object], 'd8a94999-8f2e-48e0-9b50-d891d1981405': [Object], 'fe83480e-935b-4c3d-81ee-b6622fbe68e2': [Object], '7201f893-5767-417f-b64b-1e8cf9a14aae': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'dcee137c-f542-4099-a521-e39840df7340': [Object] }, arrivals: { '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:176:13
+✖ a bot that comes back to a place that ended switches off what it did not use here (5053.889917ms)
+  AssertionError [ERR_ASSERTION]: persisted records after a line that names another place
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: {
+        '078c0184-a027-4d75-a0ee-a09cac35e1e4': {
+          at: '<ms>',
+          from: {
+  ...
+            'web-oauth-loopback',
+  +         'web-oauth-low-port',
+            'web-oauth-high-port'
+          ],
+          movedTo: null
+        },
+        'd2a5fa71-8446-4064-810a-f11c6819070e': {
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:170:22)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:181:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:176:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: { 'b9e9d1e6-6104-4110-9f2e-01e83977d245': [Object], '82298b06-296b-41e6-a83d-11c37693ed91': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object], 'e851b1b2-335c-4a7b-9735-ab3a89f7d665': [Object], '3f158157-a271-4b04-a727-cf4b190722c6': [Object], 'e69dfbf6-3c3d-4ea5-971a-bc6a9bdb3642': [Object], '6b96345b-692a-4845-9aed-04baabf03c57': [Object], 'd8a94999-8f2e-48e0-9b50-d891d1981405': [Object], 'fe83480e-935b-4c3d-81ee-b6622fbe68e2': [Object], '7201f893-5767-417f-b64b-1e8cf9a14aae': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'dcee137c-f542-4099-a521-e39840df7340': [Object] }, arrivals: { '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object] } },
+    expected: { bots: { 'b9e9d1e6-6104-4110-9f2e-01e83977d245': [Object], '82298b06-296b-41e6-a83d-11c37693ed91': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object], 'e851b1b2-335c-4a7b-9735-ab3a89f7d665': [Object], '3f158157-a271-4b04-a727-cf4b190722c6': [Object], 'e69dfbf6-3c3d-4ea5-971a-bc6a9bdb3642': [Object], '6b96345b-692a-4845-9aed-04baabf03c57': [Object], 'd8a94999-8f2e-48e0-9b50-d891d1981405': [Object], 'fe83480e-935b-4c3d-81ee-b6622fbe68e2': [Object], '7201f893-5767-417f-b64b-1e8cf9a14aae': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'dcee137c-f542-4099-a521-e39840df7340': [Object] }, arrivals: { '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:192:13
+✖ an arrival that stopped half-way goes on from what it kept (5400.728916ms)
+  AssertionError [ERR_ASSERTION]: persisted records after resumed
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: {
+        '078c0184-a027-4d75-a0ee-a09cac35e1e4': {
+          at: '<ms>',
+          from: {
+  ...
+            'web-oauth-loopback',
+  +         'web-oauth-low-port',
+            'web-oauth-high-port'
+          ],
+          movedTo: null
+        },
+        'd2a5fa71-8446-4064-810a-f11c6819070e': {
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:170:22)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:201:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:192:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: { 'b9e9d1e6-6104-4110-9f2e-01e83977d245': [Object], '82298b06-296b-41e6-a83d-11c37693ed91': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object], 'e851b1b2-335c-4a7b-9735-ab3a89f7d665': [Object], '3f158157-a271-4b04-a727-cf4b190722c6': [Object], 'e69dfbf6-3c3d-4ea5-971a-bc6a9bdb3642': [Object], '6b96345b-692a-4845-9aed-04baabf03c57': [Object], 'd8a94999-8f2e-48e0-9b50-d891d1981405': [Object], 'fe83480e-935b-4c3d-81ee-b6622fbe68e2': [Object], '7201f893-5767-417f-b64b-1e8cf9a14aae': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'dcee137c-f542-4099-a521-e39840df7340': [Object] }, arrivals: { '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object] } },
+    expected: { bots: { 'b9e9d1e6-6104-4110-9f2e-01e83977d245': [Object], '82298b06-296b-41e6-a83d-11c37693ed91': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object], 'e851b1b2-335c-4a7b-9735-ab3a89f7d665': [Object], '3f158157-a271-4b04-a727-cf4b190722c6': [Object], 'e69dfbf6-3c3d-4ea5-971a-bc6a9bdb3642': [Object], '6b96345b-692a-4845-9aed-04baabf03c57': [Object], 'd8a94999-8f2e-48e0-9b50-d891d1981405': [Object], 'fe83480e-935b-4c3d-81ee-b6622fbe68e2': [Object], '7201f893-5767-417f-b64b-1e8cf9a14aae': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'dcee137c-f542-4099-a521-e39840df7340': [Object] }, arrivals: { '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:205:13
+✖ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (5041.910334ms)
+  AssertionError [ERR_ASSERTION]: persisted records after held
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: {
+        '078c0184-a027-4d75-a0ee-a09cac35e1e4': {
+          at: '<ms>',
+          from: {
+  ...
+            'web-oauth-loopback',
+  +         'web-oauth-low-port',
+            'web-oauth-high-port'
+          ],
+          movedTo: null
+        },
+        'd2a5fa71-8446-4064-810a-f11c6819070e': {
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:170:22)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:207:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:205:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: { 'b9e9d1e6-6104-4110-9f2e-01e83977d245': [Object], '82298b06-296b-41e6-a83d-11c37693ed91': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object], 'e851b1b2-335c-4a7b-9735-ab3a89f7d665': [Object], '3f158157-a271-4b04-a727-cf4b190722c6': [Object], 'e69dfbf6-3c3d-4ea5-971a-bc6a9bdb3642': [Object], '6b96345b-692a-4845-9aed-04baabf03c57': [Object], 'd8a94999-8f2e-48e0-9b50-d891d1981405': [Object], 'fe83480e-935b-4c3d-81ee-b6622fbe68e2': [Object], '7201f893-5767-417f-b64b-1e8cf9a14aae': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'dcee137c-f542-4099-a521-e39840df7340': [Object] }, arrivals: { '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object] } },
+    expected: { bots: { 'b9e9d1e6-6104-4110-9f2e-01e83977d245': [Object], '82298b06-296b-41e6-a83d-11c37693ed91': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object], 'e851b1b2-335c-4a7b-9735-ab3a89f7d665': [Object], '3f158157-a271-4b04-a727-cf4b190722c6': [Object], 'e69dfbf6-3c3d-4ea5-971a-bc6a9bdb3642': [Object], '6b96345b-692a-4845-9aed-04baabf03c57': [Object], 'd8a94999-8f2e-48e0-9b50-d891d1981405': [Object], 'fe83480e-935b-4c3d-81ee-b6622fbe68e2': [Object], '7201f893-5767-417f-b64b-1e8cf9a14aae': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'dcee137c-f542-4099-a521-e39840df7340': [Object] }, arrivals: { '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:226:13
+✖ a bot that arrives changes for phones and the app with the same frames (107.766584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        hidden: true,
+        id: 'b9e9d1e6-6104-4110-9f2e-01e83977d245',
+        kind: 'bot',
+  ...
+          'web-oauth-loopback',
+  +       'web-oauth-low-port',
+          'web-oauth-high-port'
+        ],
+        movedTo: {
+          at: '<ms>',
+          back: true,
+  ...
+          'web-oauth-loopback',
+  +       'web-oauth-low-port',
+          'web-oauth-high-port'
+        ],
+        movedTo: undefined
+      }
+    ]
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:235:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:226:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { kind: 'bot', id: 'b9e9d1e6-6104-4110-9f2e-01e83977d245', movedTo: [Object], hidden: true, mcpServers: [Array] }, { kind: 'bot', id: 'b9e9d1e6-6104-4110-9f2e-01e83977d245', movedTo: undefined, hidden: false, mcpServers: [Array] } ],
+    expected: [ { kind: 'bot', id: 'b9e9d1e6-6104-4110-9f2e-01e83977d245', movedTo: [Object], hidden: true, mcpServers: [Array] }, { kind: 'bot', id: 'b9e9d1e6-6104-4110-9f2e-01e83977d245', movedTo: undefined, hidden: false, mcpServers: [Array] } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:239:13
+✖ each opens the folder the other wrote (6813.2055ms)
+  AssertionError [ERR_ASSERTION]: persisted records after after the swap
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      arrivals: {
+        '078c0184-a027-4d75-a0ee-a09cac35e1e4': {
+          at: '<ms>',
+          from: {
+  ...
+            'web-oauth-loopback',
+  -         'web-oauth-low-port',
+            'web-oauth-high-port'
+          ],
+          movedTo: null
+        },
+        'c6968def-01a5-4b3a-a6b2-ea9371101ade': {
+  ...
+            'web-oauth-loopback',
+  -         'web-oauth-low-port',
+            'web-oauth-high-port'
+          ],
+          movedTo: null
+        },
+        'd2a5fa71-8446-4064-810a-f11c6819070e': {
+  
+      at agree (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:170:22)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:243:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:239:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { bots: { 'b9e9d1e6-6104-4110-9f2e-01e83977d245': [Object], '82298b06-296b-41e6-a83d-11c37693ed91': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object], 'e851b1b2-335c-4a7b-9735-ab3a89f7d665': [Object], '3f158157-a271-4b04-a727-cf4b190722c6': [Object], 'e69dfbf6-3c3d-4ea5-971a-bc6a9bdb3642': [Object], '6b96345b-692a-4845-9aed-04baabf03c57': [Object], 'd8a94999-8f2e-48e0-9b50-d891d1981405': [Object], 'fe83480e-935b-4c3d-81ee-b6622fbe68e2': [Object], '7201f893-5767-417f-b64b-1e8cf9a14aae': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'dcee137c-f542-4099-a521-e39840df7340': [Object] }, arrivals: { '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'b9e9d1e6-6104-4110-9f2e-01e83977d245': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object] } },
+    expected: { bots: { 'b9e9d1e6-6104-4110-9f2e-01e83977d245': [Object], '82298b06-296b-41e6-a83d-11c37693ed91': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object], 'e851b1b2-335c-4a7b-9735-ab3a89f7d665': [Object], '3f158157-a271-4b04-a727-cf4b190722c6': [Object], 'e69dfbf6-3c3d-4ea5-971a-bc6a9bdb3642': [Object], '6b96345b-692a-4845-9aed-04baabf03c57': [Object], 'd8a94999-8f2e-48e0-9b50-d891d1981405': [Object], 'fe83480e-935b-4c3d-81ee-b6622fbe68e2': [Object], '7201f893-5767-417f-b64b-1e8cf9a14aae': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'dcee137c-f542-4099-a521-e39840df7340': [Object] }, arrivals: { '078c0184-a027-4d75-a0ee-a09cac35e1e4': [Object], 'b9e9d1e6-6104-4110-9f2e-01e83977d245': [Object], 'c6968def-01a5-4b3a-a6b2-ea9371101ade': [Object], 'cb8da753-d8f4-4d5c-8e85-32aa8ab5d0a4': [Object], 'd2a5fa71-8446-4064-810a-f11c6819070e': [Object], 'da082fd5-832a-48ff-a1eb-c5666e66d05e': [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
