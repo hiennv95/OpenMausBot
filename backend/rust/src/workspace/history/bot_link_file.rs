@@ -254,7 +254,7 @@ pub(super) async fn serve(
             return error(StatusCode::NOT_FOUND, "that file is no longer kept");
         }
         Ok(Plan::Put(path)) => path,
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let opened = fs::OpenOptions::new()
         .write(true)

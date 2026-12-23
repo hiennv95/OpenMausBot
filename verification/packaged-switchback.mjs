@@ -269,7 +269,7 @@ async function rollbackWorld(t, format) {
     const response = await fetch(server.base + path, {
       method, signal: AbortSignal.timeout(15_000),
       headers: { origin: server.base, [ownerHeader]: world.token, "content-type": "application/json", ...headers },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     const text = await response.text();
     return { status: response.status, body: text ? JSON.parse(text) : null };

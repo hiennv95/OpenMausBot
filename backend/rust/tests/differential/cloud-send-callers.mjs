@@ -61,7 +61,7 @@ export async function callers(t, format, options) {
 
 /** An answer with the parts that must agree: status, the headers a client acts on, and the body as text. */
 export async function whole(side, headers, method, path, body) {
-  const response = await fetch(side.url + path, { method, headers: body === undefined ? headers : { ...json, ...headers }, body, signal: AbortSignal.timeout(20_000) });
+  const response = await fetch(side.url + path, { method, headers: body === undefined ? headers : { ...json, ...headers }, ...(body === undefined ? {} : { body }), signal: AbortSignal.timeout(20_000) });
   const bytes = Buffer.from(await response.arrayBuffer());
   const kept = Object.fromEntries(["content-type", "content-length", "cache-control", "x-content-type-options"].map((name) => [name, response.headers.get(name)]));
   return { status: response.status, headers: kept, bytes };

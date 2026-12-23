@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { copyFileSync } from "node:fs";
-import { copyFile, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -12,29 +12,12 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } from "../../../verification/upstream-source.mjs";
 import { removeTempDir, waitForExit } from "../../../server/testing/cleanup.ts";
-import { openSse } from "../../../server/testing/sse.ts";
 import { waitFor } from "../../../companion/test/e2e/wait.ts";
 
 const binary = process.env.OMB_RUST_BIN ?? fileURLToPath(new URL("../../target/release/omb-backend", import.meta.url));
 const ownerHeader = "x-openmausbot-desktop-owner";
 const run = promisify(execFile);
 
-const ACME = { id: "team-acme", name: "Acme" };
-const BETA = { id: "team-beta", name: "Beta" };
-const CLOUD = { id: "my-cloud", name: "My Cloud" };
-const LAPTOP = { id: "computer-laptop", name: "Laptop" };
-const GARAGE = { id: "place-s0a1b2c3d", name: "Garage" };
-const SHED = { id: "place-s1f2e3d4c", name: "Shed" };
-
-const TIME_KEYS = new Set(["at", "lapseAt", "hold"]);
-const timeless = (value) => {
-  if (Array.isArray(value)) return value.map(timeless);
-  if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([key, inner]) =>
-      [key, TIME_KEYS.has(key) && typeof inner === "number" ? "<ms>" : timeless(inner)]));
-  }
-  return value;
-};
 
 async function request(origin, path, options = {}) {
   const response = await fetch(origin + path, { ...options, signal: AbortSignal.timeout(20_000) });
@@ -107,15 +90,7 @@ async function startNode(source, owner, seeded, env = {}, signIn, extra = []) {
     return { node, url: node.info.url, dir: node.info.dataDir };
 }
 
-
-
-
 const phoneHeaders = (token) => ({ authorization: `Bearer ${token}` });
-const CLOUD_URL = "http://127.0.0.1:9";
-const PEER = "0a1b2c3d";
-
-const encode = (body) => body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body);
-const stamp = (value) => JSON.parse(JSON.stringify(timeless(value)));
 
 async function pairPhones(servers, owner, scopes, label) {
   const phones = [];
@@ -130,96 +105,15 @@ async function pairPhones(servers, owner, scopes, label) {
   return phones;
 }
 
-async function twin(format, { files = {}, config = {} } = {}) {
-  const root = await mkdtemp(join(tmpdir(), "omb-bot-link-local-"));
-  const owner = randomBytes(32).toString("base64url");
-  const seeded = await seedFixture(root, format);
-  const environment = randomUUID();
-  await writeFile(join(root, "environment-id"), environment);
-  for (const [name, content] of Object.entries(files)) await writeFile(join(root, name), typeof content === "function" ? content(environment) : content);
-  const node = await startNode(root, owner, seeded, {}, config.signIn, Object.keys(files));
-  let rust;
-  try {
-    if (config.signIn) await writeFile(join(root, "config.json"), JSON.stringify({ signIn: config.signIn }));
-    rust = await startRust(root, owner);
-  } catch (error) { await node.node.close(); throw error; }
-  const close = async () => {
-    await waitForExit(rust.child, { signal: "SIGTERM" }); rust.lines.close();
-    await node.node.close();
-    await removeTempDir(root);
-  };
-  return { root, owner, node, rust, environment, close, sides: [node, rust], ownerHeaders: (url) => ({ origin: url, [ownerHeader]: owner }) };
-}
-
-const callers = (live, phones) => ({
-  "desktop owner": (url) => live.ownerHeaders(url),
-  "no sign-in at all": () => ({}),
-  "a page of a browser": (url) => ({ origin: url, "sec-fetch-site": "same-origin", "sec-fetch-dest": "empty" }),
-  "the companion with the desktop's token": (url) => ({ ...live.ownerHeaders(url), "x-openmausbot-companion": "1" }),
-  "the companion with nothing": () => ({ "x-openmausbot-companion": "1" }),
-  "an admin phone": (url) => phoneHeaders(phones.admin[url === live.node.url ? 0 : 1].token),
-  "a chat-only phone": (url) => phoneHeaders(phones.client[url === live.node.url ? 0 : 1].token),
-  "an unknown token": () => phoneHeaders("omb_sess_unknown"),
-});
-
-async function ask(live, requests, headers) {
-  const different = [];
-  const answers = [];
-  for (const [method, path, body] of requests) {
-    const raw = encode(body);
-    const [theirs, ours] = await Promise.all(live.sides.map((side) => request(side.url, path, {
-      method, headers: raw === undefined ? headers(side.url) : { "content-type": "application/json", ...headers(side.url) }, body: raw,
-    })));
-    answers.push({ method, path, raw, theirs, ours });
-    if (JSON.stringify(stamp(theirs)) !== JSON.stringify(stamp(ours))) {
-      different.push(`${method} ${path} ${raw ?? ""}\n  node: ${JSON.stringify(theirs)}\n  rust: ${JSON.stringify(ours)}`);
-    }
-  }
-  return { different, answers };
-}
-
-const tree = async (dir, rel = "") => {
-  const out = [];
-  for (const entry of await readdir(join(dir, rel), { withFileTypes: true }).catch(() => [])) {
-    const path = join(rel, entry.name);
-    if (entry.isDirectory()) out.push(...await tree(dir, path)); else out.push(path);
-  }
-  return out.sort();
-};
-const linkFiles = async (dir) => (await tree(dir)).filter((path) => path.startsWith("bot-link"));
-
-
 import { createServer, request as httpRequest } from "node:http";
-import { stat } from "node:fs/promises";
 
-const linkHeaders = (token, extra = {}) => ({ "content-type": "application/json", authorization: `Bearer ${token}`, "x-omb-bot-link": "3", ...extra });
-const syncOf = (url, token, body, extra) => fetch(`${url}/api/bot-link/sync`, { method: "POST", headers: linkHeaders(token, extra), body: typeof body === "string" ? body : JSON.stringify(body), signal: AbortSignal.timeout(40_000) })
-  .then(async (response) => ({ status: response.status, level: response.headers.get("x-omb-bot-link"), body: await response.json().catch(() => null) }));
 const pairOne = async (side, phone, computer, kind = "computer") => {
   const answer = await request(side.url, "/api/bot-link/pair", { method: "POST", headers: { "content-type": "application/json", ...phoneHeaders(phone.token) }, body: JSON.stringify({ computer, name: "Desk", kind }) });
   assert.equal(answer.status, 200, JSON.stringify(answer));
   return answer.body.token;
 };
-const HELLO = (place, bots = []) => ({ t: "hello", place, bots });
-const HANDOFF = (id, extra = {}) => ({ t: "handoff", id, to: "nobody-here", from: { botId: "far-bot", name: "Far", threadId: "far-thread" }, thread: "t1", text: "do it", mode: "work", origin: { kind: "person" }, ...extra });
-const ownPlace = (name = "Laptop") => ({ id: LAPTOP.id, name });
 
 // What Rust says where it will not run the work, and what it offers, differ from a Node place that has bots.
-const plain = (answer) => JSON.parse(JSON.stringify(answer, (key, value) => {
-  if (key === "session") return "<session>";
-  if (key === "bots" && Array.isArray(value)) return "<bots>";
-  if (key === "text" && typeof value === "string" && value.length > 0 && value !== "Coordinated work was stopped") return "<words>";
-  return value;
-}));
-
-const redact = (value) => JSON.parse(JSON.stringify(stamp(value), (key, inner) => {
-  if ((key === "sessionId" || key === "id") && typeof inner === "string" && /^[0-9a-f-]{36}$/.test(inner)) return "<id>";
-  if (["seenAt", "at", "ackedAt"].includes(key) && typeof inner === "number") return "<ms>";
-  if (key === "bots" && Array.isArray(inner) && inner.length > 0 && inner[0]?.name === undefined) return inner;
-  if (key === "text" && typeof inner === "string" && inner.length > 0 && inner !== "Coordinated work was stopped") return "<words>";
-  return inner;
-}));
-const gone = async (dir) => (await linkFiles(dir)).length === 0;
 
 async function rustOnly(format, computers) {
   const root = await mkdtemp(join(tmpdir(), "omb-bot-link-sync-"));
@@ -264,7 +158,6 @@ async function dialRig(format) {
   const close = async () => { await dialer.node.close(); proxy.closeAllConnections(); proxy.close(); await removeTempDir(rootB); await rig.close(); };
   return { ...rig, dialer, desk, dialerDesk: desk, calls, turnOn, status, close, retarget: (url) => { target = url; }, token, dialerId, rustDesk: rig.desk };
 }
-
 
 test("a real pinned Node dialer keeps its link and asks again while Rust answers 503", { timeout: 300_000 }, async (t) => {
   const rig = await dialRig(3);

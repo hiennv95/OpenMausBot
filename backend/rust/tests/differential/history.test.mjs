@@ -3,7 +3,7 @@ import { execFile, execFileSync, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { chmodSync, copyFileSync, mkdirSync, realpathSync, renameSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { connect } from "node:net";
@@ -67,7 +67,7 @@ const KEPT_HEADERS = ["content-type", "content-length", "content-range", "conten
 
 async function request(origin, path, { method = "GET", headers = {}, body } = {}) {
   const response = await fetch(origin + path, {
-    method, headers, body, signal: AbortSignal.timeout(20_000), redirect: "manual",
+    method, headers, ...(body === undefined ? {} : { body }), signal: AbortSignal.timeout(20_000), redirect: "manual",
   });
   const bytes = Buffer.from(await response.arrayBuffer());
   const type = response.headers.get("content-type") ?? "";

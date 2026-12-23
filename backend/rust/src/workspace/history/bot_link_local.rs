@@ -171,7 +171,7 @@ pub(super) fn unavailable() -> Response {
     )
 }
 
-pub(super) async fn json_body(body: Body, limit: usize) -> Result<Value, Response> {
+pub(super) async fn json_body(body: Body, limit: usize) -> Result<Value, Box<Response>> {
     let bytes = to_bytes(body, limit)
         .await
         .map_err(|_| error(StatusCode::PAYLOAD_TOO_LARGE, "body too large"))?;
@@ -179,7 +179,7 @@ pub(super) async fn json_body(body: Body, limit: usize) -> Result<Value, Respons
         return Ok(json!({}));
     }
     omb_backend::json_input::from_str(&String::from_utf8_lossy(&bytes))
-        .map_err(|_| error(StatusCode::BAD_REQUEST, "invalid JSON body"))
+        .map_err(|_| error(StatusCode::BAD_REQUEST, "invalid JSON body").into())
 }
 
 fn status(facts: &Facts) -> Response {
@@ -255,7 +255,7 @@ pub(super) fn forget_ended(lease: &WorkspaceLease, told: &[String]) -> io::Resul
 async fn switch(reads: &Reads, body: Body) -> Response {
     let value = match json_body(body, 16 * 1024).await {
         Ok(value) => value,
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let Some(switch) = bot_link::switch(&value) else {
         return error(StatusCode::BAD_REQUEST, SWITCH_SHAPE);
@@ -404,7 +404,7 @@ async fn switch(reads: &Reads, body: Body) -> Response {
 }
 
 /// Runs `act` with the workspace held and the link's files read afresh.
-pub(super) async fn with_lease<T, F>(reads: &Reads, act: F) -> Result<T, Response>
+pub(super) async fn with_lease<T, F>(reads: &Reads, act: F) -> Result<T, Box<Response>>
 where
     T: Send + 'static,
     F: FnOnce(&WorkspaceLease, Facts) -> io::Result<T> + Send + 'static,
@@ -418,7 +418,7 @@ where
     .await
     {
         Ok(Ok(value)) => Ok(value),
-        _ => Err(unavailable()),
+        _ => Err(unavailable().into()),
     }
 }
 
@@ -428,7 +428,7 @@ where
 {
     with_lease(reads, act)
         .await
-        .unwrap_or_else(|refusal| refusal)
+        .unwrap_or_else(|refusal| *refusal)
 }
 
 /// A sign-in that is no longer one person's own ends every link that asks this place (Node's `stillOwn`).
@@ -515,7 +515,7 @@ async fn pair(
     }
     let value = match json_body(body, 16 * 1024).await {
         Ok(value) => value,
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let Some(pair) = bot_link::pair(&value) else {
         return error(
@@ -661,7 +661,7 @@ pub(super) async fn serve(
                 match facts {
                     Ok(Some(facts)) => route(&reads, &facts, &path, phone, &asked, body).await,
                     Ok(None) => error(StatusCode::NOT_IMPLEMENTED, NOT_SERVED),
-                    Err(refusal) => refusal,
+                    Err(refusal) => *refusal,
                 }
             }
             "/api/bot-link/sync" | "/api/bot-link/file" => forbidden(LINK_OFF),
@@ -678,13 +678,13 @@ pub(super) async fn serve(
     response
 }
 
-async fn locked_facts(reads: &Reads) -> Result<Option<Facts>, Response> {
+async fn locked_facts(reads: &Reads) -> Result<Option<Facts>, Box<Response>> {
     let lease = reads.lease.clone().lock_owned().await;
     let asked = reads.clone();
     match tokio::task::spawn_blocking(move || facts(&asked, &lease)).await {
         Ok(Ok(facts)) if matches!(facts.state, Read::Unserved) => Ok(None),
         Ok(Ok(facts)) => Ok(Some(facts)),
-        _ => Err(unavailable()),
+        _ => Err(unavailable().into()),
     }
 }
 

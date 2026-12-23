@@ -249,7 +249,7 @@ fn valid_id(text: &str, limit: usize) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
 }
 
-async fn read_body(body: Body, limit: usize) -> Result<Value, Response> {
+async fn read_body(body: Body, limit: usize) -> Result<Value, Box<Response>> {
     let bytes = to_bytes(body, limit)
         .await
         .map_err(|_| error(StatusCode::PAYLOAD_TOO_LARGE, "body too large"))?;
@@ -257,7 +257,7 @@ async fn read_body(body: Body, limit: usize) -> Result<Value, Response> {
         return Ok(json!({}));
     }
     omb_backend::json_input::from_slice(&bytes)
-        .map_err(|_| error(StatusCode::BAD_REQUEST, "invalid JSON body"))
+        .map_err(|_| error(StatusCode::BAD_REQUEST, "invalid JSON body").into())
 }
 
 async fn chats_route(
@@ -295,7 +295,7 @@ async fn chats_route(
     };
     let sent = match sent.transpose() {
         Ok(sent) => sent,
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let Some(permit) = reads.slots.acquire().await else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();

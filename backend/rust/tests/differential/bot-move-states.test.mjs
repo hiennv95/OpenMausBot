@@ -3,7 +3,7 @@ import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { copyFileSync } from "node:fs";
-import { copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -25,7 +25,6 @@ const CLOUD = { id: "my-cloud", name: "My Cloud" };
 const LAPTOP = { id: "computer-laptop", name: "Laptop" };
 const GARAGE = { id: "place-s0a1b2c3d", name: "Garage" };
 const SHED = { id: "place-s1f2e3d4c", name: "Shed" };
-const HOLD_LAPSE_MS = 30 * 60_000;
 
 const TIME_KEYS = new Set(["at", "lapseAt", "hold"]);
 const timeless = (value) => {
@@ -127,7 +126,6 @@ for (const format of [2, 3]) {
     const ids = seeded.bots;
 
     const ownerHeaders = (origin) => ({ origin, [ownerHeader]: owner });
-    const server = (which) => live[which];
     const ready = () => waitFor(async () => (await request(live.rust.url, `/api/bot-moves/${ids.walk}`, { headers: ownerHeaders(live.rust.url) })).status === 200, 10_000);
     const boot = async (nodeSource, rustDir) => {
       live.node = await startNode(nodeSource, owner, seeded);
