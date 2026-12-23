@@ -8,6 +8,8 @@ pub struct Roster {
     pub bots: Vec<Value>,
     /// `coordination` of `section-contexts.json`; `Null` when the file has none.
     pub coordination: Value,
+    /// The person's other places are noted or linked here, so Node's list would also name bots of theirs.
+    pub elsewhere: bool,
 }
 
 /// Where the harness reads bots and the department rule; the backend that owns them implements it.
@@ -173,6 +175,9 @@ fn status(bot: &Bot) -> (&'static str, &'static str) {
 
 /// `GET /api/internal/agents` for `from_id`: the bots it may reach, its own department first.
 pub fn peers(roster: &Roster, from_id: &str) -> Result<Value, Unsupported> {
+    if roster.elsewhere {
+        return Err(Unsupported("the bots of the person's other places"));
+    }
     let bots: Vec<Bot> = roster.bots.iter().map(Bot).collect();
     if let Some(refused) = bots.iter().find_map(refuses_roster) {
         return Err(refused);
@@ -242,6 +247,7 @@ mod tests {
         Roster {
             bots: bots.as_array().cloned().unwrap_or_default(),
             coordination,
+            elsewhere: false,
         }
     }
 

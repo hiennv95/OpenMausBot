@@ -744,14 +744,17 @@ test("list_rooms lists fifty rooms at most, like pinned Node", {
   assert.deepEqual(rust, node);
 });
 
-test("list_rooms refuses in words when the person's other places are noted, which Rust does not read", {
+test("list_rooms and list_bots refuse in words when the person's other places are noted, which Rust does not read", {
   skip: process.platform === "win32", timeout: 200_000,
 }, async (t) => {
   const places = { v: 1, at: 1, self: { name: "Laptop", kind: "computer" }, places: [{ name: "Cloud", kind: "cloud", bots: ["x"] }] };
-  const { node, rust } = await both(t, roomsSpec({ places }), async (rigged) => ({ tool: await rigged.tools("list_rooms") }));
+  const { node, rust } = await both(t, roomsSpec({ places }), async (rigged) => ({ tool: await rigged.tools("list_rooms"), bots: await rigged.tools("list_bots") }));
   assert.match(node.tool.result.content[0].text, /Rooms on another of the person's places/);
   assert.equal(rust.tool.result.isError, true);
   assert.match(rust.tool.result.content[0].text, /not ported to the Rust backend/);
+  assert.match(node.bots.result.content[0].text, /The person's bots in their other places/);
+  assert.equal(rust.bots.result.isError, true);
+  assert.match(rust.bots.result.content[0].text, /the bots of the person's other places/);
 });
 
 const damageIndex = (directory, statement) => run(process.execPath, ["-e", `

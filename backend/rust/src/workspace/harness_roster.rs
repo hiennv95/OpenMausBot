@@ -25,6 +25,10 @@ const FIELDS: [&str; 15] = [
     "activity",
 ];
 const DEPARTMENTS_FILE: &str = "section-contexts.json";
+const ELSEWHERE_FILES: [&str; 2] = [
+    super::harness_history::PLACES_FILE,
+    omb_backend::bot_link::STATE_FILE,
+];
 const MAX_DEPARTMENTS_BYTES: u64 = 1024 * 1024;
 
 pub(crate) struct WorkspaceRoster {
@@ -33,6 +37,17 @@ pub(crate) struct WorkspaceRoster {
 }
 
 impl WorkspaceRoster {
+    fn elsewhere(&self) -> io::Result<bool> {
+        for name in ELSEWHERE_FILES {
+            match std::fs::symlink_metadata(self.directory.join(name)) {
+                Ok(_) => return Ok(true),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(false)
+    }
+
     fn coordination(&self) -> io::Result<Value> {
         use io::Read;
         let file = match std::fs::File::open(self.directory.join(DEPARTMENTS_FILE)) {
@@ -55,6 +70,7 @@ impl RosterSource for WorkspaceRoster {
     fn roster(&self) -> Option<Roster> {
         let workspace = self.workspace.upgrade()?;
         let coordination = self.coordination().ok()?;
+        let elsewhere = self.elsewhere().ok()?;
         let state = workspace.state.lock().expect("workspace lock");
         let bots = state
             .snapshot
@@ -72,7 +88,11 @@ impl RosterSource for WorkspaceRoster {
                 Value::Object(kept)
             })
             .collect();
-        Some(Roster { bots, coordination })
+        Some(Roster {
+            bots,
+            coordination,
+            elsewhere,
+        })
     }
 
     fn bot_api_thread(&self, bot_id: &str, thread_id: &str) -> bool {

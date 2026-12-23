@@ -11,7 +11,7 @@ use serde_json::Value;
 use super::Workspace;
 use super::history::open_reader;
 
-const PLACES_FILE: &str = "places-elsewhere.json";
+pub(super) const PLACES_FILE: &str = "places-elsewhere.json";
 const SNIPPET_TOKENS: usize = 48;
 const PEER_NOTE_HEAD_CHARS: usize = 160;
 const RECENT_HEAD_CHARS: usize = 240;
@@ -265,17 +265,19 @@ impl HistorySource for WorkspaceHistory {
             .workspace
             .upgrade()
             .ok_or(Refusal::Unavailable(UNREADABLE))?;
-        let state = workspace.state.lock().expect("workspace lock");
-        let list = |key: &str| {
-            state
-                .snapshot
-                .get(key)
-                .and_then(Value::as_array)
-                .map(Vec::as_slice)
-                .unwrap_or_default()
+        let (bots, groups) = {
+            let state = workspace.state.lock().expect("workspace lock");
+            let list = |key: &str| {
+                state
+                    .snapshot
+                    .get(key)
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default()
+            };
+            (list("bots"), list("groups"))
         };
-        let (bots, groups) = (list("bots"), list("groups"));
-        sender(bots, groups, bot_id, thread_id)?;
+        sender(&bots, &groups, bot_id, thread_id)?;
         match std::fs::symlink_metadata(self.directory.join(PLACES_FILE)) {
             Ok(_) => {
                 return Err(Refusal::Unsupported(
@@ -287,7 +289,7 @@ impl HistorySource for WorkspaceHistory {
         }
         let db = self.reader()?;
         let mut out = RoomList::default();
-        for group in groups {
+        for group in &groups {
             let member = group["memberIds"]
                 .as_array()
                 .is_some_and(|members| members.iter().any(|member| member == bot_id));

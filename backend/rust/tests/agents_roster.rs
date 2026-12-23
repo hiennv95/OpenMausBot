@@ -19,6 +19,7 @@ impl RosterSource for Stub {
         self.bots.clone().map(|bots| Roster {
             bots,
             coordination: Value::Null,
+            elsewhere: false,
         })
     }
 
