@@ -1,0 +1,68 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+✔ a stop that arrives as the turn starts ends the work stopped and starts no engine, on format 2 (4337.104291ms)
+✔ a bot held by a move takes no work, and the place is told as Node tells it, on format 2 (3777.9725ms)
+✔ a stop that arrives as the turn starts ends the work stopped and starts no engine, on format 3 (4774.168417ms)
+✔ a bot held by a move takes no work, and the place is told as Node tells it, on format 3 (4184.710958ms)
+✖ a grant taken back while work waits keeps that work from starting, on format 2 (2971.305667ms)
+✔ a line on the parent port that is over-long takes every grant back, one that is not JSON changes nothing, on format 2 (5114.0985ms)
+✖ a grant taken back while work waits keeps that work from starting, on format 3 (3528.52775ms)
+✔ a line on the parent port that is over-long takes every grant back, one that is not JSON changes nothing, on format 3 (5263.004333ms)
+✔ what the pinned desktop sends over the parent port is read by Rust as the pinned server reads it (45704.115334ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 7
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 80053.967709
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/handoff-run-edges.test.mjs:104:3
+✖ a grant taken back while work waits keeps that work from starting, on format 2 (2971.305667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   ok: true,
+  +   outcome: 'done'
+  -   ok: false,
+  -   outcome: 'provider_error'
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-edges.test.mjs:117:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { ok: true, outcome: 'done' },
+    expected: { ok: false, outcome: 'provider_error' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run-edges.test.mjs:104:3
+✖ a grant taken back while work waits keeps that work from starting, on format 3 (3528.52775ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   ok: true,
+  +   outcome: 'done'
+  -   ok: false,
+  -   outcome: 'provider_error'
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-edges.test.mjs:117:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { ok: true, outcome: 'done' },
+    expected: { ok: false, outcome: 'provider_error' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

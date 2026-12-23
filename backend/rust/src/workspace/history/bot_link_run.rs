@@ -42,6 +42,7 @@ struct Job {
     from: String,
     place: String,
     peer: String,
+    cloud: bool,
     bot: String,
     thread: String,
     text: String,
@@ -469,6 +470,7 @@ impl Runs {
                     .unwrap_or("")
                     .to_owned(),
                 peer: key.to_owned(),
+                cloud: run::source_kind(state, key).as_deref() == Some("cloud"),
                 bot: bot_id.to_owned(),
                 thread: thread.clone(),
                 text: run::turn_text(
@@ -579,6 +581,7 @@ impl Runs {
         };
         let Ok(due) = due else { return };
         let mut spare = Some(lease);
+        let mut refused = false;
         for turn in due {
             let lease = match spare.take() {
                 Some(lease) => lease,
@@ -587,7 +590,10 @@ impl Runs {
             let Some(job) = held(&self.jobs).remove(&turn.id) else {
                 continue;
             };
-            let why = self.refusal(&lease, &job.bot);
+            let why = self.refusal(&lease, &job.bot).or_else(|| {
+                (!reads.app.desktop.link_commands().lets(job.cloud, &job.peer))
+                    .then(|| run::engine_refusal(job.cloud, &job.place))
+            });
             let thread = job.thread.clone();
             let target = TurnTarget {
                 bot_id: job.bot.clone(),
@@ -601,6 +607,7 @@ impl Runs {
                         from: job.from.clone(),
                         place: job.place.clone(),
                         peer: job.peer.clone(),
+                        cloud: job.cloud,
                         bot: job.bot.clone(),
                         thread: job.thread.clone(),
                         text: String::new(),
@@ -634,7 +641,11 @@ impl Runs {
                 let runs = self.clone();
                 let (handoff, peer, child) = (job.handoff, job.peer, turn.id);
                 Box::pin(runs.settle(handoff, peer, child, false, false, words)).await;
+                refused = true;
             }
+        }
+        if refused {
+            Box::pin(self.launch()).await;
         }
     }
 

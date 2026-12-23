@@ -1,0 +1,88 @@
+== fmt
+rc=0
+== build release
+   Compiling omb-backend v0.1.0 (<repo>/backend/rust)
+    Finished `release` profile [optimized] target(s) in 23.74s
+== clippy default
+    Checking ctr v0.9.2
+    Checking aes v0.8.4
+    Checking uuid v1.28.0
+    Checking omb-backend v0.1.0 (<repo>/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 19.69s
+rc=0
+== clippy all features
+   Compiling ureq v3.6.0
+   Compiling libduckdb-sys v1.10506.1
+    Checking duckdb v1.10506.1
+    Checking omb-backend v0.1.0 (<repo>/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2m 19s
+rc=0
+== clippy no default
+    Checking primeorder v0.14.0
+    Checking p256 v0.14.0
+    Checking snow v0.10.3
+    Checking omb-backend v0.1.0 (<repo>/backend/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.09s
+rc=0
+== test bin
+test banner_check::tests::real_encoder_samples_match_the_node_golden ... FAILED
+test standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields ... FAILED
+test standalone_sessions::tests::session_read_notifies_committed_revocation_but_not_failed_publication ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 291 filtered out; finished in 0.01s
+test workspace::claude_dispatch::control::tests::dropped_guard_reports_failed_settlement_and_releases_thread ... ok
+test workspace::claude_turn::tests::claude_runner_persists_session_before_reply_and_node_reopens_it ... FAILED
+test workspace::inbox::tests::pinned_node_reads_the_same_durable_lines ... FAILED
+test workspace::inbox::tests::malformed_excessive_and_non_regular_files_list_no_lines ... FAILED
+test workspace::projection::tests::reads_a_pinned_inline_workspace_with_the_same_phone_snapshot ... FAILED
+test workspace::tests::owned_reads_settle_a_bot_append_that_a_kill_interrupted ... FAILED
+test workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events ... FAILED
+thread 'banner_check::tests::real_encoder_samples_match_the_node_golden' (13839247) panicked at src/test_upstream.rs:5:10:
+thread 'standalone_sessions::properties::the_session_cookie_matches_pinned_node_across_repeated_fields' (13839316) panicked at src/standalone_sessions/../../tests/support/node_oracle.rs:14:14:
+thread 'workspace::claude_turn::tests::claude_runner_persists_session_before_reply_and_node_reopens_it' (13839542) panicked at src/workspace/claude_turn.rs:2197:18:
+thread 'workspace::inbox::tests::pinned_node_reads_the_same_durable_lines' (13839663) panicked at src/test_upstream.rs:5:10:
+thread 'workspace::inbox::tests::malformed_excessive_and_non_regular_files_list_no_lines' (13839661) panicked at src/test_upstream.rs:5:10:
+thread 'workspace::projection::tests::reads_a_pinned_inline_workspace_with_the_same_phone_snapshot' (13839669) panicked at src/workspace/projection.rs:854:9:
+assertion failed: status.success()
+thread 'workspace::tests::owned_reads_settle_a_bot_append_that_a_kill_interrupted' (13839712) panicked at src/test_upstream.rs:5:10:
+thread 'workspace::tests::resume_uses_the_client_config_and_advances_past_unretained_events' (13839723) panicked at src/workspace.rs:1999:9:
+== test lib bot_link / runtime_record / desktop
+test companion::tests::a_match_does_not_skip_later_credentials_or_the_candidate_limit ... FAILED
+test companion::tests::ephemeral_generation_rejects_out_of_range_scalars ... FAILED
+test companion::tests::pinned_invalid_client_handshakes_emit_no_response ... FAILED
+test companion::tests::pinned_relay_and_direct_handshakes_with_exact_records ... FAILED
+test companion::tests::record_errors_permanently_close_both_directions ... FAILED
+test companion::tests::resolver_only_offers_p256 ... FAILED
+test companion::tests::shared_handshake_keys_are_bound_to_the_first_messages_point ... FAILED
+test companion::yamux::tests::pinned_computer_sessions_match_frame_sequences ... FAILED
+test companion::yamux::tests::pinned_valid_and_invalid_frames ... FAILED
+test companion::tests::standalone_host_key_file_is_strict ... FAILED
+test engine::claude_invocation::environment::tests::an_engine_inherits_no_credential_pinned_node_strips ... FAILED
+test engine::local_hosts::tests::an_older_lm_studio_and_silent_servers_match_pinned_node ... FAILED
+test engine::local_hosts::tests::models_of_local_servers_join_the_list_like_pinned_node ... FAILED
+test registry::write::bots::tests::a_rejected_row_or_result_leaves_the_roster_and_database_unchanged ... FAILED
+test registry::write::bots::tests::batch_guards_reject_bad_drafts_models_and_teams ... FAILED
+test registry::write::bots::tests::both_readers_settle_rooms_and_bots_as_one_import ... FAILED
+test registry::write::bots::tests::confirmed_rewind_replaces_cursors_in_the_task_and_selected_bot ... FAILED
+test registry::write::bots::tests::both_readers_settle_the_department_with_its_roster ... FAILED
+test registry::write::bots::tests::either_backend_recovers_interrupted_archive_and_replacement_main_together ... FAILED
+test registry::write::bots::tests::either_backend_recovers_interrupted_resume_cursor_write ... FAILED
+finished
+== build contract-fixture
+   Compiling omb-backend v0.1.0 (<repo>/backend/rust)
+    Finished `release` profile [optimized] target(s) in 1m 18s
+== build release
+    Finished `release` profile [optimized] target(s) in 0.20s
+== unit tests
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 291 filtered out; finished in 0.01s
+test result: ok. 291 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 27.30s
+test result: ok. 264 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 67.91s
+== differential
+✖ the default Rust standalone typed-code session matches pinned Node over HTTP (5589.856333ms)
+ℹ tests 454
+ℹ pass 447
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 3
+✖ failing tests:
+✖ paired (1.458833ms)
+finished
