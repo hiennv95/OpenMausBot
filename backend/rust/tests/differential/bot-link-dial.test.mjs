@@ -563,7 +563,7 @@ for (const format of [2, 3]) {
       assert.deepEqual([link.needsPairing, link.changed, link.online], [true, true, false]);
       assert.deepEqual(liar.calls.filter((call) => call.headers.authorization), [], "the token went nowhere");
       await new Promise((resolve) => setTimeout(resolve, 2_500));
-      assert.equal(liar.calls.length, 1);
+      assert.deepEqual(liar.calls.map((call) => call.path), ["/.well-known/openmausbot/environment"]);
       await put(asRust, { on: false });
     });
 

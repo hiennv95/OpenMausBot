@@ -210,14 +210,19 @@ impl Runs {
     }
 
     /// The files a hand-off over a link this place asked names are got from the place that sent it, each only when it is
-    /// not already here whole. One that cannot be got leaves the hand-off refused, where Node asks again later.
-    async fn pull_files(reads: &Reads, key: &str, handoff: &frames::Handoff) {
+    /// not already here whole. One that cannot be got leaves the hand-off refused, where Node asks again later. Nothing is
+    /// got for a place that may not have work run here. Returns the sign-in of the link it asked over.
+    async fn pull_files(reads: &Reads, key: &str, handoff: &frames::Handoff) -> Option<String> {
         let lease = reads.lease.clone().lock_owned().await;
         let (reads, own) = (reads.clone(), key.to_owned());
         let Ok(Some((origin, token, root))) = tokio::task::spawn_blocking(move || {
             let Read::Link(state) = facts(&reads, &lease).ok()?.state else {
                 return None;
             };
+            let cloud = run::source_kind(&state, &own).as_deref() == Some("cloud");
+            if !reads.app.desktop.link_commands().lets(cloud, &own) {
+                return None;
+            }
             let link = &state["links"][&own];
             Some((
                 link["origin"].as_str()?.to_owned(),
@@ -227,7 +232,7 @@ impl Runs {
         })
         .await
         else {
-            return;
+            return None;
         };
         let folder = root.join(spool::folder(key, &handoff.id)).join("sent");
         for (index, file) in handoff.files.iter().enumerate() {
@@ -245,7 +250,7 @@ impl Runs {
             )
             .await
             else {
-                return;
+                break;
             };
             let directory = folder.clone();
             let kept = tokio::task::spawn_blocking(move || {
@@ -266,24 +271,40 @@ impl Runs {
             })
             .await;
             if !matches!(kept, Ok(Ok(()))) {
-                return;
+                break;
             }
         }
+        Some(token)
     }
 
     async fn accepted(self: &Arc<Self>, key: &str, dialed: bool, handoff: &frames::Handoff) {
         let (Some(reads), Some(turns)) = (self.reads(), self.turns()) else {
             return;
         };
-        if dialed && !handoff.files.is_empty() {
-            Self::pull_files(&reads, key, handoff).await;
-        }
+        let asked_over = if dialed && !handoff.files.is_empty() {
+            Self::pull_files(&reads, key, handoff).await
+        } else {
+            None
+        };
         let lease = reads.lease.clone().lock_owned().await;
         let (runs, reads, writes) = (self.clone(), reads.clone(), turns.writes.clone());
         let (key, handoff) = (key.to_owned(), handoff.clone());
         let _ = tokio::task::spawn_blocking(move || {
             let mut lease = lease;
             let id = handoff.id.clone();
+            let over = asked_over.is_some_and(|token| {
+                !facts(&reads, &lease).is_ok_and(|facts| match facts.state {
+                    Read::Link(state) => {
+                        state["links"][&key]["token"] == token.as_str()
+                            && state["work"].get(&id).is_none()
+                    }
+                    _ => false,
+                })
+            });
+            if over {
+                super::bot_link_file::remove_folder(lease.directory(), &key, &id);
+                return;
+            }
             if let Err(cause) = runs.begin(&reads, &writes, &mut lease, &key, dialed, &handoff) {
                 eprintln!("bot link: work {id} could not be recorded: {cause}");
             }

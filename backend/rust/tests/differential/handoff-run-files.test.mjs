@@ -14,7 +14,7 @@ const FAR = { id: "fake-far-place", name: "Far" };
 const CSV = Buffer.from("name,total\nana,3\nbo,4\n");
 
 /** A far place that answers like the one a computer asks: who it is, what it holds, and the files it kept for a hand-off. */
-async function acceptor(files) {
+async function acceptor(files, held = null) {
   const calls = [];
   const sent = [];
   let waiting = null;
@@ -32,6 +32,7 @@ async function acceptor(files) {
     if (req.url.startsWith("/api/bot-link/file")) {
       const index = Number(new URL(req.url, "http://x").searchParams.get("index"));
       const file = files[index];
+      await held;
       return file ? reply(200, file, { "content-type": "application/octet-stream" }) : reply(404, { error: "that file is no longer kept" });
     }
     if (req.url === "/api/bot-link/sync") {
@@ -47,6 +48,7 @@ async function acceptor(files) {
     url: `http://127.0.0.1:${server.address().port}`,
     calls,
     send: (frame) => { sent.push({ seq: ++seq, frame }); wake(); },
+    forget: () => { sent.length = 0; },
     frames: () => calls.filter((call) => call.path === "/api/bot-link/sync").flatMap((call) => call.body?.frames ?? []),
     files: () => calls.filter((call) => call.path.startsWith("/api/bot-link/file")),
     close: () => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); }),
@@ -82,6 +84,44 @@ for (const format of [2, 3]) {
     assert.deepEqual(seen[1].result, { ok: true, outcome: "done", text: "Counted 42 orders." });
     assert.equal(seen[1].asked.length, 1);
     assert.equal(seen[1].named, true);
+  });
+
+  test(`work that is stopped, or whose link is turned off, while its files are still on the way never starts, on format ${format}`, { skip: SKIP, timeout: 600_000 }, async (t) => {
+    const work = (id, place) => HANDOFF(id, place.bot("walk"), { files: [{ name: "sales.csv", mime: "text/csv", kind: "file", bytes: CSV.length }] });
+    const link = (place, far) => request(place.url, "/api/bot-link", { method: "PUT", headers: jsonHeaders(place.desk), body: JSON.stringify({ on: true, kind: "computer", origin: far.url, token: `fake-${randomBytes(16).toString("hex")}`, name: "Desk", peer: FAR, environmentId: FAR.id }) });
+    const seen = [];
+    for (const kind of ["node", "rust"]) {
+      let release;
+      const held = new Promise((resolve) => { release = resolve; });
+      const place = await startPlace(kind, format);
+      const far = await acceptor([CSV], held);
+      t.after(() => Promise.all([place.close(), far.close()]));
+      if (kind === "rust") await grant(place, [FAR.id]);
+      assert.equal((await link(place, far)).status, 200);
+      await waitFor(() => far.frames().some((frame) => frame.t === "hello"), 30_000);
+      far.send(HELLO(FAR));
+      far.send(work("stopped", place));
+      await waitFor(() => far.files().length === 1, 30_000);
+      far.send({ t: "cancel", id: "stopped" });
+      await waitFor(() => far.frames().some((frame) => frame.t === "result" && frame.id === "stopped"), 30_000);
+      const told = far.frames().find((frame) => frame.t === "result" && frame.id === "stopped");
+      if (kind === "rust") {
+        far.send(work("cut", place));
+        await waitFor(() => far.files().some((call) => call.path.includes("id=cut&")), 30_000);
+        far.forget();
+        assert.equal((await request(place.url, "/api/bot-link", { method: "PUT", headers: jsonHeaders(place.desk), body: JSON.stringify({ on: false }) })).status, 200);
+        assert.equal((await link(place, far)).status, 200);
+      }
+      release();
+      if (kind === "rust") far.send(HELLO(FAR));
+      far.send(work("next", place));
+      await waitFor(() => far.frames().some((frame) => frame.t === "result" && frame.id === "next"), 60_000);
+      seen.push({ told: { ok: told.ok, outcome: told.outcome, text: told.text }, turns: (await prompts(place)).length });
+      if (kind === "rust") assert.deepEqual(far.frames().filter((frame) => frame.t === "result" && frame.id === "cut"), []);
+      if (kind === "rust") await waitFor(async () => (await readdir(join(place.root, "bot-link-files")).catch(() => [])).length <= 1, 10_000);
+    }
+    assert.deepEqual(seen[1], seen[0]);
+    assert.equal(seen[1].turns, 1, "only the work sent afterwards ran");
   });
 
   test(`a file that the far place does not hold, holds at another size, or is over the limit, leaves the work refused and nothing started, on format ${format}`, { skip: SKIP, timeout: 600_000 }, async (t) => {
