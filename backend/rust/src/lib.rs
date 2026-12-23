@@ -11,6 +11,7 @@ pub mod harness_mcp;
 pub mod js_data;
 pub mod json_input;
 pub mod registry;
+pub mod runtime_record;
 #[cfg(unix)]
 pub mod settings_credentials;
 #[cfg(unix)]

@@ -1,0 +1,6 @@
+test runtime_record::schema::tests::a_row_of_another_version_or_without_a_thread_is_refused ... ok
+test runtime_record::schema::tests::a_row_read_is_the_row_read_again_and_loses_what_the_schema_does_not_name ... ok
+test runtime_record::runtime::tests::a_runtime_db_of_a_version_this_build_does_not_know_is_refused_and_left_alone ... ok
+test runtime_record::runtime::tests::a_write_that_fails_part_way_leaves_the_previous_state ... ok
+test runtime_record::runtime::tests::two_writers_cannot_both_take_one_queued_row ... FAILED
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 246 filtered out; finished in 0.01s
