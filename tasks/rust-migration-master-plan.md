@@ -27,6 +27,15 @@ Chuyển backend, Companion và phần điều phối agent runtime sang Rust. D
 
 Rune là framework UI đã chốt. D1 kiểm chứng cùng một bản Rune trên cả hai nền tảng và ghi kết quả về UI, browser pane, accessibility và đóng gói trong ADR. Ghi lý do và ranh giới interop cho từng module C++ được chọn. [Kế hoạch desktop](../docs/plans/desktop-host-migration/README.md)
 
+### Quyết định ngày 24/12/2026
+
+Chủ dự án chốt bốn điểm sau. Chỗ nào trong roadmap ghi khác thì theo phần này.
+
+1. **Docker:** chủ dự án build trực tiếp, không qua Docker. `F3` không còn cần build thử image Docker, và image chưa được kiểm.
+2. **Linux:** chạy thật trên Linux được hoãn, chưa là điều kiện đóng mục lúc này. Kết quả trên Linux vẫn ghi là chưa kiểm.
+3. **Thứ tự nền tảng:** xong macOS rồi mới tới Windows. Điều kiện Windows của các mục vẫn giữ.
+4. **Provider:** `A2` đóng bằng CLI giả. Một lượt chạy thật cho từng provider chuyển sang `R4`, bắt buộc trước khi phát hành.
+
 ### Kiến trúc tổng thể
 
 ```mermaid
@@ -87,7 +96,7 @@ flowchart TB
 | Rust development | Build và test Rust thuần không cần Node |
 | Desktop | Host Rust và UI Rune trên cả hai OS |
 | Desktop platforms | macOS arm64 và Windows x64 |
-| Server platforms | macOS arm64 và Linux VPS trước |
+| Server platforms | macOS arm64 trước, rồi Windows x64; Linux VPS hoãn |
 | Rollback | Khôi phục được trên artifact thực tế |
 | Mobile | Tương thích app phát hành |
 | Standalone | Không phụ thuộc bắt buộc vào dịch vụ chính thức chưa được chấp thuận |
@@ -280,7 +289,7 @@ D1 bắt đầu ở S01. Tích hợp engine theo các điều kiện D2 ở mụ
 | S11 | `B2` Authorization theo ingress | `D1` Sandbox macOS từ spawn | `D1` Tách HOME, temp và config | `D1` Tự động hóa test #9726 |
 | S12 | `B2` Resource grant và session revoke | `D1` Sandbox Linux | `D1` Credential và network isolation | `D1` Secret exposure và permission audit |
 | S13 | `D2` Send, queue và turn lifecycle | `A2` Engine invocation parity | `C1/D2` Desktop/mobile stream delivery | `D2` Fake-engine differential |
-| S14 | `D2` Settlement, resume và steer | `D2` Stream parser và redaction | `D2` Approval Allow/Deny | `A2/R1` Provider thật và tool-result benchmark |
+| S14 | `D2` Settlement, resume và steer | `D2` Stream parser và redaction | `D2` Approval Allow/Deny | `A2/R1` Lượt CLI giả từng provider và tool-result benchmark |
 | S15 | `D3` Bot API, rotate và revoke | `D2` Stop và process-tree cleanup | `D2` Approval race và timeout | `D2` Kill, crash và orphan verification |
 | S16 | `D3` MCP, ACP và hooks | `D2` Engine recovery và resume | `D2` Reconnect và pending approval | `D1/R1` Full security matrix và deviation review |
 
@@ -437,7 +446,7 @@ Chọn từng nhóm theo contract cần dùng ở mục 2.
 | S31 | `F4` Electron supervisor và Rust child | `F4` Audit Node runtime dependency | `F4` Build Electron + Rust package | `R2` CI release matrix |
 | S32 | `F4` Private stdin, PID và shutdown | `F4` Loại dependency Node hệ thống | `F4` CLI và installer | `F3` License và OSS artifact audit |
 | S33 | `R3` Upgrade từ Node 0.1.213 | `P3` Profile RSS và allocations | `R4` macOS arm64 acceptance | `P3` Paired benchmark |
-| S34 | `R3` Interrupted upgrade và rollback | `P3` Buffer và sustained-load optimization | `R4` Linux VPS acceptance | `R2` Full differential matrix |
+| S34 | `R3` Interrupted upgrade và rollback | `P3` Buffer và sustained-load optimization | `R4` Lượt thật từng provider (Linux VPS hoãn) | `R2` Full differential matrix |
 | S35 | `R4` Đóng lỗi core còn tồn | `D1/D2` Đóng blocker engine và sandbox | `P2` Physical mobile regression | `R2` Clean-checkout release verification |
 | S36 | `R3` Final storage switchback | `R4` Nghiệm thu 30 MB | `F4/R4` Final installer acceptance | `R4` Release evidence và opt-in decision |
 
