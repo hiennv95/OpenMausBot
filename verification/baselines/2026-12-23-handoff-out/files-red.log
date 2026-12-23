@@ -1,0 +1,129 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+✖ work that comes with files over a link this place asked for gets them and runs, as pinned Node does, on format 2 (3832.901958ms)
+✖ a file that the far place does not hold, holds at another size, or is over the limit, leaves the work refused and nothing started, on format 2 (1400.776625ms)
+✖ work that comes with files over a link this place asked for gets them and runs, as pinned Node does, on format 3 (4013.260625ms)
+✖ a file that the far place does not hold, holds at another size, or is over the limit, leaves the work refused and nothing started, on format 3 (1544.305708ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12819.807333
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/handoff-run-files.test.mjs:59:3
+✖ work that comes with files over a link this place asked for gets them and runs, as pinned Node does, on format 2 (3832.901958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   asked: [],
+  +   named: false,
+  -   asked: [
+  -     {
+  -       authorized: true,
+  -       method: 'GET',
+  -       origin: true,
+  -       path: '/api/bot-link/file?id=sheet&way=sent&index=0&name=sales.csv'
+  -     }
+  -   ],
+  -   named: true,
+      result: {
+  +     ok: false,
+  +     outcome: 'refused',
+  +     text: 'This server does not take files over a link it asked for yet, so the work was not started.'
+  -     ok: true,
+  -     outcome: 'done',
+  -     text: 'Counted 42 orders.'
+      },
+  +   turns: 0
+  -   turns: 1
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-files.test.mjs:81:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { result: { ok: false, outcome: 'refused', text: 'This server does not take files over a link it asked for yet, so the work was not started.' }, asked: [], turns: 0, named: false },
+    expected: { result: { ok: true, outcome: 'done', text: 'Counted 42 orders.' }, asked: [ [Object] ], turns: 1, named: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run-files.test.mjs:87:3
+✖ a file that the far place does not hold, holds at another size, or is over the limit, leaves the work refused and nothing started, on format 2 (1400.776625ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /not all here/. Input:
+  
+  'This server does not take files over a link it asked for yet, so the work was not started.'
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-files.test.mjs:105:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'This server does not take files over a link it asked for yet, so the work was not started.',
+    expected: /not all here/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run-files.test.mjs:59:3
+✖ work that comes with files over a link this place asked for gets them and runs, as pinned Node does, on format 3 (4013.260625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   asked: [],
+  +   named: false,
+  -   asked: [
+  -     {
+  -       authorized: true,
+  -       method: 'GET',
+  -       origin: true,
+  -       path: '/api/bot-link/file?id=sheet&way=sent&index=0&name=sales.csv'
+  -     }
+  -   ],
+  -   named: true,
+      result: {
+  +     ok: false,
+  +     outcome: 'refused',
+  +     text: 'This server does not take files over a link it asked for yet, so the work was not started.'
+  -     ok: true,
+  -     outcome: 'done',
+  -     text: 'Counted 42 orders.'
+      },
+  +   turns: 0
+  -   turns: 1
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-files.test.mjs:81:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { result: { ok: false, outcome: 'refused', text: 'This server does not take files over a link it asked for yet, so the work was not started.' }, asked: [], turns: 0, named: false },
+    expected: { result: { ok: true, outcome: 'done', text: 'Counted 42 orders.' }, asked: [ [Object] ], turns: 1, named: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run-files.test.mjs:87:3
+✖ a file that the far place does not hold, holds at another size, or is over the limit, leaves the work refused and nothing started, on format 3 (1544.305708ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /not all here/. Input:
+  
+  'This server does not take files over a link it asked for yet, so the work was not started.'
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-files.test.mjs:105:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'This server does not take files over a link it asked for yet, so the work was not started.',
+    expected: /not all here/,
+    operator: 'match',
+    diff: 'simple'
+  }

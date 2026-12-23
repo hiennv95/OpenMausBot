@@ -1,0 +1,13 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+✔ work that comes with files over a link this place asked for gets them and runs, as pinned Node does, on format 2 (6045.391167ms)
+✔ a file that the far place does not hold, holds at another size, or is over the limit, leaves the work refused and nothing started, on format 2 (1744.54825ms)
+✔ work that comes with files over a link this place asked for gets them and runs, as pinned Node does, on format 3 (6059.830459ms)
+✔ a file that the far place does not hold, holds at another size, or is over the limit, leaves the work refused and nothing started, on format 3 (1881.453083ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17918.941208

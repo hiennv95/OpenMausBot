@@ -11,7 +11,7 @@ use crate::workspace::turn_text::TurnText;
 use crate::workspace::writable::{ConversationWrites, task_create};
 use axum::http::StatusCode;
 use omb_backend::bot_link::run::{self, directory};
-use omb_backend::bot_link::{Read, frames, spool};
+use omb_backend::bot_link::{Read, dial, frames, spool};
 use omb_backend::runtime_record::{
     Address, BeginTurn, Enqueue, Limits, Opener, Runtime, Store, TurnEnd,
 };
@@ -209,10 +209,75 @@ impl Runs {
         }
     }
 
+    /// The files a hand-off over a link this place asked names are got from the place that sent it, each only when it is
+    /// not already here whole. One that cannot be got leaves the hand-off refused, where Node asks again later.
+    async fn pull_files(reads: &Reads, key: &str, handoff: &frames::Handoff) {
+        let lease = reads.lease.clone().lock_owned().await;
+        let (reads, own) = (reads.clone(), key.to_owned());
+        let Ok(Some((origin, token, root))) = tokio::task::spawn_blocking(move || {
+            let Read::Link(state) = facts(&reads, &lease).ok()?.state else {
+                return None;
+            };
+            let link = &state["links"][&own];
+            Some((
+                link["origin"].as_str()?.to_owned(),
+                link["token"].as_str()?.to_owned(),
+                lease.directory().join(spool::DIRECTORY),
+            ))
+        })
+        .await
+        else {
+            return;
+        };
+        let folder = root.join(spool::folder(key, &handoff.id)).join("sent");
+        for (index, file) in handoff.files.iter().enumerate() {
+            let path = folder.join(spool::file_name(index as i64, &file.name));
+            if file.bytes > spool::FILE_MAX_BYTES
+                || std::fs::metadata(&path).is_ok_and(|meta| meta.len() == file.bytes)
+            {
+                continue;
+            }
+            let Ok(bytes) = dial::pull(
+                &origin,
+                &token,
+                (&handoff.id, index, &file.name),
+                file.bytes as usize,
+            )
+            .await
+            else {
+                return;
+            };
+            let directory = folder.clone();
+            let kept = tokio::task::spawn_blocking(move || {
+                use std::io::Write;
+                use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+                std::fs::DirBuilder::new()
+                    .recursive(true)
+                    .mode(0o700)
+                    .create(&directory)?;
+                std::fs::OpenOptions::new()
+                    .write(true)
+                    .create(true)
+                    .truncate(true)
+                    .mode(0o600)
+                    .custom_flags(rustix::fs::OFlags::NOFOLLOW.bits() as i32)
+                    .open(&path)?
+                    .write_all(&bytes)
+            })
+            .await;
+            if !matches!(kept, Ok(Ok(()))) {
+                return;
+            }
+        }
+    }
+
     async fn accepted(self: &Arc<Self>, key: &str, dialed: bool, handoff: &frames::Handoff) {
         let (Some(reads), Some(turns)) = (self.reads(), self.turns()) else {
             return;
         };
+        if dialed && !handoff.files.is_empty() {
+            Self::pull_files(&reads, key, handoff).await;
+        }
         let lease = reads.lease.clone().lock_owned().await;
         let (runs, reads, writes) = (self.clone(), reads.clone(), turns.writes.clone());
         let (key, handoff) = (key.to_owned(), handoff.clone());
@@ -268,7 +333,6 @@ impl Runs {
             }
             Some(_) if h.mode == "notify" => refused(NOT_NOTIFIED),
             Some(bot) if bot["chiefOfStaff"] == true => refused(run::CHIEF),
-            Some(_) if dialed && !h.files.is_empty() => refused(run::FILES_ON_DIALED),
             Some(bot) => self
                 .refusal(lease, &h.to)
                 .or_else(|| (!granted).then(|| run::engine_refusal(cloud, &place)))
@@ -549,6 +613,7 @@ impl Runs {
             words,
         );
         store(lease, Some(&state))?;
+        super::bot_link_file::remove_folder(lease.directory(), key, &h.id);
         self.say(reads, &state, key, frame);
         Ok(())
     }

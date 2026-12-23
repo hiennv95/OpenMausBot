@@ -26,6 +26,8 @@ pub const HOLD_MS: u64 = 25_000;
 const BACKGROUND_HEADER: &str = "x-omb-background";
 const IDENTITY_PATH: &str = "/.well-known/openmausbot/environment";
 const SYNC_PATH: &str = "/api/bot-link/sync";
+const FILE_PATH: &str = "/api/bot-link/file";
+const FILE_WITHIN: Duration = Duration::from_secs(10 * 60);
 const IDENTITY_MAX: usize = 64 * 1024;
 pub const ANSWER_MAX: usize = 4 * 1024 * 1024;
 const CONNECT: Duration = Duration::from_secs(10);
@@ -322,6 +324,34 @@ pub async fn sync(
         answer,
         level: level_of(reply.level.as_deref()),
     })
+}
+
+/// A file the other place sent with a hand-off, exactly `bytes` long (Node `dial.ts` `pull`).
+pub async fn pull(
+    origin: &str,
+    token: &str,
+    (id, index, name): (&str, usize, &str),
+    bytes: usize,
+) -> Result<Vec<u8>, String> {
+    let query = url::form_urlencoded::Serializer::new(String::new())
+        .append_pair("id", id)
+        .append_pair("way", "sent")
+        .append_pair("index", &index.to_string())
+        .append_pair("name", name)
+        .finish();
+    let request = hyper::Request::get(format!("{FILE_PATH}?{query}"))
+        .header("authorization", format!("Bearer {token}"))
+        .header("origin", origin);
+    let reply = call(origin, request, Vec::new(), bytes, FILE_WITHIN).await?;
+    if !(200..300).contains(&reply.status) {
+        return Err(format!("the other place answered {}", reply.status));
+    }
+    reply
+        .body
+        .ok()
+        .filter(|body| body.len() == bytes)
+        .map(|body| body.to_vec())
+        .ok_or_else(|| "the file was not the size it was said to be".to_owned())
 }
 
 /// One request that says a link is over. True when the place took it or no longer knows the link.
