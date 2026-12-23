@@ -117,6 +117,33 @@ async function thinMacPlatformTools(resources, arch) {
 // unsafe for a root-owned executable path after DEB/AppImage installation, so
 // repair and revalidate the exact tree after resources are copied and before
 // either artifact target is assembled.
+export async function validateOmbBackend(resources, platform, arch, required) {
+  const executable = path.join(resources, platform === "win32" ? "omb-backend.exe" : "omb-backend");
+  try {
+    await lstat(executable);
+  } catch (error) {
+    if (error?.code === "ENOENT" && !required) return;
+    throw error;
+  }
+  const windows = platform === "win32";
+  await requireRegularFile(executable, windows ? undefined : 0o755);
+  const target = executableTarget(await readFile(executable));
+  if (target !== `${platform}-${arch}`) throw new Error(`Packaged ${platform}-${arch} app contains the wrong omb-backend target: ${target}`);
+  await requireRegularFile(path.join(resources, "licenses", "omb-backend-THIRD-PARTY-NOTICES.txt"), windows ? undefined : 0o644);
+}
+
+export async function validateNoEnterprise(resources) {
+  const pending = [""];
+  while (pending.length > 0) {
+    const relative = pending.pop();
+    for (const entry of await readdir(path.join(resources, relative), { withFileTypes: true })) {
+      const child = relative ? `${relative}/${entry.name}` : entry.name;
+      if (entry.name.toLowerCase() === "enterprise") throw new Error(`Enterprise-licensed code in the open-source package: ${child}`);
+      if (entry.isDirectory()) pending.push(child);
+    }
+  }
+}
+
 export default async function afterPack(context) {
   const resources = context.packager?.getResourcesDir?.(context.appOutDir) ?? (
     context.electronPlatformName === "darwin"
@@ -137,6 +164,8 @@ export default async function afterPack(context) {
     await verifyBrowserBundle(browserRoot, `${context.electronPlatformName}-${arch}`);
   }
   await validateDuckdb(resources, context.electronPlatformName, arch, Boolean(context.packager));
+  await validateOmbBackend(resources, context.electronPlatformName, arch, Boolean(context.packager));
+  if (context.packager) await validateNoEnterprise(resources);
   if (context.electronPlatformName === "darwin") await thinMacPlatformTools(resources, arch);
 
   if (context.electronPlatformName !== "linux") return;

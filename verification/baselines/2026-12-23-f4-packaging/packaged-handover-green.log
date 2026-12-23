@@ -1,0 +1,11 @@
+✔ the packaged app keeps Node by default, runs omb-backend on request and hands format 2 back to packaged Node (3735.892417ms)
+✔ the packaged app keeps Node by default, runs omb-backend on request and hands format 3 back to packaged Node (3758.52725ms)
+✔ with OMB_DESKTOP_BACKEND=rust a missing or foreign-architecture binary stops the start with an explicit error and no Node server (440.075625ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8025.163

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { OWNER, SERVERS, callers, fetchBoth, same, view } from "./cloud-send-callers.mjs";
@@ -9,7 +10,10 @@ const arrange = `
   store.appendMessage(main, { role: "user", kind: "text", text: "main 0" });
   store.appendMessage(main, { role: "bot", kind: "text", text: "main 1" });
   store.appendMessage(main, { role: "user", kind: "text", text: "main 2" });
-  store.patchTask(bots.one, main, { modelSelection: { instanceId: "claude", model: "claude-haiku-5" }, approvalMode: "ask", snoozedUntil: 5 });
+  store.patchTask(bots.one, main, { modelSelection: { instanceId: "claude", model: "claude-sonnet-5" }, approvalMode: "ask", snoozedUntil: 5 });
+  const held = store.createTask(bots.one, "held");
+  store.appendMessage(held.threadId, { role: "user", kind: "text", text: "held one" });
+  store.patchTask(bots.one, held.threadId, { modelSelection: { instanceId: "claude", model: "claude-haiku-5" }, approvalMode: "ask", snoozedUntil: 5 });
   const side = store.createTask(bots.one, "side");
   store.appendMessage(side.threadId, { role: "user", kind: "text", text: "side one" });
   const room = store.createGroup("Room", [bots.one, bots.two]);
@@ -21,6 +25,12 @@ const arrange = `
   store.appendMessage(open.threadId, { role: "user", kind: "text", text: "open" });
 `;
 const NAMES = ["one", "two"];
+async function unmarked(t, format, options) {
+  const found = await callers(t, format, options);
+  // The pinned copy of the seeded folder does not carry Node's boot markers, so Node clears a task's copy of its bot's model at boot, as it does in a folder without the marker.
+  rmSync(join(found.sides[1].dir, "thread-model-copies-cleared"), { force: true });
+  return found;
+}
 const CHATS = "/api/cloud-send/chats";
 const post = (found, caller, path, body) => fetchBoth(found, caller, "POST", `${CHATS}/${path}`, typeof body === "string" ? body : JSON.stringify(body));
 const answered = (one) => ({ status: one.status, body: JSON.parse(one.bytes.toString()) });
@@ -42,7 +52,7 @@ async function heads(found) {
 
 for (const format of [2, 3]) {
   test(`conversation settings are taken as Node takes them, or refused in words, on format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
-    const found = await callers(t, format, { names: NAMES, arrange });
+    const found = await unmarked(t, format, { names: NAMES, arrange });
     const by = await heads(found);
     const before = [await state(found, 0), await state(found, 1)];
     const unchanged = async (label) => {
@@ -61,7 +71,7 @@ for (const format of [2, 3]) {
     await t.test("settings the conversation has, or that nothing here could take, change nothing", async () => {
       await nothing("none", []);
       await nothing("empty settings", Object.values(by).map((one) => ({ threadId: one.thread, settings: {} })));
-      await nothing("what the main conversation has", [{ threadId: by["main 0"].thread, settings: { modelSelection: { instanceId: "other", model: "m" }, approvalMode: "full", autoApprove: true, snoozedUntil: 9 } }]);
+      await nothing("what the conversation has", [{ threadId: by["held one"].thread, settings: { modelSelection: { instanceId: "other", model: "m" }, approvalMode: "full", autoApprove: true, snoozedUntil: 9 } }]);
       await nothing("a limit the room thread has", [{ threadId: by.limited.thread, settings: { turnTimeoutMinutes: 10 } }]);
       await nothing("a thread nobody has", [{ threadId: "nothing-here", settings: { snoozedUntil: 9, approvalMode: "auto" } }]);
       await nothing("a project this bot lacks", [{ threadId: by["side one"].thread, settings: { projectId: "nope" } }]);
@@ -116,7 +126,7 @@ for (const format of [2, 3]) {
 
 for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVERS)) {
   test(`only the owner sets settings and marks lines, as Node says, format ${format}, ${server}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
-    const found = await callers(t, format, { names: NAMES, arrange, config });
+    const found = await unmarked(t, format, { names: NAMES, arrange, config });
     const by = await heads(found);
     const agree = (ours, theirs, label, caller) => {
       const [mine, node] = [view(found.sides[1], ours), view(found.sides[0], theirs)];
@@ -139,7 +149,7 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
 
 for (const format of [2, 3]) for (const who of ["owner", "admin phone"]) {
   test(`lines of the owner's are marked as Node marks them, or the send is refused in words, format ${format}, ${who}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
-    const found = await callers(t, format, { names: NAMES, arrange });
+    const found = await unmarked(t, format, { names: NAMES, arrange });
     const by = await heads(found);
     const before = await state(found, 1);
     const lines = [{ threadId: by["main 0"].thread, ids: [by["main 0"].id, by["main 2"].id, by["main 1"].id] }, { threadId: "nothing-here", ids: ["x"] }];

@@ -249,6 +249,10 @@ pub(super) struct Workspace {
     state: Mutex<OrderedState>,
     updates: watch::Sender<u64>,
     runs: Arc<history::Runs>,
+    coordinator: Arc<history::Coordinator>,
+    records: Arc<history::Records>,
+    /// Set once the workspace can be written to: what a send of chats to this server merges into.
+    writes: std::sync::OnceLock<writable::CloudWrites>,
     slots: Arc<Semaphore>,
     whole_listeners: Arc<()>,
     heartbeat: Duration,
@@ -332,6 +336,9 @@ impl Workspace {
             }),
             updates: watch::channel(0).0,
             runs: Arc::default(),
+            coordinator: Arc::default(),
+            records: Arc::default(),
+            writes: std::sync::OnceLock::new(),
             slots: Arc::new(Semaphore::new(MAX_STREAMS)),
             whole_listeners: Arc::new(()),
             heartbeat: heartbeat_interval(std::env::var("OMB_SSE_HEARTBEAT_MS").ok().as_deref()),
@@ -1322,6 +1329,7 @@ pub(super) async fn owned_reads(
                 search: Some(owners),
             },
         );
+        let _ = workspace.writes.set(conversations.cloud());
         routes = routes
             .merge(share::router(
                 conversations.app.clone(),

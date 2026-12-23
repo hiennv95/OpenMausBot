@@ -428,6 +428,7 @@ async fn inspect_send(
         text: TurnText {
             text: text.to_owned(),
             context,
+            line: None,
             reply: None,
         },
         send_id,

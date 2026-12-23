@@ -44,6 +44,12 @@ pub(super) fn receipt_router(
             .workspace
             .runs
             .bind_turns(state.conversations.clone(), dispatch.clone());
+        state
+            .conversations
+            .app
+            .workspace
+            .coordinator
+            .bind_turns(state.conversations.clone(), dispatch.clone());
     }
     let routes = Router::new()
         .route(
@@ -111,6 +117,7 @@ async fn replay_receipt(
     let mut text = TurnText {
         text: text.to_owned(),
         context,
+        line: None,
         reply: None,
     };
     let ResolvedSend {

@@ -162,8 +162,20 @@ fn main() {
             "tick" => {
                 // Pinned Node's turn awaits a check of its reply that a failed turn skips, so within one tick the
                 // turns that failed settle before the ones that completed.
+                let wakes = scenario["wakes"].as_bool().unwrap_or(false);
                 let mut ran = Vec::new();
-                for turn in runtime.tick().expect("tick") {
+                let due = runtime
+                    .tick_for(&|id| {
+                        wakes
+                            || !runtime
+                                .store()
+                                .get(id)
+                                .ok()
+                                .flatten()
+                                .is_some_and(|row| row["status"] == "resume")
+                    })
+                    .expect("tick");
+                for turn in due {
                     let alias = ids
                         .iter()
                         .find(|(_, id)| **id == turn.id)

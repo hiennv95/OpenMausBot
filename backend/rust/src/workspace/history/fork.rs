@@ -58,6 +58,36 @@ impl MessageWriter {
         })
     }
 
+    /// Node's `importThread` with `relinked`: rows join a conversation that has some, a few of its rows change parent, and
+    /// the leaf moves, together or not at all.
+    pub(in crate::workspace) fn merge_rows(
+        &self,
+        held: &WorkspaceLease,
+        thread: &str,
+        rows: &[Value],
+        relinked: &[(String, Option<String>)],
+        leaf: Option<&str>,
+    ) -> io::Result<()> {
+        held.ensure_current()?;
+        self.write(held, |tx| {
+            for row in rows {
+                insert(tx, thread, row)?;
+            }
+            for (id, parent) in relinked {
+                sql(tx.execute(
+                    "UPDATE messages SET json = json_set(json, '$.parentId', ?1) WHERE thread_id = ?2 AND id = ?3",
+                    params![parent, thread, id],
+                ))?;
+            }
+            sql(tx.execute(
+                "INSERT INTO thread_state (thread_id, active_leaf_id) VALUES (?1, ?2)
+                 ON CONFLICT (thread_id) DO UPDATE SET active_leaf_id = excluded.active_leaf_id",
+                params![thread, leaf],
+            ))?;
+            Ok(())
+        })
+    }
+
     pub(in crate::workspace) fn discard_fork(
         &self,
         held: &WorkspaceLease,

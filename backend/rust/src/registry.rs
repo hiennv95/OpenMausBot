@@ -12,10 +12,11 @@ pub use write::{
     ThreadTimestamp, add_personal_bots, add_team, apply_bot_thread_selection, bots_without_model,
     change_bot_thread_read, chiefs_in_charge_of, create_desktop_task, create_desktop_task_with,
     create_personal_bot, create_room_task, create_unselected_ask_task, department_names,
-    give_bots_a_model, invalidate_bot_thread_resume, note_bot_thread_asked, note_bot_thread_usage,
-    patch_bot_profile, pin_bot_turn_folder, prepend_forked_task, read_bot_turn_records,
-    recover_pending_bot_append, save_bot_resume_cursor, select_bot_thread, select_room_task,
-    set_bot_main_thread, suggest_bot_thread_link, validate_task_workspace,
+    give_bots_a_model, invalidate_bot_thread_resume, note_bot_thread_activity,
+    note_bot_thread_asked, note_bot_thread_usage, patch_bot_profile, pin_bot_turn_folder,
+    prepend_forked_task, read_bot_turn_records, recover_pending_bot_append, save_bot_resume_cursor,
+    select_bot_thread, select_room_task, set_bot_main_thread, suggest_bot_thread_link,
+    validate_task_workspace,
 };
 #[cfg(unix)]
 pub use write::{delete_bot, leave_room, leave_rooms, patch_bot_fields, prune_bot_from_group};

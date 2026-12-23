@@ -18,7 +18,7 @@ export const BROWSER_LICENSE_FILES = [
 const sourceRoot = fileURLToPath(new URL("../", import.meta.url));
 
 export function targetsForPreparation({ current = false, target, platform = process.platform, arch = process.arch } = {}) {
-  const targets = target ? [target] : current || platform !== "darwin" ? [`${platform}-${arch}`] : ["darwin-arm64", "darwin-x64"];
+  const targets = target ? [target] : current || platform !== "darwin" ? [`${platform}-${arch}`] : ["darwin-arm64"];
   for (const value of targets) browserBundleSpec(value);
   return targets;
 }

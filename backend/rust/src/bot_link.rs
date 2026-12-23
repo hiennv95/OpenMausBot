@@ -88,8 +88,9 @@ pub struct Ended {
     pub token: Token,
 }
 
+/// zod 4.6 measures a string in code points.
 pub(crate) fn units(text: &str) -> usize {
-    text.encode_utf16().count()
+    text.chars().count()
 }
 
 fn js_space(ch: char) -> bool {
@@ -1158,6 +1159,13 @@ pub fn remember_ended(mut kept: Vec<Value>, origin: &str, token: &str, now: u64)
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_name_is_measured_in_code_points() {
+        assert_eq!(units("\u{1F600}\u{1F600}"), 2);
+        assert!(name(&"\u{1F600}".repeat(120)).is_some());
+        assert!(name(&"\u{1F600}".repeat(121)).is_none());
+    }
 
     #[test]
     fn a_switch_is_one_strict_shape() {

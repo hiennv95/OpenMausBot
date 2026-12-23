@@ -18,6 +18,7 @@ use std::sync::Arc;
 use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore};
 
 mod branch;
+pub(super) mod cloud_merge;
 mod notifications;
 mod read_mark;
 mod selection;
@@ -128,6 +129,28 @@ pub(super) struct ConversationWrites {
     followers: Followers,
     #[cfg(feature = "contract-fixture")]
     live: Option<Arc<super::fixture_turn::TurnSlot>>,
+}
+
+/// What a send needs to write, without the app a conversation write also holds: the workspace keeps this, so it must not own the workspace.
+#[derive(Clone)]
+pub(super) struct CloudWrites {
+    pub(super) history: Arc<History>,
+    pub(super) writable: Arc<WritableWorkspace>,
+}
+
+impl CloudWrites {
+    pub(super) fn slot(&self) -> Option<OwnedSemaphorePermit> {
+        self.writable.pending.clone().try_acquire_owned().ok()
+    }
+}
+
+impl ConversationWrites {
+    pub(super) fn cloud(&self) -> CloudWrites {
+        CloudWrites {
+            history: self.history.clone(),
+            writable: self.writable.clone(),
+        }
+    }
 }
 
 #[derive(Clone, Copy)]

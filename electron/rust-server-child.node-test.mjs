@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { EventEmitter } from "node:events";
+import { EventEmitter, once } from "node:events";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -7,18 +7,32 @@ import { PassThrough } from "node:stream";
 import test from "node:test";
 import { createLoginHandoffClient } from "./cloud-logins.mjs";
 import { createManagedDesktopRelay } from "./managed-desktop.mjs";
-import { RUST_BRIDGE_UNSUPPORTED, RUST_MISSING_BRIDGES, desktopServerBackend, ensureEnvironmentId, rustServerBinary, spawnRustServer, startServerChild } from "./rust-server-child.mjs";
+import { RUST_BACKEND_UNAVAILABLE, RUST_BRIDGE_UNSUPPORTED, RUST_MISSING_BRIDGES, desktopServerBackend, executableTarget, ensureEnvironmentId, rustServerBinary, spawnRustServer, startServerChild } from "./rust-server-child.mjs";
 
-test("the Rust backend is the default and OMB_DESKTOP_BACKEND=node rolls back", () => {
-  assert.equal(desktopServerBackend({}), "rust");
-  assert.equal(desktopServerBackend({ OMB_DESKTOP_BACKEND: "rust" }), "rust");
+test("the Node server is the default and only OMB_DESKTOP_BACKEND=rust starts omb-backend", () => {
+  assert.equal(desktopServerBackend({}), "node");
   assert.equal(desktopServerBackend({ OMB_DESKTOP_BACKEND: "node" }), "node");
+  assert.equal(desktopServerBackend({ OMB_DESKTOP_BACKEND: "Rust" }), "node");
+  assert.equal(desktopServerBackend({ OMB_DESKTOP_BACKEND: "rust" }), "rust");
 });
 
 test("the binary comes from OMB_RUST_BIN, else the bundled resource, else nothing", () => {
   assert.equal(rustServerBinary({ resourcesPath: "/r", env: { OMB_RUST_BIN: "/x/omb-backend" }, exists: () => false }), "/x/omb-backend");
   assert.equal(rustServerBinary({ resourcesPath: "/r", env: {}, exists: (p) => p === path.join("/r", "omb-backend") }), path.join("/r", "omb-backend"));
   assert.equal(rustServerBinary({ resourcesPath: "/r", env: {}, exists: () => false }), null);
+  assert.equal(rustServerBinary({ resourcesPath: "/r", env: {}, platform: "win32", exists: (p) => p === path.join("/r", "omb-backend.exe") }), path.join("/r", "omb-backend.exe"));
+  assert.equal(rustServerBinary({ resourcesPath: "/r", env: {}, platform: "win32", exists: (p) => p === path.join("/r", "omb-backend") }), null);
+});
+
+test("a bundled binary does not start unless the Rust backend is asked for", () => {
+  const base = { resourcesPath: "/r", env: {}, dataDir: "/d", log: () => {}, forkNode: () => "node-child", binaryFor: () => "/r/omb-backend", spawnRust: () => assert.fail("Rust started by default") };
+  const saved = process.env.OMB_DESKTOP_BACKEND;
+  delete process.env.OMB_DESKTOP_BACKEND;
+  try {
+    assert.equal(startServerChild(base), "node-child");
+  } finally {
+    if (saved !== undefined) process.env.OMB_DESKTOP_BACKEND = saved;
+  }
 });
 
 test("a fresh data directory gets an environment identity the Rust binary accepts", () => {
@@ -57,16 +71,64 @@ test("the owner token goes to stdin as one JSON line and other host messages thr
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test("the server child is Rust when a binary exists, else the Node fork with a log line", () => {
+const header = {
+  "darwin-arm64": () => { const b = Buffer.alloc(32); b.writeUInt32LE(0xfeedfacf, 0); b.writeUInt32LE(0x0100000c, 4); return b; },
+  "darwin-x64": () => { const b = Buffer.alloc(32); b.writeUInt32LE(0xfeedfacf, 0); b.writeUInt32LE(0x01000007, 4); return b; },
+  "linux-x64": () => { const b = Buffer.alloc(64); b.set([0x7f, 0x45, 0x4c, 0x46, 2, 1]); b.writeUInt16LE(62, 18); return b; },
+  "linux-arm64": () => { const b = Buffer.alloc(64); b.set([0x7f, 0x45, 0x4c, 0x46, 2, 1]); b.writeUInt16LE(183, 18); return b; },
+  "win32-x64": () => { const b = Buffer.alloc(0x100); b.set([0x4d, 0x5a]); b.writeUInt32LE(0x80, 0x3c); b.set([0x50, 0x45, 0, 0], 0x80); b.writeUInt16LE(0x8664, 0x84); return b; },
+};
+
+test("a binary's target is read from its Mach-O, ELF or PE header", () => {
+  for (const [target, bytes] of Object.entries(header)) assert.equal(executableTarget(bytes()), target);
+  assert.equal(executableTarget(Buffer.from("#!/bin/sh\n")), null);
+  assert.equal(executableTarget(Buffer.alloc(0)), null);
+});
+
+function rustStart({ binary, bytes, platform = "darwin", arch = "arm64" }) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omb-rust-start-"));
+  const file = binary ?? path.join(dir, "omb-backend");
+  if (bytes) fs.writeFileSync(file, bytes);
   const logs = [];
-  const base = { resourcesPath: "/r", env: {}, dataDir: "/d", log: (m) => logs.push(m), forkNode: () => "node-child", spawnRust: (options) => ({ rust: options.binary }) };
-  assert.deepEqual(startServerChild({ ...base, backend: "rust", binaryFor: () => "/r/omb-backend" }), { rust: "/r/omb-backend" });
-  assert.equal(logs.length, 0);
-  assert.equal(startServerChild({ ...base, backend: "rust", binaryFor: () => null }), "node-child");
-  assert.match(logs.join("\n"), /omb-backend not found/);
-  logs.length = 0;
+  const spawned = [];
+  const child = startServerChild({
+    resourcesPath: dir, env: {}, dataDir: dir, log: (m) => logs.push(m), backend: "rust", platform, arch,
+    binaryFor: () => file, forkNode: () => assert.fail("fell back to Node"), spawnRust: (options) => { spawned.push(options.binary); return "rust-child"; },
+  });
+  fs.rmSync(dir, { recursive: true, force: true });
+  return { child, logs, spawned, file };
+}
+
+test("the chosen Rust backend starts when the binary matches this machine", () => {
+  const { child, spawned, file } = rustStart({ bytes: header["darwin-arm64"]() });
+  assert.equal(child, "rust-child");
+  assert.deepEqual(spawned, [file]);
+});
+
+for (const [name, options, reason] of [
+  ["is missing", { bytes: null }, /omb-backend was not found/],
+  ["is built for another architecture", { bytes: header["darwin-x64"]() }, /built for darwin-x64, this machine is darwin-arm64/],
+  ["is not an executable this platform runs", { bytes: Buffer.from("not a binary") }, /not a darwin-arm64 executable/],
+]) {
+  test(`with OMB_DESKTOP_BACKEND=rust a binary that ${name} fails with an explicit error and Node is not started`, async () => {
+    const { child, logs, spawned } = rustStart(options);
+    assert.deepEqual(spawned, []);
+    const [code] = await once(child, "exit");
+    assert.equal(code, 1);
+    assert.equal(child.pid, undefined);
+    assert.equal(child.rustBackendUnavailable, true);
+    assert.doesNotThrow(() => child.kill());
+    assert.throws(() => child.postMessage({ type: "openmausbot:desktop-mutation-token" }), { code: RUST_BACKEND_UNAVAILABLE });
+    assert.equal(logs.length, 1);
+    assert.match(logs[0], reason);
+    assert.match(logs[0], /OMB_DESKTOP_BACKEND=rust/);
+    assert.match(logs[0], /Node server was not started/);
+  });
+}
+
+test("no bundled binary is looked up when the Node server is the backend", () => {
+  const base = { resourcesPath: "/r", env: {}, dataDir: "/d", log: () => assert.fail("logged"), forkNode: () => "node-child" };
   assert.equal(startServerChild({ ...base, backend: "node", binaryFor: () => assert.fail("not consulted") }), "node-child");
-  assert.equal(logs.length, 0);
 });
 
 test("a binary that cannot start is logged and reported as an exit, not thrown", () => {

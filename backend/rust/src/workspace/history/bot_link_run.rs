@@ -12,9 +12,7 @@ use crate::workspace::writable::{ConversationWrites, task_create};
 use axum::http::StatusCode;
 use omb_backend::bot_link::run::{self, directory};
 use omb_backend::bot_link::{Read, dial, frames, spool};
-use omb_backend::runtime_record::{
-    Address, BeginTurn, Enqueue, Limits, Opener, Runtime, Store, TurnEnd,
-};
+use omb_backend::runtime_record::{Address, BeginTurn, Enqueue, Opener, Runtime, TurnEnd};
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
@@ -58,7 +56,6 @@ struct Running {
 pub(in crate::workspace) struct Runs {
     reads: Mutex<Option<Asker>>,
     turns: Mutex<Option<Arc<Turns>>>,
-    runtime: Mutex<Option<Runtime>>,
     accepting: Mutex<HashSet<String>>,
     jobs: Mutex<HashMap<String, Job>>,
     running: Mutex<HashMap<String, Running>>,
@@ -137,16 +134,14 @@ impl Runs {
         let turns = self
             .turns()
             .ok_or_else(|| io::Error::other("work for another place is off"))?;
-        let mut slot = held(&self.runtime);
-        if slot.is_none() {
-            let store = Store::open(&lease.directory().join("runtime.db"))?;
-            let dispatch = turns.dispatch.clone();
-            *slot = Some(
-                Runtime::new(store, Limits::default(), now)
-                    .engaging(move |thread| dispatch.engaged(thread)),
-            );
-        }
-        act(slot.as_ref().expect("runtime opened"))
+        let reads = self
+            .reads()
+            .ok_or_else(|| io::Error::other("work for another place is off"))?;
+        reads
+            .app
+            .workspace
+            .records
+            .with(&reads, lease, &turns.dispatch, act)
     }
 
     /// The words a hand-off's child assignment ended with.
@@ -714,6 +709,7 @@ impl Runs {
                     TurnText {
                         text: job.text,
                         context: None,
+                        line: None,
                         reply: None,
                     },
                     SendOrigin {

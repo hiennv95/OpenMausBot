@@ -1,0 +1,14 @@
+# red: move-chats-merge.test.mjs on the build before the writer (bf925403 plus step 0)
+ℹ tests 30 ℹ pass 0 ℹ fail 30 ℹ skipped 0 
+✖ a bot's turn that completes moves its conversation to the top, as a line does 
+✖ a line and its answer after the newest row join the end 
+✖ a line that continues a branch this server is not showing is kept but not shown 
+✖ a line written between two held ones is placed among them and the rows after it are relinked 
+✖ a row keeps the order of its keys, and drops the tag of a routine's owner 
+✖ a send that added rows is whole after a restart, a kill -9 and each opening the other's folder, format 2 
+✖ a send that added rows is whole after a restart, a kill -9 and each opening the other's folder, format 3 
+✖ an attachment a row names in its fields comes under this server's own folder 
+✖ every caller is answered as Node answers it when it sends a bot's line, format 2, a member 
+✖ every caller is answered as Node answers it when it sends a bot's line, format 2, one owner 
+✖ every caller is answered as Node answers it when it sends a bot's line, format 2, two admins 
+✖ every caller is answered as Node answers it when it sends a bot's line, format 3, a member 

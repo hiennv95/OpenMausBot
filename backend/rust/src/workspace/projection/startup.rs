@@ -883,7 +883,7 @@ fn default_responder(value: Option<&Value>, members: &[String], dm: bool) -> Val
     }
 }
 
-fn same_model(a: &Value, b: &Value) -> bool {
+pub(in crate::workspace) fn same_model(a: &Value, b: &Value) -> bool {
     ["instanceId", "model", "effort", "variant"]
         .iter()
         .all(|key| a.get(key) == b.get(key))

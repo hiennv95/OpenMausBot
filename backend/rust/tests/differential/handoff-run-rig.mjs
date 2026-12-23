@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { copyFileSync } from "node:fs";
+import { copyFileSync, existsSync } from "node:fs";
 import { mkdir, mkdtemp, open, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -48,7 +48,7 @@ const seedModule = (format, names) => `
   closeThreadRows();
   closeMessageDb();
   lease.release();
-  console.log(JSON.stringify({ starter, bots, format: ${format} }));
+  console.log(JSON.stringify({ starter, bots, threads: Object.fromEntries(Object.entries(bots).map(([name, id]) => [name, store.bot(id).threadId])), format: ${format} }));
 `;
 
 export function seedFixture(root, format, names = BOT_NAMES) {
@@ -80,11 +80,12 @@ async function engine(root, { reply, hold, failure, start }) {
 /** `kind` node or rust. The hold file ends a turn when it is written. `startHold`: the engine process waits on a pipe
  * before it runs (`place.started` appears when it does), so a test acts in the moment a turn has begun and no engine
  * has answered; `place.letStart()` lets it go. */
-export async function startPlace(kind, format, { reply = "Counted 42 orders.", hold = false, startHold = false, failure = false, env = {}, files = {}, scripted = false, names = BOT_NAMES } = {}) {
+export async function startPlace(kind, format, { reply = "Counted 42 orders.", hold = false, startHold = false, failure = false, env = {}, files = {}, scripted = false, names = BOT_NAMES, prepare, keep = [] } = {}) {
   const root = await mkdtemp(join(tmpdir(), "omb-handoff-run-"));
   const owner = randomBytes(32).toString("base64url");
   const seeded = await seedFixture(root, format, names);
   const environment = randomUUID();
+  await prepare?.(root, seeded);
   await writeFile(join(root, "environment-id"), environment);
   for (const [name, content] of Object.entries(files)) await writeFile(join(root, name), typeof content === "function" ? content(environment) : content);
   const gate = hold ? join(root, "finish") : undefined;
@@ -100,6 +101,7 @@ export async function startPlace(kind, format, { reply = "Counted 42 orders.", h
         copyVerificationWorkspace(root, copy);
         copyFileSync(join(root, "environment-id"), join(copy, "environment-id"));
         for (const name of Object.keys(files)) copyFileSync(join(root, name), join(copy, name));
+        for (const name of keep) if (existsSync(join(root, name))) copyFileSync(join(root, name), join(copy, name));
         void mkdir(join(copy, "tmp"), { recursive: true });
       }, { starter: seeded.starter, members: [seeded.starter, ...Object.values(seeded.bots)] });
     Object.assign(place, { node, url: node.info.url, dir: node.info.dataDir });

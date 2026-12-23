@@ -120,6 +120,7 @@ impl Dispatch {
         let text = TurnText {
             text: answer.to_owned(),
             context: None,
+            line: None,
             reply: Some(Reply {
                 id: row["id"].as_str().expect("stored message ID").to_owned(),
                 lead: String::new(),

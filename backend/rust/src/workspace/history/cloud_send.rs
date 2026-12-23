@@ -1,6 +1,7 @@
 use super::move_state::{authorize, require_desktop_main, require_one_owner};
 use super::{Reads, error};
 use crate::workspace::CompanionRead;
+use crate::workspace::projection::same_model;
 use axum::body::{Body, to_bytes};
 use axum::extract::State;
 use axum::http::{HeaderValue, Method, StatusCode, Uri, header};
@@ -229,18 +230,78 @@ async fn directory(reads: &Reads) -> io::Result<PathBuf> {
     .map_err(io::Error::other)?
 }
 
+fn roster_in(
+    reads: &Reads,
+    lease: &omb_backend::workspace_lease::WorkspaceLease,
+) -> io::Result<(Vec<Value>, Vec<Value>, PathBuf)> {
+    lease.ensure_current()?;
+    let mut bots = records(lease, Part::Bots)?;
+    if !lease
+        .directory()
+        .join("thread-model-copies-cleared")
+        .try_exists()?
+    {
+        without_model_copies(&mut bots);
+    }
+    mark_running(
+        &mut bots,
+        &reads
+            .app
+            .workspace
+            .state
+            .lock()
+            .expect("workspace lock")
+            .snapshot["bots"],
+    );
+    Ok((
+        bots,
+        records(lease, Part::Rooms)?,
+        lease.directory().to_owned(),
+    ))
+}
+
 async fn roster(reads: &Reads) -> io::Result<(Vec<Value>, Vec<Value>, PathBuf)> {
     let lease = reads.lease.clone().lock_owned().await;
-    tokio::task::spawn_blocking(move || {
-        lease.ensure_current()?;
-        Ok((
-            records(&lease, Part::Bots)?,
-            records(&lease, Part::Rooms)?,
-            lease.directory().to_owned(),
-        ))
-    })
-    .await
-    .map_err(io::Error::other)?
+    let reads = reads.clone();
+    tokio::task::spawn_blocking(move || roster_in(&reads, &lease))
+        .await
+        .map_err(io::Error::other)?
+}
+
+/// A turn that runs now is known to the server, not to its records.
+fn mark_running(bots: &mut [Value], shown: &Value) {
+    for bot in bots {
+        let live = shown
+            .as_array()
+            .and_then(|shown| shown.iter().find(|live| live["id"] == bot["id"]))
+            .unwrap_or(&Value::Null);
+        bot["busy"] = json!(live["busy"] == true);
+        for task in bot["tasks"].as_array_mut().into_iter().flatten() {
+            task["busy"] = json!(live["tasks"].as_array().is_some_and(|tasks| {
+                tasks
+                    .iter()
+                    .any(|one| one["threadId"] == task["threadId"] && one["busy"] == true)
+            }));
+        }
+    }
+}
+
+fn without_model_copies(bots: &mut [Value]) {
+    for bot in bots {
+        let model = bot["modelSelection"].clone();
+        let Some(tasks) = bot.get_mut("tasks").and_then(Value::as_array_mut) else {
+            continue;
+        };
+        for task in tasks {
+            if task
+                .get("modelSelection")
+                .is_some_and(|own| own.is_object() && same_model(own, &model))
+                && let Some(task) = task.as_object_mut()
+            {
+                task.remove("modelSelection");
+            }
+        }
+    }
 }
 
 enum Outcome {
@@ -279,7 +340,7 @@ async fn chats_route(
     match sub {
         "/chats/settings" if post => return chats_settings(reads, caller, body).await,
         "/chats/owner" if post => return chats_owner(reads, caller, body).await,
-        "/chats" if post => return chats_post(reads, body).await,
+        "/chats" if post => return chats_post(reads, caller, body).await,
         "/chats" | "/chats/ids" | "/chats/rows" if !get => return not_allowed(),
         "/chats/verify" | "/chats/attachments" if !post => return not_allowed(),
         "/chats/settings" | "/chats/owner" => return not_allowed(),
@@ -786,9 +847,14 @@ async fn copied_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
     }
 }
 
-const ADDS_UNSERVED: &str = "This server cannot add rows to a conversation, make a conversation of a sent one or make a room yet: it keeps no merge of sent rows into a thread, no rebasing of the sender's folder paths in them and no way to tell its open apps. Nothing was changed. A send that adds nothing is answered.";
+const NOT_WRITABLE: &str = "This server cannot add rows to a conversation from a send while it cannot write its own conversations.";
 
-async fn chats_post(reads: &Reads, body: Body) -> Response {
+enum Sent {
+    Answer(Value),
+    Unserved(&'static str),
+}
+
+async fn chats_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
     let sent = match read_body(body, sends::BODY_MAX).await {
         Ok(sent) => sent,
         Err(refusal) => return *refusal,
@@ -802,23 +868,64 @@ async fn chats_post(reads: &Reads, body: Body) -> Response {
     let Some(permit) = reads.slots.acquire().await else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
-    let (bots, rooms, _) = match roster(reads).await {
-        Ok(found) => found,
-        Err(cause) => return io_failed("chats", &cause),
+    let writes = reads.app.workspace.writes.get().cloned();
+    let slot = match &writes {
+        Some(writes) => match writes.slot() {
+            Some(slot) => Some(slot),
+            None => {
+                return say(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "workspace write in progress",
+                );
+            }
+        },
+        None => None,
     };
-    let reads = reads.clone();
+    let lease = match &writes {
+        Some(writes) => writes.writable.lease.clone(),
+        None => reads.lease.clone(),
+    }
+    .lock_owned()
+    .await;
+    let (reads, stamps) = (reads.clone(), caller.home);
     let decided = tokio::task::spawn_blocking(move || {
-        let _permit = permit;
+        let _held = (permit, slot);
+        let (bots, rooms, dir) = roster_in(&reads, &lease)?;
         let roster = Roster {
             bots: &bots,
             rooms: &rooms,
         };
-        with_rows(&reads, |db| sends::decide(db, &roster, &sent))
+        let destination = dir.to_string_lossy().into_owned();
+        let context = sends::Context {
+            stamps,
+            destination: &destination,
+        };
+        Ok(
+            match with_rows(&reads, |db| sends::decide(db, &roster, &sent, &context))? {
+                sends::Verdict::Nothing(result) => Sent::Answer(result),
+                sends::Verdict::Unserved(why) => Sent::Unserved(why),
+                sends::Verdict::Writes(merges, result) => match &writes {
+                    Some(writes) => {
+                        crate::workspace::writable::cloud_merge::apply(
+                            &reads.app.workspace,
+                            writes,
+                            &lease,
+                            &merges,
+                        )?;
+                        Sent::Answer(result)
+                    }
+                    None => Sent::Unserved(NOT_WRITABLE),
+                },
+            },
+        )
     })
     .await;
     match decided {
-        Ok(Ok(sends::Verdict::Nothing(result))) => answer(StatusCode::OK, result),
-        Ok(Ok(sends::Verdict::Adds)) => say(StatusCode::NOT_IMPLEMENTED, ADDS_UNSERVED),
+        Ok(Ok(Sent::Answer(result))) => answer(StatusCode::OK, result),
+        Ok(Ok(Sent::Unserved(why))) => say(
+            StatusCode::NOT_IMPLEMENTED,
+            &format!("{why} Nothing was changed."),
+        ),
         Ok(Err(cause)) => io_failed("chats", &cause),
         Err(_) => say(
             StatusCode::SERVICE_UNAVAILABLE,

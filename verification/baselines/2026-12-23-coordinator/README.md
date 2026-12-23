@@ -53,3 +53,89 @@ Also run, clean: `cargo fmt --check`; clippy `--all-targets -- -D warnings` with
 ## Merged on a27a26b6 (macOS, Rust 1.100.1)
 
 `runtime-*`, `handoff-run*` and `bot-link*`: 363 tests, 363 pass. Clippy clean on the default, `--all-features` and `--no-default-features` sets; the `runtime_record` unit tests under pinned Node: 9 pass. Not run: Linux.
+
+# Commit 1: the wake turn (`coordinate_bots` is still refused)
+
+A row `resume` is taken: its asker's turn starts in the asker's own conversation, what it was told is marked delivered,
+and the row is settled when the turn ends. Nothing creates such a row yet through the tool, so the tool stays refused.
+
+## What is compared
+
+- `runtime-wake.test.mjs`, at the record: 13 named scenarios (woken; woken once all teammates are back; the wake turn
+  fails; held, then ends; the asker hands out more while woken; the person stops the conversation during the wake; the
+  route closes before the wake; result withheld when the teammate's route closed; outside request within and over its
+  turn budget; a notice, a poll and a consult; a teammate hands on and the middle bot is woken), a generated run
+  (120 sequences, seed 20261223, `OMB_SEED` and `OMB_SEQUENCES`, at least one wake taken: 16 in the committed seed),
+  and the words of `composeReport`, `composeResume` and `escapeNotes` against pinned Node (about 100 cases, the Rust
+  `envelope` example). Rows, events, inbox and results are equal.
+- The same file, at the server, on data formats 2 and 3: runtime.db seeded by Node's own `RuntimeCoordinator` (an asker
+  that handed work to a teammate that has answered, never woken), then pinned Node and the Rust server each started
+  on it with the fake engine. Compared: the `runtime.db` rows after the wake, the messages of the asker's thread, the
+  SSE frames, and the prompt the engine received (`prompts.jsonl`).
+- `wake-red.log`: the record scenarios against the writer before the change: 13 of 15 fail (the two passing are the
+  notice and the poll, which wake nothing). The server test was written after the code, so it has no red run;
+  `wake-defect.log` is the proof it can fail.
+- `wake-defect.log`: the line "Resumed with {who} results, reviewing" was changed to "Resumed by"; both server tests
+  fail with that line in the diff. Reverted.
+- `wake-all.log`: runtime-record, runtime-coordinator, handoff-run, -edges, -files, -stop and runtime-wake: 141 pass.
+  `cargo test --lib` with pinned Node: 284 pass (one old unit test asserted that Rust never takes a turn; it now holds
+  the row with `tick_for` and says so).
+
+## Differences from Node (the test lists each one and asserts it is exactly this)
+
+- Node patches the reply as `turnTerminal` once, then again with `turnSucceeded`; Rust patches once. The activity line
+  "Resumed with … results, reviewing" is in both conversations, but Rust's frame for it is not compared in order.
+- The engine prompt: Rust's system reminder says the bot may choose a computer with `select_computer` where Node says
+  no computer is mounted; Node has a "mentions" part naming the teammate; in a format 3 place Node adds the
+  phone-harness skill. Those three are replaced by a marker on each side before comparing; the rest is equal, clock
+  included once the minute is masked.
+- Not done: the push notification "delegation-settled" and `reviewAnswerThreads`; the wake line is English only;
+  `composeResume` words for questions, faults, usage limits and answers (Rust never writes those rows).
+- The person stopping the wake turn ends the row `failed` "Coordinated work was stopped"; Node's wording and the
+  other stop edges are commit 3.
+- Rust's request row for the turn is the activity line itself (role bot, kind activity, `requestPending` while it
+  runs), because its dispatcher needs a stored request row; Node keeps no row. The teammate's words are only in the
+  engine's prompt. Rows flagged `requestPending` are read by the stop and history code without asking for role "user".
+- A restart ends what was running (below); Node resumes it.
+
+# Commit 1b: the wake text stays out of the conversation, restart, one record
+
+- The wake text is never stored. `runtime-wake.test.mjs` (server level, formats 2 and 3) now asserts, on both servers: the
+  messages route, the snapshot, the SSE frames, search, a fork of the thread and the prompt of a *later* turn
+  hold no user row and not one word of the report. `wake-text-defect.log`: the coordinator was made to store the text
+  again; both tests fail. The earlier version of the test (which asserted the stored row) is the red for this change.
+- `coordinator-restart.test.mjs` (Rust only, formats 2 and 3; Node resumes such work): a root waiting on a child that
+  was running when the process was killed, and an outside place's work running, are seeded with Node's coordinator.
+  After start the waiting root and its running child end `failed`/`interrupted`, each conversation shows
+  "error: OpenMausBot closed before this work finished, and it does not pick it up again.", and the outside work is
+  untouched. `restart-defect.log`: the outside-work filter was removed; both tests fail. Not tested: the case where
+  the store cannot be read when a woken turn starts (the row now ends with a reason; no way to produce it from outside).
+- One record: `Runs` and `Coordinator` use the same `Runtime` (`history/records.rs`), so stops and holds are one memory
+  and a tick is one writer. `records.rs` has a unit test of the checks (`The addressed agent no longer exists`,
+  `Destination bot task no longer exists`, `Source membership or task was removed`; outside work is not judged).
+- `wake-restart-all.log`: runtime-record, runtime-coordinator, handoff-run, -edges, -files, -stop, runtime-wake and
+  coordinator-restart: 143 pass. `cargo test --lib` with pinned Node: 284 pass.
+
+# Commit 2a: the input of `coordinate_bots` (the tool still refuses)
+
+`harness_mcp/coordinate.rs` (a pure module; `agents_call::call` does not call it yet, so the tool still answers that it
+is not ported):
+
+- `bridge_body`: what the tool process checks before it posts (pinned `server/drivers/agents-call.ts`): blank arguments
+  left out, both spellings of the ids, the group and `done_when`, the bounds of the catalog, the "takes snake_case
+  arguments" words with the keys received, and the body it posts.
+- `route_call`: the route's reading of that body (the zod schema of `/api/internal/coordinate-bots`), with the specific
+  "is over its N-character limit" words when length is the only fault and the general words otherwise.
+- `api_answer` and `result_message`: `apiAnswer` and `coordinateResultMessage`.
+
+`coordinate-input.test.mjs` (3 tests, no server): 1500 generated argument sets go through pinned Node's own `callTool`
+with a stub harness (body posted, or the words it answered), 2500+ generated bodies go through the route's schema as
+the route declares it (zod 4.6.7, with `coordinateTooLong` and `fitsOnOneLine` imported from the pinned server), and the
+answers and result messages for every reply mode are compared. All equal. The route's schema is copied into the test,
+since the route lives inside `index.ts`; commit 2b compares the real route.
+`input-defect.log`: string length counted in UTF-16 units instead of code points (the mistake the first run of the test
+found); the route test fails. The fuzz target `coordinate_input` is added and type-checks (`cargo check --offline` in
+`fuzz/`); no fuzzer is installed here (no `cargo-fuzz`, no nightly), so it has not been run. `coordinate.rs` has a unit
+test that runs the target's checks on 20000 mutated inputs.
+`input-all.log`: this test with runtime-record, runtime-coordinator, handoff-run (4 files), runtime-wake and
+coordinator-restart: 146 pass.

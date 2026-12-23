@@ -99,6 +99,10 @@ pub struct TurnEnd {
 
 pub struct Turn {
     pub id: String,
+    /// A due asker's turn: what it waits on came back.
+    pub resumed: bool,
+    /// Every settled hand-off of that asker, as its turn reads them, oldest first.
+    pub settled: Vec<Rec>,
 }
 
 type Validate = Box<dyn Fn(&Rec, Option<&Rec>) -> Option<String> + Send>;
@@ -131,6 +135,8 @@ pub struct Runtime {
     naming: Naming,
     stops: RefCell<Vec<Stop>>,
     held_for: RefCell<HashMap<String, String>>,
+    /// The settled hand-offs each running turn was woken with: they are not news when it ends.
+    carried: RefCell<HashMap<String, HashSet<String>>>,
 }
 
 fn text<'a>(row: &'a Rec, key: &str) -> &'a str {
@@ -199,6 +205,7 @@ impl Runtime {
             }),
             stops: RefCell::new(Vec::new()),
             held_for: RefCell::new(HashMap::new()),
+            carried: RefCell::new(HashMap::new()),
         }
     }
 
@@ -363,7 +370,7 @@ impl Runtime {
         if n.contains_key("parentId") || text(&n, "status") != "running" {
             return Ok(());
         }
-        self.settle_turn(&mut n, end, false)
+        self.settle_turn(&mut n, end, None)
     }
 
     /// Hand work to a teammate from a running node (`coordinator.enqueue` over `runtime.enqueue`).
@@ -865,7 +872,8 @@ impl Runtime {
         let mut started = Vec::new();
         for snapshot in live {
             let due_wake = text(&snapshot, "status") == "resume";
-            if !(text(&snapshot, "status") == "queued" && mine(text(&snapshot, "id")) || due_wake) {
+            if !((text(&snapshot, "status") == "queued" || due_wake) && mine(text(&snapshot, "id")))
+            {
                 continue;
             }
             let Some(mut n) = self.get(text(&snapshot, "id"))? else {
@@ -951,33 +959,64 @@ impl Runtime {
                 self.cancel_tree(&n, &problem, "failed", "refused")?;
                 continue;
             }
-            // The asker's wake turn is due and stays due: Rust runs no turn, the caller that does reads the row.
-            if !due_wake && self.dispatch(&id)? {
+            if let Some(turn) = self.dispatch(&id)? {
                 busy.insert(thread);
-                started.push(Turn { id });
+                started.push(turn);
             }
         }
         Ok(started)
     }
 
-    /// Takes one queued row and records it as started. Read again inside the write, so two writers never both take it.
-    fn dispatch(&self, id: &str) -> io::Result<bool> {
+    /// Takes one queued row, or one asker whose teammates came back, and records it as started. Read again inside the
+    /// write, so two writers never both take it.
+    fn dispatch(&self, id: &str) -> io::Result<Option<Turn>> {
         let now = self.now();
         self.store.transaction(|| {
             let Some(mut n) = self.get(id)? else {
-                return Ok(false);
+                return Ok(None);
             };
-            if text(&n, "status") != "queued" {
-                return Ok(false);
+            let resumed = text(&n, "status") == "resume";
+            if !resumed && text(&n, "status") != "queued" {
+                return Ok(None);
             }
             let mut root = if n.contains_key("parentId") {
                 match self.get(text(&n, "rootId"))? {
                     Some(root) => root,
-                    None => return Ok(false),
+                    None => return Ok(None),
                 }
             } else {
                 n.clone()
             };
+            let mut settled = Vec::new();
+            let mut delivered = Vec::new();
+            if resumed {
+                let children = self.store.children(id)?;
+                settled = awaited(children.clone())
+                    .into_iter()
+                    .filter(is_terminal)
+                    .collect();
+                let ids: HashSet<&str> = children.iter().map(|c| text(c, "id")).collect();
+                delivered = self
+                    .store
+                    .inbox(
+                        &Owner {
+                            thread_id: Some(text_at(&n, &["assignee", "destination", "threadId"])),
+                            ..Owner::default()
+                        },
+                        true,
+                    )?
+                    .into_iter()
+                    .filter(|item| ids.contains(item.assignment_id.as_str()))
+                    .map(|item| item.id)
+                    .collect();
+                for child in &mut settled {
+                    let mut mark = json!({"at": now});
+                    if let Some(problem) = (self.validate)(child, Some(&n)) {
+                        mark["withheld"] = json!(problem);
+                    }
+                    child.insert("delivered".into(), mark);
+                }
+            }
             n.insert("status".into(), json!("running"));
             n.insert("startedAt".into(), json!(now));
             let executions = n["executions"].as_u64().unwrap_or(0) + 1;
@@ -990,7 +1029,7 @@ impl Runtime {
             if !same {
                 root.insert("lastActivityAt".into(), json!(now));
             }
-            if let Some(budget) = budgets(&mut root) {
+            if let Some(budget) = budgets(if same { &mut n } else { &mut root }) {
                 bump(budget, "executions", 1);
                 bump(budget, "total", 1);
             }
@@ -1001,14 +1040,29 @@ impl Runtime {
                 &n,
                 Some(&self.event(
                     "started",
-                    Some(format!("running: turn {executions}, level {level}")),
+                    Some(format!(
+                        "running: turn {executions}{}, level {level}",
+                        if resumed { " (resume)" } else { "" }
+                    )),
                 )),
             )?;
             if !same {
                 self.store.update(&root, None)?;
             }
+            for child in &settled {
+                self.store.update(child, None)?;
+            }
+            self.store.mark_delivered(&delivered, now)?;
             self.held_for.borrow_mut().remove(id);
-            Ok(true)
+            self.carried.borrow_mut().insert(
+                id.to_owned(),
+                settled.iter().map(|c| text(c, "id").to_owned()).collect(),
+            );
+            Ok(Some(Turn {
+                id: id.to_owned(),
+                resumed,
+                settled,
+            }))
         })
     }
 
@@ -1020,10 +1074,16 @@ impl Runtime {
         if text(&n, "status") != "running" {
             return Ok(());
         }
-        self.settle_turn(&mut n, end, true)
+        let carried = self.carried.borrow_mut().remove(id).unwrap_or_default();
+        self.settle_turn(&mut n, end, Some(&carried))
     }
 
-    fn settle_turn(&self, n: &mut Rec, end: &TurnEnd, live: bool) -> io::Result<()> {
+    fn settle_turn(
+        &self,
+        n: &mut Rec,
+        end: &TurnEnd,
+        live: Option<&HashSet<String>>,
+    ) -> io::Result<()> {
         let now = self.now();
         n.shift_remove("restart");
         for key in ["answer", "answeredBy", "carrying"] {
@@ -1047,8 +1107,10 @@ impl Runtime {
         n.shift_remove("guard");
         n.insert("result".into(), json!(clip(&end.text, RESULT_MAX)));
         let kids = awaited(self.store.children(text(n, "id"))?);
-        let outstanding = (live && kids.iter().any(is_terminal))
-            || kids.iter().any(|c| !is_terminal(c))
+        let outstanding = live.is_some_and(|carried| {
+            kids.iter()
+                .any(|c| is_terminal(c) && !carried.contains(text(c, "id")))
+        }) || kids.iter().any(|c| !is_terminal(c))
             || !awaited(self.children_since(n)?).is_empty();
         if outstanding {
             n.insert("status".into(), json!("waiting"));
@@ -1887,7 +1949,7 @@ mod tests {
                 },
             )
             .unwrap();
-        for _ in runtime.tick().unwrap() {
+        for _ in runtime.tick_for(&|id| id != "R1").unwrap() {
             runtime
                 .turn_ended(
                     &child,
@@ -1900,7 +1962,7 @@ mod tests {
                 )
                 .unwrap();
         }
-        runtime.tick().unwrap();
+        runtime.tick_for(&|id| id != "R1").unwrap();
         let read = runtime.status("R1").unwrap().unwrap();
         assert_eq!(read.assignment["status"], "resume");
         assert_eq!(read.children.len(), 1);

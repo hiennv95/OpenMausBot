@@ -34,7 +34,7 @@ describe("pinned desktop browser preparation", () => {
   });
 
   it("chooses host targets and rejects unsupported/cross-directory inputs", () => {
-    expect(targetsForPreparation({ platform: "darwin", arch: "arm64" })).toEqual(["darwin-arm64", "darwin-x64"]);
+    expect(targetsForPreparation({ platform: "darwin", arch: "arm64" })).toEqual(["darwin-arm64"]);
     expect(targetsForPreparation({ platform: "darwin", arch: "arm64", current: true })).toEqual(["darwin-arm64"]);
     expect(targetsForPreparation({ platform: "win32", arch: "x64" })).toEqual(["win32-x64"]);
     expect(targetsForPreparation({ target: "linux-x64" })).toEqual(["linux-x64"]);

@@ -1,0 +1,48 @@
+# red: bot-link-local.test.mjs + move-chats-settings.test.mjs on a build with UTF-16 name lengths and no model-copy clearing
+ℹ fail 38
+ℹ pass 36
+ℹ tests 74
+✖ a record another place wrote 
+✖ a record of another version 
+✖ a record that is not JSON 
+✖ an ended file that is not JSON 
+✖ an ended link not yet told 
+✖ an ended link past the link's term 
+✖ an ended list that is not one 
+✖ conversation settings are taken as Node takes them, or refused in words, on format 2 
+✖ conversation settings are taken as Node takes them, or refused in words, on format 3 
+✖ desktop owner 
+✖ every bot-link route that needs no other place answers like pinned Node on format 2 
+✖ every bot-link route that needs no other place answers like pinned Node on format 3 
+✖ lines of the owner's are marked as Node marks them, or the send is refused in words, format 2, admin phone 
+✖ lines of the owner's are marked as Node marks them, or the send is refused in words, format 2, owner 
+✖ lines of the owner's are marked as Node marks them, or the send is refused in words, format 3, admin phone 
+✖ lines of the owner's are marked as Node marks them, or the send is refused in words, format 3, owner 
+✖ more than ten ended links 
+✖ no record 
+✖ only the owner sets settings and marks lines, as Node says, format 2, a member 
+✖ only the owner sets settings and marks lines, as Node says, format 2, one owner 
+✖ only the owner sets settings and marks lines, as Node says, format 2, two admins 
+✖ only the owner sets settings and marks lines, as Node says, format 3, a member 
+✖ only the owner sets settings and marks lines, as Node says, format 3, one owner 
+✖ only the owner sets settings and marks lines, as Node says, format 3, two admins 
+✖ the companion with the desktop's token 
+✖ what the link keeps on disk is read like pinned Node and never rewritten, format 2 
+✖ what the link keeps on disk is read like pinned Node and never rewritten, format 3 
+
+# red: move-chats-settings.test.mjs alone
+ℹ fail 12
+ℹ pass 0
+ℹ tests 12
+✖ conversation settings are taken as Node takes them, or refused in words, on format 2 
+✖ conversation settings are taken as Node takes them, or refused in words, on format 3 
+✖ lines of the owner's are marked as Node marks them, or the send is refused in words, format 2, admin phone 
+✖ lines of the owner's are marked as Node marks them, or the send is refused in words, format 2, owner 
+✖ lines of the owner's are marked as Node marks them, or the send is refused in words, format 3, admin phone 
+✖ lines of the owner's are marked as Node marks them, or the send is refused in words, format 3, owner 
+✖ only the owner sets settings and marks lines, as Node says, format 2, a member 
+✖ only the owner sets settings and marks lines, as Node says, format 2, one owner 
+✖ only the owner sets settings and marks lines, as Node says, format 2, two admins 
+✖ only the owner sets settings and marks lines, as Node says, format 3, a member 
+✖ only the owner sets settings and marks lines, as Node says, format 3, one owner 
+✖ only the owner sets settings and marks lines, as Node says, format 3, two admins 

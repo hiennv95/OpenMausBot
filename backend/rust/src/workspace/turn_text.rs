@@ -99,6 +99,8 @@ pub(super) struct TurnText {
     pub text: String,
     pub context: Option<DataContext>,
     pub reply: Option<Reply>,
+    /// A turn that carries text the conversation must not show as the person's: the row that stands for the request is this activity line, and `text` only reaches the engine.
+    pub line: Option<Box<str>>,
 }
 
 #[cfg(unix)]
@@ -162,6 +164,7 @@ impl From<&str> for TurnText {
             text: text.to_owned(),
             context: None,
             reply: None,
+            line: None,
         }
     }
 }

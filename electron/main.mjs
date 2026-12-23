@@ -766,7 +766,7 @@ async function gatherDiagnostics() {
   });
 }
 
-let serverStartConflictOnly = false;
+let serverStartConflictOnly = false; let serverStartRustUnavailable = false;
 
 function syncPhoneSecretKey(proc) {
   const message = phoneSecretPrivateKeyMessage(phoneSecretIdentity);
@@ -1101,6 +1101,7 @@ async function startServerOn(port, dataDir = runningDataDir ?? startupEnvironmen
   if (compileCacheDir) childEnv.OMB_SERVER_COMPILE_CACHE = compileCacheDir;
   slog(`fork ${entry} port=${port}`); launchRecord.mark("serverForked");
   const proc = startServerChild({ resourcesPath: process.resourcesPath, env: childEnv, dataDir, log: slog, forkNode: () => utilityProcess.fork(entry, [], { env: childEnv, stdio: ["ignore", "pipe", "pipe"] }) });
+  if (proc.rustBackendUnavailable) { serverStartRustUnavailable = true; launchAnalytics.serverFailed("exited"); return { proc: null, reason: "rust-unavailable", abort: true }; }
   registryRecovery.forked(dataDir); macWidgets.watch(dataDir);
   let resolveServerExit;
   utilityServerExits.set(proc, new Promise((resolve) => {
@@ -1201,7 +1202,7 @@ function syncManagedComposioCredentials() {
   }
 }
 
-const bootErrorPage = () => buildErrorPage({ allPortsOccupied: serverStartConflictOnly, logDir: LOG_DIR, keepTrying: alwaysOnHome.on(), restore: restoreStarts.failureText(runningDataDir ?? desktopDataDir()) }, nativeText);
+const bootErrorPage = () => buildErrorPage({ allPortsOccupied: serverStartConflictOnly, rustBackendUnavailable: serverStartRustUnavailable, logDir: LOG_DIR, keepTrying: alwaysOnHome.on(), restore: restoreStarts.failureText(runningDataDir ?? desktopDataDir()) }, nativeText);
 const registryRecovery = createRegistryRecovery({
   text: nativeText, logDir: LOG_DIR, log: slog, fallbackPage: bootErrorPage,
   serverDown: () => !serverReady && !serverProc, restart: startServerPackaged, quit: () => app.quit(),
@@ -2024,7 +2025,7 @@ function createWindow({ deferNavigation = false } = {}) {
   if (!serverReady && (desktopRemoteAccess || (app.isPackaged && !remote))) serverUnavailableWindows.add(win);
   restorePage.watch(win, page); if (deferNavigation) { restorePage.coverIfWaiting(win, page); return win; } if (!serverReady && !remote && !desktopRemoteAccess && restorePage.coverIfWaiting(win, page)) return win; // a window made while a restore installs shows that, never a blank page
   if (desktopRemoteAccess) {
-    page.loadURL(serverReady ? `http://127.0.0.1:${SERVER_PORT}` : buildErrorPage({ allPortsOccupied: serverStartConflictOnly, logDir: LOG_DIR, restore: restoreStarts.failureText(runningDataDir ?? desktopDataDir()) }, nativeText));
+    page.loadURL(serverReady ? `http://127.0.0.1:${SERVER_PORT}` : buildErrorPage({ allPortsOccupied: serverStartConflictOnly, rustBackendUnavailable: serverStartRustUnavailable, logDir: LOG_DIR, restore: restoreStarts.failureText(runningDataDir ?? desktopDataDir()) }, nativeText));
   } else if (remote) {
     void (remote.ssh ? sshServers.openAtLaunch(win, remote) : page.loadURL(remote.origin)).catch(() => {});
   } else if (app.isPackaged) {

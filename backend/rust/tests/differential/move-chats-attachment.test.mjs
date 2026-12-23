@@ -100,15 +100,16 @@ for (const format of [2, 3]) {
 
     await t.test("a hang-up part way leaves nothing of the file", async () => {
       const bytes = randomBytes(300_000);
+      const partial = (dir) => readdirSync(join(dir, "attachments")).some((name) => name.endsWith(".partial"));
       for (const side of sides()) {
-        await new Promise((resolve) => {
-          const sent = httpRequest(side.url + PATH(NAME("hangup")), { method: "POST", headers: { ...f.ownerHeaders(side.url), "content-type": "application/octet-stream", "content-length": String(bytes.length) } });
-          sent.on("error", resolve);
-          sent.on("close", resolve);
-          sent.write(bytes.subarray(0, 100_000), () => sent.destroy());
-        });
+        const sent = httpRequest(side.url + PATH(NAME("hangup")), { method: "POST", headers: { ...f.ownerHeaders(side.url), "content-type": "application/octet-stream", "content-length": String(bytes.length) } });
+        const closed = new Promise((resolve) => { sent.on("error", resolve); sent.on("close", resolve); });
+        sent.write(bytes.subarray(0, 100_000));
+        await waitFor(() => partial(side.dir), 10_000);
+        sent.destroy();
+        await closed;
       }
-      await waitFor(() => !readdirSync(join(f.live.rust.dir, "attachments")).some((name) => name.endsWith(".partial")) && !readdirSync(join(f.live.node.dir, "attachments")).some((name) => name.endsWith(".partial")), 10_000);
+      await waitFor(() => sides().every((side) => !partial(side.dir)), 10_000);
       assert.deepEqual(folder(f.live.rust), folder(f.live.node));
       assert.equal(existsSync(join(f.live.rust.dir, "attachments", NAME("hangup"))), false);
       assert.deepEqual(await ask(NAME("hangup"), bytes, "sent whole after"), { status: 201, body: { stored: true }, cache: "no-store" });

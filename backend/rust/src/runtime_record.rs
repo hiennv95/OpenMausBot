@@ -3,6 +3,7 @@
 //! validated on every read; a row Rust does not know is refused, never half-read.
 //!
 //! Security invariant: briefs and results are private, so the file is owner-only from its first byte.
+pub mod envelope;
 mod runtime;
 mod schema;
 mod store;
