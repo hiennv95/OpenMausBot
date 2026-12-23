@@ -9,7 +9,12 @@ assert.equal(realpathSync(DATA_DIR), realpathSync(directory));
 const { threads, queries } = JSON.parse(encoded);
 try {
   prepared("INSERT INTO messages_fts(messages_fts) VALUES('integrity-check')").run();
-  console.log(JSON.stringify({ hits: Object.fromEntries(queries.map((query) => [query, recallMessages(query, threads, 25)])) }));
+  const holding = (query) => prepared(`SELECT id FROM messages WHERE kind IN ('text', 'digest') AND thread_id IN (${threads.map(() => "?").join(", ")}) AND instr(lower(text), lower(?)) > 0`)
+    .all(...threads, query).map((row) => row.id);
+  console.log(JSON.stringify({
+    hits: Object.fromEntries(queries.map((query) => [query, recallMessages(query, threads, 25)])),
+    expected: Object.fromEntries(queries.map((query) => [query, holding(query)])),
+  }));
 } finally {
   closeMessageDb();
 }

@@ -172,6 +172,17 @@ async function rig(t, side, spec) {
   };
   return {
     ids, agent, named, server, finish, tools, turn, dir,
+    after: async (action) => {
+      await rm(join(capture, "token"), { force: true });
+      await rm(finish, { force: true });
+      await action();
+      await waitFor(() => stat(join(capture, "token")).then(() => true, () => false), 15_000);
+      return `Bearer ${JSON.parse(await readFile(join(capture, "mcp.json"), "utf8")).mcpServers.agents.env.OMB_COMMS_TOKEN}`;
+    },
+    done: async (thread) => {
+      await writeFile(finish, "ok");
+      await stream.until((frame) => frame.kind === "runtime" && frame.event.threadId === thread && frame.event.type === "turn.completed", 15_000);
+    },
     hooks: `Bearer ${(await readFile(join(capture, "token"), "utf8")).trim()}`,
     token: `Bearer ${mcp.agents.env.OMB_COMMS_TOKEN}`,
     end: async () => {
@@ -464,7 +475,7 @@ test("tool_result_read pages a saved result and a long list_bots saves its rest,
 });
 
 const fenceRoutes = ["/api/internal/agents", "/api/internal/tool-result", "/api/internal/tool-result/", "/api/internal/tool-results", "/api/internal/hook",
-  "/api/internal/hook/x", "/api/internal/HOOK", "/api/internal/data/mcp", "/api/internal/tool-timing", "/api/internal/threads", "/api/internal/session-search"];
+  "/api/internal/hook/x", "/api/internal/HOOK", "/api/internal/data/mcp", "/api/internal/tool-timing", "/api/internal/threads", "/api/internal/session-search", "/api/internal/session-read", "/api/internal/rooms"];
 const fenceMethods = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
 
 test("the Bot API fence refuses the routes pinned Node's own fence module refuses", async () => {
@@ -544,7 +555,7 @@ const sessionRound = async (rigged) => {
     recent: ["session_search", { since: "9999d", until: "2026-06-30" }],
     recentWindow: ["session_search", { since: "2026-01-01", until: "2026-01-01" }],
     recentEpoch: ["session_search", { since: String(A + 5 * minute), until: String(A + 10 * minute) }],
-    recentNone: ["session_search", { since: "1h" }],
+    recentNone: ["session_search", { since: "1h", until: "2026-06-30" }],
     untilOnly: ["session_search", { query: "pricing", until: "2026-01-01" }],
     spanSince: ["session_search", { query: "pricing", since: "9999d" }],
     stamp: ["session_search", { query: "pricing", since: "2026-01-01T12:02:00Z", until: "2026-01-01T12:06:30.500Z" }],
@@ -682,4 +693,78 @@ test("rows Rust writes are searchable by pinned Node's recall exactly as by Rust
     found += mine.length;
   }
   assert.ok(found >= texts.length, "Rust's own rows are found");
+});
+
+const damageIndex = (directory, statement) => run(process.execPath, ["-e", `
+  const { DatabaseSync } = require("node:sqlite");
+  const db = new DatabaseSync(process.argv[1] + "/messages.db", { defensive: false });
+  db.exec(process.argv[2]);
+  db.close();
+`, directory, statement], { timeout: 20_000 });
+
+test("a missing or damaged search index answers 503 in words, never an empty list", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const rigged = await rig(t, "rust", sessionSpec());
+  const search = (query) => rigged.agent(`/api/internal/session-search?fromBotId=${rigged.ids.asker.bot}&q=${query}&scope=conversations`);
+  assert.equal((await search("pricing")).status, 200);
+  await damageIndex(rigged.dir, "UPDATE messages_fts_data SET block = x'0000' WHERE id > 10");
+  const damaged = await search("pricing");
+  assert.equal(damaged.status, 503, JSON.stringify(damaged));
+  assert.match(damaged.body.error, /search index is missing or damaged/);
+  const tool = await rigged.tools("session_search", { query: "pricing", scope: "conversations" });
+  assert.equal(tool.result.isError, true);
+  assert.match(tool.result.content[0].text, /search index is missing or damaged/);
+  await damageIndex(rigged.dir, "DROP TRIGGER IF EXISTS messages_fts_ai; DROP TRIGGER IF EXISTS messages_fts_ad; DROP TRIGGER IF EXISTS messages_fts_au; DROP TABLE messages_fts");
+  const missing = await search("pricing");
+  assert.equal(missing.status, 503, JSON.stringify(missing));
+  assert.match(missing.body.error, /search index is missing or damaged/);
+  const recent = await rigged.agent(`/api/internal/session-search?fromBotId=${rigged.ids.asker.bot}&since=9999d&scope=conversations`);
+  assert.equal(recent.status, 200, "listing without a query does not need the index");
+});
+
+test("rows after an edit, a branch switch, a deleted bot and a later turn stay in step with the index", {
+  skip: process.platform === "win32", timeout: 180_000,
+}, async (t) => {
+  const rigged = await rig(t, "rust", {
+    bots: [bot("asker", { patch: { memoryEnabled: false } }), bot("gone")],
+    messages: [{ thread: "gone", text: "echo vanishing wording" }],
+  });
+  const { bot: botId, thread } = rigged.ids.asker;
+  const send = (threadId, text) => call(rigged.server, "POST", `/api/bots/${botId}/messages`, { threadId, text, sendId: randomUUID() });
+  const first = await send(thread, "alpha original wording 猫のabc");
+  assert.ok([200, 202].includes(first.status), JSON.stringify(first.body));
+  await rigged.end();
+  const history = async (threadId) => (await call(rigged.server, "GET", `/api/threads/${threadId}/messages?limit=50`)).body?.messages ?? [];
+  const source = (await history(thread)).find((row) => row.role === "user" && row.text.includes("alpha"));
+  assert.ok(source, "the first message was written");
+  const edited = await rigged.after(() => call(rigged.server, "POST", `/api/bots/${botId}/messages/${source.id}/edit`, { threadId: thread, text: "charlie edited wording カタカナ", sendId: randomUUID() }));
+  await rigged.done(thread);
+  let switched;
+  await waitFor(async () => {
+    switched = await call(rigged.server, "POST", `/api/bots/${botId}/active-branch`, { threadId: thread, messageId: source.id });
+    return switched.status !== 409;
+  }, 15_000);
+  assert.equal(switched.status, 200, JSON.stringify(switched.body));
+  const removed = await call(rigged.server, "DELETE", `/api/bots/${rigged.ids.gone.bot}`);
+  assert.ok([200, 204].includes(removed.status), JSON.stringify(removed));
+  const token = await rigged.after(() => send(thread, "delta last wording"));
+  const queries = ["alpha", "charlie", "delta", "original", "edited", "echo", "vanishing", "猫", "カタカナ"];
+  const copy = join(tmpdir(), `omb-recall-${randomUUID()}`);
+  t.after(() => rm(copy, { recursive: true, force: true }));
+  await run("/bin/cp", ["-R", rigged.dir, copy]);
+  const node = JSON.parse((await run(process.execPath, [recallNode, copy, JSON.stringify({ threads: [thread, rigged.ids.gone.thread], queries })], {
+    env: { HOME: copy, OMB_DATA_DIR: copy, OMB_THREAD_ROWS: "off", PATH: process.env.PATH }, timeout: 30_000,
+  })).stdout.trim().split("\n").at(-1));
+  assert.notEqual(edited, undefined);
+  let found = 0;
+  for (const query of queries) {
+    const answer = await rigged.agent(`/api/internal/session-search?fromBotId=${botId}&q=${encodeURIComponent(query)}&limit=25&scope=conversations`, token);
+    assert.equal(answer.status, 200, JSON.stringify(answer));
+    const mine = answer.body.hits.map((hit) => hit.messageId).sort();
+    assert.deepEqual(mine, node.hits[query].map((hit) => hit.messageId).sort(), `Node's recall: ${query}`);
+    assert.deepEqual(mine, node.expected[query].sort(), `rows that hold the word: ${query}`);
+    found += mine.length;
+  }
+  assert.ok(found >= 5, "the written rows are found");
 });
