@@ -235,3 +235,7 @@ more than a few small rules, and each is a piece of Node this server does not ha
 * `teammatesOf`: `mentionedBots` over a bot's standing instructions, section keys, and the 30-day hand-off window.
 
 Each of these needs its own differential before the answer can be called the same.
+
+## Integration check
+
+After merging: a file part asked of a named pipe waited for ever (the added unit test hung for over nine minutes before the change); it now answers 404 `no such bot file`, and the test passes. Node opens the pipe without a check and, by its code, would wait too; that was not run. Merged tree on macOS: every Rust test target passes with 0 failures, Clippy clean on three feature sets; 398 differential tests over cloud-send, moves, pairing, readiness, conversations and the phone baseline: 391 pass, 2 fail (`paired` and its parent), 3 skipped, 2 todo. Not run on Linux.
