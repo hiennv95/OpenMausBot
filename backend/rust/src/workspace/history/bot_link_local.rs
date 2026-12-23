@@ -117,6 +117,21 @@ pub(super) fn unpair(
 ) -> io::Result<()> {
     let (rest, ended) = bot_link::unpair(state, peer);
     store(lease, rest.as_ref())?;
+    match &rest {
+        None => super::bot_link_file::remove_spool(lease.directory(), None),
+        Some(rest) => {
+            for key in state["peers"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .map(|(key, _)| key)
+            {
+                if rest["peers"].get(key).is_none() {
+                    super::bot_link_file::remove_spool(lease.directory(), Some(key));
+                }
+            }
+        }
+    }
     live.forget(peer);
     for id in ended {
         if let Some(sessions) = sessions {
@@ -416,32 +431,7 @@ async fn pair(
     .await
 }
 
-fn file_asked(uri: &Uri) -> bool {
-    let mut id = None;
-    let mut way = None;
-    let mut index = None;
-    let mut name = None;
-    for (key, value) in url::form_urlencoded::parse(uri.query().unwrap_or("").as_bytes()) {
-        match &*key {
-            "id" if id.is_none() => id = Some(value.into_owned()),
-            "way" if way.is_none() => way = Some(value.into_owned()),
-            "index" if index.is_none() => index = Some(value.into_owned()),
-            "name" if name.is_none() => name = Some(value.into_owned()),
-            _ => {}
-        }
-    }
-    let index = match index.as_deref().map(str::trim) {
-        None | Some("") => Some(0.0),
-        Some(text) => text.parse::<f64>().ok(),
-    };
-    id.is_some_and(|id| !id.is_empty() && id.encode_utf16().count() <= 200)
-        && matches!(way.as_deref(), Some("sent" | "returned"))
-        && index.is_some_and(|index| index.fract() == 0.0)
-        && name.is_some_and(|name| !name.is_empty() && name.encode_utf16().count() <= 255)
-}
-
-/// The link's own sign-in asks to exchange. `file` is not served yet: it answers 503, which a dialer reads as "try
-/// again later" (dial.ts keeps the link and retries on any answer but 401 and 403).
+/// The link's own sign-in asks to exchange or to move a file.
 async fn linked(
     reads: &Reads,
     session: String,
@@ -469,10 +459,7 @@ async fn linked(
         return answer;
     }
     if uri.path() == "/api/bot-link/file" {
-        if !file_asked(&uri) {
-            return error(StatusCode::BAD_REQUEST, "send id, way, index and name");
-        }
-        return error(StatusCode::SERVICE_UNAVAILABLE, TRY_LATER);
+        return super::bot_link_file::serve(reads, session, method, &uri, body).await;
     }
     if method != Method::POST {
         return error(StatusCode::METHOD_NOT_ALLOWED, "method not allowed");

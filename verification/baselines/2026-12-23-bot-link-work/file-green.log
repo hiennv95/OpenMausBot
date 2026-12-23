@@ -1,0 +1,27 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Done in 2.3s using pnpm v10.33.0
+▶ the file route keeps, probes, refuses and removes like pinned Node on format 2
+  ✔ what is asked must be said (6.769458ms)
+  ✔ bytes wait for a hand-off that has not come (8.461416ms)
+  ✔ nothing is kept for another way, a bad index or nothing to give (3.3215ms)
+  ✔ a hand-off that comes is refused and its bytes go (21.452458ms)
+  ✔ a file over 100 MB is refused and not kept (109.100541ms)
+  ✔ unlinking removes what waited (474.42025ms)
+✔ the file route keeps, probes, refuses and removes like pinned Node on format 2 (3672.911584ms)
+▶ the file route keeps, probes, refuses and removes like pinned Node on format 3
+  ✔ what is asked must be said (7.2265ms)
+  ✔ bytes wait for a hand-off that has not come (9.752ms)
+  ✔ nothing is kept for another way, a bad index or nothing to give (4.543959ms)
+  ✔ a hand-off that comes is refused and its bytes go (28.034333ms)
+  ✔ a file over 100 MB is refused and not kept (124.377167ms)
+  ✔ unlinking removes what waited (461.659916ms)
+✔ the file route keeps, probes, refuses and removes like pinned Node on format 3 (3517.074625ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7577.473667

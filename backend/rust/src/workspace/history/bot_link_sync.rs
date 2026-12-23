@@ -88,6 +88,13 @@ impl Live {
         self.changed.notify_waiters();
     }
 
+    /// A place was heard.
+    pub(super) fn touch(&self, key: &str) {
+        if let Some(peer) = self.peers().get_mut(key) {
+            peer.online_until = Some(Instant::now() + SEEN);
+        }
+    }
+
     /// A place's sign-in was replaced: the requests held for the old one end.
     pub(super) fn wake(&self) {
         self.changed.notify_waiters();
@@ -260,6 +267,9 @@ fn receive(
         };
         let taken = frames::take(&mut state, &key, frame, now);
         changed |= taken.changed;
+        for id in &taken.unspool {
+            super::bot_link_file::remove_folder(lease.directory(), &key, id);
+        }
         for frame in taken.send {
             live.send(&key, level, frame);
         }
@@ -274,6 +284,7 @@ fn receive(
     }
     if changed || request.fresh {
         changed |= frames::prune(&mut state, now);
+        super::bot_link_file::sweep(lease.directory(), now);
     }
     if changed {
         store(lease, Some(&state))?;

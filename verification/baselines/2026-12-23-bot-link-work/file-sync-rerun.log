@@ -1,0 +1,36 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Done in 2.6s using pnpm v10.33.0
+▶ a place that asks is answered like pinned Node: hello, hand-off refused, replays, acks, goodbye on format 2
+  ✔ an answer is held for the wait the place asked (1206.922958ms)
+  ✔ bodies and limits (40.347125ms)
+  ✔ goodbye ends the link, its sign-in and its record (23.001375ms)
+✔ a place that asks is answered like pinned Node: hello, hand-off refused, replays, acks, goodbye on format 2 (3969.175834ms)
+▶ a place that asks is answered like pinned Node: hello, hand-off refused, replays, acks, goodbye on format 3
+  ✔ an answer is held for the wait the place asked (1204.882875ms)
+  ✔ bodies and limits (27.76475ms)
+  ✔ goodbye ends the link, its sign-in and its record (32.943333ms)
+✔ a place that asks is answered like pinned Node: hello, hand-off refused, replays, acks, goodbye on format 3 (4144.9605ms)
+✔ ten places held at once starve nothing, and unlinking ends a held request (7372.4325ms)
+✔ a client that vanishes while held frees the request and the place can ask again (2115.923ms)
+✔ a hand-off to a bot of this place is refused and starts nothing (1344.16525ms)
+▶ a real pinned Node dialer links, takes Rust's hello, sends its bots and keeps asking on format 2
+  ✔ Rust restarts: the dialer starts a new session and is online again (5904.675292ms)
+  ✔ unlinking from Rust while the dialer holds ends the dialer's link as unpaired (42.836416ms)
+✔ a real pinned Node dialer links, takes Rust's hello, sends its bots and keeps asking on format 2 (9585.169666ms)
+▶ a real pinned Node dialer links, takes Rust's hello, sends its bots and keeps asking on format 3
+  ✔ Rust restarts: the dialer starts a new session and is online again (5807.572833ms)
+  ✔ unlinking from Rust while the dialer holds ends the dialer's link as unpaired (36.837875ms)
+✔ a real pinned Node dialer links, takes Rust's hello, sends its bots and keeps asking on format 3 (9846.379875ms)
+✔ a real Node dialer keeps its link and retries when Rust cannot answer, and a dead link is not retried as paired (7582.039542ms)
+✔ what is kept for a place stays bounded, a level is each place's own, and a loop of new sessions writes nothing (1405.096167ms)
+✔ a place unlinked and linked again hears nothing meant for its old session on format 2 (3025.720792ms)
+✔ a place unlinked and linked again hears nothing meant for its old session on format 3 (3554.373583ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 54412.946667

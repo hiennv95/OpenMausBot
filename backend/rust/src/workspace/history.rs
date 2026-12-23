@@ -1,4 +1,5 @@
 mod bot_lifecycle;
+mod bot_link_file;
 mod bot_link_local;
 mod bot_link_sync;
 pub(crate) use bot_link_local::guard;

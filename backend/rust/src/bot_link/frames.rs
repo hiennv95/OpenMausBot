@@ -153,6 +153,8 @@ pub struct Taken {
     pub changed: bool,
     pub send: Vec<Value>,
     pub dropped: bool,
+    /// Hand-offs refused now: the bytes that came ahead of them go.
+    pub unspool: Vec<String>,
 }
 
 fn result_frame(id: &str, work: &Value) -> Option<Value> {
@@ -224,6 +226,7 @@ pub fn take(state: &mut Map<String, Value>, key: &str, frame: Frame, now: u64) -
                 }
                 None => {
                     taken.send.push(refuse(state, key, &id, &from, person, now));
+                    taken.unspool.push(id);
                     taken.changed = true;
                 }
             }

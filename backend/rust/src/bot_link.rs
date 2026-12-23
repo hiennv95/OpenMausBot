@@ -4,6 +4,7 @@ use serde_json::{Map, Value};
 use url::Url;
 
 pub mod frames;
+pub mod spool;
 
 pub const STATE_FILE: &str = "bot-link.json";
 pub const ENDED_FILE: &str = "bot-link-ended.json";

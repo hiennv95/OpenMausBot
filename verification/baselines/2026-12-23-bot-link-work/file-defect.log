@@ -1,0 +1,133 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Done in 2.2s using pnpm v10.33.0
+▶ the file route keeps, probes, refuses and removes like pinned Node on format 2
+  ✔ what is asked must be said (8.278833ms)
+  ✔ bytes wait for a hand-off that has not come (10.317667ms)
+  ✔ nothing is kept for another way, a bad index or nothing to give (3.947875ms)
+  ✖ a hand-off that comes is refused and its bytes go (23.425584ms)
+  ✖ a file over 100 MB is refused and not kept (124.739959ms)
+  ✔ unlinking removes what waited (507.211125ms)
+✖ the file route keeps, probes, refuses and removes like pinned Node on format 2 (4096.939ms)
+▶ the file route keeps, probes, refuses and removes like pinned Node on format 3
+  ✔ what is asked must be said (7.40875ms)
+  ✔ bytes wait for a hand-off that has not come (8.47875ms)
+  ✔ nothing is kept for another way, a bad index or nothing to give (5.254041ms)
+  ✖ a hand-off that comes is refused and its bytes go (28.195459ms)
+  ✖ a file over 100 MB is refused and not kept (121.488792ms)
+  ✔ unlinking removes what waited (471.086708ms)
+✖ the file route keeps, probes, refuses and removes like pinned Node on format 3 (3521.349167ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 8
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8005.828917
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:251:13
+✖ a hand-off that comes is refused and its bytes go (23.425584ms)
+  AssertionError [ERR_ASSERTION]: put once it is known
+  + actual - expected
+  
+    {
+      body: {
+  +     ok: true
+  -     error: 'that file is not wanted here any more'
+      },
+  +   status: 200
+  -   status: 409
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:219:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:265:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:251:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { ok: true } },
+    expected: { status: 409, body: { error: 'that file is not wanted here any more' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:268:13
+✖ a file over 100 MB is refused and not kept (124.739959ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'bot-link-files/6ba76fdf-a13fa78c8f11eb75dab57aaa52910fff/sent/0-a.txt'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:271:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:268:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'bot-link-files/6ba76fdf-a13fa78c8f11eb75dab57aaa52910fff/sent/0-a.txt' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:251:13
+✖ a hand-off that comes is refused and its bytes go (28.195459ms)
+  AssertionError [ERR_ASSERTION]: put once it is known
+  + actual - expected
+  
+    {
+      body: {
+  +     ok: true
+  -     error: 'that file is not wanted here any more'
+      },
+  +   status: 200
+  -   status: 409
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:219:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:265:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:251:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { ok: true } },
+    expected: { status: 409, body: { error: 'that file is not wanted here any more' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:268:13
+✖ a file over 100 MB is refused and not kept (121.488792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'bot-link-files/6ba76fdf-a13fa78c8f11eb75dab57aaa52910fff/sent/0-a.txt'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:271:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:268:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'bot-link-files/6ba76fdf-a13fa78c8f11eb75dab57aaa52910fff/sent/0-a.txt' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,261 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Done in 2.9s using pnpm v10.33.0
+▶ the file route keeps, probes, refuses and removes like pinned Node on format 2
+  ✔ what is asked must be said (13.464417ms)
+  ✖ bytes wait for a hand-off that has not come (4.366583ms)
+  ✖ nothing is kept for another way, a bad index or nothing to give (3.65175ms)
+  ✖ a hand-off that comes is refused and its bytes go (7.659833ms)
+  ✖ a file over 100 MB is refused and not kept (159.944708ms)
+  ✔ unlinking removes what waited (222.052833ms)
+✖ the file route keeps, probes, refuses and removes like pinned Node on format 2 (4242.208875ms)
+▶ the file route keeps, probes, refuses and removes like pinned Node on format 3
+  ✔ what is asked must be said (23.226541ms)
+  ✖ bytes wait for a hand-off that has not come (2.242417ms)
+  ✖ nothing is kept for another way, a bad index or nothing to give (2.374666ms)
+  ✖ a hand-off that comes is refused and its bytes go (5.009125ms)
+  ✖ a file over 100 MB is refused and not kept (208.876792ms)
+  ✔ unlinking removes what waited (150.30625ms)
+✖ the file route keeps, probes, refuses and removes like pinned Node on format 3 (3962.516542ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 4
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8835.390791
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:230:13
+✖ bytes wait for a hand-off that has not come (4.366583ms)
+  AssertionError [ERR_ASSERTION]: not yet held
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not take work from the person's other places yet. Try again later."
+  -     have: false
+      },
+  +   status: 503
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:219:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:231:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:230:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "This server does not take work from the person's other places yet. Try again later." } },
+    expected: { status: 200, body: { have: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:242:13
+✖ nothing is kept for another way, a bad index or nothing to give (3.65175ms)
+  AssertionError [ERR_ASSERTION]: a result nobody waits for
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not take work from the person's other places yet. Try again later."
+  -     error: 'that file is not wanted here any more'
+      },
+  +   status: 503
+  -   status: 409
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:219:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:243:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:242:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "This server does not take work from the person's other places yet. Try again later." } },
+    expected: { status: 409, body: { error: 'that file is not wanted here any more' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:251:13
+✖ a hand-off that comes is refused and its bytes go (7.659833ms)
+  AssertionError [ERR_ASSERTION]: put before it
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not take work from the person's other places yet. Try again later."
+  -     ok: true
+      },
+  +   status: 503
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:219:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:252:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:251:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "This server does not take work from the person's other places yet. Try again later." } },
+    expected: { status: 200, body: { ok: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:264:13
+✖ a file over 100 MB is refused and not kept (159.944708ms)
+  AssertionError [ERR_ASSERTION]: big
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not take work from the person's other places yet. Try again later."
+  -     error: 'a file may be at most 100 MB'
+      },
+  +   status: 503
+  -   status: 413
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:219:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:266:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:264:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "This server does not take work from the person's other places yet. Try again later." } },
+    expected: { status: 413, body: { error: 'a file may be at most 100 MB' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:230:13
+✖ bytes wait for a hand-off that has not come (2.242417ms)
+  AssertionError [ERR_ASSERTION]: not yet held
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not take work from the person's other places yet. Try again later."
+  -     have: false
+      },
+  +   status: 503
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:219:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:231:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:230:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "This server does not take work from the person's other places yet. Try again later." } },
+    expected: { status: 200, body: { have: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:242:13
+✖ nothing is kept for another way, a bad index or nothing to give (2.374666ms)
+  AssertionError [ERR_ASSERTION]: a result nobody waits for
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not take work from the person's other places yet. Try again later."
+  -     error: 'that file is not wanted here any more'
+      },
+  +   status: 503
+  -   status: 409
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:219:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:243:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:242:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "This server does not take work from the person's other places yet. Try again later." } },
+    expected: { status: 409, body: { error: 'that file is not wanted here any more' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:251:13
+✖ a hand-off that comes is refused and its bytes go (5.009125ms)
+  AssertionError [ERR_ASSERTION]: put before it
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not take work from the person's other places yet. Try again later."
+  -     ok: true
+      },
+  +   status: 503
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:219:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:252:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:251:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "This server does not take work from the person's other places yet. Try again later." } },
+    expected: { status: 200, body: { ok: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:264:13
+✖ a file over 100 MB is refused and not kept (208.876792ms)
+  AssertionError [ERR_ASSERTION]: big
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not take work from the person's other places yet. Try again later."
+  -     error: 'a file may be at most 100 MB'
+      },
+  +   status: 503
+  -   status: 413
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:219:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:266:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-file.test.mjs:264:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "This server does not take work from the person's other places yet. Try again later." } },
+    expected: { status: 413, body: { error: 'a file may be at most 100 MB' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
