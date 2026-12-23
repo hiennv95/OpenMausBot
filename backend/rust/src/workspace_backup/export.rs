@@ -19,6 +19,7 @@ use std::io::{self, Read, Write};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const MAX_FILES: usize = 100_000;
 const MAX_METADATA: u64 = 16 * 1024 * 1024;
@@ -687,6 +688,7 @@ struct Walk<'a> {
     data_bytes: u64,
     skipped_dependencies: usize,
     left_profiles: Vec<String>,
+    cancel: &'a AtomicBool,
 }
 
 impl Walk<'_> {
@@ -700,6 +702,7 @@ impl Walk<'_> {
         }
         names.sort_by(|a, b| utf16_order(a, b));
         for name in names {
+            stopped(self.cancel)?;
             if prefix.is_empty() && LEGACY_SIDECARS.contains(&name.as_str()) {
                 continue;
             }
@@ -883,7 +886,37 @@ pub(super) fn new_job(root: &Path) -> Result<(String, PathBuf), BackupError> {
 }
 
 /// Creates `<data_dir>/.backups/<id>/workspace.ombbackup`. Blocking: call it from `spawn_blocking`.
+pub(super) const CANCELLED: &str = "The backup worker stopped before completing. Try again.";
+
+fn stopped(cancel: &AtomicBool) -> Result<(), BackupError> {
+    if cancel.load(Ordering::Relaxed) {
+        return refuse(CANCELLED);
+    }
+    Ok(())
+}
+
+/// Reads of the archive that end once the export is cancelled, so sealing a large one can be stopped.
+struct Cancellable<'a, R>(R, &'a AtomicBool);
+
+impl<R: Read> Read for Cancellable<'_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if self.1.load(Ordering::Relaxed) {
+            return Err(io::Error::other(CANCELLED));
+        }
+        self.0.read(buf)
+    }
+}
+
 pub fn create(data_dir: &Path, options: &ExportOptions) -> Result<Created, BackupError> {
+    create_cancellable(data_dir, options, &AtomicBool::new(false))
+}
+
+/// `create`, ended early with `CANCELLED` (and its job folder removed) once `cancel` is set.
+pub fn create_cancellable(
+    data_dir: &Path,
+    options: &ExportOptions,
+    cancel: &AtomicBool,
+) -> Result<Created, BackupError> {
     if std::env::var("OMB_CLOUD_ROLE").is_ok_and(|role| role == "team") {
         return refuse(
             "The Rust backup does not filter a Team Cloud's private threads, so it refuses to export one.",
@@ -923,6 +956,7 @@ pub fn create(data_dir: &Path, options: &ExportOptions) -> Result<Created, Backu
             data_bytes: 0,
             skipped_dependencies: 0,
             left_profiles: Vec::new(),
+            cancel,
         };
         walk.directory(&root, "")?;
         let mut warnings: Vec<String> = WARNINGS.iter().map(|s| (*s).to_owned()).collect();
@@ -964,9 +998,10 @@ pub fn create(data_dir: &Path, options: &ExportOptions) -> Result<Created, Backu
         let mut iv = [0u8; 12];
         getrandom::fill(&mut salt).map_err(io::Error::other)?;
         getrandom::fill(&mut iv).map_err(io::Error::other)?;
+        stopped(cancel)?;
         seal(
             options.password,
-            &mut File::open(&archive)?,
+            &mut Cancellable(File::open(&archive)?, cancel),
             &path,
             salt,
             iv,

@@ -1520,8 +1520,7 @@ impl SessionRead {
         self.viewer.clone()
     }
 
-    #[cfg(test)]
-    fn id(&self) -> &str {
+    pub(super) fn id(&self) -> &str {
         &self.id
     }
 

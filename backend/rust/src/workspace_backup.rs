@@ -13,7 +13,7 @@ pub use apply::{
     ApplyOptions, RESTORE_START_LIMIT, apply_pending, check_journal, commit_pending, read_last,
     read_pending_metadata, read_staged_metadata, remove_job, start_pending,
 };
-pub use export::{Created, ExportOptions, create};
+pub use export::{Created, ExportOptions, create, create_cancellable};
 pub use paths::RestorePaths;
 pub use stage::{Staged, stage};
 #[doc(hidden)]

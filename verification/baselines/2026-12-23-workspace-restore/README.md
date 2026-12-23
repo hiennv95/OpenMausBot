@@ -78,3 +78,54 @@ The 6 new tests that need Node are in `backend/rust/tests/needs-node.txt`.
 * The fuzz target `restore_input` is written and registered, not compiled by cargo-fuzz and not run (instructed).
 * Linux, a held lease taken mid-apply (the lease is taken before apply; a second process cannot start), a real full disk (a size limit is used), power loss (kill -9 does not lose synced data).
 * Slices 2, 3 and 4.
+
+# Slice 2: the `/api/workspace-backup/*` routes (2026-12-24)
+
+Code: `backend/rust/src/workspace/backup_routes.rs` (merged in `main.rs` after the workspace routes), `export.rs` (`create_cancellable`: a
+flag ends the walk and the sealing, so a client that hangs up stops an export), `protocol.rs` (`NoSniffExempt`), `main.rs` (the
+lease-guard layer now sits inside `private_json`, so its refusals carry `cache-control: no-store` and `nosniff` as Node's gate
+refusals do), `standalone_sessions.rs` (`SessionRead::id` no longer test-only), `first_bot.rs` (`WRITTEN_BY` visible: the app version).
+Test: `backend/rust/tests/differential/workspace-backup-routes.test.mjs`, pinned Node and Rust side by side, formats 2 and 3.
+
+Served: `GET status`, `POST client-state`, `POST export`, `GET download/<id>` (with `Range`, `If-Range`, `ETag`), `POST upload`, `POST preview`,
+`POST restore`, and Node's 404 `Unknown backup operation.` for anything else. Rights: the desktop owner or a session with the admin scope; the same
+session is required again after the body is read and inside the exclusive section (403 "Your session changed..."); an artifact belongs
+to the session (or `local-owner`) that made it; one operation at a time (409); four artifacts at most; one hour of life; 50 GB + 256 MiB upload cap;
+free disk of three times an upload; export ended after 6 hours or by a hang-up. No route logs anything (no `println`/`eprintln`/log call in the module);
+errors carry only fixed texts, and the disk's own words are replaced by Node's (`The server could not read or write the backup's files...`, the no-room text).
+
+**501, decided before anything was written** (after the same rights check): `export-jobs/<id>`, `preview-jobs/<id>`, `uploads/<id>` (GET, PUT, DELETE). The answer says:
+"This server runs a backup in one request: use POST /api/workspace-backup/export, and POST /api/workspace-backup/upload for a file. Background jobs and uploads in parts are not available here."
+The desktop app's backup page uses those routes for large backups, so it cannot yet back up or restore through this server.
+
+| Log | What |
+| --- | --- |
+| 10-red-routes-first-run.log | first run of the route test: Node refuses every export because the fixture's HOME is inside the workspace (the rig had to be given a home outside it, see below) |
+| 11-defect-owner-not-checked.log | deliberate defect (an artifact is served to any session): the flow test fails (another session could restore); reverted |
+| 12-green-routes.log | 10 tests pass, 0 fail: 6 gates (formats 2, 3 x one owner, two admins, a member) x every caller the rig has (owner, owner without origin, admin phone, chat phone, revoked phone, companion, browser page, bot-link sign-in, no sign-in...) x 23 requests, status, headers and body equal; 2 flows (formats 2, 3); concurrency and hang-up; limits and 501 |
+| 13-desktop-readiness-after-routes.log | `desktop-readiness`: 11 pass; its list of accepted write routes gained `DELETE`, `PATCH`, `POST`, `PUT /api/workspace-backup/{*rest}` |
+
+The flow test compares, for both servers: the export answer, who may download, the download headers, six ranges, the file itself (pinned Node's
+`stageWorkspaceBackup` opens both and the summaries agree), upload, a wrong-password preview, preview, a second preview of the same upload, restore by another session (404), restore,
+status after it (`pendingRestore`, `busy`), a second restore, and `.backups/pending-restore.json` plus the prepared `apply/data` folder on both.
+The concurrency test sends two exports at once to each server (one 200, one 409 with Node's words) and, on each, drops the connection once the export's job folder exists:
+the job folder goes, `busy` falls, the next export is made.
+
+Rig changes: `scripts/control-omb.ts` takes the fixture's home from `OMB_TEST_HOME` in the environment its caller passes, and only a folder inside the system's temporary
+folder (else it throws); `verification/upstream-source.mjs` hands that variable from the test process to it. Nothing sets it except this test.
+
+## Differences from Node (slice 2)
+
+1. Background jobs and uploads in parts: 501 (above).
+2. Rust has no workspace-wide gate: while an export runs, writers that take the lease wait, but a request that does not is not refused (Node answers 503 to all requests during maintenance), and after a restore is committed other requests are not refused until restart (Node keeps its gate locked). `status.busy` is true while an operation runs or a restore waits, as Node's.
+3. `status.reasons` is always `[]` (Rust keeps no ledger of active turns, automations or computers), and an export is never refused for a busy workspace.
+4. No `restarts` or `restarting` (Node adds them only in My Cloud) and no refusal of a restore while team computers are assigned (Rust has none).
+5. File and folder counts in a summary are masked in the comparison: Node's copy of the fixture also holds the folders its launch makes.
+6. The `Err` words of a body Node's zod rejects are written by hand from zod's output for the shapes this route takes; a body outside those shapes (for instance unknown extra keys) is accepted as zod accepts it, but I did not list zod's wording for every type.
+7. The expiry sweep runs every 60 s and at each request; abandoned job folders and upload files are reclaimed at start, as Node does.
+8. A second `operate` check: Rust takes it for `upload` and `preview` as Node's `operate` does; `restore` takes the lease for the whole commit.
+
+## Not done in slice 2
+
+* A fuzz target for the request bodies: their checks live in the binary crate, which the fuzz crate cannot reach; the JSON goes through `json_input` and the archive/manifest/tar targets cover the rest.
+* No Linux run; no real full disk on a route (the library case is proved in slice 1).

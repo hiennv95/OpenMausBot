@@ -14,7 +14,7 @@ export function importUpstream(path) {
 }
 
 export function launchVerificationServer(env = {}, ...args) {
-  return launchFixture({ ...env, OMB_VERIFY_LOOPBACK_ONLY: "1", OMB_VERIFY_UPSTREAM_SOURCE: upstreamPath(".") }, ...args);
+  return launchFixture({ ...env, OMB_VERIFY_LOOPBACK_ONLY: "1", OMB_VERIFY_UPSTREAM_SOURCE: upstreamPath("."), ...(process.env.OMB_TEST_HOME ? { OMB_TEST_HOME: process.env.OMB_TEST_HOME } : {}) }, ...args);
 }
 
 export function copyVerificationWorkspace(source, target) {

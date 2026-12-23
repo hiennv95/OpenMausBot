@@ -54,6 +54,8 @@ use read_grant::ReadGrant;
 mod admin_routes;
 #[cfg(unix)]
 mod attachments;
+#[cfg(unix)]
+pub(super) mod backup_routes;
 mod bot_lifecycle;
 #[cfg(unix)]
 mod engine_fill;

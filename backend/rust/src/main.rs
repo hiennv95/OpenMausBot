@@ -108,17 +108,22 @@ async fn main() -> io::Result<()> {
         _ => None,
     };
     #[cfg(unix)]
-    if let Some(lease) = &workspace_lease {
-        let directory = lease.lock().await.configured_directory().to_owned();
-        if directory.join(".backups").exists() {
-            omb_backend::workspace_backup::start_pending(
-                &directory,
-                &omb_backend::workspace_backup::ApplyOptions::default(),
-                &|line| eprintln!("{line}"),
-            )
-            .map_err(|error| io::Error::other(error.to_string()))?;
+    let restore_at_start = match &workspace_lease {
+        Some(lease) => {
+            let directory = lease.lock().await.configured_directory().to_owned();
+            if directory.join(".backups").exists() {
+                omb_backend::workspace_backup::start_pending(
+                    &directory,
+                    &omb_backend::workspace_backup::ApplyOptions::default(),
+                    &|line| eprintln!("{line}"),
+                )
+                .map_err(|error| io::Error::other(error.to_string()))?
+            } else {
+                serde_json::json!({"restored": false})
+            }
         }
-    }
+        None => serde_json::json!({"restored": false}),
+    };
     let router = protocol::router(
         desktop.clone(),
         std::env::var_os("OMB_STATIC_DIR").map(Into::into),
@@ -146,7 +151,14 @@ async fn main() -> io::Result<()> {
                 harness_link.clone(),
             )
             .await?;
-            (router.merge(routes), workspace_events)
+            let directory = lease.lock().await.configured_directory().to_owned();
+            let backups = workspace::backup_routes::router(
+                owner.clone(),
+                lease.clone(),
+                directory,
+                restore_at_start,
+            );
+            (router.merge(routes).merge(backups), workspace_events)
         }
         _ => (router, None),
     };
@@ -208,7 +220,6 @@ async fn main() -> io::Result<()> {
         }
         _ => router,
     };
-    let router = router.layer(axum::middleware::from_fn(protocol::private_json));
     #[cfg(unix)]
     let router = match &desktop {
         Some(owner) => router.layer(axum::middleware::from_fn_with_state(
@@ -217,6 +228,7 @@ async fn main() -> io::Result<()> {
         )),
         None => router,
     };
+    let router = router.layer(axum::middleware::from_fn(protocol::private_json));
     #[cfg(all(unix, feature = "companion-direct"))]
     let (router, lan) = companion_host::attach(router, desktop, address, stopping.clone()).await?;
     tokio::pin!(signal);
