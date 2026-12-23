@@ -1011,7 +1011,7 @@ const DEFAULT_WRITE_ROUTES = [
   "POST /api/bot-moves/{id}", "POST /api/bots", "POST /api/bots/{id}/active-branch", "POST /api/bots/{id}/bot-api", "POST /api/bots/{id}/bot-api/{action}", "POST /api/bots/{id}/messages",
   "POST /api/bots/{id}/read", "POST /api/bots/{id}/tasks", "POST /api/bots/{id}/tasks/{thread}", "POST /api/bots/{id}/tasks/{thread}/forks", "POST /api/files", "POST /api/move/freeze", "POST /api/notifications/clear",
   "POST /api/notifications/read-all", "POST /api/notifications/{id}/read", "POST /api/pair",
-  "POST /api/push/activity", "POST /api/stop-line", "POST /api/threads/{id}/messages/{message_id}/file", "PUT /api/bot-link", "PUT /api/push/activity", "PUT /api/time-zone",
+  "POST /api/push/activity", "POST /api/share/export", "POST /api/share/import", "POST /api/share/{id}/save", "POST /api/stop-line", "POST /api/threads/{id}/messages/{message_id}/file", "PUT /api/bot-link", "PUT /api/push/activity", "PUT /api/time-zone",
   "PUT /api/workspace/banner",
 ];
 
