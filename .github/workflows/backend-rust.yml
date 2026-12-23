@@ -59,7 +59,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
-          toolchain: stable
+          toolchain: 1.100.1
       - run: cargo install --locked cargo-deny@0.20.2
       - name: Check advisories, licenses, bans and sources
         run: cargo deny --locked check
@@ -81,7 +81,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
-          toolchain: stable
+          toolchain: 1.100.1
       - name: Remove Node from the runner
         run: |
           for tool in node npm npx pnpm bun; do
@@ -107,7 +107,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
-          toolchain: stable
+          toolchain: 1.100.1
           components: rustfmt, clippy
       - name: Build the pinned static SQLite
         run: ./pinned-sqlite.sh run env | grep '^SQLITE3_' >> "$GITHUB_ENV"
@@ -139,7 +139,7 @@ jobs:
           test "$(git rev-parse "$revision^{tree}")" = 004bfd646aa7339c0e9b8b7f2262b62ce4c8b2b0
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
-          toolchain: stable
+          toolchain: 1.100.1
       - uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3 # v6.0.10
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
