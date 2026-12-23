@@ -9,6 +9,7 @@ libFuzzer targets for the parsers that read input from outside the backend. None
 | `backup_tar` | The tar inside a decrypted `.ombbackup`: header, PAX and GNU names, sizes, types and the entry checks of `stageWorkspaceBackup` |
 | `backup_manifest` | A backup's `manifest.json`, through the same checks as Node's `validateManifest` |
 | `backup_container` | A `.ombbackup` file: its size, magic and header checks, before any key is derived |
+| `restore_input` | What a restore reads from a backup and from the workspace beside it: JSON rewritten for the new folder, message attachment tags, and the recovery journal |
 | `device_store` | `devices.json`, then save and reload |
 | `bot_link_bodies` | The bodies of `PUT /api/bot-link` and `POST /api/bot-link/pair`, `bot-link.json` and `bot-link-ended.json` |
 | `cloud_send_bodies` | The bodies of `POST /api/cloud-send/chats/verify` and `/chats/attachments`, the query of `POST /api/cloud-send/files`, the bodies of `POST /api/cloud-send/copied` and `POST /api/cloud-send/chats`, `/chats/settings` and `/chats/owner`, and the attachment paths a conversation row names |

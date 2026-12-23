@@ -1,12 +1,20 @@
 //! The encrypted `.ombbackup` container: `OMB-WORKSPACE-1\n`, a 16-byte salt, a 12-byte IV, the
 //! AES-256-GCM body (keyed by scrypt N=2^17, r=8, p=1, the header as AAD) and the 16-byte tag.
+mod apply;
 mod export;
 mod gcm;
+mod js_json;
+mod paths;
 mod scrypt;
 mod stage;
 mod tar;
 
+pub use apply::{
+    ApplyOptions, RESTORE_START_LIMIT, apply_pending, check_journal, commit_pending, read_last,
+    read_pending_metadata, read_staged_metadata, remove_job, start_pending,
+};
 pub use export::{Created, ExportOptions, create};
+pub use paths::RestorePaths;
 pub use stage::{Staged, stage};
 #[doc(hidden)]
 pub use stage::{check_manifest, check_tar};

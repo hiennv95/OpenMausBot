@@ -107,6 +107,18 @@ async fn main() -> io::Result<()> {
         }
         _ => None,
     };
+    #[cfg(unix)]
+    if let Some(lease) = &workspace_lease {
+        let directory = lease.lock().await.configured_directory().to_owned();
+        if directory.join(".backups").exists() {
+            omb_backend::workspace_backup::start_pending(
+                &directory,
+                &omb_backend::workspace_backup::ApplyOptions::default(),
+                &|line| eprintln!("{line}"),
+            )
+            .map_err(|error| io::Error::other(error.to_string()))?;
+        }
+    }
     let router = protocol::router(
         desktop.clone(),
         std::env::var_os("OMB_STATIC_DIR").map(Into::into),

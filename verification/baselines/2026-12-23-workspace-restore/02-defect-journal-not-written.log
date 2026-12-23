@@ -1,0 +1,22 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 43.81s
+     Running tests/workspace_restore_apply.rs (target/debug/build/omb-backend/82615efccbe7093f/out/workspace_restore_apply-82615efccbe7093f)
+
+running 1 test
+test a_kill_at_every_step_leaves_the_old_workspace_or_the_new_one_whole_and_either_server_finishes_it has been running for over 60 seconds
+test a_kill_at_every_step_leaves_the_old_workspace_or_the_new_one_whole_and_either_server_finishes_it ... FAILED
+
+failures:
+
+---- a_kill_at_every_step_leaves_the_old_workspace_or_the_new_one_whole_and_either_server_finishes_it stdout ----
+
+thread 'a_kill_at_every_step_leaves_the_old_workspace_or_the_new_one_whole_and_either_server_finishes_it' (16182953) panicked at tests/workspace_restore_apply.rs:406:13:
+{"error":"A safety copy already exists for this restore. Original files have not been changed."}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_kill_at_every_step_leaves_the_old_workspace_or_the_new_one_whole_and_either_server_finishes_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 107.92s
+
+error: test failed, to rerun pass `--test workspace_restore_apply`

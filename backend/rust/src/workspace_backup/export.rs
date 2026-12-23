@@ -119,7 +119,7 @@ pub(super) fn hash_file(path: &Path) -> Result<Copied, BackupError> {
     })
 }
 
-fn copy_regular(source: &Path, destination: &Path) -> Result<Copied, BackupError> {
+pub(super) fn copy_regular(source: &Path, destination: &Path) -> Result<Copied, BackupError> {
     let changed = || {
         BackupError::Refused(
             "A workspace file changed during backup. Stop its writer and retry.".into(),
@@ -305,7 +305,7 @@ pub(super) fn count_roster(data: &Path, file: &str) -> Result<usize, BackupError
     Ok(items.len())
 }
 
-fn local_auth_outside_snapshot(data_dir: &Path) -> Result<(), BackupError> {
+pub(super) fn local_auth_outside_snapshot(data_dir: &Path) -> Result<(), BackupError> {
     let config = data_dir.join("config.json");
     let config = if config.exists() {
         private_json(&config)?
@@ -405,6 +405,17 @@ static LEGACY_MAILBOX: LazyLock<Regex> = LazyLock::new(|| {
 static THREAD_ROWS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^(?:registry\.db(?:-wal|-shm|-journal)?|registry\.generation|registry-history\.json|registry-stop\.json|bots\.before-rows\.json|groups\.before-rows\.json|registry-backups)$").unwrap()
 });
+
+/// `legacyMailboxCredentialPath`.
+pub(super) fn legacy_mailbox(path: &str) -> bool {
+    LEGACY_MAILBOX.is_match(&path.to_lowercase())
+}
+
+/// `threadRowsFile`: the thread rows and their copies, by the top folder entry of a path.
+pub(super) fn thread_rows_file(path: &str) -> bool {
+    let top = path.split('/').next().unwrap_or_default();
+    THREAD_ROWS.is_match(top) || set_aside_registry_copy(top)
+}
 
 /// Node's `forbiddenArchivePath`: a spelling that differs only by case from something the backup never carries.
 /// The three exemptions are a legacy mailbox file, the thread rows and the bot-link state: a backup carries those.
