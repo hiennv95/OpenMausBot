@@ -13,6 +13,9 @@ test-results
 tmp
 .omb-scratch
 
+# enterprise/LICENSE forbids redistribution; the image is the open-source edition.
+enterprise
+
 # VCS, editor, agent, and local secrets
 .git
 .github
