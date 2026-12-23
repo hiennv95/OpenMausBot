@@ -20,6 +20,7 @@ impl RosterSource for Stub {
             bots,
             coordination: Value::Null,
             elsewhere: false,
+            on_computer: false,
         })
     }
 

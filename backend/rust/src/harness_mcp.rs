@@ -8,12 +8,14 @@ mod bounds;
 mod capability;
 mod catalog;
 pub mod coordinate;
+mod handoff;
 mod hook;
 mod json;
 #[cfg(unix)]
 mod phone;
 #[cfg(unix)]
 mod proxy;
+mod reach;
 mod roster;
 mod routes;
 mod session;
@@ -25,7 +27,9 @@ pub use capability::{
     Capabilities, Capability, Kind, LATE_TOOL_RESULT_WINDOW, MAX_CAPABILITIES, MintError,
     ORPHAN_LIFETIME,
 };
+pub use handoff::{Answered, Calling, HandoffSource};
 pub use json::Json;
+pub use reach::{Resolved, handoff_problem, resolve, supported};
 
 /// The Data tools pinned Node advertises, in its order.
 pub fn data_tools() -> Vec<serde_json::Value> {

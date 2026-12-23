@@ -139,3 +139,35 @@ found); the route test fails. The fuzz target `coordinate_input` is added and ty
 test that runs the target's checks on 20000 mutated inputs.
 `input-all.log`: this test with runtime-record, runtime-coordinator, handoff-run (4 files), runtime-wake and
 coordinator-restart: 146 pass.
+
+# Commit 2b: the route `POST /api/internal/coordinate-bots` (the tool still refuses)
+
+The route is bound to the calling turn's own capability and refuses, in Node's words and order, everything Node refuses
+before it writes anything: no token / forged token (401), a hooks token (403), the desktop owner's header or token (401),
+a body or query naming another bot or conversation (403), another turn's token, an ended turn's token (401), an
+invalid body (400), the calling conversation or bot gone, `consult` with `reply: none`, an unknown room, a name that
+matches nobody, two bots or more with a name, an id prefix, a bot named twice, a hidden bot, yourself, and the
+department wall (closed, through Chiefs, through the coordinator). `harness_mcp/{reach,handoff}.rs` hold the reach
+rules (`resolveTeammate`, `roomHandoffProblem` for a direct hand-off, `department-wall.ts` words); the backend side
+(`workspace/harness_handoffs.rs`) answers the questions about the calling conversation and rooms. A call that passes
+every check still answers 409 "not ported to the Rust backend: coordinate_bots": nothing is written.
+
+`coordinate-route.test.mjs` (4 tests, pinned Node and Rust side by side, a turn held open, 12 + 10 + 13 + 3x7 answers
+compared whole): wrong caller and body, ended and other turns, teammate resolution and refusals, department walls.
+`route-defect.log`: the route without its identity check on the body; 2 of the 4 tests fail. (Removing the route's own
+"turn ended" check is not caught: the capability lookup in front of every internal route already answers 401, as in
+Node; the route check stays for a turn that ends while the body is read.) The first, failing runs of this test (the
+missing "Bots work together only within one place" hint, the stub-bot rule of the hint) were not kept as logs.
+The tests share their rig with `agents-tools.test.mjs` through `agents-rig.mjs` (moved, not changed).
+
+Differences from Node, all refusals in words where Node would go on:
+- A call that reaches the end of the checks (Node hands the work on) answers 409 "not ported to the Rust backend:
+  coordinate_bots"; the test asserts exactly that for the cases where Node answers 200.
+- A call from or to a room: 409 "not ported ... in a room"; an unknown room is 404 as in Node, a known room Node
+  refuses 403 "Destination room setup is unfinished" only for an unfinished room.
+- The person's other places noted or linked (`places-elsewhere.json`, bot-link state): the whole route says it is not
+  ported. Hosted/cloud places (`here` other than computer/server) are not modelled.
+- A method other than POST on the route answers 501 "not ported" (Node: 404 "unknown internal endpoint"); the same for
+  every route this backend has not ported.
+`route-all.log`: coordinate-route, agents-tools, coordinate-input, runtime-record, runtime-coordinator, handoff-run
+(4 files), runtime-wake and coordinator-restart: 169 pass. `cargo test --lib` with pinned Node: 285 pass.

@@ -1,0 +1,75 @@
+use std::sync::Weak;
+
+use omb_backend::harness_mcp::coordinate::Call;
+use omb_backend::harness_mcp::{Answered, Calling, HandoffSource};
+use serde_json::json;
+
+use super::Workspace;
+use super::snapshot_cache::Snapshot;
+
+const NOT_ROOMS: &str = "not ported to the Rust backend: coordinate_bots in a room";
+
+pub(crate) struct WorkspaceHandoffs {
+    pub workspace: Weak<Workspace>,
+}
+
+impl WorkspaceHandoffs {
+    fn read<T>(&self, read: impl FnOnce(&Snapshot) -> T) -> Option<T> {
+        let workspace = self.workspace.upgrade()?;
+        let state = workspace.state.lock().expect("workspace lock");
+        Some(read(&state.snapshot))
+    }
+}
+
+impl HandoffSource for WorkspaceHandoffs {
+    fn source_problem(&self, calling: &Calling) -> Option<String> {
+        self.read(|snapshot| {
+            let groups = snapshot["groups"].as_array().into_iter().flatten();
+            if groups
+                .clone()
+                .any(|group| group["threadId"] == calling.thread_id.as_str())
+            {
+                return Some(NOT_ROOMS.to_owned());
+            }
+            let bots = snapshot["bots"].as_array().into_iter().flatten();
+            let bot = bots
+                .clone()
+                .find(|bot| bot["id"] == calling.bot_id.as_str() && bot["hidden"] != true);
+            let Some(bot) = bot else {
+                return Some("The addressed agent no longer exists".to_owned());
+            };
+            let has = bot["tasks"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|task| task["threadId"] == calling.thread_id.as_str());
+            (!has).then(|| "Destination bot task no longer exists".to_owned())
+        })
+        .unwrap_or_else(|| Some("The workspace is closing, so nothing was sent".to_owned()))
+    }
+
+    fn room_problem(&self, _calling: &Calling, group_id: Option<&str>) -> Option<(u16, String)> {
+        let id = group_id?;
+        let found = self.read(|snapshot| {
+            snapshot["groups"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|group| group["id"] == id)
+        });
+        Some(if found == Some(true) {
+            (409, NOT_ROOMS.to_owned())
+        } else {
+            (404, "No such room; use list_room_targets.".to_owned())
+        })
+    }
+
+    fn coordinate(&self, _calling: Calling, _call: Call, _targets: Vec<String>) -> Answered<'_> {
+        Box::pin(async {
+            (
+                409,
+                json!({"error": "not ported to the Rust backend: coordinate_bots"}),
+            )
+        })
+    }
+}

@@ -9,6 +9,7 @@ use axum::routing::any;
 
 use super::capability::{Capabilities, Capability, Kind};
 use super::catalog::catalog;
+use super::handoff::{Calling, HandoffSource};
 use super::hook;
 use super::json::Json;
 use super::roster::{self, RosterSource};
@@ -29,6 +30,7 @@ pub struct Harness {
     roster: Option<Box<dyn RosterSource>>,
     tool_results: ToolResults,
     history: Option<Arc<dyn HistorySource>>,
+    handoffs: Option<Arc<dyn HandoffSource>>,
     #[cfg(feature = "data")]
     data: Option<Arc<crate::data::tools::DataService>>,
 }
@@ -48,6 +50,7 @@ impl Harness {
             roster: None,
             tool_results: ToolResults::default(),
             history: None,
+            handoffs: None,
             #[cfg(feature = "data")]
             data: None,
         }
@@ -62,6 +65,12 @@ impl Harness {
     /// The conversations behind `session-search` and `session-read`; without them both answer not ported.
     pub fn with_history(mut self, history: impl HistorySource + 'static) -> Self {
         self.history = Some(Arc::new(history));
+        self
+    }
+
+    /// Where a bot's hand-off to a teammate is recorded and run; without it `coordinate-bots` answers not ported.
+    pub fn with_handoffs(mut self, handoffs: impl HandoffSource + 'static) -> Self {
+        self.handoffs = Some(Arc::new(handoffs));
         self
     }
 
@@ -211,6 +220,9 @@ async fn internal(State(harness): State<Arc<Harness>>, request: Request) -> Resp
         }
         (&Method::POST, "/api/internal/tool-result") => {
             save_tool_result(&harness, &capability, body).await
+        }
+        (&Method::POST, "/api/internal/coordinate-bots") => {
+            coordinate_bots(&harness, &capability, body).await
         }
         (&Method::POST, "/api/internal/data/mcp") => data_mcp(&harness, &capability, body).await,
         (&Method::POST, "/api/internal/hook") => {
@@ -397,6 +409,48 @@ fn js_safe_integer(text: &str) -> Option<usize> {
     let value = crate::js_data::number(text);
     (value >= 0.0 && value.fract() == 0.0 && value <= 9_007_199_254_740_991.0)
         .then_some(value as usize)
+}
+
+async fn coordinate_bots(harness: &Harness, capability: &Capability, body: Body) -> Response {
+    let body = match read_body(body).await {
+        Ok(body) => body,
+        Err((status, message)) => return error(status, message),
+    };
+    if !harness.capabilities.is_active(capability) {
+        return error(StatusCode::UNAUTHORIZED, TURN_ENDED_REFUSAL);
+    }
+    if let Some(refusal) = body_identity_refusal(&body, capability) {
+        return error(StatusCode::FORBIDDEN, refusal);
+    }
+    let Some(handoffs) = harness.handoffs.clone() else {
+        return error(
+            StatusCode::NOT_IMPLEMENTED,
+            "not ported to the Rust backend: POST /api/internal/coordinate-bots",
+        );
+    };
+    let value: serde_json::Value = serde_json::to_value(&body).unwrap_or_default();
+    let call = match super::coordinate::route_call(&value) {
+        Ok(call) => call,
+        Err(words) => return error(StatusCode::BAD_REQUEST, &words),
+    };
+    let calling = Calling::of(capability);
+    let Some(roster) = harness.roster.as_ref().and_then(|source| source.roster()) else {
+        return error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "The team could not be read, so nothing was sent",
+        );
+    };
+    let (status, answer) = match super::handoff::admit(handoffs.as_ref(), &roster, &calling, &call)
+    {
+        Ok(targets) => handoffs.coordinate(calling, call, targets).await,
+        Err(refused) => refused,
+    };
+    (
+        StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+        [(header::CONTENT_TYPE, "application/json")],
+        answer.to_string(),
+    )
+        .into_response()
 }
 
 async fn data_mcp(harness: &Harness, capability: &Capability, body: Body) -> Response {
