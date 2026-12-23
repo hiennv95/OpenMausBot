@@ -1,6 +1,9 @@
-//! `POST /api/cloud-send/chats`: whether a send adds nothing, which this server can answer exactly.
+//! `POST /api/cloud-send/chats`: what a send does here, as Node's `addSentChats` does it.
 
-use super::chats::{Roster, array, truthy};
+use super::chats::{Roster, array, truthy, unstamped};
+use super::merge::merge_thread;
+use super::restore::Paths;
+use super::rows;
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
@@ -21,12 +24,40 @@ pub struct Conversation {
     pub has_task: bool,
     pub task_thread: Option<String>,
     pub row_ids: Vec<String>,
+    pub rows: Vec<Value>,
+    pub leaf: Option<String>,
+    pub task: Option<Value>,
     pub sent: bool,
+}
+
+pub struct Sent {
+    pub data_dir: String,
+    pub conversations: Vec<Conversation>,
+}
+
+/// Rows to add to a conversation both sides have.
+pub struct Merge {
+    pub bot: String,
+    pub thread: String,
+    pub added: Vec<Value>,
+    pub relinked: Vec<(String, Option<String>)>,
+    pub leaf: Option<String>,
+    pub newest: u64,
+    pub order: Option<u64>,
 }
 
 pub enum Verdict {
     Nothing(Value),
-    Adds,
+    Writes(Vec<Merge>, Value),
+    /// What this server cannot add yet, in words.
+    Unserved(&'static str),
+}
+
+/// Who asks and where the rows came from.
+pub struct Context<'a> {
+    /// The asker is the owner's own session on a computer that is not this one: Node stamps the owner's lines.
+    pub stamps: bool,
+    pub destination: &'a str,
 }
 
 fn length(text: &str) -> usize {
@@ -97,11 +128,11 @@ fn conversation(value: &Value) -> Option<Conversation> {
                 .map(str::to_owned)
         })
         .collect::<Option<Vec<_>>>()?;
-    match entry.get("leaf")? {
-        Value::Null => {}
-        Value::String(leaf) if length(leaf) <= 200 => {}
+    let leaf = match entry.get("leaf")? {
+        Value::Null => None,
+        Value::String(leaf) if length(leaf) <= 200 => Some(leaf.clone()),
         _ => return None,
-    }
+    };
     Some(Conversation {
         bot,
         room,
@@ -113,24 +144,29 @@ fn conversation(value: &Value) -> Option<Conversation> {
         has_task: task.is_some(),
         task_thread: task,
         row_ids,
+        rows: rows.clone(),
+        leaf,
+        task: entry.get("task").filter(|task| task.is_object()).cloned(),
         sent: entry.get("sent")?.as_bool()?,
     })
 }
 
 /// `{ v: 1, dataDir, conversations }` as Node's `sentSchema` takes it; None when it refuses.
-pub fn sent(body: &Value) -> Option<Vec<Conversation>> {
+pub fn sent(body: &Value) -> Option<Sent> {
     let object = body.as_object()?;
     (object.get("v")?.as_f64() == Some(1.0)).then_some(())?;
-    (1..=4096)
-        .contains(&length(object.get("dataDir")?.as_str()?))
-        .then_some(())?;
-    object
-        .get("conversations")?
-        .as_array()
-        .filter(|list| list.len() <= CONVERSATIONS_MAX)?
-        .iter()
-        .map(conversation)
-        .collect()
+    let data_dir = object.get("dataDir")?.as_str()?;
+    (1..=4096).contains(&length(data_dir)).then_some(())?;
+    Some(Sent {
+        data_dir: data_dir.to_owned(),
+        conversations: object
+            .get("conversations")?
+            .as_array()
+            .filter(|list| list.len() <= CONVERSATIONS_MAX)?
+            .iter()
+            .map(conversation)
+            .collect::<Option<_>>()?,
+    })
 }
 
 fn task_threads(record: &Value) -> Vec<&str> {
@@ -176,9 +212,52 @@ fn held_ids(db: &Connection, thread: &str) -> io::Result<HashSet<String>> {
     ids.collect::<Result<_, _>>().map_err(io::Error::other)
 }
 
-/// What Node's `addSentChats` does when nothing is added: which conversations it takes, leaves waiting or finds
-/// removed. `Adds` when any conversation would add a row, a conversation or a room.
-pub fn decide(db: &Connection, roster: &Roster, sent: &[Conversation]) -> io::Result<Verdict> {
+const ROOMS: &str = "This server cannot add rows to a room's conversation from a send yet: it has no writer of a room's rows.";
+const FRESH: &str = "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list.";
+const STAMPS: &str = "This server cannot add lines the owner wrote to a conversation from a send yet: it does not know the owner's name and person key to stamp them with.";
+const PATHS: &str = "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text, which Node reads as Markdown, or a folder is a Windows one.";
+const OUTSIDE: &str = "This server cannot mark a conversation as one with outside guests from a send yet: it has no writer of that mark.";
+const NUMBERS: &str =
+    "This server cannot add rows whose times are not whole numbers from a send yet.";
+
+/// A sent row as Node's schema hands it on: the id and time first, the rest as sent, its routine owner's tag dropped.
+fn arriving(row: &Value) -> Option<Value> {
+    let object = row.as_object()?;
+    let mut out = serde_json::Map::new();
+    for key in ["id", "at"] {
+        out.insert(key.into(), object.get(key)?.clone());
+    }
+    for (key, value) in object {
+        if !matches!(key.as_str(), "id" | "at" | "ownerRoutineId") {
+            out.insert(key.clone(), value.clone());
+        }
+    }
+    Some(Value::Object(out))
+}
+
+fn whole(value: &Value) -> Option<u64> {
+    value.as_u64()
+}
+
+fn moves_to_top(row: &Value) -> bool {
+    if row["role"] == "user" {
+        return !truthy(row.get("peerAsk"));
+    }
+    row["kind"] == "text" && (row["turnTerminal"] == true || !truthy(row.get("turnId")))
+}
+
+/// What Node's `addSentChats` does: which conversations it takes, leaves waiting or finds removed, and the rows it adds
+/// to a conversation both sides have. `Unserved` when a conversation would need more than that.
+pub fn decide(
+    db: &Connection,
+    roster: &Roster,
+    sent: &Sent,
+    context: &Context,
+) -> io::Result<Verdict> {
+    let paths = Paths::new(&sent.data_dir, context.destination);
+    let mut merges = Vec::new();
+    let mut messages = 0;
+    let sent = sent.conversations.as_slice();
     let mut busy: HashSet<&str> = HashSet::new();
     for bot in roster.bots {
         if truthy(bot.get("busy")) {
@@ -264,7 +343,7 @@ pub fn decide(db: &Connection, roster: &Roster, sent: &[Conversation]) -> io::Re
                     let members = entry.room_info.iter().flatten().any(|member| known(member));
                     let live = homes.contains_key(thread);
                     if members && !live {
-                        return Ok(Verdict::Adds);
+                        return Ok(Verdict::Unserved(FRESH));
                     }
                     waiting.push(thread);
                     continue;
@@ -290,23 +369,85 @@ pub fn decide(db: &Connection, roster: &Roster, sent: &[Conversation]) -> io::Re
                 continue;
             }
             if homes.get(&at) == Some(&owner) {
-                let held = held_ids(db, &at)?;
-                if entry.row_ids.iter().any(|id| !held.contains(id)) {
-                    return Ok(Verdict::Adds);
+                let Some(rows) = entry.rows.iter().map(arriving).collect::<Option<Vec<_>>>() else {
+                    return Ok(Verdict::Unserved(NUMBERS));
+                };
+                let (held, held_leaf) = rows::held(db, &at)?;
+                let merged =
+                    merge_thread(&rows, entry.leaf.as_deref(), &held, held_leaf.as_deref());
+                if !merged.added.is_empty() {
+                    let Some(bot) = owner.strip_prefix("bot:") else {
+                        return Ok(Verdict::Unserved(ROOMS));
+                    };
+                    if entry
+                        .task
+                        .as_ref()
+                        .is_some_and(|task| truthy(task.get("outside")))
+                    {
+                        return Ok(Verdict::Unserved(OUTSIDE));
+                    }
+                    if context.stamps && merged.added.iter().any(unstamped) {
+                        return Ok(Verdict::Unserved(STAMPS));
+                    }
+                    let mut added = merged.added;
+                    match &paths {
+                        Err(_) => return Ok(Verdict::Unserved(PATHS)),
+                        Ok(Some(paths)) => {
+                            for row in &mut added {
+                                if paths.message(row).is_err() {
+                                    return Ok(Verdict::Unserved(PATHS));
+                                }
+                            }
+                        }
+                        Ok(None) => {}
+                    }
+                    let Some(times) = added
+                        .iter()
+                        .map(|row| whole(&row["at"]))
+                        .collect::<Option<Vec<_>>>()
+                    else {
+                        return Ok(Verdict::Unserved(NUMBERS));
+                    };
+                    let mut order = None;
+                    for row in added.iter().filter(|row| moves_to_top(row)) {
+                        let Some(at) = whole(
+                            row.get("turnCompletedAt")
+                                .filter(|at| !at.is_null())
+                                .unwrap_or(&row["at"]),
+                        ) else {
+                            return Ok(Verdict::Unserved(NUMBERS));
+                        };
+                        order = order.max(Some(at));
+                    }
+                    messages += added.iter().filter(|row| row["kind"] == "text").count();
+                    merges.push(Merge {
+                        bot: bot.to_owned(),
+                        thread: at.clone(),
+                        newest: times.into_iter().max().unwrap_or(0),
+                        order,
+                        relinked: merged.relinked,
+                        leaf: merged.leaf,
+                        added,
+                    });
                 }
             } else if !homes.contains_key(&at) && is_task && held_ids(db, &at)?.is_empty() {
-                return Ok(Verdict::Adds);
+                return Ok(Verdict::Unserved(FRESH));
             }
         }
         accepted.push(thread);
     }
-    Ok(Verdict::Nothing(json!({
+    let result = json!({
         "conversations": 0,
-        "messages": 0,
+        "messages": messages,
         "accepted": accepted,
         "waiting": waiting,
         "removed": removed,
-    })))
+    });
+    Ok(if merges.is_empty() {
+        Verdict::Nothing(result)
+    } else {
+        Verdict::Writes(merges, result)
+    })
 }
 
 #[cfg(test)]
@@ -315,16 +456,22 @@ mod tests {
 
     fn db(rows: &[(&str, &str)]) -> Connection {
         let db = Connection::open_in_memory().unwrap();
-        db.execute("CREATE TABLE messages (thread_id TEXT, id TEXT)", [])
-            .unwrap();
+        db.execute_batch(
+            "CREATE TABLE messages (thread_id TEXT, id TEXT, at INTEGER, role TEXT, json TEXT);
+             CREATE TABLE thread_state (thread_id TEXT PRIMARY KEY, active_leaf_id TEXT);",
+        )
+        .unwrap();
         for (thread, id) in rows {
-            db.execute("INSERT INTO messages VALUES (?1, ?2)", [thread, id])
-                .unwrap();
+            db.execute(
+                "INSERT INTO messages VALUES (?1, ?2, 1, 'bot', ?3)",
+                [thread, id, json!({"id": id, "at": 1}).to_string().as_str()],
+            )
+            .unwrap();
         }
         db
     }
 
-    fn one(body: Value) -> Vec<Conversation> {
+    fn one(body: Value) -> Sent {
         sent(&json!({"v": 1, "dataDir": "/x", "conversations": [body]})).unwrap()
     }
 
@@ -351,6 +498,10 @@ mod tests {
                 rooms: &rooms,
             },
             &one(body),
+            &Context {
+                stamps: false,
+                destination: "/x",
+            },
         )
         .unwrap()
     }
@@ -362,10 +513,11 @@ mod tests {
             panic!("adds");
         };
         assert_eq!(answer["accepted"], json!(["t1"]));
-        assert!(matches!(
-            decided(&held, mine("t1", &["a", "c"])),
-            Verdict::Adds
-        ));
+        let Verdict::Writes(merges, answer) = decided(&held, mine("t1", &["a", "c"])) else {
+            panic!("nothing");
+        };
+        assert_eq!(merges[0].added.len(), 1);
+        assert_eq!(answer["accepted"], json!(["t1"]));
     }
 
     #[test]
@@ -388,7 +540,7 @@ mod tests {
         let mut fresh = mine("t9", &["a"]);
         assert!(matches!(decided(&[], fresh.clone()), Verdict::Nothing(_)));
         fresh["task"] = json!({"threadId": "t9", "createdAt": 1});
-        assert!(matches!(decided(&[], fresh.clone()), Verdict::Adds));
+        assert!(matches!(decided(&[], fresh.clone()), Verdict::Unserved(_)));
         fresh["sent"] = json!(true);
         let Verdict::Nothing(answer) = decided(&[], fresh) else {
             panic!("adds");

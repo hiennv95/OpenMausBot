@@ -550,6 +550,34 @@ pub fn note_bot_thread_asked(
     )
 }
 
+/// What Node keeps when rows join a conversation: the newest of their times, and of those that move it to the top.
+pub fn note_bot_thread_activity(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    newest: u64,
+    order: Option<u64>,
+) -> io::Result<()> {
+    update_bot_turn_record(
+        lease,
+        bot,
+        thread,
+        |_| {},
+        |task, _| {
+            let mut changed = false;
+            for (key, at) in [("updatedAt", Some(newest)), ("lastThreadOrderAt", order)] {
+                if let Some(at) = at
+                    && task[key].as_u64().is_none_or(|previous| previous < at)
+                {
+                    task[key] = json!(at);
+                    changed = true;
+                }
+            }
+            Ok(changed)
+        },
+    )
+}
+
 /// Accumulates a completed turn's usage and its latest measured context on the task, as pinned Node does.
 pub fn note_bot_thread_usage(
     lease: &WorkspaceLease,

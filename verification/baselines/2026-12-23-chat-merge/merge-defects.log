@@ -1,0 +1,25 @@
+# defect 1: rows of a send are not relinked (the UPDATE of parentId loop skipped)
+ℹ tests 30 ℹ pass 18 ℹ fail 12 ℹ skipped 0 
+✖ a bot's turn that completes moves its conversation to the top, as a line does 
+✖ a line that continues a branch this server is not showing is kept but not shown 
+✖ a line written between two held ones is placed among them and the rows after it are relinked 
+✖ a row keeps the order of its keys, and drops the tag of a routine's owner 
+✖ an attachment a row names in its fields comes under this server's own folder 
+✖ rows a send adds to a conversation both have are added as Node adds them, on format 2 
+✖ rows a send adds to a conversation both have are added as Node adds them, on format 3 
+
+# defect 2: a turn that ties a held turn's time is placed before it (<= became <)
+differential:
+ℹ tests 30 ℹ pass 18 ℹ fail 12 ℹ skipped 0 
+✖ a bot's turn that completes moves its conversation to the top, as a line does 
+✖ a line that continues a branch this server is not showing is kept but not shown 
+✖ a line written between two held ones is placed among them and the rows after it are relinked 
+✖ a row keeps the order of its keys, and drops the tag of a routine's owner 
+✖ an attachment a row names in its fields comes under this server's own folder 
+✖ rows a send adds to a conversation both have are added as Node adds them, on format 2 
+✖ rows a send adds to a conversation both have are added as Node adds them, on format 3 
+property test:
+thread 'merging_generated_threads_matches_pinned_node' (15172436) panicked at tests/merge_property.rs:144:9:
+  left: Object {"added": Array [Object {"id": String("r0"), "at": Number(11), "role": String("bot"), "kind": String("text"), "parentId": Null}], "relinked": Array [], "leaf": String("r1")}
+ right: Object {"added": Array [Object {"id": String("r0"), "at": Number(11), "role": String("bot"), "kind": String("text"), "parentId": String("r1")}], "relinked": Array [Array [String("r1"), Null]], "leaf": String("r0")}
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s

@@ -22,7 +22,7 @@ fuzz_target!(|data: &[u8]| {
             assert!(lines.len() <= 200 && lines.iter().map(|(_, ids)| ids.len()).sum::<usize>() <= 10_000);
         }
         if let Some(sends) = sent(&value) {
-            assert!(sends.len() <= 200 && sends.iter().all(|one| one.row_ids.len() <= 1200 && one.bot.is_some() != one.room.is_some()));
+            assert!(sends.conversations.len() <= 200 && sends.conversations.iter().all(|one| one.row_ids.len() <= 1200 && one.rows.len() == one.row_ids.len() && one.bot.is_some() != one.room.is_some()));
         }
         if let Some(copied) = copy(&value) {
             assert!(copied.bots.len() <= 10_000 && copied.seen.len() <= 10_000);

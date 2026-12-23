@@ -1,5 +1,6 @@
 //! A conversation's stored rows as a move reads them from `messages.db`: its links, its newest row, and a page after a point.
 
+use super::merge::Held;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
@@ -61,6 +62,11 @@ pub fn links(db: &Connection, thread: &str) -> io::Result<Option<Links>> {
     if ids.is_empty() {
         return Ok(None);
     }
+    let leaf = leaf(db, thread, ids.last())?;
+    Ok(Some(Links { ids, parent, leaf }))
+}
+
+fn leaf(db: &Connection, thread: &str, last: Option<&String>) -> io::Result<Option<String>> {
     let kept: Option<String> = sql(db
         .query_row(
             "SELECT active_leaf_id FROM thread_state WHERE thread_id = ?1",
@@ -69,10 +75,36 @@ pub fn links(db: &Connection, thread: &str) -> io::Result<Option<Links>> {
         )
         .optional())?
     .flatten();
-    let leaf = kept
+    Ok(kept
         .filter(|leaf| !leaf.is_empty())
-        .or_else(|| ids.last().cloned());
-    Ok(Some(Links { ids, parent, leaf }))
+        .or_else(|| last.cloned()))
+}
+
+/// A conversation's rows as a merge reads them, oldest first, and its active leaf.
+pub fn held(db: &Connection, thread: &str) -> io::Result<(Vec<Held>, Option<String>)> {
+    let mut query = sql(db.prepare_cached(
+        "SELECT id, at, role, json_type(json, '$.parentId') IS NULL,
+                CASE json_type(json, '$.parentId') WHEN 'text' THEN json_extract(json, '$.parentId') END
+         FROM messages WHERE thread_id = ?1 ORDER BY rowid",
+    ))?;
+    let mut rows = sql(query.query([thread]))?;
+    let mut out: Vec<Held> = Vec::new();
+    while let Some(row) = sql(rows.next())? {
+        let absent: bool = sql(row.get(3))?;
+        let own: Option<String> = sql(row.get(4))?;
+        out.push(Held {
+            id: sql(row.get(0))?,
+            at: sql(row.get::<_, Option<f64>>(1))?.unwrap_or(f64::NAN),
+            role: sql(row.get::<_, Option<String>>(2))?.unwrap_or_default(),
+            parent: if absent {
+                out.last().map(|previous| previous.id.clone())
+            } else {
+                own
+            },
+        });
+    }
+    let leaf = leaf(db, thread, out.last().map(|row| &row.id))?;
+    Ok((out, leaf))
 }
 
 pub fn no_links() -> Links {

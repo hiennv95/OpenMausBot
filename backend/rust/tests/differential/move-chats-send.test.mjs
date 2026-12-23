@@ -122,7 +122,7 @@ for (const format of [2, 3]) {
       await unchanged("refused bodies");
     });
 
-    await t.test("what would add a row, a conversation or a room is refused whole, and nothing is written", async () => {
+    await t.test("what would add a conversation or a room is refused whole, and nothing is written", async () => {
       const refuse = async (label, body) => {
         const [theirs, ours] = await post(found, OWNER, body);
         assert.equal(theirs.status, 200, `${label}: Node takes it`);
@@ -134,11 +134,8 @@ for (const format of [2, 3]) {
         assert.deepEqual(after.bots, before[1].bots, label);
         return answered(theirs).body;
       };
-      const added = { ...main, rows: [...main.rows, { id: "new-row-1", at: main.rows.at(-1).at + 1, role: "user", kind: "text", text: "new", parentId: main.rows.at(-1).id }], leaf: "new-row-1" };
       const fresh = { ...task, threadId: "fresh-thread", task: { ...task.task, threadId: "fresh-thread" }, rows: [{ id: "fresh-row-1", at: 1, role: "user", kind: "text", text: "x", parentId: null }], leaf: "fresh-row-1", sent: false };
       const newRoom = { room: "made-room", roomInfo: { name: "Made", memberIds: [one], bulletin: "" }, threadId: "made-thread", task: null, rows: [{ id: "made-row-1", at: 1, role: "user", kind: "text", text: "x" }], leaf: "made-row-1", sent: false };
-      const theirs = await refuse("a row added to a conversation both have", send(dataDir, [added]));
-      assert.equal(theirs.messages, 1);
       assert.equal((await refuse("a conversation this server lacks", send(dataDir, [fresh]))).conversations, 1);
       assert.equal((await refuse("a room this server lacks", send(dataDir, [newRoom]))).messages, 1);
     });

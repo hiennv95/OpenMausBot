@@ -8,3 +8,13 @@
 - The fixture copies a seeded folder for Node without its boot markers, so Node clears the copy at boot and Rust's folder keeps its marker. `move-chats-settings.test.mjs` removes Rust's marker, and now seeds the bot's own model on the main task instead of a model of the task's own.
 
 `move-chats-settings.test.mjs` fails (12 failures) before the change and passes 18 of 18 after.
+
+## Step 1: `POST /api/cloud-send/chats` adds rows to a conversation both sides have
+
+- `cloud_send/merge.rs` is Node's `mergeThread` (turns interleaved by the time of their first row, parents relinked, the active leaf), and `merge_property.rs` runs 3000 generated pairs of threads through Node's own function and this one (`merge-green.log`).
+- `workspace/writable/cloud_merge.rs` writes the rows, their relinks and the leaf in one `messages.db` transaction (`MessageWriter::merge_rows`), then the task's `updatedAt` and `lastThreadOrderAt` in the registry (`note_bot_thread_activity`), then refreshes the snapshot and tells open apps with one `bot` frame. It runs under the workspace lease and holds neither it nor a transaction while the body is read.
+- `move-chats-merge.test.mjs` compares Rust with Node row for row (`messages.db` including the order of keys inside the JSON, `thread_state`), `GET /api/bots`, `GET /chats` and the frames open apps get, on formats 2 and 3, for every caller of each server shape, for a repeated send, after a restart, after `kill -9` and with each opening the other's folder.
+- Still answered 501 in words, whole and with nothing written: a conversation or room this server lacks, rows in a room, a conversation of outside guests, lines the owner wrote when the sender stamps them (the owner's name and person key are not kept here), paths in the text as `<attached-...>` tags, Windows folders, and times that are not whole numbers.
+- Deliberate defects (`merge-defects.log`): not relinking rows, and breaking the tie rule of the interleave.
+- A first version kept the writer inside the `Workspace`, which made the workspace own itself and left the lease file behind on exit; `desktop-readiness.test.mjs` caught it (`... without writing it`). The workspace now keeps only the history and the writable part.
+- `bot.unread` is not recomputed by a send on a server whose bots are not stored (Node recomputes it in `patchBot`); no case reaches it.

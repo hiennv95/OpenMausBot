@@ -417,7 +417,7 @@ pub fn page(
 }
 
 /// A line a person wrote, or a card a person answered in that computer's own window, that carries no owner yet.
-fn unstamped(row: &Value) -> bool {
+pub fn unstamped(row: &Value) -> bool {
     let text = row["text"].as_str().unwrap_or("");
     let own_line = row["role"] == "user"
         && ["sender", "peerAsk", "aside", "relayed"]
