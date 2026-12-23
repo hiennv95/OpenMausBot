@@ -14,7 +14,7 @@ export const RUST_TARGETS = Object.freeze({
 });
 
 export function packageTargets(platform = process.platform) {
-  if (platform === "darwin") return ["darwin-arm64", "darwin-x64"];
+  if (platform === "darwin") return ["darwin-arm64"];
   if (platform === "linux") return ["linux-x64"];
   if (platform === "win32") return ["win32-x64"];
   throw new Error(`omb-backend packaging is unsupported on ${platform}`);

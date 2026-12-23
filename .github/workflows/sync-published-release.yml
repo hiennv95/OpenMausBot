@@ -55,13 +55,9 @@ jobs:
             "OpenMausBot-$version-arm64.zip.blockmap"
             "OpenMausBot-$version-setup.exe"
             "OpenMausBot-$version-setup.exe.blockmap"
-            "OpenMausBot-$version-x64.dmg"
-            "OpenMausBot-$version-x64.dmg.blockmap"
-            "OpenMausBot-$version-x64.zip"
-            "OpenMausBot-$version-x64.zip.blockmap"
             "OpenMausBot-$version-x86_64.AppImage"
             "OpenMausBot-$version-x86_64.rpm"
-            OpenMausBot-amd64.deb OpenMausBot-intel.dmg OpenMausBot-setup.exe OpenMausBot-x86_64.rpm
+            OpenMausBot-amd64.deb OpenMausBot-setup.exe OpenMausBot-x86_64.rpm
             OpenMausBot.AppImage OpenMausBot.dmg SHA256SUMS-ubuntu-x64.txt
           )
           for file in "${required[@]}"; do
@@ -81,9 +77,7 @@ jobs:
           const sha512 = (file) => createHash("sha512").update(readFileSync(file)).digest("base64");
           const expected = new Map([
             ["latest-mac.yml", [
-              `OpenMausBot-${version}-x64.zip`,
               `OpenMausBot-${version}-arm64.zip`,
-              `OpenMausBot-${version}-x64.dmg`,
               `OpenMausBot-${version}-arm64.dmg`,
             ]],
             ["latest.yml", [`OpenMausBot-${version}-setup.exe`]],

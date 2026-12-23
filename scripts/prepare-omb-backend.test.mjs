@@ -42,7 +42,7 @@ const metadata = {
 
 describe("omb-backend packaging", () => {
   it("builds every architecture the desktop package ships, or only this host with --current", () => {
-    expect(packageTargets("darwin")).toEqual(["darwin-arm64", "darwin-x64"]);
+    expect(packageTargets("darwin")).toEqual(["darwin-arm64"]);
     expect(packageTargets("win32")).toEqual(["win32-x64"]);
     expect(parsePrepareOmbBackendArgs([], "linux", "x64")).toEqual(["linux-x64"]);
     expect(parsePrepareOmbBackendArgs(["--current"], "darwin", "arm64")).toEqual(["darwin-arm64"]);
@@ -97,6 +97,14 @@ describe("the desktop package", () => {
   it("leaves the Enterprise-licensed server layer out", () => {
     const server = config.extraResources.find(({ to }) => to === "server");
     expect(server).toEqual({ from: "dist-server", to: "server", filter: ["**/*", "!enterprise/**"] });
+  });
+
+  it("builds macOS for Apple silicon only, and the release feeds list no Intel file", () => {
+    for (const target of config.mac.target) expect(target.arch).toEqual(["arm64"]);
+    for (const workflow of ["release.yml", "sync-published-release.yml"]) {
+      const text = fs.readFileSync(new URL(`../.github/workflows/${workflow}`, import.meta.url), "utf8");
+      expect(text, workflow).not.toMatch(/-x64\.(dmg|zip)|intel\.dmg|release\/mac\/OpenMausBot\.app/);
+    }
   });
 
   it("stages omb-backend before every package build", () => {
