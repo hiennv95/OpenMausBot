@@ -49,3 +49,7 @@ Also run, clean: `cargo fmt --check`; clippy `--all-targets -- -D warnings` with
 - The words a refusal calls the asker by come from the caller (`Runtime::naming`); the default is the requester's bot id.
 - The harness lets failed turns settle before completed ones within one tick, because Node's own turn awaits a reply
   check a failed turn skips; that is Node's scheduling, not a record difference.
+
+## Merged on a27a26b6 (macOS, Rust 1.100.1)
+
+`runtime-*`, `handoff-run*` and `bot-link*`: 363 tests, 363 pass. Clippy clean on the default, `--all-features` and `--no-default-features` sets; the `runtime_record` unit tests under pinned Node: 9 pass. Not run: Linux.
