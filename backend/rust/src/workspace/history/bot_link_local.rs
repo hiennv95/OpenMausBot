@@ -204,8 +204,6 @@ fn has_peer(facts: &Facts, key: &str) -> bool {
     matches!(&facts.state, Read::Link(state) if state["peers"].get(key).is_some())
 }
 
-const NO_TLS: &str = "This server connects to other places only over plain http (this computer's own address or your tailnet's); https is not served here. Nothing was changed.";
-
 fn conflict(message: String) -> Response {
     (StatusCode::CONFLICT, Json(json!({"error": message}))).into_response()
 }
@@ -256,7 +254,6 @@ async fn switch(reads: &Reads, body: Body) -> Response {
         heard: true,
         origin,
     } = &switch
-        && origin.starts_with("http://")
     {
         super::bot_link_dial::tell_ended(reads, origin).await;
     }
@@ -307,20 +304,7 @@ async fn switch(reads: &Reads, body: Body) -> Response {
                     (None, _) => Json(off_status(&facts.ended)).into_response(),
                 }
             }
-            Switch::Word {
-                word,
-                origin,
-                heard,
-            } => {
-                if word == Word::Awake
-                    && heard
-                    && !origin.starts_with("http://")
-                    && facts.ended.iter().any(|ended| ended.origin == origin)
-                {
-                    return Ok(error(StatusCode::NOT_IMPLEMENTED, NOT_SERVED));
-                }
-                status(&facts)
-            }
+            Switch::Word { .. } => status(&facts),
             Switch::Cloud { origin, key } => {
                 if has_peer(&facts, &key) {
                     return Ok(error(StatusCode::CONFLICT, from_its_side));
@@ -362,9 +346,6 @@ async fn switch(reads: &Reads, body: Body) -> Response {
                         StatusCode::BAD_REQUEST,
                         "An SSH tunnel's address is this computer's own.",
                     ));
-                }
-                if !origin.starts_with("http://") {
-                    return Ok(error(StatusCode::NOT_IMPLEMENTED, NO_TLS));
                 }
                 let current = match &facts.state {
                     Read::Unserved => return Ok(error(StatusCode::NOT_IMPLEMENTED, NOT_SERVED)),

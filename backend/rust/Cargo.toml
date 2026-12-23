@@ -24,6 +24,8 @@ duckdb = { version = "=1.10506.1", default-features = false, features = ["bundle
 hyper = { version = "1", features = ["client", "http1", "server"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
 tower = { version = "0.5", features = ["util"], optional = true }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+webpki-roots = "1"
 
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio"] }
 tokio = { version = "1", features = ["fs", "io-std", "io-util", "macros", "net", "rt", "signal", "sync", "time"] }

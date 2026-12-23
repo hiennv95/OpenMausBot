@@ -4,6 +4,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { copyFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { createServer as createSecureServer } from "node:https";
 import { copyFile, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -295,14 +296,20 @@ for (const format of [2, 3]) {
       await same("off", "PUT", "/api/bot-link", { on: false });
     });
 
+    await t.test("a link to an https address is kept as Node keeps it", async () => {
+      const secure = body({ origin: "https://127.0.0.1:9", token: "s".repeat(24) });
+      await same("on", "PUT", "/api/bot-link", secure);
+      await sameRecord("the record");
+      await same("status", "GET", "/api/bot-link");
+      await same("off", "PUT", "/api/bot-link", { on: false });
+    });
+
     await t.test("what Rust does not serve is refused in words and writes nothing", async () => {
       const endedBefore = await endedOf(rust);
       const cloud = { on: true, origin: "https://cloud.example.test", token: "c".repeat(24), name: "Desk", cloud: { id: "cloud-1", name: "My Cloud" } };
-      for (const refused of [cloud, body({ origin: "https://far.example.test" })]) {
-        const answer = await put(rust, refused);
-        assert.equal(answer.status, 501, JSON.stringify(answer));
-        assert.match(answer.body.error, /Nothing was changed\./u);
-      }
+      const answer = await put(rust, cloud);
+      assert.equal(answer.status, 501, JSON.stringify(answer));
+      assert.match(answer.body.error, /Nothing was changed\./u);
       assert.equal(await recordText(rust), null);
       assert.deepEqual(await endedOf(rust), endedBefore);
     });
@@ -796,5 +803,28 @@ for (const format of [2, 3]) {
     }
     await new Promise((resolve) => setTimeout(resolve, 2_500));
     assert.equal(counted(), before, "nothing was sent again");
+  });
+}
+
+for (const format of [2, 3]) {
+  test(`a place that cannot prove who it is gets no sign-in over https, as with pinned Node, on format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), "omb-bot-link-tls-"));
+    t.after(() => removeTempDir(dir));
+    execFileSync("openssl", ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", join(dir, "key.pem"), "-out", join(dir, "cert.pem"), "-subj", "/CN=self-made", "-days", "30", "-addext", "subjectAltName=IP:127.0.0.1"], { stdio: "ignore" });
+    const requests = [];
+    let refused = 0;
+    const far = createSecureServer({ key: await readFile(join(dir, "key.pem")), cert: await readFile(join(dir, "cert.pem")) }, (req, res) => { requests.push(req.headers); res.end("{}"); });
+    far.on("tlsClientError", () => { refused += 1; });
+    await new Promise((resolve) => far.listen(0, "127.0.0.1", resolve));
+    t.after(() => new Promise((resolve) => { far.close(resolve); far.closeAllConnections?.(); }));
+    const dialers = [await startPlace("node", format), await startPlace("rust", format)];
+    t.after(() => Promise.all(dialers.map((place) => place.close())));
+    const origin = `https://127.0.0.1:${far.address().port}`;
+    const on = await Promise.all(dialers.map((place) => put(place, { on: true, kind: "computer", origin, token: tokenOf(), name: "Desk", peer: FAKE, environmentId: FAKE.id })));
+    assert.deepEqual(on.map((one) => one.status), [200, 200]);
+    await waitFor(async () => refused >= 2, 30_000);
+    const links = (await Promise.all(dialers.map((place) => state(place)))).map((one) => one.body.links[0]);
+    assert.deepEqual(links.map((link) => link.online), [false, false]);
+    assert.deepEqual(requests, [], "no request, with or without a sign-in, got through");
   });
 }

@@ -1,0 +1,355 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 341
+Progress: resolved 613, reused 613, downloaded 0, added 565
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 3.2s using pnpm v10.33.0
+▶ PUT /api/bot-link turns a link to a server on and off like pinned Node on format 2
+  ✔ what is asked must be said, and where (18.568ms)
+  ✔ a place that asks this one is not asked back, and one that is asked does not ask (48.6255ms)
+  ✔ turning a link on keeps one record, and again changes nothing (9.803667ms)
+  ✔ a link to the same place at another address replaces it and remembers the old one (12.812209ms)
+  ✔ ten places at most (47.493875ms)
+  ✔ turning one place off keeps the others, and the last takes the record (46.686833ms)
+  ✔ a tunnel's link waits for the app to say it is up (12.217209ms)
+  ✖ a link to an https address is kept as Node keeps it (3.687708ms)
+  ✔ what Rust does not serve is refused in words and writes nothing (1.777625ms)
+✖ PUT /api/bot-link turns a link to a server on and off like pinned Node on format 2 (3938.858167ms)
+▶ PUT /api/bot-link turns a link to a server on and off like pinned Node on format 3
+  ✔ what is asked must be said, and where (10.00225ms)
+  ✔ a place that asks this one is not asked back, and one that is asked does not ask (74.057917ms)
+  ✔ turning a link on keeps one record, and again changes nothing (18.495292ms)
+  ✔ a link to the same place at another address replaces it and remembers the old one (22.318375ms)
+  ✔ ten places at most (87.409208ms)
+  ✔ turning one place off keeps the others, and the last takes the record (75.409458ms)
+  ✔ a tunnel's link waits for the app to say it is up (9.930417ms)
+  ✖ a link to an https address is kept as Node keeps it (5.297084ms)
+  ✔ what Rust does not serve is refused in words and writes nothing (0.760916ms)
+✖ PUT /api/bot-link turns a link to a server on and off like pinned Node on format 3 (4349.604375ms)
+▶ a Rust place asks a real Node server as a Node place does, and again after a restart, on format 2
+  ✔ both are online and read the same of the server (4.629709ms)
+  ✔ what each keeps is the same (0.424583ms)
+  ✔ the token is nowhere it should not be (1.069208ms)
+  ✔ the server unlinks it: the link needs pairing, and pairing again brings it back (25060.755667ms)
+  ✔ Rust restarts: the link is asked again, and Node reads what Rust kept (2716.611792ms)
+  ✔ Rust reads what Node kept, and asks with it (1093.645375ms)
+  ✔ turning it off leaves the server as it was (1.678208ms)
+✔ a Rust place asks a real Node server as a Node place does, and again after a restart, on format 2 (35389.58775ms)
+▶ a Rust place asks a real Node server as a Node place does, and again after a restart, on format 3
+  ✔ both are online and read the same of the server (4.305583ms)
+  ✔ what each keeps is the same (0.516667ms)
+  ✔ the token is nowhere it should not be (1.002083ms)
+  ✔ the server unlinks it: the link needs pairing, and pairing again brings it back (25066.500708ms)
+  ✔ Rust restarts: the link is asked again, and Node reads what Rust kept (2825.283875ms)
+  ✔ Rust reads what Node kept, and asks with it (1264.01875ms)
+  ✔ turning it off leaves the server as it was (1.743458ms)
+✔ a Rust place asks a real Node server as a Node place does, and again after a restart, on format 3 (37464.611875ms)
+▶ what Rust sends and does when the other place misbehaves, beside pinned Node, on format 2
+  ✔ each asks as the other does (39.883167ms)
+  ✔ an answer that is not one is a failure, retried slowly, never a link (5883.160416ms)
+  ✔ a refused sign-in needs pairing and is not asked again until turned on (3087.772792ms)
+  ✔ the other place's end of the link ends this one's (38.69425ms)
+  ✔ a hand-off that comes is refused with a kept result, and nothing is fetched (561.957792ms)
+  ✔ a new session of the other place starts a fresh one here (273.837458ms)
+  ✔ another place at the address gets nothing: no sign-in is sent and the link needs pairing (2546.256083ms)
+  ✔ a request held open ends when the link is turned off (2551.280375ms)
+  ✔ the sign-in is in no log, answer or file but its own (3.538459ms)
+✔ what Rust sends and does when the other place misbehaves, beside pinned Node, on format 2 (18843.576583ms)
+▶ what Rust sends and does when the other place misbehaves, beside pinned Node, on format 3
+  ✔ each asks as the other does (40.651167ms)
+  ✔ an answer that is not one is a failure, retried slowly, never a link (6696.689375ms)
+  ✔ a refused sign-in needs pairing and is not asked again until turned on (3074.812875ms)
+  ✔ the other place's end of the link ends this one's (32.294084ms)
+  ✔ a hand-off that comes is refused with a kept result, and nothing is fetched (546.724417ms)
+  ✔ a new session of the other place starts a fresh one here (276.580416ms)
+  ✔ another place at the address gets nothing: no sign-in is sent and the link needs pairing (2536.747667ms)
+  ✔ a request held open ends when the link is turned off (2534.265209ms)
+  ✔ the sign-in is in no log, answer or file but its own (1.65125ms)
+✔ what Rust sends and does when the other place misbehaves, beside pinned Node, on format 3 (19817.943084ms)
+▶ a Rust place asks a Rust server, which restarts, answers as another place, and is asked again on format 2
+  ✔ both see the link, and the dialer's record is kept private (1.250375ms)
+  ✔ the server restarts at its address: the same sign-in is asked again (5979.0665ms)
+  ✔ another place answers at the address: nothing is sent to it (7530.034292ms)
+  ✔ the dialer restarts: it asks again once the link is turned on again (41.398083ms)
+✔ a Rust place asks a Rust server, which restarts, answers as another place, and is asked again on format 2 (15815.385583ms)
+▶ a Rust place asks a Rust server, which restarts, answers as another place, and is asked again on format 3
+  ✔ both see the link, and the dialer's record is kept private (3.090542ms)
+  ✔ the server restarts at its address: the same sign-in is asked again (6030.249583ms)
+  ✔ another place answers at the address: nothing is sent to it (7309.163625ms)
+  ✔ the dialer restarts: it asks again once the link is turned on again (33.473166ms)
+✔ a Rust place asks a Rust server, which restarts, answers as another place, and is asked again on format 3 (15994.935791ms)
+▶ several links at once, beside a place that asks, are kept apart like pinned Node's on format 2
+  ✔ one is turned off, and the other stays online (17.848042ms)
+  ✔ the other asks again after Rust restarts (76.001ms)
+  ✔ turning every link it asks off keeps what asks it (29.5805ms)
+✔ several links at once, beside a place that asks, are kept apart like pinned Node's on format 2 (9552.721166ms)
+▶ several links at once, beside a place that asks, are kept apart like pinned Node's on format 3
+  ✔ one is turned off, and the other stays online (15.190916ms)
+  ✔ the other asks again after Rust restarts (89.387375ms)
+  ✔ turning every link it asks off keeps what asks it (25.386084ms)
+✔ several links at once, beside a place that asks, are kept apart like pinned Node's on format 3 (11449.721458ms)
+✔ a place with no link asks nothing, and a link that is a month old is still asked (8157.692791ms)
+✖ an old link that ended without a word is told once its place is linked again, like pinned Node, on format 2 (33974.487959ms)
+✖ a repeated "up" for a link that needs pairing sends nothing, like pinned Node, on format 2 (3775.580333ms)
+✖ an old link that ended without a word is told once its place is linked again, like pinned Node, on format 3 (34598.447666ms)
+✖ a repeated "up" for a link that needs pairing sends nothing, like pinned Node, on format 3 (4118.384625ms)
+✖ a place that cannot prove who it is gets no sign-in over https, as with pinned Node, on format 2 (3654.640333ms)
+✖ a place that cannot prove who it is gets no sign-in over https, as with pinned Node, on format 3 (4104.099459ms)
+ℹ tests 81
+ℹ suites 0
+ℹ pass 71
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 265641.019833
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:299:13
+✖ a link to an https address is kept as Node keeps it (3.687708ms)
+  AssertionError [ERR_ASSERTION]: on
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server connects to other places only over plain http (this computer's own address or your tailnet's); https is not served here. Nothing was changed."
+  -     account: null,
+  -     asleep: false,
+  -     bots: 0,
+  -     links: [
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-place-1',
+  -         key: '<key>',
+  -         kind: 'server',
+  -         name: 'Far',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'https://127.0.0.1:9',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       }
+  -     ],
+  -     needsPairing: false,
+  -     on: true,
+  -     online: false,
+  -     origin: null,
+  -     peer: null,
+  -     peers: [],
+  -     role: 'dialer',
+  -     running: false,
+  -     self: {
+  -       id: '<self>',
+  -       name: 'Desk'
+  -     },
+  -     waiting: 0
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:215:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:301:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:299:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: "This server connects to other places only over plain http (this computer's own address or your tailnet's); https is not served here. Nothing was changed." } },
+    expected: { status: 200, body: { on: true, role: 'dialer', online: false, self: [Object], origin: null, account: null, peer: null, peers: [], links: [Array], bots: 0, waiting: 0, running: false, asleep: false, needsPairing: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:299:13
+✖ a link to an https address is kept as Node keeps it (5.297084ms)
+  AssertionError [ERR_ASSERTION]: on
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server connects to other places only over plain http (this computer's own address or your tailnet's); https is not served here. Nothing was changed."
+  -     account: null,
+  -     asleep: false,
+  -     bots: 0,
+  -     links: [
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-place-1',
+  -         key: '<key>',
+  -         kind: 'server',
+  -         name: 'Far',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'https://127.0.0.1:9',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       }
+  -     ],
+  -     needsPairing: false,
+  -     on: true,
+  -     online: false,
+  -     origin: null,
+  -     peer: null,
+  -     peers: [],
+  -     role: 'dialer',
+  -     running: false,
+  -     self: {
+  -       id: '<self>',
+  -       name: 'Desk'
+  -     },
+  -     waiting: 0
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:215:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:301:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:299:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: "This server connects to other places only over plain http (this computer's own address or your tailnet's); https is not served here. Nothing was changed." } },
+    expected: { status: 200, body: { on: true, role: 'dialer', online: false, self: [Object], origin: null, account: null, peer: null, peers: [], links: [Array], bots: 0, waiting: 0, running: false, asleep: false, needsPairing: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:742:3
+✖ an old link that ended without a word is told once its place is linked again, like pinned Node, on format 2 (33974.487959ms)
+  Error: timed out waiting
+      at waitFor (file://<worktree>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:768:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:789:3
+✖ a repeated "up" for a link that needs pairing sends nothing, like pinned Node, on format 2 (3775.580333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        account: null,
+        asleep: false,
+        bots: 0,
+  ...
+            name: 'Fake',
+  +         needsPairing: false,
+  -         needsPairing: true,
+            online: false,
+            origin: '<far>',
+            role: 'dialer',
+            seenAt: '<ms>',
+            via: 'tunnel'
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:802:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { on: true, role: 'dialer', online: false, self: [Object], origin: null, account: null, peer: null, peers: [], links: [Array], bots: 0, waiting: 0, running: false, asleep: false, needsPairing: false } },
+    expected: { status: 200, body: { on: true, role: 'dialer', online: false, self: [Object], origin: null, account: null, peer: null, peers: [], links: [Array], bots: 0, waiting: 0, running: false, asleep: false, needsPairing: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:742:3
+✖ an old link that ended without a word is told once its place is linked again, like pinned Node, on format 3 (34598.447666ms)
+  Error: timed out waiting
+      at waitFor (file://<worktree>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:768:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:789:3
+✖ a repeated "up" for a link that needs pairing sends nothing, like pinned Node, on format 3 (4118.384625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        account: null,
+        asleep: false,
+        bots: 0,
+  ...
+            name: 'Fake',
+  +         needsPairing: false,
+  -         needsPairing: true,
+            online: false,
+            origin: '<far>',
+            role: 'dialer',
+            seenAt: '<ms>',
+            via: 'tunnel'
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:802:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { on: true, role: 'dialer', online: false, self: [Object], origin: null, account: null, peer: null, peers: [], links: [Array], bots: 0, waiting: 0, running: false, asleep: false, needsPairing: false } },
+    expected: { status: 200, body: { on: true, role: 'dialer', online: false, self: [Object], origin: null, account: null, peer: null, peers: [], links: [Array], bots: 0, waiting: 0, running: false, asleep: false, needsPairing: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:810:3
+✖ a place that cannot prove who it is gets no sign-in over https, as with pinned Node, on format 2 (3654.640333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      200,
+  +   501
+  -   200
+    ]
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:824:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 200, 501 ],
+    expected: [ 200, 200 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:810:3
+✖ a place that cannot prove who it is gets no sign-in over https, as with pinned Node, on format 3 (4104.099459ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      200,
+  +   501
+  -   200
+    ]
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:824:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 200, 501 ],
+    expected: [ 200, 200 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

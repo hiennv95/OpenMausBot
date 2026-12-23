@@ -1,0 +1,19 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running unittests src/lib.rs (target/clippy/debug/deps/omb_backend-ed0a5a971918cfce)
+
+running 12 tests
+test bot_link::spool::tests::names_never_carry_a_path ... ok
+test bot_link::dial::tests::an_answer_is_strict_and_the_address_is_plain_http ... ok
+test bot_link::tests::a_place_this_one_asks_keeps_its_own_record_and_the_sign_in_never_prints ... ok
+test bot_link::tests::a_switch_is_one_strict_shape ... ok
+test bot_link::tests::a_record_is_read_by_node_s_schema ... ok
+test bot_link::tests::ended_links_are_ten_at_most_and_expire ... ok
+test bot_link::dial::tests::tls::an_address_is_never_asked_over_plain_http_when_it_says_https ... ok
+test bot_link::tests::origins_follow_the_network ... ok
+test bot_link::tests::pairing_and_unpairing_keep_one_record ... ok
+test bot_link::dial::tests::tls::a_handshake_that_never_finishes_ends_and_sends_nothing ... ok
+test bot_link::dial::tests::tls::a_certificate_that_is_right_is_answered_and_every_other_gets_no_sign_in ... ok
+test bot_link::dial::tests::tls::plain_http_on_the_secure_port_gets_no_sign_in ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 233 filtered out; finished in 10.11s
+

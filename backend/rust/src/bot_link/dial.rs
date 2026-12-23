@@ -1,5 +1,6 @@
 //! The requests this place makes to a place it asks (pinned Node server/bot-link/dial.ts): who answers at its address, and
-//! one exchange. Plain http only: this build has no TLS, so an https address is never dialled.
+//! one exchange. An https address is verified against the Mozilla roots Node bundles (`webpki-roots`): the certificate and
+//! the host name are always checked, and nothing turns that off.
 //!
 //! Security invariant: the sign-in goes in one header of the one request to the address the owner named, never into a
 //! log, an error or an answer. A redirect is an error, as Node's `redirect: "error"`. Every request is bounded in time and
@@ -10,8 +11,13 @@ use axum::body::{Body, to_bytes};
 use hyper::client::conn::http1;
 use hyper_util::rt::TokioIo;
 use serde_json::Value;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
+use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::TcpStream;
+use tokio_rustls::TlsConnector;
+use tokio_rustls::rustls::pki_types::ServerName;
+use tokio_rustls::rustls::{ClientConfig, RootCertStore, crypto};
 use url::Url;
 
 pub const LEVEL_HEADER: &str = "x-omb-bot-link";
@@ -41,18 +47,56 @@ struct Reply {
     body: Result<axum::body::Bytes, ()>,
 }
 
-fn target(origin: &str) -> Result<(String, u16, String), String> {
+struct Target {
+    host: String,
+    port: u16,
+    header: String,
+    tls: bool,
+}
+
+fn target(origin: &str) -> Result<Target, String> {
     let url = Url::parse(origin).map_err(|_| "the address is not one".to_owned())?;
-    if url.scheme() != "http" {
-        return Err("this server connects only over plain http".into());
-    }
+    let tls = match url.scheme() {
+        "http" => false,
+        "https" => true,
+        _ => return Err("the address is neither http nor https".into()),
+    };
     let host = url.host_str().ok_or("the address has no host")?.to_owned();
-    let port = url.port().unwrap_or(80);
+    let port = url.port().unwrap_or(if tls { 443 } else { 80 });
     let header = match url.port() {
         Some(port) => format!("{host}:{port}"),
         None => host.clone(),
     };
-    Ok((host.trim_matches(['[', ']']).to_owned(), port, header))
+    Ok(Target {
+        host: host.trim_matches(['[', ']']).to_owned(),
+        port,
+        header,
+        tls,
+    })
+}
+
+fn connector(roots: RootCertStore) -> Result<TlsConnector, String> {
+    // rustls 0.23.49 deprecates the ring provider's `default_provider` because it has no post-quantum key exchange; ring is
+    // the provider this build carries, and aws-lc is not built.
+    #[allow(deprecated)]
+    let provider = crypto::ring::default_provider();
+    let config = ClientConfig::builder_with_provider(Arc::new(provider))
+        .with_safe_default_protocol_versions()
+        .map_err(|_| "this server could not set up a secure connection".to_owned())?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+    Ok(TlsConnector::from(Arc::new(config)))
+}
+
+fn mozilla() -> Result<&'static TlsConnector, String> {
+    static TLS: OnceLock<Result<TlsConnector, String>> = OnceLock::new();
+    TLS.get_or_init(|| {
+        let mut roots = RootCertStore::empty();
+        roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+        connector(roots)
+    })
+    .as_ref()
+    .map_err(Clone::clone)
 }
 
 async fn call(
@@ -62,55 +106,106 @@ async fn call(
     limit: usize,
     within: Duration,
 ) -> Result<Reply, String> {
-    let (host, port, header) = target(origin)?;
+    let wants_tls = target(origin)?.tls;
+    let tls = if wants_tls { Some(mozilla()?) } else { None };
+    call_via(tls, origin, request, body, limit, within).await
+}
+
+async fn call_via(
+    tls: Option<&TlsConnector>,
+    origin: &str,
+    request: hyper::http::request::Builder,
+    body: Vec<u8>,
+    limit: usize,
+    within: Duration,
+) -> Result<Reply, String> {
+    let at = target(origin)?;
     let exchange = async {
-        let stream = tokio::time::timeout(CONNECT, TcpStream::connect((host.as_str(), port)))
-            .await
-            .map_err(|_| "it did not answer".to_owned())?
-            .map_err(|_| "it could not be reached".to_owned())?;
-        let (mut sender, connection) = http1::handshake(TokioIo::new(stream))
-            .await
-            .map_err(|_| "it did not answer".to_owned())?;
-        let request = request
-            .header("host", header)
-            .header("connection", "close")
-            .body(Body::from(body))
-            .map_err(|_| "the request could not be made".to_owned())?;
-        let reading = async {
-            let response = sender
-                .send_request(request)
+        let connected = tokio::time::timeout(CONNECT, async {
+            let stream = TcpStream::connect((at.host.as_str(), at.port))
                 .await
-                .map_err(|_| "it did not answer".to_owned())?;
-            let status = response.status().as_u16();
-            let level = response
-                .headers()
-                .get(LEVEL_HEADER)
-                .and_then(|value| value.to_str().ok())
-                .map(str::to_owned);
-            let body = if (200..300).contains(&status) {
-                to_bytes(Body::new(response.into_body()), limit)
-                    .await
-                    .map_err(|_| ())
-            } else {
-                Ok(axum::body::Bytes::new())
-            };
-            Ok::<_, String>(Reply {
-                status,
-                level,
-                body,
-            })
-        };
-        tokio::pin!(connection);
-        tokio::pin!(reading);
-        tokio::select! {
-            biased;
-            reply = &mut reading => reply,
-            _ = &mut connection => reading.await,
+                .map_err(|_| "it could not be reached".to_owned())?;
+            match tls.filter(|_| at.tls) {
+                None if at.tls => {
+                    Err("this server could not set up a secure connection".to_owned())
+                }
+                None => Ok(Connected::Plain(stream)),
+                Some(tls) => {
+                    let name = ServerName::try_from(at.host.clone())
+                        .map_err(|_| "the address is not one".to_owned())?;
+                    let secured = tls.connect(name, stream).await.map_err(|_| {
+                        "it did not prove who it is, or did not answer securely".to_owned()
+                    })?;
+                    Ok(Connected::Secure(Box::new(secured)))
+                }
+            }
+        })
+        .await
+        .map_err(|_| "it did not answer".to_owned())??;
+        match connected {
+            Connected::Plain(stream) => talk(stream, &at.header, request, body, limit).await,
+            Connected::Secure(stream) => talk(*stream, &at.header, request, body, limit).await,
         }
     };
     tokio::time::timeout(within, exchange)
         .await
         .map_err(|_| "it did not answer in time".to_owned())?
+}
+
+enum Connected {
+    Plain(TcpStream),
+    Secure(Box<tokio_rustls::client::TlsStream<TcpStream>>),
+}
+
+async fn talk<S>(
+    stream: S,
+    header: &str,
+    request: hyper::http::request::Builder,
+    body: Vec<u8>,
+    limit: usize,
+) -> Result<Reply, String>
+where
+    S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+{
+    let (mut sender, connection) = http1::handshake(TokioIo::new(stream))
+        .await
+        .map_err(|_| "it did not answer".to_owned())?;
+    let request = request
+        .header("host", header)
+        .header("connection", "close")
+        .body(Body::from(body))
+        .map_err(|_| "the request could not be made".to_owned())?;
+    let reading = async {
+        let response = sender
+            .send_request(request)
+            .await
+            .map_err(|_| "it did not answer".to_owned())?;
+        let status = response.status().as_u16();
+        let level = response
+            .headers()
+            .get(LEVEL_HEADER)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
+        let body = if (200..300).contains(&status) {
+            to_bytes(Body::new(response.into_body()), limit)
+                .await
+                .map_err(|_| ())
+        } else {
+            Ok(axum::body::Bytes::new())
+        };
+        Ok::<_, String>(Reply {
+            status,
+            level,
+            body,
+        })
+    };
+    tokio::pin!(connection);
+    tokio::pin!(reading);
+    tokio::select! {
+        biased;
+        reply = &mut reading => reply,
+        _ = &mut connection => reading.await,
+    }
 }
 
 /// Who answers at `origin`, by its own word and with no sign-in.
@@ -254,9 +349,298 @@ mod tests {
             assert!(answer(bad.to_string().as_bytes()).is_none(), "{bad}");
         }
         assert!(answer(b"[]").is_none());
-        assert!(target("https://x.test").is_err());
-        assert_eq!(target("http://[::1]:9").unwrap().0, "::1");
+        assert!(target("ftp://x.test").is_err());
+        assert_eq!(target("http://[::1]:9").unwrap().host, "::1");
+        assert!(target("https://x.test").unwrap().tls);
+        assert_eq!(target("https://x.test").unwrap().port, 443);
         assert_eq!(level_of(Some("7")), 3);
         assert_eq!(level_of(Some("x")), 1);
+    }
+
+    mod tls {
+        use super::super::*;
+        use std::path::Path;
+        use std::process::Command;
+        use std::sync::Mutex;
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+        use tokio_rustls::TlsAcceptor;
+        use tokio_rustls::rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};
+        use tokio_rustls::rustls::{ServerConfig, version};
+
+        fn openssl(dir: &Path, args: &[&str]) {
+            let done = Command::new("openssl")
+                .args(args)
+                .current_dir(dir)
+                .output()
+                .expect("the system openssl makes the test certificates");
+            assert!(done.status.success(), "openssl {args:?}: {done:?}");
+        }
+
+        fn authority(dir: &Path, name: &str) {
+            openssl(
+                dir,
+                &[
+                    "req",
+                    "-x509",
+                    "-newkey",
+                    "ec",
+                    "-pkeyopt",
+                    "ec_paramgen_curve:prime256v1",
+                    "-nodes",
+                    "-keyout",
+                    &format!("{name}.key"),
+                    "-out",
+                    &format!("{name}.pem"),
+                    "-subj",
+                    &format!("/CN={name}"),
+                    "-days",
+                    "3650",
+                    "-addext",
+                    "basicConstraints=critical,CA:TRUE",
+                    "-addext",
+                    "keyUsage=critical,keyCertSign",
+                ],
+            );
+        }
+
+        fn leaf(dir: &Path, name: &str, signer: &str, san: &str, window: &[&str]) {
+            openssl(
+                dir,
+                &[
+                    "req",
+                    "-new",
+                    "-newkey",
+                    "ec",
+                    "-pkeyopt",
+                    "ec_paramgen_curve:prime256v1",
+                    "-nodes",
+                    "-keyout",
+                    &format!("{name}.key"),
+                    "-out",
+                    &format!("{name}.csr"),
+                    "-subj",
+                    &format!("/CN={name}"),
+                ],
+            );
+            std::fs::write(
+                dir.join(format!("{name}.ext")),
+                format!(
+                    "subjectAltName={san}\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n"
+                ),
+            )
+            .unwrap();
+            let mut args = vec![
+                "x509",
+                "-req",
+                "-in",
+                "",
+                "-CA",
+                "",
+                "-CAkey",
+                "",
+                "-CAcreateserial",
+                "-out",
+                "",
+                "-extfile",
+                "",
+            ];
+            let (csr, ca, key, out, ext) = (
+                format!("{name}.csr"),
+                format!("{signer}.pem"),
+                format!("{signer}.key"),
+                format!("{name}.pem"),
+                format!("{name}.ext"),
+            );
+            args[3] = &csr;
+            args[5] = &ca;
+            args[7] = &key;
+            args[10] = &out;
+            args[12] = &ext;
+            args.extend_from_slice(window);
+            openssl(dir, &args);
+        }
+
+        fn roots(dir: &Path) -> TlsConnector {
+            let mut store = RootCertStore::empty();
+            store
+                .add(CertificateDer::from_pem_file(dir.join("trusted.pem")).unwrap())
+                .unwrap();
+            connector(store).unwrap()
+        }
+
+        fn acceptor(dir: &Path, name: &str) -> TlsAcceptor {
+            let chain = CertificateDer::pem_file_iter(dir.join(format!("{name}.pem")))
+                .unwrap()
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap();
+            let key = PrivateKeyDer::from_pem_file(dir.join(format!("{name}.key"))).unwrap();
+            #[allow(deprecated)]
+            let provider = crypto::ring::default_provider();
+            let config = ServerConfig::builder_with_provider(Arc::new(provider))
+                .with_protocol_versions(&[&version::TLS13, &version::TLS12])
+                .unwrap()
+                .with_no_client_auth()
+                .with_single_cert(chain, key)
+                .unwrap();
+            TlsAcceptor::from(Arc::new(config))
+        }
+
+        struct Far {
+            origin: String,
+            seen: Arc<Mutex<Vec<u8>>>,
+        }
+
+        impl Far {
+            fn saw(&self, text: &str) -> bool {
+                String::from_utf8_lossy(&self.seen.lock().unwrap()).contains(text)
+            }
+            fn nothing(&self) -> bool {
+                self.seen.lock().unwrap().is_empty()
+            }
+        }
+
+        async fn far(tls: Option<TlsAcceptor>, silent: bool) -> Far {
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let origin = format!(
+                "https://127.0.0.1:{}",
+                listener.local_addr().unwrap().port()
+            );
+            let seen = Arc::new(Mutex::new(Vec::new()));
+            let heard = seen.clone();
+            tokio::spawn(async move {
+                let mut held = Vec::new();
+                loop {
+                    let Ok((stream, _)) = listener.accept().await else {
+                        return;
+                    };
+                    if silent {
+                        held.push(stream);
+                        continue;
+                    }
+                    let heard = heard.clone();
+                    let tls = tls.clone();
+                    tokio::spawn(async move {
+                        match tls {
+                            Some(tls) => {
+                                let Ok(stream) = tls.accept(stream).await else {
+                                    return;
+                                };
+                                answer_on(stream, heard).await;
+                            }
+                            None => answer_on(stream, heard).await,
+                        }
+                    });
+                }
+            });
+            Far { origin, seen }
+        }
+
+        async fn answer_on<S: AsyncRead + AsyncWrite + Unpin>(
+            mut stream: S,
+            heard: Arc<Mutex<Vec<u8>>>,
+        ) {
+            let mut got = Vec::new();
+            let mut chunk = [0u8; 4096];
+            while !got.windows(4).any(|window| window == b"\r\n\r\n") {
+                match stream.read(&mut chunk).await {
+                    Ok(0) | Err(_) => break,
+                    Ok(count) => got.extend_from_slice(&chunk[..count]),
+                }
+            }
+            heard.lock().unwrap().extend_from_slice(&got);
+            let _ = stream
+                .write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{}")
+                .await;
+            let _ = stream.shutdown().await;
+        }
+
+        async fn ask(tls: &TlsConnector, far: &Far) -> Result<Reply, String> {
+            let request =
+                hyper::Request::post(SYNC_PATH).header("authorization", "Bearer secret-sign-in");
+            call_via(
+                Some(tls),
+                &far.origin,
+                request,
+                b"{}".to_vec(),
+                1024,
+                Duration::from_secs(20),
+            )
+            .await
+        }
+
+        fn made() -> tempfile::TempDir {
+            let dir = tempfile::tempdir().unwrap();
+            authority(dir.path(), "trusted");
+            authority(dir.path(), "stranger");
+            leaf(dir.path(), "good", "trusted", "IP:127.0.0.1", &[]);
+            leaf(dir.path(), "selfmade", "stranger", "IP:127.0.0.1", &[]);
+            leaf(dir.path(), "wrongname", "trusted", "DNS:other.test", &[]);
+            leaf(
+                dir.path(),
+                "expired",
+                "trusted",
+                "IP:127.0.0.1",
+                &[
+                    "-not_before",
+                    "20200101000000Z",
+                    "-not_after",
+                    "20200102000000Z",
+                ],
+            );
+            dir
+        }
+
+        #[tokio::test]
+        async fn a_certificate_that_is_right_is_answered_and_every_other_gets_no_sign_in() {
+            let dir = made();
+            let tls = roots(dir.path());
+            let good = far(Some(acceptor(dir.path(), "good")), false).await;
+            let reply = ask(&tls, &good).await.unwrap();
+            assert_eq!(reply.status, 200);
+            assert!(good.saw("Bearer secret-sign-in"));
+            for name in ["selfmade", "wrongname", "expired"] {
+                let bad = far(Some(acceptor(dir.path(), name)), false).await;
+                assert!(ask(&tls, &bad).await.is_err(), "{name}");
+                assert!(
+                    bad.nothing(),
+                    "{name}: the sign-in went to a place that did not prove who it is"
+                );
+            }
+        }
+
+        #[tokio::test]
+        async fn plain_http_on_the_secure_port_gets_no_sign_in() {
+            let dir = made();
+            let tls = roots(dir.path());
+            let plain = far(None, false).await;
+            assert!(ask(&tls, &plain).await.is_err());
+            assert!(!plain.saw("secret-sign-in"));
+        }
+
+        #[tokio::test(start_paused = true)]
+        async fn a_handshake_that_never_finishes_ends_and_sends_nothing() {
+            let dir = made();
+            let tls = roots(dir.path());
+            let stalled = far(None, true).await;
+            assert!(ask(&tls, &stalled).await.is_err());
+            assert!(stalled.nothing());
+        }
+
+        #[tokio::test]
+        async fn an_address_is_never_asked_over_plain_http_when_it_says_https() {
+            let request =
+                hyper::Request::post(SYNC_PATH).header("authorization", "Bearer secret-sign-in");
+            let none = call_via(
+                None,
+                "https://127.0.0.1:9",
+                request,
+                Vec::new(),
+                1024,
+                Duration::from_secs(5),
+            )
+            .await;
+            assert!(none.is_err());
+        }
     }
 }
