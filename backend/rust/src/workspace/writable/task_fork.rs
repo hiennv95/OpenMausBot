@@ -57,7 +57,8 @@ fn title_from_message(text: &str) -> String {
             .expect("note pattern")
     });
     static WRAPPER: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"(?i)^\s*</?pasted-text(?:\s+index="\d+")?\s*>\s*$"#).expect("wrapper pattern")
+        Regex::new(r#"(?i)^\s*</?pasted-text(?:\s+index="[0-9]+")?\s*>\s*$"#)
+            .expect("wrapper pattern")
     });
     let trimmed = js_trim(text);
     let stripped = js_trim(NOTE.replace(trimmed, "").as_ref()).to_owned();
@@ -98,29 +99,29 @@ fn title_from_message(text: &str) -> String {
     }
 }
 
-enum Request2 {
+enum ForkFrom {
     Message(String),
     Latest { leaf: Option<String> },
     Side,
 }
 
 /// Node's `parseForkRequest(body, true)` (server/routes/fork-request.ts).
-fn parse(body: &Value) -> Option<Request2> {
+fn parse(body: &Value) -> Option<ForkFrom> {
     let object = body.as_object()?;
     let only = |key: &str| object.len() == 1 && object.contains_key(key);
     if only("messageId")
         && let Some(id) = object["messageId"].as_str()
     {
-        return Some(Request2::Message(id.to_owned()));
+        return Some(ForkFrom::Message(id.to_owned()));
     }
     if only("side") && is_side_id(&object["side"]) {
-        return Some(Request2::Side);
+        return Some(ForkFrom::Side);
     }
     if object.get("latest") != Some(&Value::Bool(true)) {
         return None;
     }
     if object.len() == 1 {
-        return Some(Request2::Latest { leaf: None });
+        return Some(ForkFrom::Latest { leaf: None });
     }
     if object.len() == 2
         && let Some(leaf) = object
@@ -128,7 +129,7 @@ fn parse(body: &Value) -> Option<Request2> {
             .and_then(Value::as_str)
             .filter(|leaf| !leaf.is_empty())
     {
-        return Some(Request2::Latest {
+        return Some(ForkFrom::Latest {
             leaf: Some(leaf.to_owned()),
         });
     }
@@ -136,7 +137,8 @@ fn parse(body: &Value) -> Option<Request2> {
 }
 
 fn is_side_id(value: &Value) -> bool {
-    static SIDE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[\w-]{1,80}$").expect("side id"));
+    static SIDE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_-]{1,80}$").expect("side id"));
     value.as_str().is_some_and(|id| SIDE.is_match(id))
 }
 
@@ -190,14 +192,14 @@ async fn fork(
         );
     };
     let (anchor, leaf) = match fork {
-        Request2::Side => {
+        ForkFrom::Side => {
             return refuse(
                 StatusCode::NOT_IMPLEMENTED,
                 "side conversations are not forked by this backend",
             );
         }
-        Request2::Message(id) => (Some(id), None),
-        Request2::Latest { leaf } => (None, leaf),
+        ForkFrom::Message(id) => (Some(id), None),
+        ForkFrom::Latest { leaf } => (None, leaf),
     };
     let Some(slot) = writes.slot() else {
         return refuse(
@@ -327,10 +329,8 @@ fn persist(
     record.insert("title".into(), json!(title));
     record.insert("createdAt".into(), json!(now));
     record.insert("updatedAt".into(), json!(now));
-    for key in ["cwd"] {
-        if let Some(value) = source.get(key) {
-            record.insert(key.into(), value.clone());
-        }
+    if let Some(cwd) = source.get("cwd") {
+        record.insert("cwd".into(), cwd.clone());
     }
     if let Some(project) = source["projectId"].as_str().filter(|id| !id.is_empty()) {
         record.insert("projectId".into(), json!(project));
@@ -422,11 +422,6 @@ fn persist(
         json!(record.get("modelSelection").is_none()),
     );
     wire_fields.insert("waitingForTeammates".into(), json!(false));
-    let mut projected = projected;
-    projected["tasks"]
-        .as_array_mut()
-        .expect("validated task array")
-        .insert(0, wire.clone());
     let mut state = workspace.state.lock().expect("workspace lock");
     if let Some(mut stored) = writes.writable.stored() {
         let mut stored_record = record;
@@ -441,7 +436,11 @@ fn persist(
         .iter_mut()
         .find(|bot| bot["id"] == bot_id)
         .expect("bot ID is stable under the writer lease");
-    *bot = projected.clone();
+    bot["tasks"]
+        .as_array_mut()
+        .expect("validated task array")
+        .insert(0, wire.clone());
+    let projected = bot.clone();
     writes.register_bot(
         &projected,
         state.snapshot["bots"].as_array().expect("bots"),
