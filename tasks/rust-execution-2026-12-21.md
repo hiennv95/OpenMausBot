@@ -4,7 +4,7 @@ Mốc lập kế hoạch `38f60524` trên `codex/rust-backend-replay-baseline`. 
 
 ## Phát triển Rust không cần cài Node.js
 
-Mục tiêu là máy phát triển Rust và máy người dùng không phải cài Node.js, npm hay pnpm. Backend và Companion chạy bằng Rust. Electron hiện vẫn chứa Node bên trong. CI chịu trách nhiệm cho các bước cần JavaScript. Các yêu cầu sau nằm trong 35 task hiện có.
+Mục tiêu là máy phát triển Rust và máy người dùng không phải cài Node.js, npm hay pnpm. Backend và Companion chạy bằng Rust. Electron hiện vẫn chứa Node bên trong. Các bước cần JavaScript do bộ kiểm tra CI đảm nhận, chạy local, không cần chạy trên GitHub ([quyết định 21/12](rust-migration-master-plan.md#quyết-định-của-chủ-dự-án)); "trên CI" trong file này hiểu theo nghĩa đó. Các yêu cầu sau nằm trong 35 task hiện có.
 
 | Nơi chạy | Công việc và điều kiện đạt |
 | --- | --- |
@@ -133,6 +133,8 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 - [ ] **E5 · Gói cộng đồng** — Kiểm tra gói lỗi trước ghi. Import cả định dạng cũ, dùng, export, nhập lại, kiểm tra thư viện tổ chức và kênh xuất bản do quản trị viên kiểm soát trong môi trường thử.
 
+  Quyết định 23/12: bot cài từ gói giữ quyền `ask`, dù Node cho `full` ([quyết định](rust-migration-master-plan.md#quyết-định-của-chủ-dự-án)). Giữ khác biệt này trong test đối chiếu và ghi vào sổ khác biệt khi gộp E5.
+
   `community-packages`, `community-publishing`, `org-library`
 
 - [ ] **E6 · Trình duyệt và app cục bộ** — Đối chiếu cấp và thu hồi quyền extension, browser, computer và app trong chat. Thử sai origin, đổi session và hủy thao tác.
@@ -185,7 +187,7 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
   Tiến độ 22/12: 6 lỗi của [lần chạy đầy đủ](../verification/baselines/2026-12-22-startup-writes-full-run/README.md) chỉ có 3 nguyên nhân. `paired`, `workspace` và `startup` là ba phần của một test typed-code. Threads corpus là race port trong harness: Node nay thử port mới khi bị chiếm, có test đỏ với mutant và xanh với bản sửa ([bằng chứng](../verification/baselines/2026-12-22-corpus-port-retry/README.md)). Replay khởi động, `startup` và `workspace` xanh sau A1. Còn đỏ: `paired`, chờ `botLink`, `botMove` và `move` của B3.
 - [ ] **R2 · Ứng viên tích hợp.** Trên CI, tách binary mặc định khỏi bản contract-fixture. Chạy lint, rustfmt, ma trận Clippy, cargo deny, kiểm tra SQLite và bộ differential đầy đủ trên cùng SHA. Kiểm tra bản release mặc định qua CLI, Companion và Electron đóng gói. Dùng tài khoản thử có phép cho provider thật. Đóng mọi lỗi nghiêm trọng hoặc mức cao. Lưu bằng chứng cho từng hành vi phụ thuộc hosted hoặc xin quyết định khi thiếu phương án tương đương.
   Tiến độ 23/12 (đợt bốn): 1.013 test so với Node chỉ còn `paired` đỏ, quay về Node 7/7 ([bằng chứng](../verification/baselines/2026-12-23-wave-four-gate/README.md)).
-  Tiến độ 23/12: toàn bộ kiểm tra sau đợt ba trên macOS chỉ còn `paired` đỏ ([bằng chứng](../verification/baselines/2026-12-23-wave-three-gate/README.md)). Còn: Linux, CI trên cùng SHA, thiết bị và tài khoản thật.
+  Tiến độ 23/12: toàn bộ kiểm tra sau đợt ba trên macOS chỉ còn `paired` đỏ ([bằng chứng](../verification/baselines/2026-12-23-wave-three-gate/README.md)). Còn: thiết bị và tài khoản thật, lặp lại đủ bộ kiểm tra local trên cùng SHA; Linux hoãn (24/12).
 - [ ] **R3 · Rollback.** Từ checkout sạch, cài mới, nâng cấp, ngắt giữa chừng rồi phục hồi. Trên từng layout, Node ghi → Rust đọc và ghi → Node tiền nhiệm đọc và ghi → Rust mở lại. So cả approval, pending turn, receipt, secret, device trust và cấu hình. Lặp lại trên gói cuối sau lần diễn tập sớm.
   Tiến độ 22/12: diễn tập sớm với bản release mặc định và gói Node 0.1.213 trên format 2 và 3, không mất dữ liệu trong các bước đã thử. Đã sửa lỗi Node trả lời lại lượt Rust đã trả lời ([bằng chứng](../verification/baselines/2026-12-22-production-rollback/README.md)). Còn: gói Electron, Linux, kill -9 ở từng bước, và lặp trên gói cuối.
 - [ ] **R4 · Nghiệm thu backend.** Trên máy sạch, xác nhận bản đóng gói chạy các luồng F4 mà không tải thêm Node, gọi Node hệ thống hoặc yêu cầu cài công cụ build. Chạy lại P2 và P3 trên ứng viên cuối. Chạy một lượt thật ngắn cho từng provider được hỗ trợ bằng tài khoản thử (chuyển từ A2 theo quyết định 24/12). Tổng RSS đỉnh đồng thời backend, Companion và helper bắt buộc ≤ 30.000.000 byte. Không có hồi quy phía client. Đo chưa kết luận thì giữ mở. Kiểm tra macOS arm64 trước, rồi Windows x64; VPS Linux hoãn tới sau đó (quyết định 24/12). Lặp đầy đủ trên từng nền tảng công bố. Tách quyết định phát hành opt-in và bật mặc định. [#9726](../verification/sandbox-decision.md) còn mở thì không bật Claude mặc định.

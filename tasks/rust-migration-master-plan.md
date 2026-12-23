@@ -27,9 +27,21 @@ Chuyển backend, Companion và phần điều phối agent runtime sang Rust. D
 
 Rune là framework UI đã chốt. D1 kiểm chứng cùng một bản Rune trên cả hai nền tảng và ghi kết quả về UI, browser pane, accessibility và đóng gói trong ADR. Ghi lý do và ranh giới interop cho từng module C++ được chọn. [Kế hoạch desktop](../docs/plans/desktop-host-migration/README.md)
 
-### Quyết định ngày 24/12/2026
+### Quyết định của chủ dự án
 
-Chủ dự án chốt bốn điểm sau. Chỗ nào trong roadmap ghi khác thì theo phần này.
+Chỗ nào trong roadmap hoặc file thực thi ghi khác thì theo phần này.
+
+**Quy ước ghi quyết định (24/12/2026).** Mọi quyết định đã chốt được ghi vào đây kèm ngày, rồi push lên `codex/rust-backend-replay-baseline` ngay để cả team biết. Commit đó chỉ gồm tài liệu. Repo công khai, nên không ghi tên người, email, đường dẫn máy hay thông tin tài khoản.
+
+#### 21/12/2026
+
+- **Kiểm tra CI chạy local:** các bước kiểm tra chạy trên máy phát triển, không cần chạy trên GitHub. Mọi chỗ ghi "trên CI" trong hai file kế hoạch nghĩa là chạy cùng bộ lệnh đó ở máy, trên cùng SHA, và lưu log làm bằng chứng. Thử trên nền tảng khác theo quyết định 24/12 bên dưới.
+
+#### 23/12/2026
+
+- **Quyền của bot cài từ gói (`E5`):** bot cài từ gói cộng đồng giữ mức `ask`, dù Node cho `full`. Đây là khác biệt có chủ ý với Node, không phải lỗi cần sửa.
+
+#### 24/12/2026
 
 1. **Docker:** chủ dự án build trực tiếp, không qua Docker. `F3` không còn cần build thử image Docker, và image chưa được kiểm.
 2. **Linux:** chạy thật trên Linux được hoãn, chưa là điều kiện đóng mục lúc này. Kết quả trên Linux vẫn ghi là chưa kiểm.
@@ -845,7 +857,7 @@ cargo clippy --locked --all-features \
 cargo deny --locked check
 ```
 
-Full integration trên CI có Node:
+Full integration, chạy local trên máy có Node (quyết định 21/12):
 
 ```bash
 cargo test \
