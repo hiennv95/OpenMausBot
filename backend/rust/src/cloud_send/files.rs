@@ -63,7 +63,7 @@ fn sha256_of(root: &File, path: &str) -> io::Result<String> {
     let mut file = File::from(openat(
         root,
         path,
-        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
         Mode::empty(),
     )?);
     let mut hash = Sha256::new();
@@ -151,7 +151,7 @@ pub fn read_part(
     let Ok(file) = openat(
         root,
         path,
-        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
         Mode::empty(),
     ) else {
         return Ok(None);
@@ -280,7 +280,13 @@ mod tests {
                 .as_deref(),
             Some(&b""[..])
         );
+        let made = std::process::Command::new("mkfifo")
+            .arg(bot.join("pipe"))
+            .status()
+            .unwrap();
+        assert!(made.success());
         for refused in [
+            "workspaces/bot/pipe",
             "workspaces/bot/link.txt",
             "workspaces/other/secret.txt",
             "workspaces/bot/missing",
