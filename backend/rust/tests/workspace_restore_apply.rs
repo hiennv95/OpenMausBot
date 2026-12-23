@@ -525,6 +525,90 @@ fn a_restore_is_installed_as_pinned_node_installs_it_on_formats_2_and_3() {
     }
 }
 
+const SESSION_STATE: [&str; 11] = [
+    "sessions.json.open",
+    "hook-tokens/hook-a",
+    "platform-v1/key",
+    ".openmausbot-secrets/github",
+    "bots/bot-1/.openmausbot-secrets/token",
+    "command-allowlist.json",
+    "automation-queues.db.key",
+    "bot-link-ended.json",
+    "bot-link-rooms.json",
+    "bot-link-commands.json",
+    "bot-link-files/f.bin",
+];
+
+/// Transcripts, receipts, configuration, rights, paired devices, pending work and automations after a restore, and what the
+/// restore leaves behind of tokens, sessions and links: the same files, bytes and modes as pinned Node leaves.
+#[test]
+fn what_a_restore_keeps_drops_and_invalidates_is_what_pinned_node_does_on_formats_2_and_3() {
+    for (source_format, dest_format) in [(2, 2), (3, 3), (2, 3), (3, 2)] {
+        let work = tempfile::tempdir().unwrap();
+        let source = work.path().join("source");
+        let sides = [work.path().join("node"), work.path().join("rust")];
+        for (root, owner) in [
+            (&source, "source"),
+            (&sides[0], "dest"),
+            (&sides[1], "dest"),
+        ] {
+            workspace(
+                root,
+                if owner == "source" {
+                    source_format
+                } else {
+                    dest_format
+                },
+                owner,
+            );
+            for name in SESSION_STATE {
+                write(root, name, &format!("{owner}:{name}"));
+            }
+            write(
+                root,
+                "sessions.json",
+                &format!(
+                    r#"{{"version":1,"sessions":[{{"id":"{owner}-phone","scopes":["admin","client"],"tokenHash":"{owner}-hash"}}],"owner":"{owner}"}}"#
+                ),
+            );
+        }
+        let backup = export(&source);
+        let (node_id, node_result) = node_restore(&sides[0], &backup);
+        let (rust_id, rust_result) = rust_restore(&sides[1], &backup);
+        assert_eq!(
+            mask_result(rust_result, &sides[1], &rust_id),
+            mask_result(node_result, &sides[0], &node_id),
+            "the result for formats {source_format} -> {dest_format}"
+        );
+        let hash = "a".repeat(64);
+        let node_tree = masked_tree(&sides[0], &[&node_id], &hash);
+        let rust_tree = masked_tree(&sides[1], &[&rust_id], &hash);
+        assert_eq!(
+            rust_tree.keys().collect::<Vec<_>>(),
+            node_tree.keys().collect::<Vec<_>>(),
+            "the files for formats {source_format} -> {dest_format}"
+        );
+        for (path, text) in &node_tree {
+            assert_eq!(
+                &rust_tree[path], text,
+                "{path} for formats {source_format} -> {dest_format}"
+            );
+        }
+        for name in SESSION_STATE.iter().chain(&["sessions.json"]) {
+            assert_eq!(
+                fs::read_to_string(sides[1].join(name)).ok(),
+                fs::read_to_string(sides[0].join(name)).ok(),
+                "{name}"
+            );
+            let kept = fs::read_to_string(sides[1].join(name)).unwrap_or_default();
+            assert!(
+                !kept.contains("source"),
+                "{name} carries the backup's {kept}"
+            );
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Server {
     Rust,

@@ -129,3 +129,33 @@ folder (else it throws); `verification/upstream-source.mjs` hands that variable 
 
 * A fuzz target for the request bodies: their checks live in the binary crate, which the fuzz crate cannot reach; the JSON goes through `json_input` and the archive/manifest/tar targets cover the rest.
 * No Linux run; no real full disk on a route (the library case is proved in slice 1).
+
+# Slice 3: what a restore keeps, drops and invalidates (2026-12-24)
+
+Test: `what_a_restore_keeps_drops_and_invalidates_is_what_pinned_node_does_on_formats_2_and_3` in `backend/rust/tests/workspace_restore_apply.rs`
+(registered in `tests/needs-node.txt`). For source and destination formats 2->2, 3->3, 2->3 and 3->2 it builds a source and two equal destinations
+holding transcripts (`messages-*.json`), receipts (`delegation-receipts.json`), configuration, a paired device in `sessions.json`, queued and waiting
+automations and delegations, link state (`bot-link*.json`, `bot-link-files/`), hook tokens, `sessions.json.open`, `platform-v1/`, secret folders,
+the command allow-list and the automation queue key, each marked with the side it came from. Pinned Node's restore (its own functions, run in a child) and Rust's
+(`stage`, `commit_pending`, `start_pending`) run on the two destinations from one backup; the results, every path, mode and byte of both folders, are equal, and no file named
+above carries a byte of the source: the destination's devices, sessions, tokens, links and keys stand as they were and the backup's are not imported.
+What Node does with them, Rust does: the sessions stay (a restore signs nobody out) and nothing in the backup can sign anyone in.
+
+* Red: the first run failed on my own wrong assertion (I had invented two file names Node does carry over); there was no run where Rust differed. The defect run is the evidence that the test can fail.
+* 14-defect-session-file-not-kept.log: `sessions.json` no longer treated as kept in place: the tree comparison fails; reverted. (A first defect, hook tokens not treated as ephemeral, was NOT caught: the export already leaves them out, so nothing of them reaches the apply step. Not kept.)
+* 15-restore-apply-after-slice-3.log: the whole file, 9 tests pass (slice 1's 8 plus this one), 398 s.
+
+## Not done in slice 3
+
+* The comparison is of the installed folders from the restore functions of both servers, not of both running servers after a restart: the rig's pinned-Node copy of a fixture carries no `.backups` folder and its prepared data holds the original folder's paths, so a Node server cannot be restarted on a copy with a waiting restore without changing that rig, which belongs to other work. The route flow of slice 2 does compare both servers up to the committed restore (`.backups/pending-restore.json` and the prepared data).
+* Neither server's HTTP views (the bot list, a thread's messages) were compared after a restore; a Rust server on a restored workspace was started only as far as slice 1's server test reaches.
+
+# Slice 4: browser profiles
+
+This workspace keeps no browser profile that a backup should carry: Node leaves out the `.browser-profiles` folders (`excluded`), a Chromium profile folder
+inside a bot's folder (one holding `Local State`) and notes it as a warning ("... left out with their sign-ins, cookies and caches"), and the config key `browserProfiles`
+is carried as `[]` (the list of names, no data). On restore the destination's own profile folders stay (slice 1's links test, and the restore fixture's `vm-home/.browser-profiles`).
+So the answer is: not carried, on purpose, as in Node. What was missing was a proof for the folder case in bot folders: `workspace_backup_export` now seeds one
+(`workspaces/bot-1/chrome/Local State` and `Default/Cookies`), the Rust export must equal Node's export, entry for entry and warning for warning, and the folder must not be in the archive.
+17-defect-profile-folder-carried.log: the profile check disabled, the test fails ("workspaces/bot-1/chrome was carried"); reverted. 18-export-with-profile-folder.log: passes.
+Not rerun: the other 6 tests of that file (the fixture change touches only the first).

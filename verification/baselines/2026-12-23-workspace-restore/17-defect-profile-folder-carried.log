@@ -1,0 +1,12 @@
+
+running 1 test
+test pinned_node_restores_a_rust_export_and_lists_what_its_own_export_lists ... FAILED
+
+failures:
+
+---- pinned_node_restores_a_rust_export_and_lists_what_its_own_export_lists stdout ----
+
+thread 'pinned_node_restores_a_rust_export_and_lists_what_its_own_export_lists' (16708898) panicked at tests/workspace_backup_export.rs:196:9:
+workspaces/bot-1/chrome was carried
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+

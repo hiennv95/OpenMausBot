@@ -1,0 +1,14 @@
+test child_that_commits_a_restore ... ok
+test child_that_applies_a_restore_and_dies ... ok
+test links_in_the_workspace_are_moved_never_followed ... ok
+test damage_after_a_restore_is_committed_changes_nothing_and_ends_as_it_does_on_pinned_node ... ok
+test the_server_installs_a_waiting_restore_once_it_holds_the_lease_and_a_held_lease_is_refused ... ok
+test a_kill_at_every_step_leaves_the_old_workspace_or_the_new_one_whole_and_either_server_finishes_it has been running for over 60 seconds
+test a_restore_is_installed_as_pinned_node_installs_it_on_formats_2_and_3 has been running for over 60 seconds
+test a_restore_that_cannot_be_prepared_leaves_the_old_workspace_byte_for_byte has been running for over 60 seconds
+test what_a_restore_keeps_drops_and_invalidates_is_what_pinned_node_does_on_formats_2_and_3 has been running for over 60 seconds
+test a_restore_is_installed_as_pinned_node_installs_it_on_formats_2_and_3 ... ok
+test what_a_restore_keeps_drops_and_invalidates_is_what_pinned_node_does_on_formats_2_and_3 ... ok
+test a_restore_that_cannot_be_prepared_leaves_the_old_workspace_byte_for_byte ... ok
+test a_kill_at_every_step_leaves_the_old_workspace_or_the_new_one_whole_and_either_server_finishes_it ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 398.27s
