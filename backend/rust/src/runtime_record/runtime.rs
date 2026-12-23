@@ -92,13 +92,14 @@ pub struct Turn {
     pub id: String,
 }
 
-type Validate = Box<dyn Fn(&Rec, Option<&Rec>) -> Option<String>>;
+type Validate = Box<dyn Fn(&Rec, Option<&Rec>) -> Option<String> + Send>;
 
 pub struct Runtime {
     store: Store,
     limits: Limits,
-    now: Box<dyn Fn() -> u64>,
+    now: Box<dyn Fn() -> u64 + Send>,
     validate: Validate,
+    engaged: Box<dyn Fn(&str) -> bool + Send>,
     held_for: RefCell<HashMap<String, String>>,
 }
 
@@ -153,12 +154,13 @@ fn bump(map: &mut serde_json::Map<String, Value>, key: &str, by: u64) -> u64 {
 }
 
 impl Runtime {
-    pub fn new(store: Store, limits: Limits, now: impl Fn() -> u64 + 'static) -> Self {
+    pub fn new(store: Store, limits: Limits, now: impl Fn() -> u64 + Send + 'static) -> Self {
         Self {
             store,
             limits,
             now: Box::new(now),
             validate: Box::new(|_, _| None),
+            engaged: Box::new(|_| false),
             held_for: RefCell::new(HashMap::new()),
         }
     }
@@ -166,9 +168,15 @@ impl Runtime {
     /// What the host refuses to let a node run or answer (Node's `host.validate`).
     pub fn validating(
         mut self,
-        validate: impl Fn(&Rec, Option<&Rec>) -> Option<String> + 'static,
+        validate: impl Fn(&Rec, Option<&Rec>) -> Option<String> + Send + 'static,
     ) -> Self {
         self.validate = Box::new(validate);
+        self
+    }
+
+    /// Conversations that something outside the record is working in, so queued work for them waits.
+    pub fn engaging(mut self, engaged: impl Fn(&str) -> bool + Send + 'static) -> Self {
+        self.engaged = Box::new(engaged);
         self
     }
 
@@ -673,7 +681,7 @@ impl Runtime {
             }
             let id = text(&n, "id").to_owned();
             let thread = text_at(&n, &["assignee", "destination", "threadId"]);
-            if busy.contains(&thread) {
+            if busy.contains(&thread) || (self.engaged)(&thread) {
                 self.held(&id, "an earlier turn in its conversation is running")?;
                 continue;
             }
@@ -1138,6 +1146,15 @@ impl Runtime {
         }
         self.stop_tree(&n, super::STOPPED_BY_USER)?;
         Ok(Some("stopped"))
+    }
+
+    /// A turn this process was running is over without an answer, and is not resumed: the row and what it handed on
+    /// end failed as interrupted.
+    pub fn interrupted(&self, id: &str, reason: &str) -> io::Result<()> {
+        match self.get(id)? {
+            Some(n) if !is_terminal(&n) => self.cancel_tree(&n, reason, "failed", "interrupted"),
+            _ => Ok(()),
+        }
     }
 
     /// Everyone waiting on this owner's work, oldest first.

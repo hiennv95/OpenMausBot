@@ -60,6 +60,8 @@ pub(super) struct Facts {
     pub(super) one_owner: bool,
     pub(super) single: bool,
     pub(super) live: Arc<super::bot_link_sync::Live>,
+    /// Work for other places is on.
+    pub(super) runs: Option<Arc<super::bot_link_run::Runs>>,
 }
 
 pub(super) fn facts(reads: &Reads, lease: &WorkspaceLease) -> io::Result<Facts> {
@@ -74,7 +76,12 @@ pub(super) fn facts(reads: &Reads, lease: &WorkspaceLease) -> io::Result<Facts> 
     let (state, present) = match read(bot_link::STATE_FILE, bot_link::STATE_MAX_BYTES) {
         Ok(None) => (Read::Off, false),
         Ok(Some(bytes)) => (
-            bot_link::read(&bytes, reads.app.desktop.environment_id(), now),
+            bot_link::read_running(
+                &bytes,
+                reads.app.desktop.environment_id(),
+                now,
+                reads.app.workspace.runs.enabled(),
+            ),
             true,
         ),
         Err(_) => (Read::Unserved, true),
@@ -90,6 +97,10 @@ pub(super) fn facts(reads: &Reads, lease: &WorkspaceLease) -> io::Result<Facts> 
         one_owner: own_home::one_owner(&root)?,
         single: own_home::takes_move(&root, now)?,
         live: reads.link.clone(),
+        runs: {
+            let runs = &reads.app.workspace.runs;
+            runs.enabled().then(|| runs.clone())
+        },
     })
 }
 

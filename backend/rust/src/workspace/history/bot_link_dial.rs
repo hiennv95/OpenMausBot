@@ -235,8 +235,17 @@ fn begin(
         .as_u64()
         .map_or(1, |level| level.min(3) as u8);
     entry(&mut live.peers(), key, level).outbox.clear();
+    if let Some(runs) = &facts.runs {
+        runs.prepare(lease, live, &mut state, key)?;
+    }
     live.hello(&state, key);
-    for frame in frames::unacknowledged(&state, key) {
+    let child = |id: &str| {
+        facts
+            .runs
+            .as_ref()
+            .and_then(|runs| runs.child_result(lease, id))
+    };
+    for frame in frames::unacknowledged(&state, key, &child) {
         live.send(key, level, frame);
     }
     if frames::prune(&mut state, now) {
@@ -268,6 +277,9 @@ fn settle(
         state["links"][key]["seenAt"] = Value::from(now);
         changed = true;
     }
+    if let Some(runs) = &facts.runs {
+        changed |= runs.prepare(lease, live, &mut state, key)?;
+    }
     let moved = {
         let mut all = live.peers();
         let peer = entry(&mut all, key, level);
@@ -282,24 +294,15 @@ fn settle(
     if moved {
         live.hello(&state, key);
     }
-    let mut left = false;
-    for raw in news {
-        let Some(frame) = frames::frame(raw) else {
-            continue;
-        };
-        let taken = frames::take(&mut state, key, frame, now);
-        changed |= taken.changed;
-        for id in &taken.unspool {
-            super::bot_link_file::remove_folder(lease.directory(), key, id);
-        }
-        for frame in taken.send {
-            live.send(key, level, frame);
-        }
-        if taken.dropped {
-            left = true;
-            break;
-        }
-    }
+    let (more, left) = super::bot_link_sync::apply(
+        lease,
+        live,
+        &facts.runs,
+        &mut state,
+        (key, level, true),
+        news,
+    )?;
+    changed |= more;
     if left {
         end(lease, live, &state, key)?;
         return Ok(Next::Stop);
