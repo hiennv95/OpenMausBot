@@ -3,11 +3,14 @@
 //! feature, which bundles DuckDB 1.5.6, the version pinned Node ships.
 //!
 //! Ported: `data_describe` (saved results, table catalog, table/SELECT profiles) and `data_sql` (reads kept as
-//! `omb_results.q_<n>`, CREATE … AS, refusals). `data_load`, `data_show` and `data_export` answer an explicit tool
-//! error and change nothing.
+//! `omb_results.q_<n>`, CREATE … AS, refusals). `data_load` reads local files when the service knows the conversation's
+//! folders (`DataService::with_load_scope`); without them it, `data_show` and `data_export` answer an explicit tool error
+//! and change nothing.
 
 #[cfg(feature = "data")]
 pub mod engine;
+#[cfg(feature = "data")]
+pub mod load;
 pub mod sheet;
 pub mod sql;
 #[cfg(feature = "data")]

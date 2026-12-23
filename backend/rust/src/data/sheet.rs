@@ -15,7 +15,7 @@ pub struct Sheet {
     stored: Map<String, Value>,
 }
 
-fn now() -> String {
+pub(super) fn now() -> String {
     // `Date.prototype.toISOString`: milliseconds and `Z`.
     let now = jiff::Timestamp::now();
     now.strftime("%Y-%m-%dT%H:%M:%S%.3fZ").to_string()
@@ -123,6 +123,20 @@ impl Sheet {
         self.stored.insert("seq".into(), json!(seq));
         self.persist()?;
         Ok(format!("q_{seq}"))
+    }
+
+    /// `recordSource`: one entry a table name, the newest load kept.
+    pub fn record_source(&mut self, source: Value) -> io::Result<()> {
+        let sources = self.stored["sources"].as_array_mut().expect("sources list");
+        match sources
+            .iter_mut()
+            .find(|entry| entry["name"] == source["name"])
+        {
+            Some(entry) => *entry = source,
+            None => sources.push(source),
+        }
+        self.stored.insert("updatedAt".into(), json!(now()));
+        self.persist()
     }
 
     fn persist(&self) -> io::Result<()> {

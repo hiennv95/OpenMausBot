@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use serde_json::{Map, Value, json};
 
 use super::engine::{self, BotDb, Interrupted, Watch, js_len, js_slice};
+use super::load::{LoadScope, load_data};
 use super::sheet::Sheet;
 use super::sql::{SqlClass, gate_sql, query_relation, table_identifier_parts};
 use super::{DataError, limits, ok_result};
@@ -23,10 +24,13 @@ pub enum RpcRefusal {
 /// Each bot's database stays open across its calls, one call at a time.
 /// A bot folder's DuckDB instance settings.
 type Settings = Box<dyn Fn(&Path) -> Vec<(String, String)> + Send + Sync>;
+/// The folders a bot's `data_load` may read; `None` leaves the tool refused.
+type Scopes = Box<dyn Fn(&str) -> Option<LoadScope> + Send + Sync>;
 
 pub struct DataService {
     data_dir: PathBuf,
     settings: Settings,
+    scopes: Option<Scopes>,
     bots: Mutex<HashMap<String, Arc<Mutex<BotDb>>>>,
 }
 
@@ -44,8 +48,17 @@ impl DataService {
                 let bytes = *memory.get_or_init(engine::box_memory_bytes);
                 engine::instance_settings(folder, &root, &env, cpus, bytes)
             }),
+            scopes: None,
             bots: Mutex::default(),
         }
+    }
+
+    pub fn with_load_scope(
+        mut self,
+        scopes: impl Fn(&str) -> Option<LoadScope> + Send + Sync + 'static,
+    ) -> Self {
+        self.scopes = Some(Box::new(scopes));
+        self
     }
 
     fn folder(&self, bot_id: &str) -> PathBuf {
@@ -102,6 +115,7 @@ impl DataService {
         let name = name.as_str().unwrap_or_default().to_owned();
         let folder = self.folder(bot_id);
         let bot = bot_id.to_owned();
+        let scope = self.scopes.as_ref().and_then(|scopes| scopes(bot_id));
         let watch = Arc::new(Watch::default());
         let interrupt = database
             .lock()
@@ -119,7 +133,14 @@ impl DataService {
                 let database = database
                     .lock()
                     .unwrap_or_else(|poisoned| poisoned.into_inner());
-                let result = run_tool(&database, &folder, &bot, &name, &args, &watch);
+                let result = run_tool(
+                    &database,
+                    (&folder, scope.as_ref()),
+                    &bot,
+                    &name,
+                    &args,
+                    &watch,
+                );
                 done.store(true, std::sync::atomic::Ordering::SeqCst);
                 result
             })
@@ -176,7 +197,7 @@ const NOT_PORTED: &str = "This Data tool has not been ported to the Rust backend
 
 fn run_tool(
     database: &BotDb,
-    folder: &Path,
+    (folder, scope): (&Path, Option<&LoadScope>),
     bot_id: &str,
     name: &str,
     args: &Value,
@@ -205,9 +226,11 @@ fn run_tool(
             }
         }
         "data_sql" => run_sql(database, folder, bot_id, args, watch),
-        "data_load" | "data_show" | "data_export" => {
-            Err(DataError::new("engine_unavailable", NOT_PORTED))
-        }
+        "data_load" => match scope {
+            Some(scope) => load_data(database, folder, bot_id, scope, args, watch),
+            None => Err(DataError::new("engine_unavailable", NOT_PORTED)),
+        },
+        "data_show" | "data_export" => Err(DataError::new("engine_unavailable", NOT_PORTED)),
         _ => Err(DataError::new("invalid_input", "Unknown Data tool.")),
     };
     match outcome {
