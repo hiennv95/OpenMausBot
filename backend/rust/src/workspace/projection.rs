@@ -26,7 +26,7 @@ mod startup;
 
 #[cfg(unix)]
 pub(super) use js::{js_trim, truthy};
-pub(super) use startup::{StoredBots, wire_bot};
+pub(super) use startup::{StoredBots, same_model, wire_bot};
 
 #[cfg(feature = "contract-fixture")]
 const BOT_FIELDS: &[&str] = &[

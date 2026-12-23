@@ -1,0 +1,35 @@
+# green: the same files on the fixed build
+ℹ tests 18
+ℹ pass 18
+ℹ fail 0
+ℹ skipped 0
+
+# gate on the commit (fmt was run after this log)
+fmt 1
+clippy-default 0
+clippy-nodefault 0
+clippy-all 0
+test-bin 0
+test-lib 0
+test-integration 0
+build 0
+build-fixture 0
+built
+move 0
+ℹ tests 285 ℹ pass 285 ℹ fail 0 ℹ skipped 0 ℹ todo 0 
+link 0
+ℹ tests 224 ℹ pass 224 ℹ fail 0 ℹ skipped 0 ℹ todo 0 
+conv 1
+ℹ tests 111 ℹ pass 104 ℹ fail 2 ℹ skipped 3 ℹ todo 2 
+mobile 1
+ℹ tests 15 ℹ pass 13 ℹ fail 2 ℹ skipped 0 ℹ todo 0 
+done
+done
+
+# conversation-writes and mobile failures, as on base 86d071f4
+/private/tmp/claude-501/s/629590618553/scratchpad/cm/gate0/d/conv.log:✖ a phone follows send, first text, Stop and the saved turn alike on every Companion 
+/private/tmp/claude-501/s/629590618553/scratchpad/cm/gate0/d/conv.log:✖ failing tests:
+/private/tmp/claude-501/s/629590618553/scratchpad/cm/gate0/d/conv.log:✖ the phone receives Node's Stop label in live frames and refreshed history 
+/private/tmp/claude-501/s/629590618553/scratchpad/cm/gate0/d/mobile.log:✖ failing tests:
+/private/tmp/claude-501/s/629590618553/scratchpad/cm/gate0/d/mobile.log:✖ paired 
+/private/tmp/claude-501/s/629590618553/scratchpad/cm/gate0/d/mobile.log:✖ the default Rust standalone typed-code session matches pinned Node over HTTP 

@@ -1,6 +1,5 @@
 //! What this place says of its bots to another place, and what it says when it will not run work that place hands over
 //! (pinned Node server/bot-link/link.ts `directory`, `start`, far-side.ts `linkLines`, `acceptRefusal`).
-use super::units;
 use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::sync::OnceLock;
@@ -187,7 +186,7 @@ pub fn thread_title(from: &str) -> String {
 
 pub fn summary(text: &str) -> String {
     let one: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    if units(&one) <= 60 {
+    if one.encode_utf16().count() <= 60 {
         return one;
     }
     let mut cut: Vec<char> = one.chars().take(59).collect();

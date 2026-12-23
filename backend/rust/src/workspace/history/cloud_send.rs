@@ -1,6 +1,7 @@
 use super::move_state::{authorize, require_desktop_main, require_one_owner};
 use super::{Reads, error};
 use crate::workspace::CompanionRead;
+use crate::workspace::projection::same_model;
 use axum::body::{Body, to_bytes};
 use axum::extract::State;
 use axum::http::{HeaderValue, Method, StatusCode, Uri, header};
@@ -233,14 +234,40 @@ async fn roster(reads: &Reads) -> io::Result<(Vec<Value>, Vec<Value>, PathBuf)> 
     let lease = reads.lease.clone().lock_owned().await;
     tokio::task::spawn_blocking(move || {
         lease.ensure_current()?;
+        let mut bots = records(&lease, Part::Bots)?;
+        if !lease
+            .directory()
+            .join("thread-model-copies-cleared")
+            .try_exists()?
+        {
+            without_model_copies(&mut bots);
+        }
         Ok((
-            records(&lease, Part::Bots)?,
+            bots,
             records(&lease, Part::Rooms)?,
             lease.directory().to_owned(),
         ))
     })
     .await
     .map_err(io::Error::other)?
+}
+
+fn without_model_copies(bots: &mut [Value]) {
+    for bot in bots {
+        let model = bot["modelSelection"].clone();
+        let Some(tasks) = bot.get_mut("tasks").and_then(Value::as_array_mut) else {
+            continue;
+        };
+        for task in tasks {
+            if task
+                .get("modelSelection")
+                .is_some_and(|own| own.is_object() && same_model(own, &model))
+                && let Some(task) = task.as_object_mut()
+            {
+                task.remove("modelSelection");
+            }
+        }
+    }
 }
 
 enum Outcome {
