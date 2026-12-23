@@ -29,8 +29,8 @@ pub enum Verdict {
     Adds,
 }
 
-fn units(text: &str) -> usize {
-    text.encode_utf16().count()
+fn length(text: &str) -> usize {
+    text.chars().count()
 }
 
 fn word(value: &Value, most: usize) -> Option<String> {
@@ -51,13 +51,17 @@ fn room_info(value: &Value) -> Option<Vec<String>> {
     let name = info.get("name")?.as_str()?;
     let bulletin = info.get("bulletin")?.as_str()?;
     let members = info.get("memberIds")?.as_array()?;
-    ((1..=ROOM_NAME_MAX).contains(&units(name))
-        && units(bulletin) <= ROOM_BULLETIN_MAX
+    ((1..=ROOM_NAME_MAX).contains(&length(name))
+        && length(bulletin) <= ROOM_BULLETIN_MAX
         && members.len() <= ROOM_MEMBERS_MAX)
         .then_some(())?;
     members
         .iter()
-        .map(|id| id.as_str().filter(|id| units(id) <= 128).map(str::to_owned))
+        .map(|id| {
+            id.as_str()
+                .filter(|id| length(id) <= 128)
+                .map(str::to_owned)
+        })
         .collect()
 }
 
@@ -89,13 +93,13 @@ fn conversation(value: &Value) -> Option<Conversation> {
             finite(row.get("at")?).then_some(())?;
             row.get("id")?
                 .as_str()
-                .filter(|id| (1..=200).contains(&units(id)))
+                .filter(|id| (1..=200).contains(&length(id)))
                 .map(str::to_owned)
         })
         .collect::<Option<Vec<_>>>()?;
     match entry.get("leaf")? {
         Value::Null => {}
-        Value::String(leaf) if units(leaf) <= 200 => {}
+        Value::String(leaf) if length(leaf) <= 200 => {}
         _ => return None,
     }
     Some(Conversation {
@@ -118,7 +122,7 @@ pub fn sent(body: &Value) -> Option<Vec<Conversation>> {
     let object = body.as_object()?;
     (object.get("v")?.as_f64() == Some(1.0)).then_some(())?;
     (1..=4096)
-        .contains(&units(object.get("dataDir")?.as_str()?))
+        .contains(&length(object.get("dataDir")?.as_str()?))
         .then_some(())?;
     object
         .get("conversations")?

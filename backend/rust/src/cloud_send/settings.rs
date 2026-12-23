@@ -7,8 +7,8 @@ use serde_json::Value;
 pub const SETTINGS_BODY_MAX: usize = 1024 * 1024;
 pub const OWNER_BODY_MAX: usize = 2 * 1024 * 1024;
 
-fn units(text: &str) -> usize {
-    text.encode_utf16().count()
+fn length(text: &str) -> usize {
+    text.chars().count()
 }
 
 fn thread_id(value: &Value) -> Option<String> {
@@ -37,7 +37,11 @@ pub fn owner_ids(body: &Value) -> Option<Vec<(String, Vec<String>)>> {
             .as_array()
             .filter(|ids| ids.len() <= VERIFY_IDS)?
             .iter()
-            .map(|id| id.as_str().filter(|id| units(id) <= 200).map(str::to_owned))
+            .map(|id| {
+                id.as_str()
+                    .filter(|id| length(id) <= 200)
+                    .map(str::to_owned)
+            })
             .collect::<Option<Vec<_>>>()?;
         total += ids.len();
         out.push((thread_id(entry.get("threadId")?)?, ids));
@@ -64,11 +68,11 @@ fn settings_of(value: &Value) -> Option<Setting> {
         Some(Value::Object(model)) => (model
             .get("instanceId")?
             .as_str()
-            .is_some_and(|id| units(id) <= 128)
+            .is_some_and(|id| length(id) <= 128)
             && model
                 .get("model")?
                 .as_str()
-                .is_some_and(|name| units(name) <= 500))
+                .is_some_and(|name| length(name) <= 500))
         .then_some(true)?,
         Some(_) => return None,
     };
@@ -94,7 +98,7 @@ fn settings_of(value: &Value) -> Option<Setting> {
     };
     let project = match kept.get("projectId") {
         None => None,
-        Some(Value::String(id)) if units(id) <= 128 => Some(id.clone()),
+        Some(Value::String(id)) if length(id) <= 128 => Some(id.clone()),
         Some(_) => return None,
     };
     let turn_timeout = match kept.get("turnTimeoutMinutes") {

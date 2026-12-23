@@ -75,7 +75,7 @@ for (const format of [2, 3]) {
       const result = far.frames().find((frame) => frame.t === "result" && frame.id === "sheet");
       seen.push({
         result: { ok: result.ok, outcome: result.outcome, text: result.text },
-        asked: far.files().map((call) => ({ method: call.method, path: call.path, authorized: /^Bearer fake-/.test(call.headers.authorization), origin: call.headers.origin === far.url })),
+        asked: far.files().map((call) => ({ method: call.method, path: call.path, authorized: call.headers.authorization.startsWith("Bearer fake-"), origin: call.headers.origin === far.url })),
         turns: (await prompts(place)).length,
         named: (await prompts(place)).some((line) => line.includes("sales.csv")),
       });

@@ -175,7 +175,7 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
 for (const format of [2, 3]) {
   test(`a repeated send is answered the same after a restart and a kill -9, format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
     const f = await fixture(t, format, { names: NAMES, arrange });
-    const ask = async (path = CHATS, method = "GET", body) => Promise.all([f.live.node, f.live.rust].map((side) => fetch(side.url + path, { method, headers: { ...f.ownerHeaders(side.url), ...(body ? { "content-type": "application/json" } : {}) }, body, signal: AbortSignal.timeout(20_000) }).then(async (r) => ({ status: r.status, body: await r.json() }))));
+    const ask = async (path = CHATS, method = "GET", body = undefined) => Promise.all([f.live.node, f.live.rust].map((side) => fetch(side.url + path, { method, headers: { ...f.ownerHeaders(side.url), ...(body ? { "content-type": "application/json" } : {}) }, ...(body ? { body } : {}), signal: AbortSignal.timeout(20_000) }).then(async (r) => ({ status: r.status, body: await r.json() }))));
     const [heads] = await ask();
     const list = [];
     for (const head of heads.body.conversations) {

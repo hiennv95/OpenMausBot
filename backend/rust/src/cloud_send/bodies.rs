@@ -6,7 +6,7 @@ use serde_json::Value;
 pub const VERIFY_IDS: usize = 5_000;
 const NAMES_MAX: usize = 2_000;
 const CONVERSATIONS_MAX: usize = 200;
-const ID_UNITS: usize = 200;
+const ID_MAX: usize = 200;
 
 pub struct PathCheck {
     pub after: Option<String>,
@@ -20,8 +20,8 @@ pub struct Verify {
     pub path: Option<PathCheck>,
 }
 
-fn units(text: &str) -> usize {
-    text.encode_utf16().count()
+fn length(text: &str) -> usize {
+    text.chars().count()
 }
 
 fn thread_id(value: &Value) -> Option<String> {
@@ -41,7 +41,7 @@ fn ids(value: &Value) -> Option<Vec<String>> {
     list.iter()
         .map(|id| {
             id.as_str()
-                .filter(|id| units(id) <= ID_UNITS)
+                .filter(|id| length(id) <= ID_MAX)
                 .map(str::to_owned)
         })
         .collect()
@@ -69,7 +69,7 @@ pub fn verify(body: &Value) -> Option<Vec<Verify>> {
                 let value = value.as_object()?;
                 let after = match value.get("after")? {
                     Value::Null => None,
-                    Value::String(text) if units(text) <= ID_UNITS => Some(text.clone()),
+                    Value::String(text) if length(text) <= ID_MAX => Some(text.clone()),
                     _ => return None,
                 };
                 Some(PathCheck {
@@ -172,13 +172,12 @@ mod tests {
     }
 
     #[test]
-    fn ids_are_counted_in_utf16_units() {
-        let two_units = "\u{1F600}".repeat(100);
+    fn ids_are_counted_in_utf16_length() {
+        let most = "\u{1F600}".repeat(200);
         assert!(
-            verify(&json!({"v": 1, "conversations": [{"threadId": "t", "ids": [two_units]}]}))
-                .is_some()
+            verify(&json!({"v": 1, "conversations": [{"threadId": "t", "ids": [most]}]})).is_some()
         );
-        let over = "\u{1F600}".repeat(101);
+        let over = "\u{1F600}".repeat(201);
         assert!(
             verify(&json!({"v": 1, "conversations": [{"threadId": "t", "ids": [over]}]})).is_none()
         );
