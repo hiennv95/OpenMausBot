@@ -57,3 +57,10 @@ test("a start that was installing a restored backup says so in place of the usua
   assert.ok(html.includes("This computer didn&#39;t open because it couldn&#39;t finish restoring a backup.") || html.includes("This computer didn't open because it couldn't finish restoring a backup."));
   assert.ok(!html.includes("Every OpenMausBot port answered"));
 });
+
+test("a chosen Rust backend that cannot run gets its own reason, not the slow-start one", () => {
+  const html = page(buildErrorPage({ allPortsOccupied: false, rustBackendUnavailable: true, logDir }));
+  assert.ok(html.includes("OMB_DESKTOP_BACKEND=rust"), html);
+  assert.ok(!html.includes("didn't come up in time"));
+  assert.ok(html.includes(path.join(logDir, "server.log")));
+});

@@ -172,7 +172,7 @@ test("main wires the always-on home: lending's own test, the first start's retry
   assert.match(MAIN_SOURCE, /installAlwaysOnHome\(\{[^}]*lending: \(\) => computerSharing\?\.lendingSomewhere\(\) === true/);
   assert.match(MAIN_SOURCE, /keepTrying: \(\) => alwaysOnHome\.on\(\)/);
   assert.match(MAIN_SOURCE, /if \(!serverReady && !desktopShutdownStarted\) serverSupervisor\.startLater\(startServerPackaged\);/);
-  assert.match(MAIN_SOURCE, /buildErrorPage\(\{ allPortsOccupied: serverStartConflictOnly, logDir: LOG_DIR, keepTrying: alwaysOnHome\.on\(\),/);
+  assert.match(MAIN_SOURCE, /buildErrorPage\(\{ allPortsOccupied: serverStartConflictOnly, rustBackendUnavailable: serverStartRustUnavailable, logDir: LOG_DIR, keepTrying: alwaysOnHome\.on\(\),/);
 });
 
 test("only a stable ready uptime resets the recovery budget", async (t) => {

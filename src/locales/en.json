@@ -11317,6 +11317,7 @@
   "native.dialog.serverStopped.body": "Automatic recovery could not restart the background server. Quit and reopen OpenMausBot to try again. Interrupted chat turns were not resent.\n\nServer log: {log}",
   "native.dialog.serverFailed.title": "Couldn't start the bot server",
   "native.dialog.serverFailed.portsTaken": "Every OpenMausBot port answered health checks from another process — likely a second copy of the app, or another program on ports 8799–28799. Quit that program, then quit and reopen OpenMausBot.",
+  "native.dialog.serverFailed.rustBackend": "OpenMausBot is set to use the Rust backend (OMB_DESKTOP_BACKEND=rust), but its omb-backend program is missing or built for another kind of computer, so no server was started. Remove OMB_DESKTOP_BACKEND to use the built-in server, or reinstall OpenMausBot.",
   "native.dialog.serverFailed.slow": "The background server didn't come up in time — this is usually slow startup, not a port conflict. Quit and reopen OpenMausBot.",
   "native.dialog.serverFailed.keepsHappening": "If it keeps happening, check {log}.",
   "native.dialog.serverFailed.keepTrying": "This computer is an always-on home, so it keeps trying to start the server every 5 minutes.",

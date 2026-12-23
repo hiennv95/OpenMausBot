@@ -127,8 +127,8 @@ function executableFixture(target) {
 }
 
 describe("pinned cloudflared packaging", () => {
-  it("stages both macOS architectures and only shipped desktop targets elsewhere", () => {
-    expect(targetsForHost("darwin")).toEqual(["darwin-arm64", "darwin-x64"]);
+  it("stages Apple silicon on macOS and only shipped desktop targets elsewhere", () => {
+    expect(targetsForHost("darwin")).toEqual(["darwin-arm64"]);
     expect(targetsForHost("linux")).toEqual(["linux-x64"]);
     expect(targetsForHost("win32")).toEqual(["win32-x64"]);
     expect(() => targetsForHost("freebsd")).toThrow(/unsupported/);
@@ -145,7 +145,6 @@ describe("pinned cloudflared packaging", () => {
     ]);
     expect(targetsForPreparation({ current: false, platform: "darwin", arch: "arm64" })).toEqual([
       "darwin-arm64",
-      "darwin-x64",
     ]);
     expect(targetsForPreparation({ current: true, platform: "linux", arch: "arm64" })).toEqual([
       "linux-arm64",

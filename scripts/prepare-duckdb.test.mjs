@@ -88,8 +88,8 @@ describe("the pin", () => {
     expect(() => pinnedDuckdbVersion(root)).toThrow(/found nothing/);
   });
 
-  it("stages both mac arches and x64 elsewhere", () => {
-    expect(targetsFor("darwin", {})).toEqual([{ platform: "darwin", arch: "arm64" }, { platform: "darwin", arch: "x64" }]);
+  it("stages Apple silicon on macOS and x64 elsewhere", () => {
+    expect(targetsFor("darwin", {})).toEqual([{ platform: "darwin", arch: "arm64" }]);
     expect(targetsFor("darwin", { OPENMAUSBOT_CUA_ARCHES: "arm64", OPENMAUSBOT_CUA_ARCHES_PARTIAL: "1" })).toEqual([{ platform: "darwin", arch: "arm64" }]);
     expect(targetsFor("linux", {})).toEqual([{ platform: "linux", arch: "x64" }]);
     // The Docker build stages the image's CPU, which need not be the build host's (linux/arm64 under buildx).

@@ -89,7 +89,7 @@
 
 ## Desktop host bridges missing on the Rust backend
 
-The desktop starts `omb-backend` by default (bd6a5f4a); `OMB_DESKTOP_BACKEND=node` rolls back. Decision (2026-12-17, advisor, relayed by the migration session): a missing bridge returns `OMB_RUST_BACKEND_UNSUPPORTED`, "Feature not yet on the Rust backend: <feature>.", and is not hidden. Pinning tests are in `electron/rust-server-child.node-test.mjs`.
+The desktop starts the Node server by default and starts the bundled `omb-backend` only with `OMB_DESKTOP_BACKEND=rust`, per the user's decision of 2026-12-14 in `tasks/plan.md` (switch the launcher last). The 2026-12-17 Rust default (bd6a5f4a) was an advisor proposal. With `OMB_DESKTOP_BACKEND=rust`, a missing or foreign-architecture binary stops the start with `OMB_DESKTOP_BACKEND=rust, but …. The Node server was not started.` and never falls back to Node. Decision (2026-12-17, advisor, relayed by the migration session): a missing bridge returns `OMB_RUST_BACKEND_UNSUPPORTED`, "Feature not yet on the Rust backend: <feature>.", and is not hidden. Pinning tests are in `electron/rust-server-child.node-test.mjs` and `verification/packaged-desktop-backend.test.mjs`.
 
 | Item | Type | Issue or link | Pinning test | Note | Reviewed by |
 | --- | --- | --- | --- | --- | --- |

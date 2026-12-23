@@ -1,4 +1,4 @@
-# One-button releases: builds macOS (arm64 + x64, signed, notarized, stapled),
+# One-button releases: builds macOS (arm64, signed, notarized, stapled),
 # Windows, and Ubuntu from ONE commit, assembles a complete draft in this
 # repository with verified feeds, and mirrors it to the legacy releases repo
 # so already-installed builds can cross the updater migration safely.
@@ -147,7 +147,7 @@ jobs:
         run: node scripts/release-ci.mjs
 
   mac:
-    name: macOS arm64 + x64 (sign, notarize, staple)
+    name: macOS arm64 (sign, notarize, staple)
     needs: prepare
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: macos-15
@@ -192,9 +192,9 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
         run: pnpm package:mac
 
-      - name: "Gate: both packaged apps use the canonical updater feed"
+      - name: "Gate: the packaged app uses the canonical updater feed"
         run: |
-          for app in release/mac-arm64/OpenMausBot.app release/mac/OpenMausBot.app; do
+          for app in release/mac-arm64/OpenMausBot.app; do
             update="$app/Contents/Resources/app-update.yml"
             test -f "$update" || { echo "::error::missing $update"; exit 1; }
             grep -Eq '^owner: milind-soni$' "$update" || { echo "::error::wrong update owner in $update"; exit 1; }
@@ -203,7 +203,7 @@ jobs:
 
       - name: "Gate: the signature must verify BEFORE notarization"
         run: |
-          for app in release/mac-arm64/OpenMausBot.app release/mac/OpenMausBot.app; do
+          for app in release/mac-arm64/OpenMausBot.app; do
             codesign --verify --deep --strict "$app"
             bin="$app/Contents/Resources/cloudflared/cloudflared"
             test -x "$bin" || { echo "::error::missing executable $bin"; exit 1; }
@@ -229,15 +229,14 @@ jobs:
         run: |
           case "$(node -p process.arch)" in
             arm64) resources="$PWD/release/mac-arm64/OpenMausBot.app/Contents/Resources" ;;
-            x64) resources="$PWD/release/mac/OpenMausBot.app/Contents/Resources" ;;
             *) exit 1 ;;
           esac
           node scripts/smoke-browser-bundle.mjs --resources "$resources"
           OMB_SMOKE_DIST="$resources/server" node scripts/smoke-packaged-server.mjs --browser-bundle "$resources/browser-engine"
 
-      - name: "Gate: both packaged servers start and every helper path resolves"
+      - name: "Gate: the packaged server starts and every helper path resolves"
         run: |
-          for app in release/mac-arm64/OpenMausBot.app release/mac/OpenMausBot.app; do
+          for app in release/mac-arm64/OpenMausBot.app; do
             res="$app/Contents/Resources"
             # the server tree is plain JS — runnable on the runner's node
             # regardless of the app binary's arch
@@ -324,16 +323,14 @@ jobs:
             echo "::error::could not staple $1 after 6 attempts"
             return 1
           }
-          for f in release/OpenMausBot-*-arm64.dmg release/OpenMausBot-*-x64.dmg release/mac-arm64/OpenMausBot.app release/mac/OpenMausBot.app; do
+          for f in release/OpenMausBot-*-arm64.dmg release/mac-arm64/OpenMausBot.app; do
             staple "$f"
           done
           v=$(node -p "require('./package.json').version")
-          rm -f "release/OpenMausBot-$v-arm64.zip" "release/OpenMausBot-$v-x64.zip"
+          rm -f "release/OpenMausBot-$v-arm64.zip"
           ditto -c -k --sequesterRsrc --keepParent release/mac-arm64/OpenMausBot.app "release/OpenMausBot-$v-arm64.zip"
-          ditto -c -k --sequesterRsrc --keepParent release/mac/OpenMausBot.app "release/OpenMausBot-$v-x64.zip"
           node scripts/regenerate-blockmaps.mjs \
-            "release/OpenMausBot-$v-arm64.zip" "release/OpenMausBot-$v-x64.zip" \
-            "release/OpenMausBot-$v-arm64.dmg" "release/OpenMausBot-$v-x64.dmg"
+            "release/OpenMausBot-$v-arm64.zip" "release/OpenMausBot-$v-arm64.dmg"
           # refreshes every hash from the post-staple bytes and refuses to
           # finish unless the feed matches the files on disk
           node scripts/regenerate-mac-feed.mjs
@@ -342,7 +339,6 @@ jobs:
         run: |
           v=$(node -p "require('./package.json').version")
           cp "release/OpenMausBot-$v-arm64.dmg" release/OpenMausBot.dmg
-          cp "release/OpenMausBot-$v-x64.dmg" release/OpenMausBot-intel.dmg
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -552,13 +548,9 @@ jobs:
             "OpenMausBot-$VERSION-arm64.zip.blockmap"
             "OpenMausBot-$VERSION-setup.exe"
             "OpenMausBot-$VERSION-setup.exe.blockmap"
-            "OpenMausBot-$VERSION-x64.dmg"
-            "OpenMausBot-$VERSION-x64.dmg.blockmap"
-            "OpenMausBot-$VERSION-x64.zip"
-            "OpenMausBot-$VERSION-x64.zip.blockmap"
             "OpenMausBot-$VERSION-x86_64.AppImage"
             "OpenMausBot-$VERSION-x86_64.rpm"
-            OpenMausBot-amd64.deb OpenMausBot-intel.dmg OpenMausBot-setup.exe OpenMausBot-x86_64.rpm
+            OpenMausBot-amd64.deb OpenMausBot-setup.exe OpenMausBot-x86_64.rpm
             OpenMausBot.AppImage OpenMausBot.dmg SHA256SUMS-ubuntu-x64.txt
           )
           for file in "${required[@]}"; do
@@ -575,9 +567,7 @@ jobs:
           const sha512 = (f) => createHash("sha512").update(readFileSync(f)).digest("base64");
           const expected = new Map([
             ["latest-mac.yml", [
-              "OpenMausBot-${{ needs.prepare.outputs.version }}-x64.zip",
               "OpenMausBot-${{ needs.prepare.outputs.version }}-arm64.zip",
-              "OpenMausBot-${{ needs.prepare.outputs.version }}-x64.dmg",
               "OpenMausBot-${{ needs.prepare.outputs.version }}-arm64.dmg",
             ]],
             ["latest.yml", ["OpenMausBot-${{ needs.prepare.outputs.version }}-setup.exe"]],

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import afterPack from "./after-pack.mjs";
+import afterPack, { validateNoEnterprise, validateOmbBackend } from "./after-pack.mjs";
 import { LICENSE_FILES } from "./cua-linux-release.mjs";
 
 const temporaryDirectories = [];
@@ -156,5 +156,66 @@ describe.skipIf(!canBuildMachO)("macOS afterPack platform-tools slices", () => {
     const { appOutDir } = macApp();
     await expect(afterPack({ electronPlatformName: "darwin", arch: 4, appOutDir }))
       .rejects.toThrow(/Unsupported macOS package architecture/);
+  });
+});
+
+describe.skipIf(process.platform === "win32")("packaged omb-backend", () => {
+  const elf = () => {
+    const bytes = Buffer.alloc(64);
+    bytes.set([0x7f, 0x45, 0x4c, 0x46, 2, 1]);
+    bytes.writeUInt16LE(62, 18);
+    return bytes;
+  };
+  const machO = (cpu) => {
+    const bytes = Buffer.alloc(32);
+    bytes.writeUInt32LE(0xfeedfacf, 0);
+    bytes.writeUInt32LE(cpu, 4);
+    return bytes;
+  };
+  function packaged(binary) {
+    const resources = fs.mkdtempSync(path.join(os.tmpdir(), "omb-after-pack-backend-"));
+    temporaryDirectories.push(resources);
+    fs.mkdirSync(path.join(resources, "licenses"));
+    fs.writeFileSync(path.join(resources, "licenses", "omb-backend-THIRD-PARTY-NOTICES.txt"), "notices", { mode: 0o664 });
+    if (binary) fs.writeFileSync(path.join(resources, "omb-backend"), binary, { mode: 0o775 });
+    return resources;
+  }
+
+  it("repairs modes of a binary built for the packaged architecture", async () => {
+    const resources = packaged(machO(0x0100000c));
+    await validateOmbBackend(resources, "darwin", "arm64", true);
+    expect(fs.lstatSync(path.join(resources, "omb-backend")).mode & 0o777).toBe(0o755);
+    expect(fs.lstatSync(path.join(resources, "licenses", "omb-backend-THIRD-PARTY-NOTICES.txt")).mode & 0o777).toBe(0o644);
+    await validateOmbBackend(packaged(elf()), "linux", "x64", true);
+  });
+
+  it("fails a real package that lacks the binary, and lets a resource-only fixture skip it", async () => {
+    await expect(validateOmbBackend(packaged(null), "darwin", "arm64", true)).rejects.toThrow(/ENOENT/);
+    await validateOmbBackend(packaged(null), "darwin", "arm64", false);
+  });
+
+  it("refuses a binary for another architecture or without its notices", async () => {
+    await expect(validateOmbBackend(packaged(machO(0x01000007)), "darwin", "arm64", true)).rejects.toThrow(/wrong omb-backend target: darwin-x64/);
+    const resources = packaged(elf());
+    fs.rmSync(path.join(resources, "licenses", "omb-backend-THIRD-PARTY-NOTICES.txt"));
+    await expect(validateOmbBackend(resources, "linux", "x64", true)).rejects.toThrow(/ENOENT/);
+  });
+
+  it("refuses a symlinked binary", async () => {
+    const resources = packaged(null);
+    fs.writeFileSync(path.join(resources, "real"), elf());
+    fs.symlinkSync(path.join(resources, "real"), path.join(resources, "omb-backend"));
+    await expect(validateOmbBackend(resources, "linux", "x64", true)).rejects.toThrow(/regular file/);
+  });
+});
+
+describe("the open-source desktop package", () => {
+  it("refuses any enterprise directory under the packaged resources", async () => {
+    const resources = fs.mkdtempSync(path.join(os.tmpdir(), "omb-after-pack-oss-"));
+    temporaryDirectories.push(resources);
+    fs.mkdirSync(path.join(resources, "server", "drivers"), { recursive: true });
+    await validateNoEnterprise(resources);
+    fs.mkdirSync(path.join(resources, "server", "Enterprise", "server"), { recursive: true });
+    await expect(validateNoEnterprise(resources)).rejects.toThrow(/Enterprise-licensed code in the open-source package: server\/Enterprise/);
   });
 });

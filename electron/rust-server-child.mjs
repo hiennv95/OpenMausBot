@@ -1,5 +1,6 @@
 import { spawn as spawnProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -34,19 +35,73 @@ function unsupported(type) {
 }
 
 export function desktopServerBackend(env = process.env) {
-  return env.OMB_DESKTOP_BACKEND === "node" ? "node" : "rust";
+  return env.OMB_DESKTOP_BACKEND === "rust" ? "rust" : "node";
 }
 
-export function rustServerBinary({ resourcesPath, env = process.env, exists = fs.existsSync }) {
+export function rustServerBinary({ resourcesPath, env = process.env, platform = process.platform, exists = fs.existsSync }) {
   if (env.OMB_RUST_BIN) return env.OMB_RUST_BIN;
-  const bundled = path.join(resourcesPath, "omb-backend");
+  const bundled = path.join(resourcesPath, platform === "win32" ? "omb-backend.exe" : "omb-backend");
   return exists(bundled) ? bundled : null;
 }
 
-export function startServerChild({ resourcesPath, env, dataDir, log, forkNode, backend = desktopServerBackend(), binaryFor = rustServerBinary, spawnRust = spawnRustServer }) {
-  const binary = backend === "rust" ? binaryFor({ resourcesPath }) : null;
-  if (backend === "rust" && !binary) log("omb-backend not found; starting the Node server");
-  return binary ? spawnRust({ binary, env, dataDir, log }) : forkNode();
+export const RUST_BACKEND_UNAVAILABLE = "OMB_RUST_BACKEND_UNAVAILABLE";
+
+export function executableTarget(bytes) {
+  if (bytes.length >= 8 && bytes.readUInt32LE(0) === 0xfeedfacf) {
+    return { 0x0100000c: "darwin-arm64", 0x01000007: "darwin-x64" }[bytes.readUInt32LE(4)] ?? null;
+  }
+  if (bytes.length >= 20 && bytes.readUInt32BE(0) === 0x7f454c46 && bytes[4] === 2 && bytes[5] === 1) {
+    return { 62: "linux-x64", 183: "linux-arm64" }[bytes.readUInt16LE(18)] ?? null;
+  }
+  if (bytes.length >= 0x40 && bytes[0] === 0x4d && bytes[1] === 0x5a) {
+    const pe = bytes.readUInt32LE(0x3c);
+    if (pe <= bytes.length - 6 && bytes.readUInt32BE(pe) === 0x50450000) {
+      return { 0x8664: "win32-x64", 0xaa64: "win32-arm64" }[bytes.readUInt16LE(pe + 4)] ?? null;
+    }
+  }
+  return null;
+}
+
+function binaryProblem(binary, machine) {
+  if (!binary) return "omb-backend was not found in the app's resources";
+  let bytes;
+  try {
+    const fd = fs.openSync(binary, "r");
+    try {
+      bytes = Buffer.alloc(4096);
+      bytes = bytes.subarray(0, fs.readSync(fd, bytes, 0, bytes.length, 0));
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch (error) {
+    return error?.code === "ENOENT" ? `omb-backend was not found at ${binary}` : `omb-backend at ${binary} cannot be read: ${error?.message ?? error}`;
+  }
+  const target = executableTarget(bytes);
+  if (!target) return `${binary} is not a ${machine} executable`;
+  if (target !== machine) return `${binary} is built for ${target}, this machine is ${machine}`;
+  return null;
+}
+
+function unavailableChild(message) {
+  const child = new EventEmitter();
+  child.pid = undefined;
+  child.rustBackendUnavailable = true;
+  child.kill = () => true;
+  child.postMessage = () => {
+    throw Object.assign(new Error(message), { code: RUST_BACKEND_UNAVAILABLE });
+  };
+  setImmediate(() => child.emit("exit", 1, null));
+  return child;
+}
+
+export function startServerChild({ resourcesPath, env, dataDir, log, forkNode, backend = desktopServerBackend(), binaryFor = rustServerBinary, spawnRust = spawnRustServer, platform = process.platform, arch = process.arch }) {
+  if (backend !== "rust") return forkNode();
+  const binary = binaryFor({ resourcesPath });
+  const problem = binaryProblem(binary, `${platform}-${arch}`);
+  if (!problem) return spawnRust({ binary, env, dataDir, log });
+  const message = `OMB_DESKTOP_BACKEND=rust, but ${problem}. The Node server was not started.`;
+  log(message);
+  return unavailableChild(message);
 }
 
 export function ensureEnvironmentId(dataDir) {
