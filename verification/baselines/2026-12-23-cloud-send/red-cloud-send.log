@@ -1,0 +1,1383 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Done in 3.2s using pnpm v10.33.0
+✖ cloud-send chats, format 2: every conversation by page, with rows bigger than a page (3314.816875ms)
+✖ cloud-send chats, format 2: a page never ends inside the active path (2916.883416ms)
+✖ cloud-send chats, format 2: a row added between two pages, and a conversation deleted (3061.367625ms)
+✖ cloud-send chats, format 3: every conversation by page, with rows bigger than a page (3380.289375ms)
+✖ cloud-send chats, format 3: a page never ends inside the active path (3071.879542ms)
+✖ cloud-send chats, format 3: a row added between two pages, and a conversation deleted (3040.988875ms)
+✖ cloud-send chats, format 2: attachments are served from the attachments folder only (2879.808ms)
+✖ cloud-send chats, format 2: a symlinked attachments folder (2881.228792ms)
+✖ cloud-send chats, format 3: attachments are served from the attachments folder only (2971.736209ms)
+✖ cloud-send chats, format 3: a symlinked attachments folder (2994.430334ms)
+✖ cloud-send chats, format 2: a check of ids and paths (2878.571209ms)
+✖ cloud-send chats, format 3: a check of ids and paths (3010.61ms)
+✖ cloud-send chats, one owner: every caller gets what pinned Node gives (2955.222625ms)
+✖ cloud-send chats, two admins: every caller gets what pinned Node gives (2821.575125ms)
+✖ cloud-send chats, a member: every caller gets what pinned Node gives (2864.11525ms)
+✖ cloud-send gate, format 2, one owner (2958.116167ms)
+✖ cloud-send gate, format 2, two admins (2921.982958ms)
+✖ cloud-send gate, format 2, a member (2761.068875ms)
+✖ cloud-send gate, format 3, one owner (2899.56325ms)
+✖ cloud-send gate, format 3, two admins (2888.061958ms)
+✖ cloud-send gate, format 3, a member (2986.48125ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 0
+ℹ fail 21
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 45449.630459
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:99:3
+✖ cloud-send chats, format 2: every conversation by page, with rows bigger than a page (3314.816875ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: 'cb1068e4-4f81-4ee9-9991-90c0b3f1e017',
+  -         busy: false,
+  -         last: 665,
+  -         lastId: 'huge-after',
+  -         settings: {
+  -           approvalMode: 'full',
+  -           autoApprove: false
+  -         },
+  -         threadId: '9597ebf0-2eee-4734-b222-eb90a0708cef'
+  -       },
+  -       {
+  -         bot: 'cb1068e4-4f81-4ee9-9991-90c0b3f1e017',
+  -         busy: false,
+  -         last: 663,
+  -         lastId: 'side-tail',
+  -         settings: {
+  -           approvalMode: 'full',
+  -           autoApprove: false
+  -         },
+  -         threadId: 'b13cafda-37ab-4bb1-a997-e75341ba10b7'
+  -       },
+  -       {
+  -         bot: 'cb1068e4-4f81-4ee9-9991-90c0b3f1e017',
+  -         busy: false,
+  -         last: 656,
+  -         lastId: 'cfb3fbc0-4e71-482e-b97e-f54d6b74c15c',
+  -         settings: {},
+  -         threadId: 'c051da2a-2ead-4db9-8638-53417ec0bd11'
+  -       },
+  -       {
+  -         bot: 'bf079b20-48dd-479d-baac-d3df7513e43c',
+  -         busy: false,
+  -         last: 2,
+  -         lastId: 'd6b0acf7-2ad6-4b1f-bb00-5bd1d7d98bd4',
+  -         settings: {},
+  -         threadId: 'c2adabb6-0e69-4b16-b4ab-e9b398394cb6'
+  -       },
+  -       {
+  -         bot: 'bf079b20-48dd-479d-baac-d3df7513e43c',
+  -         busy: false,
+  -         last: 6,
+  -         lastId: '97bb4ff1-f3b3-44ed-928b-f60670870786',
+  -         settings: {
+  -           approvalMode: 'ask',
+  -           autoApprove: false
+  -         },
+  -         threadId: '74987204-704a-4485-8fff-ee70e8fc3a4f'
+  -       },
+  -       {
+  -         bot: 'bf079b20-48dd-479d-baac-d3df7513e43c',
+  -         busy: false,
+  -         last: 4,
+  -         lastId: 'ba8019b6-15bd-47ed-80b7-b685f780c90e',
+  -         settings: {
+  -           approvalMode: 'ask',
+  -           autoApprove: false
+  -         },
+  -         threadId: '1c0b8670-6389-4c4b-b3bd-f08c7c585183'
+  -       },
+  -       {
+  -         busy: false,
+  -         last: 660,
+  -         lastId: 'd06584fd-4f32-416a-81ef-190d857e666a',
+  -         room: '4923ab42-3edd-4e39-801f-cd6d74483e26',
+  -         settings: {},
+  -         threadId: '7f8a74e5-2c35-4062-b544-dc3c4da385f3'
+  -       },
+  -       {
+  -         busy: false,
+  -         last: 659,
+  -         lastId: 'c9ef25c7-b324-4247-bd06-8b09716e841b',
+  -         room: '4923ab42-3edd-4e39-801f-cd6d74483e26',
+  -         settings: {},
+  -         threadId: 'd102118d-76d4-4aec-8f2f-262f22bd6808'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [
+  -       {
+  -         members: [
+  -           '50623de1-56ad-4c24-9caf-218b9c4860b5'
+  -         ],
+  -         room: '8b0a9835-ec76-49f6-949b-dafacf9b6728',
+  -         threadId: '2e350d6d-8ee5-4c78-bdd4-06ed447997aa'
+  -       }
+  -     ],
+  -     v: 1
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:102:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [Array] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:123:3
+✖ cloud-send chats, format 2: a page never ends inside the active path (2916.883416ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats?bot=ae1271f7-1290-4de3-9aed-5a6de983cf21
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: 'ae1271f7-1290-4de3-9aed-5a6de983cf21',
+  -         busy: false,
+  -         last: 657,
+  -         lastId: 'a01da388-e9d9-458b-95ef-de646b439033',
+  -         settings: {
+  -           approvalMode: 'full',
+  -           autoApprove: false
+  -         },
+  -         threadId: '06d5009d-f5fc-467f-8ab3-da81ab8d6b93'
+  -       },
+  -       {
+  -         bot: 'ae1271f7-1290-4de3-9aed-5a6de983cf21',
+  -         busy: false,
+  -         last: 656,
+  -         lastId: '7f80dbb9-7cea-42ad-b8bc-4f3b61806040',
+  -         settings: {},
+  -         threadId: '190bd2af-56b3-4b6e-a522-80cc466a8d0b'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async mainThread (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:69:24)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:125:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:138:3
+✖ cloud-send chats, format 2: a row added between two pages, and a conversation deleted (3061.367625ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats?bot=48909673-f2bd-4b06-9f5d-ce5c80ecde6d
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: '48909673-f2bd-4b06-9f5d-ce5c80ecde6d',
+  -         busy: false,
+  -         last: 657,
+  -         lastId: 'b4da4219-76b5-4741-8fb5-8f0727e8e1f2',
+  -         settings: {
+  -           approvalMode: 'full',
+  -           autoApprove: false
+  -         },
+  -         threadId: 'a339a489-e0ed-4808-9cd6-ad34bd0e6c94'
+  -       },
+  -       {
+  -         bot: '48909673-f2bd-4b06-9f5d-ce5c80ecde6d',
+  -         busy: false,
+  -         last: 656,
+  -         lastId: 'a02b6305-0612-4dd3-ad51-774a8f3c5623',
+  -         settings: {},
+  -         threadId: '7aad0df4-1b99-4afd-b3c4-b32cfe265acc'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async mainThread (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:69:24)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:140:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:99:3
+✖ cloud-send chats, format 3: every conversation by page, with rows bigger than a page (3380.289375ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: '02b0dbd7-1d25-4d8c-a027-1a6d960b57f2',
+  -         busy: false,
+  -         last: 665,
+  -         lastId: 'huge-after',
+  -         settings: {
+  -           approvalMode: 'full',
+  -           autoApprove: false
+  -         },
+  -         threadId: '29b5e514-9df0-4140-8327-8f089b93ec3c'
+  -       },
+  -       {
+  -         bot: '02b0dbd7-1d25-4d8c-a027-1a6d960b57f2',
+  -         busy: false,
+  -         last: 663,
+  -         lastId: 'side-tail',
+  -         settings: {
+  -           approvalMode: 'full',
+  -           autoApprove: false
+  -         },
+  -         threadId: '08f5e9d8-d4d1-43fc-9c51-26b88b9deba1'
+  -       },
+  -       {
+  -         bot: '02b0dbd7-1d25-4d8c-a027-1a6d960b57f2',
+  -         busy: false,
+  -         last: 656,
+  -         lastId: '2f94ad62-7a28-41bd-9e84-54a723080b0d',
+  -         settings: {},
+  -         threadId: 'de87ed4e-3a52-48c3-b136-fa8f81e60528'
+  -       },
+  -       {
+  -         bot: '41294837-ada6-4fc9-abda-b95466c90ea1',
+  -         busy: false,
+  -         last: 2,
+  -         lastId: 'f0cda3cd-2ec7-4b07-97ed-74e6577136eb',
+  -         settings: {},
+  -         threadId: '3b7fa33f-145c-4611-8408-99d670912d29'
+  -       },
+  -       {
+  -         bot: '41294837-ada6-4fc9-abda-b95466c90ea1',
+  -         busy: false,
+  -         last: 6,
+  -         lastId: '473f8c8b-08b4-460a-9b8f-e4a393d1486e',
+  -         settings: {
+  -           approvalMode: 'ask',
+  -           autoApprove: false
+  -         },
+  -         threadId: '36917f7d-3376-4c46-bf0b-48f4a6ca5d0b'
+  -       },
+  -       {
+  -         bot: '41294837-ada6-4fc9-abda-b95466c90ea1',
+  -         busy: false,
+  -         last: 4,
+  -         lastId: '431062da-3894-4444-bec1-b95ef0add85d',
+  -         settings: {
+  -           approvalMode: 'ask',
+  -           autoApprove: false
+  -         },
+  -         threadId: '5d1a2943-b29e-45a0-894a-178ec809b3ea'
+  -       },
+  -       {
+  -         busy: false,
+  -         last: 660,
+  -         lastId: '8a0e6a69-ed6f-408c-a915-d3e3ed0657bd',
+  -         room: '34b4a608-0be9-467e-a5ae-a004c273126b',
+  -         settings: {},
+  -         threadId: 'ddebee38-0680-471d-a05e-f3c05f5d1a5f'
+  -       },
+  -       {
+  -         busy: false,
+  -         last: 659,
+  -         lastId: 'e9cb2011-0216-404c-b9d4-47b67b76ecd1',
+  -         room: '34b4a608-0be9-467e-a5ae-a004c273126b',
+  -         settings: {},
+  -         threadId: '1b5fa193-8565-46c3-afe9-181f5d1a6212'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [
+  -       {
+  -         members: [
+  -           '6f3bb732-57a4-476d-9b19-8f8589caff08'
+  -         ],
+  -         room: 'a783199c-3ff0-45b7-8798-b82e81c165b6',
+  -         threadId: '564b9df7-80ae-49f4-9d3f-d158e3df37ac'
+  -       }
+  -     ],
+  -     v: 1
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:102:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [Array] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:123:3
+✖ cloud-send chats, format 3: a page never ends inside the active path (3071.879542ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats?bot=c7e913a2-d27f-4165-90d5-f0d1c608ca12
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: 'c7e913a2-d27f-4165-90d5-f0d1c608ca12',
+  -         busy: false,
+  -         last: 657,
+  -         lastId: 'c1c1cc46-d25c-406d-8275-640aa010ed4b',
+  -         settings: {
+  -           approvalMode: 'full',
+  -           autoApprove: false
+  -         },
+  -         threadId: '730d3e4c-5591-4a01-a2a3-b40745f1069a'
+  -       },
+  -       {
+  -         bot: 'c7e913a2-d27f-4165-90d5-f0d1c608ca12',
+  -         busy: false,
+  -         last: 656,
+  -         lastId: '2c524f1c-434c-437f-bce9-b0683ed57f52',
+  -         settings: {},
+  -         threadId: '780c5517-0011-4621-9616-b466a51f58bd'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async mainThread (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:69:24)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:125:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:138:3
+✖ cloud-send chats, format 3: a row added between two pages, and a conversation deleted (3040.988875ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats?bot=4f56ea81-6f17-45e7-ba17-fd3a41f9d58b
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: '4f56ea81-6f17-45e7-ba17-fd3a41f9d58b',
+  -         busy: false,
+  -         last: 657,
+  -         lastId: 'c2541184-67f7-4563-938c-13fdae80b53f',
+  -         settings: {
+  -           approvalMode: 'full',
+  -           autoApprove: false
+  -         },
+  -         threadId: 'b2295ae9-d27a-47a1-9d08-36d56e4abb12'
+  -       },
+  -       {
+  -         bot: '4f56ea81-6f17-45e7-ba17-fd3a41f9d58b',
+  -         busy: false,
+  -         last: 656,
+  -         lastId: 'c6277c88-532b-45b6-819b-a23cec53bdf4',
+  -         settings: {},
+  -         threadId: 'c0e90a19-e46b-495d-ab50-2ba2c0fd2254'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async mainThread (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:69:24)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:140:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:182:3
+✖ cloud-send chats, format 2: attachments are served from the attachments folder only (2879.808ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats?bot=f1bcc28d-5bbd-42b2-9810-eabf14273a5f
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: 'f1bcc28d-5bbd-42b2-9810-eabf14273a5f',
+  -         busy: false,
+  -         last: 657,
+  -         lastId: '6a6d63e9-719a-4077-97f2-7a2d45fbb628',
+  -         settings: {
+  -           approvalMode: 'full',
+  -           autoApprove: false
+  -         },
+  -         threadId: '693f810b-2a8c-4912-b129-18b0af757116'
+  -       },
+  -       {
+  -         bot: 'f1bcc28d-5bbd-42b2-9810-eabf14273a5f',
+  -         busy: false,
+  -         last: 656,
+  -         lastId: 'e502c63a-f267-47b3-956d-8cf45ae082c2',
+  -         settings: {},
+  -         threadId: 'edc69ca9-d7bb-4992-a9b1-aa5532796496'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async mainThread (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:69:24)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:199:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:224:3
+✖ cloud-send chats, format 2: a symlinked attachments folder (2881.228792ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats/attachment/aaaa-1.txt
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: 'aGVsbG8=',
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  -     'cache-control': 'no-store',
+  -     'content-length': '5',
+  -     'content-type': 'application/octet-stream',
+        'x-content-type-options': null
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:237:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/octet-stream', 'content-length': '5', 'cache-control': 'no-store', 'x-content-type-options': null }, body: 'aGVsbG8=' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:182:3
+✖ cloud-send chats, format 3: attachments are served from the attachments folder only (2971.736209ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats?bot=6de32e2d-8055-437d-8934-26d3cf7f7707
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: '6de32e2d-8055-437d-8934-26d3cf7f7707',
+  -         busy: false,
+  -         last: 657,
+  -         lastId: '4a5c6b18-fc10-460f-b1f5-008123ba5cb3',
+  -         settings: {
+  -           approvalMode: 'full',
+  -           autoApprove: false
+  -         },
+  -         threadId: 'c5842d89-31e5-4c7e-8614-77de5c5b56dd'
+  -       },
+  -       {
+  -         bot: '6de32e2d-8055-437d-8934-26d3cf7f7707',
+  -         busy: false,
+  -         last: 656,
+  -         lastId: '861250e3-f9e8-41fb-a08a-98ab59549e9b',
+  -         settings: {},
+  -         threadId: '2ad80b46-d08b-4a8d-8820-0d0e9ef510d8'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async mainThread (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:69:24)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:199:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:224:3
+✖ cloud-send chats, format 3: a symlinked attachments folder (2994.430334ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats/attachment/aaaa-1.txt
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: 'aGVsbG8=',
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  -     'cache-control': 'no-store',
+  -     'content-length': '5',
+  -     'content-type': 'application/octet-stream',
+        'x-content-type-options': null
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:237:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/octet-stream', 'content-length': '5', 'cache-control': 'no-store', 'x-content-type-options': null }, body: 'aGVsbG8=' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:245:3
+✖ cloud-send chats, format 2: a check of ids and paths (2878.571209ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats?bot=7fdf88cc-555b-4c1e-869f-99814d4d21e7
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: '7fdf88cc-555b-4c1e-869f-99814d4d21e7',
+  -         busy: false,
+  -         last: 657,
+  -         lastId: 'ea8d0ae5-9fe8-465d-8305-777c27b558cf',
+  -         settings: {
+  -           approvalMode: 'full',
+  -           autoApprove: false
+  -         },
+  -         threadId: '6ce09c3a-819c-42a7-a322-15d4f67d264d'
+  -       },
+  -       {
+  -         bot: '7fdf88cc-555b-4c1e-869f-99814d4d21e7',
+  -         busy: false,
+  -         last: 656,
+  -         lastId: '2cf45434-0e75-4886-8033-0d94c5485019',
+  -         settings: {},
+  -         threadId: '7196a40d-4254-481a-9f9a-d821cf6812de'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async mainThread (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:69:24)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:247:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:245:3
+✖ cloud-send chats, format 3: a check of ids and paths (3010.61ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats?bot=7cc4e484-f0db-4164-8144-b97a5281e4a3
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: '7cc4e484-f0db-4164-8144-b97a5281e4a3',
+  -         busy: false,
+  -         last: 657,
+  -         lastId: '30743539-0fb2-4e0c-9762-d2e132f128a2',
+  -         settings: {
+  -           approvalMode: 'full',
+  -           autoApprove: false
+  -         },
+  -         threadId: 'b15e0f30-ea31-40d3-8b90-ee686a4c6717'
+  -       },
+  -       {
+  -         bot: '7cc4e484-f0db-4164-8144-b97a5281e4a3',
+  -         busy: false,
+  -         last: 656,
+  -         lastId: '9b7d95e1-a569-4cc6-acd2-3b5b3821cfb1',
+  -         settings: {},
+  -         threadId: 'a7d169c4-55da-409c-93a7-f93a0b2990ca'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async mainThread (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:69:24)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:247:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:282:3
+✖ cloud-send chats, one owner: every caller gets what pinned Node gives (2955.222625ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats?bot=8c7628c5-2e5c-4bcb-8a69-adcdb89e7c61
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: '8c7628c5-2e5c-4bcb-8a69-adcdb89e7c61',
+  -         busy: false,
+  -         last: 657,
+  -         lastId: 'bedca672-e64c-4012-94f9-af942fb4092b',
+  -         settings: {
+  -           approvalMode: 'full',
+  -           autoApprove: false
+  -         },
+  -         threadId: 'ff5bdefc-0443-465b-bc94-021965a75b26'
+  -       },
+  -       {
+  -         bot: '8c7628c5-2e5c-4bcb-8a69-adcdb89e7c61',
+  -         busy: false,
+  -         last: 656,
+  -         lastId: 'be8dcb6e-d2c7-4d16-9c00-8e72984aa7ea',
+  -         settings: {},
+  -         threadId: '6f48e5d0-05b5-4a7f-adbc-b68589e0e13d'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async mainThread (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:69:24)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:284:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:282:3
+✖ cloud-send chats, two admins: every caller gets what pinned Node gives (2821.575125ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats?bot=1afa1c66-4288-40fd-bd92-21d4213b0d86
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: '1afa1c66-4288-40fd-bd92-21d4213b0d86',
+  -         busy: false,
+  -         last: 657,
+  -         lastId: 'c66b39f8-dc9e-42d6-8a7c-dac431ac9ba4',
+  -         settings: {
+  -           approvalMode: 'full',
+  -           autoApprove: false
+  -         },
+  -         threadId: '4b7cab96-ad5c-47be-8e1f-9907feae6c51'
+  -       },
+  -       {
+  -         bot: '1afa1c66-4288-40fd-bd92-21d4213b0d86',
+  -         busy: false,
+  -         last: 656,
+  -         lastId: 'a6e8c6f4-dd31-4ae7-ae32-5f3f5d9c2c89',
+  -         settings: {},
+  -         threadId: 'c7cd9574-44c1-41cb-995f-253153a05b84'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async mainThread (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:69:24)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:284:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:282:3
+✖ cloud-send chats, a member: every caller gets what pinned Node gives (2864.11525ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats?bot=1b659997-eb2d-4c1f-83c2-7c953013cdff
+  + actual - expected
+  
+    {
+  +   body: '',
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: '1b659997-eb2d-4c1f-83c2-7c953013cdff',
+  -         busy: false,
+  -         last: 657,
+  -         lastId: '279b1c79-eb1f-455a-a7c6-4c63c1040f24',
+  -         settings: {
+  -           approvalMode: 'full',
+  -           autoApprove: false
+  -         },
+  -         threadId: '86437f8f-1757-4b7e-ac14-262d79b04ab5'
+  -       },
+  -       {
+  -         bot: '1b659997-eb2d-4c1f-83c2-7c953013cdff',
+  -         busy: false,
+  -         last: 656,
+  -         lastId: '8be9c7e0-d8cd-4e55-bceb-0cd012034fbe',
+  -         settings: {},
+  -         threadId: '0784cc70-33d2-4591-8e50-1d0c88586d62'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+      headers: {
+  +     'cache-control': null,
+  +     'content-length': '0',
+  +     'content-type': null,
+  +     'x-content-type-options': null
+  -     'cache-control': 'no-store',
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 404
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async mainThread (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:69:24)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:284:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, headers: { 'content-type': null, 'content-length': '0', 'cache-control': null, 'x-content-type-options': null }, body: '' },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-gate.test.mjs:22:3
+✖ cloud-send gate, format 2, one owner (2958.116167ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: '5c4b2f88-faa6-4e84-95ee-f50bf5a5c874',
+  -         busy: false,
+  -         last: 2,
+  -         lastId: '788c1b3a-2baa-40fb-b2db-ba0e73447279',
+  -         settings: {},
+  -         threadId: '655e56c1-3a8e-4129-94eb-73f1be8a2918'
+  -       },
+  -       {
+  -         bot: '5c4b2f88-faa6-4e84-95ee-f50bf5a5c874',
+  -         busy: false,
+  -         last: 6,
+  -         lastId: 'ee4ed940-7cc1-4ea8-8003-02e4a827f33f',
+  -         settings: {
+  -           approvalMode: 'ask',
+  -           autoApprove: false
+  -         },
+  -         threadId: 'aa893940-7597-4b5e-ad44-c5ffd40352d3'
+  -       },
+  -       {
+  -         bot: '5c4b2f88-faa6-4e84-95ee-f50bf5a5c874',
+  -         busy: false,
+  -         last: 4,
+  -         lastId: '9e4e69f5-8dfc-4646-b37b-fb5fea4f22fd',
+  -         settings: {
+  -           approvalMode: 'ask',
+  -           autoApprove: false
+  -         },
+  -         threadId: '67eab9d9-baca-485f-8c8b-2bb4f61536cf'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-gate.test.mjs:37:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-gate.test.mjs:22:3
+✖ cloud-send gate, format 2, two admins (2921.982958ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: '472445e6-28e9-4e56-a833-96567b5ba779',
+  -         busy: false,
+  -         last: 2,
+  -         lastId: 'c7954b18-c0e4-427a-9d2a-9ec3bf8e9988',
+  -         settings: {},
+  -         threadId: '5c46220a-3bec-4e18-9e9b-06dcb96ba704'
+  -       },
+  -       {
+  -         bot: '472445e6-28e9-4e56-a833-96567b5ba779',
+  -         busy: false,
+  -         last: 6,
+  -         lastId: 'f66d37dd-3f4a-4faa-9982-fbde0be80b64',
+  -         settings: {
+  -           approvalMode: 'ask',
+  -           autoApprove: false
+  -         },
+  -         threadId: '782aec1d-f6b9-465a-a796-a33ab28f6321'
+  -       },
+  -       {
+  -         bot: '472445e6-28e9-4e56-a833-96567b5ba779',
+  -         busy: false,
+  -         last: 4,
+  -         lastId: 'eb1be33f-a007-4942-b64a-a1d236b6f858',
+  -         settings: {
+  -           approvalMode: 'ask',
+  -           autoApprove: false
+  -         },
+  -         threadId: 'a7aa0eb5-1671-49a9-983d-e17618a456d7'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-gate.test.mjs:37:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-gate.test.mjs:22:3
+✖ cloud-send gate, format 2, a member (2761.068875ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: 'ceb8986c-a780-44db-8d62-501d614464e3',
+  -         busy: false,
+  -         last: 2,
+  -         lastId: 'dc926540-cc32-4f8d-917b-8e1524d02413',
+  -         settings: {},
+  -         threadId: 'bafa91aa-01b3-4563-8c5a-550c1fd94502'
+  -       },
+  -       {
+  -         bot: 'ceb8986c-a780-44db-8d62-501d614464e3',
+  -         busy: false,
+  -         last: 6,
+  -         lastId: 'b2d72ca8-f92d-407d-bb4a-d1f8b0d1f91a',
+  -         settings: {
+  -           approvalMode: 'ask',
+  -           autoApprove: false
+  -         },
+  -         threadId: '06819859-6e65-4f87-9812-c4c8c7c586b7'
+  -       },
+  -       {
+  -         bot: 'ceb8986c-a780-44db-8d62-501d614464e3',
+  -         busy: false,
+  -         last: 4,
+  -         lastId: '9449689f-ea74-4ab8-bb00-4f03f1701824',
+  -         settings: {
+  -           approvalMode: 'ask',
+  -           autoApprove: false
+  -         },
+  -         threadId: 'b4fb15c3-3e45-499d-bb03-a2a53496071a'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-gate.test.mjs:37:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-gate.test.mjs:22:3
+✖ cloud-send gate, format 3, one owner (2899.56325ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: '3140dac2-1cb7-42ba-a6bb-6b2e78272c96',
+  -         busy: false,
+  -         last: 2,
+  -         lastId: '3246dfa1-1374-427a-9e55-b607e503cebd',
+  -         settings: {},
+  -         threadId: '05797bbc-e675-447e-b62d-1c5611ba6ad0'
+  -       },
+  -       {
+  -         bot: '3140dac2-1cb7-42ba-a6bb-6b2e78272c96',
+  -         busy: false,
+  -         last: 6,
+  -         lastId: '14c2d869-3277-4bd3-bc5d-3de4e086ad76',
+  -         settings: {
+  -           approvalMode: 'ask',
+  -           autoApprove: false
+  -         },
+  -         threadId: '31d9673d-4716-4773-94be-c22f7f508073'
+  -       },
+  -       {
+  -         bot: '3140dac2-1cb7-42ba-a6bb-6b2e78272c96',
+  -         busy: false,
+  -         last: 4,
+  -         lastId: '61aa2750-10ad-465c-ba15-8d276bd13e6d',
+  -         settings: {
+  -           approvalMode: 'ask',
+  -           autoApprove: false
+  -         },
+  -         threadId: '99ca81db-b256-4082-8ab8-43cf3abf8c6f'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-gate.test.mjs:37:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-gate.test.mjs:22:3
+✖ cloud-send gate, format 3, two admins (2888.061958ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: '3961af9c-aaab-4eb0-886d-24cb34a0e60b',
+  -         busy: false,
+  -         last: 2,
+  -         lastId: 'd8c81ce8-b7e9-4258-97df-237a204b661c',
+  -         settings: {},
+  -         threadId: '9203af16-f343-4495-9fe6-13d4fd2433cf'
+  -       },
+  -       {
+  -         bot: '3961af9c-aaab-4eb0-886d-24cb34a0e60b',
+  -         busy: false,
+  -         last: 6,
+  -         lastId: '23eef9c4-da0f-4db4-ac41-9b6242934294',
+  -         settings: {
+  -           approvalMode: 'ask',
+  -           autoApprove: false
+  -         },
+  -         threadId: '015d9689-48e8-400f-af42-046fc054a39e'
+  -       },
+  -       {
+  -         bot: '3961af9c-aaab-4eb0-886d-24cb34a0e60b',
+  -         busy: false,
+  -         last: 4,
+  -         lastId: 'f16186a2-96c1-4407-8a6b-98d1b14c6ab4',
+  -         settings: {
+  -           approvalMode: 'ask',
+  -           autoApprove: false
+  -         },
+  -         threadId: '67a925b0-dfe1-46cc-8f30-e3b05ab69715'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-gate.test.mjs:37:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-gate.test.mjs:22:3
+✖ cloud-send gate, format 3, a member (2986.48125ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats
+  + actual - expected
+  
+    {
+  +   body: null,
+  +   status: 404
+  -   body: {
+  -     conversations: [
+  -       {
+  -         bot: '7a048f97-838b-41cb-a0d4-0bc83a409b62',
+  -         busy: false,
+  -         last: 2,
+  -         lastId: '840aff20-8d52-46fd-8774-cef5796254ff',
+  -         settings: {},
+  -         threadId: 'cb84d3a3-5ba8-4e19-ad9e-d465004d73c8'
+  -       },
+  -       {
+  -         bot: '7a048f97-838b-41cb-a0d4-0bc83a409b62',
+  -         busy: false,
+  -         last: 6,
+  -         lastId: '41f4a3a7-bed7-4e33-87cd-41b0a1f53417',
+  -         settings: {
+  -           approvalMode: 'ask',
+  -           autoApprove: false
+  -         },
+  -         threadId: '38a1e490-26af-4b8e-998c-92c89cd3df42'
+  -       },
+  -       {
+  -         bot: '7a048f97-838b-41cb-a0d4-0bc83a409b62',
+  -         busy: false,
+  -         last: 4,
+  -         lastId: 'a45f1fc3-eefd-4e25-aba6-aac4c6958901',
+  -         settings: {
+  -           approvalMode: 'ask',
+  -           autoApprove: false
+  -         },
+  -         threadId: 'c7307fcf-8921-4f73-80f4-540744ff13e0'
+  -       }
+  -     ],
+  -     dataDir: '<dir>',
+  -     rooms: [],
+  -     v: 1
+  -   },
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-gate.test.mjs:37:18)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 404, body: null },
+    expected: { status: 200, body: { v: 1, dataDir: '<dir>', conversations: [Array], rooms: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

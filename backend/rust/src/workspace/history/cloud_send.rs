@@ -1,0 +1,542 @@
+use super::move_state::{authorize, require_desktop_main, require_one_owner};
+use super::{Reads, error};
+use crate::workspace::CompanionRead;
+use axum::body::{Body, to_bytes};
+use axum::extract::State;
+use axum::http::{HeaderValue, Method, StatusCode, Uri, header};
+use axum::response::{IntoResponse, Response};
+use axum::{Extension, Json};
+use omb_backend::cloud_send::chats::{self, Roster};
+use omb_backend::cloud_send::files;
+use omb_backend::cloud_send::{bodies, transcript::stored_name};
+use omb_backend::js_data;
+use omb_backend::registry::{Part, ReadError, read_leased_part};
+use rusqlite::{Connection, TransactionBehavior};
+use serde_json::{Value, json};
+use std::io;
+use std::path::PathBuf;
+
+mod attachment;
+
+const PREFIX: &str = "/api/cloud-send";
+const ATTACHMENT_MAX_BYTES: u64 = 100 * 1024 * 1024;
+const VERIFY_BODY_MAX: usize = 2 * 1024 * 1024;
+const NAMES_BODY_MAX: usize = 256 * 1024;
+const UNSERVED: &str = "This part of a move to My Cloud is not available on this server yet.";
+const SCOPE_GONE: &str = "This move's bots are no longer known here.";
+
+struct Caller {
+    phone: bool,
+    owner: bool,
+    home: bool,
+}
+
+fn no_store(mut response: Response) -> Response {
+    let headers = response.headers_mut();
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    response
+}
+
+fn answer(status: StatusCode, body: Value) -> Response {
+    no_store((status, Json(body)).into_response())
+}
+
+fn say(status: StatusCode, message: &str) -> Response {
+    answer(status, json!({ "error": message }))
+}
+
+fn unserved() -> Response {
+    say(StatusCode::NOT_IMPLEMENTED, UNSERVED)
+}
+
+fn not_allowed() -> Response {
+    say(StatusCode::METHOD_NOT_ALLOWED, "method not allowed")
+}
+
+fn no_route(method: &Method, path: &str) -> Response {
+    say(StatusCode::NOT_FOUND, &format!("no route: {method} {path}"))
+}
+
+fn query(uri: &Uri, key: &str) -> Option<String> {
+    url::form_urlencoded::parse(uri.query().unwrap_or("").as_bytes())
+        .find(|(name, _)| name == key)
+        .map(|(_, value)| value.into_owned())
+}
+
+async fn caller(
+    reads: &Reads,
+    headers: &axum::http::HeaderMap,
+    method: &Method,
+) -> Result<Caller, Box<Response>> {
+    let phone = authorize(reads, headers, method, false)?;
+    if phone {
+        let owner = require_one_owner(reads).await.is_ok();
+        return Ok(Caller {
+            phone,
+            owner,
+            home: owner,
+        });
+    }
+    let owner = require_desktop_main(reads, headers, false).is_ok();
+    Ok(Caller {
+        phone,
+        owner,
+        home: false,
+    })
+}
+
+fn owner_only(caller: &Caller, refusal: &str) -> Response {
+    if caller.owner {
+        unserved()
+    } else {
+        say(StatusCode::FORBIDDEN, refusal)
+    }
+}
+
+pub(super) async fn serve(
+    State(reads): State<Reads>,
+    uri: Uri,
+    method: Method,
+    headers: axum::http::HeaderMap,
+    companion: Option<Extension<CompanionRead>>,
+    body: Body,
+) -> Response {
+    let path = uri.path();
+    if companion.is_some() {
+        return no_route(&method, path);
+    }
+    let caller = match caller(&reads, &headers, &method).await {
+        Ok(caller) => caller,
+        Err(refusal) => return no_store(*refusal),
+    };
+    if path == "/api/move/freeze" {
+        return match (caller.phone, &method) {
+            (true, _) => say(
+                StatusCode::FORBIDDEN,
+                "Only OpenMausBot on this computer can do this.",
+            ),
+            (false, &Method::GET | &Method::POST | &Method::DELETE) => unserved(),
+            (false, _) => not_allowed(),
+        };
+    }
+    if query(&uri, "scope").is_some() {
+        return say(StatusCode::CONFLICT, SCOPE_GONE);
+    }
+    let Some(sub) = path.strip_prefix(PREFIX) else {
+        return no_route(&method, path);
+    };
+    let get = method == Method::GET;
+    let post = method == Method::POST;
+    match sub {
+        "" if get => unserved(),
+        "" => not_allowed(),
+        "/manifest" if get => unserved(),
+        "/manifest" => not_allowed(),
+        "/changes" if caller.home => say(StatusCode::NOT_FOUND, "not found"),
+        "/changes" if get => unserved(),
+        "/changes" => not_allowed(),
+        "/files" if get => files_route(&reads, &uri).await,
+        "/files" if post => owner_only(&caller, "Only My Cloud's owner can move files into it."),
+        "/scope" | "/home" if post => unserved(),
+        "/scope" | "/home" | "/files" => not_allowed(),
+        "/kind" if get || method == Method::DELETE => unserved(),
+        "/kind" if method == Method::PUT => {
+            owner_only(&caller, "Only My Cloud's owner can move things into it.")
+        }
+        "/copied" if get => unserved(),
+        "/copied" if post => owner_only(&caller, "Only My Cloud's owner can copy things into it."),
+        "/memory" if get => unserved(),
+        "/memory" if post => owner_only(&caller, "Only My Cloud's owner can move memory into it."),
+        "/kind" | "/copied" | "/memory" => not_allowed(),
+        "/lease" | "/arrived" if caller.home && post => unserved(),
+        "/lease" | "/arrived" if caller.home => not_allowed(),
+        "/verify-secrets" if !caller.home => say(StatusCode::NOT_FOUND, "not found"),
+        "/verify-secrets" if post => unserved(),
+        "/verify-secrets" => not_allowed(),
+        "/chats" | "/chats/ids" | "/chats/rows" | "/chats/verify" | "/chats/attachments"
+        | "/chats/settings" | "/chats/owner" => {
+            chats_route(&reads, &uri, &method, &caller, sub, body).await
+        }
+        _ if sub.starts_with("/chats/") => attachment_route(&reads, &method, sub).await,
+        _ => no_route(&method, path),
+    }
+}
+
+fn io_failed(what: &str, cause: &io::Error) -> Response {
+    eprintln!("cloud send: {cause}");
+    say(
+        StatusCode::SERVICE_UNAVAILABLE,
+        &format!("Could not read this computer's {what}."),
+    )
+}
+
+fn records(
+    lease: &omb_backend::workspace_lease::WorkspaceLease,
+    part: Part,
+) -> io::Result<Vec<Value>> {
+    match read_leased_part(lease, part) {
+        Ok(Value::Array(records)) => Ok(records),
+        Ok(_) => Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "roster is not a list",
+        )),
+        Err(ReadError::File(error)) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(error) => Err(io::Error::other(format!("{error:?}"))),
+    }
+}
+
+/// The messages database, or an empty one while this workspace has none yet.
+fn with_rows<T>(reads: &Reads, work: impl FnOnce(&Connection) -> io::Result<T>) -> io::Result<T> {
+    let mut guard = reads.history.database()?;
+    match guard.as_mut() {
+        Some(db) => {
+            let tx = db
+                .transaction_with_behavior(TransactionBehavior::Deferred)
+                .map_err(io::Error::other)?;
+            work(&tx)
+        }
+        None => {
+            let empty = Connection::open_in_memory().map_err(io::Error::other)?;
+            empty
+                .execute_batch(
+                    "CREATE TABLE messages (thread_id TEXT NOT NULL, id TEXT NOT NULL, at INTEGER, role TEXT, kind TEXT, text TEXT, json TEXT NOT NULL);
+                     CREATE TABLE thread_state (thread_id TEXT PRIMARY KEY, active_leaf_id TEXT);",
+                )
+                .map_err(io::Error::other)?;
+            work(&empty)
+        }
+    }
+}
+
+async fn directory(reads: &Reads) -> io::Result<PathBuf> {
+    let lease = reads.lease.clone().lock_owned().await;
+    tokio::task::spawn_blocking(move || {
+        lease.ensure_current()?;
+        Ok(lease.directory().to_owned())
+    })
+    .await
+    .map_err(io::Error::other)?
+}
+
+async fn roster(reads: &Reads) -> io::Result<(Vec<Value>, Vec<Value>, PathBuf)> {
+    let lease = reads.lease.clone().lock_owned().await;
+    tokio::task::spawn_blocking(move || {
+        lease.ensure_current()?;
+        Ok((
+            records(&lease, Part::Bots)?,
+            records(&lease, Part::Rooms)?,
+            lease.directory().to_owned(),
+        ))
+    })
+    .await
+    .map_err(io::Error::other)?
+}
+
+enum Outcome {
+    Found(Value),
+    NoConversation,
+    BadBody,
+}
+
+fn valid_id(text: &str, limit: usize) -> bool {
+    (1..=limit).contains(&text.len())
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+}
+
+async fn read_body(body: Body, limit: usize) -> Result<Value, Response> {
+    let bytes = to_bytes(body, limit)
+        .await
+        .map_err(|_| error(StatusCode::PAYLOAD_TOO_LARGE, "body too large"))?;
+    if bytes.is_empty() {
+        return Ok(json!({}));
+    }
+    omb_backend::json_input::from_slice(&bytes)
+        .map_err(|_| error(StatusCode::BAD_REQUEST, "invalid JSON body"))
+}
+
+async fn chats_route(
+    reads: &Reads,
+    uri: &Uri,
+    method: &Method,
+    caller: &Caller,
+    sub: &str,
+    body: Body,
+) -> Response {
+    let (post, get) = (method == Method::POST, method == Method::GET);
+    match sub {
+        "/chats/settings" if post => {
+            return owner_only(
+                caller,
+                "Only My Cloud's owner can set its conversations as they were.",
+            );
+        }
+        "/chats/owner" if post => {
+            return owner_only(
+                caller,
+                "Only My Cloud's owner can say which of its lines are theirs.",
+            );
+        }
+        "/chats" if post => return unserved(),
+        "/chats" | "/chats/ids" | "/chats/rows" if !get => return not_allowed(),
+        "/chats/verify" | "/chats/attachments" if !post => return not_allowed(),
+        "/chats/settings" | "/chats/owner" => return not_allowed(),
+        _ => {}
+    }
+    let sent = match sub {
+        "/chats/verify" => Some(read_body(body, VERIFY_BODY_MAX).await),
+        "/chats/attachments" => Some(read_body(body, NAMES_BODY_MAX).await),
+        _ => None,
+    };
+    let sent = match sent.transpose() {
+        Ok(sent) => sent,
+        Err(refusal) => return refusal,
+    };
+    let Some(permit) = reads.slots.acquire().await else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    let (bots, rooms, dir) = match roster(reads).await {
+        Ok(found) => found,
+        Err(cause) => return io_failed("chats", &cause),
+    };
+    let reads = reads.clone();
+    let (route, uri, stamps) = (sub.to_owned(), uri.clone(), caller.phone || !caller.owner);
+    let result = tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        let roster = Roster {
+            bots: &bots,
+            rooms: &rooms,
+        };
+        let shown = dir.to_string_lossy().into_owned();
+        let folder = dir.join("attachments");
+        let asked = |key: &str| query(&uri, key);
+        let thread = asked("thread").unwrap_or_default();
+        let found = |value: Option<Value>, missing: Outcome| value.map_or(missing, Outcome::Found);
+        match route.as_str() {
+            "/chats" => {
+                let only = asked("bot").filter(|bot| valid_id(bot, 128));
+                with_rows(&reads, |db| {
+                    let (mut answer, threads) =
+                        chats::conversations(db, &roster, &shown, only.as_deref())?;
+                    if asked("attachments").as_deref() == Some("1") {
+                        let sizes = chats::attachment_names(db, &threads, &shown)?
+                            .into_iter()
+                            .filter_map(|name| {
+                                attachment::size_of(&folder, &name)
+                                    .map(|size| json!({"name": name, "size": size}))
+                            })
+                            .collect::<Vec<_>>();
+                        answer["attachments"] = Value::Array(sizes);
+                    }
+                    Ok(Outcome::Found(answer))
+                })
+            }
+            "/chats/ids" => {
+                let from = js_data::number(&asked("from").unwrap_or_else(|| "0".into()));
+                with_rows(&reads, |db| {
+                    Ok(found(
+                        chats::ids(db, &roster, &thread, from)?,
+                        Outcome::NoConversation,
+                    ))
+                })
+            }
+            "/chats/rows" => {
+                let after = js_data::number(&asked("after").unwrap_or_else(|| "0".into()));
+                let id = asked("id");
+                with_rows(&reads, |db| {
+                    Ok(found(
+                        chats::page(db, &roster, &shown, &thread, after, id.as_deref())?,
+                        Outcome::NoConversation,
+                    ))
+                })
+            }
+            "/chats/verify" => match sent.as_ref().and_then(bodies::verify) {
+                Some(asked) => with_rows(&reads, |db| {
+                    chats::verify(db, &roster, &asked, stamps).map(Outcome::Found)
+                }),
+                None => Ok(Outcome::BadBody),
+            },
+            _ => match sent.as_ref().and_then(bodies::names) {
+                Some(names) => {
+                    let mut seen = std::collections::HashSet::new();
+                    let missing: Vec<String> = names
+                        .into_iter()
+                        .filter(|name| {
+                            seen.insert(name.clone())
+                                && stored_name(name)
+                                && !attachment::held(&folder, name)
+                        })
+                        .collect();
+                    Ok(Outcome::Found(json!({ "missing": missing })))
+                }
+                None => Ok(Outcome::BadBody),
+            },
+        }
+    })
+    .await;
+    match (result, sub) {
+        (Ok(Ok(Outcome::Found(value))), _) => answer(StatusCode::OK, value),
+        (Ok(Ok(Outcome::NoConversation)), _) => say(StatusCode::NOT_FOUND, "no such conversation"),
+        (Ok(Ok(Outcome::BadBody)), "/chats/verify") => say(
+            StatusCode::BAD_REQUEST,
+            "send { v: 1, conversations: [{ threadId, ids, path }] }, at most 5000 ids of each",
+        ),
+        (Ok(Ok(Outcome::BadBody)), _) => say(StatusCode::BAD_REQUEST, "send { names }"),
+        (Ok(Err(cause)), _) => io_failed("chats", &cause),
+        (Err(_), _) => say(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Could not read this computer's chats.",
+        ),
+    }
+}
+
+async fn attachment_route(reads: &Reads, method: &Method, sub: &str) -> Response {
+    let Some(name) = sub
+        .strip_prefix("/chats/attachment/")
+        .filter(|name| !name.is_empty() && !name.contains('/'))
+    else {
+        return not_allowed();
+    };
+    if !stored_name(name) {
+        return say(StatusCode::NOT_FOUND, "no such attachment");
+    }
+    if method == Method::POST {
+        return unserved();
+    }
+    if method != Method::GET {
+        return not_allowed();
+    }
+    let Some(permit) = reads.asset_slots.acquire().await else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    let folder = match directory(reads).await {
+        Ok(dir) => dir.join("attachments"),
+        Err(cause) => return io_failed("chats", &cause),
+    };
+    let name = name.to_owned();
+    let opened = tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        attachment::open_contained(&folder, &name).filter(|(_, size)| *size <= ATTACHMENT_MAX_BYTES)
+    })
+    .await;
+    let Ok(Some((file, size))) = opened else {
+        return say(StatusCode::NOT_FOUND, "no such attachment");
+    };
+    let mut response = Response::new(attachment::body(file, size));
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/octet-stream"),
+    );
+    headers.insert(header::CONTENT_LENGTH, HeaderValue::from(size));
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+}
+
+const FILE_PART_BYTES: usize = 8 * 1024 * 1024;
+
+fn part_query(uri: &Uri) -> Option<(String, u64, usize)> {
+    let mut last = std::collections::HashMap::new();
+    for (name, value) in url::form_urlencoded::parse(uri.query().unwrap_or("").as_bytes()) {
+        last.insert(name.into_owned(), value.into_owned());
+    }
+    let whole = |key: &str, least: f64, most: f64| {
+        let number = js_data::number(last.get(key)?);
+        (number.fract() == 0.0 && number >= least && number <= most).then_some(number)
+    };
+    let path = last
+        .get("path")
+        .filter(|path| path.encode_utf16().count() <= 4096)?;
+    let offset = whole("offset", 0.0, 9_007_199_254_740_991.0)?;
+    let length = whole("length", 1.0, FILE_PART_BYTES as f64)?;
+    Some((path.clone(), offset as u64, length as usize))
+}
+
+async fn files_route(reads: &Reads, uri: &Uri) -> Response {
+    let part = url::form_urlencoded::parse(uri.query().unwrap_or("").as_bytes())
+        .any(|(name, _)| name == "path");
+    let bot = query(uri, "bot").filter(|bot| valid_id(bot, 128));
+    let Some(permit) = reads.asset_slots.acquire().await else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    let found = async {
+        let (bots, _, _) = roster(reads).await?;
+        let lease = reads.lease.clone().lock_owned().await;
+        let root = tokio::task::spawn_blocking(move || lease.open_root())
+            .await
+            .map_err(io::Error::other)??;
+        Ok::<_, io::Error>((bots, root))
+    }
+    .await;
+    let (bots, root) = match found {
+        Ok(found) => found,
+        Err(cause) => return io_failed("files", &cause),
+    };
+    let wanted: Vec<String> = bots
+        .iter()
+        .filter_map(|record| record["id"].as_str())
+        .filter(|id| bot.as_deref().is_none_or(|only| only == *id))
+        .map(str::to_owned)
+        .collect();
+    let part = part.then(|| part_query(uri));
+    let result = tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        match part {
+            Some(Some((path, offset, length))) => {
+                let bytes = if omb_backend::bot_move_files::moved_file_path(&path) {
+                    files::read_part(&root, &path, offset, length)?
+                } else {
+                    None
+                };
+                Ok(Err(bytes))
+            }
+            Some(None) => Ok(Err(None)),
+            None => {
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0.0, |since| since.as_secs_f64() * 1000.0);
+                files::tidy_partials(&root, now);
+                let listed = files::list(
+                    &root,
+                    &wanted.iter().map(String::as_str).collect::<Vec<_>>(),
+                )?;
+                let files: Vec<Value> = listed
+                    .iter()
+                    .map(
+                        |file| json!({"path": file.path, "size": file.size, "sha256": file.sha256}),
+                    )
+                    .collect();
+                let space = files::space(&root)
+                    .map(|(free, volume)| json!({"freeBytes": free, "volumeBytes": volume}));
+                Ok::<_, io::Error>(Ok(json!({"v": 1, "files": files, "space": space})))
+            }
+        }
+    })
+    .await;
+    match result {
+        Ok(Ok(Ok(listing))) => answer(StatusCode::OK, listing),
+        Ok(Ok(Err(Some(bytes)))) => {
+            let length = bytes.len();
+            let mut response = Response::new(Body::from(bytes));
+            let headers = response.headers_mut();
+            headers.insert(
+                header::CONTENT_TYPE,
+                HeaderValue::from_static("application/octet-stream"),
+            );
+            headers.insert(header::CONTENT_LENGTH, HeaderValue::from(length));
+            headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+            response
+        }
+        Ok(Ok(Err(None))) => say(StatusCode::NOT_FOUND, "no such bot file"),
+        Ok(Err(cause)) => io_failed("files", &cause),
+        Err(_) => say(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Could not read this computer's files.",
+        ),
+    }
+}

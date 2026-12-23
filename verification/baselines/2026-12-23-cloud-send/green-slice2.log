@@ -1,0 +1,56 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Done in 2.6s using pnpm v10.33.0
+✔ cloud-send chats, format 2: every conversation by page, with rows bigger than a page (3910.668458ms)
+✔ cloud-send chats, format 2: a page never ends inside the active path (3535.958209ms)
+✔ cloud-send chats, format 2: a row added between two pages, and a conversation deleted (3506.768916ms)
+✔ cloud-send chats, format 3: every conversation by page, with rows bigger than a page (3874.069083ms)
+✔ cloud-send chats, format 3: a page never ends inside the active path (3724.726375ms)
+✔ cloud-send chats, format 3: a row added between two pages, and a conversation deleted (3896.707958ms)
+✔ cloud-send chats, format 2: attachments are served from the attachments folder only (3562.939583ms)
+✔ cloud-send chats, format 2: a symlinked attachments folder (3004.451792ms)
+✔ cloud-send chats, format 3: attachments are served from the attachments folder only (3334.609375ms)
+✔ cloud-send chats, format 3: a symlinked attachments folder (3100.739625ms)
+✔ cloud-send chats, format 2: a check of ids and paths (3009.002083ms)
+✔ cloud-send chats, format 3: a check of ids and paths (2923.294708ms)
+✔ cloud-send chats, one owner: every caller gets what pinned Node gives (2887.090417ms)
+✔ cloud-send chats, two admins: every caller gets what pinned Node gives (2833.497375ms)
+✔ cloud-send chats, a member: every caller gets what pinned Node gives (2904.090625ms)
+✔ cloud-send files, format 2: the listing (3820.371167ms)
+✔ cloud-send files, format 2: a file that changes, shrinks or is removed between two listings (3307.857916ms)
+✔ cloud-send files, format 2: one part of one file (3663.12875ms)
+✔ cloud-send files, format 2: stale partial files go where pinned Node removes them, through no link (3234.527333ms)
+✔ cloud-send files, format 3: the listing (3699.664875ms)
+✔ cloud-send files, format 3: a file that changes, shrinks or is removed between two listings (3430.263417ms)
+✔ cloud-send files, format 3: one part of one file (3661.108042ms)
+✔ cloud-send files, format 3: stale partial files go where pinned Node removes them, through no link (3060.028292ms)
+✔ cloud-send gate, format 2, one owner (4052.651208ms)
+✔ cloud-send gate, format 2, two admins (3755.903167ms)
+✔ cloud-send gate, format 2, a member (3536.537166ms)
+✔ cloud-send gate, format 3, one owner (3771.3255ms)
+✔ cloud-send gate, format 3, two admins (3832.915666ms)
+✔ cloud-send gate, format 3, a member (3936.0015ms)
+✔ Rust previews Node-exported BotMRR v2 uploads through the desktop route (2943.043792ms)
+community catalog unavailable: teams[0]: unsafe catalog path
+community catalog unavailable: invalid or repeated slug at teams[1]
+community catalog unavailable: community file exceeds 2000000 bytes
+✔ the Rust backend serves a validated community catalog from disk (286.276958ms)
+✔ the offline team preview matches Node's legacy manifests and stays inside the catalog root (210.626083ms)
+✔ Electron's existing probe verifies the Rust child and its mounted assets (2946.552041ms)
+✔ the workspace banner requires desktop owner proof for writes (3060.818583ms)
+✔ the production banner survives failed publication, process exit, and Node switchback (4638.77675ms)
+✔ the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it (7985.487208ms)
+✔ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (2632.7065ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (817.051166ms)
+✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (4803.152042ms)
+✔ standalone sessions keep one workspace writer even before a roster exists (55.371ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 50525.854375

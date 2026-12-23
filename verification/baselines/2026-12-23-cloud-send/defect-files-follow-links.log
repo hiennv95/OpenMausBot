@@ -1,0 +1,93 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Done in 2.2s using pnpm v10.33.0
+✔ cloud-send files, format 2: the listing (3245.250333ms)
+✔ cloud-send files, format 2: a file that changes, shrinks or is removed between two listings (3106.696625ms)
+✖ cloud-send files, format 2: one part of one file (3596.822125ms)
+✔ cloud-send files, format 2: stale partial files go where pinned Node removes them, through no link (2762.929917ms)
+✔ cloud-send files, format 3: the listing (2797.985292ms)
+✔ cloud-send files, format 3: a file that changes, shrinks or is removed between two listings (2661.455375ms)
+✖ cloud-send files, format 3: one part of one file (2670.664542ms)
+✔ cloud-send files, format 3: stale partial files go where pinned Node removes them, through no link (2592.549125ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 6
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23815.323
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/cloud-send-files.test.mjs:109:3
+✖ cloud-send files, format 2: one part of one file (3596.822125ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/files?path=workspaces%2F40fc43c5-b526-4eff-828a-70d86f74b398%2Flink-file.txt&offset=0&length=100
+  + actual - expected
+  
+    {
+  +   body: 'U0VOVElORUwtb3V0c2lkZS10aGUtd29ya3NwYWNl',
+  -   body: {
+  -     error: 'no such bot file'
+  -   },
+      headers: {
+        'cache-control': 'no-store',
+  +     'content-length': '30',
+  +     'content-type': 'application/octet-stream',
+  +     'x-content-type-options': null
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 200
+  -   status: 404
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-callers.mjs:88:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:147:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/octet-stream', 'content-length': '30', 'cache-control': 'no-store', 'x-content-type-options': null }, body: 'U0VOVElORUwtb3V0c2lkZS10aGUtd29ya3NwYWNl' },
+    expected: { status: 404, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'no such bot file' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-files.test.mjs:109:3
+✖ cloud-send files, format 3: one part of one file (2670.664542ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/files?path=workspaces%2Ff2d92640-7d83-421a-9857-3db4ac585780%2Flink-file.txt&offset=0&length=100
+  + actual - expected
+  
+    {
+  +   body: 'U0VOVElORUwtb3V0c2lkZS10aGUtd29ya3NwYWNl',
+  -   body: {
+  -     error: 'no such bot file'
+  -   },
+      headers: {
+        'cache-control': 'no-store',
+  +     'content-length': '30',
+  +     'content-type': 'application/octet-stream',
+  +     'x-content-type-options': null
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 200
+  -   status: 404
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-callers.mjs:88:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:147:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/octet-stream', 'content-length': '30', 'cache-control': 'no-store', 'x-content-type-options': null }, body: 'U0VOVElORUwtb3V0c2lkZS10aGUtd29ya3NwYWNl' },
+    expected: { status: 404, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'no such bot file' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

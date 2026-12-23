@@ -74,6 +74,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "cloud_send_bodies"
+path = "fuzz_targets/cloud_send_bodies.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "harness_json"
 path = "fuzz_targets/harness_json.rs"
 test = false
