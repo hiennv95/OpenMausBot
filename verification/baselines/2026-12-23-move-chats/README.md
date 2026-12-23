@@ -56,3 +56,30 @@ Differences: Node counts the bytes other uploads still receiving have reserved; 
 Node follows a link at `attachments` itself; Rust opens it without following and answers 503. Not tested differentially: 507 (no fixture sets the limit in both servers), a 100 MiB body.
 
 Cargo for slice 2 (under `with-upstream`): `--bin omb-backend` 299 pass, 1 ignored; `--lib` 279 pass, 4 ignored; fmt and clippy `-D warnings` clean on the default, `--no-default-features` and `--all-features` sets. `conversation-writes` 111 tests, 104 pass, 2 fail, 3 skipped, 2 todo and `mobile-standalone` 15 tests, 13 pass, 2 fail: the same ones as the base run.
+
+## Slice 3: `POST /api/cloud-send/chats/settings` and `/chats/owner`
+
+Both keep Node's order: 403 for a caller that is not the owner, then Node's body checks (413, "invalid JSON body", the schema's 400), then the work.
+
+* `/chats/settings` answers `{ v: 1, changed: 0 }` and writes nothing when no conversation named could take a setting: a bot conversation whose task already has what is sent (model, approval,
+  snooze, a project this bot has), a room thread that has its time limit, a thread nobody here has, a task that does not exist. When any could (a setting its task lacks, taking every model and approval level this
+  server could run, or any audience floor on a room), it answers 501 in words, changes nothing, and does not look at the rest. Node would then answer with a count of what changed, which Rust cannot write.
+* `/chats/owner` answers `{ v: 1, stamped: 0 }` for this computer's own session (Node marks nothing there) and for any session when none of the ids named is a line of the owner's (a person's line or an answered card
+  with no owner yet, by the same test as `/chats/verify`'s `unstamped`); otherwise it answers 501 in words and changes nothing.
+
+Tested by `move-chats-settings.test.mjs` (18 tests, formats 2 and 3, against pinned Node): 8 sends that change nothing and 29 bodies the schema refuses, compared whole; 5 sends that would set something (Node takes them, Rust answers 501 and its rows and bots stay);
+every caller on one owner, two admins and a member; and the owner route on this computer's own session (0 marked, both) and a paired phone's (Node marks 2 lines, Rust 501, rows unchanged).
+
+* `red-chats-settings.log`: against the base binary: 18 tests, 0 pass.
+* `green-differential-s3.log`: 285 tests, 284 pass, 1 fail, 0 skipped. The failure is a boot of pinned Node's verification fixture in `cloud-send-files.test.mjs` ("verification fixture roster differs from its seed"), a test and code this slice does not touch;
+  `green-rerun-cloud-send-files.log` is that file run again: all pass.
+* `defect-chats-settings-audience-floor.log`: an audience floor on a room no longer counted as something that could change: 4 of 18 fail.
+
+Cargo for slice 3 (under `with-upstream`): `--bin omb-backend` 299 pass, 1 ignored; `--lib` 281 pass, 4 ignored (the new `settings` unit tests included); fmt and clippy `-D warnings` clean on the three feature sets. `conversation-writes`
+111 tests, 104 pass, 2 fail, 3 skipped, 2 todo; `mobile-standalone` 15 tests, 13 pass, 2 fail: as on the base.
+
+### What these two need and Rust lacks
+
+* `/chats/settings`: a writer of a task's own settings (`patchTask`, `patchGroupTask`, `patchGroup`) that saves the registry and tells open apps, the list of model instances this server runs (`instanceExists`) and
+  which approval levels a model supports (`approvalSupported`), and `narrowestAudience` / `audienceEquals` for the floor.
+* `/chats/owner` on a phone session: a writer that changes one stored message (`patchMessage`) with the owner's `sender` or answered card, in a thread's rows and in the owner-only line cache, and the event to open apps.

@@ -7,9 +7,9 @@ use axum::http::{HeaderValue, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
 use omb_backend::cloud_send::chats::{self, Roster};
-use omb_backend::cloud_send::sends;
 use omb_backend::cloud_send::{bodies, transcript::stored_name};
 use omb_backend::cloud_send::{copied, file_writes, files};
+use omb_backend::cloud_send::{sends, settings};
 use omb_backend::js_data;
 use omb_backend::registry::{Part, ReadError, read_leased_part};
 use rusqlite::{Connection, TransactionBehavior};
@@ -277,18 +277,8 @@ async fn chats_route(
 ) -> Response {
     let (post, get) = (method == Method::POST, method == Method::GET);
     match sub {
-        "/chats/settings" if post => {
-            return owner_only(
-                caller,
-                "Only My Cloud's owner can set its conversations as they were.",
-            );
-        }
-        "/chats/owner" if post => {
-            return owner_only(
-                caller,
-                "Only My Cloud's owner can say which of its lines are theirs.",
-            );
-        }
+        "/chats/settings" if post => return chats_settings(reads, caller, body).await,
+        "/chats/owner" if post => return chats_owner(reads, caller, body).await,
         "/chats" if post => return chats_post(reads, body).await,
         "/chats" | "/chats/ids" | "/chats/rows" if !get => return not_allowed(),
         "/chats/verify" | "/chats/attachments" if !post => return not_allowed(),
@@ -885,6 +875,90 @@ async fn attachment_post(
             } else {
                 json!({"error": refusal.message})
             },
+        ),
+    }
+}
+
+const SETTINGS_UNSERVED: &str = "This server cannot set a conversation's model, approval, snooze, project, time limit or audience floor from a send yet: it has no writer of a conversation's own settings and no list of the models and approval levels it runs. Nothing was changed. A send that sets nothing is answered.";
+const STAMP_UNSERVED: &str = "This server cannot mark a line as its owner's yet: it has no writer that changes a stored message and tells open apps. Nothing was changed. A send that marks nothing is answered.";
+
+async fn chats_settings(reads: &Reads, caller: &Caller, body: Body) -> Response {
+    if !caller.owner {
+        return say(
+            StatusCode::FORBIDDEN,
+            "Only My Cloud's owner can set its conversations as they were.",
+        );
+    }
+    let sent = match read_body(body, settings::SETTINGS_BODY_MAX).await {
+        Ok(sent) => sent,
+        Err(refusal) => return *refusal,
+    };
+    let Some(asked) = settings::settings(&sent) else {
+        return say(
+            StatusCode::BAD_REQUEST,
+            "send { v: 1, conversations: [{ threadId, settings }] }",
+        );
+    };
+    let (bots, rooms, _) = match roster(reads).await {
+        Ok(found) => found,
+        Err(cause) => return io_failed("chats", &cause),
+    };
+    let roster = Roster {
+        bots: &bots,
+        rooms: &rooms,
+    };
+    if settings::could_change(&roster, &asked) {
+        say(StatusCode::NOT_IMPLEMENTED, SETTINGS_UNSERVED)
+    } else {
+        answer(StatusCode::OK, json!({"v": 1, "changed": 0}))
+    }
+}
+
+async fn chats_owner(reads: &Reads, caller: &Caller, body: Body) -> Response {
+    if !caller.owner {
+        return say(
+            StatusCode::FORBIDDEN,
+            "Only My Cloud's owner can say which of its lines are theirs.",
+        );
+    }
+    let sent = match read_body(body, settings::OWNER_BODY_MAX).await {
+        Ok(sent) => sent,
+        Err(refusal) => return *refusal,
+    };
+    let Some(asked) = settings::owner_ids(&sent) else {
+        return say(
+            StatusCode::BAD_REQUEST,
+            "send { v: 1, conversations: [{ threadId, ids }] }, at most 5000 ids of each",
+        );
+    };
+    let none = || answer(StatusCode::OK, json!({"v": 1, "stamped": 0}));
+    if !caller.phone {
+        return none();
+    }
+    let Some(permit) = reads.slots.acquire().await else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    let (bots, rooms, _) = match roster(reads).await {
+        Ok(found) => found,
+        Err(cause) => return io_failed("chats", &cause),
+    };
+    let reads = reads.clone();
+    let counted = tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        let roster = Roster {
+            bots: &bots,
+            rooms: &rooms,
+        };
+        with_rows(&reads, |db| chats::unstamped_held(db, &roster, &asked))
+    })
+    .await;
+    match counted {
+        Ok(Ok(0)) => none(),
+        Ok(Ok(_)) => say(StatusCode::NOT_IMPLEMENTED, STAMP_UNSERVED),
+        Ok(Err(cause)) => io_failed("chats", &cause),
+        Err(_) => say(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Could not read this computer's chats.",
         ),
     }
 }

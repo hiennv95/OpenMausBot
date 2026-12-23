@@ -1,0 +1,24 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 344
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.6s using pnpm v10.33.0
+✔ cloud-send files, format 2: the listing (3065.827916ms)
+✔ cloud-send files, format 2: a file that changes, shrinks or is removed between two listings (2899.15275ms)
+✔ cloud-send files, format 2: one part of one file (2998.143875ms)
+✔ cloud-send files, format 2: stale partial files go where pinned Node removes them, through no link (2766.654291ms)
+✔ cloud-send files, format 3: the listing (2886.879292ms)
+✔ cloud-send files, format 3: a file that changes, shrinks or is removed between two listings (2885.791416ms)
+✔ cloud-send files, format 3: one part of one file (3011.743084ms)
+✔ cloud-send files, format 3: stale partial files go where pinned Node removes them, through no link (2801.168625ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23744.043125

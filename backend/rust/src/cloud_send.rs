@@ -7,4 +7,5 @@ pub mod file_writes;
 pub mod files;
 pub mod rows;
 pub mod sends;
+pub mod settings;
 pub mod transcript;

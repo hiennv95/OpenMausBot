@@ -1,0 +1,477 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 285
+Progress: resolved 613, reused 613, downloaded 0, added 603
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.6s using pnpm v10.33.0
+▶ MCP servers that arrive with a bot match pinned Node on format 2
+  ✔ the servers a bot did not use here before are switched off as it arrives (4768.959667ms)
+  ✔ the same arrival asked again answers the same and changes nothing (24.784667ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (176.583333ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (219.451458ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (114.712416ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (64.821625ms)
+  ✔ each opens the folder the other wrote (4477.185375ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 2 (17284.934042ms)
+▶ MCP servers that arrive with a bot match pinned Node on format 3
+  ✔ the servers a bot did not use here before are switched off as it arrives (4919.158167ms)
+  ✔ the same arrival asked again answers the same and changes nothing (19.092792ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (333.926291ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (512.943291ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (250.091166ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (232.269833ms)
+  ✔ each opens the folder the other wrote (4584.919042ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 3 (17540.495041ms)
+▶ webhooks and app events that came with a bot stay off here, named like pinned Node on format 2
+  ✔ what the bot had on there stays off here and is named (3643.642083ms)
+  ✔ another bot's, and what was not on there, is not named (61.822792ms)
+  ✔ an arrival asked again answers the kept facts, after a restart too (3907.2735ms)
+  ✔ each opens the folder the other wrote (4318.523125ms)
+✔ webhooks and app events that came with a bot stay off here, named like pinned Node on format 2 (17917.549875ms)
+▶ webhooks and app events that came with a bot stay off here, named like pinned Node on format 3
+  ✔ what the bot had on there stays off here and is named (4081.77225ms)
+  ✔ another bot's, and what was not on there, is not named (113.408542ms)
+  ✔ an arrival asked again answers the kept facts, after a restart too (3907.746208ms)
+  ✔ each opens the folder the other wrote (3616.802875ms)
+✔ webhooks and app events that came with a bot stay off here, named like pinned Node on format 3 (17417.105292ms)
+▶ a bot arrives with what it was made with, like pinned Node on format 2
+  ✔ each arrival answers like Node and writes the same record (1701.5165ms)
+  ✔ what creation cannot store yet is refused in words and writes nothing (101.249167ms)
+  ✔ the bots that arrived switch off the command servers they bring, and come out the same (1247.082167ms)
+  ✔ each opens the folder the other wrote (3174.857792ms)
+✔ a bot arrives with what it was made with, like pinned Node on format 2 (11401.688917ms)
+▶ a bot arrives with what it was made with, like pinned Node on format 3
+  ✔ each arrival answers like Node and writes the same record (2722.278417ms)
+  ✔ what creation cannot store yet is refused in words and writes nothing (77.945416ms)
+  ✔ the bots that arrived switch off the command servers they bring, and come out the same (2418.449834ms)
+  ✔ each opens the folder the other wrote (2725.791083ms)
+✔ a bot arrives with what it was made with, like pinned Node on format 3 (12428.910083ms)
+▶ a move that would have to switch an automation stops in words and writes nothing, on format 2
+  ✔ a hold stops for an enabled routine, webhook, app event or wait of the bot (30.910458ms)
+  ✔ a hold goes through when nothing of the bot would have to be switched off (107.633458ms)
+  ✔ a move stops for a wait, and a routine only on a team that is not the person's own (45.977292ms)
+  ✔ a release stops while a kept switch only the app's server can turn on (2.550459ms)
+  ✔ an arrival that asks for a routine of the bot stops, and one that names none does not (56.050417ms)
+  ✔ the files that name them are not changed (1.89575ms)
+✔ a move that would have to switch an automation stops in words and writes nothing, on format 2 (3964.602792ms)
+▶ a move that would have to switch an automation stops in words and writes nothing, on format 3
+  ✔ a hold stops for an enabled routine, webhook, app event or wait of the bot (13.88875ms)
+  ✔ a hold goes through when nothing of the bot would have to be switched off (149.020958ms)
+  ✔ a move stops for a wait, and a routine only on a team that is not the person's own (45.2795ms)
+  ✔ a release stops while a kept switch only the app's server can turn on (2.312583ms)
+  ✔ an arrival that asks for a routine of the bot stops, and one that names none does not (28.568084ms)
+  ✔ the files that name them are not changed (0.70875ms)
+✔ a move that would have to switch an automation stops in words and writes nothing, on format 3 (3655.345291ms)
+▶ bot move size matches pinned Node on format 2
+  ✔ conversations and rows come from the stored history (5.376958ms)
+  ✔ plain files and nested folders (29.581417ms)
+  ✔ a bot with no folders (14.836417ms)
+  ✔ only task folders (6.21325ms)
+  ✔ files carried otherwise or never moved (21.689458ms)
+  ✔ files named like carried folders (25.650792ms)
+  ✔ secrets and dependency folders (25.095833ms)
+  ✔ names that are not portable (35.77125ms)
+  ✔ thread folder names (28.7095ms)
+  ✔ links are never followed (19.171625ms)
+  ✔ the bot's workspace folder is itself a link (17.470667ms)
+  ✔ the bot's task folder is itself a link (17.372167ms)
+  ✔ a folder that cannot be read (26.976708ms)
+  ✔ a file in place of a bot folder (54.112625ms)
+  ✔ empty files and empty folders (9.51675ms)
+  ✔ another bot's folders are not counted (14.267292ms)
+  ✔ a very deep tree (114.897833ms)
+  ✔ counts of the plain layout are what the rules give (232.045541ms)
+  ✔ callers and routes (43.940625ms)
+✔ bot move size matches pinned Node on format 2 (5701.018ms)
+▶ bot move size matches pinned Node on format 3
+  ✔ conversations and rows come from the stored history (4.394ms)
+  ✔ plain files and nested folders (24.555333ms)
+  ✔ a bot with no folders (9.31ms)
+  ✔ only task folders (4.708084ms)
+  ✔ files carried otherwise or never moved (21.605042ms)
+  ✔ files named like carried folders (22.321625ms)
+  ✔ secrets and dependency folders (26.230583ms)
+  ✔ names that are not portable (52.495417ms)
+  ✔ thread folder names (44.201ms)
+  ✔ links are never followed (15.42425ms)
+  ✔ the bot's workspace folder is itself a link (26.842666ms)
+  ✔ the bot's task folder is itself a link (12.906709ms)
+  ✔ a folder that cannot be read (18.438292ms)
+  ✔ a file in place of a bot folder (27.52475ms)
+  ✔ empty files and empty folders (18.043459ms)
+  ✔ another bot's folders are not counted (8.93675ms)
+  ✔ a very deep tree (130.034833ms)
+  ✔ counts of the plain layout are what the rules give (356.9465ms)
+  ✔ callers and routes (43.211625ms)
+✔ bot move size matches pinned Node on format 3 (6828.789208ms)
+▶ bot move states match pinned Node on format 2
+  ✔ the route needs the desktop owner and a known method (279.595875ms)
+  ✔ ids that are not a bot (60.355334ms)
+  ✔ a body that is not one of the ten states is refused before anything changes (447.670917ms)
+  ✔ the team's name is trimmed and unknown fields are dropped (61.863958ms)
+  ✔ a bot moves to a team: hold, hold again, move, move again (178.282417ms)
+  ✔ a bot that moved to a place of the person's own leaves its rooms and comes back when that place ends (96.070292ms)
+  ✔ a bot that stays here is never held (49.750917ms)
+  ✔ a bot coming back is held, arrives once and answers the same again (307.968917ms)
+  ✔ a bot that is live here is not coming from anywhere (23.336625ms)
+  ✔ places of the person's own use states of their own (284.016375ms)
+  ✔ a bot does not move to the place it is in (4.936208ms)
+  ✔ a hold changes the bot for phones and the app with one frame (57.901792ms)
+  ✔ a hold that lapsed lets the bot go on, and a restart in the middle keeps every hold (21275.308917ms)
+  ✔ each opens the folder the other wrote, and the move goes on there (4217.878042ms)
+✔ bot move states match pinned Node on format 2 (33810.568834ms)
+▶ bot move states match pinned Node on format 3
+  ✔ the route needs the desktop owner and a known method (240.237709ms)
+  ✔ ids that are not a bot (42.680417ms)
+  ✔ a body that is not one of the ten states is refused before anything changes (614.267542ms)
+  ✔ the team's name is trimmed and unknown fields are dropped (115.533958ms)
+  ✔ a bot moves to a team: hold, hold again, move, move again (232.579167ms)
+  ✔ a bot that moved to a place of the person's own leaves its rooms and comes back when that place ends (170.160666ms)
+  ✔ a bot that stays here is never held (79.455084ms)
+  ✔ a bot coming back is held, arrives once and answers the same again (553.696125ms)
+  ✔ a bot that is live here is not coming from anywhere (21.35575ms)
+  ✔ places of the person's own use states of their own (598.491042ms)
+  ✔ a bot does not move to the place it is in (2.715583ms)
+  ✔ a hold changes the bot for phones and the app with one frame (127.427333ms)
+  ✔ a send to a bot that is moving is refused and nothing is written (90.416833ms)
+  ✔ a hold that lapsed lets the bot go on, and a restart in the middle keeps every hold (21864.48975ms)
+  ✔ each opens the folder the other wrote, and the move goes on there (4409.189792ms)
+✔ bot move states match pinned Node on format 3 (35791.724917ms)
+✔ cloud-send chats, format 2: every conversation by page, with rows bigger than a page (7873.038709ms)
+✔ cloud-send chats, format 2: a page never ends inside the active path (6358.833792ms)
+✔ cloud-send chats, format 2: a row added between two pages, and a conversation deleted (6085.1785ms)
+✔ cloud-send chats, format 3: every conversation by page, with rows bigger than a page (6996.265625ms)
+✔ cloud-send chats, format 3: a page never ends inside the active path (6983.3955ms)
+✔ cloud-send chats, format 3: a row added between two pages, and a conversation deleted (7251.858791ms)
+✔ cloud-send chats, format 2: attachments are served from the attachments folder only (7889.597416ms)
+✔ cloud-send chats, format 2: a symlinked attachments folder (5735.53125ms)
+✔ cloud-send chats, format 3: attachments are served from the attachments folder only (6861.42575ms)
+✔ cloud-send chats, format 3: a symlinked attachments folder (6214.934792ms)
+✔ cloud-send chats, format 2: a check of ids and paths (5743.85275ms)
+✔ cloud-send chats, format 3: a check of ids and paths (5579.51775ms)
+✔ cloud-send chats, one owner: every caller gets what pinned Node gives (5058.647ms)
+✔ cloud-send chats, two admins: every caller gets what pinned Node gives (5316.525917ms)
+✔ cloud-send chats, a member: every caller gets what pinned Node gives (4610.140375ms)
+✔ cloud-send files, format 2: the listing (6828.469625ms)
+✖ cloud-send files, format 2: a file that changes, shrinks or is removed between two listings (3541.6245ms)
+✔ cloud-send files, format 2: one part of one file (7010.410208ms)
+✔ cloud-send files, format 2: stale partial files go where pinned Node removes them, through no link (5543.659083ms)
+✔ cloud-send files, format 3: the listing (6948.438042ms)
+✔ cloud-send files, format 3: a file that changes, shrinks or is removed between two listings (7133.73275ms)
+✔ cloud-send files, format 3: one part of one file (6982.008041ms)
+✔ cloud-send files, format 3: stale partial files go where pinned Node removes them, through no link (6597.824833ms)
+✔ cloud-send gate, format 2, one owner (7856.707917ms)
+✔ cloud-send gate, format 2, two admins (6802.771291ms)
+✔ cloud-send gate, format 2, a member (6333.634417ms)
+✔ cloud-send gate, format 3, one owner (6892.288459ms)
+✔ cloud-send gate, format 3, two admins (7049.359625ms)
+✔ cloud-send gate, format 3, a member (6896.772334ms)
+✔ Rust previews Node-exported BotMRR v2 uploads through the desktop route (4445.540583ms)
+community catalog unavailable: teams[0]: unsafe catalog path
+community catalog unavailable: invalid or repeated slug at teams[1]
+community catalog unavailable: community file exceeds 2000000 bytes
+✔ the Rust backend serves a validated community catalog from disk (327.00725ms)
+✔ the offline team preview matches Node's legacy manifests and stays inside the catalog root (89.914083ms)
+✔ Electron's existing probe verifies the Rust child and its mounted assets (5828.472084ms)
+✔ the workspace banner requires desktop owner proof for writes (5448.134792ms)
+✔ the production banner survives failed publication, process exit, and Node switchback (8311.723959ms)
+✔ the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it (13656.048125ms)
+✔ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (5075.862333ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (1264.564583ms)
+✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (9564.777791ms)
+✔ standalone sessions keep one workspace writer even before a roster exists (148.004791ms)
+▶ an attachment is kept under its name as Node keeps it, on format 2
+  ✔ a file is stored once, whole, private, and the same name again changes nothing (209.383916ms)
+  ✔ a body without a length is kept the same (75.044208ms)
+  ✔ a name that is not an attachment's is no attachment, whatever the method (1465.405916ms)
+  ✔ a folder or a link in the way is a conflict, and nothing is written through it (79.572125ms)
+  ✔ a length past the limit is refused before the body is read (18.887334ms)
+  ✔ a hang-up part way leaves nothing of the file (22.498917ms)
+  ✔ a restart, a kill -9, and each server opening what the other kept (8213.264208ms)
+✔ an attachment is kept under its name as Node keeps it, on format 2 (16040.805666ms)
+▶ an attachment is kept under its name as Node keeps it, on format 3
+  ✔ a file is stored once, whole, private, and the same name again changes nothing (139.691041ms)
+  ✔ a body without a length is kept the same (18.769583ms)
+  ✔ a name that is not an attachment's is no attachment, whatever the method (521.360125ms)
+  ✔ a folder or a link in the way is a conflict, and nothing is written through it (39.43ms)
+  ✔ a length past the limit is refused before the body is read (16.362708ms)
+  ✔ a hang-up part way leaves nothing of the file (45.411667ms)
+  ✔ a restart, a kill -9, and each server opening what the other kept (7585.713667ms)
+✔ an attachment is kept under its name as Node keeps it, on format 3 (14052.926667ms)
+✔ every caller is answered as Node answers it, format 2, one owner (6880.741375ms)
+✔ every caller is answered as Node answers it, format 2, two admins (6224.17525ms)
+✔ every caller is answered as Node answers it, format 2, a member (5874.103917ms)
+✔ every caller is answered as Node answers it, format 3, one owner (5591.132875ms)
+✔ every caller is answered as Node answers it, format 3, two admins (5515.136542ms)
+✔ every caller is answered as Node answers it, format 3, a member (6109.23425ms)
+▶ a send that adds nothing is answered as Node answers it, and one that adds is left alone, on format 2
+  ✔ what is sent again is taken and changes nothing (124.097833ms)
+  ✔ a bot or room that is not here, or a thread removed here, waits or is removed (142.057334ms)
+  ✔ what the schema refuses is refused as Node refuses it (232.914666ms)
+  ✔ what would add a row, a conversation or a room is refused whole, and nothing is written (105.849083ms)
+✔ a send that adds nothing is answered as Node answers it, and one that adds is left alone, on format 2 (7214.37375ms)
+▶ a send that adds nothing is answered as Node answers it, and one that adds is left alone, on format 3
+  ✔ what is sent again is taken and changes nothing (217.625208ms)
+  ✔ a bot or room that is not here, or a thread removed here, waits or is removed (83.487916ms)
+  ✔ what the schema refuses is refused as Node refuses it (167.507875ms)
+  ✔ what would add a row, a conversation or a room is refused whole, and nothing is written (118.0315ms)
+✔ a send that adds nothing is answered as Node answers it, and one that adds is left alone, on format 3 (7121.050625ms)
+✔ every caller is answered as Node answers it, format 2, one owner (5991.923625ms)
+✔ every caller is answered as Node answers it, format 2, two admins (5920.428625ms)
+✔ every caller is answered as Node answers it, format 2, a member (5900.495167ms)
+✔ every caller is answered as Node answers it, format 3, one owner (6651.638875ms)
+✔ every caller is answered as Node answers it, format 3, two admins (6584.151708ms)
+✔ every caller is answered as Node answers it, format 3, a member (6495.479625ms)
+✔ a repeated send is answered the same after a restart and a kill -9, format 2 (12968.514ms)
+✔ a repeated send is answered the same after a restart and a kill -9, format 3 (12576.843292ms)
+▶ conversation settings are taken as Node takes them, or refused in words, on format 2
+  ✔ settings the conversation has, or that nothing here could take, change nothing (47.946167ms)
+  ✔ what the schema refuses is refused as Node refuses it (107.857ms)
+  ✔ what would set something is refused whole in words, and nothing is written (57.144292ms)
+✔ conversation settings are taken as Node takes them, or refused in words, on format 2 (6363.281917ms)
+▶ conversation settings are taken as Node takes them, or refused in words, on format 3
+  ✔ settings the conversation has, or that nothing here could take, change nothing (105.068709ms)
+  ✔ what the schema refuses is refused as Node refuses it (114.257708ms)
+  ✔ what would set something is refused whole in words, and nothing is written (92.097125ms)
+✔ conversation settings are taken as Node takes them, or refused in words, on format 3 (6554.804875ms)
+✔ only the owner sets settings and marks lines, as Node says, format 2, one owner (5926.118708ms)
+✔ only the owner sets settings and marks lines, as Node says, format 2, two admins (6346.130083ms)
+✔ only the owner sets settings and marks lines, as Node says, format 2, a member (5852.335083ms)
+✔ only the owner sets settings and marks lines, as Node says, format 3, one owner (6722.387375ms)
+✔ only the owner sets settings and marks lines, as Node says, format 3, two admins (5644.014958ms)
+✔ only the owner sets settings and marks lines, as Node says, format 3, a member (6326.201667ms)
+✔ lines of the owner's are marked as Node marks them, or the send is refused in words, format 2, owner (5968.060291ms)
+✔ lines of the owner's are marked as Node marks them, or the send is refused in words, format 2, admin phone (5361.941958ms)
+✔ lines of the owner's are marked as Node marks them, or the send is refused in words, format 3, owner (5088.1635ms)
+✔ lines of the owner's are marked as Node marks them, or the send is refused in words, format 3, admin phone (4781.53225ms)
+▶ copied bots are kept as pinned Node keeps them, on format 2
+  ✔ nothing copied reads as empty, and no file is made (4.799792ms)
+  ✔ only bots that are here are recorded, once for each place, and a repeat moves only its time (91.585375ms)
+  ✔ what the schema refuses is refused as Node does, and nothing is written (237.643416ms)
+  ✔ a file that cannot be read is nothing copied, a link is never followed, and a write whole replaces it (12.227167ms)
+  ✔ restart, a kill -9, and each server opening what the other wrote (7552.912541ms)
+✔ copied bots are kept as pinned Node keeps them, on format 2 (14534.783791ms)
+▶ copied bots are kept as pinned Node keeps them, on format 3
+  ✔ nothing copied reads as empty, and no file is made (3.200584ms)
+  ✔ only bots that are here are recorded, once for each place, and a repeat moves only its time (87.438209ms)
+  ✔ what the schema refuses is refused as Node does, and nothing is written (221.752792ms)
+  ✔ a file that cannot be read is nothing copied, a link is never followed, and a write whole replaces it (36.737375ms)
+  ✔ restart, a kill -9, and each server opening what the other wrote (7860.339125ms)
+✔ copied bots are kept as pinned Node keeps them, on format 3 (14151.751833ms)
+✔ only the owner records a copy and anyone let in reads it, as Node says, format 2, one owner (5745.285959ms)
+✔ only the owner records a copy and anyone let in reads it, as Node says, format 2, two admins (4728.416708ms)
+✔ only the owner records a copy and anyone let in reads it, as Node says, format 2, a member (4205.012208ms)
+✔ only the owner records a copy and anyone let in reads it, as Node says, format 3, one owner (4611.220208ms)
+✔ only the owner records a copy and anyone let in reads it, as Node says, format 3, two admins (4137.5665ms)
+✔ only the owner records a copy and anyone let in reads it, as Node says, format 3, a member (3488.503208ms)
+▶ bot files come in parts like pinned Node's, on format 2
+  ✔ a whole file lands, and asked again changes nothing (104.513458ms)
+  ✔ a file of no bytes, and one in parts that resumes where the copy ends (841.845208ms)
+  ✔ a part beyond 8 MiB is refused and a file that arrives different is dropped (50.259375ms)
+  ✔ a file that is there is a conflict unless the move names the one it replaces (104.692417ms)
+  ✔ what is not a bot file, has no bot, or is not well formed answers as Node does (700.784625ms)
+  ✔ nothing is written through a link, and a link in the way is a conflict (37.584791ms)
+  ✔ a hang-up part way through a part keeps nothing of it (100.041667ms)
+  ✔ a restart between parts goes on from the bytes kept, and each opens what the other wrote (8866.854042ms)
+✔ bot files come in parts like pinned Node's, on format 2 (15684.919167ms)
+▶ bot files come in parts like pinned Node's, on format 3
+  ✔ a whole file lands, and asked again changes nothing (53.241333ms)
+  ✔ a file of no bytes, and one in parts that resumes where the copy ends (588.415541ms)
+  ✔ a part beyond 8 MiB is refused and a file that arrives different is dropped (70.267209ms)
+  ✔ a file that is there is a conflict unless the move names the one it replaces (135.624292ms)
+  ✔ what is not a bot file, has no bot, or is not well formed answers as Node does (681.277875ms)
+  ✔ nothing is written through a link, and a link in the way is a conflict (54.429291ms)
+  ✔ a hang-up part way through a part keeps nothing of it (53.896791ms)
+  ✔ a restart between parts goes on from the bytes kept, and each opens what the other wrote (7823.747292ms)
+✔ bot files come in parts like pinned Node's, on format 3 (14693.048583ms)
+✔ only the owner moves files in, as Node says, format 2, one owner (4486.265708ms)
+✔ only the owner moves files in, as Node says, format 2, two admins (4041.68325ms)
+✔ only the owner moves files in, as Node says, format 2, a member (4000.200375ms)
+✔ only the owner moves files in, as Node says, format 3, one owner (3617.301833ms)
+✔ only the owner moves files in, as Node says, format 3, two admins (3073.158708ms)
+✔ only the owner moves files in, as Node says, format 3, a member (3002.166708ms)
+▶ the move's freeze matches pinned Node on format 2
+  ✔ a server that was never moved says so, and lifting changes nothing (10.970709ms)
+  ✔ each body is taken or refused as Node does, a refusal changes nothing, and a freeze writes the same marker (465.688125ms)
+  ✔ a freeze is private, whole, and asked again changes nothing (35.596958ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+  ✔ a frozen server refuses every change a route here makes, and still takes the move's own (566.383458ms)
+  ✔ a server frozen is frozen after a restart, and one lifted is not (7615.562417ms)
+  ✔ a crash after the freeze keeps it, and one before leaves a server that is not frozen (164.331834ms)
+  ✔ a marker that is not readable still freezes and names nothing (12758.604292ms)
+✔ the move's freeze matches pinned Node on format 2 (27088.240917ms)
+▶ the move's freeze matches pinned Node on format 3
+  ✔ a server that was never moved says so, and lifting changes nothing (3.385042ms)
+  ✔ each body is taken or refused as Node does, a refusal changes nothing, and a freeze writes the same marker (424.459833ms)
+  ✔ a freeze is private, whole, and asked again changes nothing (40.055792ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+  ✔ a frozen server refuses every change a route here makes, and still takes the move's own (123.876459ms)
+  ✔ a server frozen is frozen after a restart, and one lifted is not (4804.35525ms)
+  ✔ a crash after the freeze keeps it, and one before leaves a server that is not frozen (179.588125ms)
+  ✔ a marker that is not readable still freezes and names nothing (8984.735083ms)
+✔ the move's freeze matches pinned Node on format 3 (18916.049042ms)
+✔ each opens the folder the other froze, on format 2 (4590.812208ms)
+✔ each opens the folder the other froze, on format 3 (4206.940334ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ a frozen server answers every caller as Node does, format 2, one owner (2832.832625ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ a frozen server answers every caller as Node does, format 2, two admins (2860.467375ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ a frozen server answers every caller as Node does, format 2, a member (2829.312833ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ a frozen server answers every caller as Node does, format 3, one owner (2884.13975ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ a frozen server answers every caller as Node does, format 3, two admins (2911.845ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ a frozen server answers every caller as Node does, format 3, a member (2825.815166ms)
+ℹ tests 285
+ℹ suites 0
+ℹ pass 284
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 127834.621042
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/cloud-send-files.test.mjs:88:3
+✖ cloud-send files, format 2: a file that changes, shrinks or is removed between two listings (3541.6245ms)
+  Error: verification fixture roster differs from its seed; see /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/openmausbot-verification-evidence/server-1798029817421-94986.log
+      at launchVerificationServer (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/scripts/control-omb.ts:501:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startNode (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/bot-move-rest-harness.mjs:107:18)
+      at async boot (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/bot-move-rest-harness.mjs:122:17)
+      at async fixture (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/bot-move-rest-harness.mjs:141:3)
+      at async callers (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/cloud-send-callers.mjs:25:16)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/cloud-send-files.test.mjs:89:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

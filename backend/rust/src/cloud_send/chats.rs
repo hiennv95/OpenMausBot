@@ -430,6 +430,34 @@ fn unstamped(row: &Value) -> bool {
     own_line || (truthy(row.get("card")) && answered_in_window(&row["card"]))
 }
 
+/// How many of these rows the owner's own session would stamp as theirs: a conversation's rows that are a line or an answered card of the owner's with no owner yet.
+pub fn unstamped_held(
+    db: &Connection,
+    roster: &Roster,
+    asked: &[(String, Vec<String>)],
+) -> io::Result<usize> {
+    let mut count = 0;
+    for (thread, ids) in asked {
+        if roster.owner(thread).is_none() {
+            continue;
+        }
+        let named: Vec<String> = ids
+            .iter()
+            .cloned()
+            .collect::<HashSet<_>>()
+            .into_iter()
+            .collect();
+        if named.is_empty() {
+            continue;
+        }
+        count += rows::stored(db, thread, &named, true)?
+            .iter()
+            .filter(|row| unstamped(row))
+            .count();
+    }
+    Ok(count)
+}
+
 fn answered_in_window(card: &Value) -> bool {
     let by = &card["answeredBy"];
     let answered = truthy(card.get("answered"))
