@@ -24,3 +24,13 @@
 - A turn that runs now is known to the server, not to its stored records, and the send read only the records: rows could join a conversation in the middle of its turn, where Node answers `waiting`, and `GET /chats` never said
   `busy`. `move-chats-busy.test.mjs` (formats 2 and 3, a held engine) timed out waiting for Rust's `busy` before the fix and passes after it.
 - A send that names a conversation or a row twice is refused whole with 501 before anything is written. It would have failed after the first of the two was stored.
+
+## Merged with the wake turn (macOS, Rust 1.100.1)
+
+- Rust without Node: 696 pass, 0 fail. All features with pinned Node: 798 pass, 0 fail. Clippy clean on the default, `--all-features` and `--no-default-features` sets; oxlint clean.
+- Move, cloud-send, bot-move, bot-link, hand-off, coordinator, desktop-readiness, conversation-writes and the mobile baseline: 831 tests, 822 pass, 4 fail, 2 todo, the rest skipped. Two failures are `paired` and its parent, red until B3 is whole. The other two
+  are one start of pinned Node in `bot-move-rest` ("verification fixture roster differs from its seed") and its parent.
+- That start failed now and then in earlier runs too. The likely cause, not proven: test files that ran side by side picked the same port, since only vitest's workers had ports of their own, and the check then read another test's server. Node's test workers now have their own as well.
+- Two more tests were unsteady and now wait for what they need: the frame of the earlier step in `bot-move-rest`, and an emptied `tmp` folder in `cloud-send-files`.
+- `bot-move-rest`, `cloud-send-files` and `cloud-send-gate` then ran eight times: seven clean, one failure on that `tmp` folder, before its fix.
+- Not run: Linux.

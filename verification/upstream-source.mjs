@@ -3,6 +3,9 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { launchVerificationServer as launchFixture } from "../scripts/control-omb.ts";
 
+// Node runs test files side by side; server/testing/worker-port.ts keeps the ports of vitest's workers apart by this number.
+process.env.VITEST_POOL_ID ??= process.env.NODE_TEST_WORKER_ID ?? "";
+
 export function upstreamPath(path) {
   const source = process.env.OMB_VERIFY_UPSTREAM_SOURCE;
   if (!source) throw new Error("Run this check through node verification/with-upstream.mjs");

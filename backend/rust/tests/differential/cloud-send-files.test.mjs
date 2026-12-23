@@ -191,7 +191,7 @@ for (const format of [2, 3]) {
       await mkdir(far, { recursive: true });
       await writeFile(join(far, "far.partial"), "keep");
       await utimes(join(far, "far.partial"), old2, old2);
-      await rm(join(side.dir, "tmp"), { recursive: true });
+      await rm(join(side.dir, "tmp"), { recursive: true, maxRetries: 10 });
       await symlink(join(outside, `elsewhere-${index}`), join(side.dir, "tmp"));
     }
     await listing(found);

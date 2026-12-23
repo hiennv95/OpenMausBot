@@ -226,6 +226,7 @@ for (const format of [2, 3]) {
 
     await t.test("a bot that arrives changes for phones and the app with the same frames", async () => {
       await returning("frame");
+      await Promise.all(world.live.streams.map((stream) => stream.until((frame) => frame.kind === "bot" && frame.bot.id === ids.frame && frame.bot.movedTo?.state === "moving", 10_000)));
       for (const stream of world.live.streams) stream.frames.length = 0;
       await arrived("frame");
       const marker = ids.frame;
