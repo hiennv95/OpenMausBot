@@ -82,3 +82,7 @@ is refused. Pausing a bot that runs work does not stop that turn.
 - A hand-off whose files are not all in the spool when its frame arrives is refused in words, where Node asks again
   later. A place that sends the files first, as the pinned Node dialer does, is not affected.
 - Result files (a bot attaching a file to its answer) are not sent back.
+
+## Integration review
+
+Changed after review: only queued rows this process holds are started, so rows Node left queued stay queued (unit test); the "asked me" line is published and in the snapshot at once (the first comparison now checks it; both formats failed before, pass after); a stop is matched under the workspace lease, so it cannot miss a turn that starts meanwhile (no test of its own); an unreadable or over-long grant line takes all grants back (no test of its own). `handoff-run` and `handoff-run-stop`: 38 of 38. The whole check is in `../2026-12-23-wave-four-gate/`.
