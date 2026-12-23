@@ -185,11 +185,12 @@ impl Store {
         }
         sql(self.db.execute_batch("BEGIN IMMEDIATE"))?;
         self.depth.set(1);
-        let done = act();
-        self.depth.set(0);
-        if done.is_ok() {
+        let done = act().and_then(|value| {
             sql(self.db.execute_batch("COMMIT"))?;
-        } else {
+            Ok(value)
+        });
+        self.depth.set(0);
+        if done.is_err() {
             let _ = self.db.execute_batch("ROLLBACK");
         }
         done

@@ -416,7 +416,7 @@ impl Runtime {
             },
         });
         self.admit(
-            &parent, &root, &lineage, &siblings, requester, assignee, &req, &brief, mode, reply,
+            &parent, &root, requester, assignee, &req, &brief, mode, reply,
         )
     }
 
@@ -458,8 +458,6 @@ impl Runtime {
         &self,
         parent: &Rec,
         root: &Rec,
-        lineage: &[Rec],
-        siblings: &[Rec],
         requester: Rec,
         assignee: Value,
         req: &Enqueue,
@@ -513,8 +511,6 @@ impl Runtime {
                 self.limits.requests
             )));
         }
-        let _ = lineage;
-        let _ = siblings;
         let id = uuid::Uuid::new_v4().to_string();
         let mut node = Rec::new();
         node.insert("id".into(), json!(id));
