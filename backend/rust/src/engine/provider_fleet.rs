@@ -358,6 +358,11 @@ impl<'de> Visitor<'de> for InstanceOrder {
     }
 }
 
+/// Whether Node has a built-in driver of this kind.
+pub fn builtin_driver(driver: &str) -> bool {
+    driver_name(driver).is_some()
+}
+
 pub(super) fn driver_name(driver: &str) -> Option<&'static str> {
     Some(match driver {
         "grok" => "Grok (API)",

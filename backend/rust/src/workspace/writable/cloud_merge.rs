@@ -3,7 +3,7 @@ use crate::workspace::Workspace;
 use crate::workspace::projection::{counts_as_unread, mirror_active_task, wired_new_task};
 use crate::workspace::{SNAPSHOT_TAIL, history};
 use omb_backend::cloud_send::sends::Merge;
-use omb_backend::registry::{append_carried_task, note_bot_thread_activity};
+use omb_backend::registry::{adopt_task_settings, append_carried_task, note_bot_thread_activity};
 use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::json;
 use std::io;
@@ -72,6 +72,40 @@ fn add_task(
     Ok(())
 }
 
+/// A conversation's entry in what open apps are told, changed the way its stored record was.
+fn retask(
+    writes: &CloudWrites,
+    bot: &mut serde_json::Value,
+    id: &str,
+    thread: &str,
+    change: impl FnOnce(&mut serde_json::Map<String, serde_json::Value>) -> bool,
+) -> io::Result<()> {
+    match writes.writable.stored() {
+        Some(mut stored) => {
+            let next = stored.reproject(id, thread, change)?.expect("a change");
+            stored.commit(next, false, bot);
+        }
+        None => {
+            let task = bot["tasks"]
+                .as_array_mut()
+                .expect("projected tasks")
+                .iter_mut()
+                .find(|task| task["threadId"] == thread)
+                .and_then(|task| task.as_object_mut())
+                .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such task"))?;
+            change(task);
+            bot["unread"] = json!(
+                bot["tasks"]
+                    .as_array()
+                    .expect("projected tasks")
+                    .iter()
+                    .any(counts_as_unread)
+            );
+        }
+    }
+    Ok(())
+}
+
 /// Rows a send adds to conversations this server has, or conversations it makes, each whole or not at all, then what open apps are told.
 pub(in crate::workspace) fn apply(
     workspace: &Workspace,
@@ -128,31 +162,7 @@ pub(in crate::workspace) fn apply(
             }
             true
         };
-        match writes.writable.stored() {
-            Some(mut stored) => {
-                let next = stored
-                    .reproject(&merge.bot, &merge.thread, note)?
-                    .expect("a change");
-                stored.commit(next, false, bot);
-            }
-            None => {
-                let task = bot["tasks"]
-                    .as_array_mut()
-                    .expect("projected tasks")
-                    .iter_mut()
-                    .find(|task| task["threadId"] == merge.thread.as_str())
-                    .and_then(|task| task.as_object_mut())
-                    .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such task"))?;
-                note(task);
-                bot["unread"] = json!(
-                    bot["tasks"]
-                        .as_array()
-                        .expect("projected tasks")
-                        .iter()
-                        .any(counts_as_unread)
-                );
-            }
-        }
+        retask(writes, bot, &merge.bot, &merge.thread, note)?;
         if bot["threadId"] == merge.thread.as_str() {
             bot["messages"] = json!(page.messages);
             bot["hasMore"] = json!(page.has_more);
@@ -191,6 +201,55 @@ pub(in crate::workspace) fn stamp(
             "message.patch",
             json!({"threadId": thread, "message": row}),
         );
+    }
+    Ok(())
+}
+
+/// Settings a conversation lacks, taken from the sender's: each saved, then open apps are told of it.
+pub(in crate::workspace) fn adopt(
+    workspace: &Workspace,
+    writes: &CloudWrites,
+    lease: &WorkspaceLease,
+    adoptions: &[omb_backend::cloud_send::settings::Adoption],
+) -> io::Result<()> {
+    for one in adoptions {
+        adopt_task_settings(
+            lease,
+            &one.bot,
+            &one.thread,
+            one.project.as_deref(),
+            one.approval.as_deref(),
+            one.snooze.as_ref(),
+        )?;
+        let mut state = workspace.state.lock().expect("workspace lock");
+        let bot = state.snapshot["bots"]
+            .as_array_mut()
+            .expect("projected bots")
+            .iter_mut()
+            .find(|bot| bot["id"] == one.bot.as_str())
+            .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such bot"))?;
+        let routine = |task: &serde_json::Map<String, serde_json::Value>| {
+            task.get("routineRunId")
+                .is_some_and(|id| id != &serde_json::Value::Null && id != "")
+        };
+        retask(writes, bot, &one.bot, &one.thread, |task| {
+            if let Some(project) = &one.project {
+                task.insert("projectId".into(), json!(project));
+            }
+            if let Some(mode) = &one.approval {
+                task.insert("approvalMode".into(), json!(mode));
+                task.insert("autoApprove".into(), json!(mode == "auto"));
+            }
+            if let Some(at) = &one.snooze {
+                task.insert("snoozedUntil".into(), at.clone());
+            }
+            if routine(task) {
+                task.insert("unread".into(), json!(false));
+            }
+            true
+        })?;
+        let shown = settings(bot);
+        workspace.publish(&mut state, shown);
     }
     Ok(())
 }

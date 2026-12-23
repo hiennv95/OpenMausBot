@@ -4,7 +4,8 @@ use libfuzzer_sys::fuzz_target;
 use omb_backend::cloud_send::copied::copy;
 use omb_backend::cloud_send::chats::{Person, stamped};
 use omb_backend::cloud_send::sends::{carried_task, sent};
-use omb_backend::cloud_send::settings::{owner_ids, settings};
+use omb_backend::cloud_send::chats::Roster;
+use omb_backend::cloud_send::settings::{adoptions, owner_ids, settings};
 use omb_backend::cloud_send::bodies::{VERIFY_IDS, names, put, verify};
 use omb_backend::cloud_send::transcript::{attached_paths, row_names, stored_name};
 use omb_backend::json_input;
@@ -18,6 +19,13 @@ fuzz_target!(|data: &[u8]| {
         }
         if let Some(asked) = settings(&value) {
             assert!(asked.len() <= 500);
+            let tasks: Vec<_> = asked.iter().map(|one| serde_json::json!({"threadId": one.thread})).collect();
+            let bots = [serde_json::json!({"id": "b", "threadId": "main", "modelSelection": {"instanceId": "claude", "model": "m"}, "projects": [{"id": "p"}], "tasks": tasks})];
+            let roster = Roster { bots: &bots, rooms: &[] };
+            for one in adoptions(&roster, &asked, None).unwrap_or_default() {
+                assert!(one.approval.as_deref().is_none_or(|mode| ["ask", "edits", "auto", "full"].contains(&mode)));
+                assert!(one.snooze.as_ref().is_none_or(|at| at.as_f64().is_some_and(|at| at >= 0.0)));
+            }
         }
         if let Some(lines) = owner_ids(&value) {
             assert!(lines.len() <= 200 && lines.iter().map(|(_, ids)| ids.len()).sum::<usize>() <= 10_000);

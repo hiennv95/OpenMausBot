@@ -100,10 +100,9 @@ for (const format of [2, 3]) {
       await unchanged("refused bodies");
     });
 
-    await t.test("what would set something is refused whole in words, and nothing is written", async () => {
+    await t.test("what would set a room's setting or a model is refused whole in words, and nothing is written", async () => {
       const cases = {
         "a limit the room's first thread lacks": { threadId: by["room one"].thread, settings: { turnTimeoutMinutes: 10 } },
-        "a snooze it lacks": { threadId: by["side one"].thread, settings: { snoozedUntil: 7 } },
         "a model it lacks": { threadId: by["side one"].thread, settings: { modelSelection: { instanceId: "claude", model: "claude-sonnet-5" } } },
         "a limit the room thread lacks": { threadId: by.open.thread, settings: { turnTimeoutMinutes: 10 } },
         "an audience floor": { threadId: by.open.thread, settings: { audienceFloor: "everyone" } },
@@ -116,7 +115,7 @@ for (const format of [2, 3]) {
         assert.equal(theirsAnswer.status, 200, label);
         await unchanged(label);
       }
-      const [theirs, ours] = await post(found, OWNER, "settings", { v: 1, conversations: [{ threadId: by["main 0"].thread, settings: {} }, cases["a snooze it lacks"]] });
+      const [theirs, ours] = await post(found, OWNER, "settings", { v: 1, conversations: [{ threadId: by["main 0"].thread, settings: {} }, cases["a model it lacks"]] });
       assert.equal(ours.status, 501);
       assert.equal(answered(theirs).body.changed >= 0, true);
       await unchanged("a mix");

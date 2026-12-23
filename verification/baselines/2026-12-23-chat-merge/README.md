@@ -48,6 +48,20 @@
 - Node's `stamped` hook (a cache of which conversations hold only the owner's lines) has no counterpart: Rust keeps no such cache.
 - No test signs in with an address (the fixture cannot): `owns` for a session with an address is covered only by reading.
 
+## Step 4: `POST /chats/settings` for bot conversations
+
+- `settings::adoptions` is Node's `adoptConversationSettings` for a bot conversation: a setting its task lacks takes the sender's (`snoozedUntil`, `projectId` when the bot has the project, `approvalMode` with `autoApprove` true only for `auto`). `registry::adopt_task_settings` saves them in Node's field order (`projectId`, `approvalMode`, `autoApprove`, `snoozedUntil`) and, for a routine's task, `unread: false`; then `cloud_merge::adopt` changes the snapshot and tells open apps with one `bot` frame per conversation. Each conversation is saved on its own, as Node's `patchTask` does; the whole request is decided before the first is written.
+- Approval: `ask`, `auto` and `full` are allowed on every engine; `edits` only when the conversation's model (its own, else its bot's) names an instance that the configuration lists with one of the six drivers that have it (`approval-mode.ts`), read from the same `config.json` fleet as `/api/instances`.
+- Refused in words, whole, nothing written: a model for a conversation that lacks one when the instance is configured with a driver Node has built in. Node sets it only if the instance is alive in its registry (`registry.get`), which also needs the driver to accept its configuration; Rust has no registry of started engines, so it cannot tell a live instance from one Node keeps as a shadow. A model for an instance that is not configured, or whose driver does not exist, is skipped as Node skips it. A room's `turnTimeoutMinutes` and `audienceFloor` stay 501 until rooms are served. If the configuration cannot be read, a model is refused and `edits` is not granted.
+- `move-chats-adopt.test.mjs` (14 tests, formats 2 and 3): each setting alone and together, in conversations that have them, a routine's, another bot's and one nobody has; an unconfigured model; `edits` with and without its engine; two entries for one conversation; the refusal of a configured model with nothing written; every caller of three server shapes; restart, `kill -9`, each opening the other's folder; `kill -9` while 14 conversations are being set (polled on the registry), then the same send. Compared: answers, rows, registry (`bots.json`, `threads` with `seq`), `/api/bots`, `GET /chats`, frames. Red on the build before: 12 of 14 fail (`red-chats-adopt.log`). Deliberate defect, `autoApprove` inverted: 12 of 14 fail (`defects-chats-adopt.log`).
+- Also run: `move-chats-*` and `cloud-send-*` (181 tests), Rust unit tests 286.
+
+### Differences from Node (step 4)
+
+- A model Node would set is refused (above); this is the main thing not served.
+- `edits` is judged from the configuration; Node judges from its registry, which also holds a hosted or managed fleet. On a server like this one they list the same instances.
+- A routine's task: the test sets `routineRunId` only; Node's `JS` truthiness of other values (0, false) is not mirrored beyond null and the empty string.
+
 ## Found at review
 
 - A turn that runs now is known to the server, not to its stored records, and the send read only the records: rows could join a conversation in the middle of its turn, where Node answers `waiting`, and `GET /chats` never said

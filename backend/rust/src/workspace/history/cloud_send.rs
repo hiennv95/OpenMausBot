@@ -1010,7 +1010,8 @@ fn owner_of(reads: &Reads, caller: &Caller) -> io::Result<Option<Person>> {
         .transpose()
 }
 
-const SETTINGS_UNSERVED: &str = "This server cannot set a conversation's model, approval, snooze, project, time limit or audience floor from a send yet: it has no writer of a conversation's own settings and no list of the models and approval levels it runs. Nothing was changed. A send that sets nothing is answered.";
+const NOT_WRITABLE_SETTINGS: &str =
+    "This server cannot set a conversation's settings while it cannot write its own conversations.";
 const NOT_WRITABLE_OWNER: &str = "This server cannot mark the owner's lines while it cannot write its own conversations. Nothing was changed.";
 const STAMP_ROOMS: &str = "This server cannot mark the owner's lines in a room yet: it has no writer of a room's rows. Nothing was changed.";
 
@@ -1031,18 +1032,69 @@ async fn chats_settings(reads: &Reads, caller: &Caller, body: Body) -> Response 
             "send { v: 1, conversations: [{ threadId, settings }] }",
         );
     };
-    let (bots, rooms, _) = match roster(reads).await {
-        Ok(found) => found,
-        Err(cause) => return io_failed("chats", &cause),
+    let Some(permit) = reads.slots.acquire().await else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
-    let roster = Roster {
-        bots: &bots,
-        rooms: &rooms,
+    let writes = reads.app.workspace.writes.get().cloned();
+    let slot = match &writes {
+        Some(writes) => match writes.slot() {
+            Some(slot) => Some(slot),
+            None => {
+                return say(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "workspace write in progress",
+                );
+            }
+        },
+        None => None,
     };
-    if settings::could_change(&roster, &asked) {
-        say(StatusCode::NOT_IMPLEMENTED, SETTINGS_UNSERVED)
-    } else {
-        answer(StatusCode::OK, json!({"v": 1, "changed": 0}))
+    let lease = match &writes {
+        Some(writes) => writes.writable.lease.clone(),
+        None => reads.lease.clone(),
+    }
+    .lock_owned()
+    .await;
+    let reads = reads.clone();
+    let set = tokio::task::spawn_blocking(move || {
+        let _held = (permit, slot);
+        let (bots, rooms, _) = roster_in(&reads, &lease)?;
+        let roster = Roster {
+            bots: &bots,
+            rooms: &rooms,
+        };
+        let fleet = crate::workspace::provider_settings::read_config(&lease.open_root()?)
+            .ok()
+            .and_then(|config| omb_backend::engine::provider_fleet::provider_fleet(&config).ok());
+        let adoptions = match settings::adoptions(&roster, &asked, fleet.as_ref()) {
+            Ok(adoptions) => adoptions,
+            Err(why) => return Ok(Err(why)),
+        };
+        if adoptions.is_empty() {
+            return Ok(Ok(0));
+        }
+        let Some(writes) = &writes else {
+            return Ok(Err(NOT_WRITABLE_SETTINGS));
+        };
+        crate::workspace::writable::cloud_merge::adopt(
+            &reads.app.workspace,
+            writes,
+            &lease,
+            &adoptions,
+        )?;
+        Ok(Ok(adoptions.len()))
+    })
+    .await;
+    match set {
+        Ok(Ok(Ok(changed))) => answer(StatusCode::OK, json!({"v": 1, "changed": changed})),
+        Ok(Ok(Err(why))) => say(
+            StatusCode::NOT_IMPLEMENTED,
+            &format!("{why} Nothing was changed."),
+        ),
+        Ok(Err(cause)) => io_failed("chats", &cause),
+        Err(_) => say(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Could not read this computer's chats.",
+        ),
     }
 }
 

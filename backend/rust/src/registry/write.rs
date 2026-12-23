@@ -654,6 +654,36 @@ pub fn change_bot_thread_read(
     })
 }
 
+/// Node's `patchTask` for the settings a move carries: the keys a conversation lacks, in the order Node's task fields keep.
+pub fn adopt_task_settings(
+    lease: &WorkspaceLease,
+    bot: &str,
+    thread: &str,
+    project: Option<&str>,
+    approval: Option<&str>,
+    snooze: Option<&Value>,
+) -> io::Result<()> {
+    edit_bot_thread(lease, bot, thread, |row| {
+        if let Some(project) = project {
+            row.insert("projectId".into(), json!(project));
+        }
+        if let Some(mode) = approval {
+            row.insert("approvalMode".into(), json!(mode));
+            row.insert("autoApprove".into(), json!(mode == "auto"));
+        }
+        if let Some(at) = snooze {
+            row.insert("snoozedUntil".into(), at.clone());
+        }
+        if row
+            .get("routineRunId")
+            .is_some_and(|id| id != &Value::Null && id != "")
+        {
+            row.insert("unread".into(), Value::Bool(false));
+        }
+        (true, ())
+    })
+}
+
 pub fn suggest_bot_thread_link(
     lease: &WorkspaceLease,
     bot: &str,

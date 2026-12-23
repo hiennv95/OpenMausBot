@@ -2,6 +2,7 @@
 
 use super::bodies::VERIFY_IDS;
 use super::chats::{Owner, Roster, array};
+use crate::engine::provider_fleet::ProviderFleet;
 use serde_json::Value;
 
 pub const SETTINGS_BODY_MAX: usize = 1024 * 1024;
@@ -52,9 +53,9 @@ pub fn owner_ids(body: &Value) -> Option<Vec<(String, Vec<String>)>> {
 /// What a conversation's settings carry, as far as Node's schema keeps it.
 pub struct Setting {
     pub thread: String,
-    pub model: bool,
-    pub approval: bool,
-    pub snoozed: bool,
+    pub model: Option<Value>,
+    pub approval: Option<String>,
+    pub snoozed: Option<Value>,
     pub project: Option<String>,
     pub turn_timeout: bool,
     pub audience_floor: bool,
@@ -64,7 +65,7 @@ fn settings_of(value: &Value) -> Option<Setting> {
     let entry = value.as_object()?;
     let kept = entry.get("settings")?.as_object()?;
     let model = match kept.get("modelSelection") {
-        None => false,
+        None => None,
         Some(Value::Object(model)) => (model
             .get("instanceId")?
             .as_str()
@@ -73,13 +74,14 @@ fn settings_of(value: &Value) -> Option<Setting> {
                 .get("model")?
                 .as_str()
                 .is_some_and(|name| length(name) <= 500))
-        .then_some(true)?,
+        .then(|| Value::Object(model.clone()))
+        .map(Some)?,
         Some(_) => return None,
     };
     let approval = match kept.get("approvalMode") {
-        None => false,
+        None => None,
         Some(Value::String(mode)) if matches!(mode.as_str(), "ask" | "edits" | "auto" | "full") => {
-            true
+            Some(mode.clone())
         }
         Some(_) => return None,
     };
@@ -90,12 +92,21 @@ fn settings_of(value: &Value) -> Option<Setting> {
         return None;
     }
     let snoozed = match kept.get("snoozedUntil") {
-        None => false,
+        None => None,
         Some(number) => number
             .as_f64()
             .filter(|at| at.is_finite() && *at >= 0.0)
-            .map(|_| true)?,
+            .map(|at| {
+                if at == 0.0 {
+                    Value::from(0)
+                } else {
+                    number.clone()
+                }
+            }),
     };
+    if kept.contains_key("snoozedUntil") && snoozed.is_none() {
+        return None;
+    }
     let project = match kept.get("projectId") {
         None => None,
         Some(Value::String(id)) if length(id) <= 128 => Some(id.clone()),
@@ -136,40 +147,113 @@ fn lacks(task: &Value, key: &str) -> bool {
     task.get(key).is_none()
 }
 
-/// True when Node could change a conversation for any of these: a setting its task lacks, taking every model and approval
-/// level this server could have. When false, Node answers `changed: 0` and writes nothing.
-pub fn could_change(roster: &Roster, asked: &[Setting]) -> bool {
-    asked.iter().any(|one| match roster.owner(&one.thread) {
-        Some(Owner::Bot(bot)) => array(bot, "tasks")
+/// What a setting a conversation lacks takes from this computer's, for one bot conversation.
+pub struct Adoption {
+    pub bot: String,
+    pub thread: String,
+    pub project: Option<String>,
+    pub approval: Option<String>,
+    pub snooze: Option<Value>,
+}
+
+const ROOMS: &str = "This server cannot set a room's time limit or audience floor from a send yet: it has no writer of a room's own settings.";
+const MODEL: &str = "This server cannot tell whether it runs the model instance a conversation names: it has no list of the engines it started, only of those configured. A send that names a model this server does not configure is answered.";
+const FLEET: &str = "This server cannot read its configured model instances.";
+const EDITS: [&str; 6] = [
+    "claudeAgent",
+    "grokAgent",
+    "antigravityAgent",
+    "qwenAgent",
+    "geminiAgent",
+    "hermesAgent",
+];
+
+/// Node's `adoptConversationSettings` for bot conversations: a setting a conversation lacks takes the sender's. Refused in words
+/// when a room's setting could change or when a model could be set that this server may or may not run; `fleet` is the
+/// model instances its configuration names, as Node's registry has them, and none when they cannot be read.
+pub fn adoptions(
+    roster: &Roster,
+    asked: &[Setting],
+    fleet: Option<&ProviderFleet>,
+) -> Result<Vec<Adoption>, &'static str> {
+    let driver = |id: &str| -> Option<&str> {
+        fleet?
+            .instances
             .iter()
-            .find(|task| task["threadId"] == one.thread.as_str())
-            .is_some_and(|task| {
-                (lacks(task, "modelSelection") && one.model)
-                    || (lacks(task, "approvalMode") && one.approval)
-                    || (lacks(task, "snoozedUntil") && one.snoozed)
-                    || (lacks(task, "projectId")
-                        && one.project.as_deref().is_some_and(|id| {
-                            !id.is_empty()
-                                && array(bot, "projects")
-                                    .iter()
-                                    .any(|project| project["id"] == id)
-                        }))
-            }),
-        Some(Owner::Room(room)) => {
-            one.audience_floor
-                || (one.turn_timeout
-                    && array(room, "tasks")
-                        .iter()
-                        .find(|task| task["threadId"] == one.thread.as_str())
-                        .is_some_and(|task| lacks(task, "turnTimeoutMinutes")))
+            .find(|entry| entry.id == id)
+            .map(|entry| entry.driver.as_str())
+    };
+    let mut out = Vec::new();
+    for one in asked {
+        match roster.owner(&one.thread) {
+            Some(Owner::Bot(bot)) => {
+                let Some(task) = array(bot, "tasks")
+                    .iter()
+                    .find(|task| task["threadId"] == one.thread.as_str())
+                else {
+                    continue;
+                };
+                if let Some(wanted) = one.model.as_ref().filter(|_| lacks(task, "modelSelection")) {
+                    let id = wanted["instanceId"].as_str().unwrap_or("");
+                    match (fleet, driver(id)) {
+                        (None, _) => return Err(FLEET),
+                        (Some(_), Some(kind))
+                            if crate::engine::provider_fleet::builtin_driver(kind) =>
+                        {
+                            return Err(MODEL);
+                        }
+                        _ => {}
+                    }
+                }
+                let selection = task
+                    .get("modelSelection")
+                    .or_else(|| bot.get("modelSelection"));
+                let approval = one.approval.clone().filter(|mode| {
+                    lacks(task, "approvalMode")
+                        && (mode != "edits"
+                            || selection
+                                .and_then(|selection| selection["instanceId"].as_str())
+                                .and_then(driver)
+                                .is_some_and(|kind| EDITS.contains(&kind)))
+                });
+                let snooze = one.snoozed.clone().filter(|_| lacks(task, "snoozedUntil"));
+                let project = one.project.clone().filter(|id| {
+                    lacks(task, "projectId")
+                        && !id.is_empty()
+                        && array(bot, "projects")
+                            .iter()
+                            .any(|project| project["id"] == id.as_str())
+                });
+                if approval.is_some() || snooze.is_some() || project.is_some() {
+                    out.push(Adoption {
+                        bot: bot["id"].as_str().unwrap_or("").to_owned(),
+                        thread: one.thread.clone(),
+                        project,
+                        approval,
+                        snooze,
+                    });
+                }
+            }
+            Some(Owner::Room(room))
+                if one.audience_floor
+                    || (one.turn_timeout
+                        && array(room, "tasks")
+                            .iter()
+                            .find(|task| task["threadId"] == one.thread.as_str())
+                            .is_some_and(|task| lacks(task, "turnTimeoutMinutes"))) =>
+            {
+                return Err(ROOMS);
+            }
+            Some(Owner::Room(_)) | None => {}
         }
-        None => false,
-    })
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::engine::provider_fleet::provider_fleet;
     use serde_json::json;
 
     fn asked(settings: Value) -> Vec<Setting> {
@@ -182,10 +266,10 @@ mod tests {
     }
 
     #[test]
-    fn a_setting_the_task_lacks_could_change_it_and_one_it_has_could_not() {
+    fn a_setting_the_task_lacks_is_adopted_and_one_it_has_is_not() {
         let bots = vec![
-            json!({"id": "b1", "threadId": "t1", "projects": [{"id": "p"}],
-            "tasks": [{"threadId": "t1", "modelSelection": {"instanceId": "x", "model": "y"}, "approvalMode": "ask"}]}),
+            json!({"id": "b1", "threadId": "t1", "modelSelection": {"instanceId": "x", "model": "y"}, "projects": [{"id": "p"}],
+            "tasks": [{"threadId": "t1", "approvalMode": "ask"}, {"threadId": "t2"}]}),
         ];
         let rooms = vec![
             json!({"id": "r1", "threadId": "rt", "tasks": [{"threadId": "rt", "turnTimeoutMinutes": 5}]}),
@@ -194,16 +278,59 @@ mod tests {
             bots: &bots,
             rooms: &rooms,
         };
-        assert!(!could_change(
-            &roster,
-            &asked(
-                json!({"modelSelection": {"instanceId": "x", "model": "y"}, "approvalMode": "auto", "autoApprove": true})
+        let fleet = provider_fleet(br#"{"instances": {"claude": {"driver": "claudeAgent"}, "x": {"driver": "codex"}, "gone": {"driver": "retired"}}}"#).unwrap();
+        let taken = |settings: Value| adoptions(&roster, &asked(settings), Some(&fleet));
+        assert!(taken(json!({"approvalMode": "auto"})).unwrap().is_empty());
+        let snoozed = &mut asked(json!({"snoozedUntil": 5}));
+        snoozed[0].thread = "t2".into();
+        let adopted = adoptions(&roster, snoozed, Some(&fleet)).unwrap();
+        assert_eq!(adopted[0].snooze, Some(json!(5)));
+        assert_eq!(
+            taken(json!({"projectId": "p"})).unwrap()[0]
+                .project
+                .as_deref(),
+            Some("p")
+        );
+        assert!(taken(json!({"projectId": "q"})).unwrap().is_empty());
+        assert!(taken(json!({"modelSelection": {"instanceId": "claude", "model": "m"}})).is_err());
+        assert!(
+            taken(json!({"modelSelection": {"instanceId": "nobody", "model": "m"}}))
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            taken(json!({"modelSelection": {"instanceId": "gone", "model": "m"}}))
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            adoptions(
+                &roster,
+                &asked(json!({"modelSelection": {"instanceId": "claude", "model": "m"}})),
+                None
             )
-        ));
-        assert!(could_change(&roster, &asked(json!({"snoozedUntil": 5}))));
-        assert!(could_change(&roster, &asked(json!({"projectId": "p"}))));
-        assert!(!could_change(&roster, &asked(json!({"projectId": "q"}))));
-        assert!(!could_change(&roster, &asked(json!({"projectId": ""}))));
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn edits_needs_a_driver_that_has_it() {
+        let bots = vec![
+            json!({"id": "b1", "threadId": "t1", "modelSelection": {"instanceId": "claude", "model": "y"},
+            "tasks": [{"threadId": "t1"}, {"threadId": "t2", "modelSelection": {"instanceId": "codex", "model": "m"}}]}),
+        ];
+        let roster = Roster {
+            bots: &bots,
+            rooms: &[],
+        };
+        let fleet = provider_fleet(br#"{"instances": {"claude": {"driver": "claudeAgent"}, "codex": {"driver": "codex"}}}"#).unwrap();
+        let mut one = asked(json!({"approvalMode": "edits"}));
+        assert_eq!(adoptions(&roster, &one, Some(&fleet)).unwrap().len(), 1);
+        one[0].thread = "t2".into();
+        assert!(adoptions(&roster, &one, Some(&fleet)).unwrap().is_empty());
+        assert!(adoptions(&roster, &one, None).unwrap().is_empty());
+        one[0].approval = Some("full".into());
+        assert_eq!(adoptions(&roster, &one, None).unwrap().len(), 1);
     }
 
     #[test]

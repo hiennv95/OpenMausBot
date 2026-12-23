@@ -1,0 +1,42 @@
+✖ settings a conversation lacks are taken as Node takes them, format 2 (3387.848875ms)
+✖ settings a conversation lacks are taken as Node takes them, format 3 (3514.990958ms)
+✔ a model the server configures is refused in words, and nothing is written, format 2 (2816.167083ms)
+✔ a model the server configures is refused in words, and nothing is written, format 3 (3290.665042ms)
+✖ only the owner sets a conversation's settings, as Node says, format 2, one owner (2850.501291ms)
+✖ only the owner sets a conversation's settings, as Node says, format 2, two admins (3007.257042ms)
+✖ only the owner sets a conversation's settings, as Node says, format 2, a member (2871.882959ms)
+✖ only the owner sets a conversation's settings, as Node says, format 3, one owner (3324.686458ms)
+✖ only the owner sets a conversation's settings, as Node says, format 3, two admins (3453.765041ms)
+✖ only the owner sets a conversation's settings, as Node says, format 3, a member (3326.53ms)
+✖ adopted settings stay after a restart, a kill -9 and each opening the other's folder, format 2 (2811.215917ms)
+✖ adopted settings stay after a restart, a kill -9 and each opening the other's folder, format 3 (3214.503834ms)
+✖ a kill -9 while many conversations take settings leaves each whole, and sending again finishes it, format 2 (3676.383417ms)
+✖ a kill -9 while many conversations take settings leaves each whole, and sending again finishes it, format 3 (3610.05475ms)
+ℹ tests 14
+ℹ pass 2
+ℹ fail 12
+✖ failing tests:
+✖ settings a conversation lacks are taken as Node takes them, format 2 (3387.848875ms)
+  AssertionError [ERR_ASSERTION]: auto sets its flag too: registry
+✖ settings a conversation lacks are taken as Node takes them, format 3 (3514.990958ms)
+  AssertionError [ERR_ASSERTION]: auto sets its flag too: registry
+✖ only the owner sets a conversation's settings, as Node says, format 2, one owner (2850.501291ms)
+  AssertionError [ERR_ASSERTION]: registry
+✖ only the owner sets a conversation's settings, as Node says, format 2, two admins (3007.257042ms)
+  AssertionError [ERR_ASSERTION]: registry
+✖ only the owner sets a conversation's settings, as Node says, format 2, a member (2871.882959ms)
+  AssertionError [ERR_ASSERTION]: registry
+✖ only the owner sets a conversation's settings, as Node says, format 3, one owner (3324.686458ms)
+  AssertionError [ERR_ASSERTION]: registry
+✖ only the owner sets a conversation's settings, as Node says, format 3, two admins (3453.765041ms)
+  AssertionError [ERR_ASSERTION]: registry
+✖ only the owner sets a conversation's settings, as Node says, format 3, a member (3326.53ms)
+  AssertionError [ERR_ASSERTION]: registry
+✖ adopted settings stay after a restart, a kill -9 and each opening the other's folder, format 2 (2811.215917ms)
+  AssertionError [ERR_ASSERTION]: first: registry
+✖ adopted settings stay after a restart, a kill -9 and each opening the other's folder, format 3 (3214.503834ms)
+  AssertionError [ERR_ASSERTION]: first: registry
+✖ a kill -9 while many conversations take settings leaves each whole, and sending again finishes it, format 2 (3676.383417ms)
+  AssertionError [ERR_ASSERTION]: registry
+✖ a kill -9 while many conversations take settings leaves each whole, and sending again finishes it, format 3 (3610.05475ms)
+  AssertionError [ERR_ASSERTION]: registry

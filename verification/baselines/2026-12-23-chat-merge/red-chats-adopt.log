@@ -1,0 +1,40 @@
+✖ settings a conversation lacks are taken as Node takes them, format 2 (13030.668792ms)
+✖ settings a conversation lacks are taken as Node takes them, format 3 (13476.556083ms)
+✔ a model the server configures is refused in words, and nothing is written, format 2 (2875.632458ms)
+✔ a model the server configures is refused in words, and nothing is written, format 3 (3165.028458ms)
+✖ only the owner sets a conversation's settings, as Node says, format 2, one owner (3005.078917ms)
+✖ only the owner sets a conversation's settings, as Node says, format 2, two admins (2967.612583ms)
+✖ only the owner sets a conversation's settings, as Node says, format 2, a member (2955.049083ms)
+✖ only the owner sets a conversation's settings, as Node says, format 3, one owner (3414.803875ms)
+✖ only the owner sets a conversation's settings, as Node says, format 3, two admins (3255.6175ms)
+✖ only the owner sets a conversation's settings, as Node says, format 3, a member (3193.980625ms)
+✖ adopted settings stay after a restart, a kill -9 and each opening the other's folder, format 2 (2836.88575ms)
+✖ adopted settings stay after a restart, a kill -9 and each opening the other's folder, format 3 (3407.799125ms)
+✖ a kill -9 while many conversations take settings leaves each whole, and sending again finishes it, format 2 (32944.207208ms)
+✖ a kill -9 while many conversations take settings leaves each whole, and sending again finishes it, format 3 (33458.929042ms)
+ℹ tests 14
+ℹ pass 2
+ℹ fail 12
+✖ failing tests:
+✖ settings a conversation lacks are taken as Node takes them, format 2 (13030.668792ms)
+✖ settings a conversation lacks are taken as Node takes them, format 3 (13476.556083ms)
+✖ only the owner sets a conversation's settings, as Node says, format 2, one owner (3005.078917ms)
+  AssertionError [ERR_ASSERTION]: owner
+✖ only the owner sets a conversation's settings, as Node says, format 2, two admins (2967.612583ms)
+  AssertionError [ERR_ASSERTION]: owner
+✖ only the owner sets a conversation's settings, as Node says, format 2, a member (2955.049083ms)
+  AssertionError [ERR_ASSERTION]: owner
+✖ only the owner sets a conversation's settings, as Node says, format 3, one owner (3414.803875ms)
+  AssertionError [ERR_ASSERTION]: owner
+✖ only the owner sets a conversation's settings, as Node says, format 3, two admins (3255.6175ms)
+  AssertionError [ERR_ASSERTION]: owner
+✖ only the owner sets a conversation's settings, as Node says, format 3, a member (3193.980625ms)
+  AssertionError [ERR_ASSERTION]: owner
+✖ adopted settings stay after a restart, a kill -9 and each opening the other's folder, format 2 (2836.88575ms)
+  AssertionError [ERR_ASSERTION]: first
+✖ adopted settings stay after a restart, a kill -9 and each opening the other's folder, format 3 (3407.799125ms)
+  AssertionError [ERR_ASSERTION]: first
+✖ a kill -9 while many conversations take settings leaves each whole, and sending again finishes it, format 2 (32944.207208ms)
+  AssertionError [ERR_ASSERTION]: no conversation took its settings
+✖ a kill -9 while many conversations take settings leaves each whole, and sending again finishes it, format 3 (33458.929042ms)
+  AssertionError [ERR_ASSERTION]: no conversation took its settings
