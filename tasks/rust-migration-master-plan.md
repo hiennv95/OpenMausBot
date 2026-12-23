@@ -1,10 +1,10 @@
-# Roadmap migration Rust và desktop C++ với Slint cho OpenMausBot
+# Roadmap migration Rust và desktop Rune cho OpenMausBot
 
 Giao việc và cập nhật trạng thái backend trong [backlog 35 task](rust-execution-2026-12-21.md). Roadmap phân bổ công việc cho bốn agent theo tuần. Sau S04, dùng số đo thực tế để ước lượng lại các sprint sau.
 
 ## 1. Kiến trúc đích và mục tiêu
 
-Chuyển backend, Companion và phần điều phối agent runtime sang Rust. Desktop Dayfold và Nếp dùng host C++ và UI Slint native với Slint C++ API.
+Chuyển backend, Companion và phần điều phối agent runtime sang Rust. Desktop Dayfold và Nếp dùng chung host Rust và giao diện [Rune](https://github.com/anomalyco/rune) trên macOS arm64 và Windows x64. C++ chỉ dùng cho module hoặc bridge có nhu cầu cụ thể.
 
 ### Quyết định kiến trúc đã chốt
 
@@ -15,27 +15,25 @@ Chuyển backend, Companion và phần điều phối agent runtime sang Rust. D
 | Agent runtime | Engine integration hiện tại | Rust orchestration và runtime độc lập |
 | Relay và connector | TypeScript + Rust song song | Rust, dùng `omb-relay` và `omb-connector` của upstream sau khi kiểm parity |
 | Hosted cloud (`cloudflare/`) | Cloudflare Workers | Ngoài phạm vi, C2 và F1 thay bằng relay tự quản |
-| Desktop host | Electron | C++ |
-| Desktop UI | React + TypeScript | Slint `.slint` |
-| UI logic | TypeScript | C++ |
-| Native integration | Electron APIs | C++ và OS APIs |
-| Browser pane | Electron Chromium | Browser process riêng, host C++ điều khiển qua CDP nếu D1 đạt |
+| Desktop host | Electron | Rust với adapter cho từng OS |
+| Desktop UI | React + TypeScript | Rune, dùng chung mã UI |
+| UI logic | TypeScript | Application state dùng chung bằng Rust |
+| Native integration | Electron APIs | API hệ điều hành, bridge C++ khi cần |
+| Browser pane | Electron Chromium | Browser process riêng, host native điều khiển qua CDP nếu D1 đạt |
 | Storage | SQLite + JSON | Giữ tương thích định dạng hiện tại |
-| Desktop build | Electron Builder | CMake và native packaging |
+| Desktop build | Electron Builder | Cargo và đóng gói theo từng OS |
 | Mobile | App đã phát hành | Giữ nguyên client và protocol |
 | Web UI | React | Giữ cho workflow trình duyệt được hỗ trợ |
 
-Áp dụng kiến trúc C++ và Slint trong [kế hoạch desktop](../docs/plans/desktop-host-migration/README.md). Dùng C ở ranh giới ABI khi thư viện hoặc hệ điều hành yêu cầu.
-
-Desktop mới dùng Slint cho shell và browser pane. D1 kiểm chứng workflow browser qua tiến trình riêng.
+Rune là framework UI đã chốt. D1 kiểm chứng cùng một bản Rune trên cả hai nền tảng và ghi kết quả về UI, browser pane, accessibility và đóng gói trong ADR. Ghi lý do và ranh giới interop cho từng module C++ được chọn. [Kế hoạch desktop](../docs/plans/desktop-host-migration/README.md)
 
 ### Kiến trúc tổng thể
 
 ```mermaid
 flowchart TB
     subgraph Desktop["Native desktop"]
-        UI["Slint UI"]
-        Host["C++ desktop host"]
+        UI["Rune UI"]
+        Host["Rust desktop host"]
         OS["Native OS integration"]
         Browser["Isolated browser process"]
 
@@ -87,7 +85,7 @@ flowchart TB
 | Security | Không còn blocker Critical hoặc High |
 | Node.js | Không cần cài trên máy người dùng, không thành phần nào chạy bằng Node |
 | Rust development | Build và test Rust thuần không cần Node |
-| Desktop | C++ + Slint native |
+| Desktop | Host Rust và UI Rune trên cả hai OS |
 | Desktop platforms | macOS arm64 và Windows x64 |
 | Server platforms | macOS arm64 và Linux VPS trước |
 | Rollback | Khôi phục được trên artifact thực tế |
@@ -102,9 +100,9 @@ flowchart TB
 
 | Agent | Vai trò | Giai đoạn backend | Giai đoạn desktop |
 |---|---|---|---|
-| **Agent A** | Core engineer | Storage, HTTP, SSE, workspace | C++ host, application state, IPC |
+| **Agent A** | Core engineer | Storage, HTTP, SSE, workspace | Host native, application state, IPC |
 | **Agent B** | Runtime engineer | Engine, sandbox, concurrency | Browser process, OS integration |
-| **Agent C** | Client engineer | Companion, mobile, integrations | Slint UI, workflow, accessibility |
+| **Agent C** | Client engineer | Companion, mobile, integrations | UI native, workflow, accessibility |
 | **Agent D** | Integration engineer | CI, differential, benchmark, release | Platform CI, packaging, verification |
 
 Agent D điều phối thứ tự tích hợp và kiểm chứng độc lập. Khi Agent D triển khai code, một trong ba agent còn lại review phần đó.
@@ -134,8 +132,8 @@ Người dùng giữ quyền quyết định những thay đổi sản phẩm, n
 | P4 | OSS feature parity | S21–S30 | 10 | 160 |
 | P5 | Backend production | S31–S36 | 6 | 96 |
 | P6 | Runtime 34 bot | S37–S42 | 6 | 96 |
-| P7 | Nền tảng desktop C++ và Slint | S43–S48 | 6 | 96 |
-| P8 | Slint UI migration | S49–S60 | 12 | 192 |
+| P7 | Nền tảng desktop native | S43–S48 | 6 | 96 |
+| P8 | Chuyển workflow sang Rune | S49–S60 | 12 | 192 |
 | P9 | Packaging và release | S61–S68 | 8 | 128 |
 | **Tổng** | **272 lượt phân công** | **68 sprint** | **68** | **1.088** |
 
@@ -150,8 +148,8 @@ Người dùng giữ quyền quyết định những thay đổi sản phẩm, n
 | Full OSS parity | S30 |
 | Rust backend production | S36 |
 | Runtime 34 bot | S42 |
-| Nền tảng desktop C++ và Slint | S48 |
-| Hoàn thành Slint UI | S60 |
+| Nền tảng desktop native | S48 |
+| Hoàn thành UI Rune | S60 |
 | Native desktop release | S68 |
 
 ### Điều phối theo phụ thuộc thực tế
@@ -236,7 +234,7 @@ Các ô cùng hàng có thể chạy song song trên fixture riêng sau khi ch�
 - Có bằng chứng ban đầu cho #9726.
 - Có số đo RSS, startup, streaming và reconnect.
 - Đã ghi nhận những giới hạn của mobile app phát hành.
-- Đối chiếu phạm vi desktop với kế hoạch C++ và Slint hiện có.
+- Đối chiếu phạm vi desktop với kế hoạch desktop native.
 
 **Đầu ra:** Baseline có thể tái lập và backlog được hiệu chỉnh theo khoảng cách thực tế.
 
@@ -520,7 +518,7 @@ Ngân sách trung bình lý thuyết khoảng 29,41 MB mỗi bot trước khi tr
 
 ---
 
-### Phase 7 — Nền tảng desktop C++ và Slint
+### Phase 7 — Nền tảng desktop native
 
 **Phụ thuộc:** M1 và quyết định bắt đầu desktop. Có thể chạy D0 cùng R5 theo phân công ở mục 2.
 
@@ -528,58 +526,48 @@ Ngân sách trung bình lý thuyết khoảng 29,41 MB mỗi bot trước khi tr
 
 ```text
 dayfold-desktop/
-├── CMakeLists.txt
 ├── rust-artifacts.lock.json
+├── Cargo.toml
+├── Cargo.lock
 ├── src/
-│   ├── main.cpp
-│   ├── app.cpp
-│   ├── supervisor/
-│   ├── transport/
-│   ├── state/
-│   ├── browser/
-│   ├── platform/
-│   └── import/
-├── ui/
-│   ├── app.slint
-│   ├── components/
-│   ├── screens/
-│   ├── dialogs/
-│   └── theme/
-├── tests/
+│   ├── main.rs
+│   ├── ui/                # Component và màn hình Rune dùng chung
+│   ├── host/              # State, supervisor và transport
+│   └── platform/          # Adapter macOS và Windows
+├── tests/                 # Kịch bản parity và fixture dùng chung
 ├── packaging/
 └── .github/workflows/
 ```
 
-D0 khởi tạo một project CMake. Thêm module khi có contract và bài kiểm chứng tương ứng.
+D0 dựng CI trên hai nền tảng. D1 chốt toolchain, cách build, test và đóng gói từng app. Ước lượng lại P8–P9 sau D1 dựa trên khối lượng UI dùng chung và tích hợp riêng từng OS.
 
 **Ranh giới trách nhiệm**
 
 | Thành phần | Trách nhiệm |
 |---|---|
-| `.slint` | Layout, component, binding hiển thị và interaction |
-| C++ application state | Dữ liệu UI, navigation và lifecycle |
-| C++ supervisor | Start, stop, restart Rust backend |
-| C++ transport | HTTP, SSE, WebSocket |
-| C++ browser controller | CDP, capture, input và profile |
-| C++ platform | Native integration macOS, Windows |
-| C++ import | Phát hiện và nhập workspace cũ |
+| UI Rune | Layout, component, binding hiển thị và interaction |
+| Application state dùng chung | Dữ liệu UI, navigation và lifecycle |
+| Supervisor native | Start, stop, restart Rust backend |
+| Transport native | HTTP, SSE, WebSocket |
+| Browser controller | CDP, capture, input và profile |
+| Platform adapter | Native integration macOS, Windows |
+| Workspace importer | Phát hiện và nhập workspace cũ |
 
 Giữ backend và Companion dưới dạng release artifact riêng để giữ đúng ownership, khả năng nâng cấp và rollback hiện có.
 
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
-| S43 | C++ desktop project và Slint build | C++ platform capability audit | Inventory toàn bộ React UI | Desktop CI và baseline manifest |
+| S43 | Khởi tạo project Rust và khóa phiên bản Rune | Đánh giá API native theo OS | Inventory toàn bộ React UI | Desktop CI và baseline manifest |
 | S44 | Rust artifact lock và launch | Browser process inventory | Electron screenshot baseline | Windows recovery và M09 baseline |
-| S45 | Native C++ HTTP/SSE client | CDP frame capture prototype | Slint sidebar và chat prototype | Signed macOS sandbox spike |
-| S46 | C++ WebSocket và reconnect | Hai browser pane độc lập | IME, keyboard và screen reader | So hiệu năng và chốt ADR |
-| S47 | Production C++ supervisor | Owner credential và IPC boundary | Slint shell states | M01/M02 validation |
+| S45 | HTTP/SSE client native | CDP frame capture prototype | Prototype sidebar và chat bằng Rune trên hai OS | Signed macOS sandbox spike |
+| S46 | WebSocket và reconnect | Hai browser pane độc lập | IME, keyboard và screen reader | So hiệu năng và chốt ADR |
+| S47 | Supervisor native cho production | Owner credential và IPC boundary | Trạng thái shell native | M01/M02 validation |
 | S48 | Lease, shutdown và crash recovery | Origin và process security | Remote workspace và reconnect | Desktop foundation gate |
 
 **Checklist nghiệm thu P7**
 
-- C++ host build được trên macOS arm64 và Windows x64.
-- Slint sử dụng C++ API.
-- Phiên bản Slint, C++ toolchain, Winit và renderer được khóa sau prototype.
+- Host Rust và UI Rune build được trên macOS arm64 và Windows x64.
+- ADR ghi phiên bản Rune, toolchain và cấu hình đóng gói theo OS. Với mỗi module C++ được chọn, ADR ghi nhu cầu, ranh giới interop và ca kiểm thử.
 - Không có embedded WebView.
 - Rust release artifact được xác minh SHA-256.
 - Private credential không xuất hiện trong UI hoặc browser process.
@@ -594,13 +582,13 @@ Nếu browser prototype hoặc sandbox không đạt, dừng phần desktop ph�
 
 ---
 
-### Phase 8 — Full React to Slint migration
+### Phase 8 — Chuyển toàn bộ workflow React sang Rune
 
-**Phụ thuộc:** nền tảng desktop C++ và Slint đạt nghiệm thu.
+**Phụ thuộc:** nền tảng desktop native đạt nghiệm thu.
 
 | Sprint | Agent A | Agent B | Agent C | Agent D |
 |---|---|---|---|---|
-| S49 | C++ application state | Window controls và menu | Slint design tokens | Visual baseline harness |
+| S49 | Application state dùng chung | Window controls và menu | Design tokens dùng chung cho Rune | Visual baseline harness |
 | S50 | Navigation và workspace | Shortcut và focus | Sidebar, bot và thread list | Theme, DPI và locale |
 | S51 | Transcript model và pagination | File picker và drag/drop | Chat composer | Chat behavior differential |
 | S52 | Send, edit, retry và rewind | Clipboard và file access | Message, stream và approval card | M04 và chat visual review |
@@ -639,10 +627,10 @@ Nếu browser prototype hoặc sandbox không đạt, dừng phần desktop ph�
 
 ### Giữ đúng UI/UX của bản Electron
 
-Mỗi màn hình C++ và Slint phải giữ giao diện và cách thao tác của bản Electron đóng gói đã khóa ở D0. Dùng [DESIGN.md](../DESIGN.md) khi triển khai. Nếu quy tắc thiết kế và màn hình hiện hành khác nhau, ghi rõ điểm lệch để review trước khi đổi. Phạm vi thay đổi đã chốt gồm nhập dữ liệu lần đầu theo M08 và nhận diện Dayfold, Nếp theo M12. Hộp thoại hệ điều hành phải giữ ý nghĩa, lựa chọn và kết quả thao tác.
+Mỗi màn hình native phải giữ giao diện và cách thao tác của bản Electron đóng gói đã khóa ở D0. Dùng [DESIGN.md](../DESIGN.md) khi triển khai. Nếu quy tắc thiết kế và màn hình hiện hành khác nhau, ghi rõ điểm lệch để review trước khi đổi. Phạm vi thay đổi đã chốt gồm nhập dữ liệu lần đầu theo M08 và nhận diện Dayfold, Nếp theo M12. Hộp thoại hệ điều hành phải giữ ý nghĩa, lựa chọn và kết quả thao tác.
 
 1. **S43–S44.** Agent C lập danh sách màn hình, trạng thái và thao tác. Agent D khóa ảnh, video và kịch bản đối chứng trên macOS arm64 và Windows x64. Mỗi cặp so sánh dùng cùng OS, DPI, kích thước cửa sổ, ngôn ngữ, theme, backend, Companion và dữ liệu cô lập.
-2. **S45–S60.** Với từng màn hình, nối trạng thái và callback C++ vào component `.slint`. So ảnh cạnh nhau về bố cục, phân cấp, mật độ, kiểu chữ, màu, khoảng cách, biểu tượng, nhãn và vị trí điều khiển. Kiểm tra cả giao diện sáng và tối, cửa sổ hẹp, nội dung dài, trạng thái trống, đang tải, lỗi và mất kết nối.
+2. **S45–S60.** Với từng màn hình, nối application state và callback vào component Rune rồi kiểm tra trên từng OS. So ảnh cạnh nhau về bố cục, phân cấp, mật độ, kiểu chữ, màu, khoảng cách, biểu tượng, nhãn và vị trí điều khiển. Kiểm tra cả giao diện sáng và tối, cửa sổ hẹp, nội dung dài, trạng thái trống, đang tải, lỗi và mất kết nối.
 3. **Trước khi merge từng phần UI.** Quay lại cùng thao tác trên hai bản cho sidebar, chat, settings, menu, browser pane, duyệt quyền và kết nối lại. Kiểm tra điểm bắt đầu, thứ tự và số bước, phản hồi, vị trí cuộn, focus, phím tắt, gõ tiếng Việt qua IME và trình đọc màn hình. Ví dụ, khi dừng giữa lúc bot trả lời, người dùng phải tìm thấy Stop ở vị trí quen thuộc, dừng đúng lượt và thấy ngay trạng thái đã dừng.
 4. **S60 và trước khi mở opt-in.** Agent D tổng hợp cặp ảnh hoặc video, kết quả review trực tiếp và cách xử lý từng sai khác. Chạy lại kịch bản với người dùng đại diện trên gói phát hành, ghi tỷ lệ hoàn thành không cần trợ giúp, lỗi, thời gian và điểm cần hỗ trợ. Giữ M11 mở khi còn sai khác chưa xử lý hoặc thiếu bằng chứng. [Ma trận M11 và quy trình đánh giá](../docs/plans/desktop-host-migration/acceptance.md)
 
@@ -661,7 +649,7 @@ Mỗi màn hình C++ và Slint phải giữ giao diện và cách thao tác củ
 - Electron vẫn mở được workspace gốc.
 - Desktop native giữ được dữ liệu phát sinh sau import.
 
-**Milestone M3: Desktop C++ + Slint đạt feature parity và UI parity.**
+**Milestone M3: Desktop native đạt feature parity và UI parity.**
 
 ---
 
@@ -708,7 +696,7 @@ Mỗi màn hình C++ và Slint phải giữ giao diện và cách thao tác củ
 
 Mỗi tổ hợp phải có quyết định phát hành riêng. Thực hiện TestFlight và App Review cho macOS theo kế hoạch phân phối đã ghi trong repo.
 
-**Milestone M4: Desktop C++ + Slint thay thế Electron trong bản phát hành đạt nghiệm thu.**
+**Milestone M4: Desktop native thay thế Electron trong bản phát hành đạt nghiệm thu.**
 
 ---
 
@@ -738,7 +726,7 @@ rust/s01-b-sandbox-audit
 rust/s01-c-mobile-streaming
 rust/s01-d-reference-baseline
 
-desktop/s43-a-cpp-host
+desktop/s43-a-native-host
 desktop/s43-b-platform-audit
 desktop/s43-c-ui-inventory
 desktop/s43-d-platform-ci
@@ -866,13 +854,7 @@ Khởi động fixture đối chứng:
 node --experimental-strip-types scripts/control-omb.ts launch
 ```
 
-Desktop C++ và Slint sau khi D0 thiết lập build và đăng ký test với CTest.
-
-```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release
-ctest --test-dir build -C Release --output-on-failure
-```
+CI desktop chạy `cargo build --release --locked` và `cargo test --locked` trong `dayfold-desktop` trên macOS arm64 và Windows x64. Ghi lệnh cụ thể của từng OS trong `dayfold-desktop` sau khi D1 chốt toolchain.
 
 ### 5.5. Performance gate
 
@@ -914,9 +896,9 @@ Chạy paired benchmark trên cùng máy, dữ liệu, điều kiện mạng và
 | R05 | 34 bot vượt 1 GB | Critical | Early resource sizing và scaling test | S04, S37 |
 | R06 | Relay và push phụ thuộc vendor | High | Kiểm chứng khả năng standalone | S03 |
 | R07 | Community publishing cần hosted Admin | High | Xử lý ADR 0002 | S03, S26 |
-| R08 | C++ và Slint browser pane không đạt | High | CDP prototype | S45 |
+| R08 | Browser pane native không đạt M03 | High | CDP prototype | S45 |
 | R09 | macOS App Sandbox chặn engine | High | Signed prototype | S45 |
-| R10 | Slint thiếu workflow React | High | UI inventory và visual parity | S43 |
+| R10 | UI native thiếu workflow React | High | UI inventory và visual parity | S43 |
 | R11 | Windows native behavior khác macOS | High | CI và prototype hai OS | S43 |
 | R12 | Dependency license không phù hợp | High | Audit trước packaging | S31, S43 |
 | R13 | Agent conflict trên file chung | Medium | Ownership và integration queue | Mỗi sprint |
