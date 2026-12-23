@@ -16,6 +16,8 @@ mod goals;
 mod inbox_reads;
 mod message_file;
 mod move_body;
+mod move_freeze;
+pub(crate) use move_freeze::{Freeze, Gate, gate};
 mod move_hold;
 mod move_mcp;
 mod move_size;

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { copyFileSync } from "node:fs";
-import { copyFile, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { copyFileSync, cpSync } from "node:fs";
+import { copyFile, cp, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -21,7 +21,9 @@ export const CLOUD = { id: "my-cloud", name: "My Cloud" };
 export const LAPTOP = { id: "computer-laptop", name: "Laptop" };
 export const ACME = { id: "team-acme", name: "Acme" };
 const run = promisify(execFile);
-const AUTOMATION_FILES = ["bot-arrivals.json", "routines.json", "routines-events.json", "webhooks.json", "webhooks-events.json", "app-triggers.json", "app-triggers-events.json", "waits.json", "waits-events.json"];
+const FILE_TREES = ["workspaces", "task-workspaces", "tmp", "move-back-kept", "attachments"];
+const copyTrees = (from, to) => Promise.all(FILE_TREES.map((name) => cp(join(from, name), join(to, name), { recursive: true, verbatimSymlinks: true }).catch((error) => { if (error.code !== "ENOENT") throw error; })));
+const AUTOMATION_FILES = ["bot-arrivals.json", "routines.json", "routines-events.json", "webhooks.json", "webhooks-events.json", "app-triggers.json", "app-triggers-events.json", "waits.json", "waits-events.json", "moved.json", "cloud-copied.json"];
 
 const TIME_KEYS = new Set(["at", "lapseAt", "hold"]);
 export const timeless = (value) => {
@@ -70,7 +72,7 @@ function seedFixture(root, format, names, arrange) {
 }
 
 /** Pinned Node and Rust on two copies of one seeded folder, with the helpers a comparison needs. */
-export async function fixture(t, format, { names, arrange = "", config = () => ({}), files = () => ({}), nodeFiles = true }) {
+export async function fixture(t, format, { names, arrange = "", config = () => ({}), files = () => ({}), nodeFiles = true, companionToken }) {
   const root = await mkdtemp(join(tmpdir(), "omb-bot-move-rest-"));
   const owner = randomBytes(32).toString("base64url");
   const live = { node: null, rust: null, streams: [] };
@@ -94,7 +96,7 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
   const ownerHeaders = (origin) => ({ origin, [ownerHeader]: owner });
   const startRust = async (dir) => {
     const child = spawn(binary, [], { stdio: ["pipe", "pipe", "inherit"], env: { OMB_DATA_DIR: dir, OMB_DESKTOP_PARENT: "1" } });
-    child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner }) + "\n");
+    child.stdin.end(JSON.stringify({ type: "openmausbot:desktop-mutation-token", token: owner, companionToken }) + "\n");
     const lines = createInterface({ input: child.stdout });
     const [line] = await once(lines, "line", { signal: AbortSignal.timeout(15_000) });
     assert.match(line, /^openmausbot server on http:\/\/127\.0\.0\.1:[1-9]\d*$/);
@@ -102,11 +104,12 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
   };
   const members = [seeded.starter, ...Object.values(ids)];
   const startNode = async (source) => {
-    const node = await launchVerificationServer({ OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0" },
+    const node = await launchVerificationServer({ OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", ...(companionToken ? { OMB_TEST_DESKTOP_COMPANION_TOKEN: companionToken } : {}) },
       undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (nodeConfig, copy) => {
         Object.assign(nodeConfig, settings);
         copyVerificationWorkspace(source, copy);
         copyFileSync(join(source, "environment-id"), join(copy, "environment-id"));
+        for (const name of FILE_TREES) { try { cpSync(join(source, name), join(copy, name), { recursive: true, verbatimSymlinks: true }); } catch (error) { if (error.code !== "ENOENT") throw error; } }
         for (const name of nodeFiles ? AUTOMATION_FILES : []) {
           try { copyFileSync(join(source, name), join(copy, name)); } catch (error) { if (error.code !== "ENOENT") throw error; }
         }
@@ -188,11 +191,12 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
     for (const name of ["bots.json", "groups.json", "registry.db", "data-format.json", "messages.db", "registry.generation", "registry.db-wal", "messages.db-wal", "bot-arrivals.json", "config.json", ...AUTOMATION_FILES]) {
       await copyFile(join(nodeDir, name), join(crossRoot, name)).catch((error) => { if (error.code !== "ENOENT") throw error; });
     }
+    await copyTrees(nodeDir, crossRoot);
     await copyFile(join(root, "config.json"), join(crossRoot, "config.json"));
     await copyFile(join(root, "environment-id"), join(crossRoot, "environment-id"));
     await boot(root, crossRoot);
     await watch();
   };
   const environment = () => readFile(join(root, "environment-id"), "utf8").then((id) => createHash("sha256").update(id.trim()).digest("hex").slice(0, 8));
-  return { members, ids, seeded, live, owner, root, ownerHeaders, both, move, state, record, read, kept, agree, reboot, cross, watch, environment, request };
+  return { members, ids, seeded, live, owner, root, ownerHeaders, startRust, both, move, state, record, read, kept, agree, reboot, cross, watch, environment, request };
 }

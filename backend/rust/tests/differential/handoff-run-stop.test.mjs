@@ -116,6 +116,7 @@ for (const format of [2, 3]) {
     assert.deepEqual(shape(waited), { ok: false, outcome: "provider_error" });
     assert.equal(await turns(rust), 1);
     assert.match(waited.text, /paused|pause/i);
+    await waitFor(() => runtime(rust, "SELECT status FROM assignments WHERE status NOT IN ('completed','failed','cancelled')").length === 0, 20_000);
   });
 
   test(`deleting the bot while its work runs stops the turn and tells the place, on format ${format}`, { skip: SKIP, timeout: 600_000 }, async (t) => {

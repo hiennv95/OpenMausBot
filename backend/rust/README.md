@@ -75,6 +75,8 @@ The script skips the tests in [`tests/needs-node.txt`](tests/needs-node.txt), wh
 
 ## Run the current contracts
 
+[`rust-toolchain.toml`](../../rust-toolchain.toml) pins the Rust version. Only a `cargo` from rustup reads it; put rustup's `cargo` before Homebrew's on `PATH`.
+
 Run these commands from the repository root with Rust, Node 24 or newer, the repository's pnpm version, and system SQLite development files visible to `pkg-config`. The registry contract uses SQLite's JSON functions.
 
 ```sh

@@ -1,0 +1,288 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 344
+Progress: resolved 613, reused 613, downloaded 0, added 610
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.7s using pnpm v10.33.0
+▶ bot files come in parts like pinned Node's, on format 2
+  ✔ a whole file lands, and asked again changes nothing (20.94525ms)
+  ✔ a file of no bytes, and one in parts that resumes where the copy ends (441.768792ms)
+  ✔ a part beyond 8 MiB is refused and a file that arrives different is dropped (29.342709ms)
+  ✖ a file that is there is a conflict unless the move names the one it replaces (4.959292ms)
+  ✖ what is not a bot file, has no bot, or is not well formed answers as Node does (8.781667ms)
+  ✖ nothing is written through a link, and a link in the way is a conflict (10.282542ms)
+  ✖ a restart between parts goes on from the bytes kept, and each opens what the other wrote (36.503125ms)
+✖ bot files come in parts like pinned Node's, on format 2 (4443.907208ms)
+▶ bot files come in parts like pinned Node's, on format 3
+  ✔ a whole file lands, and asked again changes nothing (20.047959ms)
+  ✔ a file of no bytes, and one in parts that resumes where the copy ends (407.678583ms)
+  ✔ a part beyond 8 MiB is refused and a file that arrives different is dropped (29.035334ms)
+  ✖ a file that is there is a conflict unless the move names the one it replaces (4.631042ms)
+  ✖ what is not a bot file, has no bot, or is not well formed answers as Node does (8.602041ms)
+  ✖ nothing is written through a link, and a link in the way is a conflict (9.825875ms)
+  ✖ a restart between parts goes on from the bytes kept, and each opens what the other wrote (36.530708ms)
+✖ bot files come in parts like pinned Node's, on format 3 (3058.9135ms)
+✔ only the owner moves files in, as Node says, format 2, one owner (2648.777375ms)
+✔ only the owner moves files in, as Node says, format 2, two admins (2672.316833ms)
+✔ only the owner moves files in, as Node says, format 2, a member (2664.190333ms)
+✔ only the owner moves files in, as Node says, format 3, one owner (3179.036875ms)
+✔ only the owner moves files in, as Node says, format 3, two admins (2914.455666ms)
+✔ only the owner moves files in, as Node says, format 3, a member (2715.422458ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 12
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24702.754
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:78:13
+✖ a file that is there is a conflict unless the move names the one it replaces (4.959292ms)
+  AssertionError [ERR_ASSERTION]: conflict path=workspaces%2Fc55e2cef-f314-4160-95cf-8f30077e946c%2Fkept.txt&size=6&sha256=4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33&offset=0&mode=new
+  + actual - expected
+  
+    {
+      body: {
+  +     stored: true
+  -     conflict: true
+      },
+  +   status: 201
+  -   status: 409
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:39:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:82:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:78:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 201, body: { stored: true } },
+    expected: { status: 409, body: { conflict: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:92:13
+✖ what is not a bot file, has no bot, or is not well formed answers as Node does (8.781667ms)
+  AssertionError [ERR_ASSERTION]: files after bad path path=config.json&size=1&sha256=2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881&offset=0&mode=new
+  + actual - expected
+  
+    {
+  -   'tmp/move-files/4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33-6.partial': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33',
+      'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/big/b.bin': '04f141a2558d552be31573b9cb6efafd5721c1f02a4915f6e2bfe962dc96c072',
+      'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  +   'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/kept.txt': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33',
+  -   'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/kept.txt': '3fd30542fe3f61b14bd4a4b2dc0b6fb30fa6f63ebce52dd1778aaa8c4dc02cff',
+      'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9'
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:40:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:95:31)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:92:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/big/b.bin': '04f141a2558d552be31573b9cb6efafd5721c1f02a4915f6e2bfe962dc96c072', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/kept.txt': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9' },
+    expected: { 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/big/b.bin': '04f141a2558d552be31573b9cb6efafd5721c1f02a4915f6e2bfe962dc96c072', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/kept.txt': '3fd30542fe3f61b14bd4a4b2dc0b6fb30fa6f63ebce52dd1778aaa8c4dc02cff', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9', 'tmp/move-files/4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33-6.partial': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:106:13
+✖ nothing is written through a link, and a link in the way is a conflict (10.282542ms)
+  AssertionError [ERR_ASSERTION]: files after a folder link path=workspaces%2Fc55e2cef-f314-4160-95cf-8f30077e946c%2Faway%2Ff&size=7&sha256=9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222&offset=0&mode=new
+  + actual - expected
+  
+    {
+  -   'tmp/move-files/4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33-6.partial': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33',
+      'tmp/move-files/9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222-7.partial': '9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222',
+      'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/away': 'link',
+      'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/big/b.bin': '04f141a2558d552be31573b9cb6efafd5721c1f02a4915f6e2bfe962dc96c072',
+      'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  +   'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/kept.txt': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33',
+  -   'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/kept.txt': '3fd30542fe3f61b14bd4a4b2dc0b6fb30fa6f63ebce52dd1778aaa8c4dc02cff',
+      'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9',
+      'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/pointer': 'link'
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:40:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:114:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:106:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/away': 'link', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/big/b.bin': '04f141a2558d552be31573b9cb6efafd5721c1f02a4915f6e2bfe962dc96c072', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/kept.txt': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/pointer': 'link', 'tmp/move-files/9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222-7.partial': '9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222' },
+    expected: { 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/away': 'link', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/big/b.bin': '04f141a2558d552be31573b9cb6efafd5721c1f02a4915f6e2bfe962dc96c072', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/kept.txt': '3fd30542fe3f61b14bd4a4b2dc0b6fb30fa6f63ebce52dd1778aaa8c4dc02cff', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/pointer': 'link', 'tmp/move-files/4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33-6.partial': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33', 'tmp/move-files/9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222-7.partial': '9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:119:13
+✖ a restart between parts goes on from the bytes kept, and each opens what the other wrote (36.503125ms)
+  AssertionError [ERR_ASSERTION]: files after part path=workspaces%2Fc55e2cef-f314-4160-95cf-8f30077e946c%2Frestart.bin&size=8388618&sha256=d309c00c8985f55fcfc91a7ec44e1e9bfde7d584ec3db756ad87a2dc70ccb635&offset=0&mode=new
+  + actual - expected
+  
+    {
+  -   'tmp/move-files/4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33-6.partial': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33',
+      'tmp/move-files/9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222-7.partial': '9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222',
+      'tmp/move-files/d309c00c8985f55fcfc91a7ec44e1e9bfde7d584ec3db756ad87a2dc70ccb635-8388618.partial': '073e8258b7f7811711d0aa17903ad7dd04649d5477531d1896c077494e223957',
+      'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/away': 'link',
+      'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/big/b.bin': '04f141a2558d552be31573b9cb6efafd5721c1f02a4915f6e2bfe962dc96c072',
+      'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  +   'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/kept.txt': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33',
+  -   'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/kept.txt': '3fd30542fe3f61b14bd4a4b2dc0b6fb30fa6f63ebce52dd1778aaa8c4dc02cff',
+      'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9',
+      'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/pointer': 'link'
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:40:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:122:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:119:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/away': 'link', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/big/b.bin': '04f141a2558d552be31573b9cb6efafd5721c1f02a4915f6e2bfe962dc96c072', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/kept.txt': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/pointer': 'link', 'tmp/move-files/9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222-7.partial': '9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222', 'tmp/move-files/d309c00c8985f55fcfc91a7ec44e1e9bfde7d584ec3db756ad87a2dc70ccb635-8388618.partial': '073e8258b7f7811711d0aa17903ad7dd04649d5477531d1896c077494e223957' },
+    expected: { 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/away': 'link', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/big/b.bin': '04f141a2558d552be31573b9cb6efafd5721c1f02a4915f6e2bfe962dc96c072', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/kept.txt': '3fd30542fe3f61b14bd4a4b2dc0b6fb30fa6f63ebce52dd1778aaa8c4dc02cff', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9', 'workspaces/c55e2cef-f314-4160-95cf-8f30077e946c/pointer': 'link', 'tmp/move-files/4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33-6.partial': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33', 'tmp/move-files/9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222-7.partial': '9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222', 'tmp/move-files/d309c00c8985f55fcfc91a7ec44e1e9bfde7d584ec3db756ad87a2dc70ccb635-8388618.partial': '073e8258b7f7811711d0aa17903ad7dd04649d5477531d1896c077494e223957' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:78:13
+✖ a file that is there is a conflict unless the move names the one it replaces (4.631042ms)
+  AssertionError [ERR_ASSERTION]: conflict path=workspaces%2F12bc0c71-c9db-4a6a-bcbe-70357577e6f5%2Fkept.txt&size=6&sha256=4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33&offset=0&mode=new
+  + actual - expected
+  
+    {
+      body: {
+  +     stored: true
+  -     conflict: true
+      },
+  +   status: 201
+  -   status: 409
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:39:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:82:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:78:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 201, body: { stored: true } },
+    expected: { status: 409, body: { conflict: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:92:13
+✖ what is not a bot file, has no bot, or is not well formed answers as Node does (8.602041ms)
+  AssertionError [ERR_ASSERTION]: files after bad path path=config.json&size=1&sha256=2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881&offset=0&mode=new
+  + actual - expected
+  
+    {
+  -   'tmp/move-files/4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33-6.partial': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33',
+      'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/big/b.bin': '65725ac08e517054603fcab83cb57ae93578e3a85a36a497f42bc14d6bea6040',
+      'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  +   'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/kept.txt': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33',
+  -   'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/kept.txt': '3fd30542fe3f61b14bd4a4b2dc0b6fb30fa6f63ebce52dd1778aaa8c4dc02cff',
+      'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9'
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:40:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:95:31)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:92:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/big/b.bin': '65725ac08e517054603fcab83cb57ae93578e3a85a36a497f42bc14d6bea6040', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/kept.txt': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9' },
+    expected: { 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/big/b.bin': '65725ac08e517054603fcab83cb57ae93578e3a85a36a497f42bc14d6bea6040', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/kept.txt': '3fd30542fe3f61b14bd4a4b2dc0b6fb30fa6f63ebce52dd1778aaa8c4dc02cff', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9', 'tmp/move-files/4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33-6.partial': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:106:13
+✖ nothing is written through a link, and a link in the way is a conflict (9.825875ms)
+  AssertionError [ERR_ASSERTION]: files after a folder link path=workspaces%2F12bc0c71-c9db-4a6a-bcbe-70357577e6f5%2Faway%2Ff&size=7&sha256=9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222&offset=0&mode=new
+  + actual - expected
+  
+    {
+  -   'tmp/move-files/4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33-6.partial': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33',
+      'tmp/move-files/9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222-7.partial': '9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222',
+      'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/away': 'link',
+      'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/big/b.bin': '65725ac08e517054603fcab83cb57ae93578e3a85a36a497f42bc14d6bea6040',
+      'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  +   'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/kept.txt': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33',
+  -   'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/kept.txt': '3fd30542fe3f61b14bd4a4b2dc0b6fb30fa6f63ebce52dd1778aaa8c4dc02cff',
+      'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9',
+      'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/pointer': 'link'
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:40:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:114:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:106:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/away': 'link', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/big/b.bin': '65725ac08e517054603fcab83cb57ae93578e3a85a36a497f42bc14d6bea6040', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/kept.txt': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/pointer': 'link', 'tmp/move-files/9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222-7.partial': '9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222' },
+    expected: { 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/away': 'link', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/big/b.bin': '65725ac08e517054603fcab83cb57ae93578e3a85a36a497f42bc14d6bea6040', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/kept.txt': '3fd30542fe3f61b14bd4a4b2dc0b6fb30fa6f63ebce52dd1778aaa8c4dc02cff', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/pointer': 'link', 'tmp/move-files/4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33-6.partial': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33', 'tmp/move-files/9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222-7.partial': '9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:119:13
+✖ a restart between parts goes on from the bytes kept, and each opens what the other wrote (36.530708ms)
+  AssertionError [ERR_ASSERTION]: files after part path=workspaces%2F12bc0c71-c9db-4a6a-bcbe-70357577e6f5%2Frestart.bin&size=8388618&sha256=06ae7e79e2857cb734bf053ce3244723c5f890e7c82b6b644a2c4ef101f5a66e&offset=0&mode=new
+  + actual - expected
+  
+    {
+      'tmp/move-files/06ae7e79e2857cb734bf053ce3244723c5f890e7c82b6b644a2c4ef101f5a66e-8388618.partial': 'e173bab396d16e7fedd184344251caa786a49b960f5ca0780c56b5be9d24cd8b',
+  -   'tmp/move-files/4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33-6.partial': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33',
+      'tmp/move-files/9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222-7.partial': '9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222',
+      'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/away': 'link',
+      'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/big/b.bin': '65725ac08e517054603fcab83cb57ae93578e3a85a36a497f42bc14d6bea6040',
+      'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  +   'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/kept.txt': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33',
+  -   'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/kept.txt': '3fd30542fe3f61b14bd4a4b2dc0b6fb30fa6f63ebce52dd1778aaa8c4dc02cff',
+      'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9',
+      'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/pointer': 'link'
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:40:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:122:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:119:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/away': 'link', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/big/b.bin': '65725ac08e517054603fcab83cb57ae93578e3a85a36a497f42bc14d6bea6040', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/kept.txt': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/pointer': 'link', 'tmp/move-files/06ae7e79e2857cb734bf053ce3244723c5f890e7c82b6b644a2c4ef101f5a66e-8388618.partial': 'e173bab396d16e7fedd184344251caa786a49b960f5ca0780c56b5be9d24cd8b', 'tmp/move-files/9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222-7.partial': '9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222' },
+    expected: { 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/away': 'link', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/big/b.bin': '65725ac08e517054603fcab83cb57ae93578e3a85a36a497f42bc14d6bea6040', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/empty': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/kept.txt': '3fd30542fe3f61b14bd4a4b2dc0b6fb30fa6f63ebce52dd1778aaa8c4dc02cff', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/notes/a.txt': 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9', 'workspaces/12bc0c71-c9db-4a6a-bcbe-70357577e6f5/pointer': 'link', 'tmp/move-files/06ae7e79e2857cb734bf053ce3244723c5f890e7c82b6b644a2c4ef101f5a66e-8388618.partial': 'e173bab396d16e7fedd184344251caa786a49b960f5ca0780c56b5be9d24cd8b', 'tmp/move-files/4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33-6.partial': '4c55a8552a2c7261f61f798c2265e6f13358f326ae5b934096ff16bd15e62c33', 'tmp/move-files/9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222-7.partial': '9aa1a7c25cd5601ec6b00edfd6d58aa36a7b1f8f4de2d492d72851fe64de2222' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

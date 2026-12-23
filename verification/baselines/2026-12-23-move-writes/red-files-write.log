@@ -1,0 +1,610 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 361
+Progress: resolved 613, reused 613, downloaded 0, added 610
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+▶ bot files come in parts like pinned Node's, on format 2
+  ✖ a whole file lands, and asked again changes nothing (7.336208ms)
+  ✖ a file of no bytes, and one in parts that resumes where the copy ends (3.252083ms)
+  ✖ a part beyond 8 MiB is refused and a file that arrives different is dropped (13.93975ms)
+  ✖ a file that is there is a conflict unless the move names the one it replaces (0.747583ms)
+  ✖ what is not a bot file, has no bot, or is not well formed answers as Node does (6.603666ms)
+  ✖ nothing is written through a link, and a link in the way is a conflict (0.397625ms)
+  ✖ a restart between parts goes on from the bytes kept, and each opens what the other wrote (26.430167ms)
+✖ bot files come in parts like pinned Node's, on format 2 (2859.358875ms)
+▶ bot files come in parts like pinned Node's, on format 3
+  ✖ a whole file lands, and asked again changes nothing (4.854416ms)
+  ✖ a file of no bytes, and one in parts that resumes where the copy ends (2.355334ms)
+  ✖ a part beyond 8 MiB is refused and a file that arrives different is dropped (12.895667ms)
+  ✖ a file that is there is a conflict unless the move names the one it replaces (0.586459ms)
+  ✖ what is not a bot file, has no bot, or is not well formed answers as Node does (1.936167ms)
+  ✖ nothing is written through a link, and a link in the way is a conflict (0.29025ms)
+  ✖ a restart between parts goes on from the bytes kept, and each opens what the other wrote (13.908083ms)
+✖ bot files come in parts like pinned Node's, on format 3 (2570.334875ms)
+✖ only the owner moves files in, as Node says, format 2, one owner (2610.11875ms)
+✖ only the owner moves files in, as Node says, format 2, two admins (2579.748042ms)
+✖ only the owner moves files in, as Node says, format 2, a member (2593.988292ms)
+✖ only the owner moves files in, as Node says, format 3, one owner (2633.931958ms)
+✖ only the owner moves files in, as Node says, format 3, two admins (2603.673125ms)
+✖ only the owner moves files in, as Node says, format 3, a member (2607.976416ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 0
+ℹ fail 22
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21456.02575
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:45:13
+✖ a whole file lands, and asked again changes nothing (7.336208ms)
+  AssertionError [ERR_ASSERTION]: first path=workspaces%2F2f4b566b-6405-4647-ae9d-71125160c02f%2Fnotes%2Fa.txt&size=11&sha256=b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9&offset=0&mode=new
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     stored: true
+      },
+  +   status: 501
+  -   status: 201
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:39:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:48:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:45:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 201, body: { stored: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:55:13
+✖ a file of no bytes, and one in parts that resumes where the copy ends (3.252083ms)
+  AssertionError [ERR_ASSERTION]: empty path=workspaces%2F2f4b566b-6405-4647-ae9d-71125160c02f%2Fempty&size=0&sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855&offset=0&mode=new
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     stored: true
+      },
+  +   status: 501
+  -   status: 201
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:39:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:57:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:55:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 201, body: { stored: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:69:13
+✖ a part beyond 8 MiB is refused and a file that arrives different is dropped (13.93975ms)
+  AssertionError [ERR_ASSERTION]: too big path=workspaces%2F2f4b566b-6405-4647-ae9d-71125160c02f%2Flong&size=8388613&sha256=aa997f8b13ac2f87858025e57497d73baf4e6fad0d0933b405d9d3cc3c9937de&offset=0&mode=new
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     error: "the part runs past the file's size",
+  -     received: 0
+      },
+  +   status: 501
+  -   status: 413
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:39:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:71:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:69:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 413, body: { error: "the part runs past the file's size", received: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:78:13
+✖ a file that is there is a conflict unless the move names the one it replaces (0.747583ms)
+  Error: ENOENT: no such file or directory, open '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-bot-move-rest-Pg0OtZ/workspaces/2f4b566b-6405-4647-ae9d-71125160c02f/kept.txt'
+      at writeFileSync (node:fs:3028:20)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:79:54)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:78:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-bot-move-rest-Pg0OtZ/workspaces/2f4b566b-6405-4647-ae9d-71125160c02f/kept.txt'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:92:13
+✖ what is not a bot file, has no bot, or is not well formed answers as Node does (6.603666ms)
+  AssertionError [ERR_ASSERTION]: bad path path=config.json&size=1&sha256=2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881&offset=0&mode=new
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     error: 'not a bot file a move carries'
+      },
+  +   status: 501
+  -   status: 400
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:39:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:95:31)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:92:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 400, body: { error: 'not a bot file a move carries' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:106:13
+✖ nothing is written through a link, and a link in the way is a conflict (0.397625ms)
+  Error: ENOENT: no such file or directory, symlink '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-outside-3hqtHJ' -> '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-bot-move-rest-Pg0OtZ/workspaces/2f4b566b-6405-4647-ae9d-71125160c02f/away'
+      at symlinkSync (node:fs:2359:11)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:109:9)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:106:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'symlink',
+    path: '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-outside-3hqtHJ',
+    dest: '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-bot-move-rest-Pg0OtZ/workspaces/2f4b566b-6405-4647-ae9d-71125160c02f/away'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:119:13
+✖ a restart between parts goes on from the bytes kept, and each opens what the other wrote (26.430167ms)
+  AssertionError [ERR_ASSERTION]: part path=workspaces%2F2f4b566b-6405-4647-ae9d-71125160c02f%2Frestart.bin&size=8388618&sha256=0291d111611b7656079923cf0796db4abd05dafba486c4471038a9622ab05534&offset=0&mode=new
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     received: 8388608
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:39:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:122:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:119:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, body: { received: 8388608 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:45:13
+✖ a whole file lands, and asked again changes nothing (4.854416ms)
+  AssertionError [ERR_ASSERTION]: first path=workspaces%2Fa7ac6a25-f2a4-464b-b679-48c023bf0090%2Fnotes%2Fa.txt&size=11&sha256=b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9&offset=0&mode=new
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     stored: true
+      },
+  +   status: 501
+  -   status: 201
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:39:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:48:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:45:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 201, body: { stored: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:55:13
+✖ a file of no bytes, and one in parts that resumes where the copy ends (2.355334ms)
+  AssertionError [ERR_ASSERTION]: empty path=workspaces%2Fa7ac6a25-f2a4-464b-b679-48c023bf0090%2Fempty&size=0&sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855&offset=0&mode=new
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     stored: true
+      },
+  +   status: 501
+  -   status: 201
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:39:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:57:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:55:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 201, body: { stored: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:69:13
+✖ a part beyond 8 MiB is refused and a file that arrives different is dropped (12.895667ms)
+  AssertionError [ERR_ASSERTION]: too big path=workspaces%2Fa7ac6a25-f2a4-464b-b679-48c023bf0090%2Flong&size=8388613&sha256=93ff67062ced3666689a2cbf8e9a03419b2d5a52fe41b3a645df0d9252b3b41b&offset=0&mode=new
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     error: "the part runs past the file's size",
+  -     received: 0
+      },
+  +   status: 501
+  -   status: 413
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:39:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:71:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:69:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 413, body: { error: "the part runs past the file's size", received: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:78:13
+✖ a file that is there is a conflict unless the move names the one it replaces (0.586459ms)
+  Error: ENOENT: no such file or directory, open '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-bot-move-rest-mcKcO1/workspaces/a7ac6a25-f2a4-464b-b679-48c023bf0090/kept.txt'
+      at writeFileSync (node:fs:3028:20)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:79:54)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:78:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-bot-move-rest-mcKcO1/workspaces/a7ac6a25-f2a4-464b-b679-48c023bf0090/kept.txt'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:92:13
+✖ what is not a bot file, has no bot, or is not well formed answers as Node does (1.936167ms)
+  AssertionError [ERR_ASSERTION]: bad path path=config.json&size=1&sha256=2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881&offset=0&mode=new
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     error: 'not a bot file a move carries'
+      },
+  +   status: 501
+  -   status: 400
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:39:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:95:31)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:92:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 400, body: { error: 'not a bot file a move carries' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:106:13
+✖ nothing is written through a link, and a link in the way is a conflict (0.29025ms)
+  Error: ENOENT: no such file or directory, symlink '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-outside-ir4LKK' -> '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-bot-move-rest-mcKcO1/workspaces/a7ac6a25-f2a4-464b-b679-48c023bf0090/away'
+      at symlinkSync (node:fs:2359:11)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:109:9)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:106:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'symlink',
+    path: '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-outside-ir4LKK',
+    dest: '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-bot-move-rest-mcKcO1/workspaces/a7ac6a25-f2a4-464b-b679-48c023bf0090/away'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:119:13
+✖ a restart between parts goes on from the bytes kept, and each opens what the other wrote (13.908083ms)
+  AssertionError [ERR_ASSERTION]: part path=workspaces%2Fa7ac6a25-f2a4-464b-b679-48c023bf0090%2Frestart.bin&size=8388618&sha256=af5d2fde3ca3b02eb3b5a87351ebc1d0390195154ccfbaf7c7e423ec4b6bbb24&offset=0&mode=new
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     received: 8388608
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:39:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:122:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:119:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, body: { received: 8388608 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:141:3
+✖ only the owner moves files in, as Node says, format 2, one owner (2610.11875ms)
+  AssertionError [ERR_ASSERTION]: owner
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     stored: true
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 201
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:151:21)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:156:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 201, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { stored: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:141:3
+✖ only the owner moves files in, as Node says, format 2, two admins (2579.748042ms)
+  AssertionError [ERR_ASSERTION]: owner
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     stored: true
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 201
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:151:21)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:156:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 201, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { stored: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:141:3
+✖ only the owner moves files in, as Node says, format 2, a member (2593.988292ms)
+  AssertionError [ERR_ASSERTION]: owner
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     stored: true
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 201
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:151:21)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:156:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 201, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { stored: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:141:3
+✖ only the owner moves files in, as Node says, format 3, one owner (2633.931958ms)
+  AssertionError [ERR_ASSERTION]: owner
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     stored: true
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 201
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:151:21)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:156:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 201, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { stored: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:141:3
+✖ only the owner moves files in, as Node says, format 3, two admins (2603.673125ms)
+  AssertionError [ERR_ASSERTION]: owner
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     stored: true
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 201
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:151:21)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:156:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 201, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { stored: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-files-write.test.mjs:141:3
+✖ only the owner moves files in, as Node says, format 3, a member (2607.976416ms)
+  AssertionError [ERR_ASSERTION]: owner
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     stored: true
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 201
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:151:21)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-files-write.test.mjs:156:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 201, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { stored: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

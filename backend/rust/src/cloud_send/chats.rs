@@ -12,7 +12,7 @@ const ROOM_NAME_MAX: usize = 100;
 const ROOM_MEMBERS_MAX: usize = 200;
 const ROOM_BULLETIN_MAX: usize = 12_000;
 
-fn truthy(value: Option<&Value>) -> bool {
+pub(super) fn truthy(value: Option<&Value>) -> bool {
     match value {
         None | Some(Value::Null) => false,
         Some(Value::Bool(flag)) => *flag,
@@ -22,7 +22,7 @@ fn truthy(value: Option<&Value>) -> bool {
     }
 }
 
-fn array<'a>(record: &'a Value, key: &str) -> &'a [Value] {
+pub(super) fn array<'a>(record: &'a Value, key: &str) -> &'a [Value] {
     record[key].as_array().map_or(&[], Vec::as_slice)
 }
 
@@ -428,6 +428,34 @@ fn unstamped(row: &Value) -> bool {
         && !text.contains("[UNTRUSTED WEBHOOK EVENT DATA]")
         && !text.contains("[UNTRUSTED APP EVENT DATA]");
     own_line || (truthy(row.get("card")) && answered_in_window(&row["card"]))
+}
+
+/// How many of these rows the owner's own session would stamp as theirs: a conversation's rows that are a line or an answered card of the owner's with no owner yet.
+pub fn unstamped_held(
+    db: &Connection,
+    roster: &Roster,
+    asked: &[(String, Vec<String>)],
+) -> io::Result<usize> {
+    let mut count = 0;
+    for (thread, ids) in asked {
+        if roster.owner(thread).is_none() {
+            continue;
+        }
+        let named: Vec<String> = ids
+            .iter()
+            .cloned()
+            .collect::<HashSet<_>>()
+            .into_iter()
+            .collect();
+        if named.is_empty() {
+            continue;
+        }
+        count += rows::stored(db, thread, &named, true)?
+            .iter()
+            .filter(|row| unstamped(row))
+            .count();
+    }
+    Ok(count)
 }
 
 fn answered_in_window(card: &Value) -> bool {

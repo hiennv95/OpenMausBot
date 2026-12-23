@@ -1,0 +1,518 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 405
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+▶ conversation settings are taken as Node takes them, or refused in words, on format 2
+  ✖ settings the conversation has, or that nothing here could take, change nothing (2.220542ms)
+  ✖ what the schema refuses is refused as Node refuses it (1.691167ms)
+  ✖ what would set something is refused whole in words, and nothing is written (8.020125ms)
+✖ conversation settings are taken as Node takes them, or refused in words, on format 2 (2726.604ms)
+▶ conversation settings are taken as Node takes them, or refused in words, on format 3
+  ✖ settings the conversation has, or that nothing here could take, change nothing (2.100833ms)
+  ✖ what the schema refuses is refused as Node refuses it (1.343875ms)
+  ✖ what would set something is refused whole in words, and nothing is written (7.712791ms)
+✖ conversation settings are taken as Node takes them, or refused in words, on format 3 (2775.943417ms)
+✖ only the owner sets settings and marks lines, as Node says, format 2, one owner (2639.347708ms)
+✖ only the owner sets settings and marks lines, as Node says, format 2, two admins (2609.22ms)
+✖ only the owner sets settings and marks lines, as Node says, format 2, a member (2620.080167ms)
+✖ only the owner sets settings and marks lines, as Node says, format 3, one owner (3238.045791ms)
+✖ only the owner sets settings and marks lines, as Node says, format 3, two admins (3889.854625ms)
+✖ only the owner sets settings and marks lines, as Node says, format 3, a member (4788.468125ms)
+✖ lines of the owner's are marked as Node marks them, or the send is refused in words, format 2, owner (7100.932375ms)
+✖ lines of the owner's are marked as Node marks them, or the send is refused in words, format 2, admin phone (5989.514125ms)
+✖ lines of the owner's are marked as Node marks them, or the send is refused in words, format 3, owner (5709.915125ms)
+✖ lines of the owner's are marked as Node marks them, or the send is refused in words, format 3, admin phone (5045.816375ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 0
+ℹ fail 18
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 49524.792375
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:61:13
+✖ settings the conversation has, or that nothing here could take, change nothing (2.220542ms)
+  AssertionError [ERR_ASSERTION]: none
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     changed: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at nothing (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:55:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:62:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:61:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, changed: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:72:13
+✖ what the schema refuses is refused as Node refuses it (1.691167ms)
+  AssertionError [ERR_ASSERTION]: {}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     error: 'send { v: 1, conversations: [{ threadId, settings }] }'
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 400
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:84:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:72:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 400, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'send { v: 1, conversations: [{ threadId, settings }] }' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:93:13
+✖ what would set something is refused whole in words, and nothing is written (8.020125ms)
+  AssertionError [ERR_ASSERTION]: a limit the room's first thread lacks
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:105:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:93:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'This part of a move to My Cloud is not available on this server yet.',
+    expected: /Nothing was changed/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:61:13
+✖ settings the conversation has, or that nothing here could take, change nothing (2.100833ms)
+  AssertionError [ERR_ASSERTION]: none
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     changed: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at nothing (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:55:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:62:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:61:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, changed: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:72:13
+✖ what the schema refuses is refused as Node refuses it (1.343875ms)
+  AssertionError [ERR_ASSERTION]: {}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     error: 'send { v: 1, conversations: [{ threadId, settings }] }'
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 400
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:84:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:72:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 400, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'send { v: 1, conversations: [{ threadId, settings }] }' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:93:13
+✖ what would set something is refused whole in words, and nothing is written (7.712791ms)
+  AssertionError [ERR_ASSERTION]: a limit the room's first thread lacks
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:105:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:93:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'This part of a move to My Cloud is not available on this server yet.',
+    expected: /Nothing was changed/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:118:3
+✖ only the owner sets settings and marks lines, as Node says, format 2, one owner (2639.347708ms)
+  AssertionError [ERR_ASSERTION]: owner settings
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     changed: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:124:19)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:131:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, changed: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:118:3
+✖ only the owner sets settings and marks lines, as Node says, format 2, two admins (2609.22ms)
+  AssertionError [ERR_ASSERTION]: owner settings
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     changed: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:124:19)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:131:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, changed: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:118:3
+✖ only the owner sets settings and marks lines, as Node says, format 2, a member (2620.080167ms)
+  AssertionError [ERR_ASSERTION]: owner settings
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     changed: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:124:19)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:131:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, changed: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:118:3
+✖ only the owner sets settings and marks lines, as Node says, format 3, one owner (3238.045791ms)
+  AssertionError [ERR_ASSERTION]: owner settings
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     changed: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:124:19)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:131:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, changed: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:118:3
+✖ only the owner sets settings and marks lines, as Node says, format 3, two admins (3889.854625ms)
+  AssertionError [ERR_ASSERTION]: owner settings
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     changed: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:124:19)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:131:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, changed: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:118:3
+✖ only the owner sets settings and marks lines, as Node says, format 3, a member (4788.468125ms)
+  AssertionError [ERR_ASSERTION]: owner settings
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     changed: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:124:19)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:131:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, changed: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:141:3
+✖ lines of the owner's are marked as Node marks them, or the send is refused in words, format 2, owner (7100.932375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     stamped: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:151:19)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, stamped: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:141:3
+✖ lines of the owner's are marked as Node marks them, or the send is refused in words, format 2, admin phone (5989.514125ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Nothing was changed/. Input:
+  
+  'This part of a move to My Cloud is not available on this server yet.'
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:150:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'This part of a move to My Cloud is not available on this server yet.',
+    expected: /Nothing was changed/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:141:3
+✖ lines of the owner's are marked as Node marks them, or the send is refused in words, format 3, owner (5709.915125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     stamped: 0,
+  -     v: 1
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:151:19)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, stamped: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:141:3
+✖ lines of the owner's are marked as Node marks them, or the send is refused in words, format 3, admin phone (5045.816375ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Nothing was changed/. Input:
+  
+  'This part of a move to My Cloud is not available on this server yet.'
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:150:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'This part of a move to My Cloud is not available on this server yet.',
+    expected: /Nothing was changed/,
+    operator: 'match',
+    diff: 'simple'
+  }

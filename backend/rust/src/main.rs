@@ -184,6 +184,20 @@ async fn main() -> io::Result<()> {
     let router = router.merge(omb_backend::harness_mcp::router(std::sync::Arc::new(
         harness,
     )));
+    #[cfg(unix)]
+    let router = match (&desktop, &workspace_lease) {
+        (Some(owner), Some(lease)) => {
+            let root = lease.lock().await.open_root()?;
+            router.layer(axum::middleware::from_fn_with_state(
+                workspace::Gate {
+                    freeze: std::sync::Arc::new(workspace::Freeze::open(root)),
+                    desktop: owner.clone(),
+                },
+                workspace::frozen_gate,
+            ))
+        }
+        _ => router,
+    };
     let router = router.layer(axum::middleware::from_fn(protocol::private_json));
     #[cfg(unix)]
     let router = match &desktop {

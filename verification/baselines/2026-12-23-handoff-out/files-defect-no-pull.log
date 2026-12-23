@@ -1,0 +1,121 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+✖ work that comes with files over a link this place asked for gets them and runs, as pinned Node does, on format 2 (3932.876167ms)
+✖ a file that the far place does not hold, holds at another size, or is over the limit, leaves the work refused and nothing started, on format 2 (1415.659791ms)
+✖ work that comes with files over a link this place asked for gets them and runs, as pinned Node does, on format 3 (4431.451417ms)
+✖ a file that the far place does not hold, holds at another size, or is over the limit, leaves the work refused and nothing started, on format 3 (1671.796458ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13424.973458
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/handoff-run-files.test.mjs:59:3
+✖ work that comes with files over a link this place asked for gets them and runs, as pinned Node does, on format 2 (3932.876167ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   asked: [],
+  +   named: false,
+  -   asked: [
+  -     {
+  -       authorized: true,
+  -       method: 'GET',
+  -       origin: true,
+  -       path: '/api/bot-link/file?id=sheet&way=sent&index=0&name=sales.csv'
+  -     }
+  -   ],
+  -   named: true,
+      result: {
+  +     ok: false,
+  +     outcome: 'refused',
+  +     text: 'The files sent with this are not all here, so the work was not started.'
+  -     ok: true,
+  -     outcome: 'done',
+  -     text: 'Counted 42 orders.'
+      },
+  +   turns: 0
+  -   turns: 1
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-files.test.mjs:81:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { result: { ok: false, outcome: 'refused', text: 'The files sent with this are not all here, so the work was not started.' }, asked: [], turns: 0, named: false },
+    expected: { result: { ok: true, outcome: 'done', text: 'Counted 42 orders.' }, asked: [ [Object] ], turns: 1, named: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run-files.test.mjs:87:3
+✖ a file that the far place does not hold, holds at another size, or is over the limit, leaves the work refused and nothing started, on format 2 (1415.659791ms)
+  Error: ENOENT: no such file or directory, scandir '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-handoff-run-dqdtBo/bot-link-files'
+      at async readdir (node:internal/fs/promises:1786:18)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-files.test.mjs:109:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'scandir',
+    path: '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-handoff-run-dqdtBo/bot-link-files'
+  }
+
+test at backend/rust/tests/differential/handoff-run-files.test.mjs:59:3
+✖ work that comes with files over a link this place asked for gets them and runs, as pinned Node does, on format 3 (4431.451417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   asked: [],
+  +   named: false,
+  -   asked: [
+  -     {
+  -       authorized: true,
+  -       method: 'GET',
+  -       origin: true,
+  -       path: '/api/bot-link/file?id=sheet&way=sent&index=0&name=sales.csv'
+  -     }
+  -   ],
+  -   named: true,
+      result: {
+  +     ok: false,
+  +     outcome: 'refused',
+  +     text: 'The files sent with this are not all here, so the work was not started.'
+  -     ok: true,
+  -     outcome: 'done',
+  -     text: 'Counted 42 orders.'
+      },
+  +   turns: 0
+  -   turns: 1
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-files.test.mjs:81:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { result: { ok: false, outcome: 'refused', text: 'The files sent with this are not all here, so the work was not started.' }, asked: [], turns: 0, named: false },
+    expected: { result: { ok: true, outcome: 'done', text: 'Counted 42 orders.' }, asked: [ [Object] ], turns: 1, named: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run-files.test.mjs:87:3
+✖ a file that the far place does not hold, holds at another size, or is over the limit, leaves the work refused and nothing started, on format 3 (1671.796458ms)
+  Error: ENOENT: no such file or directory, scandir '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-handoff-run-c7dxDD/bot-link-files'
+      at async readdir (node:internal/fs/promises:1786:18)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-files.test.mjs:109:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'scandir',
+    path: '/var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/omb-handoff-run-c7dxDD/bot-link-files'
+  }

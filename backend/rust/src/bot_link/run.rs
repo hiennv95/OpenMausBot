@@ -11,8 +11,6 @@ pub const NO_BOT: &str = "That bot is no longer here.";
 pub const CHIEF: &str = "This bot is the person's Chief of Staff, whose work for another place this server does not run yet, so it was not started.";
 pub const ROOM: &str =
     "This server does not run a room's turns for another place, so it was not started.";
-pub const FILES_ON_DIALED: &str =
-    "This server does not take files over a link it asked for yet, so the work was not started.";
 
 pub fn address(key: &str, bot: &str) -> String {
     format!("link-{key}-{bot}")

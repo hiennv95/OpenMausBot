@@ -8,7 +8,8 @@ mod schema;
 mod store;
 
 pub use runtime::{
-    Address, BeginTurn, Enqueue, EnqueueError, Handoff, Limits, Opener, Runtime, Turn, TurnEnd,
+    Address, BeginTurn, Enqueue, EnqueueError, Handoff, Limits, Opener, Runtime, Status, Turn,
+    TurnEnd,
 };
 pub use schema::{Rec, read as read_row};
 pub use store::{Event, EventRow, Filter, InboxRow, Owner, Store};

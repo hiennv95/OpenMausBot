@@ -1,0 +1,176 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 393
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.5s using pnpm v10.33.0
+▶ copied bots are kept as pinned Node keeps them, on format 2
+  ✔ nothing copied reads as empty, and no file is made (1.907417ms)
+  ✖ only bots that are here are recorded, once for each place, and a repeat moves only its time (11.579667ms)
+  ✖ what the schema refuses is refused as Node does, and nothing is written (1.880083ms)
+  ✔ a file that cannot be read is nothing copied, a link is never followed, and a write whole replaces it (10.704625ms)
+  ✔ restart, a kill -9, and each server opening what the other wrote (3472.533542ms)
+✖ copied bots are kept as pinned Node keeps them, on format 2 (7157.661417ms)
+▶ copied bots are kept as pinned Node keeps them, on format 3
+  ✔ nothing copied reads as empty, and no file is made (1.782291ms)
+  ✖ only bots that are here are recorded, once for each place, and a repeat moves only its time (10.109875ms)
+  ✖ what the schema refuses is refused as Node does, and nothing is written (2.152625ms)
+  ✔ a file that cannot be read is nothing copied, a link is never followed, and a write whole replaces it (11.474417ms)
+  ✔ restart, a kill -9, and each server opening what the other wrote (3515.4785ms)
+✖ copied bots are kept as pinned Node keeps them, on format 3 (6098.609375ms)
+✔ only the owner records a copy and anyone let in reads it, as Node says, format 2, one owner (2659.423792ms)
+✔ only the owner records a copy and anyone let in reads it, as Node says, format 2, two admins (2668.062792ms)
+✔ only the owner records a copy and anyone let in reads it, as Node says, format 2, a member (2679.892417ms)
+✔ only the owner records a copy and anyone let in reads it, as Node says, format 3, one owner (2741.507708ms)
+✔ only the owner records a copy and anyone let in reads it, as Node says, format 3, two admins (2886.971209ms)
+✔ only the owner records a copy and anyone let in reads it, as Node says, format 3, a member (2721.660375ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 12
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 30021.141042
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-copied.test.mjs:40:13
+✖ only bots that are here are recorded, once for each place, and a repeat moves only its time (11.579667ms)
+  AssertionError [ERR_ASSERTION]: first
+  + actual - expected
+  
+    {
+      body: {
+  +     recorded: 2,
+  -     recorded: 1,
+        v: 1
+      },
+      status: 200
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-copied.test.mjs:25:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-copied.test.mjs:41:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-copied.test.mjs:40:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, recorded: 2 } },
+    expected: { status: 200, body: { v: 1, recorded: 1 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-copied.test.mjs:52:13
+✖ what the schema refuses is refused as Node does, and nothing is written (1.880083ms)
+  AssertionError [ERR_ASSERTION]: file after {}
+  + actual - expected
+  ... Skipped lines
+  
+    '{\n' +
+      '  "v": 1,\n' +
+      '  "bots": {\n' +
+      '    "0a835ae8-0385-4d96-aed2-2c42237c57b2": [\n' +
+      '      {\n' +
+  ...
+      '      }\n' +
+  +   '    ],\n' +
+  +   '    "ghost": [\n' +
+  +   '      {\n' +
+  +   '        "environmentId": "env-mac",\n' +
+  +   `        "label": "Amit's Mac",\n` +
+  +   '        "first":0,\n' +
+  +   '        "at":0\n' +
+  +   '      }\n' +
+      '    ]\n' +
+      '  }\n' +
+      '}\n'
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-copied.test.mjs:26:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-copied.test.mjs:61:49)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-copied.test.mjs:52:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: `{\n  "v": 1,\n  "bots": {\n    "0a835ae8-0385-4d96-aed2-2c42237c57b2": [\n      {\n        "environmentId": "env-mac",\n        "label": "Amit's Mac",\n        "first":0,\n        "at":0\n      }\n    ],\n    "ghost": [\n      {\n        "environmentId": "env-mac",\n        "label": "Amit's Mac",\n        "first":0,\n        "at":0\n      }\n    ]\n  }\n}\n`,
+    expected: `{\n  "v": 1,\n  "bots": {\n    "0a835ae8-0385-4d96-aed2-2c42237c57b2": [\n      {\n        "environmentId": "env-mac",\n        "label": "Amit's Mac",\n        "first":0,\n        "at":0\n      }\n    ]\n  }\n}\n`,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-copied.test.mjs:40:13
+✖ only bots that are here are recorded, once for each place, and a repeat moves only its time (10.109875ms)
+  AssertionError [ERR_ASSERTION]: first
+  + actual - expected
+  
+    {
+      body: {
+  +     recorded: 2,
+  -     recorded: 1,
+        v: 1
+      },
+      status: 200
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-copied.test.mjs:25:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-copied.test.mjs:41:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-copied.test.mjs:40:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, recorded: 2 } },
+    expected: { status: 200, body: { v: 1, recorded: 1 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-copied.test.mjs:52:13
+✖ what the schema refuses is refused as Node does, and nothing is written (2.152625ms)
+  AssertionError [ERR_ASSERTION]: file after {}
+  + actual - expected
+  ... Skipped lines
+  
+    '{\n' +
+      '  "v": 1,\n' +
+      '  "bots": {\n' +
+      '    "4834d3ec-d508-4af8-8c6e-f44411cc40b9": [\n' +
+      '      {\n' +
+  ...
+      '      }\n' +
+  +   '    ],\n' +
+  +   '    "ghost": [\n' +
+  +   '      {\n' +
+  +   '        "environmentId": "env-mac",\n' +
+  +   `        "label": "Amit's Mac",\n` +
+  +   '        "first":0,\n' +
+  +   '        "at":0\n' +
+  +   '      }\n' +
+      '    ]\n' +
+      '  }\n' +
+      '}\n'
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-copied.test.mjs:26:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-copied.test.mjs:61:49)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-copied.test.mjs:52:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: `{\n  "v": 1,\n  "bots": {\n    "4834d3ec-d508-4af8-8c6e-f44411cc40b9": [\n      {\n        "environmentId": "env-mac",\n        "label": "Amit's Mac",\n        "first":0,\n        "at":0\n      }\n    ],\n    "ghost": [\n      {\n        "environmentId": "env-mac",\n        "label": "Amit's Mac",\n        "first":0,\n        "at":0\n      }\n    ]\n  }\n}\n`,
+    expected: `{\n  "v": 1,\n  "bots": {\n    "4834d3ec-d508-4af8-8c6e-f44411cc40b9": [\n      {\n        "environmentId": "env-mac",\n        "label": "Amit's Mac",\n        "first":0,\n        "at":0\n      }\n    ]\n  }\n}\n`,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

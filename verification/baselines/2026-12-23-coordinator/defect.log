@@ -1,0 +1,9 @@
+# DEFECT: one deliberate defect planted in the module (the asker's row ignores hand-offs that ended before its turn did: the childrenSince clause of settleTurn's outstanding test), then reverted
+✖ Rust writes the rows the pinned asking side writes: more turns than a request unattended may take (32.233375ms)
+sequence seed 20261231 (index 8, base 20261223) differs from pinned Node: {"ops":[{"op":"begin","id":"R1","address":{"botId":"bot-a","threadId":"t-bot-a-1"},"brief":"ask the teammates","level":"ask","opener":{"origin":{"kind":"person","source":"chat","ref":"ch
+✖ generated sequences leave the same rows in Rust and in pinned Node (seed 20261223) (206.242459ms)
+ℹ tests 55
+ℹ pass 53
+ℹ fail 2
+✖ failing tests:
+exit 1

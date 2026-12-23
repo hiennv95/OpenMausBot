@@ -1,6 +1,6 @@
-use super::STOPPED_WITH_REQUEST;
 use super::schema::Rec;
 use super::store::{Event, Filter, InboxRow, Owner, Store};
+use super::{STOPPED_BY_USER, STOPPED_WITH_REQUEST};
 use serde_json::{Value, json};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -14,6 +14,12 @@ const NOT_RUNNING: &str = "The originating room task is no longer running";
 const NO_TURN: &str = "The requesting turn has no root (no turn)";
 const WRONG_SPEAKER: &str = "The handoff belongs to a different room speaker";
 const ANCESTOR: &str = "Cannot assign work back to an ancestor; results return automatically";
+const STOPPED_AGAIN: &str = "The person stopped this teammate's work on this request. It isn't handed out again until the person asks again: tell them what you still wanted done, and don't send it another way.";
+const DEPTH: &str = "Room handoff depth limit reached";
+const STOPPED_BEFORE_START: &str = "Stopped before it started";
+const STOPPED_BEFORE_RESUME: &str = "Stopped before it resumed";
+/// How long a person's stop holds against the same request coming back.
+const STOP_MEMORY_MS: u64 = 24 * 60 * 60_000;
 const ALREADY_COMPLETED: &str = "This agent already completed your assignment. Do not send acknowledgements or approvals as new work. Finish with your decision; results return automatically. Only use rework=true for concrete additional work.";
 
 /// The runtime's caps as the coordinator sets them (`RuntimeCoordinator`'s constructor and `handoffLimits`).
@@ -71,6 +77,9 @@ pub struct Enqueue {
     pub standing: bool,
     pub done_when: Option<String>,
     pub own_level: String,
+    pub rework: bool,
+    /// The target is a new thread of the requester's own bot (`start_thread` with report back).
+    pub own_thread: bool,
 }
 
 pub struct EnqueueError(pub String);
@@ -94,12 +103,33 @@ pub struct Turn {
 
 type Validate = Box<dyn Fn(&Rec, Option<&Rec>) -> Option<String> + Send>;
 
+/// What `assignment_status` answers from: the row, what it handed out, and what woke its requester.
+pub struct Status {
+    pub assignment: Rec,
+    pub children: Vec<Rec>,
+    pub inbox: Vec<InboxRow>,
+}
+
+/// The person's stop of a request, remembered in memory for a day.
+struct Stop {
+    at: u64,
+    request: String,
+    bots: HashSet<String>,
+    root_id: Option<String>,
+}
+
+type Limiter = Box<dyn Fn(&str, &dyn Fn() -> usize, &str) -> Option<String> + Send>;
+type Naming = Box<dyn Fn(&Rec, Option<&Rec>) -> String + Send>;
+
 pub struct Runtime {
     store: Store,
     limits: Limits,
     now: Box<dyn Fn() -> u64 + Send>,
     validate: Validate,
     engaged: Box<dyn Fn(&str) -> bool + Send>,
+    limiter: Limiter,
+    naming: Naming,
+    stops: RefCell<Vec<Stop>>,
     held_for: RefCell<HashMap<String, String>>,
 }
 
@@ -161,6 +191,13 @@ impl Runtime {
             now: Box::new(now),
             validate: Box::new(|_, _| None),
             engaged: Box::new(|_| false),
+            limiter: Box::new(|_, _, _| None),
+            naming: Box::new(|_, parent| {
+                parent.map_or("person".to_owned(), |parent| {
+                    text_at(parent, &["assignee", "botId"])
+                })
+            }),
+            stops: RefCell::new(Vec::new()),
             held_for: RefCell::new(HashMap::new()),
         }
     }
@@ -177,6 +214,22 @@ impl Runtime {
     /// Conversations that something outside the record is working in, so queued work for them waits.
     pub fn engaging(mut self, engaged: impl Fn(&str) -> bool + Send + 'static) -> Self {
         self.engaged = Box::new(engaged);
+        self
+    }
+
+    /// What the host will not hand to a bot now (Node's `handoffLimit.refusal`): its words, given the bot, how much
+    /// hand-off work is open, and whether a person (`"user"`) or no one (`"outside"`) started the request.
+    pub fn limiting(
+        mut self,
+        refusal: impl Fn(&str, &dyn Fn() -> usize, &str) -> Option<String> + Send + 'static,
+    ) -> Self {
+        self.limiter = Box::new(refusal);
+        self
+    }
+
+    /// The name a refusal calls the asker by, given the request it already waits on and that request's own requester's row.
+    pub fn naming(mut self, name: impl Fn(&Rec, Option<&Rec>) -> String + Send + 'static) -> Self {
+        self.naming = Box::new(name);
         self
     }
 
@@ -356,6 +409,15 @@ impl Runtime {
         } else {
             wanted
         };
+        let own = req.own_thread
+            && !req.standing
+            && lineage.last().is_some_and(|requester| {
+                text_at(requester, &["assignee", "botId"]) == req.target.bot_id
+                    && at(requester, &["assignee", "destination", "groupId"]).is_none()
+            })
+            && !lineage.iter().any(|a| {
+                text_at(a, &["assignee", "destination", "threadId"]) == req.target.thread_id
+            });
         let answers_sender = mode == "notify"
             && text(&parent, "reply") == "none"
             && at(&parent, &["requester", "botId"])
@@ -363,42 +425,78 @@ impl Runtime {
             && at(&parent, &["requester", "threadId"])
                 .is_some_and(|v| v == req.target.thread_id.as_str())
             && at(&parent, &["assignee", "destination", "groupId"]).is_none();
-        let ancestors = &lineage;
-        let ancestor = ancestors.iter().any(|a| {
-            at(a, &["assignee", "botId"]).is_some_and(|v| v == req.target.bot_id.as_str())
-        });
-        if !answers_sender && reply == "resume" && ancestor {
+        let ancestors = &lineage[..lineage.len() - usize::from(own)];
+        if !answers_sender
+            && reply == "resume"
+            && ancestors.iter().any(|a| {
+                at(a, &["assignee", "botId"]).is_some_and(|v| v == req.target.bot_id.as_str())
+            })
+        {
             return Err(EnqueueError(ANCESTOR.into()));
         }
+        if self.stopped_for(&root, &req.target.bot_id) {
+            return Err(EnqueueError(STOPPED_AGAIN.into()));
+        }
         let siblings = self.store.children(text(&parent, "id")).map_err(fail)?;
-        let same = |c: &&Rec| {
+        let direct_to_target = |c: &&Rec| {
             at(c, &["assignee", "botId"]).is_some_and(|v| v == req.target.bot_id.as_str())
                 && at(c, &["assignee", "destination", "groupId"]).is_none()
+        };
+        let same = |c: &&Rec| {
+            direct_to_target(c)
                 && text(c, "brief") == brief
                 && text(c, "mode") == mode
+                && (!own
+                    || at(c, &["assignee", "destination", "threadId"])
+                        .is_some_and(|v| v == req.target.thread_id.as_str()))
         };
-        if let Some(existing) = siblings.iter().rfind(same) {
+        if let Some(existing) = siblings.iter().rfind(same)
+            && !(req.rework && is_terminal(existing))
+        {
             return Ok(Handoff {
                 node: existing.clone(),
                 duplicate: true,
             });
         }
+        let open = || {
+            self.store
+                .all(&Filter {
+                    non_terminal: true,
+                    ..Filter::default()
+                })
+                .map_or(0, |rows| {
+                    rows.iter()
+                        .filter(|row| row.contains_key("parentId"))
+                        .count()
+                })
+        };
+        let from = if at(&parent, &["origin", "kind"]).is_some_and(|kind| kind == "person") {
+            "user"
+        } else {
+            "outside"
+        };
+        if let Some(limited) = (self.limiter)(&req.target.bot_id, &open, from) {
+            return Err(EnqueueError(limited));
+        }
         if mode == "work"
+            && !req.rework
+            && !own
             && siblings.iter().any(|c| {
                 text(c, "mode") == "work"
-                    && at(c, &["assignee", "botId"])
-                        .is_some_and(|v| v == req.target.bot_id.as_str())
-                    && at(c, &["assignee", "destination", "groupId"]).is_none()
+                    && direct_to_target(&c)
                     && text(c, "status") == "completed"
             })
         {
             return Err(EnqueueError(ALREADY_COMPLETED.into()));
         }
-        let waiting = self.waiting_on(&req.source, &req.target).map_err(fail)?;
-        if waiting && mode != "notify" {
-            return Err(EnqueueError(
-                "That teammate is already waiting on this one".into(),
-            ));
+        let waiting = if own || mode == "notify" {
+            None
+        } else {
+            self.waiting_on(&req.source, &req.target).map_err(fail)?
+        };
+        if let Some((request, waits, here)) = waiting {
+            let asker = (self.naming)(&request, Some(&waits));
+            return Err(EnqueueError(crossed(&asker, &request, here)));
         }
         let mut requester = Rec::new();
         requester.insert("kind".into(), json!("bot_turn"));
@@ -428,7 +526,10 @@ impl Runtime {
         )
     }
 
-    fn waiting_on(&self, bot: &Address, asker: &Address) -> io::Result<bool> {
+    /// Direct work `asker` handed to `bot` and still waits on: an open request whose requesting turn is still open, held in the
+    /// conversation `bot` asks from or waiting in the one the new request goes to. A request held here wins over one waiting there.
+    fn waiting_on(&self, bot: &Address, asker: &Address) -> io::Result<Option<(Rec, Rec, bool)>> {
+        let mut there = None;
         for request in self.store.all(&Filter {
             non_terminal: true,
             ..Filter::default()
@@ -448,17 +549,22 @@ impl Runtime {
             {
                 continue;
             }
-            let Some(parent) = request.get("parentId").and_then(Value::as_str) else {
+            let Some(parent) = request
+                .get("parentId")
+                .and_then(Value::as_str)
+                .map(|id| self.get(id))
+                .transpose()?
+                .flatten()
+                .filter(|parent| !is_terminal(parent))
+            else {
                 continue;
             };
-            if self
-                .get(parent)?
-                .is_some_and(|parent| !is_terminal(&parent))
-            {
-                return Ok(true);
+            if here {
+                return Ok(Some((request, parent, true)));
             }
+            there.get_or_insert((request, parent, false));
         }
-        Ok(false)
+        Ok(there)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -479,10 +585,7 @@ impl Runtime {
         let now = self.now();
         let depth = parent["depth"].as_u64().unwrap_or(0) + 1;
         if depth > self.limits.depth {
-            return Err(refuse(format!(
-                "Assignment depth limit reached ({})",
-                self.limits.depth
-            )));
+            return Err(refuse(DEPTH.into()));
         }
         let mut root = root.clone();
         if unattended(&root)
@@ -497,7 +600,7 @@ impl Runtime {
                 )
                 .map_err(fail)?;
             return Err(refuse(format!(
-                "Request budget exhausted: {} turns in all",
+                "This request has started {} turns in all, the most one request may take, so this one was not sent. Nobody can reset that, the person included, so don't ask them to, and don't send it another way. Finish with what you have and say what is left undone.",
                 self.limits.total_executions
             )));
         }
@@ -515,7 +618,7 @@ impl Runtime {
                 )
                 .map_err(fail)?;
             return Err(refuse(format!(
-                "Request budget exhausted: {} requests without progress",
+                "This request reached its limit of {} hand-offs since any work last came back, so this one was not sent. The limit belongs to the request: nobody can reset it, the person included, so don't ask them to, and don't send it another way. If work is still out, end your turn: each result that comes back renews the limit and resumes you. If nothing is out, finish with what you have and say what is left undone.",
                 self.limits.requests
             )));
         }
@@ -543,7 +646,7 @@ impl Runtime {
             ("createdAt", json!(now)),
             ("lastActivityAt", json!(now)),
             ("result", json!("")),
-            ("rework", json!(false)),
+            ("rework", json!(req.rework)),
             ("version", json!(1)),
         ] {
             node.insert(key.into(), value);
@@ -577,10 +680,12 @@ impl Runtime {
 
     /// `mine`: the queued rows this caller can run. The others stay queued.
     pub fn tick_for(&self, mine: &dyn Fn(&str) -> bool) -> io::Result<Vec<Turn>> {
-        for snapshot in self.store.all(&Filter {
+        let mut live = self.store.all(&Filter {
             non_terminal: true,
             ..Filter::default()
-        })? {
+        })?;
+        live.sort_by_key(|n| std::cmp::Reverse(n["depth"].as_u64().unwrap_or(0)));
+        for snapshot in live {
             let Some(n) = self.get(text(&snapshot, "id"))? else {
                 continue;
             };
@@ -615,18 +720,106 @@ impl Runtime {
             if text(&n, "status") != "waiting" {
                 continue;
             }
-            let kids = awaited(self.store.children(text(&n, "id"))?);
-            if !kids.is_empty()
-                && kids
-                    .iter()
-                    .all(|c| is_terminal(c) && c.contains_key("reportedAt"))
-                && !n.contains_key("parentId")
-                && text(&n, "reply") == "poll"
+            let Some(due) = self.resume_reason(&n)? else {
+                continue;
+            };
+            if !n.contains_key("parentId")
+                && (text(&n, "reply") == "poll" || self.nothing_to_answer(&n)?)
             {
                 self.settle(&mut n, "completed", "done", None, false)?;
+            } else {
+                n.insert("status".into(), json!("resume"));
+                self.store
+                    .update(&n, Some(&self.event("resume_due", Some(due.to_owned()))))?;
             }
         }
         self.dispatch_due(mine)
+    }
+
+    /// The id of the event that began the turn this node last started; a restart's rerun anchors at the one before it.
+    fn last_started_id(&self, id: &str) -> io::Result<i64> {
+        let mut cut = 0;
+        for event in self.store.events(id)?.iter().rev() {
+            if event.kind == "restart_reconciled"
+                && event
+                    .detail
+                    .as_deref()
+                    .is_some_and(|d| d.contains(": rerun "))
+            {
+                cut += 1;
+            } else if event.kind == "started" {
+                if cut > 0 {
+                    cut -= 1;
+                    continue;
+                }
+                return Ok(event.id);
+            }
+        }
+        Ok(0)
+    }
+
+    /// The hand-offs it handed out since its last turn began.
+    fn children_since(&self, n: &Rec) -> io::Result<Vec<Rec>> {
+        let since = self.last_started_id(text(n, "id"))?;
+        let mut out = Vec::new();
+        for child in self.store.children(text(n, "id"))? {
+            if self
+                .store
+                .events(text(&child, "id"))?
+                .first()
+                .map_or(0, |event| event.id)
+                > since
+            {
+                out.push(child);
+            }
+        }
+        Ok(out)
+    }
+
+    /// Awaited hand-offs that ended since its last turn began: the news its next turn would bring.
+    fn settled_since(&self, n: &Rec) -> io::Result<Vec<Rec>> {
+        let since = self.last_started_id(text(n, "id"))?;
+        let mut out = Vec::new();
+        for child in awaited(self.store.children(text(n, "id"))?) {
+            if is_terminal(&child)
+                && self
+                    .store
+                    .events(text(&child, "id"))?
+                    .last()
+                    .map_or(0, |event| event.id)
+                    > since
+            {
+                out.push(child);
+            }
+        }
+        Ok(out)
+    }
+
+    /// A requester's teammates only said "noted": a turn would read that and do nothing. A routine's run and an
+    /// outside runtime always take their turn: their last words are what they report.
+    fn nothing_to_answer(&self, n: &Rec) -> io::Result<bool> {
+        if !matches!(
+            text_at(n, &["requester", "kind"]).as_str(),
+            "person" | "bot_turn"
+        ) {
+            return Ok(false);
+        }
+        let news = self.settled_since(n)?;
+        Ok(!news.is_empty()
+            && news.iter().all(|c| {
+                text(c, "status") == "completed" && c.get("statusOnly").is_some_and(|f| f == true)
+            }))
+    }
+
+    /// Why a waiting node is due a turn: every teammate it waits on ended and was reported back. (A teammate parked on a
+    /// question is not written by Rust, so that reason is not read.)
+    fn resume_reason(&self, n: &Rec) -> io::Result<Option<&'static str>> {
+        let kids = awaited(self.store.children(text(n, "id"))?);
+        Ok((!kids.is_empty()
+            && kids
+                .iter()
+                .all(|c| is_terminal(c) && c.contains_key("reportedAt")))
+        .then_some("resume"))
     }
 
     fn unreported(&self) -> io::Result<Vec<String>> {
@@ -671,17 +864,29 @@ impl Runtime {
             .collect();
         let mut started = Vec::new();
         for snapshot in live {
-            if text(&snapshot, "status") != "queued" || !mine(text(&snapshot, "id")) {
+            let due_wake = text(&snapshot, "status") == "resume";
+            if !(text(&snapshot, "status") == "queued" && mine(text(&snapshot, "id")) || due_wake) {
                 continue;
             }
-            let Some(n) = self.get(text(&snapshot, "id"))? else {
+            let Some(mut n) = self.get(text(&snapshot, "id"))? else {
                 continue;
             };
             // A turn a restart cut, and one that carries on after a step cap, are for a turn to take up, not for this.
-            if text(&n, "status") != "queued"
+            if !matches!(text(&n, "status"), "queued" | "resume")
                 || n.contains_key("continuation")
                 || n.get("restart").is_some()
             {
+                continue;
+            }
+            if due_wake && self.resume_reason(&n)?.is_none() {
+                n.insert("status".into(), json!("waiting"));
+                self.store.update(
+                    &n,
+                    Some(&self.event(
+                        "waiting",
+                        Some("waiting: nothing left to resume for".into()),
+                    )),
+                )?;
                 continue;
             }
             let id = text(&n, "id").to_owned();
@@ -713,6 +918,7 @@ impl Runtime {
                     .map(|b| b["total"].as_u64().unwrap_or(0))
                     .unwrap_or(0);
                 if unattended(root)
+                    && !(due_wake && text(root, "id") == text(&n, "id"))
                     && root.get("budgets").is_some()
                     && total + 1 > self.limits.total_executions
                 {
@@ -727,9 +933,11 @@ impl Runtime {
                     )?;
                     continue;
                 }
-                if root.get("budgets").is_some_and(|b| {
-                    b["executions"].as_u64().unwrap_or(0) + 1 > self.limits.executions
-                }) {
+                if !due_wake
+                    && root.get("budgets").is_some_and(|b| {
+                        b["executions"].as_u64().unwrap_or(0) + 1 > self.limits.executions
+                    })
+                {
                     self.cancel_tree(
                         &n,
                         &format!("{} turns without progress", self.limits.executions),
@@ -743,7 +951,8 @@ impl Runtime {
                 self.cancel_tree(&n, &problem, "failed", "refused")?;
                 continue;
             }
-            if self.dispatch(&id)? {
+            // The asker's wake turn is due and stays due: Rust runs no turn, the caller that does reads the row.
+            if !due_wake && self.dispatch(&id)? {
                 busy.insert(thread);
                 started.push(Turn { id });
             }
@@ -838,8 +1047,9 @@ impl Runtime {
         n.shift_remove("guard");
         n.insert("result".into(), json!(clip(&end.text, RESULT_MAX)));
         let kids = awaited(self.store.children(text(n, "id"))?);
-        let outstanding =
-            (live && kids.iter().any(is_terminal)) || kids.iter().any(|c| !is_terminal(c));
+        let outstanding = (live && kids.iter().any(is_terminal))
+            || kids.iter().any(|c| !is_terminal(c))
+            || !awaited(self.children_since(n)?).is_empty();
         if outstanding {
             n.insert("status".into(), json!("waiting"));
             n.insert("lastActivityAt".into(), json!(now));
@@ -1149,7 +1359,16 @@ impl Runtime {
         if is_terminal(&n) {
             return Ok(Some("ended"));
         }
-        self.stop_tree(&n, super::STOPPED_BY_USER)?;
+        let root = self.get(text(&n, "rootId"))?;
+        let work: Vec<Rec> = self
+            .subtree(&n)?
+            .into_iter()
+            .filter(|a| !is_terminal(a))
+            .collect();
+        self.stop_tree(&n, STOPPED_BY_USER)?;
+        if let Some(root) = root {
+            self.remember_stop(&root, &work, true)?;
+        }
         Ok(Some("stopped"))
     }
 
@@ -1160,6 +1379,200 @@ impl Runtime {
             Some(n) if !is_terminal(&n) => self.cancel_tree(&n, reason, "failed", "interrupted"),
             _ => Ok(()),
         }
+    }
+
+    fn subtree(&self, start: &Rec) -> io::Result<Vec<Rec>> {
+        let mut out = vec![start.clone()];
+        let mut seen: HashSet<String> = HashSet::from([text(start, "id").to_owned()]);
+        let mut next = 0;
+        while next < out.len() {
+            let id = text(&out[next], "id").to_owned();
+            for child in self.store.children(&id)? {
+                if seen.insert(text(&child, "id").to_owned()) {
+                    out.push(child);
+                }
+            }
+            next += 1;
+        }
+        Ok(out)
+    }
+
+    /// The person's stop, remembered: the bots whose work on this request it ended are not handed the same request
+    /// again, unless the person asked again after the stop. A `scoped` stop holds for that one request's tree only.
+    fn remember_stop(&self, root: &Rec, work: &[Rec], scoped: bool) -> io::Result<()> {
+        let request = request_key(root);
+        let mut bots = HashSet::new();
+        for a in work {
+            if self
+                .get(text(a, "id"))?
+                .is_some_and(|now| text(&now, "status") == "cancelled")
+            {
+                bots.insert(text_at(a, &["assignee", "botId"]));
+            }
+        }
+        let at = self.now();
+        let mut stops = self.stops.borrow_mut();
+        while stops
+            .first()
+            .is_some_and(|first| at.saturating_sub(first.at) > STOP_MEMORY_MS)
+        {
+            stops.remove(0);
+        }
+        if bots.is_empty() {
+            return Ok(());
+        }
+        if scoped {
+            stops.push(Stop {
+                at,
+                request,
+                bots,
+                root_id: Some(text(root, "id").to_owned()),
+            });
+        } else if !request.is_empty() {
+            stops.push(Stop {
+                at,
+                request,
+                bots,
+                root_id: None,
+            });
+        }
+        Ok(())
+    }
+
+    fn stopped_for(&self, root: &Rec, bot: &str) -> bool {
+        let request = request_key(root);
+        let now = self.now();
+        self.stops.borrow().iter().any(|stop| {
+            stop.bots.contains(bot)
+                && now.saturating_sub(stop.at) <= STOP_MEMORY_MS
+                && match &stop.root_id {
+                    Some(id) => id == text(root, "id"),
+                    None => {
+                        !request.is_empty()
+                            && stop.request == request
+                            && root["createdAt"].as_u64().unwrap_or(0) <= stop.at
+                    }
+                }
+        })
+    }
+
+    /// The person stopped the requester's conversation, and stop means stop (`stopAwaitingDirect`): everything it
+    /// handed out ends with it, and nothing resumes it. With no `reason` the stop is the person's and is remembered; a
+    /// cut the system made (`reason` given) never is.
+    pub fn stop_requester(&self, thread: &str, reason: Option<&str>) -> io::Result<()> {
+        let cause = reason.unwrap_or(STOPPED_BY_USER);
+        let live = self.store.all(&Filter {
+            non_terminal: true,
+            ..Filter::default()
+        })?;
+        let mut trees = Vec::new();
+        if cause == STOPPED_BY_USER {
+            for n in live
+                .iter()
+                .filter(|n| text_at(n, &["assignee", "destination", "threadId"]) == thread)
+            {
+                let work = self
+                    .subtree(n)?
+                    .into_iter()
+                    .filter(|a| !is_terminal(a))
+                    .collect::<Vec<_>>();
+                trees.push((self.get(text(n, "rootId"))?, work));
+            }
+        }
+        for snapshot in &live {
+            if text_at(snapshot, &["assignee", "destination", "threadId"]) != thread {
+                continue;
+            }
+            let Some(mut n) = self.get(text(snapshot, "id"))? else {
+                continue;
+            };
+            if is_terminal(&n) {
+                continue;
+            }
+            let children: Vec<Rec> = self
+                .store
+                .children(text(&n, "id"))?
+                .into_iter()
+                .filter(|c| !is_terminal(c))
+                .collect();
+            self.settle(&mut n, "cancelled", "stopped", Some(cause), false)?;
+            for child in children {
+                let unstarted = text(&child, "status") == "queued"
+                    && (child["executions"].as_u64() == Some(0)
+                        || child.get("restart").is_some_and(|r| r == "rerun"));
+                let why = if !unstarted {
+                    STOPPED_WITH_REQUEST
+                } else if child.get("restart").is_some_and(|r| r == "rerun") {
+                    STOPPED_BEFORE_RESUME
+                } else {
+                    STOPPED_BEFORE_START
+                };
+                self.stop_tree(&child, why)?;
+            }
+        }
+        for (root, work) in trees {
+            if let Some(root) = root {
+                self.remember_stop(&root, &work, false)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// What a status read answers from (`assignment_status`): the row, its hand-offs, and what woke its requester.
+    pub fn status(&self, id: &str) -> io::Result<Option<Status>> {
+        let Some(assignment) = self.get(id)? else {
+            return Ok(None);
+        };
+        let children = self.store.children(id)?;
+        let about: HashSet<&str> = std::iter::once(id)
+            .chain(children.iter().map(|c| text(c, "id")))
+            .collect();
+        let mut lanes: Vec<Owner> = Vec::new();
+        for row in std::iter::once(&assignment).chain(children.iter()) {
+            let owned = |key: &str| {
+                at(row, &["requester", key]).and_then(|v| v.as_str().map(str::to_owned))
+            };
+            let lane = Owner {
+                bot_id: owned("botId"),
+                thread_id: owned("threadId"),
+                run_id: owned("runId"),
+            };
+            if !lanes.iter().any(|seen| {
+                (&seen.bot_id, &seen.thread_id, &seen.run_id)
+                    == (&lane.bot_id, &lane.thread_id, &lane.run_id)
+            }) {
+                lanes.push(lane);
+            }
+        }
+        let mut inbox: Vec<InboxRow> = Vec::new();
+        for lane in &lanes {
+            for item in self.store.inbox(lane, false)? {
+                if about.contains(item.assignment_id.as_str())
+                    && !inbox.iter().any(|seen| seen.id == item.id)
+                {
+                    inbox.push(item);
+                }
+            }
+        }
+        inbox.sort_by_key(|item| item.created_at);
+        Ok(Some(Status {
+            assignment,
+            children,
+            inbox,
+        }))
+    }
+
+    /// The process restarted and Rust resumes no turn: every live row, deepest first, ends failed as interrupted with `reason`.
+    pub fn restarted(&self, reason: &str) -> io::Result<()> {
+        let mut live = self.store.all(&Filter {
+            non_terminal: true,
+            ..Filter::default()
+        })?;
+        live.sort_by_key(|n| std::cmp::Reverse(n["depth"].as_u64().unwrap_or(0)));
+        for n in live {
+            self.interrupted(text(&n, "id"), reason)?;
+        }
+        Ok(())
     }
 
     /// Everyone waiting on this owner's work, oldest first.
@@ -1185,6 +1598,38 @@ fn renew(root: &mut Rec, now: u64) {
         }
         root.insert("budgets".into(), Value::Object(fresh));
     }
+}
+
+/// A request back to a bot that waits on the asker's answer would leave each waiting on the other.
+fn crossed(asker: &str, request: &Rec, here: bool) -> String {
+    let id = text(request, "id");
+    if here {
+        return format!(
+            "@{asker} is already waiting on you: it handed you a request in this conversation (assignment {id}), and you have not finished it yet. Asking @{asker} for something now would leave each of you waiting on the other, so this was not sent. Answer that request here from what you know; once @{asker} has your answer, you can ask it again."
+        );
+    }
+    let state = match text(request, "status") {
+        "queued" => "that has not reached you yet",
+        "running" => "you are answering it in another conversation now",
+        _ => "you have not finished it yet",
+    };
+    format!(
+        "@{asker} is already waiting on you: it handed you a request (assignment {id}), and {state}. Asking @{asker} for something now would leave each of you waiting on the other, so this was not sent. Answer the person here from what you know; @{asker}'s request reaches you in its own thread, and your answer there goes back to it. Once @{asker} has that answer, you can ask it again."
+    )
+}
+
+/// The person's request a tree traces to, as one key: their own words. Empty when no person's line started it.
+fn request_key(root: &Rec) -> String {
+    if at(root, &["origin", "kind"]).is_none_or(|kind| kind != "person") {
+        return String::new();
+    }
+    at(root, &["origin", "quote"])
+        .and_then(|quote| quote.as_str().map(str::to_owned))
+        .unwrap_or_default()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
 }
 
 fn text_at(row: &Rec, path: &[&str]) -> String {
@@ -1236,6 +1681,8 @@ mod tests {
                 standing: true,
                 done_when: None,
                 own_level: "ask".into(),
+                rework: false,
+                own_thread: false,
             })
             .ok()
             .unwrap();
@@ -1323,5 +1770,142 @@ mod tests {
             let row = runtime_at(&path).store().get(&id).unwrap().unwrap();
             assert_eq!(row["executions"], 1);
         }
+    }
+
+    fn asking(runtime: &Runtime, id: &str, quote: &str) {
+        runtime
+            .begin_turn(BeginTurn {
+                id: id.into(),
+                address: address("bot-a", &format!("t-{id}")),
+                brief: "ask".into(),
+                level: "ask".into(),
+                opener: Opener {
+                    origin: json!({"kind": "person", "source": "chat", "quote": quote}),
+                    requester: json!({"kind": "person"}),
+                },
+                goal_run_id: None,
+            })
+            .unwrap();
+    }
+
+    fn ask(runtime: &Runtime, from: &str, to: &str, text: &str) -> Result<Handoff, EnqueueError> {
+        runtime.enqueue(Enqueue {
+            source: address("bot-a", &format!("t-{from}")),
+            generation: from.into(),
+            target: address(to, &format!("w-{to}")),
+            text: text.into(),
+            mode: "work".into(),
+            reply: None,
+            standing: false,
+            done_when: None,
+            own_level: "ask".into(),
+            rework: false,
+            own_thread: false,
+        })
+    }
+
+    #[test]
+    fn the_persons_stop_holds_for_a_day_and_not_longer() {
+        let clock = Arc::new(std::sync::atomic::AtomicU64::new(1_000));
+        let runtime = Runtime::new(Store::open_memory().unwrap(), Limits::default(), {
+            let clock = clock.clone();
+            move || clock.load(std::sync::atomic::Ordering::SeqCst)
+        });
+        asking(&runtime, "R1", "Ask Bob");
+        asking(&runtime, "R2", "ask   bob");
+        let first = ask(&runtime, "R1", "bot-b", "one").ok().unwrap();
+        assert!(!first.duplicate);
+        runtime.stop_requester("t-R1", None).unwrap();
+        let held = ask(&runtime, "R2", "bot-b", "two").err().unwrap();
+        assert!(
+            held.0
+                .starts_with("The person stopped this teammate's work")
+        );
+        clock.store(
+            1_000 + STOP_MEMORY_MS + 1,
+            std::sync::atomic::Ordering::SeqCst,
+        );
+        assert!(ask(&runtime, "R2", "bot-b", "two").is_ok());
+    }
+
+    #[test]
+    fn a_restart_ends_every_live_row_with_the_reason_and_resumes_none() {
+        let runtime = Runtime::new(Store::open_memory().unwrap(), Limits::default(), || 1_000);
+        asking(&runtime, "R1", "ask");
+        let child = ask(&runtime, "R1", "bot-b", "one").ok().unwrap();
+        runtime
+            .end_turn(
+                "R1",
+                &TurnEnd {
+                    ok: true,
+                    text: String::new(),
+                    stalled: false,
+                    evidence: None,
+                },
+            )
+            .unwrap();
+        assert_eq!(runtime.tick_for(&|_| false).unwrap().len(), 0);
+        runtime.restarted("OpenMausBot restarted").unwrap();
+        let live = runtime
+            .store()
+            .all(&Filter {
+                non_terminal: true,
+                ..Filter::default()
+            })
+            .unwrap();
+        assert!(live.is_empty(), "{live:?}");
+        let row = runtime
+            .store()
+            .get(child.node["id"].as_str().unwrap())
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (row["status"].as_str(), row["outcome"].as_str()),
+            (Some("failed"), Some("interrupted"))
+        );
+        assert_eq!(
+            runtime.tick().unwrap().len(),
+            0,
+            "nothing starts after a restart ended it"
+        );
+    }
+
+    #[test]
+    fn what_a_status_read_shows_is_the_row_its_hand_offs_and_what_woke_the_asker() {
+        let runtime = Runtime::new(Store::open_memory().unwrap(), Limits::default(), || 1_000);
+        asking(&runtime, "R1", "ask");
+        let child = ask(&runtime, "R1", "bot-b", "one").ok().unwrap();
+        let child = child.node["id"].as_str().unwrap().to_owned();
+        runtime
+            .end_turn(
+                "R1",
+                &TurnEnd {
+                    ok: true,
+                    text: String::new(),
+                    stalled: false,
+                    evidence: None,
+                },
+            )
+            .unwrap();
+        for _ in runtime.tick().unwrap() {
+            runtime
+                .turn_ended(
+                    &child,
+                    &TurnEnd {
+                        ok: true,
+                        text: "yes".into(),
+                        stalled: false,
+                        evidence: None,
+                    },
+                )
+                .unwrap();
+        }
+        runtime.tick().unwrap();
+        let read = runtime.status("R1").unwrap().unwrap();
+        assert_eq!(read.assignment["status"], "resume");
+        assert_eq!(read.children.len(), 1);
+        assert_eq!(read.inbox.len(), 1);
+        assert_eq!(read.inbox[0].assignment_id, child);
+        assert!(runtime.status("nobody").unwrap().is_none());
     }
 }

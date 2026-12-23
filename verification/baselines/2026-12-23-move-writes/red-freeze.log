@@ -1,0 +1,1310 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 380
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+▶ the move's freeze matches pinned Node on format 2
+  ✖ a server that was never moved says so, and lifting changes nothing (2.101ms)
+  ✖ each body is taken or refused as Node does, a refusal changes nothing, and a freeze writes the same marker (2.922458ms)
+  ✖ a freeze is private, whole, and asked again changes nothing (5.929083ms)
+  ✖ a frozen server refuses every change a route here makes, and still takes the move's own (95.537583ms)
+  ✖ a server frozen is frozen after a restart, and one lifted is not (2.45525ms)
+  ✖ a crash after the freeze keeps it, and one before leaves a server that is not frozen (36.90275ms)
+  ✖ a marker that is not readable still freezes and names nothing (1607.091625ms)
+✖ the move's freeze matches pinned Node on format 2 (5206.59575ms)
+▶ the move's freeze matches pinned Node on format 3
+  ✖ a server that was never moved says so, and lifting changes nothing (1.009209ms)
+  ✖ each body is taken or refused as Node does, a refusal changes nothing, and a freeze writes the same marker (1.667209ms)
+  ✖ a freeze is private, whole, and asked again changes nothing (5.052167ms)
+  ✖ a frozen server refuses every change a route here makes, and still takes the move's own (116.076708ms)
+  ✖ a server frozen is frozen after a restart, and one lifted is not (1.27775ms)
+  ✖ a crash after the freeze keeps it, and one before leaves a server that is not frozen (38.53625ms)
+  ✖ a marker that is not readable still freezes and names nothing (1613.325333ms)
+✖ the move's freeze matches pinned Node on format 3 (4285.543125ms)
+✖ each opens the folder the other froze, on format 2 (2497.784041ms)
+✖ each opens the folder the other froze, on format 3 (2584.214917ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✖ a frozen server answers every caller as Node does, format 2, one owner (2723.99ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✖ a frozen server answers every caller as Node does, format 2, two admins (2682.152958ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✖ a frozen server answers every caller as Node does, format 2, a member (2704.88725ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✖ a frozen server answers every caller as Node does, format 3, one owner (2754.168291ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✖ a frozen server answers every caller as Node does, format 3, two admins (2709.127041ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✖ a frozen server answers every caller as Node does, format 3, a member (2707.139792ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 0
+ℹ fail 24
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31292.698375
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:50:13
+✖ a server that was never moved says so, and lifting changes nothing (2.101ms)
+  AssertionError [ERR_ASSERTION]: start GET /api/move/freeze 
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     frozen: false
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at Object.both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/bot-move-rest-harness.mjs:147:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:51:25)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:50:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, body: { frozen: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:57:13
+✖ each body is taken or refused as Node does, a refusal changes nothing, and a freeze writes the same marker (2.922458ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/move/freeze {"cloud":"no"}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     error: "send { cloud, place? }: the home's address, and its name when it is a server of the person's own"
+      },
+  +   status: 501
+  -   status: 400
+    }
+  
+      at Object.both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/bot-move-rest-harness.mjs:147:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:60:32)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:57:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 400, body: { error: "send { cloud, place? }: the home's address, and its name when it is a server of the person's own" } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:79:13
+✖ a freeze is private, whole, and asked again changes nothing (5.929083ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/move/freeze {"cloud":"https://omb-t-1.fly.dev","place":"Desk"}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     frozen: true
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at Object.both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/bot-move-rest-harness.mjs:147:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:80:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:79:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, body: { frozen: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:92:13
+✖ a frozen server refuses every change a route here makes, and still takes the move's own (95.537583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'POST /.well-known/openmausbot/environment: Node 409 moved, here 404 undefined',
+  +   'PUT /.well-known/openmausbot/environment: Node 409 moved, here 404 undefined',
+  +   'PATCH /.well-known/openmausbot/environment: Node 409 moved, here 404 undefined',
+  +   'DELETE /.well-known/openmausbot/environment: Node 409 moved, here 404 undefined',
+  +   'POST /api/attachments: Node 409 moved, here 400 undefined',
+  +   'PUT /api/attachments: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/attachments: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/attachments: Node 409 moved, here 405 undefined',
+  +   'POST /api/attachments/x: Node 409 moved, here 405 undefined',
+  +   'PUT /api/attachments/x: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/attachments/x: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/attachments/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/bot-link: Node 409 moved, here 405 undefined',
+  +   'PUT /api/bot-link: Node 409 moved, here 400 undefined',
+  +   'PATCH /api/bot-link: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bot-link: Node 409 moved, here 405 undefined',
+  +   'POST /api/bot-link/x: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bot-link/x: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bot-link/x: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bot-link/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/bot-moves/x: Node 409 moved, here 400 undefined',
+  +   'PUT /api/bot-moves/x: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bot-moves/x: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bot-moves/x: Node 409 moved, here 200 undefined',
+  +   'POST /api/bot-moves/x/size: Node 409 moved, here 405 undefined',
+  +   'PUT /api/bot-moves/x/size: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bot-moves/x/size: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bot-moves/x/size: Node 409 moved, here 405 undefined',
+  +   'POST /api/bots: Node 409 moved, here 501 undefined',
+  +   'PUT /api/bots: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bots: Node 409 moved, here 405 undefined',
+  +   'POST /api/bots/x: Node 409 moved, here 405 undefined',
+  +   'PUT /api/bots/x: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots/x: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bots/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/active-branch: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/active-branch: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bots/x/active-branch: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/active-branch: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/bot-api: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/bot-api: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bots/x/bot-api: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/bot-api: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/bot-api/x: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/bot-api/x: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bots/x/bot-api/x: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/bot-api/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/context: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/context: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bots/x/context: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/context: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/interrupt: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/interrupt: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bots/x/interrupt: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/interrupt: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/messages: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/messages: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bots/x/messages: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/messages: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/messages/x/edit: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/messages/x/edit: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bots/x/messages/x/edit: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/messages/x/edit: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/profile: Node 409 moved, here 405 undefined',
+  +   'PUT /api/bots/x/profile: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots/x/profile: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/profile: Node 409 moved, here 405 undefined',
+  +   'POST /api/bots/x/queue/x: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/queue/x: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bots/x/queue/x: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/queue/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/queue/x/steer: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/queue/x/steer: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bots/x/queue/x/steer: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/queue/x/steer: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/read: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/read: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots/x/read: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bots/x/read: Node 409 moved, here 405 undefined',
+  +   'POST /api/bots/x/respond: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/respond: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bots/x/respond: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/respond: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/tasks: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/tasks: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots/x/tasks: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bots/x/tasks: Node 409 moved, here 405 undefined',
+  +   'POST /api/bots/x/tasks/x: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/tasks/x: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots/x/tasks/x: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/tasks/x: Node 409 moved, here 405 undefined',
+  +   'POST /api/bots/x/tasks/x/forks: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/tasks/x/forks: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots/x/tasks/x/forks: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bots/x/tasks/x/forks: Node 409 moved, here 405 undefined',
+  +   'POST /api/cloud-send: Node 409 moved, here 405 undefined',
+  +   'PUT /api/cloud-send: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/cloud-send: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/cloud-send: Node 409 moved, here 405 undefined',
+  +   'POST /api/companion/devices/x: Node 409 moved, here 404 undefined',
+  +   'PUT /api/companion/devices/x: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/companion/devices/x: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/companion/devices/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/companion/pairing: Node 409 moved, here 404 undefined',
+  +   'PUT /api/companion/pairing: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/companion/pairing: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/companion/pairing: Node 409 moved, here 404 undefined',
+  +   'POST /api/config: Node 409 moved, here 405 undefined',
+  +   'PUT /api/config: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/config: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/config: Node 409 moved, here 405 undefined',
+  +   'POST /api/edition: Node 409 moved, here 405 undefined',
+  +   'PUT /api/edition: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/edition: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/edition: Node 409 moved, here 405 undefined',
+  +   'POST /api/files: Node 409 moved, here 400 undefined',
+  +   'PUT /api/files: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/files: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/files: Node 409 moved, here 405 undefined',
+  +   'POST /api/groups/x/interrupt: Node 409 moved, here 404 undefined',
+  +   'PUT /api/groups/x/interrupt: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/groups/x/interrupt: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/groups/x/interrupt: Node 409 moved, here 404 undefined',
+  +   'POST /api/groups/x/messages: Node 409 moved, here 404 undefined',
+  +   'PUT /api/groups/x/messages: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/groups/x/messages: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/groups/x/messages: Node 409 moved, here 404 undefined',
+  +   'POST /api/groups/x/queue/x: Node 409 moved, here 404 undefined',
+  +   'PUT /api/groups/x/queue/x: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/groups/x/queue/x: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/groups/x/queue/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/groups/x/queue/x/steer: Node 409 moved, here 404 undefined',
+  +   'PUT /api/groups/x/queue/x/steer: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/groups/x/queue/x/steer: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/groups/x/queue/x/steer: Node 409 moved, here 404 undefined',
+  +   'POST /api/groups/x/tasks: Node 409 moved, here 404 undefined',
+  +   'PUT /api/groups/x/tasks: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/groups/x/tasks: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/groups/x/tasks: Node 409 moved, here 404 undefined',
+  +   'POST /api/groups/x/tasks/x: Node 409 moved, here 404 undefined',
+  +   'PUT /api/groups/x/tasks/x: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/groups/x/tasks/x: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/groups/x/tasks/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/health: Node 409 moved, here 405 undefined',
+  +   'PUT /api/health: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/health: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/health: Node 409 moved, here 405 undefined',
+  +   'POST /api/inbox/read-all: Node 409 moved, here 404 undefined',
+  +   'PUT /api/inbox/read-all: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/inbox/read-all: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/inbox/read-all: Node 409 moved, here 404 undefined',
+  +   'POST /api/inbox/x/x: Node 409 moved, here 404 undefined',
+  +   'PUT /api/inbox/x/x: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/inbox/x/x: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/inbox/x/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/instances: Node 409 moved, here 405 undefined',
+  +   'PUT /api/instances: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/instances: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/instances: Node 409 moved, here 405 undefined',
+  +   'POST /api/internal/x: Node 409 moved, here 401 undefined',
+  +   'PUT /api/internal/x: Node 409 moved, here 401 undefined',
+  +   'PATCH /api/internal/x: Node 409 moved, here 401 undefined',
+  +   'DELETE /api/internal/x: Node 409 moved, here 401 undefined',
+  +   'POST /api/limit-resets: Node 409 moved, here 404 undefined',
+  +   'PUT /api/limit-resets: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/limit-resets: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/limit-resets: Node 409 moved, here 404 undefined',
+  +   'POST /api/limit-resets/after-reset: Node 409 moved, here 404 undefined',
+  +   'PUT /api/limit-resets/after-reset: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/limit-resets/after-reset: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/limit-resets/after-reset: Node 409 moved, here 404 undefined',
+  +   'POST /api/limit-resets/continue: Node 409 moved, here 404 undefined',
+  +   'PUT /api/limit-resets/continue: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/limit-resets/continue: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/limit-resets/continue: Node 409 moved, here 404 undefined',
+  +   'POST /api/limit-resets/release: Node 409 moved, here 404 undefined',
+  +   'PUT /api/limit-resets/release: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/limit-resets/release: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/limit-resets/release: Node 409 moved, here 404 undefined',
+  +   'POST /api/live/call: Node 409 moved, here 405 undefined',
+  +   'PUT /api/live/call: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/live/call: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/live/call: Node 409 moved, here 405 undefined',
+  +   'POST /api/live/call/end: Node 409 moved, here 404 undefined',
+  +   'PUT /api/live/call/end: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/live/call/end: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/live/call/end: Node 409 moved, here 404 undefined',
+  +   'POST /api/live/session: Node 409 moved, here 404 undefined',
+  +   'PUT /api/live/session: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/live/session: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/live/session: Node 409 moved, here 404 undefined',
+  +   'POST /api/notifications/clear: Node 409 moved, here 404 undefined',
+  +   'PUT /api/notifications/clear: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/notifications/clear: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/notifications/clear: Node 409 moved, here 404 undefined',
+  +   'POST /api/notifications/read-all: Node 409 moved, here 404 undefined',
+  +   'PUT /api/notifications/read-all: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/notifications/read-all: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/notifications/read-all: Node 409 moved, here 404 undefined',
+  +   'POST /api/notifications/x/read: Node 409 moved, here 404 undefined',
+  +   'PUT /api/notifications/x/read: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/notifications/x/read: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/notifications/x/read: Node 409 moved, here 404 undefined',
+  +   'POST /api/presence/active: Node 409 moved, here 404 undefined',
+  +   'PUT /api/presence/active: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/presence/active: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/presence/active: Node 409 moved, here 404 undefined',
+  +   'POST /api/push/activity: Node 409 moved, here 403 undefined',
+  +   'PUT /api/push/activity: Node 409 moved, here 403 undefined',
+  +   'PATCH /api/push/activity: Node 409 moved, here 403 undefined',
+  +   'DELETE /api/push/activity: Node 409 moved, here 403 undefined',
+  +   'POST /api/seats: Node 409 moved, here 404 undefined',
+  +   'PUT /api/seats: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/seats: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/seats: Node 409 moved, here 404 undefined',
+  +   'POST /api/share/export: Node 409 moved, here 404 undefined',
+  +   'PUT /api/share/export: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/share/export: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/share/export: Node 409 moved, here 404 undefined',
+  +   'POST /api/share/import: Node 409 moved, here 404 undefined',
+  +   'PUT /api/share/import: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/share/import: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/share/import: Node 409 moved, here 405 undefined',
+  +   'POST /api/share/x/save: Node 409 moved, here 404 undefined',
+  +   'PUT /api/share/x/save: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/share/x/save: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/share/x/save: Node 409 moved, here 404 undefined',
+  +   'POST /api/stop-line: Node 409 moved, here 400 undefined',
+  +   'PUT /api/stop-line: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/stop-line: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/stop-line: Node 409 moved, here 405 undefined',
+  +   'POST /api/team-library/catalog: Node 409 moved, here 405 undefined',
+  +   'PUT /api/team-library/catalog: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/team-library/catalog: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/team-library/catalog: Node 409 moved, here 405 undefined',
+  +   'POST /api/team-library/teams/x: Node 409 moved, here 405 undefined',
+  +   'PUT /api/team-library/teams/x: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/team-library/teams/x: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/team-library/teams/x: Node 409 moved, here 405 undefined',
+  +   'POST /api/threads/x/messages/x/file: Node 409 moved, here 404 undefined',
+  +   'PUT /api/threads/x/messages/x/file: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/threads/x/messages/x/file: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/threads/x/messages/x/file: Node 409 moved, here 405 undefined',
+  +   'POST /api/threads/x/respond: Node 409 moved, here 404 undefined',
+  +   'PUT /api/threads/x/respond: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/threads/x/respond: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/threads/x/respond: Node 409 moved, here 404 undefined',
+  +   'POST /api/time-zone: Node 409 moved, here 404 undefined',
+  +   'PUT /api/time-zone: Node 409 moved, here 409 undefined',
+  +   'PATCH /api/time-zone: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/time-zone: Node 409 moved, here 404 undefined',
+  +   'POST /api/workspace/banner: Node 409 moved, here 405 undefined',
+  +   'PUT /api/workspace/banner: Node 409 moved, here 415 undefined',
+  +   'PATCH /api/workspace/banner: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/workspace/banner: Node 409 moved, here 200 undefined',
+  +   'POST /v1/e2e: Node 409 moved, here 404 undefined',
+  +   'PUT /v1/e2e: Node 409 moved, here 404 undefined',
+  +   'PATCH /v1/e2e: Node 409 moved, here 404 undefined',
+  +   'DELETE /v1/e2e: Node 409 moved, here 404 undefined'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:104:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:92:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'POST /.well-known/openmausbot/environment: Node 409 moved, here 404 undefined',  'PUT /.well-known/openmausbot/environment: Node 409 moved, here 404 undefined',
+      'PATCH /.well-known/openmausbot/environment: Node 409 moved, here 404 undefined', 'DELETE /.well-known/openmausbot/environment: Node 409 moved, here 404 undefined',
+      'POST /api/attachments: Node 409 moved, here 400 undefined',                      'PUT /api/attachments: Node 409 moved, here 405 undefined',
+      'PATCH /api/attachments: Node 409 moved, here 405 undefined',                     'DELETE /api/attachments: Node 409 moved, here 405 undefined',
+      'POST /api/attachments/x: Node 409 moved, here 405 undefined',                    'PUT /api/attachments/x: Node 409 moved, here 405 undefined',
+      'PATCH /api/attachments/x: Node 409 moved, here 405 undefined',                   'DELETE /api/attachments/x: Node 409 moved, here 404 undefined',
+      'POST /api/bot-link: Node 409 moved, here 405 undefined',                         'PUT /api/bot-link: Node 409 moved, here 400 undefined',
+      'PATCH /api/bot-link: Node 409 moved, here 405 undefined',                        'DELETE /api/bot-link: Node 409 moved, here 405 undefined',
+      'POST /api/bot-link/x: Node 409 moved, here 404 undefined',                       'PUT /api/bot-link/x: Node 409 moved, here 404 undefined',
+      'PATCH /api/bot-link/x: Node 409 moved, here 404 undefined',                      'DELETE /api/bot-link/x: Node 409 moved, here 404 undefined',
+      'POST /api/bot-moves/x: Node 409 moved, here 400 undefined',                      'PUT /api/bot-moves/x: Node 409 moved, here 405 undefined',
+      'PATCH /api/bot-moves/x: Node 409 moved, here 405 undefined',                     'DELETE /api/bot-moves/x: Node 409 moved, here 200 undefined',
+      'POST /api/bot-moves/x/size: Node 409 moved, here 405 undefined',                 'PUT /api/bot-moves/x/size: Node 409 moved, here 405 undefined',
+      'PATCH /api/bot-moves/x/size: Node 409 moved, here 405 undefined',                'DELETE /api/bot-moves/x/size: Node 409 moved, here 405 undefined',
+      'POST /api/bots: Node 409 moved, here 501 undefined',                             'PUT /api/bots: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots: Node 409 moved, here 405 undefined',                            'DELETE /api/bots: Node 409 moved, here 405 undefined',
+      'POST /api/bots/x: Node 409 moved, here 405 undefined',                           'PUT /api/bots/x: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots/x: Node 409 moved, here 405 undefined',                          'DELETE /api/bots/x: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/active-branch: Node 409 moved, here 404 undefined',             'PUT /api/bots/x/active-branch: Node 409 moved, here 404 undefined',
+      'PATCH /api/bots/x/active-branch: Node 409 moved, here 404 undefined',            'DELETE /api/bots/x/active-branch: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/bot-api: Node 409 moved, here 404 undefined',                   'PUT /api/bots/x/bot-api: Node 409 moved, here 404 undefined',
+      'PATCH /api/bots/x/bot-api: Node 409 moved, here 404 undefined',                  'DELETE /api/bots/x/bot-api: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/bot-api/x: Node 409 moved, here 404 undefined',                 'PUT /api/bots/x/bot-api/x: Node 409 moved, here 404 undefined',
+      'PATCH /api/bots/x/bot-api/x: Node 409 moved, here 404 undefined',                'DELETE /api/bots/x/bot-api/x: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/context: Node 409 moved, here 404 undefined',                   'PUT /api/bots/x/context: Node 409 moved, here 404 undefined',
+      'PATCH /api/bots/x/context: Node 409 moved, here 404 undefined',                  'DELETE /api/bots/x/context: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/interrupt: Node 409 moved, here 404 undefined',                 'PUT /api/bots/x/interrupt: Node 409 moved, here 404 undefined',
+      'PATCH /api/bots/x/interrupt: Node 409 moved, here 404 undefined',                'DELETE /api/bots/x/interrupt: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/messages: Node 409 moved, here 404 undefined',                  'PUT /api/bots/x/messages: Node 409 moved, here 404 undefined',
+      'PATCH /api/bots/x/messages: Node 409 moved, here 404 undefined',                 'DELETE /api/bots/x/messages: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/messages/x/edit: Node 409 moved, here 404 undefined',           'PUT /api/bots/x/messages/x/edit: Node 409 moved, here 404 undefined',
+      'PATCH /api/bots/x/messages/x/edit: Node 409 moved, here 404 undefined',          'DELETE /api/bots/x/messages/x/edit: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/profile: Node 409 moved, here 405 undefined',                   'PUT /api/bots/x/profile: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots/x/profile: Node 409 moved, here 404 undefined',                  'DELETE /api/bots/x/profile: Node 409 moved, here 405 undefined',
+      'POST /api/bots/x/queue/x: Node 409 moved, here 404 undefined',                   'PUT /api/bots/x/queue/x: Node 409 moved, here 404 undefined',
+      'PATCH /api/bots/x/queue/x: Node 409 moved, here 404 undefined',                  'DELETE /api/bots/x/queue/x: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/queue/x/steer: Node 409 moved, here 404 undefined',             'PUT /api/bots/x/queue/x/steer: Node 409 moved, here 404 undefined',
+      'PATCH /api/bots/x/queue/x/steer: Node 409 moved, here 404 undefined',            'DELETE /api/bots/x/queue/x/steer: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/read: Node 409 moved, here 404 undefined',                      'PUT /api/bots/x/read: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots/x/read: Node 409 moved, here 405 undefined',                     'DELETE /api/bots/x/read: Node 409 moved, here 405 undefined',
+      'POST /api/bots/x/respond: Node 409 moved, here 404 undefined',                   'PUT /api/bots/x/respond: Node 409 moved, here 404 undefined',
+      'PATCH /api/bots/x/respond: Node 409 moved, here 404 undefined',                  'DELETE /api/bots/x/respond: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/tasks: Node 409 moved, here 404 undefined',                     'PUT /api/bots/x/tasks: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots/x/tasks: Node 409 moved, here 405 undefined',                    'DELETE /api/bots/x/tasks: Node 409 moved, here 405 undefined',
+      'POST /api/bots/x/tasks/x: Node 409 moved, here 404 undefined',                   'PUT /api/bots/x/tasks/x: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots/x/tasks/x: Node 409 moved, here 404 undefined',                  'DELETE /api/bots/x/tasks/x: Node 409 moved, here 405 undefined',
+      'POST /api/bots/x/tasks/x/forks: Node 409 moved, here 404 undefined',             'PUT /api/bots/x/tasks/x/forks: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots/x/tasks/x/forks: Node 409 moved, here 405 undefined',            'DELETE /api/bots/x/tasks/x/forks: Node 409 moved, here 405 undefined',
+      'POST /api/cloud-send: Node 409 moved, here 405 undefined',                       'PUT /api/cloud-send: Node 409 moved, here 405 undefined',
+      'PATCH /api/cloud-send: Node 409 moved, here 405 undefined',                      'DELETE /api/cloud-send: Node 409 moved, here 405 undefined',
+      ... 160 more items
+    ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:114:13
+✖ a server frozen is frozen after a restart, and one lifted is not (2.45525ms)
+  AssertionError [ERR_ASSERTION]:  DELETE /api/move/freeze {}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     frozen: false
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at Object.both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/bot-move-rest-harness.mjs:147:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:121:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:114:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, body: { frozen: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:133:13
+✖ a crash after the freeze keeps it, and one before leaves a server that is not frozen (36.90275ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   error: 'This part of a move to My Cloud is not available on this server yet.'
+  -   frozen: false
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:140:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:133:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { error: 'This part of a move to My Cloud is not available on this server yet.' },
+    expected: { frozen: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:150:13
+✖ a marker that is not readable still freezes and names nothing (1607.091625ms)
+  AssertionError [ERR_ASSERTION]: {"cloud": GET /api/move/freeze 
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     frozen: true
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at Object.both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/bot-move-rest-harness.mjs:147:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:154:27)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:150:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, body: { frozen: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:50:13
+✖ a server that was never moved says so, and lifting changes nothing (1.009209ms)
+  AssertionError [ERR_ASSERTION]: start GET /api/move/freeze 
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     frozen: false
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at Object.both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/bot-move-rest-harness.mjs:147:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:51:25)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:50:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, body: { frozen: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:57:13
+✖ each body is taken or refused as Node does, a refusal changes nothing, and a freeze writes the same marker (1.667209ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/move/freeze {"cloud":"no"}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     error: "send { cloud, place? }: the home's address, and its name when it is a server of the person's own"
+      },
+  +   status: 501
+  -   status: 400
+    }
+  
+      at Object.both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/bot-move-rest-harness.mjs:147:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:60:32)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:57:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 400, body: { error: "send { cloud, place? }: the home's address, and its name when it is a server of the person's own" } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:79:13
+✖ a freeze is private, whole, and asked again changes nothing (5.052167ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/move/freeze {"cloud":"https://omb-t-1.fly.dev","place":"Desk"}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     frozen: true
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at Object.both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/bot-move-rest-harness.mjs:147:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:80:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:79:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, body: { frozen: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:92:13
+✖ a frozen server refuses every change a route here makes, and still takes the move's own (116.076708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'POST /.well-known/openmausbot/environment: Node 409 moved, here 404 undefined',
+  +   'PUT /.well-known/openmausbot/environment: Node 409 moved, here 404 undefined',
+  +   'PATCH /.well-known/openmausbot/environment: Node 409 moved, here 404 undefined',
+  +   'DELETE /.well-known/openmausbot/environment: Node 409 moved, here 404 undefined',
+  +   'POST /api/attachments: Node 409 moved, here 400 undefined',
+  +   'PUT /api/attachments: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/attachments: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/attachments: Node 409 moved, here 405 undefined',
+  +   'POST /api/attachments/x: Node 409 moved, here 405 undefined',
+  +   'PUT /api/attachments/x: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/attachments/x: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/attachments/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/bot-link: Node 409 moved, here 405 undefined',
+  +   'PUT /api/bot-link: Node 409 moved, here 400 undefined',
+  +   'PATCH /api/bot-link: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bot-link: Node 409 moved, here 405 undefined',
+  +   'POST /api/bot-link/x: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bot-link/x: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bot-link/x: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bot-link/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/bot-moves/x: Node 409 moved, here 400 undefined',
+  +   'PUT /api/bot-moves/x: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bot-moves/x: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bot-moves/x: Node 409 moved, here 200 undefined',
+  +   'POST /api/bot-moves/x/size: Node 409 moved, here 405 undefined',
+  +   'PUT /api/bot-moves/x/size: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bot-moves/x/size: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bot-moves/x/size: Node 409 moved, here 405 undefined',
+  +   'POST /api/bots: Node 409 moved, here 501 undefined',
+  +   'PUT /api/bots: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bots: Node 409 moved, here 405 undefined',
+  +   'POST /api/bots/x: Node 409 moved, here 405 undefined',
+  +   'PUT /api/bots/x: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots/x: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bots/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/active-branch: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/active-branch: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots/x/active-branch: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bots/x/active-branch: Node 409 moved, here 405 undefined',
+  +   'POST /api/bots/x/bot-api: Node 409 moved, here 400 undefined',
+  +   'PUT /api/bots/x/bot-api: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots/x/bot-api: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bots/x/bot-api: Node 409 moved, here 405 undefined',
+  +   'POST /api/bots/x/bot-api/x: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/bot-api/x: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots/x/bot-api/x: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bots/x/bot-api/x: Node 409 moved, here 405 undefined',
+  +   'POST /api/bots/x/context: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/context: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bots/x/context: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/context: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/interrupt: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/interrupt: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bots/x/interrupt: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/interrupt: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/messages: Node 409 moved, here 400 undefined',
+  +   'PUT /api/bots/x/messages: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots/x/messages: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bots/x/messages: Node 409 moved, here 405 undefined',
+  +   'POST /api/bots/x/messages/x/edit: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/messages/x/edit: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bots/x/messages/x/edit: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/messages/x/edit: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/profile: Node 409 moved, here 405 undefined',
+  +   'PUT /api/bots/x/profile: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots/x/profile: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/profile: Node 409 moved, here 405 undefined',
+  +   'POST /api/bots/x/queue/x: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/queue/x: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bots/x/queue/x: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/queue/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/queue/x/steer: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/queue/x/steer: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bots/x/queue/x/steer: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/queue/x/steer: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/read: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/read: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots/x/read: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bots/x/read: Node 409 moved, here 405 undefined',
+  +   'POST /api/bots/x/respond: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/respond: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/bots/x/respond: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/respond: Node 409 moved, here 404 undefined',
+  +   'POST /api/bots/x/tasks: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/tasks: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots/x/tasks: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bots/x/tasks: Node 409 moved, here 405 undefined',
+  +   'POST /api/bots/x/tasks/x: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/tasks/x: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots/x/tasks/x: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/bots/x/tasks/x: Node 409 moved, here 405 undefined',
+  +   'POST /api/bots/x/tasks/x/forks: Node 409 moved, here 404 undefined',
+  +   'PUT /api/bots/x/tasks/x/forks: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/bots/x/tasks/x/forks: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/bots/x/tasks/x/forks: Node 409 moved, here 405 undefined',
+  +   'POST /api/cloud-send: Node 409 moved, here 405 undefined',
+  +   'PUT /api/cloud-send: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/cloud-send: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/cloud-send: Node 409 moved, here 405 undefined',
+  +   'POST /api/companion/devices/x: Node 409 moved, here 404 undefined',
+  +   'PUT /api/companion/devices/x: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/companion/devices/x: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/companion/devices/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/companion/pairing: Node 409 moved, here 404 undefined',
+  +   'PUT /api/companion/pairing: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/companion/pairing: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/companion/pairing: Node 409 moved, here 404 undefined',
+  +   'POST /api/config: Node 409 moved, here 405 undefined',
+  +   'PUT /api/config: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/config: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/config: Node 409 moved, here 405 undefined',
+  +   'POST /api/edition: Node 409 moved, here 405 undefined',
+  +   'PUT /api/edition: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/edition: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/edition: Node 409 moved, here 405 undefined',
+  +   'POST /api/files: Node 409 moved, here 400 undefined',
+  +   'PUT /api/files: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/files: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/files: Node 409 moved, here 405 undefined',
+  +   'POST /api/groups/x/interrupt: Node 409 moved, here 404 undefined',
+  +   'PUT /api/groups/x/interrupt: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/groups/x/interrupt: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/groups/x/interrupt: Node 409 moved, here 404 undefined',
+  +   'POST /api/groups/x/messages: Node 409 moved, here 404 undefined',
+  +   'PUT /api/groups/x/messages: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/groups/x/messages: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/groups/x/messages: Node 409 moved, here 404 undefined',
+  +   'POST /api/groups/x/queue/x: Node 409 moved, here 404 undefined',
+  +   'PUT /api/groups/x/queue/x: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/groups/x/queue/x: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/groups/x/queue/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/groups/x/queue/x/steer: Node 409 moved, here 404 undefined',
+  +   'PUT /api/groups/x/queue/x/steer: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/groups/x/queue/x/steer: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/groups/x/queue/x/steer: Node 409 moved, here 404 undefined',
+  +   'POST /api/groups/x/tasks: Node 409 moved, here 404 undefined',
+  +   'PUT /api/groups/x/tasks: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/groups/x/tasks: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/groups/x/tasks: Node 409 moved, here 404 undefined',
+  +   'POST /api/groups/x/tasks/x: Node 409 moved, here 404 undefined',
+  +   'PUT /api/groups/x/tasks/x: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/groups/x/tasks/x: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/groups/x/tasks/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/health: Node 409 moved, here 405 undefined',
+  +   'PUT /api/health: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/health: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/health: Node 409 moved, here 405 undefined',
+  +   'POST /api/inbox/read-all: Node 409 moved, here 404 undefined',
+  +   'PUT /api/inbox/read-all: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/inbox/read-all: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/inbox/read-all: Node 409 moved, here 404 undefined',
+  +   'POST /api/inbox/x/x: Node 409 moved, here 404 undefined',
+  +   'PUT /api/inbox/x/x: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/inbox/x/x: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/inbox/x/x: Node 409 moved, here 404 undefined',
+  +   'POST /api/instances: Node 409 moved, here 405 undefined',
+  +   'PUT /api/instances: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/instances: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/instances: Node 409 moved, here 405 undefined',
+  +   'POST /api/internal/x: Node 409 moved, here 401 undefined',
+  +   'PUT /api/internal/x: Node 409 moved, here 401 undefined',
+  +   'PATCH /api/internal/x: Node 409 moved, here 401 undefined',
+  +   'DELETE /api/internal/x: Node 409 moved, here 401 undefined',
+  +   'POST /api/limit-resets: Node 409 moved, here 404 undefined',
+  +   'PUT /api/limit-resets: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/limit-resets: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/limit-resets: Node 409 moved, here 404 undefined',
+  +   'POST /api/limit-resets/after-reset: Node 409 moved, here 404 undefined',
+  +   'PUT /api/limit-resets/after-reset: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/limit-resets/after-reset: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/limit-resets/after-reset: Node 409 moved, here 404 undefined',
+  +   'POST /api/limit-resets/continue: Node 409 moved, here 404 undefined',
+  +   'PUT /api/limit-resets/continue: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/limit-resets/continue: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/limit-resets/continue: Node 409 moved, here 404 undefined',
+  +   'POST /api/limit-resets/release: Node 409 moved, here 404 undefined',
+  +   'PUT /api/limit-resets/release: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/limit-resets/release: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/limit-resets/release: Node 409 moved, here 404 undefined',
+  +   'POST /api/live/call: Node 409 moved, here 405 undefined',
+  +   'PUT /api/live/call: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/live/call: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/live/call: Node 409 moved, here 405 undefined',
+  +   'POST /api/live/call/end: Node 409 moved, here 404 undefined',
+  +   'PUT /api/live/call/end: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/live/call/end: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/live/call/end: Node 409 moved, here 404 undefined',
+  +   'POST /api/live/session: Node 409 moved, here 404 undefined',
+  +   'PUT /api/live/session: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/live/session: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/live/session: Node 409 moved, here 404 undefined',
+  +   'POST /api/notifications/clear: Node 409 moved, here 200 undefined',
+  +   'PUT /api/notifications/clear: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/notifications/clear: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/notifications/clear: Node 409 moved, here 405 undefined',
+  +   'POST /api/notifications/read-all: Node 409 moved, here 200 undefined',
+  +   'PUT /api/notifications/read-all: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/notifications/read-all: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/notifications/read-all: Node 409 moved, here 405 undefined',
+  +   'POST /api/notifications/x/read: Node 409 moved, here 404 undefined',
+  +   'PUT /api/notifications/x/read: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/notifications/x/read: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/notifications/x/read: Node 409 moved, here 405 undefined',
+  +   'POST /api/presence/active: Node 409 moved, here 404 undefined',
+  +   'PUT /api/presence/active: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/presence/active: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/presence/active: Node 409 moved, here 404 undefined',
+  +   'POST /api/push/activity: Node 409 moved, here 403 undefined',
+  +   'PUT /api/push/activity: Node 409 moved, here 403 undefined',
+  +   'PATCH /api/push/activity: Node 409 moved, here 403 undefined',
+  +   'DELETE /api/push/activity: Node 409 moved, here 403 undefined',
+  +   'POST /api/seats: Node 409 moved, here 404 undefined',
+  +   'PUT /api/seats: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/seats: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/seats: Node 409 moved, here 404 undefined',
+  +   'POST /api/share/export: Node 409 moved, here 404 undefined',
+  +   'PUT /api/share/export: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/share/export: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/share/export: Node 409 moved, here 404 undefined',
+  +   'POST /api/share/import: Node 409 moved, here 404 undefined',
+  +   'PUT /api/share/import: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/share/import: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/share/import: Node 409 moved, here 405 undefined',
+  +   'POST /api/share/x/save: Node 409 moved, here 404 undefined',
+  +   'PUT /api/share/x/save: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/share/x/save: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/share/x/save: Node 409 moved, here 404 undefined',
+  +   'POST /api/stop-line: Node 409 moved, here 400 undefined',
+  +   'PUT /api/stop-line: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/stop-line: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/stop-line: Node 409 moved, here 405 undefined',
+  +   'POST /api/team-library/catalog: Node 409 moved, here 405 undefined',
+  +   'PUT /api/team-library/catalog: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/team-library/catalog: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/team-library/catalog: Node 409 moved, here 405 undefined',
+  +   'POST /api/team-library/teams/x: Node 409 moved, here 405 undefined',
+  +   'PUT /api/team-library/teams/x: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/team-library/teams/x: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/team-library/teams/x: Node 409 moved, here 405 undefined',
+  +   'POST /api/threads/x/messages/x/file: Node 409 moved, here 404 undefined',
+  +   'PUT /api/threads/x/messages/x/file: Node 409 moved, here 405 undefined',
+  +   'PATCH /api/threads/x/messages/x/file: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/threads/x/messages/x/file: Node 409 moved, here 405 undefined',
+  +   'POST /api/threads/x/respond: Node 409 moved, here 404 undefined',
+  +   'PUT /api/threads/x/respond: Node 409 moved, here 404 undefined',
+  +   'PATCH /api/threads/x/respond: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/threads/x/respond: Node 409 moved, here 404 undefined',
+  +   'POST /api/time-zone: Node 409 moved, here 404 undefined',
+  +   'PUT /api/time-zone: Node 409 moved, here 409 undefined',
+  +   'PATCH /api/time-zone: Node 409 moved, here 404 undefined',
+  +   'DELETE /api/time-zone: Node 409 moved, here 404 undefined',
+  +   'POST /api/workspace/banner: Node 409 moved, here 405 undefined',
+  +   'PUT /api/workspace/banner: Node 409 moved, here 415 undefined',
+  +   'PATCH /api/workspace/banner: Node 409 moved, here 405 undefined',
+  +   'DELETE /api/workspace/banner: Node 409 moved, here 200 undefined',
+  +   'POST /v1/e2e: Node 409 moved, here 404 undefined',
+  +   'PUT /v1/e2e: Node 409 moved, here 404 undefined',
+  +   'PATCH /v1/e2e: Node 409 moved, here 404 undefined',
+  +   'DELETE /v1/e2e: Node 409 moved, here 404 undefined'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:104:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:92:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'POST /.well-known/openmausbot/environment: Node 409 moved, here 404 undefined',  'PUT /.well-known/openmausbot/environment: Node 409 moved, here 404 undefined',
+      'PATCH /.well-known/openmausbot/environment: Node 409 moved, here 404 undefined', 'DELETE /.well-known/openmausbot/environment: Node 409 moved, here 404 undefined',
+      'POST /api/attachments: Node 409 moved, here 400 undefined',                      'PUT /api/attachments: Node 409 moved, here 405 undefined',
+      'PATCH /api/attachments: Node 409 moved, here 405 undefined',                     'DELETE /api/attachments: Node 409 moved, here 405 undefined',
+      'POST /api/attachments/x: Node 409 moved, here 405 undefined',                    'PUT /api/attachments/x: Node 409 moved, here 405 undefined',
+      'PATCH /api/attachments/x: Node 409 moved, here 405 undefined',                   'DELETE /api/attachments/x: Node 409 moved, here 404 undefined',
+      'POST /api/bot-link: Node 409 moved, here 405 undefined',                         'PUT /api/bot-link: Node 409 moved, here 400 undefined',
+      'PATCH /api/bot-link: Node 409 moved, here 405 undefined',                        'DELETE /api/bot-link: Node 409 moved, here 405 undefined',
+      'POST /api/bot-link/x: Node 409 moved, here 404 undefined',                       'PUT /api/bot-link/x: Node 409 moved, here 404 undefined',
+      'PATCH /api/bot-link/x: Node 409 moved, here 404 undefined',                      'DELETE /api/bot-link/x: Node 409 moved, here 404 undefined',
+      'POST /api/bot-moves/x: Node 409 moved, here 400 undefined',                      'PUT /api/bot-moves/x: Node 409 moved, here 405 undefined',
+      'PATCH /api/bot-moves/x: Node 409 moved, here 405 undefined',                     'DELETE /api/bot-moves/x: Node 409 moved, here 200 undefined',
+      'POST /api/bot-moves/x/size: Node 409 moved, here 405 undefined',                 'PUT /api/bot-moves/x/size: Node 409 moved, here 405 undefined',
+      'PATCH /api/bot-moves/x/size: Node 409 moved, here 405 undefined',                'DELETE /api/bot-moves/x/size: Node 409 moved, here 405 undefined',
+      'POST /api/bots: Node 409 moved, here 501 undefined',                             'PUT /api/bots: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots: Node 409 moved, here 405 undefined',                            'DELETE /api/bots: Node 409 moved, here 405 undefined',
+      'POST /api/bots/x: Node 409 moved, here 405 undefined',                           'PUT /api/bots/x: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots/x: Node 409 moved, here 405 undefined',                          'DELETE /api/bots/x: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/active-branch: Node 409 moved, here 404 undefined',             'PUT /api/bots/x/active-branch: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots/x/active-branch: Node 409 moved, here 405 undefined',            'DELETE /api/bots/x/active-branch: Node 409 moved, here 405 undefined',
+      'POST /api/bots/x/bot-api: Node 409 moved, here 400 undefined',                   'PUT /api/bots/x/bot-api: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots/x/bot-api: Node 409 moved, here 405 undefined',                  'DELETE /api/bots/x/bot-api: Node 409 moved, here 405 undefined',
+      'POST /api/bots/x/bot-api/x: Node 409 moved, here 404 undefined',                 'PUT /api/bots/x/bot-api/x: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots/x/bot-api/x: Node 409 moved, here 405 undefined',                'DELETE /api/bots/x/bot-api/x: Node 409 moved, here 405 undefined',
+      'POST /api/bots/x/context: Node 409 moved, here 404 undefined',                   'PUT /api/bots/x/context: Node 409 moved, here 404 undefined',
+      'PATCH /api/bots/x/context: Node 409 moved, here 404 undefined',                  'DELETE /api/bots/x/context: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/interrupt: Node 409 moved, here 404 undefined',                 'PUT /api/bots/x/interrupt: Node 409 moved, here 404 undefined',
+      'PATCH /api/bots/x/interrupt: Node 409 moved, here 404 undefined',                'DELETE /api/bots/x/interrupt: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/messages: Node 409 moved, here 400 undefined',                  'PUT /api/bots/x/messages: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots/x/messages: Node 409 moved, here 405 undefined',                 'DELETE /api/bots/x/messages: Node 409 moved, here 405 undefined',
+      'POST /api/bots/x/messages/x/edit: Node 409 moved, here 404 undefined',           'PUT /api/bots/x/messages/x/edit: Node 409 moved, here 404 undefined',
+      'PATCH /api/bots/x/messages/x/edit: Node 409 moved, here 404 undefined',          'DELETE /api/bots/x/messages/x/edit: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/profile: Node 409 moved, here 405 undefined',                   'PUT /api/bots/x/profile: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots/x/profile: Node 409 moved, here 404 undefined',                  'DELETE /api/bots/x/profile: Node 409 moved, here 405 undefined',
+      'POST /api/bots/x/queue/x: Node 409 moved, here 404 undefined',                   'PUT /api/bots/x/queue/x: Node 409 moved, here 404 undefined',
+      'PATCH /api/bots/x/queue/x: Node 409 moved, here 404 undefined',                  'DELETE /api/bots/x/queue/x: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/queue/x/steer: Node 409 moved, here 404 undefined',             'PUT /api/bots/x/queue/x/steer: Node 409 moved, here 404 undefined',
+      'PATCH /api/bots/x/queue/x/steer: Node 409 moved, here 404 undefined',            'DELETE /api/bots/x/queue/x/steer: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/read: Node 409 moved, here 404 undefined',                      'PUT /api/bots/x/read: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots/x/read: Node 409 moved, here 405 undefined',                     'DELETE /api/bots/x/read: Node 409 moved, here 405 undefined',
+      'POST /api/bots/x/respond: Node 409 moved, here 404 undefined',                   'PUT /api/bots/x/respond: Node 409 moved, here 404 undefined',
+      'PATCH /api/bots/x/respond: Node 409 moved, here 404 undefined',                  'DELETE /api/bots/x/respond: Node 409 moved, here 404 undefined',
+      'POST /api/bots/x/tasks: Node 409 moved, here 404 undefined',                     'PUT /api/bots/x/tasks: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots/x/tasks: Node 409 moved, here 405 undefined',                    'DELETE /api/bots/x/tasks: Node 409 moved, here 405 undefined',
+      'POST /api/bots/x/tasks/x: Node 409 moved, here 404 undefined',                   'PUT /api/bots/x/tasks/x: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots/x/tasks/x: Node 409 moved, here 404 undefined',                  'DELETE /api/bots/x/tasks/x: Node 409 moved, here 405 undefined',
+      'POST /api/bots/x/tasks/x/forks: Node 409 moved, here 404 undefined',             'PUT /api/bots/x/tasks/x/forks: Node 409 moved, here 405 undefined',
+      'PATCH /api/bots/x/tasks/x/forks: Node 409 moved, here 405 undefined',            'DELETE /api/bots/x/tasks/x/forks: Node 409 moved, here 405 undefined',
+      'POST /api/cloud-send: Node 409 moved, here 405 undefined',                       'PUT /api/cloud-send: Node 409 moved, here 405 undefined',
+      'PATCH /api/cloud-send: Node 409 moved, here 405 undefined',                      'DELETE /api/cloud-send: Node 409 moved, here 405 undefined',
+      ... 160 more items
+    ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:114:13
+✖ a server frozen is frozen after a restart, and one lifted is not (1.27775ms)
+  AssertionError [ERR_ASSERTION]:  DELETE /api/move/freeze {}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     frozen: false
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at Object.both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/bot-move-rest-harness.mjs:147:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:121:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:114:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, body: { frozen: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:133:13
+✖ a crash after the freeze keeps it, and one before leaves a server that is not frozen (38.53625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   error: 'This part of a move to My Cloud is not available on this server yet.'
+  -   frozen: false
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:140:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:133:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { error: 'This part of a move to My Cloud is not available on this server yet.' },
+    expected: { frozen: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:150:13
+✖ a marker that is not readable still freezes and names nothing (1613.325333ms)
+  AssertionError [ERR_ASSERTION]: {"cloud": GET /api/move/freeze 
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     frozen: true
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at Object.both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/bot-move-rest-harness.mjs:147:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:154:27)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:150:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, body: { frozen: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:162:3
+✖ each opens the folder the other froze, on format 2 (2497.784041ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/move/freeze {"cloud":"https://omb-t-1.fly.dev","place":"Desk"}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     frozen: true
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at Object.both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/bot-move-rest-harness.mjs:147:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:164:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, body: { frozen: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:162:3
+✖ each opens the folder the other froze, on format 3 (2584.214917ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/move/freeze {"cloud":"https://omb-t-1.fly.dev","place":"Desk"}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     frozen: true
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at Object.both (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/bot-move-rest-harness.mjs:147:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:164:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, body: { frozen: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:182:3
+✖ a frozen server answers every caller as Node does, format 2, one owner (2723.99ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   501,
+      200,
+  -   200
+    ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:216:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 501, 200 ],
+    expected: [ 200, 200 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:182:3
+✖ a frozen server answers every caller as Node does, format 2, two admins (2682.152958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   501,
+      200,
+  -   200
+    ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:216:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 501, 200 ],
+    expected: [ 200, 200 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:182:3
+✖ a frozen server answers every caller as Node does, format 2, a member (2704.88725ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   501,
+      200,
+  -   200
+    ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:216:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 501, 200 ],
+    expected: [ 200, 200 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:182:3
+✖ a frozen server answers every caller as Node does, format 3, one owner (2754.168291ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   501,
+      200,
+  -   200
+    ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:216:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 501, 200 ],
+    expected: [ 200, 200 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:182:3
+✖ a frozen server answers every caller as Node does, format 3, two admins (2709.127041ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   501,
+      200,
+  -   200
+    ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:216:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 501, 200 ],
+    expected: [ 200, 200 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-freeze.test.mjs:182:3
+✖ a frozen server answers every caller as Node does, format 3, a member (2707.139792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   501,
+      200,
+  -   200
+    ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-freeze.test.mjs:216:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 501, 200 ],
+    expected: [ 200, 200 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

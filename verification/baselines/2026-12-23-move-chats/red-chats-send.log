@@ -1,0 +1,672 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 314
+Progress: resolved 613, reused 613, downloaded 0, added 548
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.6s using pnpm v10.33.0
+▶ a send that adds nothing is answered as Node answers it, and one that adds is left alone, on format 2
+  ✖ what is sent again is taken and changes nothing (7.779625ms)
+  ✖ a bot or room that is not here, or a thread removed here, waits or is removed (1.8245ms)
+  ✖ what the schema refuses is refused as Node refuses it (1.538292ms)
+  ✖ what would add a row, a conversation or a room is refused whole, and nothing is written (11.478333ms)
+✖ a send that adds nothing is answered as Node answers it, and one that adds is left alone, on format 2 (3122.53125ms)
+▶ a send that adds nothing is answered as Node answers it, and one that adds is left alone, on format 3
+  ✖ what is sent again is taken and changes nothing (3.175916ms)
+  ✖ a bot or room that is not here, or a thread removed here, waits or is removed (1.522417ms)
+  ✖ what the schema refuses is refused as Node refuses it (1.137458ms)
+  ✖ what would add a row, a conversation or a room is refused whole, and nothing is written (26.065833ms)
+✖ a send that adds nothing is answered as Node answers it, and one that adds is left alone, on format 3 (2916.808625ms)
+✖ every caller is answered as Node answers it, format 2, one owner (2892.96525ms)
+✖ every caller is answered as Node answers it, format 2, two admins (2942.705709ms)
+✖ every caller is answered as Node answers it, format 2, a member (3020.94225ms)
+✖ every caller is answered as Node answers it, format 3, one owner (3051.673958ms)
+✖ every caller is answered as Node answers it, format 3, two admins (3743.162209ms)
+✖ every caller is answered as Node answers it, format 3, a member (3063.952583ms)
+✖ a repeated send is answered the same after a restart and a kill -9, format 2 (2892.672ms)
+✖ a repeated send is answered the same after a restart and a kill -9, format 3 (3074.87825ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 0
+ℹ fail 18
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31121.04475
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-chats-send.test.mjs:75:13
+✖ what is sent again is taken and changes nothing (7.779625ms)
+  AssertionError [ERR_ASSERTION]: all of it again
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     accepted: [
+  -       '21f0ca89-3149-4f68-b7dd-49c7d8e520e9',
+  -       'e5ddc804-306a-45f0-a8f0-8960191985fc',
+  -       '95b1fe17-a353-4d4d-b7d5-5bcc96c8dc14',
+  -       'c5a86ab2-766d-4e63-92af-d4ca8396cf3d',
+  -       '379fd019-cc96-4c04-b279-36e99cb393b8',
+  -       '554abbe8-4b05-43ae-9640-9247020ae8ea',
+  -       'b0abb392-7834-4465-ba5d-f2f2d7209d1f'
+  -     ],
+  -     conversations: 0,
+  -     messages: 0,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at nothing (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:69:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:76:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:75:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 0, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-send.test.mjs:87:13
+✖ a bot or room that is not here, or a thread removed here, waits or is removed (1.8245ms)
+  AssertionError [ERR_ASSERTION]: a bot not here
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     accepted: [],
+  -     conversations: 0,
+  -     messages: 0,
+  -     removed: [],
+  -     waiting: [
+  -       'e5ddc804-306a-45f0-a8f0-8960191985fc'
+  -     ]
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at nothing (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:69:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:88:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:87:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 0, accepted: [], waiting: [Array], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-send.test.mjs:95:13
+✖ what the schema refuses is refused as Node refuses it (1.538292ms)
+  AssertionError [ERR_ASSERTION]: {}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     error: 'send { v: 1, dataDir, conversations }'
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 400
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:116:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:95:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 400, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'send { v: 1, dataDir, conversations }' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-send.test.mjs:125:13
+✖ what would add a row, a conversation or a room is refused whole, and nothing is written (11.478333ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Nothing was changed/. Input:
+  
+  'This part of a move to My Cloud is not available on this server yet.'
+  
+      at refuse (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:131:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:140:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:125:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'This part of a move to My Cloud is not available on this server yet.',
+    expected: /Nothing was changed/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-send.test.mjs:75:13
+✖ what is sent again is taken and changes nothing (3.175916ms)
+  AssertionError [ERR_ASSERTION]: all of it again
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     accepted: [
+  -       '694472e5-1f59-4a11-aeb2-a49ceec96f82',
+  -       'f83ec3d1-a965-4fac-9607-34b774e009cd',
+  -       'fd7c6665-6118-4356-8eef-2d64313c40ca',
+  -       '45dd6f0c-61f8-45d2-aa53-494d93098dcf',
+  -       '6b2ac886-603a-478a-846a-20f7ca41d1bf',
+  -       '45928847-a615-40fd-a862-28ef038c88d0',
+  -       'a4b6d833-b704-4803-9807-66943b951654'
+  -     ],
+  -     conversations: 0,
+  -     messages: 0,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at nothing (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:69:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:76:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:75:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 0, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-send.test.mjs:87:13
+✖ a bot or room that is not here, or a thread removed here, waits or is removed (1.522417ms)
+  AssertionError [ERR_ASSERTION]: a bot not here
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     accepted: [],
+  -     conversations: 0,
+  -     messages: 0,
+  -     removed: [],
+  -     waiting: [
+  -       'f83ec3d1-a965-4fac-9607-34b774e009cd'
+  -     ]
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at nothing (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:69:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:88:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:87:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 0, accepted: [], waiting: [Array], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-send.test.mjs:95:13
+✖ what the schema refuses is refused as Node refuses it (1.137458ms)
+  AssertionError [ERR_ASSERTION]: {}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     error: 'send { v: 1, dataDir, conversations }'
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 400
+    }
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:116:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:95:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 400, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'send { v: 1, dataDir, conversations }' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-send.test.mjs:125:13
+✖ what would add a row, a conversation or a room is refused whole, and nothing is written (26.065833ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Nothing was changed/. Input:
+  
+  'This part of a move to My Cloud is not available on this server yet.'
+  
+      at refuse (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:131:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:140:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:125:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'This part of a move to My Cloud is not available on this server yet.',
+    expected: /Nothing was changed/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-send.test.mjs:149:3
+✖ every caller is answered as Node answers it, format 2, one owner (2892.96525ms)
+  AssertionError [ERR_ASSERTION]: owner sends it again
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     accepted: [
+  -       'df554c28-1481-4967-b8fd-709c55d783b4',
+  -       '500a3d78-ea04-42d1-b14b-d98cfd9e7610',
+  -       'ac364fca-ad98-4885-9903-889a2cb6c2ad',
+  -       '8de25f87-e562-4946-b1ca-1f1f95dc5ffc',
+  -       '04fde28e-a975-41dc-a0c9-29be37259180',
+  -       '9d7cbb6d-0d46-469f-9d3f-5cdd5ebfeaac',
+  -       '1ffc4265-cdae-4740-ba27-7d0152bf8f22'
+  -     ],
+  -     conversations: 0,
+  -     messages: 0,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:157:19)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:161:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 0, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-send.test.mjs:149:3
+✖ every caller is answered as Node answers it, format 2, two admins (2942.705709ms)
+  AssertionError [ERR_ASSERTION]: owner sends it again
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     accepted: [
+  -       'e873c4ef-4a4d-41e1-a4b4-04babddbaa05',
+  -       'f10a3945-78cf-4a4b-af09-e524dba8118c',
+  -       'aedc0550-fa8f-4eea-b25e-08572c1d2c55',
+  -       '3a5302a8-4e5a-4071-9562-65281d75774b',
+  -       '463a63a2-0073-4251-9197-c3938d02d1b8',
+  -       '5c29a91d-45e4-4f1b-947a-f1c2debca74d',
+  -       '7df003db-3566-4ab4-a873-60794787b5b3'
+  -     ],
+  -     conversations: 0,
+  -     messages: 0,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:157:19)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:161:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 0, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-send.test.mjs:149:3
+✖ every caller is answered as Node answers it, format 2, a member (3020.94225ms)
+  AssertionError [ERR_ASSERTION]: owner sends it again
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     accepted: [
+  -       '67eb38c2-a635-42ab-b3de-01bd070974b3',
+  -       '4539dc5e-f518-4740-af0d-d7f6cac2094f',
+  -       '2c94dd4b-d177-4355-94d4-5941862664de',
+  -       '7887d144-a756-48bd-908f-90f057a0eba7',
+  -       '813c5cd4-5e16-4a7a-a125-0fbc3d8fe4f1',
+  -       '5b823f86-f121-4155-b9fa-304a0b739876',
+  -       '5a905329-bc5e-4d49-a346-7397e6b1a773'
+  -     ],
+  -     conversations: 0,
+  -     messages: 0,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:157:19)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:161:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 0, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-send.test.mjs:149:3
+✖ every caller is answered as Node answers it, format 3, one owner (3051.673958ms)
+  AssertionError [ERR_ASSERTION]: owner sends it again
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     accepted: [
+  -       'c1877ee4-ee45-494e-9e00-a41160d8f9e8',
+  -       'e3546007-e4e5-49e4-87d7-4af659054cba',
+  -       '61ce43b0-e4af-44fd-9e3d-bb9270c42045',
+  -       '3da13a8b-a3a0-434e-bc0e-ff78bbc05d7c',
+  -       'e5538e55-294a-4ebb-9271-9480632d0156',
+  -       '87ee12a5-c2b9-4bf8-bb62-aa7da52bc381',
+  -       '0cd56fc6-423a-40d5-8688-e001c143ec39'
+  -     ],
+  -     conversations: 0,
+  -     messages: 0,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:157:19)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:161:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 0, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-send.test.mjs:149:3
+✖ every caller is answered as Node answers it, format 3, two admins (3743.162209ms)
+  AssertionError [ERR_ASSERTION]: owner sends it again
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     accepted: [
+  -       '7c374a3c-e9c4-4ecb-83b2-78959b10d3f0',
+  -       '22db3482-ee65-4770-91b2-794302c416a0',
+  -       '8eb631cc-f247-4814-ba3f-3d3b2e0157f6',
+  -       '3ea32597-bd2c-4c7c-8597-52435bcb7441',
+  -       '99231cd1-633a-4204-9661-d3c9d5f55416',
+  -       'b6648549-dc79-4908-b8c4-a546a51d3d9c',
+  -       '537098f4-7d2a-478e-967f-e0001dd87099'
+  -     ],
+  -     conversations: 0,
+  -     messages: 0,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:157:19)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:161:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 0, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-send.test.mjs:149:3
+✖ every caller is answered as Node answers it, format 3, a member (3063.952583ms)
+  AssertionError [ERR_ASSERTION]: owner sends it again
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     accepted: [
+  -       '26660af6-6308-4fd9-998c-d6e42ff4fe8d',
+  -       '228fd106-911f-4745-b4b1-3c7c4afa9fe0',
+  -       '39956515-0ac2-4ced-835b-40bf80d4f842',
+  -       '7b1083cd-7c61-4a2d-a9cc-2c8622ad8c83',
+  -       '0bca63b7-6985-4937-9c24-cd30d35eeb30',
+  -       'b534a822-2da2-4e6e-be6c-ebd0bd465b1e',
+  -       '38556a5a-310f-4554-82a3-b7f28e6bc8cc'
+  -     ],
+  -     conversations: 0,
+  -     messages: 0,
+  -     removed: [],
+  -     waiting: []
+      },
+      headers: {
+        'cache-control': 'no-store',
+        'content-length': null,
+        'content-type': 'application/json',
+        'x-content-type-options': 'nosniff'
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at agree (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:157:19)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:161:7)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { conversations: 0, messages: 0, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-send.test.mjs:176:3
+✖ a repeated send is answered the same after a restart and a kill -9, format 2 (2892.672ms)
+  AssertionError [ERR_ASSERTION]: first
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     accepted: [
+  -       'abc0a5b3-58d6-4122-88c1-65b0d366d12a',
+  -       '2392d323-7fbd-4ae1-86d9-04c10142932b',
+  -       'e9d8eb08-65d5-4d5f-87c4-1e4e3d3680ff',
+  -       'd625d0c5-20a2-476e-9680-02c8a7d9b30a',
+  -       '3460c438-2f3c-4cb4-b843-b3fa565235da',
+  -       'd6455f21-6bfa-4191-9e64-6dac14db27b7',
+  -       '98b6cdad-457a-4928-ae90-1289ab1a1815'
+  -     ],
+  -     conversations: 0,
+  -     messages: 0,
+  -     removed: [],
+  -     waiting: []
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:189:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:193:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, body: { conversations: 0, messages: 0, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-send.test.mjs:176:3
+✖ a repeated send is answered the same after a restart and a kill -9, format 3 (3074.87825ms)
+  AssertionError [ERR_ASSERTION]: first
+  + actual - expected
+  
+    {
+      body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  -     accepted: [
+  -       'f705de2b-fd84-45b1-974b-d6e31f5dc55a',
+  -       'cf33a15f-05b7-413f-b48e-a353d931fb84',
+  -       '10f21b8e-1378-4220-b780-253a241e79b3',
+  -       '9f4ff422-d8c0-4593-aaf1-0f1f82a74510',
+  -       '05184275-0a99-4532-bb3b-5b31c4b852c0',
+  -       '28781000-a4f7-491d-98bb-37ce7f4910dc',
+  -       '170bc6a9-c95d-4c84-8858-b93961ea634e'
+  -     ],
+  -     conversations: 0,
+  -     messages: 0,
+  -     removed: [],
+  -     waiting: []
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:189:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-send.test.mjs:193:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, body: { conversations: 0, messages: 0, accepted: [Array], waiting: [], removed: [] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

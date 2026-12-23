@@ -1,0 +1,46 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 257
+Progress: resolved 613, reused 613, downloaded 0, added 610
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.6s using pnpm v10.33.0
+   Compiling omb-backend v0.1.0 (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.60s
+     Running tests/bot_move_files.rs (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a7484e5b60415684a/backend/rust/target/debug/deps/bot_move_files-ea6d9f6ecbf936a2)
+
+running 1 test
+test bot_move_paths_match_pinned_node ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+     Running tests/json_input.rs (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a7484e5b60415684a/backend/rust/target/debug/deps/json_input-fc968f6c023e5155)
+
+running 2 tests
+test serde_json_reads_the_reserved_key_as_raw_json ... ok
+test outside_json_holding_the_reserved_key_is_refused ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/json_numbers.rs (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a7484e5b60415684a/backend/rust/target/debug/deps/json_numbers-660b0813b7efe537)
+
+running 1 test
+test a_number_node_wrote_is_written_back_unchanged ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/outside_json.rs (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a7484e5b60415684a/backend/rust/target/debug/deps/outside_json-18d117dfb5d12af3)
+
+running 1 test
+test request_bodies_are_parsed_with_json_input ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/write_routes.rs (/Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-a7484e5b60415684a/backend/rust/target/debug/deps/write_routes-9abdfa659a653726)
+
+running 1 test
+test every_route_that_changes_something_is_in_the_list_the_freeze_test_walks ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

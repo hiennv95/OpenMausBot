@@ -6,7 +6,7 @@ use serde_json::Value;
 pub const VERIFY_IDS: usize = 5_000;
 const NAMES_MAX: usize = 2_000;
 const CONVERSATIONS_MAX: usize = 200;
-const ID_UNITS: usize = 200;
+const ID_MAX: usize = 200;
 
 pub struct PathCheck {
     pub after: Option<String>,
@@ -20,8 +20,8 @@ pub struct Verify {
     pub path: Option<PathCheck>,
 }
 
-fn units(text: &str) -> usize {
-    text.encode_utf16().count()
+fn length(text: &str) -> usize {
+    text.chars().count()
 }
 
 fn thread_id(value: &Value) -> Option<String> {
@@ -41,7 +41,7 @@ fn ids(value: &Value) -> Option<Vec<String>> {
     list.iter()
         .map(|id| {
             id.as_str()
-                .filter(|id| units(id) <= ID_UNITS)
+                .filter(|id| length(id) <= ID_MAX)
                 .map(str::to_owned)
         })
         .collect()
@@ -69,7 +69,7 @@ pub fn verify(body: &Value) -> Option<Vec<Verify>> {
                 let value = value.as_object()?;
                 let after = match value.get("after")? {
                     Value::Null => None,
-                    Value::String(text) if units(text) <= ID_UNITS => Some(text.clone()),
+                    Value::String(text) if length(text) <= ID_MAX => Some(text.clone()),
                     _ => return None,
                 };
                 Some(PathCheck {
@@ -98,6 +98,48 @@ pub fn names(body: &Value) -> Option<Vec<String>> {
         .iter()
         .map(|name| name.as_str().map(str::to_owned))
         .collect()
+}
+
+fn sha(text: &str) -> bool {
+    text.len() == 64
+        && text
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+fn whole(last: &std::collections::HashMap<String, String>, key: &str, most: f64) -> Option<u64> {
+    let number = crate::js_data::number(last.get(key)?);
+    (number.fract() == 0.0 && (0.0..=most).contains(&number)).then_some(number as u64)
+}
+
+/// The query of `POST /api/cloud-send/files`: `path`, `size`, `sha256`, `offset`, `mode` and `expect?`, the last of
+/// a repeated name winning, numbers read as JavaScript's `Number` reads them.
+pub fn put(
+    last: &std::collections::HashMap<String, String>,
+) -> Option<crate::cloud_send::file_writes::Put> {
+    const SAFE: f64 = 9_007_199_254_740_991.0;
+    let path = last
+        .get("path")
+        .filter(|path| path.chars().count() <= 4096)?;
+    let sha256 = last.get("sha256").filter(|text| sha(text))?;
+    let expect = match last.get("expect") {
+        None => None,
+        Some(text) if sha(text) => Some(text.clone()),
+        Some(_) => return None,
+    };
+    let replace = match last.get("mode")?.as_str() {
+        "new" => false,
+        "replace" => true,
+        _ => return None,
+    };
+    Some(crate::cloud_send::file_writes::Put {
+        path: path.clone(),
+        size: whole(last, "size", SAFE)?,
+        sha256: sha256.clone(),
+        offset: whole(last, "offset", SAFE)?,
+        replace,
+        expect,
+    })
 }
 
 #[cfg(test)]
@@ -130,13 +172,12 @@ mod tests {
     }
 
     #[test]
-    fn ids_are_counted_in_utf16_units() {
-        let two_units = "\u{1F600}".repeat(100);
+    fn ids_are_counted_in_utf16_length() {
+        let most = "\u{1F600}".repeat(200);
         assert!(
-            verify(&json!({"v": 1, "conversations": [{"threadId": "t", "ids": [two_units]}]}))
-                .is_some()
+            verify(&json!({"v": 1, "conversations": [{"threadId": "t", "ids": [most]}]})).is_some()
         );
-        let over = "\u{1F600}".repeat(101);
+        let over = "\u{1F600}".repeat(201);
         assert!(
             verify(&json!({"v": 1, "conversations": [{"threadId": "t", "ids": [over]}]})).is_none()
         );
@@ -151,5 +192,43 @@ mod tests {
         assert!(names(&json!({"names": vec!["a"; 2001]})).is_none());
         assert!(names(&json!({"names": [1]})).is_none());
         assert!(names(&json!({})).is_none());
+    }
+
+    #[test]
+    fn a_part_query_reads_numbers_as_javascript_does_and_keeps_the_last_of_a_name() {
+        let ok = |pairs: &[(&str, &str)]| {
+            let mut query: std::collections::HashMap<String, String> = [
+                ("path", "workspaces/b/f"),
+                ("size", "3"),
+                ("sha256", &"a".repeat(64)),
+                ("offset", "0"),
+                ("mode", "new"),
+            ]
+            .iter()
+            .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
+            .collect();
+            for (name, value) in pairs {
+                query.insert((*name).to_owned(), (*value).to_owned());
+            }
+            put(&query)
+        };
+        assert!(ok(&[]).is_some());
+        assert_eq!(ok(&[("size", " 0x10 ")]).map(|part| part.size), Some(16));
+        assert_eq!(ok(&[("size", "")]).map(|part| part.size), Some(0));
+        assert!(
+            ok(&[("mode", "replace"), ("expect", &"b".repeat(64))])
+                .is_some_and(|part| part.replace)
+        );
+        for refused in [
+            ("size", "-1"),
+            ("size", "1.5"),
+            ("size", "9007199254740992"),
+            ("offset", "abc"),
+            ("sha256", "A"),
+            ("mode", "other"),
+            ("expect", ""),
+        ] {
+            assert!(ok(&[refused]).is_none(), "{refused:?}");
+        }
     }
 }

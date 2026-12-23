@@ -1,0 +1,80 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 11
+Progress: resolved 613, reused 613, downloaded 0, added 276
+Progress: resolved 613, reused 613, downloaded 0, added 423
+Progress: resolved 613, reused 613, downloaded 0, added 534
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 5.5s using pnpm v10.33.0
+▶ conversation settings are taken as Node takes them, or refused in words, on format 2
+  ✔ settings the conversation has, or that nothing here could take, change nothing (71.799167ms)
+  ✔ what the schema refuses is refused as Node refuses it (95.42625ms)
+  ✖ what would set something is refused whole in words, and nothing is written (80.568708ms)
+✖ conversation settings are taken as Node takes them, or refused in words, on format 2 (7766.597084ms)
+▶ conversation settings are taken as Node takes them, or refused in words, on format 3
+  ✔ settings the conversation has, or that nothing here could take, change nothing (141.046542ms)
+  ✔ what the schema refuses is refused as Node refuses it (113.868959ms)
+  ✖ what would set something is refused whole in words, and nothing is written (61.944ms)
+✖ conversation settings are taken as Node takes them, or refused in words, on format 3 (7074.054625ms)
+✔ only the owner sets settings and marks lines, as Node says, format 2, one owner (4373.438667ms)
+✔ only the owner sets settings and marks lines, as Node says, format 2, two admins (3571.298667ms)
+✔ only the owner sets settings and marks lines, as Node says, format 2, a member (4051.365292ms)
+✔ only the owner sets settings and marks lines, as Node says, format 3, one owner (5052.768583ms)
+✔ only the owner sets settings and marks lines, as Node says, format 3, two admins (4498.061875ms)
+✔ only the owner sets settings and marks lines, as Node says, format 3, a member (4774.943667ms)
+✔ lines of the owner's are marked as Node marks them, or the send is refused in words, format 2, owner (4112.102417ms)
+✔ lines of the owner's are marked as Node marks them, or the send is refused in words, format 2, admin phone (3557.397666ms)
+✔ lines of the owner's are marked as Node marks them, or the send is refused in words, format 3, owner (3757.497ms)
+✔ lines of the owner's are marked as Node marks them, or the send is refused in words, format 3, admin phone (3599.8475ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 14
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 56939.379833
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:93:13
+✖ what would set something is refused whole in words, and nothing is written (80.568708ms)
+  AssertionError [ERR_ASSERTION]: an audience floor
+  
+  200 !== 501
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:104:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:93:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 501,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-settings.test.mjs:93:13
+✖ what would set something is refused whole in words, and nothing is written (61.944ms)
+  AssertionError [ERR_ASSERTION]: an audience floor
+  
+  200 !== 501
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:104:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-settings.test.mjs:93:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 501,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

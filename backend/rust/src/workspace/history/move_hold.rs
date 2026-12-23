@@ -122,6 +122,9 @@ pub(in crate::workspace) fn bot_turn_refusal(
     bot: &str,
 ) -> io::Result<Option<String>> {
     let root = lease.open_root()?;
+    if let Some(words) = super::move_freeze::frozen_words(&root) {
+        return Ok(Some(words));
+    }
     let roster: Vec<Value> = parse(&folder::read(&root, "bots.json", MAX_ROSTER_BYTES)?)?;
     Ok(roster
         .iter()
@@ -735,6 +738,19 @@ mod tests {
             100
         ));
         assert!(!holding(None, 100));
+    }
+
+    #[test]
+    fn no_turn_starts_in_a_folder_whose_bots_moved_away() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("bots.json"), r#"[{"id":"b","name":"Ada"}]"#).unwrap();
+        let lease = WorkspaceLease::acquire(dir.path()).unwrap();
+        assert_eq!(bot_turn_refusal(&lease, "b").unwrap(), None);
+        std::fs::write(dir.path().join("moved.json"), r#"{"v":1,"place":"Desk"}"#).unwrap();
+        assert_eq!(
+            bot_turn_refusal(&lease, "b").unwrap().as_deref(),
+            Some("This bot lives on Desk now.")
+        );
     }
 
     #[test]
