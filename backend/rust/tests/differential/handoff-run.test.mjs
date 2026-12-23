@@ -65,6 +65,7 @@ async function held(place) {
     events: steady(events, names).map(({ assignment_id: of, kind, detail }) => ({ of, kind, detail: detail.replace(/ — .*/, "") })),
     task: work && { title: work.title, approvalMode: work.approvalMode, openedBy: steady(work.openedBy, names) },
     asked: steady((await line(walk.mainThreadId)).filter((row) => row.askedBy), names).map(({ id, ...rest }) => rest),
+    shown: steady((await request(place.url, "/api/bots?messages=200&tail=20", { headers: place.desk })).body.bots.find((bot) => bot.id === walk.id).messages.filter((row) => row.askedBy), names).map(({ id, ...rest }) => rest),
     answer: work && (await line(work.threadId)).filter((row) => row.role === "bot" && row.kind === "text").map((row) => row.text),
   };
 }
@@ -87,7 +88,8 @@ for (const format of [2, 3]) {
       seen.push({ frame: result, ...(await held(place)) });
     }
     assert.deepEqual(seen[0].frame, { t: "result", id: "h1", ok: true, text: "Counted 42 orders.", outcome: "done" });
-    for (const field of ["frame", "record", "rows", "events", "task", "asked"]) assert.deepEqual(seen[1][field], seen[0][field], field);
+    for (const field of ["frame", "record", "rows", "events", "task", "asked", "shown"]) assert.deepEqual(seen[1][field], seen[0][field], field);
+    assert.equal(seen[0].shown.length, 1);
     assert.deepEqual(seen[1].answer, ["Counted 42 orders."]);
     assert.deepEqual(seen[0].answer, ["@walk Count this week's orders.", "Counted 42 orders."], "Node writes the request as the bot's own line in the work thread; Rust keeps it as the turn's request row");
   });

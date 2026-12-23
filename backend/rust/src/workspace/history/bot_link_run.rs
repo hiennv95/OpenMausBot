@@ -1,10 +1,11 @@
 //! Work another of the person's places hands to a bot here: it is recorded, run as a turn in a thread of its own, and
 //! its result goes back (pinned Node server/bot-link/link.ts `start`, `recordResult`, `cancelDirect`).
 use super::Reads;
+use super::bot_link_dial::Asker;
 use super::bot_link_local::{facts, store};
 use super::bot_link_sync::Live;
 use crate::desktop::FixturePeer;
-use crate::workspace::claude_dispatch::{Dispatch, Ended, SendOrigin};
+use crate::workspace::claude_dispatch::{Dispatch, Ended, SendOrigin, publish_row};
 use crate::workspace::turn_target::{TurnTarget, hold_message};
 use crate::workspace::turn_text::TurnText;
 use crate::workspace::writable::{ConversationWrites, task_create};
@@ -54,7 +55,7 @@ struct Running {
 
 #[derive(Default)]
 pub(in crate::workspace) struct Runs {
-    reads: Mutex<Option<Reads>>,
+    reads: Mutex<Option<Asker>>,
     turns: Mutex<Option<Arc<Turns>>>,
     runtime: Mutex<Option<Runtime>>,
     accepting: Mutex<HashSet<String>>,
@@ -80,7 +81,7 @@ impl Runs {
     pub(super) fn bind_reads(self: &Arc<Self>, reads: Reads) {
         reads.link.bind(self.clone());
         let mut stopping = reads.app.stopping.clone();
-        *held(&self.reads) = Some(reads);
+        *held(&self.reads) = Some(Asker::new(&reads));
         let runs = Arc::downgrade(self);
         tokio::spawn(async move {
             let _ = stopping.changed().await;
@@ -110,7 +111,7 @@ impl Runs {
     }
 
     fn reads(&self) -> Option<Reads> {
-        held(&self.reads).clone()
+        held(&self.reads).as_ref().and_then(Asker::reads)
     }
 
     fn turns(&self) -> Option<Arc<Turns>> {
@@ -496,11 +497,22 @@ impl Runs {
                 "threadRef": {"botId": bot_id, "threadId": thread, "title": run::thread_title(&h.from_name)},
                 "askedBy": {"botId": address.bot_id, "name": h.from_name, "threadIds": [thread]},
             });
-            if let Err(cause) = writes.writable.messages.append_activity(lease, main, line) {
-                eprintln!(
+            match writes.writable.messages.append_activity(lease, main, line) {
+                Ok(row) => publish_row(
+                    writes,
+                    &TurnTarget {
+                        bot_id: bot_id.to_owned(),
+                        thread: main.to_owned(),
+                    },
+                    &mut writes.app.workspace.state.lock().expect("workspace lock"),
+                    "message",
+                    &row,
+                    &row,
+                ),
+                Err(cause) => eprintln!(
                     "bot link: the line for work {} was not written: {cause}",
                     h.id
-                );
+                ),
             }
         }
         self.with_runtime(lease, |runtime| {
@@ -556,7 +568,9 @@ impl Runs {
         let lease = reads.lease.clone().lock_owned().await;
         let runs = self.clone();
         let Ok((lease, due)) = tokio::task::spawn_blocking(move || {
-            let due = runs.with_runtime(&lease, |runtime| runtime.tick());
+            let due = runs.with_runtime(&lease, |runtime| {
+                runtime.tick_for(&|id| held(&runs.jobs).contains_key(id))
+            });
             (lease, due)
         })
         .await
@@ -820,6 +834,8 @@ impl Runs {
         let (Some(reads), Some(turns)) = (self.reads(), self.turns()) else {
             return;
         };
+        // Taken first: a turn that starts meanwhile would be missed.
+        let lease = reads.lease.clone().lock_owned().await;
         let live: Vec<(String, String, String, String, String, String)> = {
             let wanted = |one: &str, handoff: &str| {
                 peer.is_none_or(|peer| one == peer)
@@ -875,7 +891,6 @@ impl Runs {
             );
             all
         };
-        let lease = reads.lease.clone().lock_owned().await;
         let runs = self.clone();
         let handoffs: Vec<(String, String, String, String)> = live
             .iter()

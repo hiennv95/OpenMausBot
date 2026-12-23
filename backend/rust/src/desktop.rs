@@ -248,6 +248,10 @@ impl Desktop {
                             .is_err()
                             || frame.last() != Some(&b'\n')
                         {
+                            *said
+                                .write()
+                                .unwrap_or_else(|poisoned| poisoned.into_inner()) =
+                                LinkCommands::default();
                             return;
                         }
                         if let Ok(ParentMessage::LinkCommands { on, places }) =

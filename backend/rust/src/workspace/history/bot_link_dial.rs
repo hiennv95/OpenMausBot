@@ -144,7 +144,7 @@ fn jitter(wait: Duration) -> Duration {
 }
 
 /// What a task that asks a place keeps of the server: it never keeps the workspace held past the server's own routes.
-struct Asker {
+pub(super) struct Asker {
     app: FixtureRouter,
     history: Arc<History>,
     lease: Weak<LeaseMutex<WorkspaceLease>>,
@@ -154,7 +154,7 @@ struct Asker {
 }
 
 impl Asker {
-    fn new(reads: &Reads) -> Self {
+    pub(super) fn new(reads: &Reads) -> Self {
         Self {
             app: FixtureRouter {
                 snapshot_history: None,
@@ -168,7 +168,7 @@ impl Asker {
         }
     }
 
-    fn reads(&self) -> Option<Reads> {
+    pub(super) fn reads(&self) -> Option<Reads> {
         Some(Reads {
             app: self.app.clone(),
             history: self.history.clone(),

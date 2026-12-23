@@ -572,6 +572,11 @@ impl Runtime {
     /// a root whose hand-offs all came back settles, and queued work that may start is claimed and recorded as started.
     /// Returns the ids it started; a turn that runs them is for the caller.
     pub fn tick(&self) -> io::Result<Vec<Turn>> {
+        self.tick_for(&|_| true)
+    }
+
+    /// `mine`: the queued rows this caller can run. The others stay queued.
+    pub fn tick_for(&self, mine: &dyn Fn(&str) -> bool) -> io::Result<Vec<Turn>> {
         for snapshot in self.store.all(&Filter {
             non_terminal: true,
             ..Filter::default()
@@ -621,7 +626,7 @@ impl Runtime {
                 self.settle(&mut n, "completed", "done", None, false)?;
             }
         }
-        self.dispatch_due()
+        self.dispatch_due(mine)
     }
 
     fn unreported(&self) -> io::Result<Vec<String>> {
@@ -654,7 +659,7 @@ impl Runtime {
             .update(&n, Some(&self.event("held", Some(clip(why, DETAIL_MAX)))))
     }
 
-    fn dispatch_due(&self) -> io::Result<Vec<Turn>> {
+    fn dispatch_due(&self, mine: &dyn Fn(&str) -> bool) -> io::Result<Vec<Turn>> {
         let live = self.store.all(&Filter {
             non_terminal: true,
             ..Filter::default()
@@ -666,7 +671,7 @@ impl Runtime {
             .collect();
         let mut started = Vec::new();
         for snapshot in live {
-            if text(&snapshot, "status") != "queued" {
+            if text(&snapshot, "status") != "queued" || !mine(text(&snapshot, "id")) {
                 continue;
             }
             let Some(n) = self.get(text(&snapshot, "id"))? else {
@@ -1281,6 +1286,17 @@ mod tests {
         assert!(outcome.is_err());
         assert_eq!(runtime.store().get(&id).unwrap().unwrap(), before);
         assert_eq!(runtime.store().events(&id).unwrap().len(), events);
+    }
+
+    #[test]
+    fn a_queued_row_the_caller_cannot_run_stays_queued() {
+        let dir = tempfile::tempdir().unwrap();
+        let runtime = runtime_at(&dir.path().join("runtime.db"));
+        let id = handed_off(&runtime);
+        assert!(runtime.tick_for(&|_| false).unwrap().is_empty());
+        let row = runtime.store().get(&id).unwrap().unwrap();
+        assert_eq!(row["status"], "queued");
+        assert_eq!(runtime.tick_for(&|one| one == id).unwrap().len(), 1);
     }
 
     #[test]
