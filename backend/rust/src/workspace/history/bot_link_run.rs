@@ -517,6 +517,8 @@ impl Runs {
                         standing: true,
                         done_when: h.done_when.clone(),
                         own_level: level.to_owned(),
+                        rework: false,
+                        own_thread: false,
                     })
                     .map_err(|cause| io::Error::other(cause.0))
             })?

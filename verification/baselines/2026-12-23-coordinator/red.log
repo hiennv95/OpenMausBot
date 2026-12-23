@@ -1,0 +1,129 @@
+# RED: the new differential against the record writer as it was at bf925403 (module unchanged; only the example's script protocol extended)
+✖ Rust writes the rows the pinned asking side writes: a teammate answers and the asker is due to be woken (32.3005ms)
+✖ Rust writes the rows the pinned asking side writes: the asker is due only when every teammate answered (30.9995ms)
+✖ Rust writes the rows the pinned asking side writes: a teammate fails (18.792958ms)
+✖ Rust writes the rows the pinned asking side writes: a teammate stalls (32.967584ms)
+✖ Rust writes the rows the pinned asking side writes: a teammate's route closes before it starts (16.592541ms)
+✖ Rust writes the rows the pinned asking side writes: the route closes under a running teammate (17.764542ms)
+✔ Rust writes the rows the pinned asking side writes: the asker ends before it asks: a late request is refused (16.166667ms)
+✔ Rust writes the rows the pinned asking side writes: a request from a turn that never began (11.4095ms)
+✔ Rust writes the rows the pinned asking side writes: a request from another speaker's turn (13.86575ms)
+✖ Rust writes the rows the pinned asking side writes: the person stops the asker's conversation (37.15825ms)
+✖ Rust writes the rows the pinned asking side writes: the person stops a conversation that is waiting on a running teammate (43.7705ms)
+✖ Rust writes the rows the pinned asking side writes: the same request is not handed out again after the person stopped it (57.157375ms)
+✖ Rust writes the rows the pinned asking side writes: a stop is forgotten once the person asks again (29.94725ms)
+✖ Rust writes the rows the pinned asking side writes: the system's own cut is not the person's stop (22.69075ms)
+✖ Rust writes the rows the pinned asking side writes: one teammate's work stopped by its id: the asker is still woken (23.016375ms)
+✖ Rust writes the rows the pinned asking side writes: a request stopped by its id is not sent again to the same bot (17.762583ms)
+✖ Rust writes the rows the pinned asking side writes: the person stops one teammate's thread (18.5785ms)
+✖ Rust writes the rows the pinned asking side writes: a stop of a handoff that already ended (21.667375ms)
+✖ Rust writes the rows the pinned asking side writes: the same ask twice is one ask (15.632375ms)
+✖ Rust writes the rows the pinned asking side writes: asking again after the answer is refused, and rework asks again (20.685458ms)
+✖ Rust writes the rows the pinned asking side writes: rework after a failure (20.844125ms)
+✖ Rust writes the rows the pinned asking side writes: rework of work still going is the same work (16.259875ms)
+✖ Rust writes the rows the pinned asking side writes: work for the asker's own ancestor (19.845458ms)
+✔ Rust writes the rows the pinned asking side writes: a notice back to the asker is let through (21.725334ms)
+✖ Rust writes the rows the pinned asking side writes: two bots asking each other in one conversation (20.741541ms)
+✖ Rust writes the rows the pinned asking side writes: two bots asking each other from different conversations (18.058583ms)
+✖ Rust writes the rows the pinned asking side writes: a thread of the asker's own bot (47.510584ms)
+✖ Rust writes the rows the pinned asking side writes: an own thread asked twice (65.23525ms)
+✖ Rust writes the rows the pinned asking side writes: the host holds a teammate back (27.871666ms)
+✖ Rust writes the rows the pinned asking side writes: the host holds a teammate back once enough work is out (22.424ms)
+✖ Rust writes the rows the pinned asking side writes: the hand-off is deeper than a request may go (38.026625ms)
+✖ Rust writes the rows the pinned asking side writes: more hand-offs than a request may have since work last came back (61.437875ms)
+✖ Rust writes the rows the pinned asking side writes: more turns than a request unattended may take (73.688041ms)
+✖ Rust writes the rows the pinned asking side writes: the budget of turns ends work that was queued (14.860667ms)
+✖ Rust writes the rows the pinned asking side writes: too many turns without progress (14.285583ms)
+✖ Rust writes the rows the pinned asking side writes: hand-offs failing in a row end an unattended request (18.859417ms)
+✖ Rust writes the rows the pinned asking side writes: too many wakes without progress (15.028625ms)
+✖ Rust writes the rows the pinned asking side writes: a notice is not waited on (16.293834ms)
+✖ Rust writes the rows the pinned asking side writes: a consult is waited on (26.197208ms)
+✖ Rust writes the rows the pinned asking side writes: a request whose reply is a poll (22.039667ms)
+✖ Rust writes the rows the pinned asking side writes: a teammate asked from a teammate's own turn (27.099958ms)
+✖ Rust writes the rows the pinned asking side writes: two requests for one conversation take turns (36.037709ms)
+✖ Rust writes the rows the pinned asking side writes: status of an id nobody has (13.809541ms)
+✖ Rust writes the rows the pinned asking side writes: a request from an outside place's turn (19.775125ms)
+✖ Rust writes the rows the pinned asking side writes: level is carried as it was asked (17.623958ms)
+✖ Rust writes the rows the pinned asking side writes: a goal run begun the same way twice (21.779209ms)
+✖ what a refusal says is what pinned Node says, word for word (15.803708ms)
+✖ generated sequences leave the same rows in Rust and in pinned Node (seed 20261223) (26.042792ms)
+✖ a restart ends every live row with its reason and resumes nothing; Node opens what is left (12.676917ms)
+✖ an ended store is the same whichever writer reads it back (20.175459ms)
+✖ kill -9 between any two steps leaves a store both writers read as pinned Node left it after those steps (19.493583ms)
+✖ kill -9 in the middle of a long run leaves a store both writers open (17.610167ms)
+ℹ tests 52
+ℹ pass 4
+ℹ fail 48
+✖ failing tests:
+
+# first failure in full (a teammate answers: the rows Node writes and Rust did not)
+✖ Rust writes the rows the pinned asking side writes: a teammate answers and the asker is due to be woken (32.3005ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      assignments: [
+  +     '{"id":"R1","root_id":"R1","parent_id":null,"status":"waiting","requester_thread_id":"t-bot-a","requester_run_id":null,"assignee_bot_id":"bot-a","assignee_thread_id":"t-bot-a","created_at":"<ms>","finished_at":null,"json":{"id":"R1","rootId":"R1","dept
+  -     '{"id":"R1","root_id":"R1","parent_id":null,"status":"resume","requester_thread_id":"t-bot-a","requester_run_id":null,"assignee_bot_id":"bot-a","assignee_thread_id":"t-bot-a","created_at":"<ms>","finished_at":null,"json":{"id":"R1","rootId":"R1","depth
+        '{"id":"<c1>","root_id":"R1","parent_id":"R1","status":"completed","requester_thread_id":"t-bot-a","requester_run_id":null,"assignee_bot_id":"bot-b","assignee_thread_id":"w-bot-b","created_at":"<ms>","finished_at":"<ms>","json":{"id":"<c1>","rootId":"R
+      ],
+      events: [
+        '{"id":1,"assignment_id":"R1","at":"<ms>","kind":"enqueued","detail":"queued: root"}',
+        '{"id":2,"assignment_id":"R1","at":"<ms>","kind":"started","detail":"running: turn 1 (host), level ask"}',
+  ...
+        '{"id":9,"assignment_id":"<c1>","at":"<ms>","kind":"woken","detail":"settled"}',
+  -     '{"id":10,"assignment_id":"R1","at":"<ms>","kind":"resume_due","detail":"resume"}'
+      ],
+      inbox: [
+        '{"id":"<id1>","owner_bot_id":"bot-a","owner_thread_id":"t-bot-a","owner_run_id":null,"assignment_id":"<c1>","kind":"settled","created_at":"<ms>","delivered_at":null}'
+      ],
+      reads: [
+        {
+  +       unsupported: 'status'
+  -       alias: 'R1',
+  -       status: {
+  -         assignment: {
+  -           assignee: {
+  -             botId: 'bot-a',
+  -             destination: {
+  -               kind: 'standing_thread',
+  -               threadId: 't-bot-a'
+  -             }
+  -           },
+  -           brief: 'ask the teammates',
+  -           budgets: {
+  -             executions: 0,
+  -             requests: 0,
+  -             since: '<ms>',
+  -             total: 2,
+  -             wakes: 1
+  -           },
+  -           createdAt: '<ms>',
+  -           depth: 0,
+  -           executions: 1,
+  -           id: 'R1',
+  -           lastActivityAt: '<ms>',
+  -           level: 'ask',
+  -           levelSource: 'own',
+  -           mode: 'work',
+  -           origin: {
+  -             kind: 'person',
+  -             quote: 'ask bob to review it',
+  -             ref: 'chat-a',
+  -             source: 'chat'
+  -           },
+  -           reply: 'resume',
+  -           requester: {
+  -             botId: 'bot-a',
+  -             chief: false,
+  -             kind: 'person',
+  -             threadId: 't-bot-a'
+  -           },
+  -           restarts: 0,
+  -           result: '',
+  -           rework: false,
+  -           rootId: 'R1',
+  -           startedAt: '<ms>',
+  -           status: 'resume',
+  -           version: 1

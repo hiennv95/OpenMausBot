@@ -75,6 +75,30 @@ pub struct InboxRow {
     pub delivered_at: Option<i64>,
 }
 
+impl InboxRow {
+    /// The item as pinned Node reads it back: camelCase, what is not set left out.
+    pub fn json(&self) -> Value {
+        let mut item = serde_json::Map::new();
+        item.insert("id".into(), self.id.clone().into());
+        for (key, value) in [
+            ("ownerBotId", &self.owner_bot_id),
+            ("ownerThreadId", &self.owner_thread_id),
+            ("ownerRunId", &self.owner_run_id),
+        ] {
+            if let Some(value) = value {
+                item.insert(key.into(), value.clone().into());
+            }
+        }
+        item.insert("assignmentId".into(), self.assignment_id.clone().into());
+        item.insert("kind".into(), self.kind.clone().into());
+        item.insert("createdAt".into(), self.created_at.into());
+        if let Some(at) = self.delivered_at {
+            item.insert("deliveredAt".into(), at.into());
+        }
+        Value::Object(item)
+    }
+}
+
 #[derive(Default)]
 pub struct Owner {
     pub bot_id: Option<String>,
