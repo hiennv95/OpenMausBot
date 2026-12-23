@@ -1304,7 +1304,8 @@ pub(super) async fn owned_reads(
         );
         routes = routes
             .merge(bot_profile::router(conversations.clone()))
-            .merge(writable::task_create::router(conversations.clone()));
+            .merge(writable::task_create::router(conversations.clone()))
+            .merge(writable::task_fork::router(conversations.clone()));
         routes = if conversation_writes {
             routes
                 .merge(turn_target::receipt_router(

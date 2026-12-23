@@ -1,0 +1,40 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 290
+Progress: resolved 613, reused 613, downloaded 0, added 564
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.6s using pnpm v10.33.0
+✔ every history read answers like pinned Node for each caller on format 3 (3823.013709ms)
+✔ every history write answers like pinned Node for each caller on format 3 (2800.347ms)
+✔ every history read answers like pinned Node for each caller on format 2 (2993.260291ms)
+✔ every history write answers like pinned Node for each caller on format 2 (3594.538625ms)
+✔ a file a message shares is opened only through its own conversation like pinned Node on format 3 (3824.947084ms)
+✔ a file a message shares is opened only through its own conversation like pinned Node on format 2 (3820.169334ms)
+✔ history authority matches pinned Node for admin and chat phones when one admin is named (3385.961042ms)
+✔ history authority matches pinned Node for admin and chat phones when members sign in too (3053.789209ms)
+✔ history authority matches pinned Node for admin and chat phones when two admins are named (3226.635042ms)
+✔ history authority matches pinned Node for admin and chat phones when a whole domain is admin (3065.728459ms)
+✔ a send ID retried after a leaf change keeps its receipt on format 3 like pinned Node (7488.742541ms)
+✔ a send ID retried after a leaf change keeps its receipt on format 2 like pinned Node (7418.83175ms)
+✔ forking a conversation copies its history like pinned Node on format 3 (5193.169667ms)
+✔ forking a conversation copies its history like pinned Node on format 2 (9752.798084ms)
+✔ a conversation that is running a turn refuses a fork like pinned Node on format 3 (4817.984625ms)
+✔ a conversation that is running a turn refuses a fork like pinned Node on format 2 (3461.2015ms)
+fork failed: disk full
+✔ a fork that cannot be written leaves nothing behind like pinned Node on format 3 (2734.109083ms)
+fork failed: Permission denied (os error 13) at path "<tmp>"
+✔ a fork that cannot be written leaves nothing behind like pinned Node on format 2 (2730.547875ms)
+✔ a leaf chosen between two pages pages like pinned Node on format 3 (2734.690666ms)
+✔ a leaf chosen between two pages pages like pinned Node on format 2 (2695.328417ms)
+✔ a client that stalls half way through a body does not hold up the owner on format 3 (8048.998875ms)
+✔ a client that stalls half way through a body does not hold up the owner on format 2 (8008.290416ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 99140.198958

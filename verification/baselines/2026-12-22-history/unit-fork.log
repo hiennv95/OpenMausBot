@@ -1,0 +1,3 @@
+test workspace::writable::task_fork::tests::titles_follow_the_first_line_of_the_message ... ok
+test workspace::writable::task_fork::tests::a_delivery_note_and_a_paste_wrapper_do_not_name_the_thread ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 285 filtered out; finished in 0.00s

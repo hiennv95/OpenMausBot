@@ -2,54 +2,54 @@ Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13
 Lockfile is up to date, resolution step is skipped
 Progress: resolved 1, reused 0, downloaded 0, added 0
 .                                        | +613 ++++++++++++++++++++++++++++++++
-Progress: resolved 613, reused 613, downloaded 0, added 375
-Progress: resolved 613, reused 613, downloaded 0, added 602
+Progress: resolved 613, reused 613, downloaded 0, added 298
+Progress: resolved 613, reused 613, downloaded 0, added 570
 Progress: resolved 613, reused 613, downloaded 0, added 613, done
-Done in 2.8s using pnpm v10.33.0
-✔ Rust previews Node-exported BotMRR v2 uploads through the desktop route (3006.419417ms)
+Done in 2.7s using pnpm v10.33.0
+✔ Rust previews Node-exported BotMRR v2 uploads through the desktop route (2905.31125ms)
 community catalog unavailable: teams[0]: unsafe catalog path
 community catalog unavailable: invalid or repeated slug at teams[1]
 community catalog unavailable: community file exceeds 2000000 bytes
-✔ the Rust backend serves a validated community catalog from disk (148.316667ms)
-✔ the offline team preview matches Node's legacy manifests and stays inside the catalog root (38.884583ms)
-✔ Electron's existing probe verifies the Rust child and its mounted assets (3117.175958ms)
-✔ the workspace banner requires desktop owner proof for writes (2768.803209ms)
-✔ the production banner survives failed publication, process exit, and Node switchback (4803.183791ms)
-✔ the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it (6509.793375ms)
-✔ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (4068.331666ms)
+✔ the Rust backend serves a validated community catalog from disk (232.7085ms)
+✔ the offline team preview matches Node's legacy manifests and stays inside the catalog root (58.288875ms)
+✔ Electron's existing probe verifies the Rust child and its mounted assets (2922.843041ms)
+✔ the workspace banner requires desktop owner proof for writes (2424.59875ms)
+✔ the production banner survives failed publication, process exit, and Node switchback (4164.29775ms)
+✔ the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it (6152.5905ms)
+✔ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (2342.703292ms)
 pairing refused from 127.0.0.1: exchange refused
 pairing refused from 127.0.0.1: exchange refused
-✔ the default backend accepts only its allowlisted write routes (1313.024291ms)
-✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (14761.285334ms)
-✔ standalone sessions keep one workspace writer even before a roster exists (99.661542ms)
-✔ the Rust Companion rejects unsafe LAN configuration before serving (185.679375ms)
-port 51928 is already in use — another copy of the companion may already be running; OMB_CONTROL_PORT chooses a different one
-port 51928 is already in use — another copy of the companion may already be running; OMB_COMPANION_PORT chooses a different one
-✔ the reference phone pairs, sends, resumes and is revoked through Node Companion (3693.252792ms)
-✔ the reference phone pairs, sends, retries and replays chat through Node and Rust Companion (5358.307458ms)
-✔ a paired phone can mark a bot read while the engine is still working (3752.654917ms)
-✔ a paired phone can cancel or steer queued sends and stop or restart a pinned Ask turn (12422.650583ms)
-✔ the default Rust binary refuses Companion settings it cannot honour without creating trust (178.593166ms)
-✔ the default Rust binary serves paired phones the reads Node Companion serves (8952.182959ms)
+✔ the default backend accepts only its allowlisted write routes (580.598208ms)
+✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (4461.062875ms)
+✔ standalone sessions keep one workspace writer even before a roster exists (50.132917ms)
+✔ the Rust Companion rejects unsafe LAN configuration before serving (124.394125ms)
+port 63834 is already in use — another copy of the companion may already be running; OMB_CONTROL_PORT chooses a different one
+port 63834 is already in use — another copy of the companion may already be running; OMB_COMPANION_PORT chooses a different one
+✔ the reference phone pairs, sends, resumes and is revoked through Node Companion (3550.292584ms)
+✔ the reference phone pairs, sends, retries and replays chat through Node and Rust Companion (4432.3985ms)
+✔ a paired phone can mark a bot read while the engine is still working (3147.547833ms)
+✔ a paired phone can cancel or steer queued sends and stop or restart a pinned Ask turn (9595.019458ms)
+✔ the default Rust binary refuses Companion settings it cannot honour without creating trust (45.323958ms)
+✔ the default Rust binary serves paired phones the reads Node Companion serves (3097.60775ms)
 ℹ paired catalog model or capability differences: groq, grokBuild, grok, githubCopilot, commandCode, kiro, devin, openaiCompat, mistral, minimax, minimaxCode, qoderCli, cerebras, greenference, modelgo, meta, deepseek, museCode, openai, xaiApi, openrouter, qwen, hermes, cline, pi, omp, mistralVibe
 ℹ config fields present only in Node: everyBotRules
 ℹ config fields with different values: browserEngine, features, openai, openaiCompat, opencodeGo, privacy, profile, signIn, threadTitles, toolGroups, vps
 ℹ published-app routes that differ from Node: /api/live/call 200->403, /api/instances 200->200, /api/limit-resets 200->200
-✔ the default Rust Companion manages only its phone's stored push activity (13695.905667ms)
-✔ the default Rust binary restores saved limit holds for paired phones (4837.546625ms)
-✔ positive control: the confinement kills a child that connects out or resolves a name (429.806958ms)
+✔ the default Rust Companion manages only its phone's stored push activity (5061.503375ms)
+✔ the default Rust binary restores saved limit holds for paired phones (1957.670875ms)
+✔ positive control: the confinement kills a child that connects out or resolves a name (457.552709ms)
 ℹ connect: {"code":null,"signal":"SIGKILL","stdout":"attempt connect\n"}
 ℹ lookup: {"code":null,"signal":"SIGKILL","stdout":"attempt lookup\n"}
 ℹ udp: {"code":null,"signal":"SIGKILL","stdout":"attempt udp\n"}
-✔ negative control: loopback and unix sockets work under the confinement (125.231584ms)
-✔ a seeded workspace runs a chat turn, restarts and stops with no outbound attempt (1786.986458ms)
-✔ a fresh directory serves its first reads, restarts and stops with no outbound attempt (131.87225ms)
-✔ with no engine installed a chat turn fails locally and nothing goes out (691.934459ms)
-✔ hosted-service environment with OMB_CLOUD_ROLE gives no local access and causes no request (940.260166ms)
+✔ negative control: loopback and unix sockets work under the confinement (118.986417ms)
+✔ a seeded workspace runs a chat turn, restarts and stops with no outbound attempt (1909.795708ms)
+✔ a fresh directory serves its first reads, restarts and stops with no outbound attempt (194.276708ms)
+✔ with no engine installed a chat turn fails locally and nothing goes out (679.215625ms)
+✔ hosted-service environment with OMB_CLOUD_ROLE gives no local access and causes no request (1009.298959ms)
 ℹ cloud role turn: 202
-✔ hosted-service environment without OMB_CLOUD_ROLE gives no local access and causes no request (2019.562417ms)
-✔ hosted workspace authority settings stop the server before it listens, with no request (46.270834ms)
-✔ Companion listeners follow the configuration and stay off the real network (1222.935ms)
+✔ hosted-service environment without OMB_CLOUD_ROLE gives no local access and causes no request (1740.178541ms)
+✔ hosted workspace authority settings stop the server before it listens, with no request (33.009167ms)
+✔ Companion listeners follow the configuration and stay off the real network (1034.68325ms)
 ℹ LAN without a directory: exit 1, Error: Custom { kind: InvalidInput, error: "OMB_COMPANION_LAN requires OMB_COMPANION_DIR" }
 ℹ LAN 127.0.0.1:0: exit 1, Error: Custom { kind: InvalidInput, error: "OMB_COMPANION_LAN requires a private or link-local IPv4 address and port" }
 ℹ LAN 0.0.0.0:0: exit 1, Error: Custom { kind: InvalidInput, error: "OMB_COMPANION_LAN requires a private or link-local IPv4 address and port" }
@@ -63,4 +63,4 @@ port 51928 is already in use — another copy of the companion may already be ru
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 53643.605333
+ℹ duration_ms 31486.367667

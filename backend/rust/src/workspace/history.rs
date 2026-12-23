@@ -5,6 +5,7 @@ mod branch;
 mod coordinator_record;
 mod edits;
 mod export;
+mod fork;
 mod goals;
 mod inbox_reads;
 mod message_file;
