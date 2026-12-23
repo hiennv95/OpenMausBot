@@ -14,6 +14,15 @@ pub(super) fn read(text: &str) -> Result<Map<String, Value>, PreviewError> {
     })
 }
 
+pub(super) fn read_legacy(text: &str) -> Result<Map<String, Value>, PreviewError> {
+    if block(text).is_err() {
+        return Err(PreviewError::Refused(
+            "This Markdown is missing YAML frontmatter".into(),
+        ));
+    }
+    read(text)
+}
+
 pub(super) fn block(text: &str) -> Result<&str, PreviewError> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let (opening, remaining) = text.split_once('\n').ok_or(PreviewError::Invalid)?;

@@ -1,4 +1,4 @@
-use super::{ManifestKind, PreviewError, Upload, folder, frontmatter, key, text};
+use super::{ManifestKind, PreviewError, Upload, folder, frontmatter, key, legacy, text};
 use omb_backend::registry::{
     ApprovalSuggestion, BotDraft, FilePackage, RequiredApp, RoomDraft, RoomResponder,
 };
@@ -383,8 +383,8 @@ impl InstallTemplate {
             ManifestKind::Bot => {
                 parse_personal_manifest(content, read).map(|bot| Self::Personal(Box::new(bot)))
             }
-            ManifestKind::Team => {
-                parse_manifest(content, true, read).map(|team| Self::Team(Box::new(team)))
+            ManifestKind::Team | ManifestKind::LegacyMarkdown => {
+                parse_manifest(content, kind, read).map(|team| Self::Team(Box::new(team)))
             }
             ManifestKind::LegacyJson => {
                 #[derive(Deserialize)]
@@ -402,16 +402,10 @@ impl InstallTemplate {
                     }
                     let envelope: Envelope<'_> =
                         serde_json::from_str(content).map_err(|_| PreviewError::Invalid)?;
-                    let (metadata, instructions) = upgrade_v1(envelope.package.get())?;
-                    let mut read_skill = |path: &str, limit: usize| {
-                        let body = instructions.get(path).ok_or(PreviewError::Invalid)?;
-                        if body.len() > limit {
-                            return Err(PreviewError::TooLarge);
-                        }
-                        Ok(body.clone())
-                    };
-                    return parse_metadata(metadata, true, &mut read_skill)
-                        .map(|team| Self::Team(Box::new(team)));
+                    let package =
+                        omb_backend::json_input::from_slice(envelope.package.get().as_bytes())
+                            .map_err(|_| PreviewError::Invalid)?;
+                    return parse_v1(package, true).map(|team| Self::Team(Box::new(team)));
                 }
                 if input.format == "openmaus.package" && input.version.is_some_and(|v| v > 3.0) {
                     return Err(PreviewError::Refused(super::NEWER_PACKAGE.into()));
@@ -426,7 +420,6 @@ impl InstallTemplate {
                     .map_err(|_| PreviewError::Invalid)?;
                 Ok(Self::Department(team))
             }
-            _ => Err(PreviewError::Unsupported),
         }
     }
 
@@ -606,15 +599,89 @@ pub(crate) fn parse_personal_manifest(
     markdown: &str,
     read: &mut impl FnMut(&str, usize) -> Result<String, PreviewError>,
 ) -> Result<BotPackage, PreviewError> {
-    parse_manifest(markdown, false, read)
+    parse_manifest(markdown, ManifestKind::Bot, read)
 }
 
 fn parse_manifest(
     markdown: &str,
-    department: bool,
+    kind: ManifestKind,
     read: &mut impl FnMut(&str, usize) -> Result<String, PreviewError>,
 ) -> Result<BotPackage, PreviewError> {
-    parse_metadata(frontmatter::read(markdown)?, department, read)
+    let department = kind != ManifestKind::Bot;
+    if kind == ManifestKind::LegacyMarkdown && markdown.len() > legacy::MARKDOWN_LIMIT {
+        return Err(PreviewError::TooLarge);
+    }
+    let metadata = if kind == ManifestKind::LegacyMarkdown {
+        frontmatter::read_legacy(markdown)?
+    } else {
+        frontmatter::read(markdown)?
+    };
+    if kind != ManifestKind::LegacyMarkdown
+        && metadata.get("botmrr").and_then(Value::as_f64) != Some(1.0)
+    {
+        return parse_metadata(metadata, department, read);
+    }
+    let scope = if department { "department" } else { "bot" };
+    legacy::preview_markdown(scope, markdown, metadata.clone())?;
+    parse_v1(metadata, department)
+}
+
+fn parse_v1(package: Map<String, Value>, department: bool) -> Result<BotPackage, PreviewError> {
+    let (metadata, files) = upgrade_v1(package)?;
+    parse_metadata(metadata, department, &mut |path: &str, limit: usize| {
+        let body = files.get(path).ok_or(PreviewError::Invalid)?;
+        if body.len() > limit {
+            return Err(PreviewError::TooLarge);
+        }
+        Ok(body.clone())
+    })
+}
+
+/// The fields a version 1 package can hold; pinned Node drops every other one.
+fn keep_v1_fields(package: &mut Map<String, Value>) {
+    const PACKAGE: [&str; 18] = [
+        "id",
+        "release",
+        "name",
+        "tagline",
+        "summary",
+        "category",
+        "author",
+        "license",
+        "featured",
+        "tags",
+        "outcomes",
+        "setupMinutes",
+        "requirements",
+        "agents",
+        "rooms",
+        "routines",
+        "playbooks",
+        "examples",
+    ];
+    const AGENT: [&str; 8] = [
+        "key",
+        "name",
+        "title",
+        "description",
+        "soul",
+        "appearance",
+        "playbooks",
+        "skills",
+    ];
+    const ROOM: [&str; 5] = ["key", "name", "members", "bulletin", "defaultResponder"];
+    package.retain(|field, _| PACKAGE.contains(&field.as_str()));
+    for (list, fields) in [("agents", &AGENT[..]), ("rooms", &ROOM[..])] {
+        for record in package
+            .get_mut(list)
+            .and_then(Value::as_array_mut)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_object_mut)
+        {
+            record.retain(|field, _| fields.contains(&field.as_str()));
+        }
+    }
 }
 
 fn utf16_prefix(text: &str, units: usize) -> &str {
@@ -633,10 +700,10 @@ type UpgradedV1 = (
     std::collections::HashMap<String, String>,
 );
 
-fn upgrade_v1(package: &str) -> Result<UpgradedV1, PreviewError> {
-    let mut package: Map<String, Value> = omb_backend::json_input::from_slice(package.as_bytes())
-        .map_err(|_| PreviewError::Invalid)?;
+fn upgrade_v1(mut package: Map<String, Value>) -> Result<UpgradedV1, PreviewError> {
     let leader = package.remove("chiefOfStaff");
+    let skills = package.remove("skills");
+    keep_v1_fields(&mut package);
     let name = package
         .get("name")
         .and_then(Value::as_str)
@@ -664,7 +731,7 @@ fn upgrade_v1(package: &str) -> Result<UpgradedV1, PreviewError> {
         }
     }
     let mut instructions = std::collections::HashMap::new();
-    if let Some(skills) = package.remove("skills") {
+    if let Some(skills) = skills {
         let entries = skills
             .get("entries")
             .and_then(Value::as_array)
@@ -1591,8 +1658,89 @@ mod tests {
         ));
         assert!(matches!(
             parse(ManifestKind::LegacyMarkdown, "# Old"),
+            Err(PreviewError::Refused(_))
+        ));
+    }
+
+    fn v1_markdown(package: &Value) -> String {
+        let headings = [
+            "Activation",
+            "Mission",
+            "Outcomes",
+            "Connections",
+            "Team",
+            "Chief of Staff",
+            "Completion rule",
+        ]
+        .map(|heading| format!("## {heading}\n"))
+        .join("\n");
+        format!("---\n{package}\n---\n\n{headings}")
+    }
+
+    fn v1_package() -> Value {
+        json!({
+            "botmrr": 1, "id": "signal-desk", "release": "01.0.2", "name": "Signal desk", "tagline": "T", "summary": "S",
+            "category": "Research", "author": { "name": "A" }, "license": "MIT", "outcomes": ["O"], "setupMinutes": 4,
+            "requirements": { "apps": [], "capabilities": [] }, "chiefOfStaff": "scout",
+            "agents": [{
+                "key": "scout", "name": "Scout", "title": "T", "description": "D", "appearance": { "color": "cyan" },
+                "approval": "auto", "modelSelection": { "model": "untrusted" }, "skills": ["check"],
+            }],
+            "skills": { "version": 1, "entries": [{
+                "name": "check", "description": "Checks things", "instructions": skill_md("check", "Checks things"),
+            }] },
+            "unknown": true,
+        })
+    }
+
+    #[test]
+    fn legacy_markdown_installs_as_a_department() {
+        let markdown = v1_markdown(&v1_package());
+        for kind in [ManifestKind::LegacyMarkdown, ManifestKind::Team] {
+            let parsed = parse(kind, &markdown).unwrap();
+            assert_eq!(parsed.department(), Some("Signal desk"));
+            assert_eq!(parsed.rooms().unwrap().0, Some(0));
+            assert_eq!(parsed.skills()[0].description, "Checks things");
+            let drafts = parsed.drafts();
+            let package = drafts[0].package.as_ref().unwrap();
+            assert_eq!(package.release, "1.0.2");
+            assert!(package.suggested_approval.is_none());
+        }
+        assert_eq!(
+            parse(ManifestKind::Bot, &markdown).unwrap().department(),
+            None
+        );
+    }
+
+    #[test]
+    fn legacy_markdown_guards() {
+        let markdown = v1_markdown(&v1_package());
+        assert!(
+            parse(
+                ManifestKind::LegacyMarkdown,
+                &markdown.replace("## Mission", "Mission")
+            )
+            .is_err()
+        );
+        let mut newer = v1_package();
+        newer["botmrr"] = json!(2);
+        assert!(parse(ManifestKind::LegacyMarkdown, &v1_markdown(&newer)).is_err());
+        assert!(matches!(
+            parse(
+                ManifestKind::LegacyMarkdown,
+                &format!("{markdown}{}", "x".repeat(1_000_000))
+            ),
+            Err(PreviewError::TooLarge)
+        ));
+        let mut playbooks = v1_package();
+        playbooks["playbooks"] = json!([{ "key": "p" }]);
+        assert!(matches!(
+            parse(ManifestKind::LegacyMarkdown, &v1_markdown(&playbooks)),
             Err(PreviewError::Unsupported)
         ));
+        let mut described = v1_package();
+        described["skills"]["entries"][0]["description"] = json!("Something else");
+        assert!(parse(ManifestKind::LegacyMarkdown, &v1_markdown(&described)).is_err());
     }
 
     #[test]

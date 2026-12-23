@@ -20,10 +20,12 @@ const [
   { parsePackageDocument, downgradeToV1 },
   { writeShareFolder, readShareFolder },
   { createTeamManifest },
+  { renderBotPackageMarkdown },
 ] = await Promise.all([
   importUpstream("shared/package-format.ts"),
   importUpstream("shared/share-folder.ts"),
   importUpstream("server/team-manifest.ts"),
+  importUpstream("server/bot-package.ts"),
 ]);
 
 const binary = process.env.OMB_RUST_BIN ?? fileURLToPath(new URL("../../target/release/omb-backend", import.meta.url));
@@ -128,6 +130,8 @@ function packages() {
     "v2 bot folder": { files: writeShareFolder(bot, "bot") },
     "v2 team folder": { files: writeShareFolder(fullTeam, "department") },
     "v1 package JSON": { files: { "full-team.openmaus.json": JSON.stringify(v1.document) } },
+    "BotMRR v1 Markdown": { files: { "botmrr.md": renderBotPackageMarkdown(v1.document) } },
+    "BotMRR v1 Markdown as team.md": { files: { "team.md": renderBotPackageMarkdown(v1.document) } },
     "legacy team JSON": { files: { "team.mausteam.json": JSON.stringify(legacyTeam) } },
     unported,
   };
@@ -142,6 +146,7 @@ function readFileSyncUpstream(path) {
 
 function malformed(valid) {
   const manifest = valid.files["bot.md"];
+  const legacyMarkdown = readFileSyncUpstream("shared/package-fixtures/legacy-botmrr.v1.md").toString("utf8");
   return {
     "no files": { files: {} },
     "not JSON": "not a package",
@@ -149,6 +154,9 @@ function malformed(valid) {
     "escaping path": { files: { "../bot.md": manifest } },
     "broken frontmatter": { files: { "bot.md": "---\nbotmrr: [\n---\n" } },
     "unreadable legacy JSON": { files: { "x.openmaus.json": "{not json" } },
+    "legacy Markdown without its frontmatter": { files: { "botmrr.md": "# Old" } },
+    "legacy Markdown missing a section": { files: { "botmrr.md": legacyMarkdown.replace("## Mission", "Mission") } },
+    "legacy Markdown of another version": { files: { "botmrr.md": legacyMarkdown.replace("botmrr: 1", "botmrr: 7") } },
     "newer package": { files: { "x.openmaus.json": JSON.stringify({ format: "openmaus.package", version: 99, package: {} }) } },
   };
 }
@@ -274,6 +282,11 @@ for (const layout of [2, 3]) {
     assert.deepEqual(refusedTeam, { status: 422, body: { error: "This template uses features the Rust backend cannot install yet" } });
     assert.deepEqual(await digests(root), beforeUnported, "an unported template wrote to the workspace");
     assert.equal((await install(node.info.url, owner, unportedBody)).status, 201, "pinned Node installs the full team");
+
+    const withPlaybooks = { files: { "botmrr.md": readFileSyncUpstream("shared/package-fixtures/legacy-botmrr.v1.md").toString("utf8") } };
+    assert.deepEqual(await install(rust.url, owner, withPlaybooks), refusedTeam, "legacy Markdown with playbooks waits for playbooks");
+    assert.deepEqual(await digests(root), beforeUnported, "legacy Markdown with playbooks wrote to the workspace");
+    assert.equal((await install(node.info.url, owner, withPlaybooks)).status, 201, "pinned Node installs legacy Markdown with playbooks");
 
     const helper = installed["v2 bot folder"].bots[0];
     const task = await call(rust.url, `/api/bots/${helper.id}/tasks`, owner, { method: "POST", body: JSON.stringify({ title: "Used after install", select: false }) });

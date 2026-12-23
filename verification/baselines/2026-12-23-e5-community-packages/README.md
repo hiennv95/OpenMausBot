@@ -20,7 +20,7 @@ Task E5, branch `rust/team2-e5-community`, from `7ac4766f7`. macOS arm64 only. P
 
 ## Gaps
 
-- Not installed yet (422, nothing written): playbooks, presets, connections, examples, team brief, cron routines, skill sidecar files, agent `seed` memory, `mascotExpression`/`mascotBody`/avatar pictures, rooms in a personal bot, legacy BotMRR v1 Markdown (`botmrr.md`).
+- Not installed yet (422, nothing written): playbooks, presets, connections, examples, team brief, cron routines, skill sidecar files, agent `seed` memory, `mascotExpression`/`mascotBody`/avatar pictures, rooms in a personal bot.
 - Organization library: no Rust implementation.
 
 ## C1: installing on format 2
@@ -36,6 +36,15 @@ Gaps:
 
 - A process killed while it writes skills or `routines.json`, before the journal exists, leaves those files behind (both formats).
 - The Chief's new department is written on format 2 only; format 3 does not add it yet.
+
+## C2: BotMRR v1 Markdown
+
+- `botmrr.md`, and a `bot.md` or `team.md` whose frontmatter says `botmrr: 1`, install through the same upgrade as v1 package JSON. The preview's checks run first, so a file the preview refuses is not installed.
+- Fields a v1 package does not have are dropped, as Node drops them; that now covers v1 JSON too.
+- Missing frontmatter, a missing section and another BotMRR version are refused in Node's words.
+- Evidence: `c2-differential.log`, `c2-gate.log`.
+
+Gap: a v1 file with playbooks, such as pinned Node's own `legacy-botmrr.v1.md`, is refused with 422 and writes nothing until playbooks are installed (C4).
 
 ## Rows for `verification/deviation-registry.md`, to add at the merge
 

@@ -198,7 +198,11 @@ pub(super) fn preview_manifest<'a>(
     if kind == ManifestKind::LegacyMarkdown && content.len() > legacy::MARKDOWN_LIMIT {
         return Err(PreviewError::TooLarge);
     }
-    let metadata = frontmatter::read(content)?;
+    let metadata = if kind == ManifestKind::LegacyMarkdown {
+        frontmatter::read_legacy(content)?
+    } else {
+        frontmatter::read(content)?
+    };
     let version = metadata.get("botmrr").and_then(Value::as_f64);
     if kind == ManifestKind::LegacyMarkdown || version == Some(1.0) {
         return legacy::preview_markdown(scope, content, metadata);
