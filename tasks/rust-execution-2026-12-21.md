@@ -163,9 +163,13 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
 - [ ] **F3 · Loại Enterprise** — Kiểm tra nguồn, license, dependency và nội dung gói cuối. Chứng minh bản OSS không chứa mã Enterprise trái phép.
 
+  Tiến độ 23/12: server bundle, gói desktop, gói npm và Docker không còn lớp Enterprise ([bằng chứng](../verification/baselines/2026-12-23-f4-packaging/README.md)). Còn: build thử image Docker.
+
   `enterprise-adapter`
 
 - [ ] **F4 · Electron và CLI** — CI build React, đóng gói Electron, CLI và binary Rust. Dùng lại tài nguyên giao diện khi đầu vào không đổi. Kiểm tra từng engine, MCP và helper được hỗ trợ có gọi node, npm hoặc npx hay không. Xử lý phụ thuộc còn lại và kiểm tra lại trên máy sạch trước khi xác nhận hỗ trợ. Kiểm tra khởi động, IPC, private stdin, lease, đổi port, shutdown và khả năng quay lại bản Node đã đóng gói, mỗi lần chỉ một backend giữ quyền ghi. Thử CLI, installer và app đã đóng gói qua entry point thật. Chuyển launcher cuối cùng.
+
+  Tiến độ 23/12: gói desktop có kèm `omb-backend`, Node vẫn là mặc định, Rust chỉ chạy với `OMB_DESKTOP_BACKEND=rust`; đã thử chuyển Node → Rust → Node → Rust bằng Electron trên format 2 và 3, macOS arm64 ([bằng chứng](../verification/baselines/2026-12-23-f4-packaging/README.md)). macOS chỉ còn bản Apple silicon. Còn: ký, công chứng, bộ cài và cập nhật, mở app đã đóng gói, Windows, Linux, và rà các engine, MCP, helper còn gọi node, npm hoặc npx.
 
   `desktop-bootstrap`, `cli-and-packaging`
 

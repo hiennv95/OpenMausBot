@@ -24,6 +24,13 @@ Tasks F4 and F3, branch `rust/team2-f4-packaging`. Checked on one Mac only: macO
 ## Known open risks
 
 - macOS links the system `/usr/lib/libsqlite3.dylib`. `deny.toml` ignores RUSTSEC-2026-0459 because the linked SQLite is ≥ 3.54.0; on an older macOS that a user still runs, the system SQLite may predate it.
-- `package:prepare` now needs a Rust toolchain on every machine that packages, including CI packaging jobs; the workflows were not changed or run. A macOS package builds both arches, so the x64 target must be installed.
-- The npm package (`scripts/build-npm-package.mjs`) and the Docker image still carry `enterprise/` when it is present.
+- `package:prepare` now needs a Rust toolchain on every machine that packages, including CI packaging jobs; the workflows were not run. macOS is packaged for Apple silicon only.
+- The npm package and the Docker image leave out `enterprise/` (`scripts/oss-distributions.test.mjs`); the Docker image was not built here.
 - Not checked: signing and notarisation with `omb-backend` inside, the installer and updater, launching the packaged GUI (not started, to keep the person's keychain and login items untouched), macOS x64, Windows, Linux.
+
+## Merged with 3f004ef9 (macOS arm64, Rust 1.100.1)
+
+- `omb-backend` built by `scripts/prepare-omb-backend.mjs`; the server, UI and binary laid out as package resources, not a full `electron-builder` package. `validateOmbBackend` and `validateNoEnterprise` pass on them.
+- `verification/packaged-desktop-backend.test.mjs` on those resources, Electron 43.8.13: 3 pass, 0 fail.
+- `electron/*.node-test.mjs`: 3406 tests, 3391 pass, 0 fail, 15 skipped. `oxlint --deny-warnings .` clean.
+- `vitest run scripts src/locales`: 1264 tests, 1090 pass, 3 fail, 168 skipped, 3 todo, and one file that does not load. They need `enterprise/`, which this checkout leaves out: with it present, `scripts/testing` is 262 pass, 0 fail, 135 skipped.
