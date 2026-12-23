@@ -12,7 +12,7 @@ const ROOM_NAME_MAX: usize = 100;
 const ROOM_MEMBERS_MAX: usize = 200;
 const ROOM_BULLETIN_MAX: usize = 12_000;
 
-fn truthy(value: Option<&Value>) -> bool {
+pub(super) fn truthy(value: Option<&Value>) -> bool {
     match value {
         None | Some(Value::Null) => false,
         Some(Value::Bool(flag)) => *flag,
@@ -22,7 +22,7 @@ fn truthy(value: Option<&Value>) -> bool {
     }
 }
 
-fn array<'a>(record: &'a Value, key: &str) -> &'a [Value] {
+pub(super) fn array<'a>(record: &'a Value, key: &str) -> &'a [Value] {
     record[key].as_array().map_or(&[], Vec::as_slice)
 }
 

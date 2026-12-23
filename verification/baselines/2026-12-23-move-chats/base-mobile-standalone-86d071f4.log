@@ -1,0 +1,70 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 300
+Progress: resolved 613, reused 613, downloaded 0, added 589
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.4s using pnpm v10.33.0
+✔ the pinned standalone server pairs, scopes, and revokes a native phone session (2779.579459ms)
+pairing refused from 127.0.0.1: exchange refused
+▶ the default Rust standalone typed-code session matches pinned Node over HTTP
+  ✖ paired (0.6225ms)
+  ✔ identity (0.058958ms)
+  ✔ administrative (0.035542ms)
+  ✔ reused (0.024667ms)
+  ✔ revoked (0.023ms)
+  ✔ ended (0.025ms)
+  ✔ invalid (0.030709ms)
+  ✔ workspace (0.059791ms)
+  ✔ startup (0.027417ms)
+  ✔ rePair (0.018916ms)
+  ✔ logout (0.016208ms)
+  ✔ endedWorkspace (0.016959ms)
+✖ the default Rust standalone typed-code session matches pinned Node over HTTP (2684.470666ms)
+✔ the default Rust backend projects hidden providers and config by session scope (3031.128583ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 13
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8898.731
+
+✖ failing tests:
+
+test at verification/mobile-standalone-baseline.test.mjs:329:13
+✖ paired (0.6225ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      environment: {
+        capabilities: {
+  -       botLink: 3,
+  -       botMove: 1,
+          emailSignIn: false,
+          jobs: true,
+  -       move: 1,
+          moveBack: 1,
+          remoteSessions: true,
+          selfUpdate: 'desktop-managed'
+        },
+        environmentId: 'environment-id',
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/verification/mobile-standalone-baseline.test.mjs:329:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/verification/mobile-standalone-baseline.test.mjs:329:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { token: 'session-token', session: { id: 'session-id', label: 'Fixture Android', scopes: [Array], createdAt: 0, lastSeenAt: 0, expiresAt: 0, deviceKind: 'phone' }, environment: { environmentId: 'environment-id', label: 'fixture-host.local', platform: 'darwin', version: '0.1.213', capabilities: [Object] } },
+    expected: { token: 'session-token', session: { id: 'session-id', label: 'Fixture Android', scopes: [Array], createdAt: 0, lastSeenAt: 0, expiresAt: 0, deviceKind: 'phone' }, environment: { environmentId: 'environment-id', label: 'fixture-host.local', platform: 'darwin', version: '0.1.213', capabilities: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

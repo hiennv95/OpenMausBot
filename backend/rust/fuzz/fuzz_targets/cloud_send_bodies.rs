@@ -2,6 +2,7 @@
 
 use libfuzzer_sys::fuzz_target;
 use omb_backend::cloud_send::copied::copy;
+use omb_backend::cloud_send::sends::sent;
 use omb_backend::cloud_send::bodies::{VERIFY_IDS, names, put, verify};
 use omb_backend::cloud_send::transcript::{attached_paths, row_names, stored_name};
 use omb_backend::json_input;
@@ -12,6 +13,9 @@ fuzz_target!(|data: &[u8]| {
             assert!(asked.len() <= 200);
             let held: usize = asked.iter().map(|one| one.ids.len() + one.path.as_ref().map_or(0, |path| path.ids.len())).sum();
             assert!(held <= 2 * VERIFY_IDS);
+        }
+        if let Some(sends) = sent(&value) {
+            assert!(sends.len() <= 200 && sends.iter().all(|one| one.row_ids.len() <= 1200 && one.bot.is_some() != one.room.is_some()));
         }
         if let Some(copied) = copy(&value) {
             assert!(copied.bots.len() <= 10_000 && copied.seen.len() <= 10_000);

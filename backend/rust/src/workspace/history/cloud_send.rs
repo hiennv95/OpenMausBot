@@ -7,6 +7,7 @@ use axum::http::{HeaderValue, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
 use omb_backend::cloud_send::chats::{self, Roster};
+use omb_backend::cloud_send::sends;
 use omb_backend::cloud_send::{bodies, transcript::stored_name};
 use omb_backend::cloud_send::{copied, file_writes, files};
 use omb_backend::js_data;
@@ -286,7 +287,7 @@ async fn chats_route(
                 "Only My Cloud's owner can say which of its lines are theirs.",
             );
         }
-        "/chats" if post => return unserved(),
+        "/chats" if post => return chats_post(reads, body).await,
         "/chats" | "/chats/ids" | "/chats/rows" if !get => return not_allowed(),
         "/chats/verify" | "/chats/attachments" if !post => return not_allowed(),
         "/chats/settings" | "/chats/owner" => return not_allowed(),
@@ -784,5 +785,46 @@ async fn copied_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
     match recorded {
         Ok(recorded) => answer(StatusCode::OK, json!({"v": 1, "recorded": recorded})),
         Err(cause) => io_failed("copied bots", &cause),
+    }
+}
+
+const ADDS_UNSERVED: &str = "This server cannot add rows to a conversation, make a conversation of a sent one or make a room yet: it keeps no merge of sent rows into a thread, no rebasing of the sender's folder paths in them and no way to tell its open apps. Nothing was changed. A send that adds nothing is answered.";
+
+async fn chats_post(reads: &Reads, body: Body) -> Response {
+    let sent = match read_body(body, sends::BODY_MAX).await {
+        Ok(sent) => sent,
+        Err(refusal) => return *refusal,
+    };
+    let Some(sent) = sends::sent(&sent) else {
+        return say(
+            StatusCode::BAD_REQUEST,
+            "send { v: 1, dataDir, conversations }",
+        );
+    };
+    let Some(permit) = reads.slots.acquire().await else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    let (bots, rooms, _) = match roster(reads).await {
+        Ok(found) => found,
+        Err(cause) => return io_failed("chats", &cause),
+    };
+    let reads = reads.clone();
+    let decided = tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        let roster = Roster {
+            bots: &bots,
+            rooms: &rooms,
+        };
+        with_rows(&reads, |db| sends::decide(db, &roster, &sent))
+    })
+    .await;
+    match decided {
+        Ok(Ok(sends::Verdict::Nothing(result))) => answer(StatusCode::OK, result),
+        Ok(Ok(sends::Verdict::Adds)) => say(StatusCode::NOT_IMPLEMENTED, ADDS_UNSERVED),
+        Ok(Err(cause)) => io_failed("chats", &cause),
+        Err(_) => say(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Could not read this computer's chats.",
+        ),
     }
 }
