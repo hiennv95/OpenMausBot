@@ -222,3 +222,16 @@ whole with pinned Node by `backend/rust/tests/differential/cloud-send-files.test
   mobile-standalone-baseline: 256 tests, 247 pass, 4 fail (`paired`, the typed-code standalone session, "a phone follows
   send…", "the phone receives Node's Stop label…": the same four that fail before this work), 3 skipped (bot creation on
   formats 2 and 3, and a 12 MiB peak-memory log line, which their files skip on their own).
+## `GET /api/cloud-send/changes` stays 501 (slice 3)
+
+A Cloud home gets 404 `not found` as on Node. Everywhere else it answers 501. It is not served because the answer needs
+more than a few small rules, and each is a piece of Node this server does not have:
+
+* `PERSONAL_SECRETS` (`electron/personal-secrets.mjs`) and the skill text of each *enabled* skill of each chosen bot,
+  matched for home-folder paths (`hiddenFoldersIn`). Rust has no reader of a bot's skills with their enabled state.
+* `parseStoredMcpServer`, `isRemoteMcpServer`, `runsHere`, `addressHere` and `canUseMcpServer` (tool scope): the MCP
+  registry's parsing of `config.json`'s servers and `cloud-connections.ts`' judgement of which run only on this computer.
+* `isOllamaServer` and the engine names for a model that stays on this computer.
+* `teammatesOf`: `mentionedBots` over a bot's standing instructions, section keys, and the 30-day hand-off window.
+
+Each of these needs its own differential before the answer can be called the same.
