@@ -405,7 +405,7 @@ pub(super) async fn exchange(
             Some(request) => request,
             None => return error(StatusCode::BAD_REQUEST, "send { ack, frames, wait }"),
         },
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let level = level_of(&headers);
     let (asked, own) = (reads.clone(), session.clone());
@@ -417,7 +417,7 @@ pub(super) async fn exchange(
     .await;
     let (step, ack, wait) = match step {
         Ok(done) => done,
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let key = match step {
         Step::Over(response) => return answer(response),
@@ -444,7 +444,7 @@ pub(super) async fn exchange(
     match checked {
         Ok(None) => {}
         Ok(Some(refused)) => return answer(refused),
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     }
     if let Some(peer) = reads.link.peers().get_mut(&key) {
         peer.online_until = Some(Instant::now() + SEEN);

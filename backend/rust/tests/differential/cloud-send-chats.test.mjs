@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rename, rm, symlink, truncate, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { test } from "node:test";
-import { callers, dirless, fetchBoth, OWNER, same, SERVERS, view } from "./cloud-send-callers.mjs";
+import { callers, fetchBoth, OWNER, same, SERVERS, view } from "./cloud-send-callers.mjs";
 
 const BIG = 1_800_000;
 const HUGE = 2_500_000;

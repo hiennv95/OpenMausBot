@@ -30,7 +30,7 @@ async function tree(dir, prefix = "") {
 async function request(server, method, path, headers, body) {
   const response = await fetch(server.url + path, {
     method, headers: body === undefined ? headers : { ...headers, "content-type": "application/json" },
-    body, signal: AbortSignal.timeout(10_000),
+    ...(body === undefined ? {} : { body }), signal: AbortSignal.timeout(10_000),
   });
   const text = await response.text();
   return {

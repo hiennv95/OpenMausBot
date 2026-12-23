@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { copyFileSync } from "node:fs";
-import { copyFile, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -12,19 +12,13 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } from "../../../../verification/upstream-source.mjs";
 import { removeTempDir, waitForExit } from "../../../../server/testing/cleanup.ts";
-import { openSse } from "../../../../server/testing/sse.ts";
 import { waitFor } from "../../../../companion/test/e2e/wait.ts";
 
 const binary = process.env.OMB_RUST_BIN ?? fileURLToPath(new URL("../../target/release/omb-backend", import.meta.url));
 const ownerHeader = "x-openmausbot-desktop-owner";
 const run = promisify(execFile);
 
-const ACME = { id: "team-acme", name: "Acme" };
-const BETA = { id: "team-beta", name: "Beta" };
-const CLOUD = { id: "my-cloud", name: "My Cloud" };
 const LAPTOP = { id: "computer-laptop", name: "Laptop" };
-const GARAGE = { id: "place-s0a1b2c3d", name: "Garage" };
-const SHED = { id: "place-s1f2e3d4c", name: "Shed" };
 
 const TIME_KEYS = new Set(["at", "lapseAt", "hold"]);
 const timeless = (value) => {
@@ -107,14 +101,8 @@ async function startNode(source, owner, seeded, env = {}, signIn, extra = []) {
     return { node, url: node.info.url, dir: node.info.dataDir };
 }
 
-
-
-
 const phoneHeaders = (token) => ({ authorization: `Bearer ${token}` });
-const CLOUD_URL = "http://127.0.0.1:9";
-const PEER = "0a1b2c3d";
 
-const encode = (body) => body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body);
 const stamp = (value) => JSON.parse(JSON.stringify(timeless(value)));
 
 async function pairPhones(servers, owner, scopes, label) {
@@ -151,33 +139,6 @@ async function twin(format, { files = {}, config = {} } = {}) {
   return { root, owner, node, rust, environment, close, sides: [node, rust], ownerHeaders: (url) => ({ origin: url, [ownerHeader]: owner }) };
 }
 
-const callers = (live, phones) => ({
-  "desktop owner": (url) => live.ownerHeaders(url),
-  "no sign-in at all": () => ({}),
-  "a page of a browser": (url) => ({ origin: url, "sec-fetch-site": "same-origin", "sec-fetch-dest": "empty" }),
-  "the companion with the desktop's token": (url) => ({ ...live.ownerHeaders(url), "x-openmausbot-companion": "1" }),
-  "the companion with nothing": () => ({ "x-openmausbot-companion": "1" }),
-  "an admin phone": (url) => phoneHeaders(phones.admin[url === live.node.url ? 0 : 1].token),
-  "a chat-only phone": (url) => phoneHeaders(phones.client[url === live.node.url ? 0 : 1].token),
-  "an unknown token": () => phoneHeaders("omb_sess_unknown"),
-});
-
-async function ask(live, requests, headers) {
-  const different = [];
-  const answers = [];
-  for (const [method, path, body] of requests) {
-    const raw = encode(body);
-    const [theirs, ours] = await Promise.all(live.sides.map((side) => request(side.url, path, {
-      method, headers: raw === undefined ? headers(side.url) : { "content-type": "application/json", ...headers(side.url) }, body: raw,
-    })));
-    answers.push({ method, path, raw, theirs, ours });
-    if (JSON.stringify(stamp(theirs)) !== JSON.stringify(stamp(ours))) {
-      different.push(`${method} ${path} ${raw ?? ""}\n  node: ${JSON.stringify(theirs)}\n  rust: ${JSON.stringify(ours)}`);
-    }
-  }
-  return { different, answers };
-}
-
 const tree = async (dir, rel = "") => {
   const out = [];
   for (const entry of await readdir(join(dir, rel), { withFileTypes: true }).catch(() => [])) {
@@ -187,7 +148,6 @@ const tree = async (dir, rel = "") => {
   return out.sort();
 };
 const linkFiles = async (dir) => (await tree(dir)).filter((path) => path.startsWith("bot-link"));
-
 
 import { createServer, request as httpRequest } from "node:http";
 import { stat } from "node:fs/promises";

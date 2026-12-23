@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { copyFileSync } from "node:fs";
-import { copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -12,7 +12,6 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { copyVerificationWorkspace, launchVerificationServer, upstreamPath } from "../../../../verification/upstream-source.mjs";
 import { removeTempDir, waitForExit } from "../../../../server/testing/cleanup.ts";
-import { openSse } from "../../../../server/testing/sse.ts";
 import { waitFor } from "../../../../companion/test/e2e/wait.ts";
 
 const binary = process.env.OMB_RUST_BIN ?? fileURLToPath(new URL("../../target/release/omb-backend", import.meta.url));
@@ -22,7 +21,6 @@ const run = promisify(execFile);
 const ACME = { id: "team-acme", name: "Acme" };
 const BETA = { id: "team-beta", name: "Beta" };
 const CLOUD = { id: "my-cloud", name: "My Cloud" };
-const LAPTOP = { id: "computer-laptop", name: "Laptop" };
 const GARAGE = { id: "place-s0a1b2c3d", name: "Garage" };
 const SHED = { id: "place-s1f2e3d4c", name: "Shed" };
 

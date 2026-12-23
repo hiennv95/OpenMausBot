@@ -688,7 +688,7 @@ test("rows Rust writes are searchable by pinned Node's recall exactly as by Rust
     const answer = await rigged.agent(`/api/internal/session-search?fromBotId=${rigged.ids.asker.bot}&q=${encodeURIComponent(query)}&limit=25&scope=conversations`, token);
     assert.equal(answer.status, 200, JSON.stringify(answer));
     const mine = answer.body.hits
-      .map(({ threadId, messageId, at, role, snippet, from, peer }) => ({ threadId: rigged.ids.asker.thread, messageId, at, role, snippet, ...(from ? { from } : {}), ...(peer ? { peer } : {}) }));
+      .map(({ messageId, at, role, snippet, from, peer }) => ({ threadId: rigged.ids.asker.thread, messageId, at, role, snippet, ...(from ? { from } : {}), ...(peer ? { peer } : {}) }));
     assert.deepEqual(mine, node.hits[query], query);
     found += mine.length;
   }

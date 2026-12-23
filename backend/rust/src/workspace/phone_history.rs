@@ -76,11 +76,11 @@ pub(super) fn no_route(desktop: &Desktop, request: &axum::extract::Request) -> R
 pub(super) async fn read_limited(
     body: axum::body::Body,
     limit: usize,
-) -> Result<Vec<u8>, Response> {
+) -> Result<Vec<u8>, Box<Response>> {
     use axum::response::IntoResponse;
     use futures_util::StreamExt;
     let refuse = |status: axum::http::StatusCode, message: &str| {
-        (status, axum::Json(serde_json::json!({ "error": message }))).into_response()
+        Box::new((status, axum::Json(serde_json::json!({ "error": message }))).into_response())
     };
     let mut stream = body.into_data_stream();
     let mut kept = Vec::new();

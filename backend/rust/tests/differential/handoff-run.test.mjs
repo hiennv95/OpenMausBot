@@ -50,7 +50,7 @@ async function held(place) {
   const names = new Map(Object.entries(place.seeded.bots).map(([name, id]) => [id, `bot:${name}`]));
   const bots = (await request(place.url, "/api/bots?messages=0", { headers: place.desk })).body.bots;
   const walk = bots.find((bot) => bot.id === place.bot("walk"));
-  const work = walk.tasks.find((task) => /work$/.test(task.title ?? ""));
+  const work = walk.tasks.find((task) => (task.title ?? "").endsWith("work"));
   if (work) names.set(work.threadId, "thread:work");
   names.set(walk.mainThreadId, "thread:main");
   const db = new DatabaseSync(join(place.dir, "runtime.db"), { readOnly: true });
@@ -61,11 +61,11 @@ async function held(place) {
   const line = async (thread) => (await request(place.url, `/api/threads/${thread}/messages?limit=50`, { headers: place.desk })).body.messages ?? [];
   return {
     record: steady(await recordOf(place), names),
-    rows: rows.map((row) => steady(JSON.parse(row.json), names)).map(({ id, ...rest }) => rest),
+    rows: rows.map((row) => steady(JSON.parse(row.json), names)).map(({ id: _id, ...rest }) => rest),
     events: steady(events, names).map(({ assignment_id: of, kind, detail }) => ({ of, kind, detail: detail.replace(/ — .*/, "") })),
     task: work && { title: work.title, approvalMode: work.approvalMode, openedBy: steady(work.openedBy, names) },
-    asked: steady((await line(walk.mainThreadId)).filter((row) => row.askedBy), names).map(({ id, ...rest }) => rest),
-    shown: steady((await request(place.url, "/api/bots?messages=200&tail=20", { headers: place.desk })).body.bots.find((bot) => bot.id === walk.id).messages.filter((row) => row.askedBy), names).map(({ id, ...rest }) => rest),
+    asked: steady((await line(walk.mainThreadId)).filter((row) => row.askedBy), names).map(({ id: _id, ...rest }) => rest),
+    shown: steady((await request(place.url, "/api/bots?messages=200&tail=20", { headers: place.desk })).body.bots.find((bot) => bot.id === walk.id).messages.filter((row) => row.askedBy), names).map(({ id: _id, ...rest }) => rest),
     answer: work && (await line(work.threadId)).filter((row) => row.role === "bot" && row.kind === "text").map((row) => row.text),
   };
 }
@@ -138,7 +138,7 @@ for (const format of [2, 3]) {
       await far.sync([{ t: "done", id: "h1" }]);
       const after = await far.sync([], { fresh: true });
       const bots = (await request(place.url, "/api/bots?messages=0", { headers: place.desk })).body.bots.find((bot) => bot.id === place.bot("walk"));
-      outcomes.push({ kept: kept > 0, afterDone: after.filter((frame) => frame.t === "result").length, threads: bots.tasks.filter((task) => /work$/.test(task.title ?? "")).length, turns: (await readFile(join(place.root, "prompts.jsonl"), "utf8")).trim().split("\n").length });
+      outcomes.push({ kept: kept > 0, afterDone: after.filter((frame) => frame.t === "result").length, threads: bots.tasks.filter((task) => (task.title ?? "").endsWith("work")).length, turns: (await readFile(join(place.root, "prompts.jsonl"), "utf8")).trim().split("\n").length });
     }
     assert.deepEqual(outcomes[1], outcomes[0]);
     assert.deepEqual(outcomes[1], { kept: true, afterDone: 0, threads: 1, turns: 1 });
@@ -266,6 +266,6 @@ for (const format of [2, 3]) {
     assert.deepEqual([work.done.ok, work.done.outcome], [true, "done"]);
     assert.equal(Object.keys(state.work).length, 1);
     const asked = (await request(rust.url, "/api/bots?messages=0", { headers: rust.desk })).body.bots.find((bot) => bot.id === rust.bot("Counter"));
-    assert.equal(asked.tasks.filter((task) => /work$/.test(task.title ?? "")).length, 1);
+    assert.equal(asked.tasks.filter((task) => (task.title ?? "").endsWith("work")).length, 1);
   });
 }

@@ -279,7 +279,7 @@ for (const format of [2, 3]) {
         "app-triggers-events.json": { version: 1, triggers: [appEvent("event-w2-route", ids.w2, "Routed event", true, { automationId: ROUTE_2 })], deleted: [] },
       }),
     });
-    const { ids, move, state, record, agree, reboot, cross } = world;
+    const { move, state, record, agree, reboot, cross } = world;
     const returning = (bot) => move(bot, { v: 1, state: "returning", team: CLOUD });
     const arrived = (bot, on = []) => move(bot, { v: 1, state: "arrived", team: CLOUD, on });
     const offHere = (answer) => answer.node.body.arrived.offHere;
