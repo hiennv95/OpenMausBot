@@ -29,18 +29,32 @@ fn list(config: &Value, key: &str, variable: &str) -> Vec<String> {
     )
 }
 
-/// Node's own-home.ts `oneOwner` on a server nobody manages: no members on the sign-in list, and at most one admin, named
-/// by address.
-pub(super) fn one_owner(root: &File) -> io::Result<bool> {
+fn sign_in(root: &File) -> io::Result<(Vec<String>, bool)> {
     let config: Value =
         omb_backend::json_input::from_slice(&super::provider_settings::read_config(root)?)
             .unwrap_or(Value::Null);
     let sign_in = &config["signIn"];
     let admins = list(sign_in, "admins", "OMB_SIGNIN_EMAILS");
-    Ok(
-        list(sign_in, "members", "OMB_SIGNIN_MEMBER_EMAILS").is_empty()
-            && (admins.is_empty() || (admins.len() == 1 && !admins[0].starts_with('@'))),
-    )
+    let alone = list(sign_in, "members", "OMB_SIGNIN_MEMBER_EMAILS").is_empty()
+        && (admins.is_empty() || (admins.len() == 1 && !admins[0].starts_with('@')));
+    Ok((admins, alone))
+}
+
+/// Node's own-home.ts `oneOwner` on a server nobody manages: no members on the sign-in list, and at most one admin, named
+/// by address.
+pub(super) fn one_owner(root: &File) -> io::Result<bool> {
+    Ok(sign_in(root)?.1)
+}
+
+/// Node's `ownServerOwner` for a session that holds the admin scope: one owner, and the session's address, if it has one,
+/// is the one admin's when the sign-in list names one.
+pub(super) fn owns(root: &File, email: Option<&str>) -> io::Result<bool> {
+    let (admins, alone) = sign_in(root)?;
+    let email = email.map(|email| email.trim().to_lowercase());
+    Ok(alone
+        && email
+            .filter(|email| !email.is_empty())
+            .is_none_or(|email| admins.first().is_none_or(|admin| *admin == email)))
 }
 
 /// `takesMove`: one owner, and no guest link that has not ended.

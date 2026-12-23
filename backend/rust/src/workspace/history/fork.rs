@@ -88,6 +88,24 @@ impl MessageWriter {
         })
     }
 
+    /// Node's `updateMessage` for rows whose time, role, kind and text stay: each stored row is replaced by its new form, together or not at all.
+    pub(in crate::workspace) fn replace_rows(
+        &self,
+        held: &WorkspaceLease,
+        rows: &[(String, Value)],
+    ) -> io::Result<()> {
+        held.ensure_current()?;
+        self.write(held, |tx| {
+            for (thread, row) in rows {
+                sql(tx.execute(
+                    "UPDATE messages SET json = ?3 WHERE thread_id = ?1 AND id = ?2",
+                    params![thread, row["id"].as_str(), row.to_string()],
+                ))?;
+            }
+            Ok(())
+        })
+    }
+
     pub(in crate::workspace) fn discard_fork(
         &self,
         held: &WorkspaceLease,

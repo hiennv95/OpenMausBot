@@ -164,3 +164,33 @@ pub(in crate::workspace) fn apply(
     }
     Ok(())
 }
+
+/// Rows the owner's own session marks as theirs: each replaced where it is stored, then open apps are told of each in turn.
+pub(in crate::workspace) fn stamp(
+    workspace: &Workspace,
+    writes: &CloudWrites,
+    lease: &WorkspaceLease,
+    rows: &[(String, serde_json::Value)],
+) -> io::Result<()> {
+    writes.writable.messages().replace_rows(lease, rows)?;
+    let mut state = workspace.state.lock().expect("workspace lock");
+    for (thread, row) in rows {
+        if let Some(shown) = state.snapshot["bots"]
+            .as_array_mut()
+            .expect("projected bots")
+            .iter_mut()
+            .filter(|bot| bot["threadId"] == thread.as_str())
+            .filter_map(|bot| bot["messages"].as_array_mut())
+            .flatten()
+            .find(|shown| shown["id"] == row["id"])
+        {
+            *shown = row.clone();
+        }
+        workspace.publish_frame(
+            &mut state,
+            "message.patch",
+            json!({"threadId": thread, "message": row}),
+        );
+    }
+    Ok(())
+}

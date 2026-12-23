@@ -1,0 +1,48 @@
+▶ a send from the owner's phone marks the owner's lines as Node marks them, format 2
+✖ a send from the owner's phone marks the owner's lines as Node marks them, format 2 (23356.487125ms)
+▶ a send from the owner's phone marks the owner's lines as Node marks them, format 3
+✖ a send from the owner's phone marks the owner's lines as Node marks them, format 3 (22738.735667ms)
+✖ the owner's phone marks lines already held as Node marks them, format 2 (12783.922083ms)
+✖ the owner's phone marks lines already held as Node marks them, format 3 (12744.088ms)
+✖ only the owner marks held lines, as Node says, format 2, one owner (2774.326375ms)
+✔ only the owner marks held lines, as Node says, format 2, two admins (2731.619458ms)
+✔ only the owner marks held lines, as Node says, format 2, a member (2722.012166ms)
+✖ only the owner marks held lines, as Node says, format 3, one owner (2850.68525ms)
+✔ only the owner marks held lines, as Node says, format 3, two admins (2815.397416ms)
+✔ only the owner marks held lines, as Node says, format 3, a member (2828.469166ms)
+✖ marked lines stay marked after a restart, a kill -9 and each opening the other's folder, format 2 (2651.423583ms)
+✖ marked lines stay marked after a restart, a kill -9 and each opening the other's folder, format 3 (2761.0685ms)
+✖ a kill -9 while many lines are marked leaves them all marked or none, and marking again finishes it, format 2 (33157.38725ms)
+✖ a kill -9 while many lines are marked leaves them all marked or none, and marking again finishes it, format 3 (33221.247875ms)
+✖ marking a line of a room is refused in words, with nothing written, format 2 (2608.793875ms)
+✖ marking a line of a room is refused in words, with nothing written, format 3 (2698.879917ms)
+ℹ tests 24
+ℹ pass 6
+ℹ fail 18
+✖ failing tests:
+✖ a conversation this server lacks, sent by the owner's phone (10033.821625ms)
+✖ rows added to a conversation both sides have (10006.643542ms)
+✖ the owner's own computer, and a send of another caller, mark nothing (26.095084ms)
+  AssertionError [ERR_ASSERTION]: this computer: db
+✖ a conversation this server lacks, sent by the owner's phone (10030.290291ms)
+✖ rows added to a conversation both sides have (10009.357208ms)
+✖ the owner's own computer, and a send of another caller, mark nothing (25.59925ms)
+  AssertionError [ERR_ASSERTION]: this computer: db
+✖ the owner's phone marks lines already held as Node marks them, format 2 (12783.922083ms)
+✖ the owner's phone marks lines already held as Node marks them, format 3 (12744.088ms)
+✖ only the owner marks held lines, as Node says, format 2, one owner (2774.326375ms)
+  AssertionError [ERR_ASSERTION]: admin phone
+✖ only the owner marks held lines, as Node says, format 3, one owner (2850.68525ms)
+  AssertionError [ERR_ASSERTION]: admin phone
+✖ marked lines stay marked after a restart, a kill -9 and each opening the other's folder, format 2 (2651.423583ms)
+  AssertionError [ERR_ASSERTION]: first
+✖ marked lines stay marked after a restart, a kill -9 and each opening the other's folder, format 3 (2761.0685ms)
+  AssertionError [ERR_ASSERTION]: first
+✖ a kill -9 while many lines are marked leaves them all marked or none, and marking again finishes it, format 2 (33157.38725ms)
+  AssertionError [ERR_ASSERTION]: the lines were never marked
+✖ a kill -9 while many lines are marked leaves them all marked or none, and marking again finishes it, format 3 (33221.247875ms)
+  AssertionError [ERR_ASSERTION]: the lines were never marked
+✖ marking a line of a room is refused in words, with nothing written, format 2 (2608.793875ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /room.*Nothing was changed/. Input:
+✖ marking a line of a room is refused in words, with nothing written, format 3 (2698.879917ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /room.*Nothing was changed/. Input:

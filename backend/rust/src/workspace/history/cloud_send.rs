@@ -1,4 +1,4 @@
-use super::move_state::{authorize, require_desktop_main, require_one_owner};
+use super::move_state::{phone_session, require_desktop_main, require_one_owner};
 use super::{Reads, error};
 use crate::workspace::CompanionRead;
 use crate::workspace::projection::same_model;
@@ -7,7 +7,7 @@ use axum::extract::State;
 use axum::http::{HeaderValue, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
-use omb_backend::cloud_send::chats::{self, Roster};
+use omb_backend::cloud_send::chats::{self, Person, Roster};
 use omb_backend::cloud_send::{bodies, transcript::stored_name};
 use omb_backend::cloud_send::{copied, file_writes, files};
 use omb_backend::cloud_send::{sends, settings};
@@ -31,6 +31,7 @@ struct Caller {
     phone: bool,
     owner: bool,
     home: bool,
+    person: Option<String>,
 }
 
 fn no_store(mut response: Response) -> Response {
@@ -74,20 +75,25 @@ async fn caller(
     headers: &axum::http::HeaderMap,
     method: &Method,
 ) -> Result<Caller, Box<Response>> {
-    let phone = authorize(reads, headers, method, false)?;
-    if phone {
-        let owner = require_one_owner(reads).await.is_ok();
+    if let Some(session) = phone_session(reads, headers, method, false)? {
+        let owner = require_one_owner(reads, session.email().map(str::to_owned))
+            .await
+            .is_ok();
         return Ok(Caller {
-            phone,
+            phone: true,
             owner,
             home: owner,
+            person: owner.then(|| session.person_key()),
         });
     }
+    let phone = false;
+    super::move_state::authorize(reads, headers, method, false)?;
     let owner = require_desktop_main(reads, headers, false).is_ok();
     Ok(Caller {
         phone,
         owner,
         home: false,
+        person: None,
     })
 }
 
@@ -887,7 +893,11 @@ async fn chats_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
     }
     .lock_owned()
     .await;
-    let (reads, stamps) = (reads.clone(), caller.home);
+    let owner = match owner_of(reads, caller) {
+        Ok(owner) => owner,
+        Err(cause) => return io_failed("chats", &cause),
+    };
+    let reads = reads.clone();
     let decided = tokio::task::spawn_blocking(move || {
         let _held = (permit, slot);
         let (bots, rooms, dir) = roster_in(&reads, &lease)?;
@@ -897,7 +907,7 @@ async fn chats_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
         };
         let destination = dir.to_string_lossy().into_owned();
         let context = sends::Context {
-            stamps,
+            owner: owner.as_ref(),
             destination: &destination,
         };
         Ok(
@@ -986,8 +996,23 @@ async fn attachment_post(
     }
 }
 
+fn owner_of(reads: &Reads, caller: &Caller) -> io::Result<Option<Person>> {
+    caller
+        .person
+        .iter()
+        .map(|person| {
+            Ok(Person {
+                person: person.clone(),
+                name: reads.history.person()?,
+            })
+        })
+        .next()
+        .transpose()
+}
+
 const SETTINGS_UNSERVED: &str = "This server cannot set a conversation's model, approval, snooze, project, time limit or audience floor from a send yet: it has no writer of a conversation's own settings and no list of the models and approval levels it runs. Nothing was changed. A send that sets nothing is answered.";
-const STAMP_UNSERVED: &str = "This server cannot mark a line as its owner's yet: it has no writer that changes a stored message and tells open apps. Nothing was changed. A send that marks nothing is answered.";
+const NOT_WRITABLE_OWNER: &str = "This server cannot mark the owner's lines while it cannot write its own conversations. Nothing was changed.";
+const STAMP_ROOMS: &str = "This server cannot mark the owner's lines in a room yet: it has no writer of a room's rows. Nothing was changed.";
 
 async fn chats_settings(reads: &Reads, caller: &Caller, body: Body) -> Response {
     if !caller.owner {
@@ -1038,30 +1063,70 @@ async fn chats_owner(reads: &Reads, caller: &Caller, body: Body) -> Response {
             "send { v: 1, conversations: [{ threadId, ids }] }, at most 5000 ids of each",
         );
     };
-    let none = || answer(StatusCode::OK, json!({"v": 1, "stamped": 0}));
-    if !caller.phone {
-        return none();
-    }
+    let Some(person) = (match owner_of(reads, caller) {
+        Ok(person) => person,
+        Err(cause) => return io_failed("chats", &cause),
+    }) else {
+        return answer(StatusCode::OK, json!({"v": 1, "stamped": 0}));
+    };
     let Some(permit) = reads.slots.acquire().await else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
-    let (bots, rooms, _) = match roster(reads).await {
-        Ok(found) => found,
-        Err(cause) => return io_failed("chats", &cause),
+    let writes = reads.app.workspace.writes.get().cloned();
+    let slot = match &writes {
+        Some(writes) => match writes.slot() {
+            Some(slot) => Some(slot),
+            None => {
+                return say(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "workspace write in progress",
+                );
+            }
+        },
+        None => None,
     };
+    let lease = match &writes {
+        Some(writes) => writes.writable.lease.clone(),
+        None => reads.lease.clone(),
+    }
+    .lock_owned()
+    .await;
     let reads = reads.clone();
-    let counted = tokio::task::spawn_blocking(move || {
-        let _permit = permit;
+    let stamped = tokio::task::spawn_blocking(move || {
+        let _held = (permit, slot);
+        let (bots, rooms, _) = roster_in(&reads, &lease)?;
         let roster = Roster {
             bots: &bots,
             rooms: &rooms,
         };
-        with_rows(&reads, |db| chats::unstamped_held(db, &roster, &asked))
+        let rows = with_rows(&reads, |db| {
+            chats::stamped_held(db, &roster, &asked, &person)
+        })?;
+        if rows.iter().any(|(_, room, _)| *room) {
+            return Ok(Err(STAMP_ROOMS));
+        }
+        let rows: Vec<(String, Value)> = rows
+            .into_iter()
+            .map(|(thread, _, row)| (thread, row))
+            .collect();
+        if rows.is_empty() {
+            return Ok(Ok(0));
+        }
+        let Some(writes) = &writes else {
+            return Ok(Err(NOT_WRITABLE_OWNER));
+        };
+        crate::workspace::writable::cloud_merge::stamp(
+            &reads.app.workspace,
+            writes,
+            &lease,
+            &rows,
+        )?;
+        Ok(Ok(rows.len()))
     })
     .await;
-    match counted {
-        Ok(Ok(0)) => none(),
-        Ok(Ok(_)) => say(StatusCode::NOT_IMPLEMENTED, STAMP_UNSERVED),
+    match stamped {
+        Ok(Ok(Ok(count))) => answer(StatusCode::OK, json!({"v": 1, "stamped": count})),
+        Ok(Ok(Err(why))) => say(StatusCode::NOT_IMPLEMENTED, why),
         Ok(Err(cause)) => io_failed("chats", &cause),
         Err(_) => say(
             StatusCode::SERVICE_UNAVAILABLE,

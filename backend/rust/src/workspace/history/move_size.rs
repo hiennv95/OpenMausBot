@@ -31,7 +31,7 @@ pub(super) async fn get(
     };
     match super::move_state::authorize(&reads, &headers, &method, companion.is_some()) {
         Ok(true) => {
-            if let Err(refusal) = super::move_state::require_one_owner(&reads).await {
+            if let Err(refusal) = super::move_state::require_one_owner(&reads, None).await {
                 return *refusal;
             }
         }

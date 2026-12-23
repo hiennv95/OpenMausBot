@@ -61,6 +61,24 @@ fn moves<'a>(
     }
 }
 
+/// The session of a paired phone or a browser holding the admin scope that asks, if one does.
+pub(super) fn phone_session(
+    reads: &Reads,
+    headers: &HeaderMap,
+    method: &Method,
+    companion: bool,
+) -> Result<Option<crate::standalone_sessions::SessionRead>, Box<Response>> {
+    let reading = matches!(*method, Method::GET | Method::HEAD);
+    if !companion && let Some(sessions) = reads.app.desktop.session_authority() {
+        return if reading {
+            sessions.read_workspace_session(headers, true)
+        } else {
+            sessions.write_admin_session(headers)
+        };
+    }
+    Ok(None)
+}
+
 /// Whether a paired phone asks (a session holding the admin scope) rather than the desktop's main process.
 pub(super) fn authorize(
     reads: &Reads,
@@ -69,15 +87,8 @@ pub(super) fn authorize(
     companion: bool,
 ) -> Result<bool, Box<Response>> {
     let reading = matches!(*method, Method::GET | Method::HEAD);
-    if !companion && let Some(sessions) = reads.app.desktop.session_authority() {
-        let session = if reading {
-            sessions.read_workspace_session(headers, true)?
-        } else {
-            sessions.write_admin_session(headers)?
-        };
-        if session.is_some() {
-            return Ok(true);
-        }
+    if phone_session(reads, headers, method, companion)?.is_some() {
+        return Ok(true);
     }
     let gate = if reading {
         reads.app.desktop.authorize_read(headers).map(drop)
@@ -92,11 +103,14 @@ pub(super) fn authorize(
 }
 
 /// A paired phone is this place's owner only where nobody else signs in (Node's own-home.ts `ownServerOwner`).
-pub(super) async fn require_one_owner(reads: &Reads) -> Result<(), Box<Response>> {
+pub(super) async fn require_one_owner(
+    reads: &Reads,
+    email: Option<String>,
+) -> Result<(), Box<Response>> {
     let (app, lease) = (reads.app.clone(), reads.lease.clone().lock_owned().await);
     let one_owner = tokio::task::spawn_blocking(move || {
         lease.ensure_current()?;
-        moves(&app.desktop, &app.workspace, &lease, now_ms()?).one_owner()
+        moves(&app.desktop, &app.workspace, &lease, now_ms()?).owns(email.as_deref())
     })
     .await;
     match one_owner {

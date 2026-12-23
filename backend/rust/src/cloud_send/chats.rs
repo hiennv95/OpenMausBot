@@ -416,46 +416,93 @@ pub fn page(
     Ok(Some(Value::Object(out)))
 }
 
-/// A line a person wrote, or a card a person answered in that computer's own window, that carries no owner yet.
-pub fn unstamped(row: &Value) -> bool {
+/// The owner of this place as the owner's own session is: their person key, and the name their lines read as.
+pub struct Person {
+    pub person: String,
+    pub name: String,
+}
+
+/// Security invariant: only a user line nobody else's words or no automation made. A peer's ask or aside, a line a script
+/// or an outside interface relayed, and a routine's, webhook's or app event's own prompt are never the owner's.
+fn own_line(row: &Value) -> bool {
     let text = row["text"].as_str().unwrap_or("");
-    let own_line = row["role"] == "user"
+    row["role"] == "user"
         && ["sender", "peerAsk", "aside", "relayed"]
             .iter()
             .all(|key| !truthy(row.get(*key)))
         && row["via"] != "api"
         && !(text.starts_with("[Scheduled routine \"") || text.starts_with("[Routine \""))
         && !text.contains("[UNTRUSTED WEBHOOK EVENT DATA]")
-        && !text.contains("[UNTRUSTED APP EVENT DATA]");
-    own_line || (truthy(row.get("card")) && answered_in_window(&row["card"]))
+        && !text.contains("[UNTRUSTED APP EVENT DATA]")
 }
 
-/// How many of these rows the owner's own session would stamp as theirs: a conversation's rows that are a line or an answered card of the owner's with no owner yet.
-pub fn unstamped_held(
+/// Security invariant: a card counts as the owner's only when the owner answered it in that computer's own window.
+fn window_card(row: &Value) -> Option<&Value> {
+    row.get("card")
+        .filter(|card| truthy(Some(card)) && answered_in_window(card))
+}
+
+/// A line a person wrote, or a card a person answered in that computer's own window, that carries no owner yet.
+pub fn unstamped(row: &Value) -> bool {
+    own_line(row) || window_card(row).is_some()
+}
+
+/// The row as My Cloud keeps it when it is the owner's own; none when it is someone else's, an automation's, or carries them already.
+pub fn stamped(row: &Value, owner: &Person) -> Option<Value> {
+    let (line, card) = (own_line(row), window_card(row));
+    if !line && card.is_none() {
+        return None;
+    }
+    let mut out = row.clone();
+    if line {
+        out["sender"] = json!({"name": owner.name, "id": owner.person});
+    }
+    if let Some(card) = card {
+        let mut answered_by =
+            json!({"kind": "session", "name": owner.name, "person": owner.person});
+        if let Some(via) = card["answeredBy"]
+            .get("via")
+            .filter(|via| truthy(Some(via)))
+        {
+            answered_by["via"] = via.clone();
+        }
+        let mut card = card.clone();
+        card["answeredBy"] = answered_by;
+        out["card"] = card;
+    }
+    Some(out)
+}
+
+/// The rows the owner's own session would stamp as theirs among these, as they would be stamped, in the order Node patches
+/// them: each conversation's rows by id in chunks of 200. `true`: a room's row.
+pub fn stamped_held(
     db: &Connection,
     roster: &Roster,
     asked: &[(String, Vec<String>)],
-) -> io::Result<usize> {
-    let mut count = 0;
+    owner: &Person,
+) -> io::Result<Vec<(String, bool, Value)>> {
+    let mut out = Vec::new();
+    let mut done = HashSet::new();
     for (thread, ids) in asked {
-        if roster.owner(thread).is_none() {
+        let Some(home) = roster.owner(thread) else {
             continue;
+        };
+        let room = matches!(home, Owner::Room(_));
+        let mut seen = HashSet::new();
+        let named: Vec<&String> = ids.iter().filter(|id| seen.insert(*id)).collect();
+        for chunk in named.chunks(200) {
+            let mut chunk: Vec<String> = chunk.iter().map(|id| (*id).clone()).collect();
+            chunk.sort();
+            for row in rows::stored(db, thread, &chunk, true)? {
+                if let Some(own) = stamped(&row, owner)
+                    && done.insert((thread.clone(), own["id"].as_str().unwrap_or("").to_owned()))
+                {
+                    out.push((thread.clone(), room, own));
+                }
+            }
         }
-        let named: Vec<String> = ids
-            .iter()
-            .cloned()
-            .collect::<HashSet<_>>()
-            .into_iter()
-            .collect();
-        if named.is_empty() {
-            continue;
-        }
-        count += rows::stored(db, thread, &named, true)?
-            .iter()
-            .filter(|row| unstamped(row))
-            .count();
     }
-    Ok(count)
+    Ok(out)
 }
 
 fn answered_in_window(card: &Value) -> bool {
@@ -545,4 +592,43 @@ pub fn verify(
         out.push(Value::Object(answer));
     }
     Ok(json!({"v": 1, "conversations": out}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn owner() -> Person {
+        Person {
+            person: "p_o".into(),
+            name: "O".into(),
+        }
+    }
+
+    #[test]
+    fn only_the_owners_own_lines_and_window_answers_carry_the_owner() {
+        let line = json!({"id": "a", "role": "user", "text": "hi", "sender": ""});
+        let own = stamped(&line, &owner()).unwrap();
+        assert_eq!(
+            own.to_string(),
+            r#"{"id":"a","role":"user","text":"hi","sender":{"name":"O","id":"p_o"}}"#
+        );
+        assert!(stamped(&own, &owner()).is_none());
+        for other in [
+            json!({"role": "user", "text": "x", "peerAsk": {"botId": "b"}}),
+            json!({"role": "user", "text": "x", "via": "api"}),
+            json!({"role": "user", "text": "[Routine \"r\"] go"}),
+            json!({"role": "bot", "text": "x"}),
+            json!({"role": "bot", "card": {"answered": "allow", "answeredBy": {"kind": "bot"}}}),
+            json!({"role": "bot", "card": {"answered": "allow", "autoApplied": true}}),
+            json!({"role": "bot", "card": {"answered": "allow", "answeredBy": {"kind": "session"}}}),
+        ] {
+            assert!(stamped(&other, &owner()).is_none(), "{other}");
+        }
+        let card = json!({"role": "bot", "card": {"answeredText": "y", "answeredBy": {"kind": "loopback", "via": "phone"}}});
+        assert_eq!(
+            stamped(&card, &owner()).unwrap()["card"].to_string(),
+            r#"{"answeredText":"y","answeredBy":{"kind":"session","name":"O","person":"p_o","via":"phone"}}"#
+        );
+    }
 }

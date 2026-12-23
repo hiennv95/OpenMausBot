@@ -1533,6 +1533,14 @@ impl SessionRead {
         None
     }
 
+    pub(super) fn email(&self) -> Option<&str> {
+        self.authority.extra.get("email").and_then(Value::as_str)
+    }
+
+    pub(super) fn person_key(&self) -> String {
+        person_key(&self.id, self.email())
+    }
+
     pub(super) fn live(&self) -> Option<u64> {
         let auth = self.auth.upgrade()?;
         let store = auth.lock();

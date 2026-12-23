@@ -286,6 +286,10 @@ impl Moves<'_> {
         own_home::one_owner(&self.lease.open_root()?)
     }
 
+    pub(super) fn owns(&self, email: Option<&str>) -> io::Result<bool> {
+        own_home::owns(&self.lease.open_root()?, email)
+    }
+
     pub(super) fn takes_move(&self) -> io::Result<bool> {
         own_home::takes_move(&self.lease.open_root()?, self.now)
     }

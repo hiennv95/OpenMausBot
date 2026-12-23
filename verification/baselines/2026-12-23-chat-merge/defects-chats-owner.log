@@ -1,0 +1,42 @@
+▶ a send from the owner's phone marks the owner's lines as Node marks them, format 2
+✖ a send from the owner's phone marks the owner's lines as Node marks them, format 2 (3267.262083ms)
+▶ a send from the owner's phone marks the owner's lines as Node marks them, format 3
+✖ a send from the owner's phone marks the owner's lines as Node marks them, format 3 (2742.686375ms)
+✖ the owner's phone marks lines already held as Node marks them, format 2 (2650.775708ms)
+✖ the owner's phone marks lines already held as Node marks them, format 3 (2760.629375ms)
+✔ only the owner marks held lines, as Node says, format 2, one owner (2772.575667ms)
+✔ only the owner marks held lines, as Node says, format 2, two admins (2725.780542ms)
+✔ only the owner marks held lines, as Node says, format 2, a member (2733.027291ms)
+✔ only the owner marks held lines, as Node says, format 3, one owner (2872.73125ms)
+✔ only the owner marks held lines, as Node says, format 3, two admins (3161.384792ms)
+✔ only the owner marks held lines, as Node says, format 3, a member (2902.883375ms)
+✖ marked lines stay marked after a restart, a kill -9 and each opening the other's folder, format 2 (2649.871084ms)
+✖ marked lines stay marked after a restart, a kill -9 and each opening the other's folder, format 3 (2748.078625ms)
+✔ a kill -9 while many lines are marked leaves them all marked or none, and marking again finishes it, format 2 (3502.979792ms)
+✔ a kill -9 while many lines are marked leaves them all marked or none, and marking again finishes it, format 3 (3609.801708ms)
+✔ marking a line of a room is refused in words, with nothing written, format 2 (2604.675209ms)
+✔ marking a line of a room is refused in words, with nothing written, format 3 (2714.479708ms)
+ℹ tests 24
+ℹ pass 12
+ℹ fail 12
+✖ failing tests:
+✖ a conversation this server lacks, sent by the owner's phone (24.147583ms)
+  AssertionError [ERR_ASSERTION]: fresh: db
+✖ rows added to a conversation both sides have (7.812791ms)
+  AssertionError [ERR_ASSERTION]: merged: db
+✖ the owner's own computer, and a send of another caller, mark nothing (24.779708ms)
+  AssertionError [ERR_ASSERTION]: this computer: db
+✖ a conversation this server lacks, sent by the owner's phone (34.357792ms)
+  AssertionError [ERR_ASSERTION]: fresh: db
+✖ rows added to a conversation both sides have (8.798916ms)
+  AssertionError [ERR_ASSERTION]: merged: db
+✖ the owner's own computer, and a send of another caller, mark nothing (19.352917ms)
+  AssertionError [ERR_ASSERTION]: this computer: db
+✖ the owner's phone marks lines already held as Node marks them, format 2 (2650.775708ms)
+  AssertionError [ERR_ASSERTION]: the rest of it, and another conversation, one named twice: the answer
+✖ the owner's phone marks lines already held as Node marks them, format 3 (2760.629375ms)
+  AssertionError [ERR_ASSERTION]: the rest of it, and another conversation, one named twice: the answer
+✖ marked lines stay marked after a restart, a kill -9 and each opening the other's folder, format 2 (2649.871084ms)
+  AssertionError [ERR_ASSERTION]: first
+✖ marked lines stay marked after a restart, a kill -9 and each opening the other's folder, format 3 (2748.078625ms)
+  AssertionError [ERR_ASSERTION]: first

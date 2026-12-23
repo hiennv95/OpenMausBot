@@ -6,7 +6,7 @@ import { fixture, ownerHeader, request } from "./bot-move-rest-harness.mjs";
 export const phone = (token) => ({ authorization: `Bearer ${token}` });
 const json = { "content-type": "application/json" };
 
-async function pair(side, owner, scopes) {
+export async function pair(side, owner, scopes) {
   const post = (path, body, headers) => request(side.url, path, { method: "POST", headers: { ...json, ...headers }, body: JSON.stringify(body) });
   const invite = await post("/api/auth/pairing", { scopes }, { origin: side.url, [ownerHeader]: owner });
   const paired = await post("/api/auth/pair", { code: invite.body.code, label: "p", cookie: false, attemptId: randomUUID() });
@@ -56,7 +56,7 @@ export async function callers(t, format, options) {
     return request(side.url, path, { method, headers: body === undefined ? headers : { ...json, ...headers }, body });
   };
   const both = (caller, method, path, body) => Promise.all(sides.map((side, i) => ask(side, i, caller, method, path, body)));
-  return { live, sides, who: Object.keys(who), headers: (caller, i) => who[caller](sides[i].url, i), both, ask };
+  return { live, sides, who: Object.keys(who), headers: (caller, i) => who[caller](sides[i].url, i), both, ask, admin };
 }
 
 /** An answer with the parts that must agree: status, the headers a client acts on, and the body as text. */

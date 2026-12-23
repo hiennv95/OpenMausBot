@@ -14,7 +14,7 @@
 - `cloud_send/merge.rs` is Node's `mergeThread` (turns interleaved by the time of their first row, parents relinked, the active leaf), and `merge_property.rs` runs 3000 generated pairs of threads through Node's own function and this one (`merge-green.log`).
 - `workspace/writable/cloud_merge.rs` writes the rows, their relinks and the leaf in one `messages.db` transaction (`MessageWriter::merge_rows`), then the task's `updatedAt` and `lastThreadOrderAt` in the registry (`note_bot_thread_activity`), then refreshes the snapshot and tells open apps with one `bot` frame. It runs under the workspace lease and holds neither it nor a transaction while the body is read.
 - `move-chats-merge.test.mjs` compares Rust with Node row for row (`messages.db` including the order of keys inside the JSON, `thread_state`), `GET /api/bots`, `GET /chats` and the frames open apps get, on formats 2 and 3, for every caller of each server shape, for a repeated send, after a restart, after `kill -9` and with each opening the other's folder.
-- Still answered 501 in words, whole and with nothing written: a room this server lacks, rows in a room, lines the owner wrote when the sender stamps them (the owner's name and person key are not kept here), paths in the text as `<attached-...>` tags, Windows folders, and times that are not whole numbers.
+- Still answered 501 in words, whole and with nothing written: a room this server lacks, rows in a room, paths in the text as `<attached-...>` tags, Windows folders, and times that are not whole numbers.
 - Deliberate defects (`merge-defects.log`): not relinking rows, and breaking the tie rule of the interleave.
 - A first version kept the writer inside the `Workspace`, which made the workspace own itself and left the lease file behind on exit; `desktop-readiness.test.mjs` caught it (`... without writing it`). The workspace now keeps only the history and the writable part.
 - `bot.unread` is not recomputed by a send on a server whose bots are not stored (Node recomputes it in `patchBot`); no case reaches it.
@@ -32,6 +32,21 @@
 
 - The tests mask `mainThreadKept` in `bots.json`: Node writes it for every bot on its first save, Rust for the bot it saved (as `bot-arrive.test.mjs` already masks).
 - A send killed after the task was stored and before its rows are: the rows are not there, Node's own send has the same window. Sending again adds them as rows to a conversation both sides have (`conversations: 0`, not 1, in its answer).
+
+## Step 3: the owner's stamp, and `POST /chats/owner`
+
+- Node's `cloudSendOwner` gives, for an admin session on a one-owner server that is not the computer's own window, `{ person: personKey(session), name: profile.name.trim() || "User" }`; the desktop's own window gets `here` and nothing is stamped. `personKey` is `p_` and the first 22 characters of the base64url SHA-256 of `email:<trimmed lower-case address>`, or `session:<id>` when the session has no address. Rust reads the same: `SessionRead::person_key` (the key `standalone_sessions` already made), `History::person` for the name.
+- `chats::stamped` is `ownerStamp`: a user line with no sender, ask, aside or relay, not sent by the API and not a routine, webhook or app-event prompt, gets `sender: { name, id }`; a card answered by a person in that computer's window (no `answeredBy`, or `loopback`) gets `answeredBy: { kind: "session", name, person, via? }`. A send stamps its rows before they are merged, as `addSentChats` does; `POST /chats/owner` replaces the stored rows named (`replace_rows`, one transaction), then tells open apps with a `message.patch` frame per row, in the order Node patches them (each conversation's ids sorted inside chunks of 200).
+- The caller is the owner only when `own_home::owns` says so: one owner, and a session address, if it has one, is the one admin's (Node's `ownServerOwner`). That check is new here; the bot-move size route still passes no address.
+- `move-chats-owner.test.mjs` (24 tests, formats 2 and 3): a send from the phone makes a conversation, adds rows to one both sides have, repeats, and from the desktop's window stamps nothing (22 kinds of line and card, incl. `sender: ""`, `ownerRoutineId`); `/chats/owner` with ids out of order, twice, unknown, in two conversations, with a duplicated conversation entry; every caller of the three server shapes; restart, `kill -9` and each opening the other's folder; `kill -9` after 3600 lines are marked; a room. Compared: answers, `messages.db` row for row, registry, `/api/bots`, `GET /chats`, frames. Each side's person key is written `<owner>` by hashing its own session id. Red on the build before the change: 18 of 24 fail (`red-chats-owner.log`). Deliberate defect, `relayed` dropped from the line test: 12 of 24 fail (`defects-chats-owner.log`).
+- The earlier suites run: `move-chats-*` 90, the others 108 (one `move-freeze` test failed once in a parallel run and passed alone, 24 of 24), `bot-move-*` 121, Rust unit tests 285.
+
+### Differences from Node (step 3)
+
+- Marking a line of a room answers 501 in words with nothing written (rooms come later); Node marks it.
+- Node patches row by row; Rust writes all rows of one request in one transaction, so a `kill -9` leaves all or none.
+- Node's `stamped` hook (a cache of which conversations hold only the owner's lines) has no counterpart: Rust keeps no such cache.
+- No test signs in with an address (the fixture cannot): `owns` for a session with an address is covered only by reading.
 
 ## Found at review
 

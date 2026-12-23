@@ -1,6 +1,6 @@
 //! `POST /api/cloud-send/chats`: what a send does here, as Node's `addSentChats` does it.
 
-use super::chats::{Roster, array, truthy, unstamped};
+use super::chats::{Person, Roster, array, stamped, truthy};
 use super::merge::merge_thread;
 use super::restore::Paths;
 use super::rows;
@@ -59,8 +59,8 @@ pub enum Verdict {
 
 /// Who asks and where the rows came from.
 pub struct Context<'a> {
-    /// The asker is the owner's own session on a computer that is not this one: Node stamps the owner's lines.
-    pub stamps: bool,
+    /// The asker is the owner's own session on a computer that is not this one: the owner's lines arrive as theirs.
+    pub owner: Option<&'a Person>,
     pub destination: &'a str,
 }
 
@@ -218,7 +218,6 @@ fn held_ids(db: &Connection, thread: &str) -> io::Result<HashSet<String>> {
 
 const ROOMS: &str = "This server cannot add rows to a room's conversation from a send yet: it has no writer of a room's rows.";
 const FRESH: &str = "This server cannot make a conversation, or a room, from a send yet: it has no writer of a new conversation's entry in its list.";
-const STAMPS: &str = "This server cannot add lines the owner wrote to a conversation from a send yet: it does not know the owner's name and person key to stamp them with.";
 const PATHS: &str = "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text, which Node reads as Markdown, or a folder is a Windows one.";
 const REPEATED: &str =
     "This server cannot add a send that names a conversation or a row twice yet.";
@@ -428,9 +427,16 @@ pub fn decide(
             if homes.get(&at) != Some(&owner) && !fresh {
                 continue;
             }
-            let Some(rows) = entry.rows.iter().map(arriving).collect::<Option<Vec<_>>>() else {
+            let Some(mut rows) = entry.rows.iter().map(arriving).collect::<Option<Vec<_>>>() else {
                 return Ok(Verdict::Unserved(NUMBERS));
             };
+            if let Some(owner) = context.owner {
+                for row in &mut rows {
+                    if let Some(own) = stamped(row, owner) {
+                        *row = own;
+                    }
+                }
+            }
             let (held, held_leaf) = rows::held(db, &at)?;
             let merged = merge_thread(&rows, entry.leaf.as_deref(), &held, held_leaf.as_deref());
             let (added, relinked, leaf) = if fresh {
@@ -444,9 +450,6 @@ pub fn decide(
             let Some(bot) = owner.strip_prefix("bot:") else {
                 return Ok(Verdict::Unserved(if fresh { FRESH } else { ROOMS }));
             };
-            if context.stamps && added.iter().any(unstamped) {
-                return Ok(Verdict::Unserved(STAMPS));
-            }
             let mut added = added;
             let ids: HashSet<&str> = added.iter().filter_map(|row| row["id"].as_str()).collect();
             if ids.len() < added.len() || merges.iter().any(|merge: &Merge| merge.thread == at) {
@@ -579,7 +582,7 @@ mod tests {
             },
             &one(body),
             &Context {
-                stamps: false,
+                owner: None,
                 destination: "/x",
             },
         )
@@ -618,7 +621,7 @@ mod tests {
             },
             &twice,
             &Context {
-                stamps: false,
+                owner: None,
                 destination: "/x",
             },
         )
