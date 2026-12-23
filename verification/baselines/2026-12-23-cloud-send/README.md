@@ -90,3 +90,94 @@ Writes that need a Cloud owner (`owner(auth)`): `POST /chats`, `POST /chats/sett
 5. Kind and memory reads (blocked on the automation and memory stores; refuse in words).
 Write slices (not started): chats/attachment writes, kind PUT/DELETE, memory POST, files POST, scope, copied, home,
 freeze. They need the owner (Cloud) side or stores Rust lacks and are the last to reach.
+
+## Measured on pinned Node: who may call (slices 0 and 1)
+
+Measured by `backend/rust/tests/differential/cloud-send-gate.test.mjs` on pinned Node and Rust side by side, in formats 2
+and 3, on a one-owner server, a server with two admins and a server with a member. The first sweep (every route in the
+inventory, bodies empty or invalid so nothing changes) is what the table below records.
+
+| Caller | Every `/api/cloud-send/*` and `/api/move/freeze` route |
+|---|---|
+| Desktop owner (owner header, with or without the app's origin) | allowed; GETs answer, writes reach their own checks |
+| Companion header with the owner token | same as the desktop owner |
+| Companion header alone | GETs answer as for the owner; writes 403 "this change must come from the desktop app or a paired phone" |
+| Browser page, no token | 401 "this browser is not signed in" |
+| Browser page with the owner token | reads allowed; the six owner-only writes (`chats/settings`, `chats/owner`, `files`, `kind`, `memory`, `copied`) 403 "Only My Cloud's owner can …" |
+| Admin phone, one owner | allowed, except `/changes` 404 `not found`, and `/api/move/freeze` 403 "Only OpenMausBot on this computer can do this." |
+| Admin phone, a second admin or a member on the server | reads allowed; the six owner-only writes 403 "Only My Cloud's owner can …" |
+| Chat-only phone (no admin scope) | 403 "this session lacks the admin scope" on every route |
+| Revoked phone | 401 "this session has expired or was revoked" on every route |
+| Bot-link sign-in | 403 "This sign-in is only for the link between a computer and its Cloud." on every route |
+| No sign-in at all, over loopback | GETs answer as for the owner; writes 403 "this change must come from the desktop app or a paired phone" |
+
+Node answers an unknown `?scope=` with 409 "This move's bots are no longer known here." before any route, for every
+allowed caller. Rust serves no scope, so every `scope` is unknown.
+
+**`/lease`, `/arrived`, `/verify-secrets`:** on a one-owner desktop server they answer an allowed *desktop* caller 404
+(`no route: POST /api/cloud-send/lease`, `no route: POST …/arrived`, `{"error":"not found"}` for `verify-secrets`), and an
+admin *phone* 400 (its body is checked; the route exists because the phone is the server's owner). On a server with a
+second admin or a member they answer 404 to everyone. `/automations-off` answers 404 `no route` to everyone on a desktop
+server (it exists only on a Cloud).
+
+Two things in that table the reader should weigh: reads by "no sign-in" over loopback and by the bare companion header
+are Node's own behaviour (`authorize_read` in Rust does the same), and a bot-link sign-in is refused before any route by
+a guard that is not part of this slice, so its refusal lacks the `cache-control: no-store` and
+`x-content-type-options: nosniff` headers that every other answer carries (the test pins that difference).
+
+### The Rust gate
+
+`src/workspace/history/cloud_send.rs` answers as measured: a refusal is Node's refusal, word for word. For an allowed
+caller, a route Rust does not serve answers **501** with "This part of a move to My Cloud is not available on this server
+yet." and reads and writes nothing. A real companion-direct request is answered 404 `no route`, as the companion's
+allow-list gives it. `move`, `botMove` and `botLink` are still not advertised.
+
+### Served now: chats by row (slice 1)
+
+`GET /chats` (`?bot=`, `?attachments=1`), `GET /chats/ids`, `GET /chats/rows`, `GET /chats/attachment/:name`,
+`POST /chats/verify`, `POST /chats/attachments`. Compared whole (status, `content-type`, `cache-control`,
+`x-content-type-options`, body) against Node for every caller above, in both formats.
+`backend/rust/tests/differential/cloud-send-chats.test.mjs` covers 650 rows in a conversation (pages of 300), a first row
+of 2.5 MB and rows of 1.8 MB (a row bigger than a page goes alone), a row whose parent is stored after the page's end (a
+page shrinks to the rows before it, or reads through it), rows added between two pages, a row removed and its number
+given out again, a deleted conversation, side threads, a room and a room's thread, a quiet room and a direct room.
+
+Rows this big are added after the servers start: Rust's start refuses a workspace that already holds a row over its
+256 KiB budget ("transcript page exceeds fixture budget"). That is the existing start-up check, not this route.
+
+### Containment (what the tests prove)
+
+* An attachment is served only when it is a regular file directly in `<data dir>/attachments/` whose real parent is that
+  folder, opened without following a link and unchanged since it was inspected. A symlink to a file outside the workspace,
+  a folder with a file's name, a name with `..`, `%2F`, spaces, a leading dot, `.partial`, a long name or extension, and
+  `config.json` (which is in the data folder, not the attachments folder) are all 404. A sentinel string kept outside the
+  workspace never appears in any answer.
+* A symlinked `attachments` folder is followed, as in Node; a symlink inside it is not.
+* `/chats` lists conversations, never files; `?attachments=1` lists only files that are regular and named by a row.
+* A second admin, a member, a chat-only phone, a revoked phone, a browser page and a bot-link sign-in each get exactly what
+  Node gives them (a refusal or, for the second admin and the member, the same reads).
+
+### Differences left
+
+* The data folder is written as its real path (`/private/var/…` on macOS where Node writes `/var/…`) in `dataDir`; the
+  tests compare after replacing either spelling with `<dir>`. Row paths are matched against the same spelling.
+* A session carrying an e-mail address is not told apart from one without (own-home's e-mail check is not ported).
+* Rows kept only in old `messages-<thread>.json` files are refused with 503; Node reads them.
+* A room name or bulletin that Node would cut inside a surrogate pair is refused with 503 instead of cut.
+* Windows case folding of attachment names is not done.
+* The 64 MiB read cap when a page must reach past its first rows: a longer page answers 503 "Could not read this
+  computer's chats."; Node has no cap.
+
+### Evidence for slices 0 and 1
+
+* `red-cloud-send.log`: the gate and chats tests against the binary before this change: 21 tests, 0 pass, 21 fail.
+* `green-cloud-send.log`: the same tests and `desktop-readiness.test.mjs` after: 32 tests, 32 pass, 0 fail, 0 skipped.
+* `defect-attachment-containment.log`: attachments served by following links (no `lstat`, no real-folder check, no
+  `O_NOFOLLOW`): 4 of the 15 chats tests fail (both formats, the attachments test and the symlinked-folder test).
+* `defect-verify-stamps.log`: `verify` never counting unstamped lines: 2 fail (both formats, "a check of ids and paths").
+* `green-neighbours.log`, `red-baseline-neighbours.log`: bot-move-rest, bot-move-size, bot-link-pair,
+  desktop-readiness, conversation-writes and mobile-standalone-baseline. Their failures (`paired`; the typed-code
+  standalone session; "a phone follows send…"; "the phone receives Node's Stop label…") fail the same way on the binary
+  from before this change.
+* `desktop-readiness`'s list of write routes that a default backend answers (not 404/405) gains `POST` and `DELETE`
+  `/api/move/freeze`, which now answer 501 to the desktop.

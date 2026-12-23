@@ -1,0 +1,48 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Done in 2.3s using pnpm v10.33.0
+✔ cloud-send chats, format 2: every conversation by page, with rows bigger than a page (3270.956458ms)
+✔ cloud-send chats, format 2: a page never ends inside the active path (2932.198875ms)
+✔ cloud-send chats, format 2: a row added between two pages, and a conversation deleted (3022.309917ms)
+✔ cloud-send chats, format 3: every conversation by page, with rows bigger than a page (3514.518083ms)
+✔ cloud-send chats, format 3: a page never ends inside the active path (3149.900959ms)
+✔ cloud-send chats, format 3: a row added between two pages, and a conversation deleted (3209.82275ms)
+✔ cloud-send chats, format 2: attachments are served from the attachments folder only (3205.510167ms)
+✔ cloud-send chats, format 2: a symlinked attachments folder (2680.923167ms)
+✔ cloud-send chats, format 3: attachments are served from the attachments folder only (3248.96775ms)
+✔ cloud-send chats, format 3: a symlinked attachments folder (2757.040084ms)
+✔ cloud-send chats, format 2: a check of ids and paths (2718.139375ms)
+✔ cloud-send chats, format 3: a check of ids and paths (2835.164958ms)
+✔ cloud-send chats, one owner: every caller gets what pinned Node gives (2855.557584ms)
+✔ cloud-send chats, two admins: every caller gets what pinned Node gives (2818.285584ms)
+✔ cloud-send chats, a member: every caller gets what pinned Node gives (2824.628875ms)
+✔ cloud-send gate, format 2, one owner (3212.0655ms)
+✔ cloud-send gate, format 2, two admins (3106.44375ms)
+✔ cloud-send gate, format 2, a member (3096.760667ms)
+✔ cloud-send gate, format 3, one owner (3391.072584ms)
+✔ cloud-send gate, format 3, two admins (3224.982958ms)
+✔ cloud-send gate, format 3, a member (3216.858041ms)
+✔ Rust previews Node-exported BotMRR v2 uploads through the desktop route (2691.637584ms)
+community catalog unavailable: teams[0]: unsafe catalog path
+community catalog unavailable: invalid or repeated slug at teams[1]
+community catalog unavailable: community file exceeds 2000000 bytes
+✔ the Rust backend serves a validated community catalog from disk (233.603458ms)
+✔ the offline team preview matches Node's legacy manifests and stays inside the catalog root (59.053125ms)
+✔ Electron's existing probe verifies the Rust child and its mounted assets (2527.645291ms)
+✔ the workspace banner requires desktop owner proof for writes (2402.522833ms)
+✔ the production banner survives failed publication, process exit, and Node switchback (4198.394625ms)
+✔ the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it (6559.537042ms)
+✔ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (2277.546209ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (566.857291ms)
+✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (4339.95175ms)
+✔ standalone sessions keep one workspace writer even before a roster exists (54.481625ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 45467.186041

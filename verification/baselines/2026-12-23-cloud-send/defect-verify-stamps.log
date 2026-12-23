@@ -1,0 +1,96 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Done in 2.4s using pnpm v10.33.0
+✔ cloud-send chats, format 2: every conversation by page, with rows bigger than a page (3248.389ms)
+✔ cloud-send chats, format 2: a page never ends inside the active path (2711.128125ms)
+✔ cloud-send chats, format 2: a row added between two pages, and a conversation deleted (2968.6145ms)
+✔ cloud-send chats, format 3: every conversation by page, with rows bigger than a page (3104.95125ms)
+✔ cloud-send chats, format 3: a page never ends inside the active path (3050.395583ms)
+✔ cloud-send chats, format 3: a row added between two pages, and a conversation deleted (3411.730542ms)
+✔ cloud-send chats, format 2: attachments are served from the attachments folder only (3745.379166ms)
+✔ cloud-send chats, format 2: a symlinked attachments folder (3400.603458ms)
+✔ cloud-send chats, format 3: attachments are served from the attachments folder only (6095.821542ms)
+✔ cloud-send chats, format 3: a symlinked attachments folder (6426.255291ms)
+✖ cloud-send chats, format 2: a check of ids and paths (5685.069166ms)
+✖ cloud-send chats, format 3: a check of ids and paths (4447.874375ms)
+✔ cloud-send chats, one owner: every caller gets what pinned Node gives (5454.17925ms)
+✔ cloud-send chats, two admins: every caller gets what pinned Node gives (5205.988458ms)
+✔ cloud-send chats, a member: every caller gets what pinned Node gives (4870.047916ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 13
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 64256.108416
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:245:3
+✖ cloud-send chats, format 2: a check of ids and paths (5685.069166ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST /api/cloud-send/chats/verify
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        conversations: [
+          {
+            missing: [
+  ...
+            threadId: '6f24c95b-7c5f-4ce0-b0fb-aae4c1aef948',
+  +         unstamped: 0
+  -         unstamped: 20
+          }
+        ],
+        v: 1
+      },
+      headers: {
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:269:34)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, conversations: [Array] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, conversations: [Array] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:245:3
+✖ cloud-send chats, format 3: a check of ids and paths (4447.874375ms)
+  AssertionError [ERR_ASSERTION]: admin phone POST /api/cloud-send/chats/verify
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        conversations: [
+          {
+            missing: [
+  ...
+            threadId: 'dcd8e4e0-ce74-49c2-94f4-4aeaf060d8f2',
+  +         unstamped: 0
+  -         unstamped: 20
+          }
+        ],
+        v: 1
+      },
+      headers: {
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:269:34)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, conversations: [Array] } },
+    expected: { status: 200, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { v: 1, conversations: [Array] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

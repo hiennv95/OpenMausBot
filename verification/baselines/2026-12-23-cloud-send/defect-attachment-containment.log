@@ -1,0 +1,172 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Done in 2.3s using pnpm v10.33.0
+✔ cloud-send chats, format 2: every conversation by page, with rows bigger than a page (3245.219ms)
+✔ cloud-send chats, format 2: a page never ends inside the active path (3599.721666ms)
+✔ cloud-send chats, format 2: a row added between two pages, and a conversation deleted (2873.812375ms)
+✔ cloud-send chats, format 3: every conversation by page, with rows bigger than a page (3022.792833ms)
+✔ cloud-send chats, format 3: a page never ends inside the active path (2785.26125ms)
+✔ cloud-send chats, format 3: a row added between two pages, and a conversation deleted (2808.953166ms)
+✖ cloud-send chats, format 2: attachments are served from the attachments folder only (3083.049084ms)
+✖ cloud-send chats, format 2: a symlinked attachments folder (2655.243458ms)
+✖ cloud-send chats, format 3: attachments are served from the attachments folder only (3152.848583ms)
+✖ cloud-send chats, format 3: a symlinked attachments folder (2765.219375ms)
+✔ cloud-send chats, format 2: a check of ids and paths (2866.187625ms)
+✔ cloud-send chats, format 3: a check of ids and paths (2983.591625ms)
+✔ cloud-send chats, one owner: every caller gets what pinned Node gives (2870.028ms)
+✔ cloud-send chats, two admins: every caller gets what pinned Node gives (2847.260209ms)
+✔ cloud-send chats, a member: every caller gets what pinned Node gives (2830.854541ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 11
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 44777.424292
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:182:3
+✖ cloud-send chats, format 2: attachments are served from the attachments folder only (3083.049084ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats/attachment/link-3.txt
+  + actual - expected
+  
+    {
+  +   body: 'U0VOVElORUwtb3V0c2lkZS10aGUtd29ya3NwYWNl',
+  -   body: {
+  -     error: 'no such attachment'
+  -   },
+      headers: {
+        'cache-control': 'no-store',
+  +     'content-length': '30',
+  +     'content-type': 'application/octet-stream',
+  +     'x-content-type-options': null
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 200
+  -   status: 404
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:210:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/octet-stream', 'content-length': '30', 'cache-control': 'no-store', 'x-content-type-options': null }, body: 'U0VOVElORUwtb3V0c2lkZS10aGUtd29ya3NwYWNl' },
+    expected: { status: 404, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'no such attachment' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:224:3
+✖ cloud-send chats, format 2: a symlinked attachments folder (2655.243458ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats/attachment/link-3.txt
+  + actual - expected
+  
+    {
+  +   body: 'U0VOVElORUwtb3V0c2lkZS10aGUtd29ya3NwYWNl',
+  -   body: {
+  -     error: 'no such attachment'
+  -   },
+      headers: {
+        'cache-control': 'no-store',
+  +     'content-length': '30',
+  +     'content-type': 'application/octet-stream',
+  +     'x-content-type-options': null
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 200
+  -   status: 404
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:237:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/octet-stream', 'content-length': '30', 'cache-control': 'no-store', 'x-content-type-options': null }, body: 'U0VOVElORUwtb3V0c2lkZS10aGUtd29ya3NwYWNl' },
+    expected: { status: 404, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'no such attachment' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:182:3
+✖ cloud-send chats, format 3: attachments are served from the attachments folder only (3152.848583ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats/attachment/link-3.txt
+  + actual - expected
+  
+    {
+  +   body: 'U0VOVElORUwtb3V0c2lkZS10aGUtd29ya3NwYWNl',
+  -   body: {
+  -     error: 'no such attachment'
+  -   },
+      headers: {
+        'cache-control': 'no-store',
+  +     'content-length': '30',
+  +     'content-type': 'application/octet-stream',
+  +     'x-content-type-options': null
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 200
+  -   status: 404
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:210:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/octet-stream', 'content-length': '30', 'cache-control': 'no-store', 'x-content-type-options': null }, body: 'U0VOVElORUwtb3V0c2lkZS10aGUtd29ya3NwYWNl' },
+    expected: { status: 404, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'no such attachment' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-chats.test.mjs:224:3
+✖ cloud-send chats, format 3: a symlinked attachments folder (2765.219375ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/chats/attachment/link-3.txt
+  + actual - expected
+  
+    {
+  +   body: 'U0VOVElORUwtb3V0c2lkZS10aGUtd29ya3NwYWNl',
+  -   body: {
+  -     error: 'no such attachment'
+  -   },
+      headers: {
+        'cache-control': 'no-store',
+  +     'content-length': '30',
+  +     'content-type': 'application/octet-stream',
+  +     'x-content-type-options': null
+  -     'content-length': null,
+  -     'content-type': 'application/json',
+  -     'x-content-type-options': 'nosniff'
+      },
+  +   status: 200
+  -   status: 404
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-chats.test.mjs:237:22)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, headers: { 'content-type': 'application/octet-stream', 'content-length': '30', 'cache-control': 'no-store', 'x-content-type-options': null }, body: 'U0VOVElORUwtb3V0c2lkZS10aGUtd29ya3NwYWNl' },
+    expected: { status: 404, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'no such attachment' } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

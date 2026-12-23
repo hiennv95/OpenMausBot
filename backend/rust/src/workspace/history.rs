@@ -5,6 +5,7 @@ mod bot_link_local;
 mod bot_link_sync;
 pub(crate) use bot_link_local::guard;
 mod branch;
+mod cloud_send;
 mod coordinator_record;
 mod edits;
 mod export;
@@ -2028,6 +2029,13 @@ pub(super) fn router(
             axum::routing::any(move_size::get),
         )
         .route("/api/bot-moves/{id}", axum::routing::any(move_state::serve))
+        .route("/api/cloud-send", axum::routing::any(cloud_send::serve))
+        .route("/api/cloud-send/", axum::routing::any(cloud_send::serve))
+        .route(
+            "/api/cloud-send/{*rest}",
+            axum::routing::any(cloud_send::serve),
+        )
+        .route("/api/move/freeze", axum::routing::any(cloud_send::serve))
         .route("/api/bot-link", axum::routing::any(bot_link_local::serve))
         .route(
             "/api/bot-link/{*rest}",
