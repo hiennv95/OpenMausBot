@@ -22,7 +22,7 @@ pub(super) struct Ask {
     index: i64,
     name: String,
     probe: bool,
-    bytes: Option<f64>,
+    bytes: f64,
 }
 
 fn query(uri: &Uri, key: &str) -> Option<String> {
@@ -58,7 +58,10 @@ pub(super) fn ask(uri: &Uri) -> Option<Ask> {
         index: index as i64,
         name,
         probe: query(uri, "probe").is_some(),
-        bytes: query(uri, "bytes").and_then(|bytes| bytes.trim().parse::<f64>().ok()),
+        bytes: match query(uri, "bytes").as_deref().map(str::trim) {
+            None | Some("") => 0.0,
+            Some(text) => text.parse::<f64>().unwrap_or(f64::NAN),
+        },
     })
 }
 
@@ -94,6 +97,12 @@ pub(super) fn remove_spool(root: &Path, key: Option<&str>) {
 }
 
 fn size_of(path: &Path) -> (f64, u64) {
+    let at_of = |meta: &fs::Metadata| {
+        meta.modified()
+            .ok()
+            .and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(0.0, |at| at.as_secs_f64() * 1000.0)
+    };
     let mut newest = 0.0_f64;
     let mut bytes = 0;
     let mut stack = vec![path.to_owned()];
@@ -111,13 +120,11 @@ fn size_of(path: &Path) -> (f64, u64) {
             );
         } else {
             bytes += meta.len();
-            let at = meta
-                .modified()
-                .ok()
-                .and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok())
-                .map_or(0.0, |at| at.as_secs_f64() * 1000.0);
-            newest = newest.max(at);
+            newest = newest.max(at_of(&meta));
         }
+    }
+    if newest == 0.0 {
+        newest = fs::symlink_metadata(path).map_or(0.0, |meta| at_of(&meta));
     }
     (newest, bytes)
 }
@@ -188,7 +195,7 @@ fn plan(
             here.join("sent")
                 .join(spool::file_name(ask.index, &ask.name)),
         )
-        .is_ok_and(|meta| ask.bytes == Some(meta.len() as f64));
+        .is_ok_and(|meta| ask.bytes == meta.len() as f64);
         return Ok(Plan::Probe(kept));
     }
     if *method == Method::GET {
@@ -212,6 +219,17 @@ fn plan(
         .mode(0o700)
         .create(&way)?;
     Ok(Plan::Put(way.join(spool::file_name(ask.index, &ask.name))))
+}
+
+/// A file that did not arrive whole goes, also when the client hangs up and the handler is dropped.
+struct Partial(Option<PathBuf>);
+
+impl Drop for Partial {
+    fn drop(&mut self) {
+        if let Some(path) = self.0.take() {
+            let _ = fs::remove_file(path);
+        }
+    }
 }
 
 pub(super) async fn serve(
@@ -251,6 +269,7 @@ pub(super) async fn serve(
             "that file could not be kept",
         );
     };
+    let mut partial = Partial(Some(target));
     let mut taken: u64 = 0;
     let mut stream = body.into_data_stream();
     let failed = loop {
@@ -270,9 +289,12 @@ pub(super) async fn serve(
     };
     drop(file);
     match failed {
-        None => Json(json!({"ok": true})).into_response(),
+        None => {
+            partial.0 = None;
+            Json(json!({"ok": true})).into_response()
+        }
         Some(status) => {
-            let _ = fs::remove_file(&target);
+            drop(partial);
             if status == StatusCode::PAYLOAD_TOO_LARGE {
                 error(status, "a file may be at most 100 MB")
             } else {

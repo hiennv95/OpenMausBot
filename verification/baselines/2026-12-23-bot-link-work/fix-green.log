@@ -1,0 +1,37 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 391
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+▶ the file route keeps, probes, refuses and removes like pinned Node on format 2
+  ✔ what is asked must be said (17.630459ms)
+  ✔ bytes wait for a hand-off that has not come (32.715416ms)
+  ✔ nothing is kept for another way, a bad index or nothing to give (13.702833ms)
+  ✔ a hand-off that comes is refused and its bytes go (55.887583ms)
+  ✔ an empty file is held for a probe that names no size (20.945167ms)
+  ✔ a client that hangs up halfway leaves no file (61.432042ms)
+  ✔ a file over 100 MB is refused and not kept (313.572167ms)
+  ✔ unlinking removes what waited (46.752375ms)
+✔ the file route keeps, probes, refuses and removes like pinned Node on format 2 (4050.933042ms)
+▶ the file route keeps, probes, refuses and removes like pinned Node on format 3
+  ✔ what is asked must be said (7.287709ms)
+  ✔ bytes wait for a hand-off that has not come (9.323041ms)
+  ✔ nothing is kept for another way, a bad index or nothing to give (4.621166ms)
+  ✔ a hand-off that comes is refused and its bytes go (25.883166ms)
+  ✔ an empty file is held for a probe that names no size (10.804583ms)
+  ✔ a client that hangs up halfway leaves no file (39.111417ms)
+  ✔ a file over 100 MB is refused and not kept (174.99675ms)
+  ✔ unlinking removes what waited (23.619ms)
+✔ the file route keeps, probes, refuses and removes like pinned Node on format 3 (3470.847834ms)
+✔ a new session sweeps the spool like pinned Node on format 2 (2767.942083ms)
+✔ a new session sweeps the spool like pinned Node on format 3 (3039.103458ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13722.222458

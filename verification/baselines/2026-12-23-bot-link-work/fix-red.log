@@ -1,0 +1,140 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 242
+Progress: resolved 613, reused 613, downloaded 0, added 584
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.7s using pnpm v10.33.0
+▶ the file route keeps, probes, refuses and removes like pinned Node on format 2
+  ✔ what is asked must be said (9.440875ms)
+  ✔ bytes wait for a hand-off that has not come (28.199583ms)
+  ✔ nothing is kept for another way, a bad index or nothing to give (4.487542ms)
+  ✔ a hand-off that comes is refused and its bytes go (27.4535ms)
+  ✖ an empty file is held for a probe that names no size (2.943ms)
+  ✔ a client that hangs up halfway leaves no file (35.791167ms)
+  ✔ a file over 100 MB is refused and not kept (147.9695ms)
+  ✔ unlinking removes what waited (32.789083ms)
+✖ the file route keeps, probes, refuses and removes like pinned Node on format 2 (2907.672625ms)
+▶ the file route keeps, probes, refuses and removes like pinned Node on format 3
+  ✔ what is asked must be said (7.3145ms)
+  ✔ bytes wait for a hand-off that has not come (8.3745ms)
+  ✔ nothing is kept for another way, a bad index or nothing to give (3.8275ms)
+  ✔ a hand-off that comes is refused and its bytes go (28.066333ms)
+  ✖ an empty file is held for a probe that names no size (1.822291ms)
+  ✔ a client that hangs up halfway leaves no file (34.980625ms)
+  ✔ a file over 100 MB is refused and not kept (176.23ms)
+  ✔ unlinking removes what waited (21.601417ms)
+✖ the file route keeps, probes, refuses and removes like pinned Node on format 3 (3097.112042ms)
+✖ a new session sweeps the spool like pinned Node on format 2 (2595.068583ms)
+✖ a new session sweeps the spool like pinned Node on format 3 (2866.209709ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 14
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11853.718375
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:271:13
+✖ an empty file is held for a probe that names no size (2.943ms)
+  AssertionError [ERR_ASSERTION]: no size
+  + actual - expected
+  
+    {
+      body: {
+  +     have: false
+  -     have: true
+      },
+      status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/backend/rust/tests/differential/bot-link-file.test.mjs:222:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/backend/rust/tests/differential/bot-link-file.test.mjs:273:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/backend/rust/tests/differential/bot-link-file.test.mjs:271:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { have: false } },
+    expected: { status: 200, body: { have: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:271:13
+✖ an empty file is held for a probe that names no size (1.822291ms)
+  AssertionError [ERR_ASSERTION]: no size
+  + actual - expected
+  
+    {
+      body: {
+  +     have: false
+  -     have: true
+      },
+      status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/backend/rust/tests/differential/bot-link-file.test.mjs:222:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/backend/rust/tests/differential/bot-link-file.test.mjs:273:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/backend/rust/tests/differential/bot-link-file.test.mjs:271:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { have: false } },
+    expected: { status: 200, body: { have: true } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:312:3
+✖ a new session sweeps the spool like pinned Node on format 2 (2595.068583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'aaaaaaaa-22222222222222222222222222222222',
+      'bbbbbbbb-44444444444444444444444444444444',
+  -   'bbbbbbbb-55555555555555555555555555555555'
+    ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/backend/rust/tests/differential/bot-link-file.test.mjs:346:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'aaaaaaaa-22222222222222222222222222222222', 'bbbbbbbb-44444444444444444444444444444444' ],
+    expected: [ 'aaaaaaaa-22222222222222222222222222222222', 'bbbbbbbb-44444444444444444444444444444444', 'bbbbbbbb-55555555555555555555555555555555' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:312:3
+✖ a new session sweeps the spool like pinned Node on format 3 (2866.209709ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'aaaaaaaa-22222222222222222222222222222222',
+      'bbbbbbbb-44444444444444444444444444444444',
+  -   'bbbbbbbb-55555555555555555555555555555555'
+    ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/backend/rust/tests/differential/bot-link-file.test.mjs:346:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'aaaaaaaa-22222222222222222222222222222222', 'bbbbbbbb-44444444444444444444444444444444' ],
+    expected: [ 'aaaaaaaa-22222222222222222222222222222222', 'bbbbbbbb-44444444444444444444444444444444', 'bbbbbbbb-55555555555555555555555555555555' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

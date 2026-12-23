@@ -1,0 +1,107 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 387
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.1s using pnpm v10.33.0
+▶ the file route keeps, probes, refuses and removes like pinned Node on format 2
+  ✔ what is asked must be said (7.1945ms)
+  ✔ bytes wait for a hand-off that has not come (13.420583ms)
+  ✔ nothing is kept for another way, a bad index or nothing to give (4.049125ms)
+  ✔ a hand-off that comes is refused and its bytes go (20.231125ms)
+  ✔ an empty file is held for a probe that names no size (4.121083ms)
+  ✖ a client that hangs up halfway leaves no file (10043.300125ms)
+  ✖ a file over 100 MB is refused and not kept (150.627875ms)
+  ✔ unlinking removes what waited (71.743333ms)
+✖ the file route keeps, probes, refuses and removes like pinned Node on format 2 (13574.881792ms)
+▶ the file route keeps, probes, refuses and removes like pinned Node on format 3
+  ✔ what is asked must be said (7.228042ms)
+  ✔ bytes wait for a hand-off that has not come (8.628166ms)
+  ✔ nothing is kept for another way, a bad index or nothing to give (3.720166ms)
+  ✔ a hand-off that comes is refused and its bytes go (29.343166ms)
+  ✔ an empty file is held for a probe that names no size (4.380167ms)
+  ✖ a client that hangs up halfway leaves no file (10047.692792ms)
+  ✖ a file over 100 MB is refused and not kept (129.140875ms)
+  ✔ unlinking removes what waited (54.553542ms)
+✖ the file route keeps, probes, refuses and removes like pinned Node on format 3 (13087.490334ms)
+✔ a new session sweeps the spool like pinned Node on format 2 (2719.030917ms)
+✔ a new session sweeps the spool like pinned Node on format 3 (2816.154209ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 14
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32582.376708
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:279:13
+✖ a client that hangs up halfway leaves no file (10043.300125ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/backend/rust/tests/differential/bot-link-file.test.mjs:291:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/backend/rust/tests/differential/bot-link-file.test.mjs:279:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:296:13
+✖ a file over 100 MB is refused and not kept (150.627875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'bot-link-files/6ba76fdf-32b4ecba737b37d0c0aa0b0e8cef8a53/sent/0-a.txt',
+      'bot-link-files/6ba76fdf-9dc884239c7855285d8ab6bfee4d4a68/sent/3-e.txt',
+  +   'bot-link-files/6ba76fdf-d5698f44631764a7a6794f4bc1e07f37/sent/0-h.bin'
+    ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/backend/rust/tests/differential/bot-link-file.test.mjs:299:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/backend/rust/tests/differential/bot-link-file.test.mjs:296:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'bot-link-files/6ba76fdf-32b4ecba737b37d0c0aa0b0e8cef8a53/sent/0-a.txt', 'bot-link-files/6ba76fdf-9dc884239c7855285d8ab6bfee4d4a68/sent/3-e.txt', 'bot-link-files/6ba76fdf-d5698f44631764a7a6794f4bc1e07f37/sent/0-h.bin' ],
+    expected: [ 'bot-link-files/6ba76fdf-9dc884239c7855285d8ab6bfee4d4a68/sent/3-e.txt' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:279:13
+✖ a client that hangs up halfway leaves no file (10047.692792ms)
+  Error: timed out waiting
+      at waitFor (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/backend/rust/tests/differential/bot-link-file.test.mjs:291:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/backend/rust/tests/differential/bot-link-file.test.mjs:279:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-file.test.mjs:296:13
+✖ a file over 100 MB is refused and not kept (129.140875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'bot-link-files/6ba76fdf-32b4ecba737b37d0c0aa0b0e8cef8a53/sent/0-a.txt',
+      'bot-link-files/6ba76fdf-9dc884239c7855285d8ab6bfee4d4a68/sent/3-e.txt',
+  +   'bot-link-files/6ba76fdf-d5698f44631764a7a6794f4bc1e07f37/sent/0-h.bin'
+    ]
+  
+      at TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/backend/rust/tests/differential/bot-link-file.test.mjs:299:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-acc8e3e1a944935fb/backend/rust/tests/differential/bot-link-file.test.mjs:296:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'bot-link-files/6ba76fdf-32b4ecba737b37d0c0aa0b0e8cef8a53/sent/0-a.txt', 'bot-link-files/6ba76fdf-9dc884239c7855285d8ab6bfee4d4a68/sent/3-e.txt', 'bot-link-files/6ba76fdf-d5698f44631764a7a6794f4bc1e07f37/sent/0-h.bin' ],
+    expected: [ 'bot-link-files/6ba76fdf-9dc884239c7855285d8ab6bfee4d4a68/sent/3-e.txt' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

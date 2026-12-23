@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { copyFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, truncateSync, utimesSync, writeFileSync } from "node:fs";
 import { copyFile, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import net from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -96,13 +97,14 @@ async function startRust(root, owner, env = {}) {
   return { child, lines, err, url: line.split(" ").at(-1), dir: root };
 }
 
-async function startNode(source, owner, seeded, env = {}, signIn, extra = []) {
+async function startNode(source, owner, seeded, env = {}, signIn, extra = [], prepare) {
   const node = await launchVerificationServer({ OMB_TEST_DESKTOP_OWNER_TOKEN: owner, OMB_DEV_TRUST_LOCAL_BROWSER: "0", ...env },
     undefined, undefined, undefined, undefined, undefined, [], undefined, undefined, (config, copy) => {
       if (signIn) config.signIn = signIn;
       copyVerificationWorkspace(source, copy);
       copyFileSync(join(source, "environment-id"), join(copy, "environment-id"));
       for (const name of extra) copyFileSync(join(source, name), join(copy, name));
+      prepare?.(copy);
     }, { starter: seeded.starter, members: [seeded.starter, ...Object.values(seeded.bots)] });
     return { node, url: node.info.url, dir: node.info.dataDir };
 }
@@ -130,17 +132,18 @@ async function pairPhones(servers, owner, scopes, label) {
   return phones;
 }
 
-async function twin(format, { files = {}, config = {} } = {}) {
+async function twin(format, { files = {}, config = {}, prepare } = {}) {
   const root = await mkdtemp(join(tmpdir(), "omb-bot-link-local-"));
   const owner = randomBytes(32).toString("base64url");
   const seeded = await seedFixture(root, format);
   const environment = randomUUID();
   await writeFile(join(root, "environment-id"), environment);
   for (const [name, content] of Object.entries(files)) await writeFile(join(root, name), typeof content === "function" ? content(environment) : content);
-  const node = await startNode(root, owner, seeded, {}, config.signIn, Object.keys(files));
+  const node = await startNode(root, owner, seeded, {}, config.signIn, Object.keys(files), prepare);
   let rust;
   try {
     if (config.signIn) await writeFile(join(root, "config.json"), JSON.stringify({ signIn: config.signIn }));
+    prepare?.(root);
     rust = await startRust(root, owner);
   } catch (error) { await node.node.close(); throw error; }
   const close = async () => {
@@ -265,6 +268,31 @@ for (const format of [2, 3]) {
       await same("put once it is known", put(Buffer.from("late")), { id: "h2" });
     });
 
+    await t.test("an empty file is held for a probe that names no size", async () => {
+      await same("put empty", put(Buffer.alloc(0)), { index: 3, name: "e.txt" });
+      assert.equal((await same("no size", probe, { probe: "1", index: 3, name: "e.txt" })).body.have, true);
+      assert.equal((await same("empty size", probe, { probe: "1", bytes: "", index: 3, name: "e.txt" })).body.have, true);
+      assert.equal((await same("odd size", probe, { probe: "1", bytes: "x", index: 3, name: "e.txt" })).body.have, false);
+      assert.deepEqual(await spoolOf(live.rust.dir), await spoolOf(live.node.dir));
+    });
+
+    await t.test("a client that hangs up halfway leaves no file", async () => {
+      const query = new URLSearchParams({ id: "hang", way: "sent", index: "0", name: "h.bin" });
+      const sockets = live.sides.map((side, i) => {
+        const url = new URL(side.url);
+        const socket = net.connect(Number(url.port), url.hostname);
+        socket.on("error", () => {});
+        socket.write(`PUT /api/bot-link/file?${query} HTTP/1.1\r\nHost: ${url.host}\r\nAuthorization: Bearer ${tokens[i]}\r\nx-omb-bot-link: 3\r\nContent-Type: application/octet-stream\r\nContent-Length: 1000\r\n\r\n0123456789`);
+        return socket;
+      });
+      const held = (dir) => async () => (await spoolOf(dir)).some((path) => path.includes("h.bin"));
+      await waitFor(async () => (await held(live.rust.dir)()) && (await held(live.node.dir)()), 10_000);
+      for (const socket of sockets) socket.resetAndDestroy();
+      await waitFor(async () => !(await held(live.rust.dir)()) && !(await held(live.node.dir)()), 10_000);
+      assert.deepEqual(await spoolOf(live.rust.dir), await spoolOf(live.node.dir));
+      assert.equal((await same("probe", probe, { id: "hang", probe: "1", bytes: "10", name: "h.bin" })).body.have, false);
+    });
+
     await t.test("a file over 100 MB is refused and not kept", async () => {
       const big = Buffer.alloc(100 * 1024 * 1024 + 1, 1);
       await same("big", () => ({ method: "PUT", headers: { "content-type": "application/octet-stream" }, body: big }), { id: "big" });
@@ -277,5 +305,45 @@ for (const format of [2, 3]) {
       assert.deepEqual(await spoolOf(live.node.dir), []);
       await same("after", put(Buffer.from("x")), {});
     });
+  });
+}
+
+for (const format of [2, 3]) {
+  test(`a new session sweeps the spool like pinned Node on format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
+    const HOUR = 3_600_000, GIB = 1024 ** 3;
+    const hex = (n) => String(n).repeat(32);
+    const folders = [
+      ["aaaaaaaa-" + hex(1), [["0-big", Math.round(1.2 * GIB)]], 2 * HOUR],
+      ["aaaaaaaa-" + hex(2), [["0-big", Math.round(1.2 * GIB)]], HOUR],
+      ["bbbbbbbb-" + hex(3), [["0-a", 5]], 72 * HOUR],
+      ["bbbbbbbb-" + hex(4), [["0-a", 5]], 60_000],
+      ["bbbbbbbb-" + hex(5), [], 60_000],
+      ["bbbbbbbb-" + hex(6), [], 72 * HOUR],
+    ];
+    const prepare = (dir) => {
+      const now = Date.now();
+      for (const [name, files, age] of folders) {
+        const way = join(dir, "bot-link-files", name, "sent");
+        mkdirSync(way, { recursive: true });
+        const at = new Date(now - age);
+        for (const [file, size] of files) { writeFileSync(join(way, file), ""); truncateSync(join(way, file), size); utimesSync(join(way, file), at, at); }
+        utimesSync(join(dir, "bot-link-files", name), at, at);
+      }
+    };
+    const live = await twin(format, { prepare, files: { "bot-link.json": (environment) => JSON.stringify({ v: 2, role: "acceptor", self: { id: environment, name: "Desk" }, peers: { [PEER]: { place: { id: "computer-x", name: "Laptop" }, bots: [], seenAt: Date.now() } }, threads: {}, work: {} }) } });
+    t.after(() => live.close());
+    await waitFor(async () => (await request(live.rust.url, "/api/bots?messages=0", { headers: live.ownerHeaders(live.rust.url) })).status === 200, 10_000);
+    const phones = await pairPhones(live.sides, live.owner, ["admin"], "Admin phone");
+    const tokens = [];
+    for (const [i, side] of live.sides.entries()) {
+      const answer = await request(side.url, "/api/bot-link/pair", { method: "POST", headers: { "content-type": "application/json", ...phoneHeaders(phones[i].token) }, body: JSON.stringify({ computer: LAPTOP, name: "Desk", kind: "computer" }) });
+      tokens.push(answer.body.token);
+    }
+    const names = async (dir) => (await readdir(join(dir, "bot-link-files")).catch(() => [])).sort();
+    assert.equal((await names(live.rust.dir)).length, 6, "the fixture is there");
+    const answer = await syncOf(live.rust.url, tokens[1], { fresh: true, ack: 0, frames: [], wait: 0 });
+    assert.equal(answer.status, 200);
+    assert.deepEqual(await names(live.rust.dir), ["aaaaaaaa-" + hex(2), "bbbbbbbb-" + hex(4), "bbbbbbbb-" + hex(5)]);
+    assert.deepEqual(await names(live.node.dir), await names(live.rust.dir), "pinned Node swept the same folders");
   });
 }
