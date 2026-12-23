@@ -1,0 +1,84 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 396
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+▶ every bot-link route that needs no other place answers like pinned Node on format 2
+  ✔ desktop owner (46.581042ms)
+  ✔ no sign-in at all (32.946959ms)
+  ✔ a page of a browser (49.467167ms)
+  ✔ the companion with the desktop's token (44.096125ms)
+  ✔ the companion with nothing (16.452458ms)
+  ✔ an admin phone (22.197458ms)
+  ✔ a chat-only phone (11.828ms)
+  ✔ an unknown token (11.972792ms)
+  ✔ a revoked phone (47.33275ms)
+  ✔ nothing was written by either (2.72175ms)
+✔ every bot-link route that needs no other place answers like pinned Node on format 2 (3190.371708ms)
+▶ every bot-link route that needs no other place answers like pinned Node on format 3
+  ✔ desktop owner (27.76725ms)
+  ✔ no sign-in at all (26.35425ms)
+  ✔ a page of a browser (20.168ms)
+  ✔ the companion with the desktop's token (27.889041ms)
+  ✔ the companion with nothing (25.157416ms)
+  ✔ an admin phone (23.153958ms)
+  ✔ a chat-only phone (16.48225ms)
+  ✔ an unknown token (22.053458ms)
+  ✔ a revoked phone (36.977667ms)
+  ✔ nothing was written by either (2.641959ms)
+✔ every bot-link route that needs no other place answers like pinned Node on format 3 (3055.285583ms)
+▶ who may ask the link follows who signs in here, like pinned Node on format 2
+  ✔ nobody on the list (2575.207084ms)
+  ✔ one admin named by address (2586.835458ms)
+  ✔ a member (2572.324042ms)
+  ✔ two admins (2588.460375ms)
+  ✔ an @domain admin (2576.091792ms)
+  ✔ one admin and a member (2573.253583ms)
+  ✔ a guest who may sign in (2545.831208ms)
+✔ who may ask the link follows who signs in here, like pinned Node on format 2 (18018.676792ms)
+▶ who may ask the link follows who signs in here, like pinned Node on format 3
+  ✔ nobody on the list (2821.647ms)
+  ✔ one admin named by address (2823.440834ms)
+  ✔ a member (2840.653666ms)
+  ✔ two admins (2810.594959ms)
+  ✔ an @domain admin (2811.026875ms)
+  ✔ one admin and a member (2807.315083ms)
+  ✔ a guest who may sign in (2795.022917ms)
+✔ who may ask the link follows who signs in here, like pinned Node on format 3 (19710.3455ms)
+▶ what the link keeps on disk is read like pinned Node and never rewritten, format 2
+  ✔ no record (2558.931ms)
+  ✔ a record that is not JSON (2556.205083ms)
+  ✔ a record of another version (2571.66425ms)
+  ✔ a record another place wrote (2564.096ms)
+  ✔ a record of this place's own link (3406.942042ms)
+  ✔ a record of a link this place asks for (2518.298583ms)
+  ✔ an ended link not yet told (2577.276ms)
+  ✔ an ended link past the link's term (2628.197458ms)
+  ✔ more than ten ended links (2623.381833ms)
+  ✔ an ended list that is not one (2622.52925ms)
+  ✔ an ended file that is not JSON (2746.279625ms)
+✔ what the link keeps on disk is read like pinned Node and never rewritten, format 2 (29374.837667ms)
+▶ what the link keeps on disk is read like pinned Node and never rewritten, format 3
+  ✔ no record (2990.500375ms)
+  ✔ a record that is not JSON (3079.87725ms)
+  ✔ a record of another version (2794.93ms)
+  ✔ a record another place wrote (2859.154333ms)
+  ✔ a record of this place's own link (3646.417125ms)
+  ✔ a record of a link this place asks for (2804.450125ms)
+  ✔ an ended link not yet told (2807.961417ms)
+  ✔ an ended link past the link's term (2810.310625ms)
+  ✔ more than ten ended links (2783.548291ms)
+  ✔ an ended list that is not one (2810.747917ms)
+  ✔ an ended file that is not JSON (2987.502792ms)
+✔ what the link keeps on disk is read like pinned Node and never rewritten, format 3 (32376.334833ms)
+ℹ tests 62
+ℹ suites 0
+ℹ pass 62
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 106097.89725

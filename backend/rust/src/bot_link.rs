@@ -84,6 +84,7 @@ pub struct Pair {
 #[derive(Debug, PartialEq)]
 pub struct Ended {
     pub origin: String,
+    pub token: Token,
 }
 
 pub(crate) fn units(text: &str) -> usize {
@@ -371,7 +372,7 @@ pub fn ended(bytes: &[u8], now: u64) -> Vec<Ended> {
         let Some(entry) = entry.as_object() else {
             return Vec::new();
         };
-        let (Some(origin), Some(_), Some(at)) = (
+        let (Some(origin), Some(token), Some(at)) = (
             text(entry, "origin"),
             text(entry, "token"),
             entry.get("at").and_then(Value::as_f64),
@@ -381,6 +382,7 @@ pub fn ended(bytes: &[u8], now: u64) -> Vec<Ended> {
         if now as f64 - at <= LINK_EXPIRES_MS {
             kept.push(Ended {
                 origin: origin.to_owned(),
+                token: Token(token.to_owned()),
             });
         }
     }

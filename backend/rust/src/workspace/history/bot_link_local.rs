@@ -56,7 +56,7 @@ pub(super) struct Facts {
     pub(super) state: Read,
     /// A file is there, whatever it reads as.
     pub(super) present: bool,
-    ended: Vec<bot_link::Ended>,
+    pub(super) ended: Vec<bot_link::Ended>,
     pub(super) one_owner: bool,
     pub(super) single: bool,
     pub(super) live: Arc<super::bot_link_sync::Live>,
@@ -227,6 +227,22 @@ fn remember_ended(lease: &WorkspaceLease, origin: &str, token: &str, now: u64) -
     )
 }
 
+pub(super) fn forget_ended(lease: &WorkspaceLease, told: &[String]) -> io::Result<()> {
+    let root = lease.open_root()?;
+    let mut kept = match folder::read(&root, bot_link::ENDED_FILE, bot_link::ENDED_MAX_BYTES) {
+        Ok(bytes) => bot_link::ended_entries(&bytes, now_ms()?),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error),
+    };
+    kept.retain(|entry| !told.iter().any(|token| entry["token"] == token.as_str()));
+    folder::write_private_atomic(
+        &root,
+        bot_link::ENDED_FILE,
+        ".bot-link-",
+        &serde_json::to_vec(&kept)?,
+    )
+}
+
 async fn switch(reads: &Reads, body: Body) -> Response {
     let value = match json_body(body, 16 * 1024).await {
         Ok(value) => value,
@@ -235,6 +251,15 @@ async fn switch(reads: &Reads, body: Body) -> Response {
     let Some(switch) = bot_link::switch(&value) else {
         return error(StatusCode::BAD_REQUEST, SWITCH_SHAPE);
     };
+    if let Switch::Word {
+        word: Word::Awake,
+        heard: true,
+        origin,
+    } = &switch
+        && origin.starts_with("http://")
+    {
+        super::bot_link_dial::tell_ended(reads, origin).await;
+    }
     let from_its_side = "That place is linked to this one already, from its own side.";
     let kept = reads.clone();
     locked(reads, move |lease, facts| {
@@ -289,6 +314,7 @@ async fn switch(reads: &Reads, body: Body) -> Response {
             } => {
                 if word == Word::Awake
                     && heard
+                    && !origin.starts_with("http://")
                     && facts.ended.iter().any(|ended| ended.origin == origin)
                 {
                     return Ok(error(StatusCode::NOT_IMPLEMENTED, NOT_SERVED));
@@ -360,9 +386,11 @@ async fn switch(reads: &Reads, body: Body) -> Response {
                     Ok(turned) => turned,
                     Err(refused) => return Ok(conflict(refused)),
                 };
-                store(lease, Some(&turned.state))?;
                 if let Some((origin, token)) = &turned.untold {
                     remember_ended(lease, origin, token, now)?;
+                }
+                store(lease, Some(&turned.state))?;
+                if turned.untold.is_some() {
                     facts.live.stop_dial(&key);
                     super::bot_link_file::remove_spool(
                         lease.directory(),
@@ -370,6 +398,12 @@ async fn switch(reads: &Reads, body: Body) -> Response {
                     );
                 }
                 super::bot_link_dial::start(&reads, &key, via);
+                if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+                    let (told, origin) = (reads.clone(), origin.clone());
+                    runtime.spawn(async move {
+                        super::bot_link_dial::tell_ended(&told, &origin).await;
+                    });
+                }
                 Json(super::bot_link_dial::status(&turned.state, &facts.live)).into_response()
             }
         })

@@ -730,3 +730,71 @@ test("a place with no link asks nothing, and a link that is a month old is still
   assert.deepEqual(ours, theirs);
   assert.equal(ours.body.links[0].name, "Old");
 });
+
+for (const format of [2, 3]) {
+  test(`an old link that ended without a word is told once its place is linked again, like pinned Node, on format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
+    const dialers = [await startPlace("node", format), await startPlace("rust", format)];
+    t.after(() => Promise.all(dialers.map((place) => place.close())));
+    const [asNode, asRust] = dialers;
+    let byeStatus = 500;
+    const welcome = (call, res) => reply(res, 200, call.body?.frames?.[0]?.t === "bye" ? {} : { session: "s1", frames: [{ seq: 1, frame: helloOf() }] });
+    const ask = async (status) => { byeStatus = status; };
+    const serve = (call, res) => call.body?.frames?.[0]?.t === "bye" ? reply(res, byeStatus, {}) : welcome(call, res);
+    const a = await fake((call, res) => reply(res, 200, { environmentId: FAKE.id }), serve);
+    const b = await fake((call, res) => reply(res, 200, { environmentId: FAKE.id }), serve);
+    t.after(() => Promise.all([a.close(), b.close()]));
+    const tokens = Object.fromEntries(["first", "second", "third"].map((name) => [name, tokenOf()]));
+    const pairs = () => [[asNode.environment, "<self>"], [asRust.environment, "<self>"], [a.url, "<a>"], [b.url, "<b>"], ...Object.entries(tokens).map(([name, token]) => [token, `<${name}>`])];
+    const byes = (place) => a.calls.filter((call) => call.body?.frames?.[0]?.t === "bye" && call.headers.authorization === `Bearer ${tokens.first}`);
+    const endedNow = async () => (await Promise.all(dialers.map(async (place) => scrub(await endedOf(place), pairs()))));
+
+    await ask(500);
+    await Promise.all(dialers.map((place) => dialFake(place, a, tokens.first)));
+    await Promise.all(dialers.map((place) => fakeOnline(place)));
+    await Promise.all(dialers.map((place) => dialFake(place, b, tokens.second)));
+    let [theirs, ours] = await endedNow();
+    assert.deepEqual(ours, theirs, "the end is written down when the link moves");
+    assert.equal(ours.length, 1);
+
+    a.calls.length = 0;
+    await Promise.all(dialers.map((place) => dialFake(place, a, tokens.third)));
+    await waitFor(async () => byes().length >= 2, 30_000);
+    const shape = (call) => ({ authorization: call.headers.authorization, origin: call.headers.origin, "content-type": call.headers["content-type"], background: call.headers["x-omb-background"], level: call.headers["x-omb-bot-link"], body: call.body });
+    const [one, two] = byes();
+    const [fromNode, fromRust] = [one, two].sort((x, y) => Number(x.headers["user-agent"] === undefined) - Number(y.headers["user-agent"] === undefined));
+    assert.deepEqual(scrub(shape(fromRust), pairs()), scrub(shape(fromNode), pairs()), "the one request that says it is over");
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    [theirs, ours] = await endedNow();
+    assert.deepEqual(ours, theirs, "a place that cannot be told is told later");
+    assert.deepEqual(ours.map((entry) => entry.origin), ["<a>", "<b>"], "the first at A stays, and the move away from B is written down too");
+
+    await ask(200);
+    const heard = (place) => put(place, { cloud: "awake", origin: a.url, heardAt: Date.now() });
+    const answers = await Promise.all(dialers.map(heard));
+    assert.deepEqual(scrub(answers[1], pairs()), scrub(answers[0], pairs()), "the word for an address");
+    await waitFor(async () => (await endedNow()).every((one) => one?.length === 1), 30_000);
+    [theirs, ours] = await endedNow();
+    assert.deepEqual(ours, theirs, "what was told is forgotten, and only that");
+    assert.equal(ours[0].origin, "<b>");
+    assert.ok(byes().length >= 4);
+  });
+
+  test(`a repeated "up" for a link that needs pairing sends nothing, like pinned Node, on format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
+    const dialers = [await startPlace("node", format), await startPlace("rust", format)];
+    t.after(() => Promise.all(dialers.map((place) => place.close())));
+    const far = await fake((call, res) => reply(res, 200, { environmentId: FAKE.id }), (call, res) => reply(res, 401, { error: "no" }));
+    t.after(() => far.close());
+    await Promise.all(dialers.map((place) => dialFake(place, far, tokenOf(), { via: "tunnel", origin: far.url })));
+    await Promise.all(dialers.map((place) => waitFor(async () => (await state(place)).body.links?.[0]?.needsPairing === true, 30_000)));
+    const counted = (place) => far.calls.filter((call) => call.headers.authorization !== undefined).length;
+    const before = counted();
+    assert.equal(before, 2);
+    const key = keyOf(FAKE.id);
+    for (let n = 0; n < 3; n += 1) {
+      const answers = await Promise.all(dialers.map((place) => put(place, { tunnel: "up", peer: `s${key}` })));
+      assert.deepEqual(scrub(answers[1], [[dialers[1].environment, "<self>"], [far.url, "<far>"]]), scrub(answers[0], [[dialers[0].environment, "<self>"], [far.url, "<far>"]]));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2_500));
+    assert.equal(counted(), before, "nothing was sent again");
+  });
+}

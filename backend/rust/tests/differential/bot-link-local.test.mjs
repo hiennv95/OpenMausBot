@@ -381,7 +381,10 @@ for (const format of [2, 3]) {
             const [theirs, ours] = await Promise.all(live.sides.map((side) => request(side.url, "/api/bot-link", { headers: live.ownerHeaders(side.url) })));
             assert.deepEqual(theirs.body, { on: false, ended: [CLOUD_URL, "https://other.example.test"] });
             assert.deepEqual(ours, theirs);
-            const answer = await request(live.rust.url, AWAKE[1], { method: "PUT", headers: { "content-type": "application/json", ...live.ownerHeaders(live.rust.url) }, body: JSON.stringify(AWAKE[2]) });
+            const word = (side, body) => request(side.url, AWAKE[1], { method: "PUT", headers: { "content-type": "application/json", ...live.ownerHeaders(side.url) }, body: JSON.stringify(body) });
+            const [heardTheirs, heardOurs] = await Promise.all(live.sides.map((side) => word(side, AWAKE[2])));
+            assert.deepEqual(heardOurs, heardTheirs, "an address that cannot be reached keeps what it was told");
+            const answer = await word(live.sides[1], { ...AWAKE[2], origin: "https://other.example.test" });
             assert.equal(answer.status, 501, JSON.stringify(answer));
           }
           for (const [name, content] of Object.entries(written)) assert.equal(await readFile(join(live.rust.dir, name), "utf8"), content, name);

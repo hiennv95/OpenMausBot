@@ -44,3 +44,16 @@ Runs (`dial-*.log`, scrubbed):
 - defect (identity check skipped, so the token is sent to whoever answers): 73 tests, 63 pass, 10 fail ("another place at the address gets nothing" against Node/Rust and "another place answers at the address" Rust→Rust, plus the dialer-restart step) ([dial-defect.log](dial-defect.log)); reverted.
 - regression, 14 files together (the 13 earlier plus this one): 355 tests, 353 pass, 2 fail (`paired` and its parent), 0 skipped ([dial-regression.log](dial-regression.log)).
 - `cargo fmt --check`, clippy `-D warnings` default and `--all-features --all-targets`, `cargo test --lib bot_link` (8 pass): [dial-fmt.log](dial-fmt.log), [dial-clippy-default.log](dial-clippy-default.log), [dial-clippy-all.log](dial-clippy-all.log), [dial-unit.log](dial-unit.log).
+
+## 1d. Corrections to slice 3
+
+1. `tellEnded` (Node `routes/bot-link.ts` end of the PUT; `dial.ts` `bye`/`tellEnded`): after a link is turned on, and on the word `{cloud:"awake", origin, heardAt}` for an `http` origin, every ended entry at that origin gets one `bye` with its own token (5 s, no redirect, no credentials besides that token), and is forgotten once the place answers ok, 401 or 403. It runs off the request: the workspace is not held while it waits. An `https` ended origin still answers 501 to the word (no TLS client in this build).
+2. `tunnel(up)` restarts only when the link was not released or its dialer is stopped (Node `release`). A dialer that ended on needsPairing or changed is not stopped, so a repeated "up" sends nothing; the test counts requests.
+3. `turn_on` writes the ended file before the record. Node does the same: `dropPeer` calls `rememberEnded` before `save()`, and `off` before `removeRecord` ("the end is written down before the link's record goes").
+
+Tests added to `bot-link-dial.test.mjs` (both formats): the link at A, moved to B, linked at A again compares the bye request, both ended files and the word's answer with Node; the repeated "up" test compares answers and counts requests. `bot-link-local.test.mjs` "an ended link not yet told" no longer expects 501 for the `http` word: it compares the answer with Node and keeps the 501 for an `https` origin.
+
+- red (binary of 874a26b0): 77 tests, 73 pass, 4 fail, 0 skipped: [fix3-red.log](fix3-red.log).
+- green: 77/77, 0 skipped: [fix3-green.log](fix3-green.log).
+- defect (forgetting what was told removed): 75 pass, 2 fail (the bye test, both formats): [fix3-defect.log](fix3-defect.log); reverted.
+- regression, 14 files: 359 tests, 353 pass, 6 fail: `paired` and its parent, the typed-code session parent, and two "an ended link not yet told" failures that were the old 501 expectation; after updating that test `bot-link-local` alone is 62/62 ([fix3-local.log](fix3-local.log)); the full set was not rerun after that test edit: [fix3-regression.log](fix3-regression.log).

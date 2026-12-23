@@ -219,6 +219,21 @@ pub async fn sync(
     })
 }
 
+/// One request that says a link is over. True when the place took it or no longer knows the link.
+pub async fn bye(origin: &str, token: &str) -> bool {
+    let request = hyper::Request::post(SYNC_PATH)
+        .header("content-type", "application/json")
+        .header("authorization", format!("Bearer {token}"))
+        .header("origin", origin)
+        .header(BACKGROUND_HEADER, "1");
+    let body = br#"{"ack":0,"frames":[{"t":"bye"}],"wait":0}"#.to_vec();
+    call(origin, request, body, ANSWER_MAX, Duration::from_secs(5))
+        .await
+        .is_ok_and(|reply| {
+            (200..300).contains(&reply.status) || reply.status == 401 || reply.status == 403
+        })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

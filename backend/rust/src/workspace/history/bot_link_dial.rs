@@ -424,12 +424,7 @@ pub(super) fn tunnel(reads: &Reads, key: &str, up: bool) {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .get(key)
-            .map_or((false, false), |one| {
-                (
-                    one.released,
-                    one.task.as_ref().is_some_and(|task| !task.is_finished()),
-                )
-            });
+            .map_or((false, false), |one| (one.released, one.task.is_some()));
         if !was || !running {
             start(reads, key, true);
         }
@@ -477,4 +472,35 @@ pub(super) fn resume(reads: &Reads) {
             start(&reads, &key, false);
         }
     });
+}
+
+/// Links that ended without their place being told are told now, off the request: each is forgotten once the place
+/// answers ok, 401 or 403 (Node's `tellEnded`).
+pub(super) async fn tell_ended(reads: &Reads, origin: &str) {
+    let wanted = origin.to_owned();
+    let Ok(listed) = super::bot_link_local::with_lease(reads, move |_, facts| {
+        Ok(facts
+            .ended
+            .iter()
+            .filter(|ended| ended.origin == wanted)
+            .map(|ended| ended.token.0.clone())
+            .collect::<Vec<_>>())
+    })
+    .await
+    else {
+        return;
+    };
+    let mut told = Vec::new();
+    for token in listed {
+        if dial::bye(origin, &token).await {
+            told.push(token);
+        }
+    }
+    if told.is_empty() {
+        return;
+    }
+    let _ = super::bot_link_local::with_lease(reads, move |lease, _| {
+        super::bot_link_local::forget_ended(lease, &told)
+    })
+    .await;
 }
