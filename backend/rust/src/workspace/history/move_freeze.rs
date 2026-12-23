@@ -53,29 +53,38 @@ fn named(bytes: &[u8], field: &str) -> Option<String> {
     value.get(field)?.as_str().map(str::to_owned)
 }
 
+fn marker(root: &File) -> Marker {
+    let frozen = statat(root, FILE, AtFlags::empty()).is_ok();
+    let kept = frozen
+        .then(|| folder::read(root, FILE, READ_MAX).ok())
+        .flatten();
+    Marker {
+        frozen,
+        cloud: kept.as_deref().and_then(|bytes| named(bytes, "cloud")),
+        place: kept.as_deref().and_then(|bytes| named(bytes, "place")),
+    }
+}
+
+/// Why no turn starts in this folder: its bots moved away.
+pub(super) fn frozen_words(root: &File) -> Option<String> {
+    let marker = marker(root);
+    marker
+        .frozen
+        .then(|| moved_refusal(marker.place.as_deref()))
+}
+
 impl Freeze {
     pub(crate) fn open(root: File) -> Self {
-        let frozen = statat(&root, FILE, AtFlags::empty()).is_ok();
-        let kept = frozen
-            .then(|| folder::read(&root, FILE, READ_MAX).ok())
-            .flatten();
-        let state = Marker {
-            frozen,
-            cloud: kept.as_deref().and_then(|bytes| named(bytes, "cloud")),
-            place: kept.as_deref().and_then(|bytes| named(bytes, "place")),
-        };
-        Self {
-            root,
-            state: Mutex::new(state),
-        }
+        let state = Mutex::new(marker(&root));
+        Self { root, state }
     }
 
     fn now(&self) -> Marker {
         self.state.lock().expect("freeze lock").clone()
     }
 
-    /// Writes the marker, then freezes, unless `busy` names work under way. One lock keeps the check and the freeze
-    /// together.
+    /// Writes the marker, then freezes, unless `busy` names work under way. The caller holds the workspace lease, which
+    /// a turn also needs to start, so none starts between the check and the freeze.
     pub(super) fn freeze(
         &self,
         cloud: Option<String>,

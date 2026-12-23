@@ -591,7 +591,7 @@ async fn freeze_route(
     } else {
         match read_body(body, 4096).await {
             Ok(sent) => sent,
-            Err(refusal) => return refusal,
+            Err(refusal) => return *refusal,
         }
     };
     let freeze = freeze.clone();
@@ -604,14 +604,17 @@ async fn freeze_route(
         )),
         Method::POST => match freeze_input(&sent) {
             None => Ok(say(StatusCode::BAD_REQUEST, FREEZE_POST_SHAPE)),
-            Some((cloud, place)) => freeze
-                .freeze(cloud, place, || super::move_freeze::busy(&reads))
-                .map(|froze| match froze {
-                    super::move_freeze::Froze::Done => {
-                        answer(StatusCode::OK, json!({"frozen": true}))
-                    }
-                    super::move_freeze::Froze::Busy(who) => super::move_freeze::conflict(&who),
-                }),
+            Some((cloud, place)) => {
+                let _lease = reads.lease.blocking_lock();
+                freeze
+                    .freeze(cloud, place, || super::move_freeze::busy(&reads))
+                    .map(|froze| match froze {
+                        super::move_freeze::Froze::Done => {
+                            answer(StatusCode::OK, json!({"frozen": true}))
+                        }
+                        super::move_freeze::Froze::Busy(who) => super::move_freeze::conflict(&who),
+                    })
+            }
         },
         _ => match sent.as_object().map(|object| object.get("automations")) {
             Some(None) => freeze
@@ -759,7 +762,7 @@ async fn copied_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
     }
     let sent = match read_body(body, copied::BODY_MAX).await {
         Ok(sent) => sent,
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let Some(mut sent) = copied::copy(&sent) else {
         return say(StatusCode::BAD_REQUEST, COPIED_SHAPE);

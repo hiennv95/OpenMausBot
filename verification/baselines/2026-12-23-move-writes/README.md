@@ -32,13 +32,14 @@ Tested by `backend/rust/tests/differential/move-freeze.test.mjs` (formats 2 and 
 * **Busy.** Rust names the first bot whose snapshot says it is busy, then the first room with a bot working. Node also looks at routine runs, hand-offs under way and a model
   sign-in, waits up to 30 minutes for anything that is not a turn answering, and counts a turn "paused" or "queued" separately. Rust waits for as long as a bot is busy.
   The differential has no fixture that holds a bot busy in both servers, so the 409 `A bot is still working.` answer is covered by unit tests only.
-* **Race.** Between the busy check and the freeze (one lock) a request already past the gate can still start a turn.
+* **Turns.** Added at the merge: every path that starts a turn (a person's message, the queue, a late answer, a hand-off from a link) checks `moved.json` under the workspace lease, and a freeze
+  holds that lease from its busy check to the marker, so no turn starts in between or after. `no_turn_starts_in_a_folder_whose_bots_moved_away` fails without the check. The hand-off path has no test of its own while frozen.
 * **Companion.** A request a paired phone could never make (`GET /api/move/freeze`, `POST /api/auth/logout`, `/api/cloud-send/*`, `GET /api/bots/x`, `OPTIONS`)
   is 410 here, 403 or 404 on Node, which checks the phone's allow-list first. Rust has no copy of that list. The test pins which asks differ.
 * **`{ automations: "off" }`** answers 501 in words and writes nothing: Rust keeps no routines, calls, webhooks, app events or waits to switch off, and a lifted
   freeze would let pinned Node run them when it opens the folder.
-* **Nothing is stopped.** Node stops its routines, calls, waits, Telegram and memory upkeep when it freezes. Rust has none of these. Rust's bot-link dial loops and the
-  hand-off runner (`OMB_CLAUDE_DISPATCH=1`) are not stopped by a freeze; the writes that start a turn are refused.
+* **Nothing is stopped.** Node stops its routines, calls, waits, Telegram and memory upkeep when it freezes. Rust has none of these. Rust's bot-link dial loops stay
+  connected; a hand-off that arrives is refused.
 * **Not an exported Cloud.** `OMB_CLOUD_EXPORT_ONLY` is not read.
 * **A failed write** (a read-only data folder) answers 500 `Could not save this move.`; what Node answers was not measured.
 * Not run on Linux.
@@ -52,7 +53,7 @@ Tested by `backend/rust/tests/differential/move-freeze.test.mjs` (formats 2 and 
 * `defect-freeze-forgets-restart.log`: `Freeze::open` never reading `moved.json`: 10 of 24 fail (restart, crash, crossing, unreadable marker, both formats).
 * `defect-freeze-blocks-the-moves-own.log`: `/api/cloud-send/` dropped from the routes a frozen server still takes: 10 of 24 fail (the route walk and the callers sweeps, both formats).
 * `green-conversation-writes.log`: 111 tests, 104 pass, 2 fail, 3 skipped, 2 todo. The two failures ("a phone follows send…", "the phone receives Node's Stop label…")
-  fail the same way before this work.
+  were not rerun on the base by this branch; see "After the merge".
 * `green-mobile-standalone.log`: 15 tests, 13 pass, 2 fail (`paired` and the typed-code standalone session; `paired`'s parent is expected).
 * `green-cargo-*.log`: `cargo test --bin omb-backend` 296 pass, 1 ignored; `--lib` 264 pass, 4 ignored; `write_routes`, `outside_json`, `bot_move_files` pass; run under
   `verification/with-upstream.mjs`. Formatting and clippy `-D warnings` on the default, `--all-features` and `--no-default-features` targets: clean.
