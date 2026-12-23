@@ -161,9 +161,11 @@ Mỗi ID dưới đây trỏ đến một mục trong inventory. Với từng m�
 
   `workspace-backup`
 
-- [ ] **F3 · Loại Enterprise** — Kiểm tra nguồn, license, dependency và nội dung gói cuối. Chứng minh bản OSS không chứa mã Enterprise trái phép.
+- [x] **F3 · Loại Enterprise** — Kiểm tra nguồn, license, dependency và nội dung gói cuối. Chứng minh bản OSS không chứa mã Enterprise trái phép.
 
-  Tiến độ 23/12: server bundle, gói desktop, gói npm và Docker không còn lớp Enterprise ([bằng chứng](../verification/baselines/2026-12-23-f4-packaging/README.md)). Còn: build thử image Docker.
+  Tiến độ 23/12: server bundle, gói desktop, gói npm và Docker không còn lớp Enterprise ([bằng chứng](../verification/baselines/2026-12-23-f4-packaging/README.md)).
+
+  Đóng 24/12: chủ dự án bỏ điều kiện build thử image Docker ngày 24/12, image này chưa được build. Nguồn, license, dependency và nội dung gói npm, gói desktop macOS arm64 đã kiểm ([bằng chứng](../verification/baselines/2026-12-24-f3-enterprise/README.md)). Bước đóng gói tự dừng nếu có đường dẫn `enterprise`, nên gói ký, Windows và Linux sẽ được kiểm khi build ở F4 và R2–R4.
 
   `enterprise-adapter`
 
