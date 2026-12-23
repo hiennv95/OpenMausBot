@@ -192,7 +192,12 @@ fn refuse(
 
 pub fn take(state: &mut Map<String, Value>, key: &str, frame: Frame, now: u64) -> Taken {
     let mut taken = Taken::default();
-    let Some(peer) = state.get("peers").and_then(|peers| peers.get(key)).cloned() else {
+    let field = if state["peers"].get(key).is_some() {
+        "peers"
+    } else {
+        "links"
+    };
+    let Some(peer) = state.get(field).and_then(|peers| peers.get(key)).cloned() else {
         return taken;
     };
     match frame {
@@ -202,7 +207,7 @@ pub fn take(state: &mut Map<String, Value>, key: &str, frame: Frame, now: u64) -
             }
             let bots = Value::Array(bots);
             if place != peer["place"] || bots != peer["bots"] {
-                if let Some(known) = state["peers"].get_mut(key) {
+                if let Some(known) = state[field].get_mut(key) {
                     known["place"] = place;
                     known["bots"] = bots;
                 }
@@ -330,7 +335,7 @@ fn oldest(
             .collect();
         goes.sort_by(|a, b| a.1.total_cmp(&b.1));
         for (id, _) in goes.into_iter().take(extra) {
-            rows.remove(&id);
+            rows.shift_remove(&id);
             dropped = true;
         }
     }

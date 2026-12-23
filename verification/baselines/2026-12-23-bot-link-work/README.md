@@ -27,3 +27,20 @@ Test: the same file, now 20 tests (6 new: an empty file, a hang-up, and the swee
 
 Logs: [fix-red.log](fix-red.log) (previous binary, 14 of 20 pass: empty probe, sweep), [fix-green.log](fix-green.log) 20/20, [fix-defect.log](fix-defect.log) (14 pass, 6 fail, reverted), clippy [default](fix-clippy-default.log) and [all](fix-clippy-all.log) rc=0.
 Regression set (13 files, run together): 282 tests, 280 pass, 2 fail, 0 skipped; the two are `paired` and its parent test: [fix-regression.log](fix-regression.log).
+
+## 1c. Slice 3: the dialing side
+
+Test file: `backend/rust/tests/differential/bot-link-dial.test.mjs` (formats 2 and 3 throughout; Node source: `bot-link/dial.ts`, `link.ts` `turnOn`/`endDial`, `routes/bot-link.ts` PUT).
+
+Served: `PUT /api/bot-link` with `on:true` for `kind` "server" or "computer" (plain `http` to the origin the owner gave, including `via:"tunnel"`), `on:false` (all, or `peer` = key or `s`+key; "cloud" does nothing), `{tunnel:"up"|"down",peer}`; the sync loop (identity check before the token leaves, level header, ack/resend, backoff 1 s to 60 s with jitter, 401/403 → `needsPairing`, session change → fresh, held request ended at unlink or shutdown, `bye` ends the link, no redirects, answers bounded to 4 MiB and 25 s + 15 s); `bot-link-ended.json` on replacement; resume after restart; several links beside accepted places; a hand-off arriving over a dialed link is refused with a kept result and nothing is fetched.
+
+Refused in words with nothing written (501): any `https` origin (this build has no TLS client), and the hosted forms (`cloud`, `invite`, account, sleep, `{cloud:"awake"}` with a matching ended entry). A default start with no linked place makes no outgoing connection (`lsof`, test at the end of the file).
+
+Not tested: a dial that succeeds through an SSH tunnel (only the PUT shapes and up/down answers), 30-day lapse of a dialed link (Node never lapses them; a 60-day-old one is read as served), `https` (not built), the fuzz target addition (`fuzz/fuzz_targets/bot_link_bodies.rs`: `dial::answer`, `end_dial`, `ended_entries`) was not compiled or run (cargo-fuzz not installed).
+
+Runs (`dial-*.log`, scrubbed):
+- red, binary at 451a898f: 45 tests, 4 pass, 41 fail, 0 skipped ([dial-red.log](dial-red.log)).
+- green: 73 tests, 73 pass, 0 skipped ([dial-green.log](dial-green.log)).
+- defect (identity check skipped, so the token is sent to whoever answers): 73 tests, 63 pass, 10 fail ("another place at the address gets nothing" against Node/Rust and "another place answers at the address" Rust→Rust, plus the dialer-restart step) ([dial-defect.log](dial-defect.log)); reverted.
+- regression, 14 files together (the 13 earlier plus this one): 355 tests, 353 pass, 2 fail (`paired` and its parent), 0 skipped ([dial-regression.log](dial-regression.log)).
+- `cargo fmt --check`, clippy `-D warnings` default and `--all-features --all-targets`, `cargo test --lib bot_link` (8 pass): [dial-fmt.log](dial-fmt.log), [dial-clippy-default.log](dial-clippy-default.log), [dial-clippy-all.log](dial-clippy-all.log), [dial-unit.log](dial-unit.log).

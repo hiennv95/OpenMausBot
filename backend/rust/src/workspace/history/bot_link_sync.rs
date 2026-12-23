@@ -18,20 +18,20 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tokio::sync::Notify;
 
-const LEVEL_HEADER: &str = "x-omb-bot-link";
-const PROTOCOL_LEVEL: u8 = 3;
+const LEVEL_HEADER: &str = bot_link::dial::LEVEL_HEADER;
+const PROTOCOL_LEVEL: u8 = bot_link::dial::PROTOCOL_LEVEL;
 const SEEN: Duration = Duration::from_millis(45_000);
-const SEEN_WRITE_MS: u64 = 60 * 60_000;
+pub(super) const SEEN_WRITE_MS: u64 = 60 * 60_000;
 const EXCHANGE_BYTES: usize = 1_500_000;
 const OUTBOX_MAX: usize = 2_000;
 const BODY_MAX: usize = 4 * 1024 * 1024;
 
-struct Peer {
-    seq: u64,
-    outbox: Vec<(u64, Value)>,
-    level: u8,
-    told: Option<u8>,
-    online_until: Option<Instant>,
+pub(super) struct Peer {
+    pub(super) seq: u64,
+    pub(super) outbox: Vec<(u64, Value)>,
+    pub(super) level: u8,
+    pub(super) told: Option<u8>,
+    pub(super) online_until: Option<Instant>,
     hold: u64,
 }
 
@@ -39,7 +39,9 @@ struct Peer {
 /// is one that the record names, and a frame that waits is dropped when the place is unlinked.
 pub(super) struct Live {
     peers: Mutex<HashMap<String, Peer>>,
-    changed: Notify,
+    pub(super) changed: Notify,
+    /// The places this one asks, by key: the task that asks each, and what it learned.
+    pub(super) dials: Mutex<HashMap<String, super::bot_link_dial::Dial>>,
     /// Names this run of the link: a place that sees it change starts a new session.
     session: String,
 }
@@ -49,12 +51,13 @@ impl Default for Live {
         Self {
             peers: Mutex::default(),
             changed: Notify::const_new(),
+            dials: Mutex::default(),
             session: uuid::Uuid::new_v4().to_string(),
         }
     }
 }
 
-fn entry<'a>(all: &'a mut HashMap<String, Peer>, key: &str, level: u8) -> &'a mut Peer {
+pub(super) fn entry<'a>(all: &'a mut HashMap<String, Peer>, key: &str, level: u8) -> &'a mut Peer {
     all.entry(key.to_owned()).or_insert(Peer {
         seq: 0,
         outbox: Vec::new(),
@@ -66,7 +69,7 @@ fn entry<'a>(all: &'a mut HashMap<String, Peer>, key: &str, level: u8) -> &'a mu
 }
 
 impl Live {
-    fn peers(&self) -> std::sync::MutexGuard<'_, HashMap<String, Peer>> {
+    pub(super) fn peers(&self) -> std::sync::MutexGuard<'_, HashMap<String, Peer>> {
         self.peers
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -100,7 +103,7 @@ impl Live {
         self.changed.notify_waiters();
     }
 
-    fn send(&self, key: &str, level: u8, frame: Value) {
+    pub(super) fn send(&self, key: &str, level: u8, frame: Value) {
         let mut all = self.peers();
         let peer = entry(&mut all, key, level);
         peer.seq += 1;
@@ -114,7 +117,7 @@ impl Live {
         self.changed.notify_waiters();
     }
 
-    fn hello(&self, state: &Map<String, Value>, key: &str) {
+    pub(super) fn hello(&self, state: &Map<String, Value>, key: &str) {
         let mut all = self.peers();
         let peer = entry(&mut all, key, 1);
         let level = peer.level;
@@ -132,14 +135,14 @@ impl Live {
         self.changed.notify_waiters();
     }
 
-    fn has_outgoing(&self, key: &str, ack: u64) -> bool {
+    pub(super) fn has_outgoing(&self, key: &str, ack: u64) -> bool {
         self.peers()
             .get(key)
             .is_some_and(|peer| peer.outbox.iter().any(|(seq, _)| *seq > ack))
     }
 
     /// What waits to go after `ack`, as much as one exchange carries.
-    fn outgoing(&self, key: &str, ack: u64) -> Vec<Value> {
+    pub(super) fn outgoing(&self, key: &str, ack: u64) -> Vec<Value> {
         let mut all = self.peers();
         let Some(peer) = all.get_mut(key) else {
             return Vec::new();
@@ -189,16 +192,11 @@ impl Live {
 }
 
 fn level_of(headers: &HeaderMap) -> u8 {
-    let said = headers
-        .get(LEVEL_HEADER)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.trim().parse::<f64>().ok());
-    match said {
-        Some(said) if said.fract() == 0.0 && said >= 1.0 => {
-            said.min(f64::from(PROTOCOL_LEVEL)) as u8
-        }
-        _ => 1,
-    }
+    bot_link::dial::level_of(
+        headers
+            .get(LEVEL_HEADER)
+            .and_then(|value| value.to_str().ok()),
+    )
 }
 
 enum Step {
@@ -223,8 +221,12 @@ fn receive(
     };
     let live = &reads.link;
     let sessions = reads.app.desktop.session_authority();
-    live.peers()
-        .retain(|known, _| state["peers"].get(known).is_some());
+    live.peers().retain(|known, _| {
+        state["peers"].get(known).is_some()
+            || state
+                .get("links")
+                .is_some_and(|links| links.get(known).is_some())
+    });
     if !facts.single {
         unpair(lease, live, sessions.as_ref(), &state, None)?;
         return Ok(Step::Over(forbidden(NOT_OWN)));

@@ -3,6 +3,7 @@ use crate::js_data::trim;
 use serde_json::{Map, Value};
 use url::Url;
 
+pub mod dial;
 pub mod frames;
 pub mod spool;
 
@@ -35,14 +36,39 @@ pub enum Switch {
         key: String,
         place_matches: bool,
         via: bool,
+        on: Dial,
     },
-    Off,
-    Tunnel,
+    Off {
+        peer: Option<String>,
+    },
+    Tunnel {
+        up: bool,
+        key: String,
+    },
     Word {
         word: Word,
         origin: String,
         heard: bool,
     },
+}
+
+/// The sign-in a link asks with: it prints as nothing, so no log, answer or failed assertion can carry it.
+#[derive(PartialEq, Clone)]
+pub struct Token(pub String);
+
+impl std::fmt::Debug for Token {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("Token(..)")
+    }
+}
+
+/// One place this one asks, as `PUT /api/bot-link` names it.
+#[derive(Debug, PartialEq, Clone)]
+pub struct Dial {
+    pub name: String,
+    pub token: Token,
+    pub place: (String, String),
+    pub kind: String,
 }
 
 #[derive(Debug, PartialEq)]
@@ -163,32 +189,46 @@ pub fn switch(body: &Value) -> Option<Switch> {
             let environment_id =
                 text(body, "environmentId").filter(|id| (1..=200).contains(&units(id)))?;
             let peer = place(body.get("peer")?)?;
+            let on = Dial {
+                name: named(body)?,
+                token: Token(text(body, "token")?.to_owned()),
+                kind: text(body, "kind")?.to_owned(),
+                place: (peer.id.clone(), peer.name),
+            };
             Some(Switch::Other {
                 origin: origin(body)?,
                 key: peer_key(&peer.id),
                 place_matches: peer.id == environment_id,
                 via: body.contains_key("via"),
+                on,
             })
         }
         Some(Value::Bool(false)) => {
             if !only(body, &["on", "peer"]) {
                 return None;
             }
-            match body.get("peer") {
-                None => {}
+            let peer = match body.get("peer") {
+                None => None,
                 Some(Value::String(peer))
-                    if peer == "cloud" || hex8(peer.strip_prefix('s').unwrap_or(peer)) => {}
+                    if peer == "cloud" || hex8(peer.strip_prefix('s').unwrap_or(peer)) =>
+                {
+                    Some(peer.clone())
+                }
                 Some(_) => return None,
-            }
-            Some(Switch::Off)
+            };
+            Some(Switch::Off { peer })
         }
         Some(_) => None,
         None if body.contains_key("tunnel") => {
             let peer = text(body, "peer")?;
+            let key = peer.strip_prefix('s').unwrap_or(peer);
             (only(body, &["tunnel", "peer"])
                 && matches!(text(body, "tunnel"), Some("up" | "down"))
-                && hex8(peer.strip_prefix('s').unwrap_or(peer)))
-            .then_some(Switch::Tunnel)
+                && hex8(key))
+            .then(|| Switch::Tunnel {
+                up: text(body, "tunnel") == Some("up"),
+                key: key.to_owned(),
+            })
         }
         None => {
             let word = match text(body, "cloud")? {
@@ -579,7 +619,7 @@ pub fn read(bytes: &[u8], own: &str, now: u64) -> Read {
             Some(known)
         })
     };
-    let Some(mut clean) = pick(
+    let Some(clean) = pick(
         &state,
         &[
             ("v", &version, true),
@@ -618,14 +658,26 @@ pub fn read(bytes: &[u8], own: &str, now: u64) -> Read {
             .as_f64()
             .is_none_or(|at| now as f64 - at > LINK_EXPIRES_MS)
     });
-    let dials = clean["role"] != "acceptor" || clean.contains_key("links");
+    let links = clean.get("links").and_then(Value::as_object);
+    let asks_a_cloud = clean["role"] == "dialer"
+        && (!peers.is_empty()
+            || ["origin", "token", "account", "sleeps", "dialed"]
+                .iter()
+                .any(|field| clean.contains_key(*field)));
+    let others = links.is_some_and(|links| {
+        links.values().any(|link| {
+            link["role"] != "dialer"
+                || !matches!(link["kind"].as_str(), Some("server" | "computer"))
+                || link["environmentId"] != link["place"]["id"]
+                || link["place"]["id"] == own
+        })
+    });
     let running = clean["work"]
         .as_object()
         .is_some_and(|work| work.values().any(|row| row.get("done").is_none()));
-    if dials || lapsed || running {
+    if asks_a_cloud || others || lapsed || running {
         return Read::Unserved;
     }
-    clean.remove("links");
     Read::Link(clean)
 }
 
@@ -648,34 +700,132 @@ fn js_entries(map: &Map<String, Value>) -> Vec<(&String, &Value)> {
         .collect()
 }
 
-pub fn status(state: &Map<String, Value>, online: &dyn Fn(&str) -> bool) -> Value {
+/// Every linked place as Node's `LinkState.peers` holds them: those of the first link, then the places this one asks. A
+/// place this one asks is marked by `asks`.
+fn places(state: &Map<String, Value>) -> Vec<(String, Value, bool)> {
     let empty = Map::new();
-    let peers = js_entries(state["peers"].as_object().unwrap_or(&empty));
+    let mut all = state["peers"].as_object().unwrap_or(&empty).clone();
+    let mut asked = std::collections::HashSet::new();
+    for (key, link) in state
+        .get("links")
+        .and_then(Value::as_object)
+        .unwrap_or(&empty)
+    {
+        if !all.contains_key(key) {
+            all.insert(key.clone(), link.clone());
+            asked.insert(key.clone());
+        }
+    }
+    js_entries(&all)
+        .into_iter()
+        .map(|(key, peer)| (key.clone(), peer.clone(), asked.contains(key)))
+        .collect()
+}
+
+pub fn asks(state: &Map<String, Value>, key: &str) -> bool {
+    state
+        .get("links")
+        .is_some_and(|links| links.get(key).is_some())
+        && state["peers"].get(key).is_none()
+}
+
+pub fn status(state: &Map<String, Value>, online: &dyn Fn(&str) -> bool) -> Value {
+    let all = places(state);
     let bots = |peer: &Value| peer["bots"].as_array().map_or(0, Vec::len);
-    serde_json::json!({
-        "on": true,
-        "role": "acceptor",
-        "online": peers.iter().any(|(key, _)| online(key)),
-        "self": state["self"],
-        "peers": peers.iter().map(|(key, peer)| serde_json::json!({
-            "id": peer["place"]["id"], "name": peer["place"]["name"], "online": online(key), "bots": bots(peer)
-        })).collect::<Vec<_>>(),
-        "links": peers.iter().map(|(key, peer)| serde_json::json!({
-            "key": key, "role": "acceptor", "kind": peer.get("kind").unwrap_or(&Value::from("computer")),
-            "environmentId": peer["place"]["id"], "name": peer["place"]["name"], "online": online(key),
-            "bots": bots(peer), "seenAt": peer["seenAt"]
-        })).collect::<Vec<_>>(),
-        "bots": peers.iter().map(|(_, peer)| bots(peer)).sum::<usize>(),
-        "waiting": 0,
-    })
+    let role = |asked: bool, peer: &Value| {
+        if asked {
+            peer["role"].clone()
+        } else {
+            state["role"].clone()
+        }
+    };
+    let kind = |asked: bool, peer: &Value| match peer.get("kind") {
+        Some(kind) => kind.clone(),
+        None if role(asked, peer) == "dialer" => Value::from("cloud"),
+        None => Value::from("computer"),
+    };
+    let mut status = serde_json::Map::new();
+    status.insert("on".into(), Value::Bool(true));
+    status.insert("role".into(), state["role"].clone());
+    status.insert(
+        "online".into(),
+        Value::Bool(all.iter().any(|(key, ..)| online(key))),
+    );
+    status.insert("self".into(), state["self"].clone());
+    if state["role"] == "dialer" {
+        let first = all.iter().find(|(_, _, asked)| !asked);
+        status.insert(
+            "origin".into(),
+            state.get("origin").cloned().unwrap_or(Value::Null),
+        );
+        status.insert(
+            "account".into(),
+            state.get("account").cloned().unwrap_or(Value::Null),
+        );
+        status.insert(
+            "peer".into(),
+            first.map_or(Value::Null, |(_, peer, _)| peer["place"].clone()),
+        );
+    }
+    status.insert(
+        "peers".into(),
+        Value::Array(
+            all.iter()
+                .filter(|(_, _, asked)| !asked)
+                .map(|(key, peer, _)| {
+                    serde_json::json!({
+                        "id": peer["place"]["id"], "name": peer["place"]["name"], "online": online(key), "bots": bots(peer)
+                    })
+                })
+                .collect(),
+        ),
+    );
+    status.insert(
+        "links".into(),
+        Value::Array(
+            all.iter()
+                .map(|(key, peer, asked)| {
+                    let mut one = serde_json::json!({
+                        "key": key, "role": role(*asked, peer), "kind": kind(*asked, peer),
+                        "environmentId": peer["place"]["id"], "name": peer["place"]["name"], "online": online(key),
+                        "bots": bots(peer), "seenAt": peer["seenAt"]
+                    });
+                    if role(*asked, peer) == "dialer" {
+                        let from = if *asked { peer } else { &Value::Object(state.clone()) };
+                        one["origin"] = from.get("origin").cloned().unwrap_or(Value::Null);
+                        if let Some(account) = from.get("account").filter(|a| !a.is_null()) {
+                            one["account"] = account.clone();
+                        }
+                    }
+                    if *asked && let Some(via) = peer.get("via") {
+                        one["via"] = via.clone();
+                    }
+                    one
+                })
+                .collect(),
+        ),
+    );
+    status.insert(
+        "bots".into(),
+        Value::from(all.iter().map(|(_, peer, _)| bots(peer)).sum::<usize>()),
+    );
+    status.insert("waiting".into(), Value::from(0));
+    Value::Object(status)
 }
 
 /// Every bot of every linked place, as `GET /api/bot-link/bots` lists them: names and looks only.
 pub fn bots(state: &Map<String, Value>, online: &dyn Fn(&str) -> bool) -> Vec<Value> {
-    let empty = Map::new();
     let mut listed = Vec::new();
-    for (key, peer) in js_entries(state["peers"].as_object().unwrap_or(&empty)) {
-        let kind = peer.get("kind").cloned().unwrap_or(Value::from("computer"));
+    for (key, peer, _) in &places(state) {
+        let key = key.as_str();
+        let kind = peer
+            .get("kind")
+            .cloned()
+            .unwrap_or(Value::from(if state["role"] == "dialer" {
+                "cloud"
+            } else {
+                "computer"
+            }));
         for bot in peer["bots"].as_array().into_iter().flatten() {
             let mut one = Map::new();
             one.insert(
@@ -791,6 +941,10 @@ pub fn unpair(
 ) -> (Option<Map<String, Value>>, Vec<String>) {
     let mut state = state.clone();
     let mut ended = Vec::new();
+    let asks_any = state
+        .get("links")
+        .and_then(Value::as_object)
+        .is_some_and(|links| !links.is_empty());
     if let Some(peers) = state.get_mut("peers").and_then(Value::as_object_mut) {
         let gone: Vec<String> = peers
             .keys()
@@ -799,17 +953,195 @@ pub fn unpair(
             .collect();
         for key in gone {
             if let Some(session) = peers
-                .remove(&key)
+                .shift_remove(&key)
                 .and_then(|peer| peer["sessionId"].as_str().map(str::to_owned))
             {
                 ended.push(session);
             }
         }
-        if peers.is_empty() {
+        if peers.is_empty() && !asks_any {
             return (None, ended);
         }
     }
     (Some(state), ended)
+}
+
+/// What turning on a link to a server or a computer did to the record (Node's `link.turnOn`).
+pub struct On {
+    pub state: Map<String, Value>,
+    /// A link to this place at another address ended without a word: where and as whom it was asked.
+    pub untold: Option<(String, String)>,
+    /// The record before held nothing else, so the files that waited go with it.
+    pub spool_all: bool,
+    pub spool_of: Option<String>,
+}
+
+fn asked_total(state: &Map<String, Value>) -> usize {
+    let count = |field: &str| {
+        state
+            .get(field)
+            .and_then(Value::as_object)
+            .map_or(0, Map::len)
+    };
+    count("peers") + count("links")
+}
+
+pub fn turn_on(
+    state: Option<&Map<String, Value>>,
+    me: &str,
+    origin: &str,
+    dial: &Dial,
+    via: bool,
+    now: u64,
+) -> Result<On, String> {
+    let key = peer_key(&dial.place.0);
+    if let Some(known) = state.and_then(|state| state["peers"].get(&key)) {
+        return Err(format!(
+            "{} is linked to this place already, from its side.",
+            known["place"]["name"].as_str().unwrap_or("the other place")
+        ));
+    }
+    let before = state.and_then(|state| state.get("links")?.get(&key));
+    let same = before.filter(|before| before["origin"] == origin);
+    if state.is_some_and(|state| {
+        state
+            .get("links")
+            .and_then(Value::as_object)
+            .is_some_and(|links| links.keys().filter(|one| **one != key).count() >= PEERS_MAX)
+    }) {
+        return Err("This place already links as many places as it can. Turn the link to one of them off first.".into());
+    }
+    let mut state = state.cloned().unwrap_or_else(|| {
+        serde_json::json!({
+            "v": 2, "role": "dialer", "self": {"id": me, "name": dial.name},
+            "peers": {}, "threads": {}, "work": {}
+        })
+        .as_object()
+        .cloned()
+        .unwrap_or_default()
+    });
+    let mut out = On {
+        state: Map::new(),
+        untold: None,
+        spool_all: false,
+        spool_of: None,
+    };
+    if let (Some(before), None) = (before, same) {
+        out.untold = Some((
+            before["origin"].as_str().unwrap_or_default().to_owned(),
+            before["token"].as_str().unwrap_or_default().to_owned(),
+        ));
+        if asked_total(&state) == 1 {
+            state = serde_json::json!({
+                "v": 2, "role": "dialer", "self": {"id": me, "name": dial.name},
+                "peers": {}, "threads": {}, "work": {}
+            })
+            .as_object()
+            .cloned()
+            .unwrap_or_default();
+            out.spool_all = true;
+        } else {
+            out.spool_of = Some(key.clone());
+        }
+        drop_link(&mut state, &key);
+    }
+    state.insert(
+        "self".into(),
+        serde_json::json!({"id": me, "name": dial.name}),
+    );
+    let mut link = Map::new();
+    link.insert(
+        "place".into(),
+        serde_json::json!({"id": dial.place.0, "name": dial.place.1}),
+    );
+    link.insert(
+        "bots".into(),
+        same.map_or(Value::Array(Vec::new()), |same| same["bots"].clone()),
+    );
+    link.insert("seenAt".into(), Value::from(now));
+    link.insert("kind".into(), Value::from(dial.kind.clone()));
+    link.insert("role".into(), Value::from("dialer"));
+    link.insert("origin".into(), Value::from(origin));
+    link.insert("token".into(), Value::from(dial.token.0.clone()));
+    if via {
+        link.insert("via".into(), Value::from("tunnel"));
+    }
+    link.insert("environmentId".into(), Value::from(dial.place.0.clone()));
+    let links = state
+        .entry("links")
+        .or_insert_with(|| Value::Object(Map::new()));
+    if let Some(links) = links.as_object_mut() {
+        links.insert(key, Value::Object(link));
+    }
+    out.state = state;
+    Ok(out)
+}
+
+/// A place this one asks leaves the record; with the last, the record no longer holds any.
+fn drop_link(state: &mut Map<String, Value>, key: &str) {
+    if let Some(links) = state.get_mut("links").and_then(Value::as_object_mut) {
+        links.shift_remove(key);
+        if links.is_empty() {
+            state.shift_remove("links");
+        }
+    }
+}
+
+/// What ending the link to one place this one asks did to the record (Node's `link.turnOff` for a server or a computer).
+pub struct Off {
+    pub state: Option<Map<String, Value>>,
+    pub spool_all: bool,
+}
+
+pub fn end_dial(state: &Map<String, Value>, key: &str) -> Option<Off> {
+    if !asks(state, key) {
+        return None;
+    }
+    if asked_total(state) == 1 {
+        return Some(Off {
+            state: None,
+            spool_all: true,
+        });
+    }
+    let mut state = state.clone();
+    drop_link(&mut state, key);
+    Some(Off {
+        state: Some(state),
+        spool_all: false,
+    })
+}
+
+/// The links that ended while their Cloud could not be told, as the file holds them: still within the link's term.
+pub fn ended_entries(bytes: &[u8], now: u64) -> Vec<Value> {
+    let Ok(Value::Array(entries)) = crate::json_input::from_slice::<Value>(bytes) else {
+        return Vec::new();
+    };
+    if entries.len() > ENDED_MAX {
+        return Vec::new();
+    }
+    let valid = entries.iter().all(|entry| {
+        entry.as_object().is_some_and(|entry| {
+            text(entry, "origin").is_some()
+                && text(entry, "token").is_some()
+                && entry.get("at").is_some_and(Value::is_number)
+        })
+    });
+    if !valid {
+        return Vec::new();
+    }
+    entries
+        .into_iter()
+        .filter(|entry| now as f64 - entry["at"].as_f64().unwrap_or(0.0) <= LINK_EXPIRES_MS)
+        .collect()
+}
+
+/// Node's `rememberEnded`: a link that ended without its place being told is told when it can next be reached.
+pub fn remember_ended(mut kept: Vec<Value>, origin: &str, token: &str, now: u64) -> Vec<Value> {
+    kept.retain(|entry| entry["token"] != token);
+    kept.push(serde_json::json!({"origin": origin, "token": token, "at": now}));
+    let extra = kept.len().saturating_sub(ENDED_MAX);
+    kept.drain(..extra);
+    kept
 }
 
 #[cfg(test)]
@@ -875,6 +1207,41 @@ mod tests {
         assert!(rest.is_some() && ended.is_empty());
         let (rest, ended) = unpair(&state, Some(&peer_key("c1")));
         assert!(rest.is_none() && ended == ["s1"]);
+    }
+
+    #[test]
+    fn a_place_this_one_asks_keeps_its_own_record_and_the_sign_in_never_prints() {
+        let dial = Dial {
+            name: "Desk".into(),
+            token: Token("t".repeat(24)),
+            place: ("far".into(), "Far".into()),
+            kind: "server".into(),
+        };
+        assert!(!format!("{dial:?}").contains("tttt"));
+        let on = turn_on(None, "me", "http://127.0.0.1:9", &dial, false, 5).unwrap();
+        let key = peer_key("far");
+        assert!(asks(&on.state, &key));
+        assert_eq!(on.state["role"], "dialer");
+        let moved = turn_on(
+            Some(&on.state),
+            "me",
+            "http://127.0.0.1:10",
+            &dial,
+            false,
+            6,
+        )
+        .unwrap();
+        assert_eq!(
+            moved.untold,
+            Some(("http://127.0.0.1:9".into(), "t".repeat(24)))
+        );
+        assert!(moved.spool_all);
+        let status = status(&on.state, &|_| false);
+        assert_eq!(status["links"][0]["origin"], "http://127.0.0.1:9");
+        assert_eq!(status["peer"], Value::Null);
+        let off = end_dial(&on.state, &key).unwrap();
+        assert!(off.state.is_none() && off.spool_all);
+        assert!(end_dial(&on.state, "12345678").is_none());
     }
 
     #[test]

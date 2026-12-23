@@ -1,0 +1,98 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 387
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+▶ PUT /api/bot-link turns a link to a server on and off like pinned Node on format 2
+  ✔ what is asked must be said, and where (12.412417ms)
+  ✔ a place that asks this one is not asked back, and one that is asked does not ask (66.256ms)
+  ✔ turning a link on keeps one record, and again changes nothing (19.401834ms)
+  ✔ a link to the same place at another address replaces it and remembers the old one (18.628583ms)
+  ✔ ten places at most (85.985166ms)
+  ✔ turning one place off keeps the others, and the last takes the record (84.3865ms)
+  ✔ a tunnel's link waits for the app to say it is up (15.262125ms)
+  ✔ what Rust does not serve is refused in words and writes nothing (2.194791ms)
+✔ PUT /api/bot-link turns a link to a server on and off like pinned Node on format 2 (4550.783083ms)
+▶ PUT /api/bot-link turns a link to a server on and off like pinned Node on format 3
+  ✔ what is asked must be said, and where (10.481375ms)
+  ✔ a place that asks this one is not asked back, and one that is asked does not ask (62.567541ms)
+  ✔ turning a link on keeps one record, and again changes nothing (18.242833ms)
+  ✔ a link to the same place at another address replaces it and remembers the old one (18.509166ms)
+  ✔ ten places at most (84.113291ms)
+  ✔ turning one place off keeps the others, and the last takes the record (81.778041ms)
+  ✔ a tunnel's link waits for the app to say it is up (21.123541ms)
+  ✔ what Rust does not serve is refused in words and writes nothing (2.646583ms)
+✔ PUT /api/bot-link turns a link to a server on and off like pinned Node on format 3 (4354.125833ms)
+▶ a Rust place asks a real Node server as a Node place does, and again after a restart, on format 2
+  ✔ both are online and read the same of the server (4.585ms)
+  ✔ what each keeps is the same (0.495291ms)
+  ✔ the token is nowhere it should not be (1.108ms)
+  ✔ the server unlinks it: the link needs pairing, and pairing again brings it back (25052.740583ms)
+  ✔ Rust restarts: the link is asked again, and Node reads what Rust kept (2813.882ms)
+  ✔ Rust reads what Node kept, and asks with it (1188.671291ms)
+  ✔ turning it off leaves the server as it was (1.652875ms)
+✔ a Rust place asks a real Node server as a Node place does, and again after a restart, on format 2 (35250.239875ms)
+▶ a Rust place asks a real Node server as a Node place does, and again after a restart, on format 3
+  ✔ both are online and read the same of the server (4.696042ms)
+  ✔ what each keeps is the same (0.350333ms)
+  ✔ the token is nowhere it should not be (0.799916ms)
+  ✔ the server unlinks it: the link needs pairing, and pairing again brings it back (25068.58675ms)
+  ✔ Rust restarts: the link is asked again, and Node reads what Rust kept (2950.2445ms)
+  ✔ Rust reads what Node kept, and asks with it (1670.880791ms)
+  ✔ turning it off leaves the server as it was (1.599417ms)
+✔ a Rust place asks a real Node server as a Node place does, and again after a restart, on format 3 (36743.786667ms)
+▶ what Rust sends and does when the other place misbehaves, beside pinned Node, on format 2
+  ✔ each asks as the other does (43.157417ms)
+  ✔ an answer that is not one is a failure, retried slowly, never a link (6265.285166ms)
+  ✔ a refused sign-in needs pairing and is not asked again until turned on (3088.065084ms)
+  ✔ the other place's end of the link ends this one's (39.564292ms)
+  ✔ a hand-off that comes is refused with a kept result, and nothing is fetched (554.820792ms)
+  ✔ a new session of the other place starts a fresh one here (276.100625ms)
+  ✔ another place at the address gets nothing: no sign-in is sent and the link needs pairing (2538.175334ms)
+  ✔ a request held open ends when the link is turned off (2548.876666ms)
+  ✔ the sign-in is in no log, answer or file but its own (0.9885ms)
+✔ what Rust sends and does when the other place misbehaves, beside pinned Node, on format 2 (19190.089334ms)
+▶ what Rust sends and does when the other place misbehaves, beside pinned Node, on format 3
+  ✔ each asks as the other does (39.807875ms)
+  ✔ an answer that is not one is a failure, retried slowly, never a link (5595.82275ms)
+  ✔ a refused sign-in needs pairing and is not asked again until turned on (3074.085708ms)
+  ✔ the other place's end of the link ends this one's (36.25825ms)
+  ✔ a hand-off that comes is refused with a kept result, and nothing is fetched (548.120292ms)
+  ✔ a new session of the other place starts a fresh one here (279.739792ms)
+  ✔ another place at the address gets nothing: no sign-in is sent and the link needs pairing (2515.404ms)
+  ✔ a request held open ends when the link is turned off (2535.640625ms)
+  ✔ the sign-in is in no log, answer or file but its own (1.026542ms)
+✔ what Rust sends and does when the other place misbehaves, beside pinned Node, on format 3 (18799.278583ms)
+▶ a Rust place asks a Rust server, which restarts, answers as another place, and is asked again on format 2
+  ✔ both see the link, and the dialer's record is kept private (1.218542ms)
+  ✔ the server restarts at its address: the same sign-in is asked again (5816.25025ms)
+  ✔ another place answers at the address: nothing is sent to it (7454.164417ms)
+  ✔ the dialer restarts: it asks again once the link is turned on again (55.616958ms)
+✔ a Rust place asks a Rust server, which restarts, answers as another place, and is asked again on format 2 (15430.077792ms)
+▶ a Rust place asks a Rust server, which restarts, answers as another place, and is asked again on format 3
+  ✔ both see the link, and the dialer's record is kept private (1.158209ms)
+  ✔ the server restarts at its address: the same sign-in is asked again (6197.158334ms)
+  ✔ another place answers at the address: nothing is sent to it (7503.808167ms)
+  ✔ the dialer restarts: it asks again once the link is turned on again (30.498ms)
+✔ a Rust place asks a Rust server, which restarts, answers as another place, and is asked again on format 3 (16722.463417ms)
+▶ several links at once, beside a place that asks, are kept apart like pinned Node's on format 2
+  ✔ one is turned off, and the other stays online (13.130958ms)
+  ✔ the other asks again after Rust restarts (59.620833ms)
+  ✔ turning every link it asks off keeps what asks it (10.1335ms)
+✔ several links at once, beside a place that asks, are kept apart like pinned Node's on format 2 (9109.08ms)
+▶ several links at once, beside a place that asks, are kept apart like pinned Node's on format 3
+  ✔ one is turned off, and the other stays online (11.75075ms)
+  ✔ the other asks again after Rust restarts (58.507959ms)
+  ✔ turning every link it asks off keeps what asks it (9.402334ms)
+✔ several links at once, beside a place that asks, are kept apart like pinned Node's on format 3 (11752.396959ms)
+✔ a place with no link asks nothing, and a link that is a month old is still asked (7562.50025ms)
+ℹ tests 73
+ℹ suites 0
+ℹ pass 73
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 179844.049334

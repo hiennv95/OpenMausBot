@@ -132,7 +132,19 @@ pub(super) fn unpair(
             }
         }
     }
-    live.forget(peer);
+    for key in state["peers"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(key, _)| key)
+    {
+        if rest
+            .as_ref()
+            .is_none_or(|rest| rest["peers"].get(key).is_none())
+        {
+            live.forget(Some(key));
+        }
+    }
     for id in ended {
         if let Some(sessions) = sessions {
             sessions.revoke_link(&id)?;
@@ -160,21 +172,28 @@ pub(super) async fn json_body(body: Body, limit: usize) -> Result<Value, Respons
 }
 
 fn status(facts: &Facts) -> Response {
+    Json(state_of(facts)).into_response()
+}
+
+fn state_of(facts: &Facts) -> Value {
     if let Read::Link(state) = &facts.state {
-        return Json(bot_link::status(state, &|key| facts.live.online(key))).into_response();
+        return super::bot_link_dial::status(state, &facts.live);
     }
+    off_status(&facts.ended)
+}
+
+fn off_status(ended: &[bot_link::Ended]) -> Value {
     let mut origins: Vec<&str> = Vec::new();
-    for ended in &facts.ended {
+    for ended in ended {
         if !origins.contains(&ended.origin.as_str()) {
             origins.push(&ended.origin);
         }
     }
-    let body = if origins.is_empty() {
+    if origins.is_empty() {
         json!({"on": false})
     } else {
         json!({"on": false, "ended": origins})
-    };
-    Json(body).into_response()
+    }
 }
 
 pub(super) fn forbidden(message: &'static str) -> Response {
@@ -185,7 +204,30 @@ fn has_peer(facts: &Facts, key: &str) -> bool {
     matches!(&facts.state, Read::Link(state) if state["peers"].get(key).is_some())
 }
 
-async fn switch(facts: &Facts, body: Body) -> Response {
+const NO_TLS: &str = "This server connects to other places only over plain http (this computer's own address or your tailnet's); https is not served here. Nothing was changed.";
+
+fn conflict(message: String) -> Response {
+    (StatusCode::CONFLICT, Json(json!({"error": message}))).into_response()
+}
+
+/// A link that ended without its place being told: written down, so it is told when it can next be reached.
+fn remember_ended(lease: &WorkspaceLease, origin: &str, token: &str, now: u64) -> io::Result<()> {
+    let root = lease.open_root()?;
+    let kept = match folder::read(&root, bot_link::ENDED_FILE, bot_link::ENDED_MAX_BYTES) {
+        Ok(bytes) => bot_link::ended_entries(&bytes, now),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Vec::new(),
+        Err(error) => return Err(error),
+    };
+    let kept = bot_link::remember_ended(kept, origin, token, now);
+    folder::write_private_atomic(
+        &root,
+        bot_link::ENDED_FILE,
+        ".bot-link-",
+        &serde_json::to_vec(&kept)?,
+    )
+}
+
+async fn switch(reads: &Reads, body: Body) -> Response {
     let value = match json_body(body, 16 * 1024).await {
         Ok(value) => value,
         Err(refusal) => return refusal,
@@ -194,63 +236,145 @@ async fn switch(facts: &Facts, body: Body) -> Response {
         return error(StatusCode::BAD_REQUEST, SWITCH_SHAPE);
     };
     let from_its_side = "That place is linked to this one already, from its own side.";
-    match switch {
-        Switch::Tunnel | Switch::Off => status(facts),
-        Switch::Word {
-            word,
-            origin,
-            heard,
-        } => {
-            if word == Word::Awake
-                && heard
-                && facts.ended.iter().any(|ended| ended.origin == origin)
-            {
-                return error(StatusCode::NOT_IMPLEMENTED, NOT_SERVED);
+    let kept = reads.clone();
+    locked(reads, move |lease, facts| {
+        let reads = kept;
+        Ok(match switch {
+            Switch::Tunnel { up, key } => {
+                if matches!(&facts.state, Read::Link(state)
+                    if bot_link::asks(state, &key) && state["links"][&key].get("via").is_some())
+                {
+                    super::bot_link_dial::tunnel(&reads, &key, up);
+                }
+                status(&facts)
             }
-            status(facts)
-        }
-        Switch::Cloud { origin, key } => {
-            if has_peer(facts, &key) {
-                return error(StatusCode::CONFLICT, from_its_side);
+            Switch::Off { peer } => {
+                let Read::Link(state) = &facts.state else {
+                    return Ok(status(&facts));
+                };
+                let keys: Vec<String> = match peer.as_deref() {
+                    None => state
+                        .get("links")
+                        .and_then(Value::as_object)
+                        .into_iter()
+                        .flatten()
+                        .map(|(key, _)| key.clone())
+                        .collect(),
+                    Some("cloud") => Vec::new(),
+                    Some(peer) => vec![peer.strip_prefix('s').unwrap_or(peer).to_owned()],
+                };
+                let mut current = Some(state.clone());
+                for key in keys {
+                    if let Some(now) = &current
+                        && bot_link::asks(now, &key)
+                    {
+                        current = super::bot_link_dial::end(lease, &facts.live, now, &key)?;
+                    }
+                }
+                match (&current, peer) {
+                    (Some(state), None) => {
+                        Json(bot_link::status(state, &|key| facts.live.online(key)))
+                            .into_response()
+                    }
+                    (Some(state), Some(_)) => {
+                        Json(super::bot_link_dial::status(state, &facts.live)).into_response()
+                    }
+                    (None, _) => Json(off_status(&facts.ended)).into_response(),
+                }
             }
-            if !bot_link::cloud_origin_allowed(&origin) {
-                return error(
-                    StatusCode::BAD_REQUEST,
-                    "The Cloud's address must be https.",
-                );
+            Switch::Word {
+                word,
+                origin,
+                heard,
+            } => {
+                if word == Word::Awake
+                    && heard
+                    && facts.ended.iter().any(|ended| ended.origin == origin)
+                {
+                    return Ok(error(StatusCode::NOT_IMPLEMENTED, NOT_SERVED));
+                }
+                status(&facts)
             }
-            error(StatusCode::NOT_IMPLEMENTED, NOT_SERVED)
-        }
-        Switch::Other {
-            origin,
-            key,
-            place_matches,
-            via,
-        } => {
-            if has_peer(facts, &key) {
-                return error(StatusCode::CONFLICT, from_its_side);
+            Switch::Cloud { origin, key } => {
+                if has_peer(&facts, &key) {
+                    return Ok(error(StatusCode::CONFLICT, from_its_side));
+                }
+                if !bot_link::cloud_origin_allowed(&origin) {
+                    return Ok(error(
+                        StatusCode::BAD_REQUEST,
+                        "The Cloud's address must be https.",
+                    ));
+                }
+                error(StatusCode::NOT_IMPLEMENTED, NOT_SERVED)
             }
-            if !place_matches {
-                return error(
-                    StatusCode::BAD_REQUEST,
-                    "That place is not the one this link was made for.",
-                );
+            Switch::Other {
+                origin,
+                key,
+                place_matches,
+                via,
+                on,
+            } => {
+                if has_peer(&facts, &key) {
+                    return Ok(error(StatusCode::CONFLICT, from_its_side));
+                }
+                if !place_matches {
+                    return Ok(error(
+                        StatusCode::BAD_REQUEST,
+                        "That place is not the one this link was made for.",
+                    ));
+                }
+                if !bot_link::link_origin_allowed(&origin) {
+                    return Ok(error(
+                        StatusCode::BAD_REQUEST,
+                        "That place's address must be https, this computer's own, or one inside your Tailscale network.",
+                    ));
+                }
+                if via
+                    && !(origin.starts_with("http://") && bot_link::cloud_origin_allowed(&origin))
+                {
+                    return Ok(error(
+                        StatusCode::BAD_REQUEST,
+                        "An SSH tunnel's address is this computer's own.",
+                    ));
+                }
+                if !origin.starts_with("http://") {
+                    return Ok(error(StatusCode::NOT_IMPLEMENTED, NO_TLS));
+                }
+                let current = match &facts.state {
+                    Read::Unserved => return Ok(error(StatusCode::NOT_IMPLEMENTED, NOT_SERVED)),
+                    Read::Off if facts.present => {
+                        return Ok(error(StatusCode::NOT_IMPLEMENTED, NOT_SERVED));
+                    }
+                    Read::Off => None,
+                    Read::Link(state) => Some(state),
+                };
+                let now = now_ms()?;
+                let turned = match bot_link::turn_on(
+                    current,
+                    reads.app.desktop.environment_id(),
+                    &origin,
+                    &on,
+                    via,
+                    now,
+                ) {
+                    Ok(turned) => turned,
+                    Err(refused) => return Ok(conflict(refused)),
+                };
+                store(lease, Some(&turned.state))?;
+                if let Some((origin, token)) = &turned.untold {
+                    remember_ended(lease, origin, token, now)?;
+                    facts.live.stop_dial(&key);
+                    super::bot_link_file::remove_spool(
+                        lease.directory(),
+                        (!turned.spool_all).then_some(key.as_str()),
+                    );
+                }
+                super::bot_link_dial::start(&reads, &key, via);
+                Json(super::bot_link_dial::status(&turned.state, &facts.live)).into_response()
             }
-            if !bot_link::link_origin_allowed(&origin) {
-                return error(
-                    StatusCode::BAD_REQUEST,
-                    "That place's address must be https, this computer's own, or one inside your Tailscale network.",
-                );
-            }
-            if via && !(origin.starts_with("http://") && bot_link::cloud_origin_allowed(&origin)) {
-                return error(
-                    StatusCode::BAD_REQUEST,
-                    "An SSH tunnel's address is this computer's own.",
-                );
-            }
-            error(StatusCode::NOT_IMPLEMENTED, NOT_SERVED)
-        }
-    }
+        })
+    })
+    .await
 }
 
 /// Runs `act` with the workspace held and the link's files read afresh.
@@ -401,6 +525,17 @@ async fn pair(
             Read::Off => None,
             Read::Link(state) => Some(state),
         };
+        if let Some(state) = current {
+            if bot_link::asks(state, &bot_link::peer_key(&pair.computer_id)) {
+                return Ok(error(
+                    StatusCode::CONFLICT,
+                    "This place is linked to that place already, from its own side.",
+                ));
+            }
+            if state["role"] == "dialer" {
+                return Ok(error(StatusCode::NOT_IMPLEMENTED, NOT_SERVED));
+            }
+        }
         let (token, id) = sessions.issue_link(
             &format!("Bot link · {}", pair.computer_name),
             &pair.computer_id,
@@ -498,7 +633,7 @@ pub(super) async fn serve(
                 let path = path.clone();
                 let facts = locked_facts(&reads).await;
                 match facts {
-                    Ok(Some(facts)) => route(&facts, &path, phone, &asked, body).await,
+                    Ok(Some(facts)) => route(&reads, &facts, &path, phone, &asked, body).await,
                     Ok(None) => error(StatusCode::NOT_IMPLEMENTED, NOT_SERVED),
                     Err(refusal) => refusal,
                 }
@@ -527,7 +662,14 @@ async fn locked_facts(reads: &Reads) -> Result<Option<Facts>, Response> {
     }
 }
 
-async fn route(facts: &Facts, path: &str, phone: bool, method: &Method, body: Body) -> Response {
+async fn route(
+    reads: &Reads,
+    facts: &Facts,
+    path: &str,
+    phone: bool,
+    method: &Method,
+    body: Body,
+) -> Response {
     match path {
         "/api/bot-link/bots" => {
             if phone {
@@ -550,7 +692,7 @@ async fn route(facts: &Facts, path: &str, phone: bool, method: &Method, body: Bo
             }
             match *method {
                 Method::GET => status(facts),
-                Method::PUT => switch(facts, body).await,
+                Method::PUT => switch(reads, body).await,
                 _ => error(StatusCode::METHOD_NOT_ALLOWED, "method not allowed"),
             }
         }

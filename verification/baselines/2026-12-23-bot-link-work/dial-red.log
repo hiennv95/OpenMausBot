@@ -1,0 +1,1369 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 317
+Progress: resolved 613, reused 613, downloaded 0, added 561
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.9s using pnpm v10.33.0
+▶ PUT /api/bot-link turns a link to a server on and off like pinned Node on format 2
+  ✔ what is asked must be said, and where (13.947583ms)
+  ✖ a place that asks this one is not asked back, and one that is asked does not ask (39.41675ms)
+  ✖ turning a link on keeps one record, and again changes nothing (6.405ms)
+  ✖ a link to the same place at another address replaces it and remembers the old one (14.273709ms)
+  ✖ ten places at most (5.598375ms)
+  ✖ turning one place off keeps the others, and the last takes the record (5.892375ms)
+  ✖ a tunnel's link waits for the app to say it is up (5.994875ms)
+  ✖ what Rust does not serve is refused in words and writes nothing (1.744667ms)
+✖ PUT /api/bot-link turns a link to a server on and off like pinned Node on format 2 (4887.850333ms)
+▶ PUT /api/bot-link turns a link to a server on and off like pinned Node on format 3
+  ✔ what is asked must be said, and where (9.05875ms)
+  ✖ a place that asks this one is not asked back, and one that is asked does not ask (31.605583ms)
+  ✖ turning a link on keeps one record, and again changes nothing (5.316875ms)
+  ✖ a link to the same place at another address replaces it and remembers the old one (13.475583ms)
+  ✖ ten places at most (4.698417ms)
+  ✖ turning one place off keeps the others, and the last takes the record (4.702083ms)
+  ✖ a tunnel's link waits for the app to say it is up (5.134792ms)
+  ✖ what Rust does not serve is refused in words and writes nothing (0.955084ms)
+✖ PUT /api/bot-link turns a link to a server on and off like pinned Node on format 3 (4120.005375ms)
+✖ a Rust place asks a real Node server as a Node place does, and again after a restart, on format 2 (6654.990917ms)
+✖ a Rust place asks a real Node server as a Node place does, and again after a restart, on format 3 (9329.39475ms)
+▶ what Rust sends and does when the other place misbehaves, beside pinned Node, on format 2
+  ✖ each asks as the other does (10.890875ms)
+  ✖ an answer that is not one is a failure, retried slowly, never a link (6.803667ms)
+  ✖ a refused sign-in needs pairing and is not asked again until turned on (30037.585333ms)
+  ✔ the other place's end of the link ends this one's (37.375667ms)
+  ✖ a hand-off that comes is refused with a kept result, and nothing is fetched (30010.337541ms)
+  ✖ a new session of the other place starts a fresh one here (30002.840333ms)
+  ✖ another place at the address gets nothing: no sign-in is sent and the link needs pairing (30023.919166ms)
+  ✖ a request held open ends when the link is turned off (30029.967209ms)
+  ✖ the sign-in is in no log, answer or file but its own (1.65375ms)
+✖ what Rust sends and does when the other place misbehaves, beside pinned Node, on format 2 (155561.92475ms)
+▶ what Rust sends and does when the other place misbehaves, beside pinned Node, on format 3
+  ✖ each asks as the other does (8.353875ms)
+  ✖ an answer that is not one is a failure, retried slowly, never a link (3.102625ms)
+  ✖ a refused sign-in needs pairing and is not asked again until turned on (30026.505166ms)
+  ✔ the other place's end of the link ends this one's (42.889417ms)
+  ✖ a hand-off that comes is refused with a kept result, and nothing is fetched (30002.588375ms)
+  ✖ a new session of the other place starts a fresh one here (30030.26275ms)
+  ✖ another place at the address gets nothing: no sign-in is sent and the link needs pairing (30002.757459ms)
+  ✖ a request held open ends when the link is turned off (30017.357417ms)
+  ✖ the sign-in is in no log, answer or file but its own (0.198208ms)
+✖ what Rust sends and does when the other place misbehaves, beside pinned Node, on format 3 (154205.953375ms)
+✖ a Rust place asks a Rust server, which restarts, answers as another place, and is asked again on format 2 (2189.760417ms)
+✖ a Rust place asks a Rust server, which restarts, answers as another place, and is asked again on format 3 (2715.74575ms)
+✖ several links at once, beside a place that asks, are kept apart like pinned Node's on format 2 (9634.559166ms)
+✖ several links at once, beside a place that asks, are kept apart like pinned Node's on format 3 (12531.971667ms)
+✖ a place with no link asks nothing, and a link that is a month old is still asked (7524.471458ms)
+ℹ tests 45
+ℹ suites 0
+ℹ pass 4
+ℹ fail 41
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 369746.634375
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:229:13
+✖ a place that asks this one is not asked back, and one that is asked does not ask (39.41675ms)
+  AssertionError [ERR_ASSERTION]: on beside it
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed."
+  -     bots: 0,
+  -     links: [
+  -       {
+  -         bots: 0,
+  -         environmentId: 'other-computer',
+  -         key: '282bf7a6',
+  -         kind: 'computer',
+  -         name: 'Other',
+  -         online: false,
+  -         role: 'acceptor',
+  -         seenAt: '<ms>'
+  -       },
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-place-1',
+  -         key: '<key>',
+  -         kind: 'server',
+  -         name: 'Far',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:9',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       }
+  -     ],
+  -     on: true,
+  -     online: false,
+  -     peers: [
+  -       {
+  -         bots: 0,
+  -         id: 'other-computer',
+  -         name: 'Other',
+  -         online: false
+  -       }
+  -     ],
+  -     role: 'acceptor',
+  -     self: {
+  -       id: '<self>',
+  -       name: 'Desk'
+  -     },
+  -     waiting: 0
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:214:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:235:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:229:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed." } },
+    expected: { status: 200, body: { on: true, role: 'acceptor', online: false, self: [Object], peers: [Array], links: [Array], bots: 0, waiting: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:249:13
+✖ turning a link on keeps one record, and again changes nothing (6.405ms)
+  AssertionError [ERR_ASSERTION]: on
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed."
+  -     bots: 0,
+  -     links: [
+  -       {
+  -         bots: 0,
+  -         environmentId: 'other-computer',
+  -         key: '282bf7a6',
+  -         kind: 'computer',
+  -         name: 'Other',
+  -         online: false,
+  -         role: 'acceptor',
+  -         seenAt: '<ms>'
+  -       },
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-place-1',
+  -         key: '<key>',
+  -         kind: 'server',
+  -         name: 'Far',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:9',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       }
+  -     ],
+  -     on: true,
+  -     online: false,
+  -     peers: [
+  -       {
+  -         bots: 0,
+  -         id: 'other-computer',
+  -         name: 'Other',
+  -         online: false
+  -       }
+  -     ],
+  -     role: 'acceptor',
+  -     self: {
+  -       id: '<self>',
+  -       name: 'Desk'
+  -     },
+  -     waiting: 0
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:214:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:250:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:249:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed." } },
+    expected: { status: 200, body: { on: true, role: 'acceptor', online: false, self: [Object], peers: [Array], links: [Array], bots: 0, waiting: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:262:13
+✖ a link to the same place at another address replaces it and remembers the old one (14.273709ms)
+  AssertionError [ERR_ASSERTION]: replaced
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed."
+  -     bots: 0,
+  -     links: [
+  -       {
+  -         bots: 0,
+  -         environmentId: 'other-computer',
+  -         key: '282bf7a6',
+  -         kind: 'computer',
+  -         name: 'Other',
+  -         online: false,
+  -         role: 'acceptor',
+  -         seenAt: '<ms>'
+  -       },
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-place-1',
+  -         key: '<key>',
+  -         kind: 'server',
+  -         name: 'Far',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:10',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       }
+  -     ],
+  -     on: true,
+  -     online: false,
+  -     peers: [
+  -       {
+  -         bots: 0,
+  -         id: 'other-computer',
+  -         name: 'Other',
+  -         online: false
+  -       }
+  -     ],
+  -     role: 'acceptor',
+  -     self: {
+  -       id: '<self>',
+  -       name: 'Desk'
+  -     },
+  -     waiting: 0
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:214:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:263:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:262:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed." } },
+    expected: { status: 200, body: { on: true, role: 'acceptor', online: false, self: [Object], peers: [Array], links: [Array], bots: 0, waiting: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:271:13
+✖ ten places at most (5.598375ms)
+  AssertionError [ERR_ASSERTION]: place 0
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed."
+  -     bots: 0,
+  -     links: [
+  -       {
+  -         bots: 0,
+  -         environmentId: 'other-computer',
+  -         key: '282bf7a6',
+  -         kind: 'computer',
+  -         name: 'Other',
+  -         online: false,
+  -         role: 'acceptor',
+  -         seenAt: '<ms>'
+  -       },
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-place-1',
+  -         key: '<key>',
+  -         kind: 'server',
+  -         name: 'Far',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:10',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       },
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-n-0',
+  -         key: 'b261b550',
+  -         kind: 'server',
+  -         name: 'Far 0',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:20',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       }
+  -     ],
+  -     on: true,
+  -     online: false,
+  -     peers: [
+  -       {
+  -         bots: 0,
+  -         id: 'other-computer',
+  -         name: 'Other',
+  -         online: false
+  -       }
+  -     ],
+  -     role: 'acceptor',
+  -     self: {
+  -       id: '<self>',
+  -       name: 'Desk'
+  -     },
+  -     waiting: 0
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:214:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:272:38)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:271:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed." } },
+    expected: { status: 200, body: { on: true, role: 'acceptor', online: false, self: [Object], peers: [Array], links: [Array], bots: 0, waiting: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:277:13
+✖ turning one place off keeps the others, and the last takes the record (5.892375ms)
+  AssertionError [ERR_ASSERTION]: one off
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        bots: 0,
+        links: [
+          {
+  ...
+          },
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-n-0',
+  -         key: 'b261b550',
+  -         kind: 'server',
+  -         name: 'Far 0',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:20',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       }
+        ],
+        on: true,
+        online: false,
+        peers: [
+          {
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:214:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:278:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:277:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { on: true, role: 'acceptor', online: false, self: [Object], peers: [Array], links: [Array], bots: 0, waiting: 0 } },
+    expected: { status: 200, body: { on: true, role: 'acceptor', online: false, self: [Object], peers: [Array], links: [Array], bots: 0, waiting: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:288:13
+✖ a tunnel's link waits for the app to say it is up (5.994875ms)
+  AssertionError [ERR_ASSERTION]: on
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed."
+  -     bots: 0,
+  -     links: [
+  -       {
+  -         bots: 0,
+  -         environmentId: 'other-computer',
+  -         key: '282bf7a6',
+  -         kind: 'computer',
+  -         name: 'Other',
+  -         online: false,
+  -         role: 'acceptor',
+  -         seenAt: '<ms>'
+  -       },
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-n-0',
+  -         key: 'b261b550',
+  -         kind: 'server',
+  -         name: 'Far 0',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:20',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       },
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-place-1',
+  -         held: false,
+  -         key: '<key>',
+  -         kind: 'server',
+  -         name: 'Far',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:11',
+  -         role: 'dialer',
+  -         seenAt: '<ms>',
+  -         via: 'tunnel'
+  -       }
+  -     ],
+  -     on: true,
+  -     online: false,
+  -     peers: [
+  -       {
+  -         bots: 0,
+  -         id: 'other-computer',
+  -         name: 'Other',
+  -         online: false
+  -       }
+  -     ],
+  -     role: 'acceptor',
+  -     self: {
+  -       id: '<self>',
+  -       name: 'Desk'
+  -     },
+  -     waiting: 0
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:214:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:290:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:288:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed." } },
+    expected: { status: 200, body: { on: true, role: 'acceptor', online: false, self: [Object], peers: [Array], links: [Array], bots: 0, waiting: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:298:13
+✖ what Rust does not serve is refused in words and writes nothing (1.744667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '{"v":2,"role":"acceptor","self":{"id":"cc3a08c2-0824-429f-849d-ba972aa414cc","name":"Desk"},"peers":{"282bf7a6":{"place":{"id":"other-computer","name":"Other"},"bots":[],"sessionId":"1205e4a3-400b-4502-a171-028607844737","seenAt":1798001560869}},"threads":{},"work":{}}'
+  - null
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:306:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:298:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '{"v":2,"role":"acceptor","self":{"id":"cc3a08c2-0824-429f-849d-ba972aa414cc","name":"Desk"},"peers":{"282bf7a6":{"place":{"id":"other-computer","name":"Other"},"bots":[],"sessionId":"1205e4a3-400b-4502-a171-028607844737","seenAt":1798001560869}},"threads":{},"work":{}}',
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:229:13
+✖ a place that asks this one is not asked back, and one that is asked does not ask (31.605583ms)
+  AssertionError [ERR_ASSERTION]: on beside it
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed."
+  -     bots: 0,
+  -     links: [
+  -       {
+  -         bots: 0,
+  -         environmentId: 'other-computer',
+  -         key: '282bf7a6',
+  -         kind: 'computer',
+  -         name: 'Other',
+  -         online: false,
+  -         role: 'acceptor',
+  -         seenAt: '<ms>'
+  -       },
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-place-1',
+  -         key: '<key>',
+  -         kind: 'server',
+  -         name: 'Far',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:9',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       }
+  -     ],
+  -     on: true,
+  -     online: false,
+  -     peers: [
+  -       {
+  -         bots: 0,
+  -         id: 'other-computer',
+  -         name: 'Other',
+  -         online: false
+  -       }
+  -     ],
+  -     role: 'acceptor',
+  -     self: {
+  -       id: '<self>',
+  -       name: 'Desk'
+  -     },
+  -     waiting: 0
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:214:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:235:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:229:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed." } },
+    expected: { status: 200, body: { on: true, role: 'acceptor', online: false, self: [Object], peers: [Array], links: [Array], bots: 0, waiting: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:249:13
+✖ turning a link on keeps one record, and again changes nothing (5.316875ms)
+  AssertionError [ERR_ASSERTION]: on
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed."
+  -     bots: 0,
+  -     links: [
+  -       {
+  -         bots: 0,
+  -         environmentId: 'other-computer',
+  -         key: '282bf7a6',
+  -         kind: 'computer',
+  -         name: 'Other',
+  -         online: false,
+  -         role: 'acceptor',
+  -         seenAt: '<ms>'
+  -       },
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-place-1',
+  -         key: '<key>',
+  -         kind: 'server',
+  -         name: 'Far',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:9',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       }
+  -     ],
+  -     on: true,
+  -     online: false,
+  -     peers: [
+  -       {
+  -         bots: 0,
+  -         id: 'other-computer',
+  -         name: 'Other',
+  -         online: false
+  -       }
+  -     ],
+  -     role: 'acceptor',
+  -     self: {
+  -       id: '<self>',
+  -       name: 'Desk'
+  -     },
+  -     waiting: 0
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:214:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:250:18)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:249:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed." } },
+    expected: { status: 200, body: { on: true, role: 'acceptor', online: false, self: [Object], peers: [Array], links: [Array], bots: 0, waiting: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:262:13
+✖ a link to the same place at another address replaces it and remembers the old one (13.475583ms)
+  AssertionError [ERR_ASSERTION]: replaced
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed."
+  -     bots: 0,
+  -     links: [
+  -       {
+  -         bots: 0,
+  -         environmentId: 'other-computer',
+  -         key: '282bf7a6',
+  -         kind: 'computer',
+  -         name: 'Other',
+  -         online: false,
+  -         role: 'acceptor',
+  -         seenAt: '<ms>'
+  -       },
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-place-1',
+  -         key: '<key>',
+  -         kind: 'server',
+  -         name: 'Far',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:10',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       }
+  -     ],
+  -     on: true,
+  -     online: false,
+  -     peers: [
+  -       {
+  -         bots: 0,
+  -         id: 'other-computer',
+  -         name: 'Other',
+  -         online: false
+  -       }
+  -     ],
+  -     role: 'acceptor',
+  -     self: {
+  -       id: '<self>',
+  -       name: 'Desk'
+  -     },
+  -     waiting: 0
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:214:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:263:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:262:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed." } },
+    expected: { status: 200, body: { on: true, role: 'acceptor', online: false, self: [Object], peers: [Array], links: [Array], bots: 0, waiting: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:271:13
+✖ ten places at most (4.698417ms)
+  AssertionError [ERR_ASSERTION]: place 0
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed."
+  -     bots: 0,
+  -     links: [
+  -       {
+  -         bots: 0,
+  -         environmentId: 'other-computer',
+  -         key: '282bf7a6',
+  -         kind: 'computer',
+  -         name: 'Other',
+  -         online: false,
+  -         role: 'acceptor',
+  -         seenAt: '<ms>'
+  -       },
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-place-1',
+  -         key: '<key>',
+  -         kind: 'server',
+  -         name: 'Far',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:10',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       },
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-n-0',
+  -         key: 'b261b550',
+  -         kind: 'server',
+  -         name: 'Far 0',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:20',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       }
+  -     ],
+  -     on: true,
+  -     online: false,
+  -     peers: [
+  -       {
+  -         bots: 0,
+  -         id: 'other-computer',
+  -         name: 'Other',
+  -         online: false
+  -       }
+  -     ],
+  -     role: 'acceptor',
+  -     self: {
+  -       id: '<self>',
+  -       name: 'Desk'
+  -     },
+  -     waiting: 0
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:214:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:272:38)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:271:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed." } },
+    expected: { status: 200, body: { on: true, role: 'acceptor', online: false, self: [Object], peers: [Array], links: [Array], bots: 0, waiting: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:277:13
+✖ turning one place off keeps the others, and the last takes the record (4.702083ms)
+  AssertionError [ERR_ASSERTION]: one off
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        bots: 0,
+        links: [
+          {
+  ...
+          },
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-n-0',
+  -         key: 'b261b550',
+  -         kind: 'server',
+  -         name: 'Far 0',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:20',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       }
+        ],
+        on: true,
+        online: false,
+        peers: [
+          {
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:214:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:278:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:277:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { on: true, role: 'acceptor', online: false, self: [Object], peers: [Array], links: [Array], bots: 0, waiting: 0 } },
+    expected: { status: 200, body: { on: true, role: 'acceptor', online: false, self: [Object], peers: [Array], links: [Array], bots: 0, waiting: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:288:13
+✖ a tunnel's link waits for the app to say it is up (5.134792ms)
+  AssertionError [ERR_ASSERTION]: on
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed."
+  -     bots: 0,
+  -     links: [
+  -       {
+  -         bots: 0,
+  -         environmentId: 'other-computer',
+  -         key: '282bf7a6',
+  -         kind: 'computer',
+  -         name: 'Other',
+  -         online: false,
+  -         role: 'acceptor',
+  -         seenAt: '<ms>'
+  -       },
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-n-0',
+  -         key: 'b261b550',
+  -         kind: 'server',
+  -         name: 'Far 0',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:20',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       },
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-place-1',
+  -         held: false,
+  -         key: '<key>',
+  -         kind: 'server',
+  -         name: 'Far',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:11',
+  -         role: 'dialer',
+  -         seenAt: '<ms>',
+  -         via: 'tunnel'
+  -       }
+  -     ],
+  -     on: true,
+  -     online: false,
+  -     peers: [
+  -       {
+  -         bots: 0,
+  -         id: 'other-computer',
+  -         name: 'Other',
+  -         online: false
+  -       }
+  -     ],
+  -     role: 'acceptor',
+  -     self: {
+  -       id: '<self>',
+  -       name: 'Desk'
+  -     },
+  -     waiting: 0
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at same (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:214:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:290:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:288:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed." } },
+    expected: { status: 200, body: { on: true, role: 'acceptor', online: false, self: [Object], peers: [Array], links: [Array], bots: 0, waiting: 0 } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:298:13
+✖ what Rust does not serve is refused in words and writes nothing (0.955084ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '{"v":2,"role":"acceptor","self":{"id":"580b39d7-a08e-4468-9418-21afd27a4165","name":"Desk"},"peers":{"282bf7a6":{"place":{"id":"other-computer","name":"Other"},"bots":[],"sessionId":"e6c2308d-3018-4cbe-835e-4763a6475e66","seenAt":1798001565004}},"threads":{},"work":{}}'
+  - null
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:306:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:298:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '{"v":2,"role":"acceptor","self":{"id":"580b39d7-a08e-4468-9418-21afd27a4165","name":"Desk"},"peers":{"282bf7a6":{"place":{"id":"other-computer","name":"Other"},"bots":[],"sessionId":"e6c2308d-3018-4cbe-835e-4763a6475e66","seenAt":1798001565004}},"threads":{},"work":{}}',
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:316:3
+✖ a Rust place asks a real Node server as a Node place does, and again after a restart, on format 2 (6654.990917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      200,
+  +   501
+  -   200
+    ]
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:326:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 200, 501 ],
+    expected: [ 200, 200 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:316:3
+✖ a Rust place asks a real Node server as a Node place does, and again after a restart, on format 3 (9329.39475ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      200,
+  +   501
+  -   200
+    ]
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:326:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 200, 501 ],
+    expected: [ 200, 200 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:461:13
+✖ each asks as the other does (10.890875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      200,
+  +   501
+  -   200
+    ]
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:464:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:461:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 200, 501 ],
+    expected: [ 200, 200 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:491:13
+✖ an answer that is not one is a failure, retried slowly, never a link (6.803667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  501 !== 200
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:496:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:491:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 501,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:511:13
+✖ a refused sign-in needs pairing and is not asked again until turned on (30037.585333ms)
+  Error: timed out waiting
+      at waitFor (file://<worktree>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:515:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:511:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:539:13
+✖ a hand-off that comes is refused with a kept result, and nothing is fetched (30010.337541ms)
+  Error: timed out waiting
+      at waitFor (file://<worktree>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:549:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:539:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:562:13
+✖ a new session of the other place starts a fresh one here (30002.840333ms)
+  Error: timed out waiting
+      at waitFor (file://<worktree>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:567:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:562:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:575:13
+✖ another place at the address gets nothing: no sign-in is sent and the link needs pairing (30023.919166ms)
+  Error: timed out waiting
+      at waitFor (file://<worktree>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:579:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:575:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:588:13
+✖ a request held open ends when the link is turned off (30029.967209ms)
+  Error: timed out waiting
+      at waitFor (file://<worktree>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:594:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:588:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:602:13
+✖ the sign-in is in no log, answer or file but its own (1.65375ms)
+  AssertionError [ERR_ASSERTION]: what it logged was words
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:605:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:602:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:461:13
+✖ each asks as the other does (8.353875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      200,
+  +   501
+  -   200
+    ]
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:464:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:461:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 200, 501 ],
+    expected: [ 200, 200 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:491:13
+✖ an answer that is not one is a failure, retried slowly, never a link (3.102625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  501 !== 200
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:496:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:491:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 501,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:511:13
+✖ a refused sign-in needs pairing and is not asked again until turned on (30026.505166ms)
+  Error: timed out waiting
+      at waitFor (file://<worktree>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Promise.all (index 1)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:515:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:511:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:539:13
+✖ a hand-off that comes is refused with a kept result, and nothing is fetched (30002.588375ms)
+  Error: timed out waiting
+      at waitFor (file://<worktree>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:549:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:539:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:562:13
+✖ a new session of the other place starts a fresh one here (30030.26275ms)
+  Error: timed out waiting
+      at waitFor (file://<worktree>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:567:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:562:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:575:13
+✖ another place at the address gets nothing: no sign-in is sent and the link needs pairing (30002.757459ms)
+  Error: timed out waiting
+      at waitFor (file://<worktree>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:579:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:575:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:588:13
+✖ a request held open ends when the link is turned off (30017.357417ms)
+  Error: timed out waiting
+      at waitFor (file://<worktree>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:594:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:588:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:602:13
+✖ the sign-in is in no log, answer or file but its own (0.198208ms)
+  AssertionError [ERR_ASSERTION]: what it logged was words
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:605:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:602:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:619:3
+✖ a Rust place asks a Rust server, which restarts, answers as another place, and is asked again on format 2 (2189.760417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  501 !== 200
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:625:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 501,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:619:3
+✖ a Rust place asks a Rust server, which restarts, answers as another place, and is asked again on format 3 (2715.74575ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  501 !== 200
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:625:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 501,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:666:3
+✖ several links at once, beside a place that asks, are kept apart like pinned Node's on format 2 (9634.559166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  501 !== 200
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:678:95)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 501,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:666:3
+✖ several links at once, beside a place that asks, are kept apart like pinned Node's on format 3 (12531.971667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  501 !== 200
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:678:95)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 501,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-link-dial.test.mjs:714:1
+✖ a place with no link asks nothing, and a link that is a month old is still asked (7524.471458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed."
+  -     account: null,
+  -     asleep: false,
+  -     bots: 0,
+  -     links: [
+  -       {
+  -         asleep: false,
+  -         bots: 0,
+  -         environmentId: 'far-old',
+  -         key: '844610d8',
+  -         kind: 'server',
+  -         name: 'Old',
+  -         needsPairing: false,
+  -         online: false,
+  -         origin: 'http://127.0.0.1:9',
+  -         role: 'dialer',
+  -         seenAt: '<ms>'
+  -       }
+  -     ],
+  -     needsPairing: false,
+  -     on: true,
+  -     online: false,
+  -     origin: null,
+  -     peer: null,
+  -     peers: [],
+  -     role: 'dialer',
+  -     running: false,
+  -     self: {
+  -       id: '<self>',
+  -       name: 'Desk'
+  -     },
+  -     waiting: 0
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-link-dial.test.mjs:730:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, body: { error: "This server does not serve that part of the link to the person's other places yet. Nothing was changed." } },
+    expected: { status: 200, body: { on: true, role: 'dialer', online: false, self: [Object], origin: null, account: null, peer: null, peers: [], links: [Array], bots: 0, waiting: 0, running: false, asleep: false, needsPairing: false } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,4 +1,5 @@
 mod bot_lifecycle;
+mod bot_link_dial;
 mod bot_link_file;
 mod bot_link_local;
 mod bot_link_sync;
@@ -2019,6 +2020,7 @@ pub(super) fn router(
         asset_slots: ReadSlots::new(2, 16),
         link: Arc::default(),
     };
+    bot_link_dial::resume(&reads);
     Router::new()
         .route("/api/bots/{id}", get(bot))
         .route(

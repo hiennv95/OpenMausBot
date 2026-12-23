@@ -15,7 +15,14 @@ fuzz_target!(|data: &[u8]| {
         let _ = bot_link::status(&state, &|_| false);
         let _ = bot_link::bots(&state, &|_| false);
         let _ = bot_link::unpair(&state, None);
+        if let Some(key) = state.get("links").and_then(|links| links.as_object()).and_then(|links| links.keys().next()) {
+            let _ = bot_link::end_dial(&state, key);
+        }
     }
+    if let Some(answer) = bot_link::dial::answer(data) {
+        assert!(answer.frames.len() <= 2_000 && answer.frames.iter().all(|(seq, _)| *seq > 0));
+    }
+    assert!(bot_link::ended_entries(data, 0).len() <= 10);
     if let Ok(text) = std::str::from_utf8(data) {
         let cloud = bot_link::cloud_origin_allowed(text);
         assert!(!cloud || bot_link::link_origin_allowed(text));

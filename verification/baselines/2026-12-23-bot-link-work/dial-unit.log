@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running unittests src/lib.rs (target/clippy/debug/deps/omb_backend-c1a47c0d757c3a25)
+
+running 8 tests
+test bot_link::tests::origins_follow_the_network ... ok
+test bot_link::spool::tests::names_never_carry_a_path ... ok
+test bot_link::tests::a_switch_is_one_strict_shape ... ok
+test bot_link::tests::ended_links_are_ten_at_most_and_expire ... ok
+test bot_link::tests::a_record_is_read_by_node_s_schema ... ok
+test bot_link::dial::tests::an_answer_is_strict_and_the_address_is_plain_http ... ok
+test bot_link::tests::pairing_and_unpairing_keep_one_record ... ok
+test bot_link::tests::a_place_this_one_asks_keeps_its_own_record_and_the_sign_in_never_prints ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 233 filtered out; finished in 0.01s
+
