@@ -312,6 +312,51 @@ fn create_desktop_task_checkpoint(
     Ok(TaskSave::Created(Box::new(task)))
 }
 
+/// Registers a built task record (a fork) at the front of a bot's list and selects nothing.
+pub fn prepend_forked_task(
+    lease: &mut WorkspaceLease,
+    bot: &str,
+    record: &Value,
+) -> io::Result<()> {
+    lease.ensure_current()?;
+    let directory = lease.directory();
+    let id = record["threadId"]
+        .as_str()
+        .ok_or_else(|| invalid("a task needs a thread ID"))?
+        .to_owned();
+    if inline::is_inline(directory)? {
+        return inline::prepend_task_record(lease, bot, record);
+    }
+    let mut db = open_settled_registry(directory)?;
+    sql(db.pragma_update(None, "synchronous", "FULL"))?;
+    sql(db.pragma_update(None, "fullfsync", true))?;
+    let transaction = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
+    let (database, generation) = checked_generation(directory, &transaction)?;
+    let bots = checked_roster(directory, &transaction, "bots.json", "bot", generation)?;
+    checked_roster(directory, &transaction, "groups.json", "group", generation)?;
+    if !bots.iter().any(|candidate| candidate["id"] == bot) {
+        return Err(io::Error::new(io::ErrorKind::NotFound, "bot not found"));
+    }
+    prepend_task(&transaction, "bot", bot, &id, record)?;
+    let next = generation + 1;
+    set_generation(&transaction, next)?;
+    let staged = Generation::new(database, next).stage(directory)?;
+    sql(transaction.commit())?;
+    let evidence = staged
+        .persist(directory.join(GENERATION))
+        .map_err(|error| error.error)
+        .and_then(|_| File::open(directory)?.sync_all());
+    if let Err(error) = evidence {
+        return match compensate(&mut db, &id, next + 1) {
+            Ok(()) => Err(error),
+            Err(undo) => Err(io::Error::other(format!(
+                "task {id} commit could not be confirmed ({error}); compensation failed ({undo})"
+            ))),
+        };
+    }
+    Ok(())
+}
+
 fn existing_task(
     db: &Connection,
     kind: &str,

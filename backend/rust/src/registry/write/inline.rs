@@ -63,6 +63,23 @@ pub(super) fn create_task(
     Ok(TaskSave::Created(Box::new(task)))
 }
 
+pub(super) fn prepend_task_record(
+    lease: &WorkspaceLease,
+    bot: &str,
+    record: &Value,
+) -> io::Result<()> {
+    lease.ensure_current()?;
+    let mut bots = read(lease.directory())?;
+    let tasks = bots
+        .iter_mut()
+        .find(|candidate| candidate["id"] == bot)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such bot"))?["tasks"]
+        .as_array_mut()
+        .ok_or_else(|| invalid("no task array"))?;
+    tasks.insert(0, record.clone());
+    write(lease, &bots)
+}
+
 fn locate<'a>(
     bots: &'a mut [Value],
     bot: &str,

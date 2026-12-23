@@ -22,6 +22,7 @@ mod notifications;
 mod read_mark;
 mod selection;
 pub(super) mod task_create;
+pub(super) mod task_fork;
 mod thread_metadata;
 
 pub(super) use read_mark::failed;

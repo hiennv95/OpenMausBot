@@ -1,0 +1,30 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 133
+Progress: resolved 613, reused 613, downloaded 0, added 355
+Progress: resolved 613, reused 613, downloaded 0, added 503
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 4.8s using pnpm v10.33.0
+✖ a client that stalls half way through a body does not hold up the owner on format 3 (18263.861584ms)
+✖ a client that stalls half way through a body does not hold up the owner on format 2 (15877.011834ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34998.395459
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/history.test.mjs:657:3
+✖ a client that stalls half way through a body does not hold up the owner on format 3 (18263.861584ms)
+  [TimeoutError: The operation was aborted due to timeout]
+
+test at backend/rust/tests/differential/history.test.mjs:657:3
+✖ a client that stalls half way through a body does not hold up the owner on format 2 (15877.011834ms)
+  [TimeoutError: The operation was aborted due to timeout]

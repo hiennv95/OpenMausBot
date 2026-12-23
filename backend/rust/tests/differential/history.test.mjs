@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { copyFileSync, mkdirSync, realpathSync, renameSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, realpathSync, renameSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { connect } from "node:net";
 import { createInterface } from "node:readline";
+import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual, promisify } from "node:util";
@@ -130,7 +132,7 @@ async function seed(root, format) {
   return { ...base, ...extra };
 }
 
-async function rig(t, { format = 3, signIn, dispatch = true }) {
+async function rig(t, { format = 3, signIn, dispatch = true, hold }) {
   const root = await mkdtemp(join(tmpdir(), "omb-history-"));
   const tools = await mkdtemp(join(tmpdir(), "omb-history-cli-"));
   const live = {};
@@ -143,7 +145,7 @@ async function rig(t, { format = 3, signIn, dispatch = true }) {
   const seeded = await seed(root, format);
   await writeFile(join(root, "environment-id"), randomUUID());
   const cli = join(tools, "fake-claude");
-  await writeFile(cli, `#!/bin/sh\nexport FAKE_CLAUDE_TOOL_CALLS='[]'\nexec ${quote(process.execPath)} ${quote(upstreamPath("server/testing/fake-claude-cli.ts"))} "$@"\n`, { mode: 0o700 });
+  await writeFile(cli, `#!/bin/sh\nexport FAKE_CLAUDE_TOOL_CALLS='[]'\n${hold ? `export FAKE_CLAUDE_MODE=hang FAKE_CLAUDE_RELEASE=${quote(hold)}\n` : ""}exec ${quote(process.execPath)} ${quote(upstreamPath("server/testing/fake-claude-cli.ts"))} "$@"\n`, { mode: 0o700 });
   await writeFile(join(root, "config.json"), JSON.stringify({
     instances: { claude: { driver: "claudeAgent", config: { cli, tools: [] } } }, ...(signIn ? { signIn } : {}),
   }));
@@ -592,37 +594,219 @@ for (const format of [3, 2]) {
 
 for (const format of [3, 2]) {
   test(`forking a conversation copies its history like pinned Node on format ${format}`, {
+    skip: process.platform === "win32", timeout: 400_000,
+  }, async (t) => {
+    const rigged = await rig(t, { format });
+    const { seeded } = rigged;
+    const phones = { admin: await pair(rigged, ["admin", "client"], "Admin phone"), client: await pair(rigged, ["client"], "Chat phone"),
+      revoked: await pair(rigged, ["admin", "client"], "Lost phone") };
+    for (const [index, side] of sidesOf(rigged).entries()) {
+      await request(side.url, `/api/auth/sessions/${phones.revoked[index].id}`, { method: "DELETE", headers: { origin: side.url, [ownerHeader]: rigged.owner } });
+    }
+    let callers = actors(rigged, phones);
+    const bot = `/api/bots/${seeded.bot}`;
+    const route = (thread) => `${bot}/tasks/${thread}/forks`;
+    const forks = [[], []];
+    const normal = (side, value) => JSON.parse(JSON.stringify(value, (_key, inner) => {
+      const at = typeof inner === "string" ? forks[side].indexOf(inner) : -1;
+      return at >= 0 ? `<fork ${at}>` : inner;
+    }));
+    const compare = async (actor, name, method, path, body) => {
+      who = name;
+      const answer = await both(rigged, callers[actor], method, path, { body });
+      for (const [side, made] of [[0, answer.node], [1, answer.rust]]) {
+        const id = made.body?.task?.threadId;
+        if (id) forks[side].push(id);
+      }
+      const view = { node: normal(0, answer.node), rust: normal(1, answer.rust), label: answer.label };
+      agree(view);
+      return view.node;
+    };
+    const cases = [
+      [seeded.firstTask, "not json"], [seeded.firstTask, {}], [seeded.firstTask, []], [seeded.firstTask, { messageId: 42 }],
+      [seeded.firstTask, { messageId: "seed-line-27", extra: true }], [seeded.firstTask, { latest: false }], [seeded.firstTask, { latest: true, extra: 1 }],
+      [seeded.firstTask, { latest: true, branchLeafId: "" }], [seeded.firstTask, { latest: true, branchLeafId: 5 }],
+      [seeded.firstTask, { latest: true, branchLeafId: "missing-leaf" }], [seeded.firstTask, { messageId: "missing" }],
+      ["missing-thread", { latest: true }], [seeded.otherThread, { latest: true }], [seeded.roomThread, { latest: true }],
+      [seeded.firstTask, { latest: true }], [seeded.firstTask, { latest: true }], [seeded.firstTask, { messageId: "seed-line-26" }],
+      [seeded.firstTask, { messageId: "seed-line-27" }], [seeded.firstTask, { messageId: "seed-line-27" }], [seeded.firstTask, { messageId: "seed-line-0" }],
+      [seeded.firstTask, { latest: true, branchLeafId: "seed-line-224" }], [seeded.firstTask, { latest: true, branchLeafId: "alternate-screen" }],
+      [seeded.active, { latest: true }], [seeded.otherThread, { latest: true }],
+    ];
+    let created = 0;
+    for (const [thread, body] of cases) {
+      const answer = await compare("owner", "owner", "POST", route(thread), body);
+      if (answer.status === 201) created++;
+    }
+    assert.ok(created >= 8, `only ${created} forks were made`);
+    assert.equal((await compare("owner", "owner", "POST", `${bot}/tasks/bad.id/forks`, { latest: true })).status, 404);
+    assert.equal((await compare("owner", "owner", "POST", `/api/bots/missing-bot/tasks/${seeded.firstTask}/forks`, { latest: true })).status, 404);
+    for (const name of ["admin", "client", "revoked", "anonymous", "unknown"]) {
+      for (const body of [{ latest: true }, { messageId: "seed-line-27" }, "{"]) await compare(name, name, "POST", route(seeded.firstTask), body);
+      await compare(name, name, "POST", `${bot}/tasks/bad.id/forks`, { latest: true });
+    }
+    const side = await request(rigged.live.rust.url, route(seeded.firstTask), {
+      method: "POST", headers: { origin: rigged.live.rust.url, [ownerHeader]: rigged.owner, "content-type": "application/json" },
+      body: JSON.stringify({ side: "abc" }),
+    });
+    assert.equal(side.status, 501, JSON.stringify(side.body));
+
+    const read = async (url, index, path) => {
+      const { cursor: _cursor, ...body } = (await request(url, path, { headers: callers.owner(index) })).body;
+      return normal(index, body);
+    };
+    const settled = async (nodeUrl, rustUrl, registry = true) => {
+      assert.ok(forks[0].length >= 12 && forks[0].length === forks[1].length, JSON.stringify(forks));
+      const paths = [...(registry ? [`${bot}?messages=0`] : []), ...forks[0].flatMap((_, at) => [
+        `/api/threads/${"<f>"}/messages?limit=300`, `/api/threads/${"<f>"}/messages?limit=4`, `/api/threads/${"<f>"}/export?format=json`,
+      ].map((path) => ({ at, path })))];
+      for (const entry of paths) {
+        const [nodePath, rustPath] = typeof entry === "string" ? [entry, entry]
+          : [entry.path.replace("<f>", forks[0][entry.at]), entry.path.replace("<f>", forks[1][entry.at])];
+        const [nodeBody, rustBody] = await Promise.all([read(nodeUrl, 0, nodePath), read(rustUrl, 1, rustPath)]);
+        assert.deepEqual(timeless(rustBody), timeless(nodeBody), `fork state differs at ${nodePath}`);
+      }
+    };
+    noDivergence();
+    await settled(rigged.live.node.url, rigged.live.rust.url);
+
+    who = "owner";
+    agree(await both(rigged, callers.owner, "DELETE", `/api/attachments/${NOTE_NAME}`));
+    agree(await both(rigged, callers.owner, "DELETE", `/api/attachments/${OTHER_NAME}`));
+    noDivergence();
+
+    await rigged.stopRust();
+    rigged.live.rust = await rigged.startRust(rigged.root);
+    callers = actors(rigged, phones);
+    await settled(rigged.live.node.url, rigged.live.rust.url, false);
+    who = "owner";
+    const afterRestart = await both(rigged, callers.owner, "POST", route(seeded.firstTask), { body: { latest: true } });
+    for (const [side, made] of [[0, afterRestart.node], [1, afterRestart.rust]]) forks[side].push(made.body.task.threadId);
+    const taskOnly = (side, answer) => ({ status: answer.status, task: normal(side, answer.body.task) });
+    assert.equal(afterRestart.node.status, 201);
+    assert.deepEqual(taskOnly(1, afterRestart.rust), taskOnly(0, afterRestart.node));
+    await settled(rigged.live.node.url, rigged.live.rust.url, false);
+    const restarted = (await read(rigged.live.rust.url, 1, `${bot}?messages=0`)).bot.tasks;
+
+    await rigged.stopRust();
+    const reopened = await rigged.startNode(rigged.root);
+    for (const at of forks[1].keys()) {
+      const [theirs, ours] = await Promise.all([
+        request(reopened.url, `/api/threads/${forks[1][at]}/messages?limit=300`, { headers: { origin: reopened.url, [ownerHeader]: rigged.owner } }),
+        request(rigged.live.node.url, `/api/threads/${forks[0][at]}/messages?limit=300`, { headers: callers.owner(0) }),
+      ]);
+      assert.deepEqual(timeless(normal(1, theirs.body)), timeless(normal(0, ours.body)), `Node reopening Rust's fork ${at}`);
+    }
+    const { bot: bots } = (await request(reopened.url, `${bot}?messages=0`, { headers: { origin: reopened.url, [ownerHeader]: rigged.owner } })).body;
+    assert.deepEqual(timeless(normal(1, bots.tasks.slice(1))), timeless(restarted.slice(1)), "Node's roster from Rust's data");
+    const { lastThreadOrderAt, ...newest } = bots.tasks[0];
+    assert.ok(Number.isFinite(lastThreadOrderAt), "Node stamps the order of a fork it opens");
+    assert.deepEqual(timeless(normal(1, newest)), timeless(restarted[0]), "the fork made after Rust's restart");
+    await reopened.close();
+    const copy = await mkdtemp(join(tmpdir(), "omb-fork-"));
+    t.after(() => removeTempDir(copy));
+    copyVerificationWorkspace(rigged.live.node.dir, copy);
+    copyFileSync(join(rigged.root, "environment-id"), join(copy, "environment-id"));
+    copyFileSync(join(rigged.root, "config.json"), join(copy, "config.json"));
+    const back = await rigged.startRust(copy);
+    for (const at of forks[0].keys()) {
+      const path = `/api/threads/${forks[0][at]}/messages?limit=300`;
+      const [theirs, ours] = await Promise.all([
+        request(rigged.live.node.url, path, { headers: callers.owner(0) }),
+        request(back.url, path, { headers: { origin: back.url, [ownerHeader]: rigged.owner } }),
+      ]);
+      assert.equal(ours.status, 200, `Rust reopening Node's fork ${at}`);
+      assert.deepEqual(timeless(ours.body), timeless(theirs.body), `Rust reopening Node's fork ${at}`);
+    }
+    back.child.kill("SIGTERM");
+    await waitForExit(back.child, { signal: "SIGTERM" });
+    back.lines.close();
+  });
+}
+
+for (const format of [3, 2]) {
+  test(`a conversation that is running a turn refuses a fork like pinned Node on format ${format}`, {
+    skip: process.platform === "win32", timeout: 240_000,
+  }, async (t) => {
+    const release = join(tmpdir(), `omb-release-${randomUUID()}`);
+    t.after(() => rmSync(release, { force: true }));
+    const rigged = await rig(t, { format, hold: release });
+    const { seeded } = rigged;
+    const owner = (index) => ({ origin: sidesOf(rigged)[index].url, [ownerHeader]: rigged.owner });
+    const bot = `/api/bots/${seeded.bot}`;
+    who = "owner";
+    const sent = await both(rigged, owner, "POST", `${bot}/messages`, { body: sendBody(rigged, "Hold this turn", randomUUID()) });
+    assert.equal(sent.node.status, 202, JSON.stringify(sent.node));
+    for (const side of sidesOf(rigged)) {
+      await waitFor(async () => (await request(side.url, `${bot}?messages=0`, { headers: { origin: side.url, [ownerHeader]: rigged.owner } })).body.bot.busy === true, 20_000);
+    }
+    const route = `${bot}/tasks/${seeded.firstTask}/forks`;
+    const busy = await both(rigged, owner, "POST", route, { body: { latest: true } });
+    agree(busy);
+    assert.equal(busy.node.status, 409, JSON.stringify(busy.node));
+    assert.equal(busy.node.body.errorKey, "serverError.forkBusy");
+    const other = await both(rigged, owner, "POST", `${bot}/tasks/${seeded.otherThread}/forks`, { body: { latest: true } });
+    agree(other);
+    noDivergence();
+    writeFileSync(release, "go");
+    for (const side of sidesOf(rigged)) {
+      await waitFor(async () => (await request(side.url, `${bot}?messages=0`, { headers: { origin: side.url, [ownerHeader]: rigged.owner } })).body.bot.busy === false, 20_000);
+    }
+    const after = await both(rigged, owner, "POST", route, { body: { latest: true } });
+    assert.equal(after.node.status, 201, JSON.stringify(after.node));
+    assert.equal(after.rust.status, 201, JSON.stringify(after.rust));
+  });
+}
+
+for (const format of [3, 2]) {
+  test(`a fork that cannot be written leaves nothing behind like pinned Node on format ${format}`, {
     skip: process.platform === "win32", timeout: 240_000,
   }, async (t) => {
     const rigged = await rig(t, { format });
     const { seeded } = rigged;
     const owner = (index) => ({ origin: sidesOf(rigged)[index].url, [ownerHeader]: rigged.owner });
-    const route = (thread) => `/api/bots/${seeded.bot}/tasks/${thread}/forks`;
+    const bot = `/api/bots/${seeded.bot}`;
+    const route = `${bot}/tasks/${seeded.firstTask}/forks`;
+    const dirs = () => sidesOf(rigged).map((side) => side.dir);
+    const state = () => dirs().map((dir) => {
+      const messages = new DatabaseSync(join(dir, "messages.db"), { readOnly: true });
+      const threads = messages.prepare("SELECT thread_id, count(*) AS rows FROM messages GROUP BY thread_id ORDER BY thread_id").all();
+      const leaves = messages.prepare("SELECT thread_id, active_leaf_id FROM thread_state ORDER BY thread_id").all();
+      messages.close();
+      return { threads: JSON.stringify(threads), leaves: JSON.stringify(leaves) };
+    });
+    const roster = async () => (await Promise.all(sidesOf(rigged).map((side, index) =>
+      request(side.url, `${bot}?messages=0`, { headers: owner(index) })))).map(({ body }) => body.bot.tasks.map((task) => task.threadId));
+    const before = { state: state(), roster: await roster() };
     who = "owner";
-    const created = [];
-    for (const [thread, body] of [
-      [seeded.firstTask, "not json"], [seeded.firstTask, {}], [seeded.firstTask, { messageId: 42 }],
-      [seeded.firstTask, { messageId: "seed-line-27", extra: true }], [seeded.firstTask, { latest: false }],
-      ["missing-thread", { latest: true }], [seeded.otherThread, { latest: true }], [seeded.firstTask, { messageId: "missing" }],
-      [seeded.firstTask, { messageId: "alternate-step" }], [seeded.firstTask, { latest: true }],
-      [seeded.firstTask, { messageId: "seed-line-27" }], [seeded.firstTask, { messageId: "seed-line-27" }],
-    ]) {
-      const answer = await both(rigged, owner, "POST", route(thread), { body: typeof body === "string" ? body : body });
-      const made = [answer.node, answer.rust].map((side) => side.body?.task?.threadId);
-      if (made[0]) created.push(made);
-      const same = (side, index) => JSON.parse(JSON.stringify(side, (key, value) =>
-        value === made[index] ? "<fork>" : key === "bot" && value && typeof value === "object" ? { tasks: value.tasks?.length } : value));
-      assert.deepEqual(same(answer.rust, 1), same(answer.node, 0), answer.label + " " + JSON.stringify(body));
+    const refused = async (label, arm, disarm) => {
+      arm();
+      const answer = await both(rigged, owner, "POST", route, { body: { latest: true } });
+      disarm();
+      assert.equal(answer.rust.status, answer.node.status, `${label}: ${answer.rust.body?.error}`);
+      assert.equal(typeof answer.rust.body.error, "string");
+      assert.ok(answer.node.status >= 500, `${label}: Node answered ${JSON.stringify(answer.node)}`);
+      assert.equal(JSON.stringify(state()), JSON.stringify(before.state), `${label}: rows left behind`);
+      assert.deepEqual(await roster(), before.roster, `${label}: roster changed`);
+      noDivergence();
+    };
+    const trigger = (file, sql) => () => {
+      for (const dir of dirs()) { const db = new DatabaseSync(join(dir, file)); db.exec(sql); db.close(); }
+    };
+    const copyHalfWay = `CREATE TRIGGER fork_half BEFORE INSERT ON messages WHEN new.thread_id != '${seeded.firstTask}' AND new.id = 'seed-line-20' BEGIN SELECT RAISE(ABORT, 'disk full'); END`;
+    await refused("history rows", trigger("messages.db", copyHalfWay), trigger("messages.db", "DROP TRIGGER fork_half"));
+    if (format === 3) {
+      const noRoster = "CREATE TRIGGER fork_roster BEFORE INSERT ON threads BEGIN SELECT RAISE(ABORT, 'disk full'); END";
+      await refused("registry row", trigger("registry.db", noRoster), trigger("registry.db", "DROP TRIGGER fork_roster"));
+    } else {
+      const lock = () => { for (const dir of dirs()) chmodSync(dir, 0o500); };
+      const unlock = () => { for (const dir of dirs()) chmodSync(dir, 0o700); };
+      await refused("roster file", lock, unlock);
     }
-    assert.ok(created.length >= 3, "Node made no forks");
-    for (const [index, side] of sidesOf(rigged).entries()) {
-      const copy = created[0][index];
-      const [forked, source] = await Promise.all([copy, seeded.firstTask].map((thread) =>
-        request(side.url, `/api/threads/${thread}/messages?limit=300`, { headers: owner(index) })));
-      assert.equal(forked.status, 200, JSON.stringify(forked.body));
-      assert.equal(forked.body.messages.at(-1).text, "Line 224");
-      assert.ok(source.body.messages.length > 200);
-    }
+    const later = await both(rigged, owner, "POST", route, { body: { latest: true } });
+    assert.equal(later.node.status, 201, JSON.stringify(later.node));
+    assert.equal(later.rust.status, 201, JSON.stringify(later.rust));
+    assert.equal((await roster())[1].length, before.roster[1].length + 1);
   });
 }
 
@@ -649,5 +833,40 @@ for (const format of [3, 2]) {
     }
     noDivergence();
     assert.ok(seen.some(([, leaf]) => leaf === "alternate-screen") && seen.every(([status]) => status === 200 || status === 404), JSON.stringify(seen));
+  });
+}
+
+for (const format of [3, 2]) {
+  test(`a client that stalls half way through a body does not hold up the owner on format ${format}`, {
+    skip: process.platform === "win32", timeout: 240_000,
+  }, async (t) => {
+    const rigged = await rig(t, { format });
+    const { seeded } = rigged;
+    const rust = rigged.live.rust.url;
+    const { hostname, port } = new URL(rust);
+    const sockets = [];
+    t.after(() => { for (const socket of sockets) socket.destroy(); });
+    const stall = (path, type, declared, sent) => {
+      const socket = connect(Number(port), hostname);
+      socket.on("error", () => {});
+      socket.write([`POST ${path} HTTP/1.1`, `host: ${hostname}:${port}`, `origin: ${rust}`, `${ownerHeader}: ${rigged.owner}`,
+        `content-type: ${type}`, `content-length: ${declared}`, "", sent].join("\r\n"));
+      sockets.push(socket);
+    };
+    const quick = async (path, init = {}) => {
+      const response = await fetch(rust + path, {
+        ...init, headers: { origin: rust, [ownerHeader]: rigged.owner, "content-type": "application/json" }, signal: AbortSignal.timeout(5_000),
+      });
+      return response.status;
+    };
+    const file = `/api/threads/${seeded.active}/messages/${seeded.planted.note}/file`;
+    for (let index = 0; index < 12; index++) stall(file, "application/json", 400, '{"path":"');
+    stall("/api/attachments?uploadId=" + randomUUID(), "image/png", 5_000, PNG.subarray(0, 20).toString("latin1"));
+    stall("/api/files?name=a.txt&uploadId=" + randomUUID(), "text/plain", 5_000, "partial");
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    assert.equal(await quick(`/api/threads/${seeded.active}/messages?limit=5`), 200);
+    assert.equal(await quick(`/api/threads/${seeded.active}/messages/${seeded.planted.note}/image`), 404);
+    assert.equal(await quick(`/api/bots/${seeded.bot}/active-branch`, { method: "POST", body: JSON.stringify({ threadId: seeded.firstTask, messageId: "seed-line-224" }) }), 200);
+    assert.equal(await quick(file, { method: "POST", body: JSON.stringify({ path: NOTE_NAME }) }), 200);
   });
 }
