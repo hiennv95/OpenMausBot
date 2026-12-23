@@ -74,3 +74,31 @@ Evidence: `red-files-write.log` (22 tests, 0 pass on the earlier binary), `green
 `defect-files-overwrite.log` (a file in the way unlinked: 10 fail, in the conflict, bad path, link and restart tests, both formats), `defect-files-follow-links.log` (folders opened following links: 6 fail, the link and restart tests).
 `green-conversation-writes-s2.log` and `green-mobile-standalone-s2.log` are the same 104/2/3 and 13/2 as before this slice; `green-cargo-*-s2.log` the cargo tests.
 Left over: no fixture fills the disk, so "disk full" is untested; a hang-up is tested, a `kill -9` between parts is the restart test's.
+
+## Slice 4 (part): `GET` and `POST /api/cloud-send/copied`
+
+Tested by `move-copied.test.mjs` (formats 2 and 3, against pinned Node; 18 tests) and unit tests in `src/cloud_send/copied.rs`; the body has a fuzz target.
+
+* `cloud-copied.json` in the data folder, the file Node keeps: `{ v: 1, bots: { <id>: [{ environmentId, label, first, at }] } }`, two-space indent and a newline, keys that look like array indexes first as JavaScript lists them.
+  Written whole (a staging file, `fsync`, rename), read without following a link; one that does not parse or has any entry out of shape reads as nothing copied.
+* GET: any caller the route lets in. POST: only the owner (Node's 403 for anyone else); only bots this server has are recorded; a place already noted for a bot moves only its `at` and label;
+  `seen` bots are noted only when that place is already theirs. 22 bodies the schema refuses and 5 raw ones (broken JSON, empty, a reserved key) are compared with Node (status and file); unknown keys are dropped; 512 KiB limit.
+* Restart, `kill -9`, and each of Node and Rust recording on the file the other wrote: the same file after each step (times set to 0 for comparison, because each server stamps its own clock).
+
+Evidence: `green-move-s4.log` (227 tests, 225 pass; the 2 failures are one flaky `EPIPE` in `move-files-write` format 3, a client still sending 8 MiB to a server that had already refused the part. The test now asks such a refusal once more, and `green-files-write-after-retry.log` is 24 of 24, three runs in a row. Covers: move-freeze, move-files-write, move-copied, cloud-send-*, bot-move-*, desktop-readiness), `green-conversation-writes-s4.log` and `green-mobile-standalone-s4.log` (the same 104 pass, 2 fail, 3 skipped and 13 pass, 2 fail as before), `green-cargo-*-s4.log`; `red-copied.log` (18 tests, 0 pass before), `defect-copied-records-strangers.log` (bots this server lacks are recorded: 6 fail, in the recording and refused-body tests, both formats).
+
+## Left at 501 (slices 3 and 4)
+
+Every one answers 501 in words (its refusals before that — 403 for a phone or a member, 404 where Node's is 404, 405 — are Node's and are tested by `cloud-send-gate`):
+
+* `POST /api/cloud-send/chats`, `/chats/settings`, `/chats/owner`, `POST /chats/attachment/:name`: **not started.** They write message rows and the room's settings into `messages.db` and registry parts with parents, order,
+  active leaf and the snapshot and live event stream behind it. Needs: a writer of conversation rows from outside (a copy of `cloud-send-chats.ts`' insert and its lineage rules), the thread-row store
+  switch (`OMB_THREAD_ROWS`), and a test that Node reopens the result. Rust has the reader (`/chats/rows`) only.
+* `POST /api/cloud-send/scope` and every `?scope=` read: a scope is only useful to the reads that filter by it (`/manifest`, `/files`, `/chats*`); `/files` GET and `/chats*` do not take it, and `/manifest` stays 501. Answers 409 for `?scope=` as before.
+* `POST /api/cloud-send/home`, `/lease`, `/arrived`: need the arrival record (`bot-arrivals.json`) and a lease on a bot's folder that the rest of Rust respects; Rust has neither.
+* `/kind` (GET, PUT, DELETE): needs the bot's kind store and the skills listing with their enabled state.
+* `/memory`: needs the learned and forgotten memory, team memory and the journal.
+* `/manifest` and the root comparison (`GET /api/cloud-send`): need `canonicalJson`/`partHash` over logins, the vault, secrets, 1Password, connections, calls, routines, webhooks, app events and waits.
+* `/changes`: needs the same hashes and the sync cursor.
+* `/verify-secrets`: needs the vault and `PERSONAL_SECRETS`.
+* `DELETE /api/move/freeze` with `{ automations: "off" }`: needs the routines, calls, webhooks, app events and waits stores.

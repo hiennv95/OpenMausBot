@@ -13,8 +13,13 @@ const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const PART = 8 * 1024 * 1024;
 
 const query = (bytes, path, extra = {}) => new URLSearchParams({ path, size: String(bytes.length), sha256: sha(bytes), offset: "0", mode: "new", ...extra });
-const send = (side, headers, q, bytes) => fetch(`${side.url}/api/cloud-send/files?${q}`, { method: "POST", headers: { "content-type": "application/octet-stream", ...headers }, body: bytes, signal: AbortSignal.timeout(30_000) })
-  .then(async (response) => ({ status: response.status, body: await response.json().catch(() => null) }));
+const closedEarly = (error) => ["EPIPE", "ECONNRESET", "UND_ERR_SOCKET"].includes(error?.cause?.code ?? error?.code);
+const send = (side, headers, q, bytes, again = true) => fetch(`${side.url}/api/cloud-send/files?${q}`, { method: "POST", headers: { "content-type": "application/octet-stream", ...headers }, body: bytes, signal: AbortSignal.timeout(30_000) })
+  .then(async (response) => ({ status: response.status, body: await response.json().catch(() => null) }), (error) => {
+    // A server that refuses a part answers and closes before the client has sent all of it; a refusal changes nothing, so it is asked once more.
+    if (!again || !closedEarly(error)) throw error;
+    return send(side, headers, q, bytes, false);
+  });
 
 const tree = (dir) => {
   const out = {};

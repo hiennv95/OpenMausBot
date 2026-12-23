@@ -1,0 +1,41 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 399
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+▶ bot files come in parts like pinned Node's, on format 2
+  ✔ a whole file lands, and asked again changes nothing (21.79725ms)
+  ✔ a file of no bytes, and one in parts that resumes where the copy ends (403.72425ms)
+  ✔ a part beyond 8 MiB is refused and a file that arrives different is dropped (29.074833ms)
+  ✔ a file that is there is a conflict unless the move names the one it replaces (49.462167ms)
+  ✔ what is not a bot file, has no bot, or is not well formed answers as Node does (309.266125ms)
+  ✔ nothing is written through a link, and a link in the way is a conflict (20.400583ms)
+  ✔ a hang-up part way through a part keeps nothing of it (32.621125ms)
+  ✔ a restart between parts goes on from the bytes kept, and each opens what the other wrote (4073.134083ms)
+✔ bot files come in parts like pinned Node's, on format 2 (7481.17625ms)
+▶ bot files come in parts like pinned Node's, on format 3
+  ✔ a whole file lands, and asked again changes nothing (19.976042ms)
+  ✔ a file of no bytes, and one in parts that resumes where the copy ends (400.152792ms)
+  ✔ a part beyond 8 MiB is refused and a file that arrives different is dropped (27.11225ms)
+  ✔ a file that is there is a conflict unless the move names the one it replaces (48.84725ms)
+  ✔ what is not a bot file, has no bot, or is not well formed answers as Node does (309.101167ms)
+  ✔ nothing is written through a link, and a link in the way is a conflict (20.104666ms)
+  ✔ a hang-up part way through a part keeps nothing of it (32.768042ms)
+  ✔ a restart between parts goes on from the bytes kept, and each opens what the other wrote (4074.666458ms)
+✔ bot files come in parts like pinned Node's, on format 3 (7450.72475ms)
+✔ only the owner moves files in, as Node says, format 2, one owner (2607.146791ms)
+✔ only the owner moves files in, as Node says, format 2, two admins (2584.99875ms)
+✔ only the owner moves files in, as Node says, format 2, a member (2593.578583ms)
+✔ only the owner moves files in, as Node says, format 3, one owner (2638.423667ms)
+✔ only the owner moves files in, as Node says, format 3, two admins (2615.147ms)
+✔ only the owner moves files in, as Node says, format 3, a member (2615.610583ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 30969.15675

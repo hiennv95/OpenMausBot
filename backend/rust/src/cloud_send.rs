@@ -2,6 +2,7 @@
 
 pub mod bodies;
 pub mod chats;
+pub mod copied;
 pub mod file_writes;
 pub mod files;
 pub mod rows;

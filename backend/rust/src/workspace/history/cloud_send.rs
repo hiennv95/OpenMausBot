@@ -8,7 +8,7 @@ use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
 use omb_backend::cloud_send::chats::{self, Roster};
 use omb_backend::cloud_send::{bodies, transcript::stored_name};
-use omb_backend::cloud_send::{file_writes, files};
+use omb_backend::cloud_send::{copied, file_writes, files};
 use omb_backend::js_data;
 use omb_backend::registry::{Part, ReadError, read_leased_part};
 use rusqlite::{Connection, TransactionBehavior};
@@ -151,8 +151,8 @@ pub(super) async fn serve(
         "/kind" if method == Method::PUT => {
             owner_only(&caller, "Only My Cloud's owner can move things into it.")
         }
-        "/copied" if get => unserved(),
-        "/copied" if post => owner_only(&caller, "Only My Cloud's owner can copy things into it."),
+        "/copied" if get => copied_get(&reads).await,
+        "/copied" if post => copied_post(&reads, &caller, body).await,
         "/memory" if get => unserved(),
         "/memory" if post => owner_only(&caller, "Only My Cloud's owner can move memory into it."),
         "/kind" | "/copied" | "/memory" => not_allowed(),
@@ -725,4 +725,61 @@ fn put_failed() -> Response {
         StatusCode::SERVICE_UNAVAILABLE,
         "Could not write this computer's files.",
     )
+}
+
+const COPIED_SHAPE: &str = "send { v: 1, from: { environmentId, label }, bots }";
+
+async fn data_root(reads: &Reads) -> io::Result<std::fs::File> {
+    let lease = reads.lease.clone().lock_owned().await;
+    tokio::task::spawn_blocking(move || lease.open_root())
+        .await
+        .map_err(io::Error::other)?
+}
+
+async fn copied_get(reads: &Reads) -> Response {
+    let found = async {
+        let root = data_root(reads).await?;
+        tokio::task::spawn_blocking(move || copied::kept(&root))
+            .await
+            .map_err(io::Error::other)
+    }
+    .await;
+    match found {
+        Ok(bots) => answer(StatusCode::OK, json!({"v": 1, "bots": bots})),
+        Err(cause) => io_failed("copied bots", &cause),
+    }
+}
+
+async fn copied_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
+    if !caller.owner {
+        return say(
+            StatusCode::FORBIDDEN,
+            "Only My Cloud's owner can copy things into it.",
+        );
+    }
+    let sent = match read_body(body, copied::BODY_MAX).await {
+        Ok(sent) => sent,
+        Err(refusal) => return refusal,
+    };
+    let Some(mut sent) = copied::copy(&sent) else {
+        return say(StatusCode::BAD_REQUEST, COPIED_SHAPE);
+    };
+    let recorded = async {
+        let (bots, _, _) = roster(reads).await?;
+        let here = |id: &String| bots.iter().any(|record| record["id"] == id.as_str());
+        sent.bots.retain(here);
+        sent.seen.retain(here);
+        let root = data_root(reads).await?;
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |since| u64::try_from(since.as_millis()).unwrap_or(0));
+        tokio::task::spawn_blocking(move || copied::record(&root, &sent, now))
+            .await
+            .map_err(io::Error::other)?
+    }
+    .await;
+    match recorded {
+        Ok(recorded) => answer(StatusCode::OK, json!({"v": 1, "recorded": recorded})),
+        Err(cause) => io_failed("copied bots", &cause),
+    }
 }

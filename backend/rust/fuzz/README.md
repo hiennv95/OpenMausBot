@@ -11,7 +11,7 @@ libFuzzer targets for the parsers that read input from outside the backend. None
 | `backup_container` | A `.ombbackup` file: its size, magic and header checks, before any key is derived |
 | `device_store` | `devices.json`, then save and reload |
 | `bot_link_bodies` | The bodies of `PUT /api/bot-link` and `POST /api/bot-link/pair`, `bot-link.json` and `bot-link-ended.json` |
-| `cloud_send_bodies` | The bodies of `POST /api/cloud-send/chats/verify` and `/chats/attachments`, the query of `POST /api/cloud-send/files`, and the attachment paths a conversation row names |
+| `cloud_send_bodies` | The bodies of `POST /api/cloud-send/chats/verify` and `/chats/attachments`, the query of `POST /api/cloud-send/files`, the body of `POST /api/cloud-send/copied`, and the attachment paths a conversation row names |
 | `harness_json` | Harness MCP request JSON |
 | `redact_credentials` | Text and held credentials passed to credential redaction |
 | `sse_replay` | Frames pushed into the SSE replay buffer |

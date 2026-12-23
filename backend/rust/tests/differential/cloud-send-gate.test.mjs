@@ -5,14 +5,14 @@ import { SERVERS, callers, dirless } from "./cloud-send-callers.mjs";
 const SERVED = [
   ["GET", "/api/cloud-send/chats"], ["GET", "/api/cloud-send/chats/ids?thread=x"], ["GET", "/api/cloud-send/chats/rows?thread=x"],
   ["GET", "/api/cloud-send/chats/attachment/x"], ["GET", "/api/cloud-send/files"], ["GET", "/api/cloud-send/files?path=x&offset=0&length=1"], ["POST", "/api/cloud-send/chats/verify", "{}"], ["POST", "/api/cloud-send/chats/attachments", "{}"],
-  ["GET", "/api/move/freeze"], ["POST", "/api/move/freeze", '{"cloud":"no"}'], ["DELETE", "/api/move/freeze", "{}"], ["POST", "/api/cloud-send/files"],
+  ["GET", "/api/move/freeze"], ["POST", "/api/move/freeze", '{"cloud":"no"}'], ["DELETE", "/api/move/freeze", "{}"], ["POST", "/api/cloud-send/files"], ["GET", "/api/cloud-send/copied"], ["POST", "/api/cloud-send/copied", "{}"],
 ];
 const NOT_SERVED = [
   ["GET", "/api/cloud-send"], ["GET", "/api/cloud-send?item=bot:x"], ["GET", "/api/cloud-send/changes?bots=x"], ["GET", "/api/cloud-send/manifest"],
   ["POST", "/api/cloud-send/chats", "{}"], ["POST", "/api/cloud-send/chats/settings", "{}"], ["POST", "/api/cloud-send/chats/owner", "{}"],
   ["GET", "/api/cloud-send/kind?key=x"], ["PUT", "/api/cloud-send/kind", "{}"],
-  ["DELETE", "/api/cloud-send/kind?key=x"], ["GET", "/api/cloud-send/memory"], ["POST", "/api/cloud-send/memory", "{}"], ["GET", "/api/cloud-send/copied"],
-  ["POST", "/api/cloud-send/copied", "{}"], ["POST", "/api/cloud-send/scope", "{}"], ["POST", "/api/cloud-send/home", "{}"], ["POST", "/api/cloud-send/lease", "{}"],
+  ["DELETE", "/api/cloud-send/kind?key=x"], ["GET", "/api/cloud-send/memory"], ["POST", "/api/cloud-send/memory", "{}"],
+  ["POST", "/api/cloud-send/scope", "{}"], ["POST", "/api/cloud-send/home", "{}"], ["POST", "/api/cloud-send/lease", "{}"],
   ["POST", "/api/cloud-send/arrived", "{}"], ["POST", "/api/cloud-send/automations-off", "{}"], ["POST", "/api/cloud-send/verify-secrets", "{}"],
   ["GET", "/api/cloud-send/nothing"], ["GET", "/api/cloud-send/chats?scope=gone"], ["PUT", "/api/move/freeze", "{}"], ["PATCH", "/api/move/freeze", "{}"],
 ];
