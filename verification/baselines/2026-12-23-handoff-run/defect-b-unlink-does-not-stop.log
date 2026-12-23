@@ -1,0 +1,74 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 2.3s using pnpm v10.33.0
+✖ bye while work runs stops the turn and leaves no row running, on format 2 (22225.622083ms)
+✖ unlinking the place while its work runs stops the turn, on format 2 (21715.32875ms)
+✖ a second admin signing in ends the link and stops its work, on format 2 (21803.275833ms)
+✖ bye while work runs stops the turn and leaves no row running, on format 3 (21919.855917ms)
+✖ unlinking the place while its work runs stops the turn, on format 3 (22008.044875ms)
+✖ a second admin signing in ends the link and stops its work, on format 3 (22029.066333ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 0
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 132086.044875
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:66:3
+✖ bye while work runs stops the turn and leaves no row running, on format 2 (22225.622083ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:73:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:79:3
+✖ unlinking the place while its work runs stops the turn, on format 2 (21715.32875ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:87:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:92:3
+✖ a second admin signing in ends the link and stops its work, on format 2 (21803.275833ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:101:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:66:3
+✖ bye while work runs stops the turn and leaves no row running, on format 3 (21919.855917ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:73:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:79:3
+✖ unlinking the place while its work runs stops the turn, on format 3 (22008.044875ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:87:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:92:3
+✖ a second admin signing in ends the link and stops its work, on format 3 (22029.066333ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:101:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

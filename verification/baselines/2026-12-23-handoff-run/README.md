@@ -7,6 +7,7 @@ Run from the repository root:
 
 ```
 node verification/with-upstream.mjs node --test backend/rust/tests/differential/handoff-run.test.mjs
+node verification/with-upstream.mjs node --test backend/rust/tests/differential/handoff-run-stop.test.mjs
 ```
 
 `OMB_RUST_BIN` names the binary under test. Paths in the logs here show the repository as `<repo>`, the account's home
@@ -45,13 +46,36 @@ as `~` and the host as `fixture-host.local`.
   (`provider_error`); after a kill, the one the start-up settle gave.
 - The failure text of an engine that cannot start is Rust's, not Node's.
 
+## How work ends without an answer
+
+The far place always gets a `result`, unless it is the one that left. No turn is left running for a place that is gone,
+and no row stays running or waiting (`handoff-run-stop.test.mjs`, both formats).
+
+| Way | Rows | Far place |
+| --- | --- | --- |
+| It cancels work that waits (the turn never started) | root and child cancelled, "Stopped by <name>", as Node (same rows) | `result` stopped, as Node |
+| It cancels work that runs | the turn is stopped; rows as above | `result` stopped, as Node |
+| It cancels work Rust does not know | recorded as stopped | `result` stopped, as Node |
+| `bye`, or the person unlinks that place | turn stopped, rows cancelled with "The link to <place> was turned off, so this work was stopped." | none: the place is gone |
+| A second admin signs in | the link ends with the sign-in's own refusal, then as `bye` | none |
+| The bot is paused while work waits (a hold by a move takes the same path, `bot_turn_refusal`, and has no test of its own) | the work is not started; its child fails | `result` failed with the pause words |
+| The bot is deleted while work runs | the turn is stopped by the delete; the child ends stopped | `result` failed |
+| The server stops while work runs | the turn ends as the engine's stop ends it; the result is kept and sent when the place asks again | `result` failed |
+| The server is killed while work runs | the start-up settle ends the child failed; Rust does not resume | `result` failed, the child's words |
+
+Gaps: a bot held by a move *while its turn runs* is not stopped (Node does not stop it either); only work still waiting
+is refused. Pausing a bot that runs work does not stop that turn.
+
 ## Files
 
-- `red-handoff-run.log`: the test file against the binary built from the parent commit (18 of 20 fail; the two that
-  pass are the default-build ones, which must not change).
-- `green-handoff-run.log`: the test file against this commit (22 pass).
+- `red-handoff-run.log`, `red-handoff-run-stop.log`: the two test files against the binary built from the parent
+  commit (the first: 18 of 20 fail, the two that pass are the default-build ones which must not change; the second: 0
+  of 16 pass).
+- `green-handoff-run.log` (22 pass), `green-handoff-run-stop.log` (16 pass): against this commit.
 - `defect-a-file-size-unchecked.log`: the size check removed; the file test fails on both formats.
-- `gate.txt`: the checks run before the commit.
+- `defect-b-unlink-does-not-stop.log`: a link that ends no longer stops its work; the `bye`, unlink and second-admin
+  tests fail on both formats (6 of 6).
+- `gate.txt`: the checks run before the commits.
 
 ## Known gaps
 
