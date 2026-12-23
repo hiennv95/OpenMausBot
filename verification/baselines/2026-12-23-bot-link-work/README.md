@@ -70,3 +70,21 @@ Approved by the user: `tokio-rustls` 0.26 (default features off; `ring`, `tls12`
 - Tests: unit tests in `src/bot_link/dial.rs` make certificates with the system openssl in a temporary directory and hand the test root to a connector constructor argument (the release build has no switch): valid; signed by a stranger; wrong name; expired; a handshake that never finishes; plain http on the secure port. In each failing case the far side received nothing (checked on the raw socket or the decrypted bytes). With the stranger also trusted, the self-made case fails the test (mutation tried, reverted). Differential: a Node `https` server with a self-made certificate gets no request from either Node or Rust (`tlsClientError` seen, 0 requests); `https://127.0.0.1:9` links are kept as Node keeps them. Not tested over TLS: a full sync (no release switch for a test root, by design).
 - Binary size: 18,907,792 bytes before, 20,445,408 after (+1,537,616, +8.1%). Idle resident memory after start (Rust, seeded fixture, 3 s idle, two runs each): 13,104 and 12,960 KiB before, 13,120 and 13,040 KiB after.
 - Runs: red with the binary of 874a26b0 (so it also fails the three corrections, which came after it): 81 tests, 71 pass, 10 fail ([tls-red.log](tls-red.log)); green 81/81, 0 skipped ([tls-green.log](tls-green.log)); `cargo test --lib bot_link` 12 pass ([tls-unit.log](tls-unit.log)); regression, 14 files: 363 tests, 360 pass, 3 fail: `paired`, the typed-code parent, and "the desktop main process reads Node's saved bot holds" (Node verification server did not become ready under load; alone it passes: [tls-rerun.log](tls-rerun.log)): [tls-regression.log](tls-regression.log).
+
+## 1f. Running hand-offs: the Node records, and where Rust stands (no code in this section)
+
+Node's accepting side (`bot-link/link.ts:380-410`, `take` of a `handoff` frame) writes these, in this order, for one hand-off:
+
+1. `coordinator.beginTurn({id: root, address, brief, level, opener})`: a root assignment row in `runtime.db` (`assignments`, plus `assignment_events`), with the requester `external_runtime` and an origin `{kind, source: "peer"|"routine", ref, quote?}`.
+2. The thread: `state.threads["<peer>:<their thread>"]`; if it is missing or gone, `deps.openThread(bot, "@<name> · work", from, text)` creates a bot thread file (messages store, both formats) named for the sender.
+3. `coordinator.enqueue(address, root, undefined, target, text, {mode, reply, thread:"standing", doneWhen?})`: the child assignment row (`queued`) in `runtime.db`, which the coordinator then runs as a turn of the bot.
+4. Files that came with it: `deps.files.crossed(node.id, "sent", from, files)` (file rows, the spool).
+5. `state.work[frame.id]` in `bot-link.json` with `child = node.id`.
+6. The "handed" line (`deps.handed`, `host/handed-line.ts`): a line in the bot's main chat saying work arrived from the other place (not for a room's turn).
+7. `coordinator.endTurn(root, {ok: true})`; for `mode: "notify"` the result is recorded at once.
+
+Later, a run's result goes back as a `result` frame, a stop as a `cancel`, and each is kept in `state.work` until acknowledged.
+
+Rust today: `coordinator_record.rs` only settles rows as `failed` at startup (it reads `runtime.db`, and its only INSERT is in a test); no Rust code writes a `queued` assignment, there is no coordinator that runs one, `OMB_CLAUDE_DISPATCH=1` is the only way a turn runs at all, and I found no Rust writer of the "handed" line or of a thread opened for a peer. So the hand-off is not an extension of one writer: items 1, 3, 6 and the turn that runs and answers are a new piece (an assignment writer with the coordinator's queue, statuses and events, compared row by row with Node), and item 2 needs a thread writer that the Rust workspace does not have for this case.
+
+Plan: that assignment writer is a slice of its own, with its own comparison against Node's `runtime.db`, before any hand-off runs. On the default build nothing changes: a hand-off is refused with a kept row, the hello lists no bots, and nothing is advertised.
