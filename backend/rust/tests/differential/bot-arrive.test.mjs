@@ -3,7 +3,7 @@ import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { copyFileSync, readFileSync } from "node:fs";
-import { copyFile, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -19,22 +19,6 @@ const binary = process.env.OMB_RUST_BIN ?? fileURLToPath(new URL("../../target/r
 const ownerHeader = "x-openmausbot-desktop-owner";
 const run = promisify(execFile);
 
-const ACME = { id: "team-acme", name: "Acme" };
-const BETA = { id: "team-beta", name: "Beta" };
-const CLOUD = { id: "my-cloud", name: "My Cloud" };
-const LAPTOP = { id: "computer-laptop", name: "Laptop" };
-const GARAGE = { id: "place-s0a1b2c3d", name: "Garage" };
-const SHED = { id: "place-s1f2e3d4c", name: "Shed" };
-
-const TIME_KEYS = new Set(["at", "lapseAt", "hold"]);
-const timeless = (value) => {
-  if (Array.isArray(value)) return value.map(timeless);
-  if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([key, inner]) =>
-      [key, TIME_KEYS.has(key) && typeof inner === "number" ? "<ms>" : timeless(inner)]));
-  }
-  return value;
-};
 
 async function request(origin, path, options = {}) {
   const response = await fetch(origin + path, { ...options, signal: AbortSignal.timeout(20_000) });
@@ -106,8 +90,6 @@ async function startNode(source, owner, seeded, env = {}, signIn) {
   });
   return { node, url: node.info.url, dir: node.info.dataDir };
 }
-
-
 
 const phoneHeaders = (token) => ({ authorization: `Bearer ${token}` });
 const ids = { fresh: randomUUID(), fresh2: randomUUID(), model: randomUUID(), unoffered: randomUUID(), phone: randomUUID() };
@@ -234,9 +216,8 @@ for (const format of [2, 3]) {
     await t.test("a request that is not a good arrival is refused and nothing is written", async () => {
       const before = await agree("start");
       const team = { id: "my-cloud", name: "My Cloud" };
-      const first = [...Object.values(known)][0];
+      const first = Object.values(known)[0];
       const thread = (await request(live.node.url, "/api/bots?messages=0", { headers: ownerHeaders(live.node.url) })).body.bots.find((bot) => bot.id === first).threadId;
-      const room = JSON.parse(await readFile(join(live.node.dir, "groups.json"), "utf8"))[0];
       const bad = [
         "{", "null", "[]", "1", { arriving: team }, arrive(ids.fresh, { arriving: null }), arrive(ids.fresh, { arriving: [] }),
         arrive(ids.fresh, { arriving: {} }), arrive(ids.fresh, { arriving: { team: null } }), arrive(ids.fresh, { arriving: { team, extra: 1 } }),
@@ -331,7 +312,7 @@ const SIGN_IN = [
 for (const format of [2, 3]) {
   test(`a bot arrives only where one person signs in, like pinned Node on format ${format}`, {
     skip: process.platform === "win32", timeout: 600_000,
-  }, async (t) => {
+  }, async () => {
     for (const [label, env, takes] of SIGN_IN) {
       const root = await mkdtemp(join(tmpdir(), "omb-bot-arrive-who-"));
       const owner = randomBytes(32).toString("base64url");

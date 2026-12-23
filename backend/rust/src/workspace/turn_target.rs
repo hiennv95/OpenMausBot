@@ -37,6 +37,14 @@ pub(super) fn receipt_router(
         conversations,
         dispatch: super::claude_dispatch::Dispatch::opt_in(audit, harness),
     };
+    if let Some(dispatch) = &state.dispatch {
+        state
+            .conversations
+            .app
+            .workspace
+            .runs
+            .bind_turns(state.conversations.clone(), dispatch.clone());
+    }
     let routes = Router::new()
         .route(
             "/api/bots/{id}/messages",

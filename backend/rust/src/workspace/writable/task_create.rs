@@ -275,6 +275,7 @@ pub(in crate::workspace) async fn create(
         quiet: body.contains_key("quiet"),
         start,
         device,
+        opened_by: None,
     };
     tokio::task::spawn_blocking(move || {
         let _slot = slot;
@@ -289,19 +290,20 @@ pub(in crate::workspace) async fn create(
     })
 }
 
-struct NewTask {
-    title: String,
-    select: bool,
-    approval: Option<TaskApproval>,
-    send_id: Option<DesktopSendId>,
-    cwd: Option<Value>,
-    project: Option<Value>,
-    quiet: bool,
-    start: Option<Value>,
-    device: Option<String>,
+pub(in crate::workspace) struct NewTask {
+    pub(in crate::workspace) title: String,
+    pub(in crate::workspace) select: bool,
+    pub(in crate::workspace) approval: Option<TaskApproval>,
+    pub(in crate::workspace) send_id: Option<DesktopSendId>,
+    pub(in crate::workspace) cwd: Option<Value>,
+    pub(in crate::workspace) project: Option<Value>,
+    pub(in crate::workspace) quiet: bool,
+    pub(in crate::workspace) start: Option<Value>,
+    pub(in crate::workspace) device: Option<String>,
+    pub(in crate::workspace) opened_by: Option<Value>,
 }
 
-fn persist(
+pub(in crate::workspace) fn persist(
     writes: &ConversationWrites,
     lease: &mut WorkspaceLease,
     bot_id: &str,
@@ -328,6 +330,7 @@ fn persist(
         quiet,
         start,
         device,
+        opened_by,
     } = new;
     let main = projected["mainThreadId"]
         .as_str()
@@ -354,10 +357,12 @@ fn persist(
                 .collect()
         })
         .unwrap_or_default();
+    let shown_opener = opened_by.clone();
     let options = TaskOptions {
         model_selection: start.clone(),
         quiet,
         device,
+        opened_by,
         ..TaskOptions::default()
     };
     let admit = |options: &mut TaskOptions| {
@@ -444,6 +449,9 @@ fn persist(
     }
     if task.quiet == Some(true) {
         wire["quiet"] = json!(true);
+    }
+    if let Some(by) = shown_opener {
+        wire["openedBy"] = by;
     }
     if let Some(key) = task.creation_key() {
         wire["creationKey"] = json!(key);

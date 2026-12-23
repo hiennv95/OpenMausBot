@@ -92,13 +92,14 @@ pub struct Turn {
     pub id: String,
 }
 
-type Validate = Box<dyn Fn(&Rec, Option<&Rec>) -> Option<String>>;
+type Validate = Box<dyn Fn(&Rec, Option<&Rec>) -> Option<String> + Send>;
 
 pub struct Runtime {
     store: Store,
     limits: Limits,
-    now: Box<dyn Fn() -> u64>,
+    now: Box<dyn Fn() -> u64 + Send>,
     validate: Validate,
+    engaged: Box<dyn Fn(&str) -> bool + Send>,
     held_for: RefCell<HashMap<String, String>>,
 }
 
@@ -153,12 +154,13 @@ fn bump(map: &mut serde_json::Map<String, Value>, key: &str, by: u64) -> u64 {
 }
 
 impl Runtime {
-    pub fn new(store: Store, limits: Limits, now: impl Fn() -> u64 + 'static) -> Self {
+    pub fn new(store: Store, limits: Limits, now: impl Fn() -> u64 + Send + 'static) -> Self {
         Self {
             store,
             limits,
             now: Box::new(now),
             validate: Box::new(|_, _| None),
+            engaged: Box::new(|_| false),
             held_for: RefCell::new(HashMap::new()),
         }
     }
@@ -166,9 +168,15 @@ impl Runtime {
     /// What the host refuses to let a node run or answer (Node's `host.validate`).
     pub fn validating(
         mut self,
-        validate: impl Fn(&Rec, Option<&Rec>) -> Option<String> + 'static,
+        validate: impl Fn(&Rec, Option<&Rec>) -> Option<String> + Send + 'static,
     ) -> Self {
         self.validate = Box::new(validate);
+        self
+    }
+
+    /// Conversations that something outside the record is working in, so queued work for them waits.
+    pub fn engaging(mut self, engaged: impl Fn(&str) -> bool + Send + 'static) -> Self {
+        self.engaged = Box::new(engaged);
         self
     }
 
@@ -564,6 +572,11 @@ impl Runtime {
     /// a root whose hand-offs all came back settles, and queued work that may start is claimed and recorded as started.
     /// Returns the ids it started; a turn that runs them is for the caller.
     pub fn tick(&self) -> io::Result<Vec<Turn>> {
+        self.tick_for(&|_| true)
+    }
+
+    /// `mine`: the queued rows this caller can run. The others stay queued.
+    pub fn tick_for(&self, mine: &dyn Fn(&str) -> bool) -> io::Result<Vec<Turn>> {
         for snapshot in self.store.all(&Filter {
             non_terminal: true,
             ..Filter::default()
@@ -613,7 +626,7 @@ impl Runtime {
                 self.settle(&mut n, "completed", "done", None, false)?;
             }
         }
-        self.dispatch_due()
+        self.dispatch_due(mine)
     }
 
     fn unreported(&self) -> io::Result<Vec<String>> {
@@ -646,7 +659,7 @@ impl Runtime {
             .update(&n, Some(&self.event("held", Some(clip(why, DETAIL_MAX)))))
     }
 
-    fn dispatch_due(&self) -> io::Result<Vec<Turn>> {
+    fn dispatch_due(&self, mine: &dyn Fn(&str) -> bool) -> io::Result<Vec<Turn>> {
         let live = self.store.all(&Filter {
             non_terminal: true,
             ..Filter::default()
@@ -658,7 +671,7 @@ impl Runtime {
             .collect();
         let mut started = Vec::new();
         for snapshot in live {
-            if text(&snapshot, "status") != "queued" {
+            if text(&snapshot, "status") != "queued" || !mine(text(&snapshot, "id")) {
                 continue;
             }
             let Some(n) = self.get(text(&snapshot, "id"))? else {
@@ -673,7 +686,7 @@ impl Runtime {
             }
             let id = text(&n, "id").to_owned();
             let thread = text_at(&n, &["assignee", "destination", "threadId"]);
-            if busy.contains(&thread) {
+            if busy.contains(&thread) || (self.engaged)(&thread) {
                 self.held(&id, "an earlier turn in its conversation is running")?;
                 continue;
             }
@@ -1140,6 +1153,15 @@ impl Runtime {
         Ok(Some("stopped"))
     }
 
+    /// A turn this process was running is over without an answer, and is not resumed: the row and what it handed on
+    /// end failed as interrupted.
+    pub fn interrupted(&self, id: &str, reason: &str) -> io::Result<()> {
+        match self.get(id)? {
+            Some(n) if !is_terminal(&n) => self.cancel_tree(&n, reason, "failed", "interrupted"),
+            _ => Ok(()),
+        }
+    }
+
     /// Everyone waiting on this owner's work, oldest first.
     pub fn inbox(&self, owner: &Owner) -> io::Result<Vec<InboxRow>> {
         self.store.inbox(owner, false)
@@ -1264,6 +1286,17 @@ mod tests {
         assert!(outcome.is_err());
         assert_eq!(runtime.store().get(&id).unwrap().unwrap(), before);
         assert_eq!(runtime.store().events(&id).unwrap().len(), events);
+    }
+
+    #[test]
+    fn a_queued_row_the_caller_cannot_run_stays_queued() {
+        let dir = tempfile::tempdir().unwrap();
+        let runtime = runtime_at(&dir.path().join("runtime.db"));
+        let id = handed_off(&runtime);
+        assert!(runtime.tick_for(&|_| false).unwrap().is_empty());
+        let row = runtime.store().get(&id).unwrap().unwrap();
+        assert_eq!(row["status"], "queued");
+        assert_eq!(runtime.tick_for(&|one| one == id).unwrap().len(), 1);
     }
 
     #[test]

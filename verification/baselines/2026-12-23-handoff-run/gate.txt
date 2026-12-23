@@ -1,0 +1,20 @@
+fmt 0
+clippy default 0
+clippy all 0
+clippy none 0
+unit bot_link test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 238 filtered out; finished in 10.09s test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 291 filtered out; finished in 0.01s 
+unit desktop test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 253 filtered out; finished in 0.00s test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 278 filtered out; finished in 0.02s 
+build 0
+handoff-run: ℹ tests 22 ℹ pass 22 ℹ fail 0 ℹ skipped 0 
+handoff-run-stop: ℹ tests 16 ℹ pass 16 ℹ fail 0 ℹ skipped 0 
+bot-link-dial: ℹ tests 81 ℹ pass 81 ℹ fail 0 ℹ skipped 0 
+bot-link-sync: ℹ tests 21 ℹ pass 21 ℹ fail 0 ℹ skipped 0 
+bot-link-pair: ℹ tests 40 ℹ pass 40 ℹ fail 0 ℹ skipped 0 
+bot-link-local: ℹ tests 62 ℹ pass 62 ℹ fail 0 ℹ skipped 0 
+bot-link-file: ℹ tests 20 ℹ pass 20 ℹ fail 0 ℹ skipped 0 
+runtime-record: ℹ tests 15 ℹ pass 15 ℹ fail 0 ℹ skipped 0 
+bot-move-states: ℹ tests 31 ℹ pass 31 ℹ fail 0 ℹ skipped 0 
+desktop-readiness: ℹ tests 11 ℹ pass 11 ℹ fail 0 ℹ skipped 0 
+conversation-writes: ℹ tests 111 ℹ pass 106 ℹ fail 0 ℹ skipped 3 
+mobile: ℹ tests 15 ℹ pass 13 ℹ fail 2 ℹ skipped 0  ✖ the default Rust standalone typed-code session matches pinned Node over HTTP (2241.148625ms);✖ failing tests:;✖ paired (0.633458ms);
+finished

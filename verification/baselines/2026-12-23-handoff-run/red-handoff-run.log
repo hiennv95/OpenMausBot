@@ -1,0 +1,550 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 2.5s using pnpm v10.33.0
+✖ work another place hands over runs as pinned Node does, records and result frame alike, on format 2 (4219.357042ms)
+✖ the bots Rust offers are those Node offers, and none are offered when dispatch is off, on format 2 (2916.775375ms)
+✖ an engine that fails ends the work failed and the place that asked is told, on format 2 (4066.798208ms)
+✖ a hand-off sent twice runs once, and its result is sent again until the place says done, on format 2 (4083.978542ms)
+✖ a hand-off Rust will not run is refused in words and kept, on format 2 (3729.5945ms)
+✖ work from a place the person has not let run commands is refused in words, on format 2 (1352.539542ms)
+✖ a file comes with the work only at the size the frame names, on format 2 (1487.472583ms)
+✖ what the other place wrote never speaks for the person, on format 2 (1482.447458ms)
+✔ on the default build a hand-off stays refused with a kept row and no bot is listed, on format 2 (992.561417ms)
+✖ work another place hands over runs as pinned Node does, records and result frame alike, on format 3 (4466.952292ms)
+✖ the bots Rust offers are those Node offers, and none are offered when dispatch is off, on format 3 (3415.183375ms)
+✖ an engine that fails ends the work failed and the place that asked is told, on format 3 (4445.171084ms)
+✖ a hand-off sent twice runs once, and its result is sent again until the place says done, on format 3 (4433.68425ms)
+✖ a hand-off Rust will not run is refused in words and kept, on format 3 (4097.883291ms)
+✖ work from a place the person has not let run commands is refused in words, on format 3 (1553.849042ms)
+✖ a file comes with the work only at the size the frame names, on format 3 (1704.5625ms)
+✖ what the other place wrote never speaks for the person, on format 3 (1674.374875ms)
+✔ on the default build a hand-off stays refused with a kept row and no bot is listed, on format 3 (1169.287833ms)
+✖ a real pinned Node dialer hands work to Rust and gets the result, on format 2 (32592.027333ms)
+✖ a real pinned Node dialer hands work to Rust and gets the result, on format 3 (32695.658334ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 2
+ℹ fail 18
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 117067.410083
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:79:3
+✖ work another place hands over runs as pinned Node does, records and result frame alike, on format 2 (4219.357042ms)
+  Error: unable to open database file
+      at file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:44:16
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:5:25)
+      at settled (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:43:9)
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:86:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    code: 'ERR_SQLITE_ERROR',
+    errcode: 14,
+    errstr: 'unable to open database file'
+  }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:95:3
+✖ the bots Rust offers are those Node offers, and none are offered when dispatch is off, on format 2 (2916.775375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     color: 'purple',
+  -     id: 'release',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'release',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'orange',
+  -     id: 'shape',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'shape',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'red',
+  -     id: 'frame',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'frame',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'blue',
+  -     id: 'cross',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'cross',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'green',
+  -     id: 'lapse2',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'lapse2',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'coral',
+  -     id: 'lapse',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'lapse',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'teal',
+  -     id: 'busy',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'busy',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'yellow',
+  -     id: 'place',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'place',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'pink',
+  -     id: 'stay',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'stay',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'cyan',
+  -     id: 'arrive',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'arrive',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'purple',
+  -     id: 'live',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'live',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'orange',
+  -     id: 'returning',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'returning',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'red',
+  -     id: 'cloud',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'cloud',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'blue',
+  -     id: 'walk',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'walk',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'green',
+  -     id: '<id>',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'Fixture Starter',
+  -     threadId: '<thread>'
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:107:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { id: 'release', name: 'release', model: 'claude-sonnet-5', level: 'ask', color: 'purple', threadId: '<thread>' }, { id: 'shape', name: 'shape', model: 'claude-sonnet-5', level: 'ask', color: 'orange', threadId: '<thread>' }, { id: 'frame', name: 'frame', model: 'claude-sonnet-5', level: 'ask', color: 'red', threadId: '<thread>' }, { id: 'cross', name: 'cross', model: 'claude-sonnet-5', level: 'ask', color: 'blue', threadId: '<thread>' }, { id: 'lapse2', name: 'lapse2', model: 'claude-sonnet-5', level: 'ask', color: 'green', threadId: '<thread>' }, { id: 'lapse', name: 'lapse', model: 'claude-sonnet-5', level: 'ask', color: 'coral', threadId: '<thread>' }, { id: 'busy', name: 'busy', model: 'claude-sonnet-5', level: 'ask', color: 'teal', threadId: '<thread>' }, { id: 'place', name: 'place', model: 'claude-sonnet-5', level: 'ask', color: 'yellow', threadId: '<thread>' }, { id: 'stay', name: 'stay', model: 'claude-sonnet-5', level: 'ask', color: 'pink', threadId: '<thread>' }, { id: 'arrive', name: 'arrive', model: 'claude-sonnet-5', level: 'ask', color: 'cyan', threadId: '<thread>' }, { id: 'live', name: 'live', model: 'claude-sonnet-5', level: 'ask', color: 'purple', threadId: '<thread>' }, { id: 'returning', name: 'returning', model: 'claude-sonnet-5', level: 'ask', color: 'orange', threadId: '<thread>' }, { id: 'cloud', name: 'cloud', model: 'claude-sonnet-5', level: 'ask', color: 'red', threadId: '<thread>' }, { id: 'walk', name: 'walk', model: 'claude-sonnet-5', level: 'ask', color: 'blue', threadId: '<thread>' }, { id: '<id>', name: 'Fixture Starter', model: 'claude-sonnet-5', level: 'ask', color: 'green', threadId: '<thread>' } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:111:3
+✖ an engine that fails ends the work failed and the place that asked is told, on format 2 (4066.798208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      false,
+  +   'refused'
+  -   'provider_error'
+    ]
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:119:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ false, 'refused' ],
+    expected: [ false, 'provider_error' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:125:3
+✖ a hand-off sent twice runs once, and its result is sent again until the place says done, on format 2 (4083.978542ms)
+  [Error: ENOENT: no such file or directory, open '<tmp>/omb-handoff-run-AfqlvQ/prompts.jsonl'] { errno: -2, code: 'ENOENT', syscall: 'open', path: '<tmp>/omb-handoff-run-AfqlvQ/prompts.jsonl' }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:145:3
+✖ a hand-off Rust will not run is refused in words and kept, on format 2 (3729.5945ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      id: 'gone',
+      ok: false,
+      outcome: 'refused',
+      t: 'result',
+  +   text: "This server does not run work for the person's other places yet, so it was not started."
+  -   text: 'That bot is no longer here.'
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:153:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { t: 'result', id: 'gone', ok: false, text: "This server does not run work for the person's other places yet, so it was not started.", outcome: 'refused' },
+    expected: { t: 'result', id: 'gone', ok: false, text: 'That bot is no longer here.', outcome: 'refused' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:171:3
+✖ work from a place the person has not let run commands is refused in words, on format 2 (1352.539542ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /running commands on this computer is off for work from Laptop/. Input:
+  
+  "This server does not run work for the person's other places yet, so it was not started."
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:181:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "This server does not run work for the person's other places yet, so it was not started.",
+    expected: /running commands on this computer is off for work from Laptop/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:186:3
+✖ a file comes with the work only at the size the frame names, on format 2 (1487.472583ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /files/. Input:
+  
+  "This server does not run work for the person's other places yet, so it was not started."
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:196:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "This server does not run work for the person's other places yet, so it was not started.",
+    expected: /files/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:206:3
+✖ what the other place wrote never speaks for the person, on format 2 (1482.447458ms)
+  [Error: ENOENT: no such file or directory, open '<tmp>/omb-handoff-run-j1uKkT/prompts.jsonl'] { errno: -2, code: 'ENOENT', syscall: 'open', path: '<tmp>/omb-handoff-run-j1uKkT/prompts.jsonl' }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:79:3
+✖ work another place hands over runs as pinned Node does, records and result frame alike, on format 3 (4466.952292ms)
+  Error: unable to open database file
+      at file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:44:16
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:5:25)
+      at settled (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:43:9)
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:86:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    code: 'ERR_SQLITE_ERROR',
+    errcode: 14,
+    errstr: 'unable to open database file'
+  }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:95:3
+✖ the bots Rust offers are those Node offers, and none are offered when dispatch is off, on format 3 (3415.183375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     color: 'purple',
+  -     id: 'release',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'release',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'orange',
+  -     id: 'shape',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'shape',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'red',
+  -     id: 'frame',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'frame',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'blue',
+  -     id: 'cross',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'cross',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'green',
+  -     id: 'lapse2',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'lapse2',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'coral',
+  -     id: 'lapse',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'lapse',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'teal',
+  -     id: 'busy',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'busy',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'yellow',
+  -     id: 'place',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'place',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'pink',
+  -     id: 'stay',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'stay',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'cyan',
+  -     id: 'arrive',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'arrive',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'purple',
+  -     id: 'live',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'live',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'orange',
+  -     id: 'returning',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'returning',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'red',
+  -     id: 'cloud',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'cloud',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'blue',
+  -     id: 'walk',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'walk',
+  -     threadId: '<thread>'
+  -   },
+  -   {
+  -     color: 'green',
+  -     id: '<id>',
+  -     level: 'ask',
+  -     model: 'claude-sonnet-5',
+  -     name: 'Fixture Starter',
+  -     threadId: '<thread>'
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:107:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { id: 'release', name: 'release', model: 'claude-sonnet-5', level: 'ask', color: 'purple', threadId: '<thread>' }, { id: 'shape', name: 'shape', model: 'claude-sonnet-5', level: 'ask', color: 'orange', threadId: '<thread>' }, { id: 'frame', name: 'frame', model: 'claude-sonnet-5', level: 'ask', color: 'red', threadId: '<thread>' }, { id: 'cross', name: 'cross', model: 'claude-sonnet-5', level: 'ask', color: 'blue', threadId: '<thread>' }, { id: 'lapse2', name: 'lapse2', model: 'claude-sonnet-5', level: 'ask', color: 'green', threadId: '<thread>' }, { id: 'lapse', name: 'lapse', model: 'claude-sonnet-5', level: 'ask', color: 'coral', threadId: '<thread>' }, { id: 'busy', name: 'busy', model: 'claude-sonnet-5', level: 'ask', color: 'teal', threadId: '<thread>' }, { id: 'place', name: 'place', model: 'claude-sonnet-5', level: 'ask', color: 'yellow', threadId: '<thread>' }, { id: 'stay', name: 'stay', model: 'claude-sonnet-5', level: 'ask', color: 'pink', threadId: '<thread>' }, { id: 'arrive', name: 'arrive', model: 'claude-sonnet-5', level: 'ask', color: 'cyan', threadId: '<thread>' }, { id: 'live', name: 'live', model: 'claude-sonnet-5', level: 'ask', color: 'purple', threadId: '<thread>' }, { id: 'returning', name: 'returning', model: 'claude-sonnet-5', level: 'ask', color: 'orange', threadId: '<thread>' }, { id: 'cloud', name: 'cloud', model: 'claude-sonnet-5', level: 'ask', color: 'red', threadId: '<thread>' }, { id: 'walk', name: 'walk', model: 'claude-sonnet-5', level: 'ask', color: 'blue', threadId: '<thread>' }, { id: '<id>', name: 'Fixture Starter', model: 'claude-sonnet-5', level: 'ask', color: 'green', threadId: '<thread>' } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:111:3
+✖ an engine that fails ends the work failed and the place that asked is told, on format 3 (4445.171084ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      false,
+  +   'refused'
+  -   'provider_error'
+    ]
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:119:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ false, 'refused' ],
+    expected: [ false, 'provider_error' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:125:3
+✖ a hand-off sent twice runs once, and its result is sent again until the place says done, on format 3 (4433.68425ms)
+  [Error: ENOENT: no such file or directory, open '<tmp>/omb-handoff-run-SK77nK/prompts.jsonl'] { errno: -2, code: 'ENOENT', syscall: 'open', path: '<tmp>/omb-handoff-run-SK77nK/prompts.jsonl' }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:145:3
+✖ a hand-off Rust will not run is refused in words and kept, on format 3 (4097.883291ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      id: 'gone',
+      ok: false,
+      outcome: 'refused',
+      t: 'result',
+  +   text: "This server does not run work for the person's other places yet, so it was not started."
+  -   text: 'That bot is no longer here.'
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:153:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { t: 'result', id: 'gone', ok: false, text: "This server does not run work for the person's other places yet, so it was not started.", outcome: 'refused' },
+    expected: { t: 'result', id: 'gone', ok: false, text: 'That bot is no longer here.', outcome: 'refused' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:171:3
+✖ work from a place the person has not let run commands is refused in words, on format 3 (1553.849042ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /running commands on this computer is off for work from Laptop/. Input:
+  
+  "This server does not run work for the person's other places yet, so it was not started."
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:181:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "This server does not run work for the person's other places yet, so it was not started.",
+    expected: /running commands on this computer is off for work from Laptop/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:186:3
+✖ a file comes with the work only at the size the frame names, on format 3 (1704.5625ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /files/. Input:
+  
+  "This server does not run work for the person's other places yet, so it was not started."
+  
+      at TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:196:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "This server does not run work for the person's other places yet, so it was not started.",
+    expected: /files/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:206:3
+✖ what the other place wrote never speaks for the person, on format 3 (1674.374875ms)
+  [Error: ENOENT: no such file or directory, open '<tmp>/omb-handoff-run-AwyteW/prompts.jsonl'] { errno: -2, code: 'ENOENT', syscall: 'open', path: '<tmp>/omb-handoff-run-AwyteW/prompts.jsonl' }
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:231:3
+✖ a real pinned Node dialer hands work to Rust and gets the result, on format 2 (32592.027333ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:240:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run.test.mjs:231:3
+✖ a real pinned Node dialer hands work to Rust and gets the result, on format 3 (32695.658334ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run.test.mjs:240:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

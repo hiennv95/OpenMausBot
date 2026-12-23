@@ -1,0 +1,158 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 2.4s using pnpm v10.33.0
+✖ a place that cancels work while it runs, or while it waits, is answered stopped by Rust as by Node, on format 2 (25209.917791ms)
+✖ bye while work runs stops the turn and leaves no row running, on format 2 (20985.231459ms)
+✖ unlinking the place while its work runs stops the turn, on format 2 (20992.040667ms)
+✖ a second admin signing in ends the link and stops its work, on format 2 (21005.153958ms)
+✖ a bot paused or held by a move takes no work that waited for it, and the place is told, on format 2 (21043.983709ms)
+✖ deleting the bot while its work runs stops the turn and tells the place, on format 2 (21000.989875ms)
+✖ a restart while work runs ends it as Rust's other cut turns end and tells the place, on format 2 (20998.353125ms)
+✖ a restart that kills Rust while work runs ends the work interrupted and tells the place, on format 2 (21027.377625ms)
+✖ a place that cancels work while it runs, or while it waits, is answered stopped by Rust as by Node, on format 3 (25495.846417ms)
+✖ bye while work runs stops the turn and leaves no row running, on format 3 (21192.173ms)
+✖ unlinking the place while its work runs stops the turn, on format 3 (21175.602292ms)
+✖ a second admin signing in ends the link and stops its work, on format 3 (21187.436583ms)
+✖ a bot paused or held by a move takes no work that waited for it, and the place is told, on format 3 (21169.503083ms)
+✖ deleting the bot while its work runs stops the turn and tells the place, on format 3 (21186.984584ms)
+✖ a restart while work runs ends it as Rust's other cut turns end and tells the place, on format 3 (21174.444916ms)
+✖ a restart that kills Rust while work runs ends the work interrupted and tells the place, on format 3 (21194.134917ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 0
+ℹ fail 16
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 346424.025125
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:42:3
+✖ a place that cancels work while it runs, or while it waits, is answered stopped by Rust as by Node, on format 2 (25209.917791ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:50:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:66:3
+✖ bye while work runs stops the turn and leaves no row running, on format 2 (20985.231459ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:71:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:79:3
+✖ unlinking the place while its work runs stops the turn, on format 2 (20992.040667ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:84:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:92:3
+✖ a second admin signing in ends the link and stops its work, on format 2 (21005.153958ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:97:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:105:3
+✖ a bot paused or held by a move takes no work that waited for it, and the place is told, on format 2 (21043.983709ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:111:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:121:3
+✖ deleting the bot while its work runs stops the turn and tells the place, on format 2 (21000.989875ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:126:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:134:3
+✖ a restart while work runs ends it as Rust's other cut turns end and tells the place, on format 2 (20998.353125ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:139:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:154:3
+✖ a restart that kills Rust while work runs ends the work interrupted and tells the place, on format 2 (21027.377625ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:159:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:42:3
+✖ a place that cancels work while it runs, or while it waits, is answered stopped by Rust as by Node, on format 3 (25495.846417ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:50:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:66:3
+✖ bye while work runs stops the turn and leaves no row running, on format 3 (21192.173ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:71:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:79:3
+✖ unlinking the place while its work runs stops the turn, on format 3 (21175.602292ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:84:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:92:3
+✖ a second admin signing in ends the link and stops its work, on format 3 (21187.436583ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:97:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:105:3
+✖ a bot paused or held by a move takes no work that waited for it, and the place is told, on format 3 (21169.503083ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:111:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:121:3
+✖ deleting the bot while its work runs stops the turn and tells the place, on format 3 (21186.984584ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:126:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:134:3
+✖ a restart while work runs ends it as Rust's other cut turns end and tells the place, on format 3 (21174.444916ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:139:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/handoff-run-stop.test.mjs:154:3
+✖ a restart that kills Rust while work runs ends the work interrupted and tells the place, on format 3 (21194.134917ms)
+  Error: timed out waiting
+      at waitFor (file://<repo>/companion/test/e2e/wait.ts:7:38)
+      at async TestContext.<anonymous> (file://<repo>/backend/rust/tests/differential/handoff-run-stop.test.mjs:159:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

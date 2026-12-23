@@ -3,7 +3,7 @@ use serde::Deserialize;
 use std::io::{self, BufRead, BufReader, Read};
 use std::net::IpAddr;
 use std::path::PathBuf;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, RwLock};
 use subtle::ConstantTimeEq;
 use uuid::Uuid;
 
@@ -42,6 +42,53 @@ enum ParentMessage {
         #[serde(rename = "companionToken")]
         companion_token: Option<String>,
     },
+    #[serde(rename = "openmausbot:link-commands")]
+    LinkCommands {
+        on: Option<serde_json::Value>,
+        places: Option<serde_json::Value>,
+    },
+}
+
+/// Which of the person's other places may run commands here, as the desktop says over its parent port. Security: anything
+/// but `true` is off, and nothing is granted until the desktop speaks.
+#[derive(Default)]
+pub(super) struct LinkCommands {
+    on: bool,
+    places: std::collections::HashMap<String, bool>,
+}
+
+impl LinkCommands {
+    fn said(on: Option<serde_json::Value>, places: Option<serde_json::Value>) -> Self {
+        let places = match places {
+            Some(serde_json::Value::Object(places)) => places
+                .into_iter()
+                .filter(|(key, _)| {
+                    key == "cloud"
+                        || (key.len() == 9
+                            && key.starts_with('s')
+                            && key[1..]
+                                .bytes()
+                                .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')))
+                })
+                .map(|(key, on)| (key, on == serde_json::Value::Bool(true)))
+                .collect(),
+            _ => Default::default(),
+        };
+        Self {
+            on: on == Some(serde_json::Value::Bool(true)),
+            places,
+        }
+    }
+
+    /// Whether the person let `place`, a place of this `kind` (`s<key>` is how the desktop names the others), run
+    /// commands here.
+    pub(super) fn lets(&self, cloud: bool, key: &str) -> bool {
+        if cloud {
+            self.on && self.places.get("cloud") != Some(&false)
+        } else {
+            self.places.get(&format!("s{key}")) == Some(&true)
+        }
+    }
 }
 
 impl ParentMessage {
@@ -49,7 +96,10 @@ impl ParentMessage {
         let Self::Owner {
             token,
             companion_token,
-        } = self;
+        } = self
+        else {
+            return None;
+        };
         let owner = parse_token(token)?;
         Some(Capabilities {
             owner,
@@ -71,6 +121,7 @@ pub(super) struct Desktop {
     environment_id: String,
     cookie_name: String,
     capabilities: Arc<OnceLock<Capabilities>>,
+    commands: Arc<RwLock<LinkCommands>>,
     #[cfg(unix)]
     sessions: OnceLock<std::sync::Weak<crate::standalone_sessions::StandaloneAuth>>,
 }
@@ -85,9 +136,16 @@ impl Desktop {
                 owner: token,
                 companion: None,
             })),
+            commands: Arc::default(),
             #[cfg(unix)]
             sessions: OnceLock::new(),
         }
+    }
+
+    pub(super) fn link_commands(&self) -> std::sync::RwLockReadGuard<'_, LinkCommands> {
+        self.commands
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
     pub fn environment_id(&self) -> &str {
         &self.environment_id
@@ -159,19 +217,51 @@ impl Desktop {
             .collect();
         let cookie_name = format!("omb_session_{port}_{cookie_suffix}");
         let capabilities = Arc::new(OnceLock::new());
+        let commands = Arc::new(RwLock::new(LinkCommands::default()));
         if read_parent {
             let receiver = Arc::clone(&capabilities);
+            let said = Arc::clone(&commands);
             std::thread::Builder::new()
                 .name("desktop-bootstrap".into())
                 .spawn(move || {
-                    let mut input = BufReader::new(io::stdin().lock().take(512));
+                    let mut input = BufReader::new(io::stdin().lock());
                     let mut frame = Vec::new();
-                    if input.read_until(b'\n', &mut frame).is_ok()
+                    if input
+                        .by_ref()
+                        .take(512)
+                        .read_until(b'\n', &mut frame)
+                        .is_ok()
                         && frame.last() == Some(&b'\n')
                         && let Ok(message) = serde_json::from_slice::<ParentMessage>(&frame)
                         && let Some(capabilities) = message.capabilities()
                     {
                         let _ = receiver.set(capabilities);
+                    } else {
+                        return;
+                    }
+                    loop {
+                        frame.clear();
+                        if input
+                            .by_ref()
+                            .take(8192)
+                            .read_until(b'\n', &mut frame)
+                            .is_err()
+                            || frame.last() != Some(&b'\n')
+                        {
+                            *said
+                                .write()
+                                .unwrap_or_else(|poisoned| poisoned.into_inner()) =
+                                LinkCommands::default();
+                            return;
+                        }
+                        if let Ok(ParentMessage::LinkCommands { on, places }) =
+                            serde_json::from_slice::<ParentMessage>(&frame)
+                        {
+                            *said
+                                .write()
+                                .unwrap_or_else(|poisoned| poisoned.into_inner()) =
+                                LinkCommands::said(on, places);
+                        }
                     }
                 })?;
         }
@@ -179,6 +269,7 @@ impl Desktop {
             environment_id,
             cookie_name,
             capabilities,
+            commands,
             #[cfg(unix)]
             sessions: OnceLock::new(),
         }))
@@ -455,9 +546,28 @@ mod tests {
             environment_id: ENVIRONMENT_ID.into(),
             cookie_name: COOKIE_NAME.into(),
             capabilities: holder,
+            commands: Arc::default(),
             #[cfg(unix)]
             sessions: OnceLock::new(),
         }
+    }
+
+    #[test]
+    fn only_a_true_from_the_desktop_lets_another_place_run_commands() {
+        use serde_json::json;
+        let said = |on, places| LinkCommands::said(Some(on), Some(places));
+        let all = said(
+            json!(true),
+            json!({"cloud": true, "s0a1b2c3d": true, "s0a1b2c3e": "yes", "other": true}),
+        );
+        assert!(all.lets(true, "") && all.lets(false, "0a1b2c3d"));
+        assert!(!all.lets(false, "0a1b2c3e") && !all.lets(false, "0a1b2c3f"));
+        assert!(!said(json!("true"), json!({"cloud": true})).lets(true, ""));
+        assert!(!said(json!(true), json!({"cloud": false})).lets(true, ""));
+        assert!(
+            !LinkCommands::default().lets(true, "")
+                && !LinkCommands::default().lets(false, "0a1b2c3d")
+        );
     }
 
     fn headers(pairs: &[(&'static str, &'static str)]) -> HeaderMap {

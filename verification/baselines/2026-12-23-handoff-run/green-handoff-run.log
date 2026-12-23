@@ -1,0 +1,34 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Done in 2.2s using pnpm v10.33.0
+✔ work another place hands over runs as pinned Node does, records and result frame alike, on format 2 (4339.696583ms)
+✔ the bots Rust offers are those Node offers, and none are offered when dispatch is off, on format 2 (2902.82025ms)
+✔ an engine that fails ends the work failed and the place that asked is told, on format 2 (4173.987ms)
+✔ a hand-off sent twice runs once, and its result is sent again until the place says done, on format 2 (4224.234125ms)
+✔ a hand-off Rust will not run is refused in words and kept, on format 2 (5372.798584ms)
+✔ work from a place the person has not let run commands is refused in words, on format 2 (1585.75725ms)
+✔ a file comes with the work only at the size the frame names, on format 2 (2160.935709ms)
+✔ what the other place wrote never speaks for the person, on format 2 (1885.163125ms)
+✔ the workspace is released when a server that ran work for another place stops, on format 2 (1869.989709ms)
+✔ on the default build a hand-off stays refused with a kept row and no bot is listed, on format 2 (975.7995ms)
+✔ work another place hands over runs as pinned Node does, records and result frame alike, on format 3 (4647.23375ms)
+✔ the bots Rust offers are those Node offers, and none are offered when dispatch is off, on format 3 (3414.754791ms)
+✔ an engine that fails ends the work failed and the place that asked is told, on format 3 (4554.756666ms)
+✔ a hand-off sent twice runs once, and its result is sent again until the place says done, on format 3 (4649.343083ms)
+✔ a hand-off Rust will not run is refused in words and kept, on format 3 (5719.756417ms)
+✔ work from a place the person has not let run commands is refused in words, on format 3 (1649.606667ms)
+✔ a file comes with the work only at the size the frame names, on format 3 (2408.9125ms)
+✔ what the other place wrote never speaks for the person, on format 3 (2170.818542ms)
+✔ the workspace is released when a server that ran work for another place stops, on format 3 (2151.099333ms)
+✔ on the default build a hand-off stays refused with a kept row and no bot is listed, on format 3 (1193.568416ms)
+✔ a real pinned Node dialer hands work to Rust and gets the result, on format 2 (4209.533875ms)
+✔ a real pinned Node dialer hands work to Rust and gets the result, on format 3 (4299.162ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70938.848375

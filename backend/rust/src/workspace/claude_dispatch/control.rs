@@ -81,6 +81,13 @@ impl ActiveTurns {
         ))
     }
 
+    pub(super) fn engaged(&self, thread: &str) -> bool {
+        self.turns
+            .lock()
+            .expect("active Claude turns lock")
+            .contains_key(thread)
+    }
+
     pub(super) fn steer_sender(
         &self,
         bot: &str,

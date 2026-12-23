@@ -13,25 +13,38 @@ const KEEP_RESULTS_MS: u64 = 30 * 86_400_000;
 const KEEP_THREADS_MS: u64 = 30 * 86_400_000;
 const PEER_RECORDS_MAX: usize = 1_000;
 
+/// One file a hand-off names: its bytes cross apart, and are taken only at exactly this size.
+#[derive(Clone)]
+pub struct FileMeta {
+    pub name: String,
+    pub mime: String,
+    pub image: bool,
+    pub bytes: u64,
+}
+
+#[derive(Clone)]
+pub struct Handoff {
+    pub id: String,
+    pub to: String,
+    pub from_bot: String,
+    pub from_name: String,
+    pub from_thread: String,
+    pub thread: String,
+    pub text: String,
+    pub mode: String,
+    pub origin: String,
+    pub quote: Option<String>,
+    pub person: Option<String>,
+    pub done_when: Option<String>,
+    pub files: Vec<FileMeta>,
+}
+
 pub enum Frame {
-    Hello {
-        place: Value,
-        bots: Vec<Value>,
-    },
-    Handoff {
-        id: String,
-        from: String,
-        person: Option<String>,
-    },
-    Result {
-        id: String,
-    },
-    Done {
-        id: String,
-    },
-    Cancel {
-        id: String,
-    },
+    Hello { place: Value, bots: Vec<Value> },
+    Handoff(Box<Handoff>),
+    Result { id: String },
+    Done { id: String },
+    Cancel { id: String },
     Bye,
 }
 
@@ -57,20 +70,27 @@ fn one_of(body: &Map<String, Value>, key: &str, names: &[&str]) -> Option<String
     names.contains(&value).then(|| value.to_owned())
 }
 
-fn files(body: &Map<String, Value>) -> Option<()> {
+fn files(body: &Map<String, Value>) -> Option<Vec<FileMeta>> {
     let Some(files) = body.get("files") else {
-        return Some(());
+        return Some(Vec::new());
     };
     let files = files.as_array().filter(|files| files.len() <= 20)?;
+    let mut metas = Vec::new();
     for file in files {
         let file = obj(file).filter(|file| only(file, &["name", "mime", "kind", "bytes"]))?;
-        let label = text(file, "name", 255).filter(|label| !label.is_empty())?;
-        text(file, "mime", 200)?;
-        one_of(file, "kind", &["image", "file"])?;
+        let name = text(file, "name", 255).filter(|label| !label.is_empty())?;
+        let mime = text(file, "mime", 200)?;
+        let kind = one_of(file, "kind", &["image", "file"])?;
         let bytes = file.get("bytes")?.as_f64()?;
-        (bytes >= 0.0 && bytes.fract() == 0.0).then_some(label)?;
+        (bytes >= 0.0 && bytes.fract() == 0.0).then_some(())?;
+        metas.push(FileMeta {
+            name,
+            mime,
+            image: kind == "image",
+            bytes: bytes as u64,
+        });
     }
-    Some(())
+    Some(metas)
 }
 
 pub fn frame(value: &Value) -> Option<Frame> {
@@ -105,25 +125,28 @@ pub fn frame(value: &Value) -> Option<Frame> {
             })?;
             let from =
                 obj(body.get("from")?).filter(|from| only(from, &["botId", "name", "threadId"]))?;
-            id(from, "botId")?;
-            id(from, "threadId")?;
+            let from_bot = id(from, "botId")?;
+            let from_thread = id(from, "threadId")?;
             let from_name = name(from.get("name")?.as_str()?)?;
             let origin =
                 obj(body.get("origin")?).filter(|origin| only(origin, &["kind", "quote"]))?;
-            one_of(origin, "kind", &["person", "routine", "outside"])?;
-            optional(origin, "quote", 2_000)?;
-            id(body, "to")?;
-            id(body, "thread")?;
-            text(body, "text", 12_000)?;
-            one_of(body, "mode", &["work", "consult", "notify"])?;
-            let person = optional(body, "person", 120)?;
-            optional(body, "doneWhen", 2_000)?;
-            files(body)?;
-            Some(Frame::Handoff {
+            let origin_kind = one_of(origin, "kind", &["person", "routine", "outside"])?;
+            let quote = optional(origin, "quote", 2_000)?;
+            Some(Frame::Handoff(Box::new(Handoff {
+                to: id(body, "to")?,
+                thread: id(body, "thread")?,
+                text: text(body, "text", 12_000)?,
+                mode: one_of(body, "mode", &["work", "consult", "notify"])?,
+                person: optional(body, "person", 120)?,
+                done_when: optional(body, "doneWhen", 2_000)?,
+                files: files(body)?,
                 id: id(body, "id")?,
-                from: from_name,
-                person,
-            })
+                from_bot,
+                from_name,
+                from_thread,
+                origin: origin_kind,
+                quote,
+            })))
         }
         "result" => {
             let body = Some(body)
@@ -155,42 +178,88 @@ pub struct Taken {
     pub dropped: bool,
     /// Hand-offs refused now: the bytes that came ahead of them go.
     pub unspool: Vec<String>,
+    /// Hand-offs not known yet that this place may run: the caller starts them.
+    pub accept: Vec<Handoff>,
+    /// Hand-offs the other place stopped while they have not ended: the caller stops them.
+    pub cancel: Vec<String>,
 }
 
-fn result_frame(id: &str, work: &Value) -> Option<Value> {
+/// What the assignment here that ran a hand-off ended with, by its id.
+pub type Child<'a> = &'a dyn Fn(&str) -> Option<String>;
+
+const MASKED: &str =
+    "(Something here read as a secret, so it was masked before this crossed to the other place.)";
+const FRAME_TEXT_MAX: usize = 200_000;
+
+/// Words as they cross: a secret in them is masked first and the words say so (Node `crossing`).
+#[cfg(any(unix, feature = "contract-fixture"))]
+pub fn crossing(text: &str) -> String {
+    let masked = crate::template_privacy::redact_credentials(text, &[]);
+    if masked == text {
+        return text.chars().take(FRAME_TEXT_MAX).collect();
+    }
+    let room = FRAME_TEXT_MAX - MASKED.chars().count() - 2;
+    format!(
+        "{}\n\n{MASKED}",
+        masked.chars().take(room).collect::<String>()
+    )
+}
+
+#[cfg(not(any(unix, feature = "contract-fixture")))]
+pub fn crossing(text: &str) -> String {
+    text.chars().take(FRAME_TEXT_MAX).collect()
+}
+
+pub fn result_frame(id: &str, work: &Value, child: Child<'_>) -> Option<Value> {
     let done = work.get("done")?;
-    let words = done
-        .get("text")
-        .and_then(Value::as_str)
-        .unwrap_or(if done["ok"] == true { GONE } else { "" });
-    let mut frame = json!({"t": "result", "id": id, "ok": done["ok"], "text": words.chars().take(200_000).collect::<String>()});
+    let kept = done.get("text").and_then(Value::as_str).map(str::to_owned);
+    let words = kept
+        .or_else(|| child(work.get("child")?.as_str()?))
+        .unwrap_or_else(|| {
+            if done["ok"] == true {
+                GONE.to_owned()
+            } else {
+                String::new()
+            }
+        });
+    let mut frame = json!({"t": "result", "id": id, "ok": done["ok"], "text": crossing(&words)});
     if let Some(outcome) = done.get("outcome") {
         frame["outcome"] = outcome.clone();
     }
     Some(frame)
 }
 
-fn refuse(
+/// A hand-off this place will not run: its refusal is kept as the result, and goes to the place that asked.
+pub fn refuse(
     state: &mut Map<String, Value>,
     key: &str,
     id: &str,
     from: &str,
     person: Option<String>,
     now: u64,
+    words: &str,
 ) -> Value {
     let mut work = json!({"peer": key, "root": format!("link-{id}"), "from": from, "at": now});
     if let Some(person) = person {
         work["person"] = Value::from(person);
     }
-    work["done"] = json!({"ok": false, "outcome": "refused", "text": REFUSED});
-    let frame = result_frame(id, &work).unwrap_or(Value::Null);
+    work["done"] = json!({"ok": false, "outcome": "refused", "text": words});
+    let frame = result_frame(id, &work, &|_| None).unwrap_or(Value::Null);
     if let Some(rows) = state.get_mut("work").and_then(Value::as_object_mut) {
         rows.insert(id.to_owned(), work);
     }
     frame
 }
 
-pub fn take(state: &mut Map<String, Value>, key: &str, frame: Frame, now: u64) -> Taken {
+/// `runs`: this place runs work for another place, so a hand-off not known yet is for the caller to start.
+pub fn take(
+    state: &mut Map<String, Value>,
+    key: &str,
+    frame: Frame,
+    now: u64,
+    runs: Option<Child<'_>>,
+) -> Taken {
+    let child: Child<'_> = runs.unwrap_or(&|_| None);
     let mut taken = Taken::default();
     let field = if state["peers"].get(key).is_some() {
         "peers"
@@ -214,7 +283,8 @@ pub fn take(state: &mut Map<String, Value>, key: &str, frame: Frame, now: u64) -
                 taken.changed = true;
             }
         }
-        Frame::Handoff { id, from, person } => {
+        Frame::Handoff(handoff) => {
+            let id = handoff.id.clone();
             if ["from-", "here-", "room-"]
                 .iter()
                 .any(|start| id.starts_with(start))
@@ -224,13 +294,19 @@ pub fn take(state: &mut Map<String, Value>, key: &str, frame: Frame, now: u64) -
             match state["work"].get(&id) {
                 Some(work) => {
                     if work["peer"] == key
-                        && let Some(frame) = result_frame(&id, work)
+                        && let Some(frame) = result_frame(&id, work, child)
                     {
                         taken.send.push(frame);
                     }
                 }
+                None if runs.is_some() => taken.accept.push(*handoff),
                 None => {
-                    taken.send.push(refuse(state, key, &id, &from, person, now));
+                    let Handoff {
+                        from_name, person, ..
+                    } = *handoff;
+                    taken
+                        .send
+                        .push(refuse(state, key, &id, &from_name, person, now, REFUSED));
                     taken.unspool.push(id);
                     taken.changed = true;
                 }
@@ -253,11 +329,17 @@ pub fn take(state: &mut Map<String, Value>, key: &str, frame: Frame, now: u64) -
                     "peer": key, "root": format!("link-{id}"), "from": "", "at": now,
                     "done": {"ok": false, "outcome": "stopped", "text": STOPPED}
                 });
-                taken.send.extend(result_frame(&id, &work));
+                taken.send.extend(result_frame(&id, &work, child));
                 state["work"][&id] = work;
                 taken.changed = true;
             }
-            Some(work) if work["peer"] == key => taken.send.extend(result_frame(&id, work)),
+            Some(work) if work["peer"] == key => {
+                if work.get("done").is_some() {
+                    taken.send.extend(result_frame(&id, work, child));
+                } else {
+                    taken.cancel.push(id);
+                }
+            }
             Some(_) => {}
         },
         Frame::Bye => taken.dropped = true,
@@ -266,13 +348,13 @@ pub fn take(state: &mut Map<String, Value>, key: &str, frame: Frame, now: u64) -
 }
 
 /// A session with a place began: the results it has not acknowledged go again.
-pub fn unacknowledged(state: &Map<String, Value>, key: &str) -> Vec<Value> {
+pub fn unacknowledged(state: &Map<String, Value>, key: &str, child: Child<'_>) -> Vec<Value> {
     let Some(rows) = state["work"].as_object() else {
         return Vec::new();
     };
     rows.iter()
         .filter(|(_, work)| work["peer"] == key && work.get("ackedAt").is_none())
-        .filter_map(|(id, work)| result_frame(id, work))
+        .filter_map(|(id, work)| result_frame(id, work, child))
         .collect()
 }
 

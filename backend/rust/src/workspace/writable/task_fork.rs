@@ -175,7 +175,7 @@ async fn fork(
     }
     let bytes = match read_limited(request.into_body(), BODY_LIMIT).await {
         Ok(bytes) => bytes,
-        Err(response) => return response,
+        Err(response) => return *response,
     };
     let body: Value = if bytes.is_empty() {
         json!({})

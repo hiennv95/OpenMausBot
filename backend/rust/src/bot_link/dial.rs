@@ -396,10 +396,13 @@ mod tests {
                 &[
                     "req",
                     "-x509",
+                    "-sha256",
                     "-newkey",
                     "ec",
                     "-pkeyopt",
                     "ec_paramgen_curve:prime256v1",
+                    "-pkeyopt",
+                    "ec_param_enc:named_curve",
                     "-nodes",
                     "-keyout",
                     &format!("{name}.key"),
@@ -427,6 +430,8 @@ mod tests {
                     "ec",
                     "-pkeyopt",
                     "ec_paramgen_curve:prime256v1",
+                    "-pkeyopt",
+                    "ec_param_enc:named_curve",
                     "-nodes",
                     "-keyout",
                     &format!("{name}.key"),
@@ -446,6 +451,7 @@ mod tests {
             let mut args = vec![
                 "x509",
                 "-req",
+                "-sha256",
                 "-in",
                 "",
                 "-CA",
@@ -465,11 +471,11 @@ mod tests {
                 format!("{name}.pem"),
                 format!("{name}.ext"),
             );
-            args[3] = &csr;
-            args[5] = &ca;
-            args[7] = &key;
-            args[10] = &out;
-            args[12] = &ext;
+            args[4] = &csr;
+            args[6] = &ca;
+            args[8] = &key;
+            args[11] = &out;
+            args[13] = &ext;
             openssl(dir, &args);
         }
 

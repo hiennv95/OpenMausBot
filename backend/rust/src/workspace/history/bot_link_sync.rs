@@ -14,7 +14,7 @@ use omb_backend::workspace_lease::WorkspaceLease;
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
 use std::io;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::sync::Notify;
 
@@ -33,6 +33,8 @@ pub(super) struct Peer {
     pub(super) told: Option<u8>,
     pub(super) online_until: Option<Instant>,
     hold: u64,
+    /// The bots this place last told it of.
+    bots: Option<String>,
 }
 
 /// What one workspace's link holds in memory: what waits to go to each place, and when it was last heard. Every place
@@ -44,6 +46,9 @@ pub(super) struct Live {
     pub(super) dials: Mutex<HashMap<String, super::bot_link_dial::Dial>>,
     /// Names this run of the link: a place that sees it change starts a new session.
     session: String,
+    /// The bots this place offers to the others now, and the work it runs for them.
+    offered: Mutex<Vec<Value>>,
+    runs: std::sync::OnceLock<Arc<super::bot_link_run::Runs>>,
 }
 
 impl Default for Live {
@@ -53,6 +58,8 @@ impl Default for Live {
             changed: Notify::const_new(),
             dials: Mutex::default(),
             session: uuid::Uuid::new_v4().to_string(),
+            offered: Mutex::default(),
+            runs: std::sync::OnceLock::new(),
         }
     }
 }
@@ -65,6 +72,7 @@ pub(super) fn entry<'a>(all: &'a mut HashMap<String, Peer>, key: &str, level: u8
         told: None,
         online_until: None,
         hold: 0,
+        bots: None,
     })
 }
 
@@ -82,8 +90,42 @@ impl Live {
             .is_some_and(|until| until > Instant::now())
     }
 
-    /// A place is unlinked here (all of them when none is named): what waited to go to it is dropped and held requests end.
+    pub(super) fn bind(&self, runs: Arc<super::bot_link_run::Runs>) {
+        let _ = self.runs.set(runs);
+    }
+
+    /// Sets the bots offered to the others; true when that is not what the place at `key` was last told.
+    pub(super) fn offer(&self, bots: Vec<Value>) {
+        *self
+            .offered
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = bots;
+    }
+
+    fn offered(&self) -> Vec<Value> {
+        self.offered
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
+    }
+
+    /// The place at `key` was told other bots than are offered now.
+    pub(super) fn bots_changed(&self, key: &str) -> bool {
+        let now = Value::Array(self.offered()).to_string();
+        self.peers()
+            .get(key)
+            .is_some_and(|peer| peer.told.is_some() && peer.bots.as_deref() != Some(now.as_str()))
+    }
+
+    /// A place is unlinked here (all of them when none is named): what waited to go to it is dropped, held requests end
+    /// and the work it handed over stops.
     pub(super) fn forget(&self, key: Option<&str>) {
+        if let Some(runs) = self.runs.get() {
+            match key {
+                Some(key) => runs.stop(key, None),
+                None => runs.stop_all(),
+            }
+        }
         match key {
             Some(key) => drop(self.peers().remove(key)),
             None => self.peers().clear(),
@@ -118,10 +160,12 @@ impl Live {
     }
 
     pub(super) fn hello(&self, state: &Map<String, Value>, key: &str) {
+        let bots = self.offered();
         let mut all = self.peers();
         let peer = entry(&mut all, key, 1);
         let level = peer.level;
         peer.told = Some(level);
+        peer.bots = Some(Value::Array(bots.clone()).to_string());
         peer.outbox.retain(|(_, frame)| frame["t"] != "hello");
         let mut place = state["self"].clone();
         if level >= 3 {
@@ -130,7 +174,7 @@ impl Live {
         peer.seq += 1;
         let seq = peer.seq;
         peer.outbox
-            .push((seq, json!({"t": "hello", "place": place, "bots": []})));
+            .push((seq, json!({"t": "hello", "place": place, "bots": bots})));
         drop(all);
         self.changed.notify_waiters();
     }
@@ -239,6 +283,9 @@ fn receive(
         state["peers"][&key]["seenAt"] = Value::from(now);
         changed = true;
     }
+    if let Some(runs) = &facts.runs {
+        changed |= runs.prepare(lease, live, &mut state, &key)?;
+    }
     let moved = {
         let mut all = live.peers();
         let peer = entry(&mut all, &key, level);
@@ -258,28 +305,25 @@ fn receive(
             peer.outbox.clear();
         }
         live.hello(&state, &key);
-        for frame in frames::unacknowledged(&state, &key) {
-            live.send(&key, level, frame);
-        }
-    }
-    let mut dropped = false;
-    for raw in &request.frames {
-        let Some(frame) = frames::frame(raw) else {
-            continue;
+        let child = |id: &str| {
+            facts
+                .runs
+                .as_ref()
+                .and_then(|runs| runs.child_result(lease, id))
         };
-        let taken = frames::take(&mut state, &key, frame, now);
-        changed |= taken.changed;
-        for id in &taken.unspool {
-            super::bot_link_file::remove_folder(lease.directory(), &key, id);
-        }
-        for frame in taken.send {
+        for frame in frames::unacknowledged(&state, &key, &child) {
             live.send(&key, level, frame);
         }
-        if taken.dropped {
-            dropped = true;
-            break;
-        }
     }
+    let (more, dropped) = apply(
+        lease,
+        live,
+        &facts.runs,
+        &mut state,
+        (&key, level, false),
+        &request.frames,
+    )?;
+    changed |= more;
     if dropped {
         unpair(lease, live, sessions.as_ref(), &state, Some(&key))?;
         return Ok(Step::Left);
@@ -292,6 +336,55 @@ fn receive(
         store(lease, Some(&state))?;
     }
     Ok(Step::Linked(key))
+}
+
+/// Takes in what a place sent: each frame once. What it hands over is started here, and what it stops is stopped.
+/// Returns whether the record changed, and whether the place said goodbye.
+pub(super) fn apply(
+    lease: &WorkspaceLease,
+    live: &Live,
+    runs: &Option<Arc<super::bot_link_run::Runs>>,
+    state: &mut Map<String, Value>,
+    (key, level, dialed): (&str, u8, bool),
+    news: &[Value],
+) -> io::Result<(bool, bool)> {
+    let now = crate::workspace::now_ms()?;
+    let (mut changed, mut dropped) = (false, false);
+    let mut accept = Vec::new();
+    let mut cancel = Vec::new();
+    for raw in news {
+        let Some(frame) = frames::frame(raw) else {
+            continue;
+        };
+        let child = |id: &str| runs.as_ref().and_then(|runs| runs.child_result(lease, id));
+        let taken = frames::take(
+            state,
+            key,
+            frame,
+            now,
+            runs.as_ref().map(|_| &child as frames::Child<'_>),
+        );
+        changed |= taken.changed;
+        for id in &taken.unspool {
+            super::bot_link_file::remove_folder(lease.directory(), key, id);
+        }
+        for frame in taken.send {
+            live.send(key, level, frame);
+        }
+        accept.extend(taken.accept);
+        cancel.extend(taken.cancel);
+        if taken.dropped {
+            dropped = true;
+            break;
+        }
+    }
+    if let Some(runs) = runs.as_ref().filter(|_| !dropped) {
+        runs.accept(key, dialed, accept);
+        if !cancel.is_empty() {
+            runs.stop(key, Some(cancel));
+        }
+    }
+    Ok((changed, dropped))
 }
 
 fn answer(mut response: Response) -> Response {
@@ -312,7 +405,7 @@ pub(super) async fn exchange(
             Some(request) => request,
             None => return error(StatusCode::BAD_REQUEST, "send { ack, frames, wait }"),
         },
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let level = level_of(&headers);
     let (asked, own) = (reads.clone(), session.clone());
@@ -324,7 +417,7 @@ pub(super) async fn exchange(
     .await;
     let (step, ack, wait) = match step {
         Ok(done) => done,
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     };
     let key = match step {
         Step::Over(response) => return answer(response),
@@ -351,7 +444,7 @@ pub(super) async fn exchange(
     match checked {
         Ok(None) => {}
         Ok(Some(refused)) => return answer(refused),
-        Err(refusal) => return refusal,
+        Err(refusal) => return *refusal,
     }
     if let Some(peer) = reads.link.peers().get_mut(&key) {
         peer.online_until = Some(Instant::now() + SEEN);
