@@ -89,8 +89,10 @@ extraResources:
     to: licenses/1password-sdk-LICENSE.txt
   - from: dist
     to: ui
+  # enterprise/LICENSE forbids redistribution; the open-source package ships without it.
   - from: dist-server
     to: server
+    filter: ["**/*", "!enterprise/**"]
   # the companion sidecar — a separate process because it is the only part
   # of the app that listens off this machine, and it stays off until asked
   - from: dist-companion
@@ -141,6 +143,10 @@ mac:
     # node_modules entry of any tree it copies (app-builder-lib util/filter).
     - from: dist-native/duckdb/darwin-${arch}/node_modules
       to: duckdb/node_modules
+    - from: dist-native/omb-backend/darwin-${arch}/omb-backend
+      to: omb-backend
+    - from: dist-native/omb-backend/darwin-${arch}/THIRD-PARTY-NOTICES.txt
+      to: licenses/omb-backend-THIRD-PARTY-NOTICES.txt
   extendInfo:
     NSMicrophoneUsageDescription: OpenMausBot uses the microphone for voice dictation into the composer.
     NSSpeechRecognitionUsageDescription: OpenMausBot transcribes your voice on-device to type messages for you.
@@ -189,6 +195,10 @@ win:
       to: browser-engine
     - from: dist-native/duckdb/win32-x64/node_modules
       to: duckdb/node_modules
+    - from: dist-native/omb-backend/win32-x64/omb-backend.exe
+      to: omb-backend.exe
+    - from: dist-native/omb-backend/win32-x64/THIRD-PARTY-NOTICES.txt
+      to: licenses/omb-backend-THIRD-PARTY-NOTICES.txt
     # CUA driver and SDK for Windows — must live outside ASAR for native modules
     - from: dist-native/cua-win32-x64/cua-driver.exe
       to: cua-driver.exe
@@ -244,6 +254,10 @@ linux:
       to: browser-engine
     - from: dist-native/duckdb/linux-x64/node_modules
       to: duckdb/node_modules
+    - from: dist-native/omb-backend/linux-x64/omb-backend
+      to: omb-backend
+    - from: dist-native/omb-backend/linux-x64/THIRD-PARTY-NOTICES.txt
+      to: licenses/omb-backend-THIRD-PARTY-NOTICES.txt
     - from: build/linux-openmausbot-browser.apparmor
       to: openmausbot-browser.apparmor
   desktop:
