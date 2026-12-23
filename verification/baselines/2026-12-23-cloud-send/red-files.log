@@ -1,0 +1,153 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Done in 2.5s using pnpm v10.33.0
+✖ cloud-send files, format 2: the listing (2681.560583ms)
+✖ cloud-send files, format 2: a file that changes, shrinks or is removed between two listings (2598.684709ms)
+✖ cloud-send files, format 2: one part of one file (2611.117167ms)
+✖ cloud-send files, format 2: stale partial files go where pinned Node removes them, through no link (2568.836875ms)
+✖ cloud-send files, format 3: the listing (2626.889959ms)
+✖ cloud-send files, format 3: a file that changes, shrinks or is removed between two listings (2838.854291ms)
+✖ cloud-send files, format 3: one part of one file (2922.5145ms)
+✖ cloud-send files, format 3: stale partial files go where pinned Node removes them, through no link (3539.189666ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 0
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22766.3705
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/cloud-send-files.test.mjs:66:3
+✖ cloud-send files, format 2: the listing (2681.560583ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'filter')
+      at spaced (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:48:34)
+      at listing (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:56:44)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:75:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at backend/rust/tests/differential/cloud-send-files.test.mjs:88:3
+✖ cloud-send files, format 2: a file that changes, shrinks or is removed between two listings (2598.684709ms)
+  TypeError [Error]: Cannot destructure property 'freeBytes' of 'body.space' as it is undefined.
+      at spaced (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:52:13)
+      at listing (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:56:44)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:97:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/cloud-send-files.test.mjs:109:3
+✖ cloud-send files, format 2: one part of one file (2611.117167ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/files?path=workspaces%2F6db8f727-d7cb-4bbd-8674-c123e7e34086%2Fplain.txt&offset=0&length=5
+  + actual - expected
+  
+    {
+  +   body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  +   },
+  -   body: 'aGVsbG8=',
+      headers: {
+        'cache-control': 'no-store',
+  +     'content-length': null,
+  +     'content-type': 'application/json',
+  +     'x-content-type-options': 'nosniff'
+  -     'content-length': '5',
+  -     'content-type': 'application/octet-stream',
+  -     'x-content-type-options': null
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-callers.mjs:88:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:125:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/octet-stream', 'content-length': '5', 'cache-control': 'no-store', 'x-content-type-options': null }, body: 'aGVsbG8=' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-files.test.mjs:165:3
+✖ cloud-send files, format 2: stale partial files go where pinned Node removes them, through no link (2568.836875ms)
+  TypeError [Error]: Cannot destructure property 'freeBytes' of 'body.space' as it is undefined.
+      at spaced (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:52:13)
+      at listing (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:56:44)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:182:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/cloud-send-files.test.mjs:66:3
+✖ cloud-send files, format 3: the listing (2626.889959ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'filter')
+      at spaced (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:48:34)
+      at listing (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:56:44)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:75:19)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/cloud-send-files.test.mjs:88:3
+✖ cloud-send files, format 3: a file that changes, shrinks or is removed between two listings (2838.854291ms)
+  TypeError [Error]: Cannot destructure property 'freeBytes' of 'body.space' as it is undefined.
+      at spaced (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:52:13)
+      at listing (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:56:44)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:97:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at backend/rust/tests/differential/cloud-send-files.test.mjs:109:3
+✖ cloud-send files, format 3: one part of one file (2922.5145ms)
+  AssertionError [ERR_ASSERTION]: owner GET /api/cloud-send/files?path=workspaces%2F6a913676-8c5f-43cd-ba02-e44e8071046e%2Fplain.txt&offset=0&length=5
+  + actual - expected
+  
+    {
+  +   body: {
+  +     error: 'This part of a move to My Cloud is not available on this server yet.'
+  +   },
+  -   body: 'aGVsbG8=',
+      headers: {
+        'cache-control': 'no-store',
+  +     'content-length': null,
+  +     'content-type': 'application/json',
+  +     'x-content-type-options': 'nosniff'
+  -     'content-length': '5',
+  -     'content-type': 'application/octet-stream',
+  -     'x-content-type-options': null
+      },
+  +   status: 501
+  -   status: 200
+    }
+  
+      at same (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-callers.mjs:88:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:125:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 501, headers: { 'content-type': 'application/json', 'content-length': null, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: { error: 'This part of a move to My Cloud is not available on this server yet.' } },
+    expected: { status: 200, headers: { 'content-type': 'application/octet-stream', 'content-length': '5', 'cache-control': 'no-store', 'x-content-type-options': null }, body: 'aGVsbG8=' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/cloud-send-files.test.mjs:165:3
+✖ cloud-send files, format 3: stale partial files go where pinned Node removes them, through no link (3539.189666ms)
+  TypeError [Error]: Cannot destructure property 'freeBytes' of 'body.space' as it is undefined.
+      at spaced (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:52:13)
+      at listing (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:56:44)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-af430e6ee9315b371/backend/rust/tests/differential/cloud-send-files.test.mjs:182:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

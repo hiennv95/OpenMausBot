@@ -4,12 +4,12 @@ import { SERVERS, callers, dirless } from "./cloud-send-callers.mjs";
 
 const SERVED = [
   ["GET", "/api/cloud-send/chats"], ["GET", "/api/cloud-send/chats/ids?thread=x"], ["GET", "/api/cloud-send/chats/rows?thread=x"],
-  ["GET", "/api/cloud-send/chats/attachment/x"], ["POST", "/api/cloud-send/chats/verify", "{}"], ["POST", "/api/cloud-send/chats/attachments", "{}"],
+  ["GET", "/api/cloud-send/chats/attachment/x"], ["GET", "/api/cloud-send/files"], ["GET", "/api/cloud-send/files?path=x&offset=0&length=1"], ["POST", "/api/cloud-send/chats/verify", "{}"], ["POST", "/api/cloud-send/chats/attachments", "{}"],
 ];
 const NOT_SERVED = [
   ["GET", "/api/cloud-send"], ["GET", "/api/cloud-send?item=bot:x"], ["GET", "/api/cloud-send/changes?bots=x"], ["GET", "/api/cloud-send/manifest"],
   ["POST", "/api/cloud-send/chats", "{}"], ["POST", "/api/cloud-send/chats/settings", "{}"], ["POST", "/api/cloud-send/chats/owner", "{}"],
-  ["GET", "/api/cloud-send/files"], ["POST", "/api/cloud-send/files"], ["GET", "/api/cloud-send/kind?key=x"], ["PUT", "/api/cloud-send/kind", "{}"],
+  ["POST", "/api/cloud-send/files"], ["GET", "/api/cloud-send/kind?key=x"], ["PUT", "/api/cloud-send/kind", "{}"],
   ["DELETE", "/api/cloud-send/kind?key=x"], ["GET", "/api/cloud-send/memory"], ["POST", "/api/cloud-send/memory", "{}"], ["GET", "/api/cloud-send/copied"],
   ["POST", "/api/cloud-send/copied", "{}"], ["POST", "/api/cloud-send/scope", "{}"], ["POST", "/api/cloud-send/home", "{}"], ["POST", "/api/cloud-send/lease", "{}"],
   ["POST", "/api/cloud-send/arrived", "{}"], ["POST", "/api/cloud-send/automations-off", "{}"], ["POST", "/api/cloud-send/verify-secrets", "{}"],
@@ -34,7 +34,9 @@ for (const format of [2, 3]) for (const [server, config] of Object.entries(SERVE
           assert.deepEqual(ours, theirs, label);
           refused++;
         } else if (SERVED.some(([m, p]) => m === method && p === path)) {
-          assert.deepEqual(dirless(rust, ours), dirless(node, theirs), label);
+          // The disk's free space moves between two reads; the files tests check it.
+          const unspaced = (answer) => (answer.body?.space ? { ...answer, body: { ...answer.body, space: "disk" } } : answer);
+          assert.deepEqual(dirless(rust, unspaced(ours)), dirless(node, unspaced(theirs)), label);
           answered++;
         } else {
           assert.equal(ours.status, 501, label);

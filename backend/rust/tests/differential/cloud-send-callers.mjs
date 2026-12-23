@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import assert from "node:assert/strict";
 import { realpathSync } from "node:fs";
 import { fixture, ownerHeader, request } from "./bot-move-rest-harness.mjs";
 
@@ -71,3 +72,20 @@ export const dirless = (side, value) => {
   const text = JSON.stringify(value);
   return JSON.parse([realpathSync(side.dir), side.dir].reduce((left, dir) => left.split(dir).join("<dir>"), text));
 };
+
+export const OWNER = "owner";
+export const fetchBoth = (found, caller, method, path, body) => Promise.all(found.sides.map((side, i) => whole(side, found.headers(caller, i), method, path, body)));
+
+/** An answer as the parts that must agree: status, the headers a client acts on, and the body. */
+export function view(side, answer) {
+  const json = answer.headers["content-type"]?.includes("json");
+  const headers = json ? { ...answer.headers, "content-length": null } : answer.headers;
+  return { status: answer.status, headers, body: dirless(side, json && answer.bytes.length ? JSON.parse(answer.bytes.toString()) : answer.bytes.toString("base64")) };
+}
+
+export async function same(found, caller, method, path, body) {
+  const [theirs, ours] = await fetchBoth(found, caller, method, path, body);
+  assert.deepEqual(view(found.sides[1], ours), view(found.sides[0], theirs), `${caller} ${method} ${path}`);
+  return { status: theirs.status, body: view(found.sides[0], theirs).body, bytes: theirs.bytes };
+}
+

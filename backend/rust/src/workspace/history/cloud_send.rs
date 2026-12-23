@@ -7,6 +7,7 @@ use axum::http::{HeaderValue, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
 use omb_backend::cloud_send::chats::{self, Roster};
+use omb_backend::cloud_send::files;
 use omb_backend::cloud_send::{bodies, transcript::stored_name};
 use omb_backend::js_data;
 use omb_backend::registry::{Part, ReadError, read_leased_part};
@@ -138,7 +139,7 @@ pub(super) async fn serve(
         "/changes" if caller.home => say(StatusCode::NOT_FOUND, "not found"),
         "/changes" if get => unserved(),
         "/changes" => not_allowed(),
-        "/files" if get => unserved(),
+        "/files" if get => files_route(&reads, &uri).await,
         "/files" if post => owner_only(&caller, "Only My Cloud's owner can move files into it."),
         "/scope" | "/home" if post => unserved(),
         "/scope" | "/home" | "/files" => not_allowed(),
@@ -165,11 +166,11 @@ pub(super) async fn serve(
     }
 }
 
-fn io_failed(cause: &io::Error) -> Response {
+fn io_failed(what: &str, cause: &io::Error) -> Response {
     eprintln!("cloud send: {cause}");
     say(
         StatusCode::SERVICE_UNAVAILABLE,
-        "Could not read this computer's chats.",
+        &format!("Could not read this computer's {what}."),
     )
 }
 
@@ -301,7 +302,7 @@ async fn chats_route(
     };
     let (bots, rooms, dir) = match roster(reads).await {
         Ok(found) => found,
-        Err(cause) => return io_failed(&cause),
+        Err(cause) => return io_failed("chats", &cause),
     };
     let reads = reads.clone();
     let (route, uri, stamps) = (sub.to_owned(), uri.clone(), caller.phone || !caller.owner);
@@ -386,7 +387,7 @@ async fn chats_route(
             "send { v: 1, conversations: [{ threadId, ids, path }] }, at most 5000 ids of each",
         ),
         (Ok(Ok(Outcome::BadBody)), _) => say(StatusCode::BAD_REQUEST, "send { names }"),
-        (Ok(Err(cause)), _) => io_failed(&cause),
+        (Ok(Err(cause)), _) => io_failed("chats", &cause),
         (Err(_), _) => say(
             StatusCode::SERVICE_UNAVAILABLE,
             "Could not read this computer's chats.",
@@ -415,7 +416,7 @@ async fn attachment_route(reads: &Reads, method: &Method, sub: &str) -> Response
     };
     let folder = match directory(reads).await {
         Ok(dir) => dir.join("attachments"),
-        Err(cause) => return io_failed(&cause),
+        Err(cause) => return io_failed("chats", &cause),
     };
     let name = name.to_owned();
     let opened = tokio::task::spawn_blocking(move || {
@@ -435,4 +436,107 @@ async fn attachment_route(reads: &Reads, method: &Method, sub: &str) -> Response
     headers.insert(header::CONTENT_LENGTH, HeaderValue::from(size));
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     response
+}
+
+const FILE_PART_BYTES: usize = 8 * 1024 * 1024;
+
+fn part_query(uri: &Uri) -> Option<(String, u64, usize)> {
+    let mut last = std::collections::HashMap::new();
+    for (name, value) in url::form_urlencoded::parse(uri.query().unwrap_or("").as_bytes()) {
+        last.insert(name.into_owned(), value.into_owned());
+    }
+    let whole = |key: &str, least: f64, most: f64| {
+        let number = js_data::number(last.get(key)?);
+        (number.fract() == 0.0 && number >= least && number <= most).then_some(number)
+    };
+    let path = last
+        .get("path")
+        .filter(|path| path.encode_utf16().count() <= 4096)?;
+    let offset = whole("offset", 0.0, 9_007_199_254_740_991.0)?;
+    let length = whole("length", 1.0, FILE_PART_BYTES as f64)?;
+    Some((path.clone(), offset as u64, length as usize))
+}
+
+async fn files_route(reads: &Reads, uri: &Uri) -> Response {
+    let part = url::form_urlencoded::parse(uri.query().unwrap_or("").as_bytes())
+        .any(|(name, _)| name == "path");
+    let bot = query(uri, "bot").filter(|bot| valid_id(bot, 128));
+    let Some(permit) = reads.asset_slots.acquire().await else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    let found = async {
+        let (bots, _, _) = roster(reads).await?;
+        let lease = reads.lease.clone().lock_owned().await;
+        let root = tokio::task::spawn_blocking(move || lease.open_root())
+            .await
+            .map_err(io::Error::other)??;
+        Ok::<_, io::Error>((bots, root))
+    }
+    .await;
+    let (bots, root) = match found {
+        Ok(found) => found,
+        Err(cause) => return io_failed("files", &cause),
+    };
+    let wanted: Vec<String> = bots
+        .iter()
+        .filter_map(|record| record["id"].as_str())
+        .filter(|id| bot.as_deref().is_none_or(|only| only == *id))
+        .map(str::to_owned)
+        .collect();
+    let part = part.then(|| part_query(uri));
+    let result = tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        match part {
+            Some(Some((path, offset, length))) => {
+                let bytes = if omb_backend::bot_move_files::moved_file_path(&path) {
+                    files::read_part(&root, &path, offset, length)?
+                } else {
+                    None
+                };
+                Ok(Err(bytes))
+            }
+            Some(None) => Ok(Err(None)),
+            None => {
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0.0, |since| since.as_secs_f64() * 1000.0);
+                files::tidy_partials(&root, now);
+                let listed = files::list(
+                    &root,
+                    &wanted.iter().map(String::as_str).collect::<Vec<_>>(),
+                )?;
+                let files: Vec<Value> = listed
+                    .iter()
+                    .map(
+                        |file| json!({"path": file.path, "size": file.size, "sha256": file.sha256}),
+                    )
+                    .collect();
+                let space = files::space(&root)
+                    .map(|(free, volume)| json!({"freeBytes": free, "volumeBytes": volume}));
+                Ok::<_, io::Error>(Ok(json!({"v": 1, "files": files, "space": space})))
+            }
+        }
+    })
+    .await;
+    match result {
+        Ok(Ok(Ok(listing))) => answer(StatusCode::OK, listing),
+        Ok(Ok(Err(Some(bytes)))) => {
+            let length = bytes.len();
+            let mut response = Response::new(Body::from(bytes));
+            let headers = response.headers_mut();
+            headers.insert(
+                header::CONTENT_TYPE,
+                HeaderValue::from_static("application/octet-stream"),
+            );
+            headers.insert(header::CONTENT_LENGTH, HeaderValue::from(length));
+            headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+            response
+        }
+        Ok(Ok(Err(None))) => say(StatusCode::NOT_FOUND, "no such bot file"),
+        Ok(Err(cause)) => io_failed("files", &cause),
+        Err(_) => say(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Could not read this computer's files.",
+        ),
+    }
 }

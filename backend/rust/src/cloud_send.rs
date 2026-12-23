@@ -2,5 +2,6 @@
 
 pub mod bodies;
 pub mod chats;
+pub mod files;
 pub mod rows;
 pub mod transcript;

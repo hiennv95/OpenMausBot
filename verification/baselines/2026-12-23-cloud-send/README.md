@@ -181,3 +181,44 @@ Rows this big are added after the servers start: Rust's start refuses a workspac
   from before this change.
 * `desktop-readiness`'s list of write routes that a default backend answers (not 404/405) gains `POST` and `DELETE`
   `/api/move/freeze`, which now answer 501 to the desktop.
+
+## Served now: bot files, list and parts (slice 2)
+
+`GET /api/cloud-send/files` (a listing of path, size and sha256, and the free and total bytes of the data folder's disk)
+and `GET /api/cloud-send/files?path=&offset=&length=` (up to 8 MiB of one file), for every caller that may read, compared
+whole with pinned Node by `backend/rust/tests/differential/cloud-send-files.test.mjs` in formats 2 and 3.
+
+* The listing walks `workspaces/<bot>` and `task-workspaces/<bot>` of each bot in the roster (`?bot=` narrows it), in
+  UTF-16 name order, with the same rules as the size estimate (`movedFilePath`, `walksInto`: memory, skills, `.claude`,
+  `.agents`, `.grok`, `node_modules`, names that are not portable, and everything a workspace backup leaves out are not
+  listed). A file is listed from its `lstat`: a link to a file, and a link to a folder, are never listed or entered.
+* A part is read only when every part of its path, from the data folder down, is not a link, and the file is a regular
+  file. A path that is not a bot file (`config.json`, `logins-key`, `registry.db`, anything with `..`, an empty part, a
+  leading `/`, `:` or a backslash) is 404 `no such bot file`, as is a query that fails Node's schema (an offset or length
+  that is not a whole number in range, an offset past 2^53-1, a length of 0 or over 8 MiB). An offset past the end is 200
+  with no bytes, and a file that shrank returns what is left.
+* Stale partial files are removed as Node removes them: files ending `.partial` in `tmp/move-files/` last written more
+  than a day ago, by the listing only, and a link named `.partial` is removed itself while its target stays.
+
+### Differences left in slice 2 (each pinned by a test)
+
+* A bot folder that is a link (`workspaces/<bot>` pointing elsewhere) is listed by Node through the link, which hands out
+  the hashes and sizes of files outside the data folder. This server lists nothing below such a link. Parts below it are
+  404 on both.
+* When `tmp` or `tmp/move-files` is a link, Node removes stale partial files through it; this server removes none.
+* A part request for a folder is 500 with the operating system's message on Node; here it is 404 `no such bot file`.
+* A listing that fails part way (an unreadable folder) answers 503 here; what Node answers was not measured.
+* The free space is read from the disk twice a moment apart; the test checks the total is equal and the free bytes are
+  within 256 MiB of each other.
+* Not tested: the 200,000-file cap, files near FILE size limits, and a file replaced by a link between the listing's
+  `lstat` and its hashing (here the open refuses a link; Node would read through it).
+
+### Evidence for slice 2
+
+* `red-files.log`: the files tests against the binary before this slice: 8 tests, 0 pass, 8 fail.
+* `green-slice2.log`: gate, chats, files and desktop-readiness after: 40 tests, 40 pass, 0 fail, 0 skipped.
+* `defect-files-follow-links.log`: a part read through links: 2 of 8 fail (both formats, "one part of one file").
+* `green-neighbours-slice2.log`: bot-move-rest, bot-move-size, bot-link-pair, conversation-writes and
+  mobile-standalone-baseline: 256 tests, 247 pass, 4 fail (`paired`, the typed-code standalone session, "a phone follows
+  send…", "the phone receives Node's Stop label…": the same four that fail before this work), 3 skipped (bot creation on
+  formats 2 and 3, and a 12 MiB peak-memory log line, which their files skip on their own).

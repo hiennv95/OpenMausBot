@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { test } from "node:test";
-import { callers, dirless, SERVERS, whole } from "./cloud-send-callers.mjs";
+import { callers, dirless, fetchBoth, OWNER, same, SERVERS, view } from "./cloud-send-callers.mjs";
 
 const BIG = 1_800_000;
 const HUGE = 2_500_000;
@@ -23,10 +23,8 @@ const arrange = `
   store.createGroup("Direct", [bots.one, bots.two], true);
 `;
 const NAMES = ["one", "two"];
-const OWNER = "owner";
 const opened = (side) => new DatabaseSync(join(side.dir, "messages.db"));
 const sql = (found, text, ...values) => found.sides.map((side) => { const db = opened(side); try { return db.prepare(text).all(...values); } finally { db.close(); } });
-const fetchBoth = (found, caller, method, path, body) => Promise.all(found.sides.map((side, i) => whole(side, found.headers(caller, i), method, path, body)));
 
 /** Rows stored after the servers started: Rust's start refuses a workspace holding a row this large, and a move reads them as stored. */
 function insert(found, thread, rows, forSide = () => ({})) {
@@ -46,19 +44,6 @@ async function threads(found) {
   const bots = await found.ask(found.sides[0], 0, OWNER, "GET", "/api/bots?messages=0");
   const tasks = bots.body.bots.find((entry) => entry.id === found.live.ids.one).tasks;
   return { side: tasks.find((task) => task.title === "side").threadId, huge: tasks.find((task) => task.title === "huge first row").threadId };
-}
-
-/** An answer as the parts that must agree: status, the headers a client acts on, and the body. */
-function view(side, answer) {
-  const json = answer.headers["content-type"]?.includes("json");
-  const headers = json ? { ...answer.headers, "content-length": null } : answer.headers;
-  return { status: answer.status, headers, body: dirless(side, json && answer.bytes.length ? JSON.parse(answer.bytes.toString()) : answer.bytes.toString("base64")) };
-}
-
-async function same(found, caller, method, path, body) {
-  const [theirs, ours] = await fetchBoth(found, caller, method, path, body);
-  assert.deepEqual(view(found.sides[1], ours), view(found.sides[0], theirs), `${caller} ${method} ${path}`);
-  return { status: theirs.status, body: view(found.sides[0], theirs).body, bytes: theirs.bytes };
 }
 
 const start = (t, format, config = () => ({})) => callers(t, format, { names: NAMES, arrange, config });
