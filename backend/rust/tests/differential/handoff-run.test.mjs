@@ -38,11 +38,11 @@ function steady(value, names) {
   return JSON.parse(text.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, (id) => names.get(id) ?? "<id>"));
 }
 
-/** The root of a hand-off is complete once its result has gone out. */
+/** The root of a hand-off is complete once its result has gone out, and its row then says when: a later write of its own. */
 async function settled(place) {
   await waitFor(() => {
     const db = new DatabaseSync(join(place.dir, "runtime.db"), { readOnly: true });
-    try { return db.prepare("SELECT status FROM assignments WHERE id = 'link-h1'").get()?.status === "completed"; } finally { db.close(); }
+    try { return db.prepare("SELECT status FROM assignments WHERE id = 'link-h1' AND json_extract(json, '$.reportedAt') IS NOT NULL").get()?.status === "completed"; } finally { db.close(); }
   }, 30_000);
 }
 

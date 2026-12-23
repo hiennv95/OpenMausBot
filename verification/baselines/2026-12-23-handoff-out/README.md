@@ -126,3 +126,11 @@ turns for another place, so it was not started."). They need slices 2 and 3 firs
 Chief of Staff, stay refused (Rust cannot confine a turn, #9726); nothing a far place may run was widened.
 
 - `gate-slice2.txt`: `cargo fmt --check` clean; clippy `-D warnings` clean on the three feature sets; `cargo test --bin omb-backend` (1 test and the library's 291; 1 ignored) and `cargo test --lib` (264; 4 ignored) pass through the pinned oracle; the differential set (the slice 1 list plus `handoff-run-files`): 458 tests, 449 pass, 4 fail, 3 skipped. The failures are `paired` and its parent (expected) and one `bot-link-dial` test, "another place at the address gets nothing", format 2 only, which counted 15 requests where it expected 1 while other agents loaded the machine; `bot-link-dial` alone, right after: 81 of 81, and the same test passed on format 3 in the same run and in both formats in the slice 1 gate. Not explained beyond load; the test now names the requests it got. The skipped three are `Claude backend peak RSS on a 12 MiB tool result is logged` and the two `bot creation defaults, validation, greeting and Node reopen` tests (formats 2 and 3), skipped by their own files.
+
+## Merged with the chat writes (macOS, Rust 1.100.1)
+
+- Rust without Node: 689 pass, 0 fail. All features with pinned Node: 790 pass, 0 fail. Clippy clean on the default, `--all-features` and `--no-default-features` sets.
+- Move, cloud-send, bot-link, hand-off, desktop-readiness, conversation-writes and the mobile baseline: 706 tests, 698 pass, 3 fail, 2 todo, the rest skipped. Two failures are `paired` and its parent, red until B3 is whole.
+  The third was `handoff-run` "work another place hands over runs…" on format 2: the test read the root between its `completed` and its `reportedAt`, which Rust writes one after the other. The test now waits
+  for both; that test then passed five runs in a row on both formats.
+- Not run: Linux, fuzz targets.
