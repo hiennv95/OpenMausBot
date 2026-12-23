@@ -885,7 +885,6 @@ pub(super) fn new_job(root: &Path) -> Result<(String, PathBuf), BackupError> {
     Ok((id, job))
 }
 
-/// Creates `<data_dir>/.backups/<id>/workspace.ombbackup`. Blocking: call it from `spawn_blocking`.
 pub(super) const CANCELLED: &str = "The backup worker stopped before completing. Try again.";
 
 fn stopped(cancel: &AtomicBool) -> Result<(), BackupError> {
@@ -907,6 +906,7 @@ impl<R: Read> Read for Cancellable<'_, R> {
     }
 }
 
+/// Creates `<data_dir>/.backups/<id>/workspace.ombbackup`. Blocking: call it from `spawn_blocking`.
 pub fn create(data_dir: &Path, options: &ExportOptions) -> Result<Created, BackupError> {
     create_cancellable(data_dir, options, &AtomicBool::new(false))
 }

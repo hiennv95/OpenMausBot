@@ -286,12 +286,8 @@ fn rewrite_messages(db: &Connection, paths: &RestorePaths, moved: bool) -> R<()>
         .map_err(sql)?
         .any(|name| name.is_ok_and(|n| n == "search_text"));
     if moved {
-        let rows: Vec<(Sql, Sql, String)> = db
-            .prepare("SELECT thread_id, id, json FROM messages")
-            .map_err(sql)?
-            .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
-            .map_err(sql)?
-            .collect::<Result<_, _>>()
+        let mut select = db
+            .prepare("SELECT rowid, thread_id, id, json FROM messages WHERE rowid > ? ORDER BY rowid LIMIT 500")
             .map_err(sql)?;
         let mut update = db
             .prepare(&format!(
@@ -299,25 +295,37 @@ fn rewrite_messages(db: &Connection, paths: &RestorePaths, moved: bool) -> R<()>
                 if has_search { ", search_text = ?" } else { "" }
             ))
             .map_err(sql)?;
-        for (thread, id, json) in rows {
-            let mut message = parse(&json)?;
-            paths.message(&mut message)?;
-            let next = js_json::stringify(&message).map_err(BackupError::Refused)?;
-            if next == json {
-                continue;
-            }
-            let text = message.get("text").and_then(text_of);
-            let mut params: Vec<Sql> = vec![
-                Sql::Text(next),
-                text.map_or(Sql::Null, |t| Sql::Text(t.to_owned())),
-            ];
-            if has_search {
-                params.push(cjk_search_text(text).map_or(Sql::Null, Sql::Text));
-            }
-            params.extend([thread, id]);
-            update
-                .execute(rusqlite::params_from_iter(params))
+        let mut after = 0_i64;
+        loop {
+            let rows: Vec<(i64, Sql, Sql, String)> = select
+                .query_map([after], |row| {
+                    Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+                })
+                .map_err(sql)?
+                .collect::<Result<_, _>>()
                 .map_err(sql)?;
+            let Some(last) = rows.last() else { break };
+            after = last.0;
+            for (_, thread, id, json) in rows {
+                let mut message = parse(&json)?;
+                paths.message(&mut message)?;
+                let next = js_json::stringify(&message).map_err(BackupError::Refused)?;
+                if next == json {
+                    continue;
+                }
+                let text = message.get("text").and_then(text_of);
+                let mut params: Vec<Sql> = vec![
+                    Sql::Text(next),
+                    text.map_or(Sql::Null, |t| Sql::Text(t.to_owned())),
+                ];
+                if has_search {
+                    params.push(cjk_search_text(text).map_or(Sql::Null, Sql::Text));
+                }
+                params.extend([thread, id]);
+                update
+                    .execute(rusqlite::params_from_iter(params))
+                    .map_err(sql)?;
+            }
         }
     }
     // Import is not a restart: the source may still be running, so never execute a copy of its pending work.
@@ -980,7 +988,7 @@ fn finish(data_dir: &Path, id: &str, consume_pending: bool) -> R<Value> {
     let (manifest, summary, mut state) = read_staged(data_dir, id)?;
     if let Some(Value::String(drafts)) = state.get("omb-draft-attachments").cloned() {
         let rewritten = (|| {
-            let mut value: Value = serde_json::from_str(&drafts).ok()?;
+            let mut value: Value = crate::json_input::from_str(&drafts).ok()?;
             RestorePaths::new(
                 &manifest.source_data_dir,
                 &resolve(data_dir).ok()?.to_string_lossy(),
