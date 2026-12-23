@@ -82,3 +82,26 @@ path as an ordinary bot.
 - [create-regression.log](create-regression.log): 287 tests, 283 pass, 4 fail, 0 skipped: `paired` and its suite, and
   `a bot that arrives changes for phones and the app with the same frames` (format 2) and its suite, where Node sent an extra
   `notify` frame once. The file alone passed twice afterwards ([create-arrive-rerun.log](create-arrive-rerun.log): 14 of 14).
+
+## 4. Routines and waits: no runner, so the move stops in words
+
+Rust has no runner for routines, webhooks, app events or waits: the only places that read `routines.json`, `webhooks.json`,
+`app-triggers.json` or `waits.json` are the move code, the file-copy rules, template export and backup. Nothing fires one, so
+a held bot cannot be shown to be quiet by anything Rust does, and storing "switched off" for a switch nothing obeys would
+be a lie. This slice changes no code: it pins what already refuses, on a Rust-only fixture (Node would do the switching and
+answer 200, so the answers cannot be compared; the files are not given to Node).
+
+- A hold stops (503, nothing written) for an enabled routine, a webhook or app event in a route file, or any wait of the bot.
+  It goes through for a disabled routine, a routine of somebody else, and a run row that names the bot.
+- A move to a team that is not the person's own stops for a routine, and for a wait to any team.
+- A release stops while a kept `routine:`, `webhook:` or `app-event:` key remains: only the app's server could turn it on.
+- An arrival that names a routine of the bot in `on` stops; one that names none, or only another bot's, goes through.
+- The four files are byte for byte what they were.
+- Not compared with Node: the cases that go through (disabled, somebody else's, run rows) are pinned from Node's source
+  (`bot-moves.ts`), because Node needs valid automation rows to boot on and the fixture only has the fields Rust reads.
+- [refusals-green.log](refusals-green.log): 14 new tests (7 per format) pass, 50 of 50 in the file, 0 skipped. Defects (each
+  reverted): [hold refusal removed](refusals-defect-hold.log) and [wait refusal removed](refusals-defect-wait.log): 4 of 50
+  fail each (the matching subtest on both formats).
+- [refusals-regression.log](refusals-regression.log): 301 tests, 299 pass, 2 fail (`paired` and its suite), 0 skipped. An
+  earlier run of the same set ([refusals-regression-flaky-run.log](refusals-regression-flaky-run.log)) failed one more
+  test: the MCP file's cross-open on format 3 (Node's launch check of the roster); the file passes alone and in the rerun.

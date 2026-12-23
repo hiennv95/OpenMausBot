@@ -1,0 +1,76 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 339
+Progress: resolved 613, reused 613, downloaded 0, added 611
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.7s using pnpm v10.33.0
+▶ MCP servers that arrive with a bot match pinned Node on format 2
+  ✔ the servers a bot did not use here before are switched off as it arrives (2057.630709ms)
+  ✔ the same arrival asked again answers the same and changes nothing (9.483167ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (135.538834ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (151.327834ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (61.45775ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (65.741792ms)
+  ✔ each opens the folder the other wrote (1803.541125ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 2 (7769.472041ms)
+▶ MCP servers that arrive with a bot match pinned Node on format 3
+  ✔ the servers a bot did not use here before are switched off as it arrives (2452.135917ms)
+  ✔ the same arrival asked again answers the same and changes nothing (6.232125ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (265.43525ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (401.726375ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (162.266666ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (173.883333ms)
+  ✔ each opens the folder the other wrote (1817.573875ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 3 (8543.853459ms)
+▶ webhooks and app events that came with a bot stay off here, named like pinned Node on format 2
+  ✔ what the bot had on there stays off here and is named (1785.986417ms)
+  ✔ another bot's, and what was not on there, is not named (49.632416ms)
+  ✔ an arrival asked again answers the kept facts, after a restart too (1631.146208ms)
+  ✔ each opens the folder the other wrote (1611.276375ms)
+✔ webhooks and app events that came with a bot stay off here, named like pinned Node on format 2 (7620.369708ms)
+▶ webhooks and app events that came with a bot stay off here, named like pinned Node on format 3
+  ✔ what the bot had on there stays off here and is named (1983.366209ms)
+  ✔ another bot's, and what was not on there, is not named (88.138416ms)
+  ✔ an arrival asked again answers the kept facts, after a restart too (1671.436375ms)
+  ✔ each opens the folder the other wrote (1622.244667ms)
+✔ webhooks and app events that came with a bot stay off here, named like pinned Node on format 3 (8079.785917ms)
+▶ a bot arrives with what it was made with, like pinned Node on format 2
+  ✔ each arrival answers like Node and writes the same record (1084.525334ms)
+  ✔ what creation cannot store yet is refused in words and writes nothing (17.444959ms)
+  ✔ the bots that arrived switch off the command servers they bring, and come out the same (1095.5985ms)
+  ✔ each opens the folder the other wrote (1632.520542ms)
+✔ a bot arrives with what it was made with, like pinned Node on format 2 (6344.971833ms)
+▶ a bot arrives with what it was made with, like pinned Node on format 3
+  ✔ each arrival answers like Node and writes the same record (2165.972083ms)
+  ✔ what creation cannot store yet is refused in words and writes nothing (21.111291ms)
+  ✔ the bots that arrived switch off the command servers they bring, and come out the same (2044.179042ms)
+  ✔ each opens the folder the other wrote (1641.465708ms)
+✔ a bot arrives with what it was made with, like pinned Node on format 3 (8404.455583ms)
+▶ a move that would have to switch an automation stops in words and writes nothing, on format 2
+  ✔ a hold stops for an enabled routine, webhook, app event or wait of the bot (2.431833ms)
+  ✔ a hold goes through when nothing of the bot would have to be switched off (87.156667ms)
+  ✔ a move stops for a wait, and a routine only on a team that is not the person's own (15.999375ms)
+  ✔ a release stops while a kept switch only the app's server can turn on (0.634541ms)
+  ✔ an arrival that asks for a routine of the bot stops, and one that names none does not (25.939583ms)
+  ✔ the files that name them are not changed (1.4355ms)
+✔ a move that would have to switch an automation stops in words and writes nothing, on format 2 (3027.381583ms)
+▶ a move that would have to switch an automation stops in words and writes nothing, on format 3
+  ✔ a hold stops for an enabled routine, webhook, app event or wait of the bot (2.644625ms)
+  ✔ a hold goes through when nothing of the bot would have to be switched off (145.366583ms)
+  ✔ a move stops for a wait, and a routine only on a team that is not the person's own (20.94375ms)
+  ✔ a release stops while a kept switch only the app's server can turn on (1.392667ms)
+  ✔ an arrival that asks for a routine of the bot stops, and one that names none does not (27.204041ms)
+  ✔ the files that name them are not changed (0.901834ms)
+✔ a move that would have to switch an automation stops in words and writes nothing, on format 3 (4098.280334ms)
+ℹ tests 50
+ℹ suites 0
+ℹ pass 50
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 54283.6375

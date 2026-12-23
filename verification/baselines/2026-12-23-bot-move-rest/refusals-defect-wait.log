@@ -1,0 +1,153 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 396
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+▶ MCP servers that arrive with a bot match pinned Node on format 2
+  ✔ the servers a bot did not use here before are switched off as it arrives (2019.438167ms)
+  ✔ the same arrival asked again answers the same and changes nothing (15.356459ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (104.259875ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (151.663625ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (63.483542ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (62.997041ms)
+  ✔ each opens the folder the other wrote (1650.532542ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 2 (7509.290291ms)
+▶ MCP servers that arrive with a bot match pinned Node on format 3
+  ✔ the servers a bot did not use here before are switched off as it arrives (2298.659666ms)
+  ✔ the same arrival asked again answers the same and changes nothing (4.588459ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (219.030125ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (319.270166ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (126.516958ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (144.745875ms)
+  ✔ each opens the folder the other wrote (1838.437875ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 3 (8307.9065ms)
+▶ webhooks and app events that came with a bot stay off here, named like pinned Node on format 2
+  ✔ what the bot had on there stays off here and is named (1795.551958ms)
+  ✔ another bot's, and what was not on there, is not named (47.697667ms)
+  ✔ an arrival asked again answers the kept facts, after a restart too (1629.456125ms)
+  ✔ each opens the folder the other wrote (1613.141667ms)
+✔ webhooks and app events that came with a bot stay off here, named like pinned Node on format 2 (7645.388625ms)
+▶ webhooks and app events that came with a bot stay off here, named like pinned Node on format 3
+  ✔ what the bot had on there stays off here and is named (1987.492667ms)
+  ✔ another bot's, and what was not on there, is not named (88.564042ms)
+  ✔ an arrival asked again answers the kept facts, after a restart too (1668.376ms)
+  ✔ each opens the folder the other wrote (1624.217209ms)
+✔ webhooks and app events that came with a bot stay off here, named like pinned Node on format 3 (8083.683083ms)
+▶ a bot arrives with what it was made with, like pinned Node on format 2
+  ✔ each arrival answers like Node and writes the same record (1161.550709ms)
+  ✔ what creation cannot store yet is refused in words and writes nothing (22.513208ms)
+  ✔ the bots that arrived switch off the command servers they bring, and come out the same (1099.890208ms)
+  ✔ each opens the folder the other wrote (1630.180792ms)
+✔ a bot arrives with what it was made with, like pinned Node on format 2 (6426.18375ms)
+▶ a bot arrives with what it was made with, like pinned Node on format 3
+  ✔ each arrival answers like Node and writes the same record (2047.276125ms)
+  ✔ what creation cannot store yet is refused in words and writes nothing (21.154625ms)
+  ✔ the bots that arrived switch off the command servers they bring, and come out the same (2121.112917ms)
+  ✔ each opens the folder the other wrote (1642.952ms)
+✔ a bot arrives with what it was made with, like pinned Node on format 3 (8367.85525ms)
+▶ a move that would have to switch an automation stops in words and writes nothing, on format 2
+  ✔ a hold stops for an enabled routine, webhook, app event or wait of the bot (2.159833ms)
+  ✔ a hold goes through when nothing of the bot would have to be switched off (77.555625ms)
+  ✖ a move stops for a wait, and a routine only on a team that is not the person's own (13.813ms)
+  ✔ a release stops while a kept switch only the app's server can turn on (0.920958ms)
+  ✔ an arrival that asks for a routine of the bot stops, and one that names none does not (21.867166ms)
+  ✔ the files that name them are not changed (0.517416ms)
+✖ a move that would have to switch an automation stops in words and writes nothing, on format 2 (2678.482792ms)
+▶ a move that would have to switch an automation stops in words and writes nothing, on format 3
+  ✔ a hold stops for an enabled routine, webhook, app event or wait of the bot (2.328667ms)
+  ✔ a hold goes through when nothing of the bot would have to be switched off (125.998709ms)
+  ✖ a move stops for a wait, and a routine only on a team that is not the person's own (20.974958ms)
+  ✔ a release stops while a kept switch only the app's server can turn on (0.538417ms)
+  ✔ an arrival that asks for a routine of the bot stops, and one that names none does not (25.43625ms)
+  ✔ the files that name them are not changed (0.637625ms)
+✖ a move that would have to switch an automation stops in words and writes nothing, on format 3 (3061.380167ms)
+ℹ tests 50
+ℹ suites 0
+ℹ pass 46
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 52462.654583
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:534:13
+✖ a move stops for a wait, and a routine only on a team that is not the person's own (13.813ms)
+  AssertionError [ERR_ASSERTION]: wait
+  + actual - expected
+  
+    {
+      body: {
+  +     movedTo: {
+  +       at: 1798001720740,
+  +       held: [],
+  +       state: 'moved',
+  +       team: {
+  +         id: 'team-acme',
+  +         name: 'Acme'
+  +       }
+  +     },
+  +     v: 1
+  -     error: "This bot has waits that only the app's server can cancel for a move."
+      },
+  +   status: 200
+  -   status: 503
+    }
+  
+      at stays (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:513:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:535:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:534:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, movedTo: [Object] } },
+    expected: { status: 503, body: { error: "This bot has waits that only the app's server can cancel for a move." } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:534:13
+✖ a move stops for a wait, and a routine only on a team that is not the person's own (20.974958ms)
+  AssertionError [ERR_ASSERTION]: wait
+  + actual - expected
+  
+    {
+      body: {
+  +     movedTo: {
+  +       at: 1798001723791,
+  +       held: [],
+  +       state: 'moved',
+  +       team: {
+  +         id: 'team-acme',
+  +         name: 'Acme'
+  +       }
+  +     },
+  +     v: 1
+  -     error: "This bot has waits that only the app's server can cancel for a move."
+      },
+  +   status: 200
+  -   status: 503
+    }
+  
+      at stays (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:513:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:535:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:534:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, movedTo: [Object] } },
+    expected: { status: 503, body: { error: "This bot has waits that only the app's server can cancel for a move." } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

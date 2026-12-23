@@ -70,7 +70,7 @@ function seedFixture(root, format, names, arrange) {
 }
 
 /** Pinned Node and Rust on two copies of one seeded folder, with the helpers a comparison needs. */
-export async function fixture(t, format, { names, arrange = "", config = () => ({}), files = () => ({}) }) {
+export async function fixture(t, format, { names, arrange = "", config = () => ({}), files = () => ({}), nodeFiles = true }) {
   const root = await mkdtemp(join(tmpdir(), "omb-bot-move-rest-"));
   const owner = randomBytes(32).toString("base64url");
   const live = { node: null, rust: null, streams: [] };
@@ -107,7 +107,7 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
         Object.assign(nodeConfig, settings);
         copyVerificationWorkspace(source, copy);
         copyFileSync(join(source, "environment-id"), join(copy, "environment-id"));
-        for (const name of AUTOMATION_FILES) {
+        for (const name of nodeFiles ? AUTOMATION_FILES : []) {
           try { copyFileSync(join(source, name), join(copy, name)); } catch (error) { if (error.code !== "ENOENT") throw error; }
         }
       }, { starter: seeded.starter, members });

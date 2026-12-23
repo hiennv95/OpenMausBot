@@ -1,0 +1,410 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 397
+Progress: resolved 613, reused 613, downloaded 0, added 612
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.3s using pnpm v10.33.0
+▶ a bot that arrives by a move is made like pinned Node on format 2
+  ✔ callers: only a move's own caller makes one (19.2875ms)
+  ✔ a request that is not a good arrival is refused and nothing is written (134.917125ms)
+  ✔ a desktop move makes a bot held, hidden and silent, then again is refused (15228.948375ms)
+  ✔ a refused try may be retried with the same id (15307.450625ms)
+  ✔ the bots that arrived are still held after a restart, and each opens the other's folder (2492.37075ms)
+✔ a bot that arrives by a move is made like pinned Node on format 2 (39279.488416ms)
+▶ a bot that arrives by a move is made like pinned Node on format 3
+  ✔ callers: only a move's own caller makes one (17.795167ms)
+  ✔ a request that is not a good arrival is refused and nothing is written (108.938ms)
+  ✔ a desktop move makes a bot held, hidden and silent, then again is refused (15204.382667ms)
+  ✔ a refused try may be retried with the same id (15734.333292ms)
+  ✔ the bots that arrived are still held after a restart, and each opens the other's folder (1794.504375ms)
+✔ a bot that arrives by a move is made like pinned Node on format 3 (37235.88175ms)
+✔ a bot arrives only where one person signs in, like pinned Node on format 2 (17242.665209ms)
+✔ a bot arrives only where one person signs in, like pinned Node on format 3 (21306.970459ms)
+▶ every bot-link route that needs no other place answers like pinned Node on format 2
+  ✔ desktop owner (108.709833ms)
+  ✔ no sign-in at all (230.908083ms)
+  ✔ a page of a browser (169.697959ms)
+  ✔ the companion with the desktop's token (246.216625ms)
+  ✔ the companion with nothing (97.203833ms)
+  ✔ an admin phone (147.337708ms)
+  ✔ a chat-only phone (72.318084ms)
+  ✔ an unknown token (45.060167ms)
+  ✔ a revoked phone (83.717292ms)
+  ✔ nothing was written by either (5.635584ms)
+✔ every bot-link route that needs no other place answers like pinned Node on format 2 (7292.280208ms)
+▶ every bot-link route that needs no other place answers like pinned Node on format 3
+  ✔ desktop owner (83.960834ms)
+  ✔ no sign-in at all (72.346792ms)
+  ✔ a page of a browser (80.050125ms)
+  ✔ the companion with the desktop's token (149.846375ms)
+  ✔ the companion with nothing (95.13725ms)
+  ✔ an admin phone (96.765209ms)
+  ✔ a chat-only phone (40.298375ms)
+  ✔ an unknown token (35.893125ms)
+  ✔ a revoked phone (60.917875ms)
+  ✔ nothing was written by either (5.101958ms)
+✔ every bot-link route that needs no other place answers like pinned Node on format 3 (5763.072542ms)
+▶ who may ask the link follows who signs in here, like pinned Node on format 2
+  ✔ nobody on the list (3971.758709ms)
+  ✔ one admin named by address (3957.820625ms)
+  ✔ a member (4580.974209ms)
+  ✔ two admins (4480.987167ms)
+  ✔ an @domain admin (4174.705084ms)
+  ✔ one admin and a member (4369.2115ms)
+  ✔ a guest who may sign in (4093.870917ms)
+✔ who may ask the link follows who signs in here, like pinned Node on format 2 (29630.10575ms)
+▶ who may ask the link follows who signs in here, like pinned Node on format 3
+  ✔ nobody on the list (3630.814708ms)
+  ✔ one admin named by address (3269.872791ms)
+  ✔ a member (3717.109458ms)
+  ✔ two admins (3831.325208ms)
+  ✔ an @domain admin (3661.277916ms)
+  ✔ one admin and a member (4311.666208ms)
+  ✔ a guest who may sign in (3398.61875ms)
+✔ who may ask the link follows who signs in here, like pinned Node on format 3 (25821.368083ms)
+▶ what the link keeps on disk is read like pinned Node and never rewritten, format 2
+  ✔ no record (3155.220708ms)
+  ✔ a record that is not JSON (2881.62375ms)
+  ✔ a record of another version (2837.280042ms)
+  ✔ a record another place wrote (2819.979917ms)
+  ✔ a record of this place's own link (2762.306416ms)
+  ✔ a record of a link this place asks for (2862.791958ms)
+  ✔ an ended link not yet told (2953.020667ms)
+  ✔ an ended link past the link's term (2806.447ms)
+  ✔ more than ten ended links (2814.024166ms)
+  ✔ an ended list that is not one (3160.147917ms)
+  ✔ an ended file that is not JSON (2965.537125ms)
+✔ what the link keeps on disk is read like pinned Node and never rewritten, format 2 (32019.52275ms)
+▶ what the link keeps on disk is read like pinned Node and never rewritten, format 3
+  ✔ no record (3737.524709ms)
+  ✔ a record that is not JSON (3787.797917ms)
+  ✔ a record of another version (3643.981583ms)
+  ✔ a record another place wrote (3389.408667ms)
+  ✔ a record of this place's own link (3015.419084ms)
+  ✔ a record of a link this place asks for (3154.910667ms)
+  ✔ an ended link not yet told (2852.67975ms)
+  ✔ an ended link past the link's term (2832.954666ms)
+  ✔ more than ten ended links (3104.95175ms)
+  ✔ an ended list that is not one (3150.585458ms)
+  ✔ an ended file that is not JSON (3375.260083ms)
+✔ what the link keeps on disk is read like pinned Node and never rewritten, format 3 (36046.551375ms)
+▶ the accepting side of pairing keeps one record and ends sign-ins like pinned Node on format 2
+  ✔ pairing is refused to everyone but an admin phone, writing nothing (46.523375ms)
+  ✔ a phone pairs a computer and the record is the same (71.1825ms)
+  ✔ pairing again replaces the sign-in and a second computer adds one (142.328209ms)
+  ✔ the link's sign-in reaches only sync and file, on every route (2954.730042ms)
+  ✔ a link asking to exchange is served, and a body Node refuses is refused alike (33.421709ms)
+  ✔ unlinking one computer ends its sign-in only, unlinking all removes the record (97.997ms)
+  ✔ ten computers fit and the eleventh is refused (420.125875ms)
+  ✔ a second admin ends every link at the next ask, like Node (128.78475ms)
+  ✔ no token reaches the logs (0.258958ms)
+✔ the accepting side of pairing keeps one record and ends sign-ins like pinned Node on format 2 (10198.626333ms)
+▶ the accepting side of pairing keeps one record and ends sign-ins like pinned Node on format 3
+  ✔ pairing is refused to everyone but an admin phone, writing nothing (26.227458ms)
+  ✔ a phone pairs a computer and the record is the same (61.0995ms)
+  ✔ pairing again replaces the sign-in and a second computer adds one (121.484875ms)
+  ✔ the link's sign-in reaches only sync and file, on every route (1711.540125ms)
+  ✔ a link asking to exchange is served, and a body Node refuses is refused alike (17.020583ms)
+  ✔ unlinking one computer ends its sign-in only, unlinking all removes the record (46.244125ms)
+  ✔ ten computers fit and the eleventh is refused (280.842ms)
+  ✔ a second admin ends every link at the next ask, like Node (73.036708ms)
+  ✔ no token reaches the logs (0.128292ms)
+✔ the accepting side of pairing keeps one record and ends sign-ins like pinned Node on format 3 (7518.199ms)
+▶ each side reopens the other's link on format 2
+  ✔ both open the record Rust wrote (4532.275416ms)
+  ✔ both open the record Node wrote (4542.725125ms)
+✔ each side reopens the other's link on format 2 (13417.016791ms)
+▶ each side reopens the other's link on format 3
+  ✔ both open the record Rust wrote (4751.611166ms)
+  ✔ both open the record Node wrote (4191.73275ms)
+✔ each side reopens the other's link on format 3 (13474.532917ms)
+✔ a restart keeps the link and its sign-in (3338.099959ms)
+▶ a record Rust cannot read is never written over
+  ✔ not JSON (3105.751958ms)
+  ✔ another version (4048.173875ms)
+✔ a record Rust cannot read is never written over (7154.376042ms)
+▶ unlinking a place whose work is kept or still running, on format 2
+  ✔ only results that are kept (3030.909542ms)
+  ✔ work that has not ended (3301.861917ms)
+✔ unlinking a place whose work is kept or still running, on format 2 (6333.238625ms)
+▶ unlinking a place whose work is kept or still running, on format 3
+  ✔ only results that are kept (4131.943084ms)
+  ✔ work that has not ended (3456.434042ms)
+✔ unlinking a place whose work is kept or still running, on format 3 (7588.679542ms)
+✔ a link sign-in no record names reaches nothing, and a second admin ends the links at the next ask (3380.75025ms)
+✔ a place that became shared ends every link at the next ask, like Node: two admins (3009.963583ms)
+✔ a place that became shared ends every link at the next ask, like Node: a member (3065.261458ms)
+✔ a place that became shared ends every link at the next ask, like Node: a guest (3078.064666ms)
+▶ a place that asks is answered like pinned Node: hello, hand-off refused, replays, acks, goodbye on format 2
+  ✔ an answer is held for the wait the place asked (1204.49275ms)
+  ✔ bodies and limits (62.453916ms)
+  ✔ goodbye ends the link, its sign-in and its record (32.687625ms)
+✔ a place that asks is answered like pinned Node: hello, hand-off refused, replays, acks, goodbye on format 2 (7700.804584ms)
+▶ a place that asks is answered like pinned Node: hello, hand-off refused, replays, acks, goodbye on format 3
+  ✔ an answer is held for the wait the place asked (1204.229792ms)
+  ✔ bodies and limits (37.480958ms)
+  ✔ goodbye ends the link, its sign-in and its record (31.0435ms)
+✔ a place that asks is answered like pinned Node: hello, hand-off refused, replays, acks, goodbye on format 3 (6280.255083ms)
+✔ ten places held at once starve nothing, and unlinking ends a held request (8814.178375ms)
+✔ a client that vanishes while held frees the request and the place can ask again (3174.585666ms)
+✔ a hand-off to a bot of this place is refused and starts nothing (1894.223416ms)
+▶ a real pinned Node dialer links, takes Rust's hello, sends its bots and keeps asking on format 2
+  ✔ Rust restarts: the dialer starts a new session and is online again (5832.100959ms)
+  ✔ unlinking from Rust while the dialer holds ends the dialer's link as unpaired (42.75225ms)
+✔ a real pinned Node dialer links, takes Rust's hello, sends its bots and keeps asking on format 2 (11778.392875ms)
+▶ a real pinned Node dialer links, takes Rust's hello, sends its bots and keeps asking on format 3
+  ✔ Rust restarts: the dialer starts a new session and is online again (5846.483916ms)
+  ✔ unlinking from Rust while the dialer holds ends the dialer's link as unpaired (43.072625ms)
+✔ a real pinned Node dialer links, takes Rust's hello, sends its bots and keeps asking on format 3 (11601.916708ms)
+✔ a real Node dialer keeps its link and retries when Rust cannot answer, and a dead link is not retried as paired (9482.047375ms)
+✔ what is kept for a place stays bounded, a level is each place's own, and a loop of new sessions writes nothing (2700.32675ms)
+✔ a place unlinked and linked again hears nothing meant for its old session on format 2 (3684.425708ms)
+✔ a place unlinked and linked again hears nothing meant for its old session on format 3 (3408.699042ms)
+▶ a paired phone holds, advances and releases a bot move like pinned Node on format 2
+  ✔ a phone that may not change settings is refused as Node refuses it, and nothing is written (36.475583ms)
+  ✔ an admin phone reads, holds, moves and releases a bot (292.668ms)
+  ✔ an admin phone moves a bot between places of the person's own (175.3865ms)
+  ✔ a revoked phone stops at once (34.419375ms)
+  ✔ each opens the folder the other wrote after a phone moved a bot (2937.491708ms)
+✔ a paired phone holds, advances and releases a bot move like pinned Node on format 2 (9689.865584ms)
+▶ a paired phone holds, advances and releases a bot move like pinned Node on format 3
+  ✔ a phone that may not change settings is refused as Node refuses it, and nothing is written (30.701708ms)
+  ✔ an admin phone reads, holds, moves and releases a bot (392.535625ms)
+  ✔ an admin phone moves a bot between places of the person's own (271.619792ms)
+  ✔ a revoked phone stops at once (26.471959ms)
+  ✔ each opens the folder the other wrote after a phone moved a bot (2307.456625ms)
+✔ a paired phone holds, advances and releases a bot move like pinned Node on format 3 (8046.861458ms)
+✔ an admin phone is the owner of the place only as pinned Node says when one admin is named (5050.728833ms)
+✔ an admin phone is the owner of the place only as pinned Node says when members sign in too (5419.826583ms)
+✔ an admin phone is the owner of the place only as pinned Node says when two admins are named (5037.822833ms)
+✔ an admin phone is the owner of the place only as pinned Node says when a whole domain is admin (4818.091083ms)
+▶ MCP servers that arrive with a bot match pinned Node on format 2
+  ✔ the servers a bot did not use here before are switched off as it arrives (3424.2075ms)
+  ✔ the same arrival asked again answers the same and changes nothing (18.980291ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (155.117417ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (231.290167ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (72.895ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (63.510833ms)
+  ✔ each opens the folder the other wrote (3149.618083ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 2 (13962.960625ms)
+▶ MCP servers that arrive with a bot match pinned Node on format 3
+  ✔ the servers a bot did not use here before are switched off as it arrives (3580.102125ms)
+  ✔ the same arrival asked again answers the same and changes nothing (9.87275ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (386.114ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (451.11075ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (299.962667ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (188.1565ms)
+  ✖ each opens the folder the other wrote (1363.029333ms)
+✖ MCP servers that arrive with a bot match pinned Node on format 3 (11425.127375ms)
+▶ webhooks and app events that came with a bot stay off here, named like pinned Node on format 2
+  ✔ what the bot had on there stays off here and is named (3376.901125ms)
+  ✔ another bot's, and what was not on there, is not named (60.830833ms)
+  ✔ an arrival asked again answers the kept facts, after a restart too (2737.184834ms)
+  ✔ each opens the folder the other wrote (2574.408958ms)
+✔ webhooks and app events that came with a bot stay off here, named like pinned Node on format 2 (13133.594041ms)
+▶ webhooks and app events that came with a bot stay off here, named like pinned Node on format 3
+  ✔ what the bot had on there stays off here and is named (2400.136208ms)
+  ✔ another bot's, and what was not on there, is not named (148.769291ms)
+  ✔ an arrival asked again answers the kept facts, after a restart too (1873.000958ms)
+  ✔ each opens the folder the other wrote (1784.241166ms)
+✔ webhooks and app events that came with a bot stay off here, named like pinned Node on format 3 (10361.872042ms)
+▶ a bot arrives with what it was made with, like pinned Node on format 2
+  ✔ each arrival answers like Node and writes the same record (1680.826459ms)
+  ✔ what creation cannot store yet is refused in words and writes nothing (8.608583ms)
+  ✔ the bots that arrived switch off the command servers they bring, and come out the same (1228.671792ms)
+  ✔ each opens the folder the other wrote (1953.2675ms)
+✔ a bot arrives with what it was made with, like pinned Node on format 2 (7823.747292ms)
+▶ a bot arrives with what it was made with, like pinned Node on format 3
+  ✔ each arrival answers like Node and writes the same record (2832.901625ms)
+  ✔ what creation cannot store yet is refused in words and writes nothing (8.008417ms)
+  ✔ the bots that arrived switch off the command servers they bring, and come out the same (2719.199917ms)
+  ✔ each opens the folder the other wrote (1983.278584ms)
+✔ a bot arrives with what it was made with, like pinned Node on format 3 (10880.243291ms)
+▶ a move that would have to switch an automation stops in words and writes nothing, on format 2
+  ✔ a hold stops for an enabled routine, webhook, app event or wait of the bot (3.097917ms)
+  ✔ a hold goes through when nothing of the bot would have to be switched off (82.628291ms)
+  ✔ a move stops for a wait, and a routine only on a team that is not the person's own (14.397875ms)
+  ✔ a release stops while a kept switch only the app's server can turn on (0.694083ms)
+  ✔ an arrival that asks for a routine of the bot stops, and one that names none does not (17.756667ms)
+  ✔ the files that name them are not changed (0.916417ms)
+✔ a move that would have to switch an automation stops in words and writes nothing, on format 2 (3186.889084ms)
+▶ a move that would have to switch an automation stops in words and writes nothing, on format 3
+  ✔ a hold stops for an enabled routine, webhook, app event or wait of the bot (6.097292ms)
+  ✔ a hold goes through when nothing of the bot would have to be switched off (145.219459ms)
+  ✔ a move stops for a wait, and a routine only on a team that is not the person's own (31.626ms)
+  ✔ a release stops while a kept switch only the app's server can turn on (0.828667ms)
+  ✔ an arrival that asks for a routine of the bot stops, and one that names none does not (30.106791ms)
+  ✔ the files that name them are not changed (1.511667ms)
+✔ a move that would have to switch an automation stops in words and writes nothing, on format 3 (3387.553167ms)
+▶ bot move size matches pinned Node on format 2
+  ✔ conversations and rows come from the stored history (5.513792ms)
+  ✔ plain files and nested folders (14.786875ms)
+  ✔ a bot with no folders (11.860833ms)
+  ✔ only task folders (5.729458ms)
+  ✔ files carried otherwise or never moved (24.891458ms)
+  ✔ files named like carried folders (17.582917ms)
+  ✔ secrets and dependency folders (24.499417ms)
+  ✔ names that are not portable (104.021417ms)
+  ✔ thread folder names (77.400875ms)
+  ✔ links are never followed (13.024458ms)
+  ✔ the bot's workspace folder is itself a link (9.298958ms)
+  ✔ the bot's task folder is itself a link (8.255791ms)
+  ✔ a folder that cannot be read (8.5365ms)
+  ✔ a file in place of a bot folder (43.023958ms)
+  ✔ empty files and empty folders (16.744125ms)
+  ✔ another bot's folders are not counted (12.386875ms)
+  ✔ a very deep tree (101.509583ms)
+  ✔ counts of the plain layout are what the rules give (300.247583ms)
+  ✔ callers and routes (74.872833ms)
+✔ bot move size matches pinned Node on format 2 (4781.289167ms)
+▶ bot move size matches pinned Node on format 3
+  ✔ conversations and rows come from the stored history (5.370334ms)
+  ✔ plain files and nested folders (28.813417ms)
+  ✔ a bot with no folders (30.558ms)
+  ✔ only task folders (8.677291ms)
+  ✔ files carried otherwise or never moved (250.528583ms)
+  ✔ files named like carried folders (50.9135ms)
+  ✔ secrets and dependency folders (61.290916ms)
+  ✔ names that are not portable (192.981583ms)
+  ✔ thread folder names (75.964125ms)
+  ✔ links are never followed (62.968541ms)
+  ✔ the bot's workspace folder is itself a link (30.770708ms)
+  ✔ the bot's task folder is itself a link (7.65425ms)
+  ✔ a folder that cannot be read (11.6515ms)
+  ✔ a file in place of a bot folder (19.26625ms)
+  ✔ empty files and empty folders (7.744041ms)
+  ✔ another bot's folders are not counted (10.573333ms)
+  ✔ a very deep tree (232.97925ms)
+  ✔ counts of the plain layout are what the rules give (271.856792ms)
+  ✔ callers and routes (60.38725ms)
+✔ bot move size matches pinned Node on format 3 (6016.843125ms)
+▶ bot move states match pinned Node on format 2
+  ✔ the route needs the desktop owner and a known method (367.037417ms)
+  ✔ ids that are not a bot (45.920917ms)
+  ✔ a body that is not one of the ten states is refused before anything changes (447.985125ms)
+  ✔ the team's name is trimmed and unknown fields are dropped (42.783167ms)
+  ✔ a bot moves to a team: hold, hold again, move, move again (131.068333ms)
+  ✔ a bot that moved to a place of the person's own leaves its rooms and comes back when that place ends (92.620084ms)
+  ✔ a bot that stays here is never held (40.009375ms)
+  ✔ a bot coming back is held, arrives once and answers the same again (242.594041ms)
+  ✔ a bot that is live here is not coming from anywhere (16.008209ms)
+  ✔ places of the person's own use states of their own (210.9115ms)
+  ✔ a bot does not move to the place it is in (2.500875ms)
+  ✔ a hold changes the bot for phones and the app with one frame (63.024792ms)
+  ✔ a hold that lapsed lets the bot go on, and a restart in the middle keeps every hold (19793.105042ms)
+  ✔ each opens the folder the other wrote, and the move goes on there (3226.257042ms)
+✔ bot move states match pinned Node on format 2 (30637.774916ms)
+▶ bot move states match pinned Node on format 3
+  ✔ the route needs the desktop owner and a known method (239.471333ms)
+  ✔ ids that are not a bot (27.155708ms)
+  ✔ a body that is not one of the ten states is refused before anything changes (611.779375ms)
+  ✔ the team's name is trimmed and unknown fields are dropped (112.699542ms)
+  ✔ a bot moves to a team: hold, hold again, move, move again (178.748708ms)
+  ✔ a bot that moved to a place of the person's own leaves its rooms and comes back when that place ends (186.094791ms)
+  ✔ a bot that stays here is never held (112.441ms)
+  ✔ a bot coming back is held, arrives once and answers the same again (683.337667ms)
+  ✔ a bot that is live here is not coming from anywhere (10.353375ms)
+  ✔ places of the person's own use states of their own (680.027375ms)
+  ✔ a bot does not move to the place it is in (2.70475ms)
+  ✔ a hold changes the bot for phones and the app with one frame (122.1875ms)
+  ✔ a send to a bot that is moving is refused and nothing is written (89.077167ms)
+  ✔ a hold that lapsed lets the bot go on, and a restart in the middle keeps every hold (19119.723833ms)
+  ✔ each opens the folder the other wrote, and the move goes on there (2216.533208ms)
+✔ bot move states match pinned Node on format 3 (29032.810333ms)
+✔ Rust previews Node-exported BotMRR v2 uploads through the desktop route (4001.64875ms)
+community catalog unavailable: teams[0]: unsafe catalog path
+community catalog unavailable: invalid or repeated slug at teams[1]
+community catalog unavailable: community file exceeds 2000000 bytes
+✔ the Rust backend serves a validated community catalog from disk (289.765875ms)
+✔ the offline team preview matches Node's legacy manifests and stays inside the catalog root (74.384792ms)
+✔ Electron's existing probe verifies the Rust child and its mounted assets (4753.117042ms)
+✔ the workspace banner requires desktop owner proof for writes (4053.976541ms)
+✔ the production banner survives failed publication, process exit, and Node switchback (5739.105583ms)
+✔ the default backend serves a Node format-2 workspace read-only under its lease and Node resumes it (9131.649625ms)
+✔ the default backend matches Node's snapshot of a settled format-3 workspace without writing it (3626.7165ms)
+pairing refused from 127.0.0.1: exchange refused
+pairing refused from 127.0.0.1: exchange refused
+✔ the default backend accepts only its allowlisted write routes (1028.829667ms)
+✔ the default backend refuses unsupported layouts and forged delegation without claiming the workspace (7053.767875ms)
+✔ standalone sessions keep one workspace writer even before a roster exists (113.000083ms)
+✔ the desktop main process reads Node's saved bot holds and arrivals through Rust (5070.36525ms)
+✔ the pinned standalone server pairs, scopes, and revokes a native phone session (3061.271291ms)
+pairing refused from 127.0.0.1: exchange refused
+▶ the default Rust standalone typed-code session matches pinned Node over HTTP
+  ✖ paired (1.26075ms)
+  ✔ identity (0.15525ms)
+  ✔ administrative (0.085417ms)
+  ✔ reused (0.061166ms)
+  ✔ revoked (0.058875ms)
+  ✔ ended (0.052042ms)
+  ✔ invalid (0.050125ms)
+  ✔ workspace (0.13975ms)
+  ✔ startup (0.0635ms)
+  ✔ rePair (0.045375ms)
+  ✔ logout (0.054583ms)
+  ✔ endedWorkspace (0.0515ms)
+✖ the default Rust standalone typed-code session matches pinned Node over HTTP (3918.312417ms)
+✔ the default Rust backend projects hidden providers and config by session scope (4184.609458ms)
+ℹ tests 301
+ℹ suites 0
+ℹ pass 297
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 137324.439792
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:240:13
+✖ each opens the folder the other wrote (1363.029333ms)
+  Error: verification fixture roster differs from its seed; see /var/folders/pk/n_tqxf4s1ljclm8s4891tn900000gn/T/openmausbot-verification-evidence/server-1798001831991-43521.log
+      at launchVerificationServer (file://<worktree>/scripts/control-omb.ts:501:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startNode (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:105:18)
+      at async boot (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:119:17)
+      at async cross (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:193:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:241:7)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:240:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at verification/mobile-standalone-baseline.test.mjs:329:13
+✖ paired (1.26075ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      environment: {
+        capabilities: {
+  -       botLink: 3,
+  -       botMove: 1,
+          emailSignIn: false,
+          jobs: true,
+  -       move: 1,
+          moveBack: 1,
+          remoteSessions: true,
+          selfUpdate: 'desktop-managed'
+        },
+        environmentId: 'environment-id',
+  
+      at TestContext.<anonymous> (file://<worktree>/verification/mobile-standalone-baseline.test.mjs:329:41)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file://<worktree>/verification/mobile-standalone-baseline.test.mjs:329:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { token: 'session-token', session: { id: 'session-id', label: 'Fixture Android', scopes: [Array], createdAt: 0, lastSeenAt: 0, expiresAt: 0, deviceKind: 'phone' }, environment: { environmentId: 'environment-id', label: 'fixture-host.local', platform: 'darwin', version: '0.1.213', capabilities: [Object] } },
+    expected: { token: 'session-token', session: { id: 'session-id', label: 'Fixture Android', scopes: [Array], createdAt: 0, lastSeenAt: 0, expiresAt: 0, deviceKind: 'phone' }, environment: { environmentId: 'environment-id', label: 'fixture-host.local', platform: 'darwin', version: '0.1.213', capabilities: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

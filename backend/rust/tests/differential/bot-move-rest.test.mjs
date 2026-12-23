@@ -469,3 +469,91 @@ for (const format of [2, 3]) {
     });
   });
 }
+
+const SWITCH_OFF = "This bot has routines, webhooks, app events or waits that only the app's server can switch off for a move.";
+const REMOVE = "This bot has routines that only the app's server can remove for a move.";
+const CANCEL = "This bot has waits that only the app's server can cancel for a move.";
+const SWITCH_ON = "This bot's routines, webhooks or app events were switched off for the move, and only the app's server can switch them back on.";
+const ARRIVE_ROUTINE = "This bot has routines that only the app's server can switch on.";
+const row = (id, bot, extra = {}) => ({ id, name: id, botId: bot, enabled: true, ...extra });
+const heldTo = (team, keys) => `store.patchBot(bots.KEY, { movedTo: { team: ${JSON.stringify(team)}, state: "moving", at: ${SEEDED_AT}, held: ${JSON.stringify(keys)} }, hidden: true });`;
+const TRIED = ["x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8"];
+const SWITCHED = ["s1", "s2", "s3"];
+
+/** Rust has no runner for a routine, webhook, app event or wait, so a move that would have to switch one off or on stops in words. */
+for (const format of [2, 3]) {
+  test(`a move that would have to switch an automation stops in words and writes nothing, on format ${format}`, { skip: process.platform === "win32", timeout: 600_000 }, async (t) => {
+    const world = await fixture(t, format, {
+      names: [...TRIED, ...SWITCHED, "rel", "arr", "mv1", "mv2", "mv3"],
+      nodeFiles: false,
+      arrange: [
+        heldTo(ACME, ["routine:r1"]).replace("KEY", "rel"),
+        `store.patchBot(bots.arr, ${held(SEEDED_AT)} });`,
+        heldTo(ACME, []).replace("KEY", "mv1"),
+        heldTo(ACME, []).replace("KEY", "mv2"),
+        heldTo(ACME, []).replace("KEY", "mv3"),
+      ].join("\n"),
+      files: (ids) => ({
+        "routines.json": { version: 1, routines: [
+          row("rt-x1", ids.x1), row("rt-x4", ids.x4, { enabled: false }), row("rt-x5", ids.x5), row("rt-arr", ids.arr, { enabled: false }), row("rt-mv1", ids.mv1),
+          row("rt-s1", ids.s1, { enabled: false }), row("rt-other", "somebody-else"),
+        ], runs: [row("run-s3", ids.s3, { enabled: true })] },
+        "webhooks-events.json": { version: 1, webhooks: [hook("hook-x2", ids.x2, "Orders", true, { automationId: ROUTE })], deleted: [] },
+        "app-triggers.json": { version: 1, pollerId: "poller-0001", cursor: 0, attempts: [], deleted: [], triggers: [appEvent("event-x3", ids.x3, "Mail")] },
+        "waits.json": { version: 1, waits: [row("wait-x6", ids.x6), row("wait-mv2", ids.mv2)] },
+      }),
+    });
+    const { ids, live, ownerHeaders, root } = world;
+    const ask = (bot, method, body) => world.request(live.rust.url, `/api/bot-moves/${ids[bot]}`, {
+      method, headers: { "content-type": "application/json", ...ownerHeaders(live.rust.url) }, body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const stored = () => world.read(live.rust.dir, "bots.json");
+    const stays = async (label, method, body, bot, error) => {
+      const before = await stored();
+      assert.deepEqual(await ask(bot, method, body), { status: 503, body: { error } }, label);
+      assert.equal(await stored(), before, `${label} writes nothing`);
+    };
+    const hold = { v: 1, state: "moving", team: ACME };
+
+    await t.test("a hold stops for an enabled routine, webhook, app event or wait of the bot", async () => {
+      await stays("routine", "POST", hold, "x1", SWITCH_OFF);
+      await stays("webhook in a route file", "POST", hold, "x2", SWITCH_OFF);
+      await stays("app event", "POST", hold, "x3", SWITCH_OFF);
+      await stays("wait", "POST", hold, "x6", SWITCH_OFF);
+      await stays("the same ask again", "POST", hold, "x1", SWITCH_OFF);
+    });
+
+    await t.test("a hold goes through when nothing of the bot would have to be switched off", async () => {
+      for (const bot of ["x4", "x7", "x8", "s1", "s2", "s3"]) {
+        const answer = await ask(bot, "POST", hold);
+        assert.equal(answer.status, 200, `${bot} ${JSON.stringify(answer.body)}`);
+        assert.equal((await world.record(bot)).movedTo.state, "moving");
+      }
+    });
+
+    await t.test("a move stops for a wait, and a routine only on a team that is not the person's own", async () => {
+      await stays("wait", "POST", { v: 1, state: "moved", team: ACME }, "mv2", CANCEL);
+      await stays("routine", "POST", { v: 1, state: "moved", team: ACME }, "mv1", REMOVE);
+      const free = await ask("mv3", "POST", { v: 1, state: "moved", team: ACME });
+      assert.equal(free.status, 200);
+      assert.equal((await world.record("mv3")).movedTo.state, "moved");
+    });
+
+    await t.test("a release stops while a kept switch only the app's server can turn on", async () => {
+      await stays("release", "DELETE", undefined, "rel", SWITCH_ON);
+    });
+
+    await t.test("an arrival that asks for a routine of the bot stops, and one that names none does not", async () => {
+      await stays("routine", "POST", { v: 1, state: "arrived", team: CLOUD, on: ["routine:rt-arr"] }, "arr", ARRIVE_ROUTINE);
+      const none = await ask("arr", "POST", { v: 1, state: "arrived", team: CLOUD, on: ["routine:rt-someone-else", "call:x"] });
+      assert.equal(none.status, 200, JSON.stringify(none.body));
+    });
+
+    await t.test("the files that name them are not changed", async () => {
+      for (const name of ["routines.json", "webhooks-events.json", "app-triggers.json", "waits.json"]) {
+        assert.ok(JSON.parse(await world.read(root, name)) !== null, name);
+        assert.equal(await world.read(live.rust.dir, name), await world.read(root, name), name);
+      }
+    });
+  });
+}
