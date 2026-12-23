@@ -1,0 +1,3 @@
+test bot_link::dial::tests::tls::a_certificate_past_its_date_gets_no_sign_in ... FAILED
+thread 'bot_link::dial::tests::tls::a_certificate_past_its_date_gets_no_sign_in' (13105990) panicked at src/bot_link/dial.rs:644:13:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.10s

@@ -4,12 +4,13 @@
 //!
 //! The workspace is held only while a record is read or written, never while a request waits. A hand-off that comes over
 //! a link this place asked is refused with a kept result, as on the accepting side (frames.rs).
-use super::Reads;
 use super::bot_link_local::{Facts, store, with_lease};
 use super::bot_link_sync::{SEEN_WRITE_MS, entry};
+use super::{FixtureRouter, History, LeaseMutex, ReadSlots, Reads, WorkspaceLease};
 use omb_backend::bot_link::{self, Read, dial, frames};
 use serde_json::{Map, Value, json};
 use std::io;
+use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
 use tokio::task::AbortHandle;
 
@@ -142,7 +143,55 @@ fn jitter(wait: Duration) -> Duration {
     wait.mul_f64(0.75 + fraction / 2.0)
 }
 
-async fn run(reads: Reads, key: String) {
+/// What a task that asks a place keeps of the server: it never keeps the workspace held past the server's own routes.
+struct Asker {
+    app: FixtureRouter,
+    history: Arc<History>,
+    lease: Weak<LeaseMutex<WorkspaceLease>>,
+    slots: ReadSlots,
+    asset_slots: ReadSlots,
+    link: Arc<super::bot_link_sync::Live>,
+}
+
+impl Asker {
+    fn new(reads: &Reads) -> Self {
+        Self {
+            app: FixtureRouter {
+                snapshot_history: None,
+                ..reads.app.clone()
+            },
+            history: reads.history.clone(),
+            lease: Arc::downgrade(&reads.lease),
+            slots: reads.slots.clone(),
+            asset_slots: reads.asset_slots.clone(),
+            link: reads.link.clone(),
+        }
+    }
+
+    fn reads(&self) -> Option<Reads> {
+        Some(Reads {
+            app: self.app.clone(),
+            history: self.history.clone(),
+            lease: self.lease.upgrade()?,
+            slots: self.slots.clone(),
+            asset_slots: self.asset_slots.clone(),
+            link: self.link.clone(),
+        })
+    }
+
+    async fn with_lease<T, F>(&self, act: F) -> Result<T, String>
+    where
+        T: Send + 'static,
+        F: FnOnce(&WorkspaceLease, Facts) -> io::Result<T> + Send + 'static,
+    {
+        let reads = self.reads().ok_or("this server is stopping")?;
+        with_lease(&reads, act)
+            .await
+            .map_err(|_| "its record could not be read or kept".to_owned())
+    }
+}
+
+async fn run(asker: Asker, key: String) {
     let mut session = Session {
         fresh: true,
         id: String::new(),
@@ -150,11 +199,12 @@ async fn run(reads: Reads, key: String) {
         retry: FIRST_RETRY,
     };
     loop {
-        match exchange(&reads, &key, &mut session).await {
+        match exchange(&asker, &key, &mut session).await {
             Ok(Next::Again) => {}
             Ok(Next::Stop) => return,
+            Err(_) if asker.lease.strong_count() == 0 => return,
             Err(why) => {
-                reads.link.online_now(&key, false);
+                asker.link.online_now(&key, false);
                 session.fresh = true;
                 eprintln!(
                     "bot link: the other place could not be reached ({why}); trying again in {} s",
@@ -165,10 +215,6 @@ async fn run(reads: Reads, key: String) {
             }
         }
     }
-}
-
-fn io_failed<T>(_: T) -> String {
-    "its record could not be read or kept".into()
 }
 
 /// A new session: each side sends again what the other has not acknowledged.
@@ -289,12 +335,12 @@ fn carries_work(sending: &[Value]) -> bool {
     })
 }
 
-async fn exchange(reads: &Reads, key: &str, session: &mut Session) -> Result<Next, String> {
-    let live = &reads.link;
+async fn exchange(asker: &Asker, key: &str, session: &mut Session) -> Result<Next, String> {
+    let live = &asker.link;
     let asked = key.to_owned();
-    let Some(plan) = with_lease(reads, move |_, facts| Ok(plan(&facts, &asked)))
-        .await
-        .map_err(io_failed)?
+    let Some(plan) = asker
+        .with_lease(move |_, facts| Ok(plan(&facts, &asked)))
+        .await?
     else {
         return Ok(Next::Stop);
     };
@@ -312,9 +358,9 @@ async fn exchange(reads: &Reads, key: &str, session: &mut Session) -> Result<Nex
             return Ok(Next::Stop);
         }
         let asked = key.to_owned();
-        let linked = with_lease(reads, move |lease, facts| begin(lease, facts, &asked))
-            .await
-            .map_err(io_failed)?;
+        let linked = asker
+            .with_lease(move |lease, facts| begin(lease, facts, &asked))
+            .await?;
         if !linked {
             return Ok(Next::Stop);
         }
@@ -381,11 +427,9 @@ async fn exchange(reads: &Reads, key: &str, session: &mut Session) -> Result<Nex
         key.to_owned(),
         news.into_iter().map(|(_, frame)| frame).collect::<Vec<_>>(),
     );
-    let next = with_lease(reads, move |lease, facts| {
-        settle(lease, facts, &asked, level, &raw)
-    })
-    .await
-    .map_err(io_failed)?;
+    let next = asker
+        .with_lease(move |lease, facts| settle(lease, facts, &asked, level, &raw))
+        .await?;
     session.ack = session.ack.max(top.unwrap_or(0));
     Ok(next)
 }
@@ -397,7 +441,7 @@ pub(super) fn start(reads: &Reads, key: &str, released: bool) {
     };
     let live = &reads.link;
     let task = runtime
-        .spawn(run(reads.clone(), key.to_owned()))
+        .spawn(run(Asker::new(reads), key.to_owned()))
         .abort_handle();
     let old = {
         let mut dials = live
@@ -451,8 +495,12 @@ pub(super) fn resume(reads: &Reads) {
     let Ok(runtime) = tokio::runtime::Handle::try_current() else {
         return;
     };
-    let reads = reads.clone();
+    let asker = Asker::new(reads);
     runtime.spawn(async move {
+        asker.app.workspace.listening.notified().await;
+        let Some(reads) = asker.reads() else {
+            return;
+        };
         let found = with_lease(&reads, |_, facts| {
             Ok(match &facts.state {
                 Read::Link(state) => state
