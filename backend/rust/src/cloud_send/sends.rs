@@ -217,6 +217,8 @@ const FRESH: &str = "This server cannot make a conversation, or a room, from a s
 const STAMPS: &str = "This server cannot add lines the owner wrote to a conversation from a send yet: it does not know the owner's name and person key to stamp them with.";
 const PATHS: &str = "This server cannot move the paths in these rows from the sender's folder to its own yet: a row names attachments in its text, which Node reads as Markdown, or a folder is a Windows one.";
 const OUTSIDE: &str = "This server cannot mark a conversation as one with outside guests from a send yet: it has no writer of that mark.";
+const REPEATED: &str =
+    "This server cannot add a send that names a conversation or a row twice yet.";
 const NUMBERS: &str =
     "This server cannot add rows whose times are not whole numbers from a send yet.";
 
@@ -390,6 +392,13 @@ pub fn decide(
                         return Ok(Verdict::Unserved(STAMPS));
                     }
                     let mut added = merged.added;
+                    let ids: HashSet<&str> =
+                        added.iter().filter_map(|row| row["id"].as_str()).collect();
+                    if ids.len() < added.len()
+                        || merges.iter().any(|merge: &Merge| merge.thread == at)
+                    {
+                        return Ok(Verdict::Unserved(REPEATED));
+                    }
                     match &paths {
                         Err(_) => return Ok(Verdict::Unserved(PATHS)),
                         Ok(Some(paths)) => {
@@ -518,6 +527,32 @@ mod tests {
         };
         assert_eq!(merges[0].added.len(), 1);
         assert_eq!(answer["accepted"], json!(["t1"]));
+    }
+
+    #[test]
+    fn a_row_or_a_conversation_named_twice_is_refused_before_anything_is_written() {
+        let Verdict::Unserved(why) = decided(&[("t1", "a")], mine("t1", &["b", "b"])) else {
+            panic!("served");
+        };
+        assert_eq!(why, REPEATED);
+        let (bots, rooms) = roster();
+        let twice = sent(&json!({"v": 1, "dataDir": "/x",
+            "conversations": [mine("t1", &["b"]), mine("t1", &["b"])]}))
+        .unwrap();
+        let verdict = decide(
+            &db(&[("t1", "a")]),
+            &Roster {
+                bots: &bots,
+                rooms: &rooms,
+            },
+            &twice,
+            &Context {
+                stamps: false,
+                destination: "/x",
+            },
+        )
+        .unwrap();
+        assert!(matches!(verdict, Verdict::Unserved(why) if why == REPEATED));
     }
 
     #[test]

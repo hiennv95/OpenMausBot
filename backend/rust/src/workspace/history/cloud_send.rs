@@ -231,6 +231,7 @@ async fn directory(reads: &Reads) -> io::Result<PathBuf> {
 }
 
 fn roster_in(
+    reads: &Reads,
     lease: &omb_backend::workspace_lease::WorkspaceLease,
 ) -> io::Result<(Vec<Value>, Vec<Value>, PathBuf)> {
     lease.ensure_current()?;
@@ -242,6 +243,16 @@ fn roster_in(
     {
         without_model_copies(&mut bots);
     }
+    mark_running(
+        &mut bots,
+        &reads
+            .app
+            .workspace
+            .state
+            .lock()
+            .expect("workspace lock")
+            .snapshot["bots"],
+    );
     Ok((
         bots,
         records(lease, Part::Rooms)?,
@@ -251,9 +262,28 @@ fn roster_in(
 
 async fn roster(reads: &Reads) -> io::Result<(Vec<Value>, Vec<Value>, PathBuf)> {
     let lease = reads.lease.clone().lock_owned().await;
-    tokio::task::spawn_blocking(move || roster_in(&lease))
+    let reads = reads.clone();
+    tokio::task::spawn_blocking(move || roster_in(&reads, &lease))
         .await
         .map_err(io::Error::other)?
+}
+
+/// A turn that runs now is known to the server, not to its records.
+fn mark_running(bots: &mut [Value], shown: &Value) {
+    for bot in bots {
+        let live = shown
+            .as_array()
+            .and_then(|shown| shown.iter().find(|live| live["id"] == bot["id"]))
+            .unwrap_or(&Value::Null);
+        bot["busy"] = json!(live["busy"] == true);
+        for task in bot["tasks"].as_array_mut().into_iter().flatten() {
+            task["busy"] = json!(live["tasks"].as_array().is_some_and(|tasks| {
+                tasks
+                    .iter()
+                    .any(|one| one["threadId"] == task["threadId"] && one["busy"] == true)
+            }));
+        }
+    }
 }
 
 fn without_model_copies(bots: &mut [Value]) {
@@ -860,7 +890,7 @@ async fn chats_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
     let (reads, stamps) = (reads.clone(), caller.home);
     let decided = tokio::task::spawn_blocking(move || {
         let _held = (permit, slot);
-        let (bots, rooms, dir) = roster_in(&lease)?;
+        let (bots, rooms, dir) = roster_in(&reads, &lease)?;
         let roster = Roster {
             bots: &bots,
             rooms: &rooms,

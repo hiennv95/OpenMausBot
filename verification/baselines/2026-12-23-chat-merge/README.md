@@ -18,3 +18,9 @@
 - Deliberate defects (`merge-defects.log`): not relinking rows, and breaking the tie rule of the interleave.
 - A first version kept the writer inside the `Workspace`, which made the workspace own itself and left the lease file behind on exit; `desktop-readiness.test.mjs` caught it (`... without writing it`). The workspace now keeps only the history and the writable part.
 - `bot.unread` is not recomputed by a send on a server whose bots are not stored (Node recomputes it in `patchBot`); no case reaches it.
+
+## Found at review
+
+- A turn that runs now is known to the server, not to its stored records, and the send read only the records: rows could join a conversation in the middle of its turn, where Node answers `waiting`, and `GET /chats` never said
+  `busy`. `move-chats-busy.test.mjs` (formats 2 and 3, a held engine) timed out waiting for Rust's `busy` before the fix and passes after it.
+- A send that names a conversation or a row twice is refused whole with 501 before anything is written. It would have failed after the first of the two was stored.
