@@ -474,20 +474,19 @@ pub fn stamped(row: &Value, owner: &Person) -> Option<Value> {
 }
 
 /// The rows the owner's own session would stamp as theirs among these, as they would be stamped, in the order Node patches
-/// them: each conversation's rows by id in chunks of 200. `true`: a room's row.
+/// them: each conversation's rows by id in chunks of 200.
 pub fn stamped_held(
     db: &Connection,
     roster: &Roster,
     asked: &[(String, Vec<String>)],
     owner: &Person,
-) -> io::Result<Vec<(String, bool, Value)>> {
+) -> io::Result<Vec<(String, Value)>> {
     let mut out = Vec::new();
     let mut done = HashSet::new();
     for (thread, ids) in asked {
-        let Some(home) = roster.owner(thread) else {
+        let Some(_) = roster.owner(thread) else {
             continue;
         };
-        let room = matches!(home, Owner::Room(_));
         let mut seen = HashSet::new();
         let named: Vec<&String> = ids.iter().filter(|id| seen.insert(*id)).collect();
         for chunk in named.chunks(200) {
@@ -497,7 +496,7 @@ pub fn stamped_held(
                 if let Some(own) = stamped(&row, owner)
                     && done.insert((thread.clone(), own["id"].as_str().unwrap_or("").to_owned()))
                 {
-                    out.push((thread.clone(), room, own));
+                    out.push((thread.clone(), own));
                 }
             }
         }

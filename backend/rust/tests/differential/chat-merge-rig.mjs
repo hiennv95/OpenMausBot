@@ -37,10 +37,11 @@ export const dump = (side) => {
  * `mainThreadKept` is left out: Node's first save writes the one it works out at boot for every bot, Rust's only for the bot it saves. */
 export const registry = (side, format) => {
   const bots = JSON.parse(readFileSync(join(side.dir, "bots.json"), "utf8")).map(({ mainThreadKept: _kept, ...bot }) => bot);
-  if (format !== 3) return { bots };
+  const groups = JSON.parse(readFileSync(join(side.dir, "groups.json"), "utf8")).map(({ threadsIn: _marker, ...group }) => group);
+  if (format !== 3) return { bots, groups };
   const db = new DatabaseSync(join(side.dir, "registry.db"), { readOnly: true });
   try {
-    return { bots: bots.map(({ threadsIn: _marker, ...bot }) => bot),
+    return { bots: bots.map(({ threadsIn: _marker, ...bot }) => bot), groups,
       threads: db.prepare("SELECT thread_id, owner_kind, owner_id, seq, record FROM threads WHERE deleted_at IS NULL ORDER BY owner_kind, owner_id, seq").all().map((row) => ({ ...row, record: JSON.parse(row.record) })) };
   } finally { db.close(); }
 };

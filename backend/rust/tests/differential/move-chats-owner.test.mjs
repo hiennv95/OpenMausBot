@@ -224,25 +224,49 @@ for (const format of [2, 3]) {
   });
 }
 
-const withRoom = `${arrange}
+const roomed = `${arrange}
   const room = store.createGroup("Room", [bots.one, bots.two]);
-  store.appendMessage(room.threadId, { role: "user", kind: "text", text: "room one", at: 1800 });
+  store.appendMessage(room.threadId, { role: "user", kind: "text", text: "room 0", at: 1_850_000_000_000 });
+  const thread = store.createGroupTask(room.id, "second");
+  store.appendMessage(thread.threadId, { role: "user", kind: "text", text: "second 0", at: 1_850_000_000_200 });
+  store.patchGroup(room.id, {});
 `;
 
 for (const format of [2, 3]) {
-  test(`marking a line of a room is refused in words, with nothing written, format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
-    const found = await callers(t, format, { names: NAMES, arrange: withRoom });
-    const { list } = await conversations(found);
-    const room = list.find((entry) => entry.room);
-    const mine = list.find((entry) => entry.rows.some((row) => row.text === "side 0"));
-    const before = await shown(found, 1, format);
-    const [theirs, ours] = await ask(found, "admin phone", [{ threadId: room.threadId, ids: [room.rows[0].id] }, { threadId: mine.threadId, ids: [mine.rows[0].id] }]);
-    assert.equal(answered(theirs).body.stamped, 2, "Node marks the room's line and the bot's");
-    assert.equal(ours.status, 501);
-    assert.match(answered(ours).body.error, /room.*Nothing was changed/);
-    assert.deepEqual((await shown(found, 1, format)).db, before.db);
-    const [only, none] = await ask(found, "admin phone", [{ threadId: mine.threadId, ids: [mine.rows[1].id] }]);
-    assert.equal(answered(only).body.stamped, 0, "a bot's answer is nobody's line");
-    assert.deepEqual(view(found.sides[1], none), view(found.sides[0], only));
+  test(`the owner's lines in a room are marked as Node marks them, by POST /chats/owner${format === 3 ? " and in a send" : ""}, format ${format}`, { skip: process.platform === "win32", timeout: 900_000 }, async (t) => {
+    const found = await callers(t, format, { names: NAMES, arrange: roomed });
+    const { dataDir, list } = await conversations(found);
+    const second = list.find((entry) => entry.rows.some((row) => row.text === "second 0"));
+    const first = list.find((entry) => entry.rows.some((row) => row.text === "room 0"));
+    const held = [{ threadId: first.threadId, ids: [first.rows[0].id] }, { threadId: second.threadId, ids: [second.rows[0].id, "lacking"] }];
+    const early = await frames(found, () => ask(found, "admin phone", held), (frame) => frame.kind === "message.patch");
+    assert.deepEqual(view(found.sides[1], early.result[1]), view(found.sides[0], early.result[0]), "lines held: the answer");
+    assert.equal(answered(early.result[0]).body.stamped, 2);
+    const early2 = [await shown(found, 0, format), await shown(found, 1, format)];
+    for (const part of ["db", "registry", "bots", "chats"]) assert.deepEqual(early2[1][part], early2[0][part], `lines held: ${part}`);
+    assert.deepEqual(same(found, 1, patches(early.frames[1])), same(found, 0, patches(early.frames[0])), "lines held: what open apps are told");
+    const rows = lines("g", second.leaf);
+    const ids = rows.map((row) => row.id);
+    const [theirs, ours] = await post(found, OWNER, send(dataDir, [{ ...second, rows: [...second.rows, ...rows], leaf: rows.at(-1).id }]));
+    assert.equal(theirs.status, 200);
+    assert.equal(ours.status, format === 3 ? 200 : 501);
+    if (format === 2) {
+      const [theirsHeld, oursHeld] = await Promise.all(found.sides.map((side, i) => found.ask(side, i, OWNER, "GET", `${CHATS}/rows?thread=${second.threadId}&after=0`)));
+      assert.equal(oursHeld.body.rows.length, second.rows.length, "nothing written");
+      assert.ok(theirsHeld.body.rows.length > second.rows.length);
+      return;
+    }
+    let count = 0;
+    const { result: [mine, wanted], frames: seen } = await frames(found, () => ask(found, "admin phone", [{ threadId: second.threadId, ids }]), (frame) => frame.kind === "message.patch" && ++count >= 7);
+    assert.deepEqual(view(found.sides[1], mine), view(found.sides[0], wanted), "the answer");
+    assert.equal(answered(wanted).body.stamped, 7);
+    const [node, rust] = [await shown(found, 0, format), await shown(found, 1, format)];
+    for (const part of ["db", "registry", "bots", "chats"]) assert.deepEqual(rust[part], node[part], part);
+    assert.deepEqual(same(found, 1, patches(seen[1])), same(found, 0, patches(seen[0])), "what open apps are told");
+    const again = await frames(found, () => post(found, "admin phone", send(dataDir, [{ ...second, rows: [...second.rows, ...lines("h", second.leaf)], leaf: "h-c10" }])), (frame) => frame.kind === "group");
+    assert.deepEqual(view(found.sides[1], again.result[1]), view(found.sides[0], again.result[0]), "a send of the owner's phone: the answer");
+    const [node2, rust2] = [await shown(found, 0, format), await shown(found, 1, format)];
+    for (const part of ["db", "registry", "bots", "chats"]) assert.deepEqual(rust2[part], node2[part], `after the send: ${part}`);
+    assert.deepEqual(same(found, 1, again.frames[1]), same(found, 0, again.frames[0]), "after the send: what open apps are told");
   });
 }

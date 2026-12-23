@@ -1030,6 +1030,70 @@ fn select_room_task_at(
     staged.finish(directory, &mut db, checkpoint)
 }
 
+/// What Node keeps when rows join a room's conversation: the newest times it works out, which the row takes where it differs.
+pub fn note_room_thread_activity(
+    lease: &WorkspaceLease,
+    room: &str,
+    thread: &str,
+    (updated, ordered): (Option<u64>, Option<u64>),
+) -> io::Result<()> {
+    lease.ensure_current()?;
+    let directory = lease.directory();
+    let mut db = open_settled_registry(directory)?;
+    sql(db.pragma_update(None, "synchronous", "FULL"))?;
+    sql(db.pragma_update(None, "fullfsync", true))?;
+    let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
+    let revision = checked_generation(directory, &tx)?;
+    let groups = checked_roster(directory, &tx, "groups.json", "group", revision.1)?;
+    let index = groups
+        .iter()
+        .position(|record| record["id"] == room)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such channel"))?;
+    let (seq, record): (i64, String) = sql(tx.query_row(
+        "SELECT seq, record FROM threads WHERE owner_kind = 'group' AND owner_id = ?1
+         AND thread_id = ?2 AND deleted_at IS NULL",
+        (room, thread),
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    ))?;
+    let mut task: Value = serde_json::from_str(&record)?;
+    let mut changed = false;
+    for (key, at) in [("updatedAt", updated), ("lastThreadOrderAt", ordered)] {
+        if let Some(at) = at
+            && task[key].as_u64() != Some(at)
+        {
+            task[key] = json!(at);
+            changed = true;
+        }
+    }
+    if !changed {
+        return Ok(());
+    }
+    sql(tx.execute(
+        "UPDATE threads SET record = ?3 WHERE owner_kind = 'group' AND owner_id = ?1
+         AND thread_id = ?2 AND deleted_at IS NULL",
+        (room, thread, task.to_string()),
+    ))?;
+    let undo = UndoRow {
+        id: thread.to_owned(),
+        prev: Some(PreviousThread {
+            kind: ThreadOwnerKind::Group,
+            owner: room.to_owned(),
+            seq,
+            record,
+        }),
+    };
+    let staged = stage_roster_change(
+        directory,
+        &tx,
+        revision,
+        (Roster::Groups, index),
+        groups[index].clone(),
+        vec![undo],
+    )?;
+    sql(tx.commit())?;
+    staged.finish(directory, &mut db, |_| {})
+}
+
 pub(super) struct StagedRosterChange {
     kind: Roster,
     marker: NamedTempFile,

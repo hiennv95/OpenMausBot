@@ -909,6 +909,9 @@ async fn chats_post(reads: &Reads, caller: &Caller, body: Body) -> Response {
         let context = sends::Context {
             owner: owner.as_ref(),
             destination: &destination,
+            settled: writes
+                .as_ref()
+                .is_some_and(|writes| writes.writable.stored().is_some()),
         };
         Ok(
             match with_rows(&reads, |db| sends::decide(db, &roster, &sent, &context))? {
@@ -1013,7 +1016,6 @@ fn owner_of(reads: &Reads, caller: &Caller) -> io::Result<Option<Person>> {
 const NOT_WRITABLE_SETTINGS: &str =
     "This server cannot set a conversation's settings while it cannot write its own conversations.";
 const NOT_WRITABLE_OWNER: &str = "This server cannot mark the owner's lines while it cannot write its own conversations. Nothing was changed.";
-const STAMP_ROOMS: &str = "This server cannot mark the owner's lines in a room yet: it has no writer of a room's rows. Nothing was changed.";
 
 async fn chats_settings(reads: &Reads, caller: &Caller, body: Body) -> Response {
     if !caller.owner {
@@ -1154,13 +1156,6 @@ async fn chats_owner(reads: &Reads, caller: &Caller, body: Body) -> Response {
         let rows = with_rows(&reads, |db| {
             chats::stamped_held(db, &roster, &asked, &person)
         })?;
-        if rows.iter().any(|(_, room, _)| *room) {
-            return Ok(Err(STAMP_ROOMS));
-        }
-        let rows: Vec<(String, Value)> = rows
-            .into_iter()
-            .map(|(thread, _, row)| (thread, row))
-            .collect();
         if rows.is_empty() {
             return Ok(Ok(0));
         }
