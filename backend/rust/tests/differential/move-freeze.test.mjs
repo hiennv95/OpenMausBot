@@ -5,7 +5,6 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { waitFor } from "../../../../companion/test/e2e/wait.ts";
 import { fixture, request, timeless } from "./bot-move-rest-harness.mjs";
 import { SERVERS, callers, fetchBoth, view, whole } from "./cloud-send-callers.mjs";
 

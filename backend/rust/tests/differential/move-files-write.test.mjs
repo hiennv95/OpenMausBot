@@ -6,7 +6,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { SERVERS, callers, dirless, view, whole } from "./cloud-send-callers.mjs";
+import { SERVERS, callers, view, whole } from "./cloud-send-callers.mjs";
 import { fixture } from "./bot-move-rest-harness.mjs";
 
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");

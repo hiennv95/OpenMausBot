@@ -103,3 +103,9 @@ Every one answers 501 in words (its refusals before that — 403 for a phone or 
 * `/changes`: needs the same hashes and the sync cursor.
 * `/verify-secrets`: needs the vault and `PERSONAL_SECRETS`.
 * `DELETE /api/move/freeze` with `{ automations: "off" }`: needs the routines, calls, webhooks, app events and waits stores.
+
+## After the merge
+
+On the merged tree with Rust 1.100.1, macOS: Rust tests that need no Node, 681 pass, 0 fail; `move-*`, `cloud-send-*`, `bot-move-*`, `bot-link*`, `handoff-run*`, `desktop-readiness`,
+`conversation-writes` and `mobile-standalone-baseline`: 633 tests, 626 pass, 2 fail (`paired` and its parent), 3 skipped, 2 todo. The two `conversation-writes` failures of the branch runs above did not appear; their cause was not found.
+Not run: Linux, the fuzz targets, the Rust tests that need Node.
