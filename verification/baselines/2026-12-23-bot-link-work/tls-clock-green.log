@@ -1,0 +1,4 @@
+test bot_link::dial::tests::tls::plain_http_on_the_secure_port_gets_no_sign_in ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 233 filtered out; finished in 10.12s
+

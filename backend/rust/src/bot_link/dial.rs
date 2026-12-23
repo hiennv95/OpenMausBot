@@ -17,7 +17,7 @@ use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::TcpStream;
 use tokio_rustls::TlsConnector;
 use tokio_rustls::rustls::pki_types::ServerName;
-use tokio_rustls::rustls::{ClientConfig, RootCertStore, crypto};
+use tokio_rustls::rustls::{ClientConfig, ConfigBuilder, RootCertStore, WantsVersions, crypto};
 use url::Url;
 
 pub const LEVEL_HEADER: &str = "x-omb-bot-link";
@@ -75,12 +75,22 @@ fn target(origin: &str) -> Result<Target, String> {
     })
 }
 
-fn connector(roots: RootCertStore) -> Result<TlsConnector, String> {
+fn ring() -> Arc<crypto::CryptoProvider> {
     // rustls 0.23.49 deprecates the ring provider's `default_provider` because it has no post-quantum key exchange; ring is
     // the provider this build carries, and aws-lc is not built.
     #[allow(deprecated)]
-    let provider = crypto::ring::default_provider();
-    let config = ClientConfig::builder_with_provider(Arc::new(provider))
+    Arc::new(crypto::ring::default_provider())
+}
+
+fn connector(roots: RootCertStore) -> Result<TlsConnector, String> {
+    secured(ClientConfig::builder_with_provider(ring()), roots)
+}
+
+fn secured(
+    builder: ConfigBuilder<ClientConfig, WantsVersions>,
+    roots: RootCertStore,
+) -> Result<TlsConnector, String> {
+    let config = builder
         .with_safe_default_protocol_versions()
         .map_err(|_| "this server could not set up a secure connection".to_owned())?
         .with_root_certificates(roots)
@@ -365,7 +375,10 @@ mod tests {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
         use tokio::net::TcpListener;
         use tokio_rustls::TlsAcceptor;
-        use tokio_rustls::rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};
+        use tokio_rustls::rustls::pki_types::{
+            CertificateDer, PrivateKeyDer, UnixTime, pem::PemObject,
+        };
+        use tokio_rustls::rustls::time_provider::TimeProvider;
         use tokio_rustls::rustls::{ServerConfig, version};
 
         fn openssl(dir: &Path, args: &[&str]) {
@@ -404,7 +417,7 @@ mod tests {
             );
         }
 
-        fn leaf(dir: &Path, name: &str, signer: &str, san: &str, window: &[&str]) {
+        fn leaf(dir: &Path, name: &str, signer: &str, san: &str) {
             openssl(
                 dir,
                 &[
@@ -457,16 +470,40 @@ mod tests {
             args[7] = &key;
             args[10] = &out;
             args[12] = &ext;
-            args.extend_from_slice(window);
             openssl(dir, &args);
         }
 
-        fn roots(dir: &Path) -> TlsConnector {
+        fn trusted(dir: &Path) -> RootCertStore {
             let mut store = RootCertStore::empty();
             store
                 .add(CertificateDer::from_pem_file(dir.join("trusted.pem")).unwrap())
                 .unwrap();
-            connector(store).unwrap()
+            store
+        }
+
+        fn roots(dir: &Path) -> TlsConnector {
+            connector(trusted(dir)).unwrap()
+        }
+
+        #[derive(Debug)]
+        struct Clock(Duration);
+
+        impl TimeProvider for Clock {
+            fn current_time(&self) -> Option<UnixTime> {
+                Some(UnixTime::since_unix_epoch(self.0))
+            }
+        }
+
+        fn roots_at(dir: &Path, since_epoch: Duration) -> TlsConnector {
+            let builder = ClientConfig::builder_with_details(ring(), Arc::new(Clock(since_epoch)));
+            secured(builder, trusted(dir)).unwrap()
+        }
+
+        fn years_from_now(years: u64) -> Duration {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap();
+            now + Duration::from_secs(years * 365 * 86_400)
         }
 
         fn acceptor(dir: &Path, name: &str) -> TlsAcceptor {
@@ -573,21 +610,9 @@ mod tests {
             let dir = tempfile::tempdir().unwrap();
             authority(dir.path(), "trusted");
             authority(dir.path(), "stranger");
-            leaf(dir.path(), "good", "trusted", "IP:127.0.0.1", &[]);
-            leaf(dir.path(), "selfmade", "stranger", "IP:127.0.0.1", &[]);
-            leaf(dir.path(), "wrongname", "trusted", "DNS:other.test", &[]);
-            leaf(
-                dir.path(),
-                "expired",
-                "trusted",
-                "IP:127.0.0.1",
-                &[
-                    "-not_before",
-                    "20200101000000Z",
-                    "-not_after",
-                    "20200102000000Z",
-                ],
-            );
+            leaf(dir.path(), "good", "trusted", "IP:127.0.0.1");
+            leaf(dir.path(), "selfmade", "stranger", "IP:127.0.0.1");
+            leaf(dir.path(), "wrongname", "trusted", "DNS:other.test");
             dir
         }
 
@@ -599,7 +624,7 @@ mod tests {
             let reply = ask(&tls, &good).await.unwrap();
             assert_eq!(reply.status, 200);
             assert!(good.saw("Bearer secret-sign-in"));
-            for name in ["selfmade", "wrongname", "expired"] {
+            for name in ["selfmade", "wrongname"] {
                 let bad = far(Some(acceptor(dir.path(), name)), false).await;
                 assert!(ask(&tls, &bad).await.is_err(), "{name}");
                 assert!(
@@ -607,6 +632,23 @@ mod tests {
                     "{name}: the sign-in went to a place that did not prove who it is"
                 );
             }
+        }
+
+        #[tokio::test]
+        async fn a_certificate_past_its_date_gets_no_sign_in() {
+            let dir = made();
+            let far = far(Some(acceptor(dir.path(), "good")), false).await;
+            let early = roots_at(dir.path(), years_from_now(0));
+            assert_eq!(ask(&early, &far).await.unwrap().status, 200);
+            let late = roots_at(dir.path(), years_from_now(11));
+            assert!(ask(&late, &far).await.is_err());
+            assert!(
+                far.saw("Bearer secret-sign-in"),
+                "only the first, on time, was answered"
+            );
+            far.seen.lock().unwrap().clear();
+            assert!(ask(&late, &far).await.is_err());
+            assert!(far.nothing());
         }
 
         #[tokio::test]
