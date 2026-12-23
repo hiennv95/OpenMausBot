@@ -3,7 +3,7 @@ import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { cpSync, readFileSync as readFileSyncRaw } from "node:fs";
-import { readFile, readdir, mkdtemp, writeFile } from "node:fs/promises";
+import { readFile, readdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -41,6 +41,8 @@ async function digests(dir) {
     });
   }
   out.share = await readdir(join(dir, "share")).then((names) => names.sort(), () => null);
+  out.workspaces = await readdir(join(dir, "workspaces")).then((names) => names.sort(), () => []);
+  out.sections = await readFile(join(dir, "section-contexts.json"), "utf8").catch(() => null);
   out.bots = await readdir(join(dir, "bots")).then((names) => names.sort(), () => null);
   return out;
 }
@@ -162,6 +164,23 @@ const portable = ({ bots, groups, routines, ...rest }) => ({
   routines: (routines ?? []).map(({ name, schedule, enabled }) => ({ name, schedule, enabled })).sort((a, b) => a.name.localeCompare(b.name)),
 });
 
+/** What an install stores on format 2, with ids and times masked in order of first appearance. */
+async function storedInline(dir) {
+  const read = async (name) => JSON.parse(await readFile(join(dir, name), "utf8"));
+  const ids = new Map();
+  const mask = (value, key) => {
+    if (Array.isArray(value)) return value.map((item) => mask(item));
+    if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, mask(item, name)]));
+    if (typeof value === "number" && /(At|createdAt)$/.test(key ?? "")) return "<time>";
+    if (typeof value === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value)) {
+      if (!ids.has(value)) ids.set(value, `<id${ids.size}>`);
+      return ids.get(value);
+    }
+    return value;
+  };
+  return mask({ bots: await read("bots.json"), groups: await read("groups.json"), sections: (await read("section-contexts.json")).sections });
+}
+
 async function seed(root, layout) {
   if (layout === 2) {
     await run(process.execPath, [fileURLToPath(new URL("../../../../verification/fixtures/workspace-projection.mjs", import.meta.url)), root], { timeout: 60_000 });
@@ -180,7 +199,7 @@ async function seed(root, layout) {
 }
 
 for (const layout of [2, 3]) {
-  test(`community packages on format ${layout}: Rust installs, runs, exports and reimports like pinned Node where it can, refuses before writing where it cannot, and Node reopens the workspace`, {
+  test(`community packages on format ${layout}: Rust installs, runs, exports and reimports like pinned Node, leaves nothing when an install fails, and Node reopens the workspace`, {
     skip: process.platform === "win32", timeout: 240_000,
   }, async (t) => {
     const root = await mkdtemp(join(tmpdir(), `omb-community-${layout}-`));
@@ -216,20 +235,12 @@ for (const layout of [2, 3]) {
     assert.deepEqual(await previewOf(rust.url), await previewOf(node.info.url), "an unknown manifest field is dropped as Node drops it");
     assert.deepEqual(await digests(root), before, "a refused package wrote to the workspace");
 
-    if (layout === 2) {
-      for (const [name, body] of Object.entries(pkgs)) {
-        const unchanged = await digests(root);
-        assert.deepEqual(await install(rust.url, owner, body), {
-          status: 501, body: { error: "Installing a template into this workspace needs its format 3 layout" },
-        }, name);
-        assert.deepEqual(await digests(root), unchanged, `${name} wrote to a format 2 workspace`);
-        assert.equal((await install(node.info.url, owner, body)).status, 201, `${name} on pinned Node`);
-      }
-      await stopRust(rust);
-      const reopened = await nodeOn(t, root, owner);
-      assert.ok((await snapshot(reopened.url, owner)).bots.length > 0, "pinned Node reopens the format 2 workspace");
-      return;
-    }
+    await writeFile(join(root, "skill-state"), "not a folder");
+    const blocked = await install(rust.url, owner, pkgs["v2 team folder"]);
+    assert.deepEqual(blocked, { status: 500, body: { error: "Template installation failed" } });
+    await rm(join(root, "skill-state"));
+    assert.deepEqual(await digests(root), before, "an install that failed part way left something behind");
+
     const installed = {};
     for (const [name, body] of Object.entries(pkgs)) {
       const expected = await install(node.info.url, owner, body);
@@ -238,6 +249,22 @@ for (const layout of [2, 3]) {
       assert.equal(observed.status, 201, `${name} on Rust: ${JSON.stringify(observed.body)}`);
       assert.deepEqual(portable(observed.body), portable(expected.body), name);
       installed[name] = observed.body;
+      for (const bot of observed.body.bots) assert.equal(bot.approvalMode, "ask", `${name}: a bot from a package asks first on Rust`);
+      for (const bot of expected.body.bots) assert.equal(bot.approvalMode, "full", `${name}: pinned Node leaves the level at full`);
+    }
+    if (layout === 2) {
+      const [onNode, onRust] = [await storedInline(node.info.dataDir), await storedInline(root)];
+      const added = new Set(Object.values(installed).flatMap((body) => body.bots.map((bot) => bot.name)));
+      for (const bot of onRust.bots.filter((bot) => added.has(bot.name))) {
+        assert.equal(bot.approvalMode, "ask");
+        assert.equal(bot.autoApprove, false);
+        delete bot.approvalMode;
+        delete bot.autoApprove;
+      }
+      assert.deepEqual(onRust, onNode, "format 2 stores what pinned Node stores");
+      assert.deepEqual(onRust.bots.map((bot) => Object.keys(bot)), onNode.bots.map((bot) => Object.keys(bot)), "in pinned Node's key order");
+      const chiefs = (snap) => snap.bots.filter((bot) => bot.managedSections).map(({ name, managedSections }) => ({ name, managedSections }));
+      assert.deepEqual(chiefs(await snapshot(rust.url, owner)), chiefs(await snapshot(node.info.url, owner)), "the Chief takes charge of the new departments at once");
     }
 
     const unportedBody = { files: writeShareFolder(unported, "department") };
@@ -294,3 +321,43 @@ for (const layout of [2, 3]) {
     assert.equal(nodeTask.status, 201, JSON.stringify(nodeTask.body));
   });
 }
+
+test("an install that stopped part way on format 2 is undone when Rust restarts, and pinned Node can open and write the stopped workspace first", {
+  skip: process.platform === "win32", timeout: 120_000,
+}, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "omb-community-stopped-"));
+  t.after(() => removeTempDir(root));
+  await seed(root, 2);
+  const owner = randomBytes(32).toString("base64url");
+  const names = ["bots.json", "groups.json", "section-contexts.json", "routines.json"];
+  const text = (dir, name) => readFile(join(dir, name), "utf8").catch(() => null);
+  const texts = async (dir) => Object.fromEntries(await Promise.all(names.map(async (name) => [name, await text(dir, name)])));
+  const before = await texts(root);
+  let rust = await startRust(t, root, owner);
+  assert.equal((await install(rust.url, owner, packages()["v2 team folder"])).status, 201);
+  await stopRust(rust);
+  const after = await texts(root);
+  await writeFile(join(root, "groups.json"), before["groups.json"]);
+  await writeFile(join(root, "rust-inline-append.json"), JSON.stringify({ version: 1, files: names.map((name) => ({
+    name, before: before[name], after: after[name] === null ? null : createHash("sha256").update(after[name]).digest("hex"),
+  })) }));
+  const forNode = await mkdtemp(join(tmpdir(), "omb-community-stopped-node-"));
+  t.after(() => removeTempDir(forNode));
+  cpSync(root, forNode, { recursive: true, filter: (path) => !/openmausbot-server(\.lease|-child)/.test(path) });
+
+  rust = await startRust(t, root, owner);
+  assert.deepEqual(await texts(root), before, "Rust puts every file back");
+  assert.equal(await text(root, "rust-inline-append.json"), null);
+  assert.equal((await install(rust.url, owner, packages()["v2 team folder"])).status, 201, "the package installs again");
+  await stopRust(rust);
+
+  const node = await nodeOn(t, forNode, owner);
+  const [bot] = (await snapshot(node.url, owner)).bots;
+  assert.equal((await call(node.url, `/api/bots/${bot.id}/tasks`, owner, { method: "POST", body: JSON.stringify({ title: "Node went on", select: false }) })).status, 201);
+  await waitForExit(node.child, { signal: "SIGTERM", graceMs: 10_000 });
+  rust = await startRust(t, forNode, owner);
+  const kept = (await snapshot(rust.url, owner)).bots.find((candidate) => candidate.id === bot.id);
+  assert.ok(kept?.tasks.some((task) => task.title === "Node went on"), "Rust keeps what Node wrote after the stop");
+  assert.equal(await text(forNode, "rust-inline-append.json"), null);
+  await stopRust(rust);
+});

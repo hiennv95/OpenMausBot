@@ -1,0 +1,8 @@
+working tree on 4deafd2bef8a160e5b57acb4abd9f0e2079e80d7
+rustc 1.100.1 (20ddd0171 2026-11-25)
+== exit=0 : cargo fmt --check
+== exit=0 : cargo clippy --locked --all-targets -- -D warnings
+== exit=0 : cargo clippy --locked --all-features --all-targets -- -D warnings
+== exit=0 : ./test-without-node.sh
+== exit=0 : ./node_modules/.bin/oxlint --deny-warnings backend/rust/tests verification
+rust tests: passed 639 failed 0 ignored 15

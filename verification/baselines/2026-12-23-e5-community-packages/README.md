@@ -15,12 +15,31 @@ Task E5, branch `rust/team2-e5-community`, from `7ac4766f7`. macOS arm64 only. P
 `backend/rust/tests/differential/community-packages.test.mjs`, default release binary against pinned Node `7e949472`:
 
 - Format 3: v2 bot folder, v2 team folder (rooms, skills, weekly routine), `openmaus.package` v1 JSON and legacy `openmaus.team` JSON install with the same answer as Node (ids and install ids normalized); seven malformed uploads, each as install and as preview, get Node's status and body and leave the workspace byte-identical; the installed bot and a team member take a new task; export and download give the same parsed document as Node; the download reinstalls on both; Rust restarts with the same roster; pinned Node reopens the folder, shows the same roster and writes a task.
-- Format 2: every package is refused with 501 before anything is written; Node installs them; Node reopens the folder afterwards.
 - A template that uses features Rust does not install yet is refused with 422 and writes nothing (pinned against Node, which installs it).
-- `mutant-format-2-guard.log`: without the format 2 refusal the test fails. `mutant-refusal-message.log`: with the old generic refusal the test fails.
+- `mutant-format-2-guard.log` is from before format 2 installs existed. `mutant-refusal-message.log`: with the old generic refusal the test fails.
 
 ## Gaps
 
-- Format 2 workspaces: `registry/write/bots.rs` adds bots in batches only to format 3 (`task writes require workspace format 3`), and `registry/` is outside this task. Rust answers 501 where Node installs.
 - Not installed yet (422, nothing written): playbooks, presets, connections, examples, team brief, cron routines, skill sidecar files, agent `seed` memory, `mascotExpression`/`mascotBody`/avatar pictures, rooms in a personal bot, legacy BotMRR v1 Markdown (`botmrr.md`).
 - Organization library: no Rust implementation.
+
+## C1: installing on format 2
+
+- `registry/write/bots/inline_batch.rs` adds the bots, rooms and department to `bots.json`, `groups.json` and `section-contexts.json`; `append` in `registry/write/bots.rs` only hands over to it. `bots.json` goes through `inline::write`, the same writer a bot that arrives by a move uses, so the shadow rows follow.
+- What is stored equals pinned Node's files, key order included, with ids and times masked. One intended difference: `approvalMode: "ask"` and `autoApprove: false`, where Node stores no level and answers `full`.
+- A Chief of Staff in charge of every department also gets the new one in `managedSections`, on disk and in the open window, as Node does.
+- `rust-inline-append.json` holds the earlier text of the three files and of `routines.json` until all are written. An error, or a stop found at the next start, puts them back. Files changed since by another backend are kept. The order is department, bots, rooms, so Node can open a stopped workspace.
+- An install that fails while writing skills removes the new bots' `workspaces/` and `skill-state/` folders, on both formats.
+- Evidence: `c1-differential.log` (formats 2 and 3 against pinned Node, plus the stopped install), `c1-gate.log` (summary of fmt, Clippy, Rust tests, oxlint).
+
+Gaps:
+
+- A process killed while it writes skills or `routines.json`, before the journal exists, leaves those files behind (both formats).
+- The Chief's new department is written on format 2 only; format 3 does not add it yet.
+
+## Rows for `verification/deviation-registry.md`, to add at the merge
+
+| Item | Type | Issue or link | Pinning test | Note | Reviewed by |
+| --- | --- | --- | --- | --- | --- |
+| A bot installed from a package asks first | Intended | | `community packages on format 2` and `... on format 3` | Rust stores `approvalMode: "ask"`; pinned Node stores no level and answers `full`. Only for bots from a package. | user, 2026-12-23 |
+| A new department from a package on format 3 is not given to a Chief in charge of every department | Gap | | | Format 2 matches Node (`server/department-grants.ts`). | |

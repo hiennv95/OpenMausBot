@@ -38,7 +38,7 @@ fn install_skill(
     package_id: &str,
     imported_at: &str,
     target: &SkillTarget<'_>,
-) -> io::Result<PathBuf> {
+) -> io::Result<()> {
     let skill = target.skill;
     let root = dir.join("workspaces").join(target.bot_id).join("skills");
     fs::create_dir_all(root.join(&skill.name))?;
@@ -82,8 +82,7 @@ fn install_skill(
         &manifest,
         serde_json::to_string(&entries).map_err(io::Error::other)?,
     )?;
-    set_mode(&manifest, 0o600)?;
-    Ok(manifest)
+    set_mode(&manifest, 0o600)
 }
 
 fn set_mode(path: &Path, mode: u32) -> io::Result<()> {
@@ -144,15 +143,13 @@ pub(super) fn write_package_files(
     written: &mut Vec<PathBuf>,
 ) -> io::Result<Vec<Value>> {
     for skill in skills {
-        let manifest = install_skill(dir, package_id, imported_at, skill)?;
-        written.push(
-            dir.join("workspaces")
-                .join(skill.bot_id)
-                .join("skills")
-                .join(&skill.skill.name)
-                .join("SKILL.md"),
-        );
-        written.push(manifest);
+        for parent in ["workspaces", "skill-state"] {
+            let folder = dir.join(parent).join(skill.bot_id);
+            if !written.contains(&folder) {
+                written.push(folder);
+            }
+        }
+        install_skill(dir, package_id, imported_at, skill)?;
     }
     let mut rows = Vec::with_capacity(routines.len());
     if !routines.is_empty() {
@@ -178,14 +175,14 @@ pub(super) fn write_package_files(
             serde_json::to_string(&document).map_err(io::Error::other)?,
         )?;
         set_mode(&path, 0o600)?;
-        written.push(path);
     }
     Ok(rows)
 }
 
-pub(super) fn remove_package_files(dir: &Path, written: &[PathBuf], backup: &Option<Vec<u8>>) {
-    for path in written {
-        fs::remove_file(path).ok();
+/// Removes the folders of bots that were never added, and puts the routines back.
+pub(super) fn remove_package_files(dir: &Path, folders: &[PathBuf], backup: &Option<Vec<u8>>) {
+    for folder in folders {
+        fs::remove_dir_all(folder).ok();
     }
     let path = dir.join("routines.json");
     match backup {

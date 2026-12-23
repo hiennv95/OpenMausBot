@@ -12,7 +12,9 @@ use axum::extract::{Request, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use omb_backend::registry::{CreatedBot, ModelChoice, TeamBatch, add_personal_bots, add_team};
+use omb_backend::registry::{
+    CreatedBot, ModelChoice, TeamBatch, add_personal_bots, add_team, chiefs_in_charge_of,
+};
 use rustix::fs::{AtFlags, Dir, FileType, Mode, openat, statat};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -272,13 +274,6 @@ pub(super) async fn preview_only(
     .await
 }
 
-fn row_backed(directory: &Path) -> bool {
-    std::fs::read_to_string(directory.join("data-format.json"))
-        .ok()
-        .and_then(|text| serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')).ok())
-        .is_some_and(|marker| marker["format"] == 3)
-}
-
 pub(super) async fn install(State(writes): State<ShareWrites>, request: Request) -> Response {
     let owner = writes
         .app
@@ -324,12 +319,6 @@ pub(super) async fn install(State(writes): State<ShareWrites>, request: Request)
             Err(refusal) => return protocol::template_refusal(refusal),
         };
         drop(body);
-        if !row_backed(lease.directory()) {
-            return error(
-                StatusCode::NOT_IMPLEMENTED,
-                "Installing a template into this workspace needs its format 3 layout",
-            );
-        }
         let drafts = template.drafts();
         let (leader, rooms) = match template.rooms() {
             Ok(rooms) => rooms,
@@ -455,6 +444,14 @@ pub(super) async fn install(State(writes): State<ShareWrites>, request: Request)
                 );
             }
         };
+        let chiefs = if section.is_empty() {
+            Vec::new()
+        } else {
+            chiefs_in_charge_of(&lease, &section).unwrap_or_else(|cause| {
+                eprintln!("template installation: could not read the Chiefs again: {cause}");
+                Vec::new()
+            })
+        };
         let mut state = workspace.state.lock().expect("workspace lock");
         for bot in &bots {
             state.snapshot["bots"].as_array_mut().expect("projected bots").insert(0, bot.clone());
@@ -473,6 +470,18 @@ pub(super) async fn install(State(writes): State<ShareWrites>, request: Request)
         }
         for bot in &bots {
             workspace.publish(&mut state, bot.clone());
+        }
+        for (id, managed) in chiefs {
+            let chief = state.snapshot["bots"]
+                .as_array_mut()
+                .expect("projected bots")
+                .iter_mut()
+                .find(|bot| bot["id"] == id.as_str());
+            if let Some(chief) = chief {
+                chief["managedSections"] = managed;
+                let chief = chief.clone();
+                workspace.publish(&mut state, chief);
+            }
         }
         for room in &rooms {
             workspace.publish_frame(&mut state, "group", json!({ "group": room }));
