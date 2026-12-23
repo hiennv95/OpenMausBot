@@ -8,6 +8,9 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use futures_util::StreamExt;
+#[cfg(not(feature = "companion-direct"))]
+use no_phones::{CompanionDevice, CompanionUpload, CompanionUploadGrant};
+#[cfg(feature = "companion-direct")]
 use omb_backend::companion::direct::origin::{
     CompanionDevice, CompanionUpload, CompanionUploadGrant,
 };
@@ -23,6 +26,27 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use tokio::io::{AsyncSeekExt, AsyncWriteExt};
 use unicode_normalization::UnicodeNormalization;
+
+/// A build without the phone listener has no value of these types, so no request can carry one.
+#[cfg(not(feature = "companion-direct"))]
+mod no_phones {
+    pub(super) enum CompanionUpload {}
+    pub(super) enum CompanionDevice {}
+    #[derive(Clone)]
+    pub(super) enum CompanionUploadGrant {}
+
+    impl CompanionDevice {
+        pub(super) fn id(&self) -> &str {
+            match *self {}
+        }
+    }
+
+    impl CompanionUploadGrant {
+        pub(super) fn is_authorized(&self) -> bool {
+            match *self {}
+        }
+    }
+}
 
 const FILE_MAX_BYTES: u64 = 100 * 1024 * 1024;
 const IMAGE_MAX_BYTES: u64 = 10 * 1024 * 1024;
@@ -2258,6 +2282,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "companion-direct")]
     #[tokio::test]
     async fn discards_require_the_uploader() {
         let root = tempfile::tempdir().expect("temp dir");
@@ -2402,6 +2427,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "companion-direct")]
     #[tokio::test]
     async fn companion_devices_cannot_claim_or_discard_each_others_uploads() {
         let root = tempfile::tempdir().unwrap();
@@ -2459,6 +2485,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "companion-direct")]
     #[tokio::test]
     async fn companion_uploads_belong_to_the_companion() {
         let root = tempfile::tempdir().expect("temp dir");
