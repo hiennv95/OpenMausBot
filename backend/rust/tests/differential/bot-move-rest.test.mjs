@@ -244,3 +244,84 @@ for (const format of [2, 3]) {
     });
   });
 }
+
+const hook = (id, bot, name, enabled = true, extra = {}) => ({
+  id, endpointId: `end-${id}`, name, prompt: "p", botId: bot, runOn: "maus", enabled, createdAt: 1, updatedAt: 1,
+  deliveryCount: 0, secretHash: "a".repeat(64), ...extra,
+});
+const appEvent = (id, bot, name, enabled = true, extra = {}) => ({
+  id, name, prompt: "p", botId: bot, runOn: "maus", enabled, app: "gmail", appName: "Gmail", event: "GMAIL_NEW_GMAIL_MESSAGE",
+  eventName: "New email", delivery: "instant", accountId: "acc-1", config: {}, remote: { state: "pending" }, received: 0, filtered: 0,
+  createdAt: 1, updatedAt: 1, ...extra,
+});
+const ROUTE = "6f1f6f0e-2f0b-4f5e-9d6a-0d8a4d3b7c11";
+const ROUTE_2 = "7a2a7a1f-3a1c-4a6f-8e7b-1e9b5e4c8d22";
+
+const AUTOMATED = ["w1", "w2", "w3", "w4", "w5", "w6"];
+const automated = AUTOMATED.map((name) => line(name, "", ", had: { mcp: null }")).join("\n");
+
+for (const format of [2, 3]) {
+  test(`webhooks and app events that came with a bot stay off here, named like pinned Node on format ${format}`, { skip: process.platform === "win32", timeout: 600_000 }, async (t) => {
+    const world = await fixture(t, format, {
+      names: AUTOMATED,
+      arrange: automated,
+      files: (ids) => ({
+        "webhooks.json": { version: 1, deliveries: [], webhooks: [
+          hook("hook-w1-on", ids.w1, "Orders"), hook("hook-w1-off", ids.w1, "Quiet", false), hook("hook-w2", ids.w2, "  Padded  "),
+          hook("hook-w3", ids.w3, "Third"), hook("hook-w4", ids.w4, "Fourth", false),
+        ] },
+        "webhooks-events.json": { version: 1, webhooks: [hook("hook-w2-route", ids.w2, "Routed", true, { automationId: ROUTE })], deleted: [] },
+        "app-triggers.json": { version: 1, pollerId: "poller-0001", cursor: 0, attempts: [], deleted: [], triggers: [
+          appEvent("event-w1-on", ids.w1, "Mail"), appEvent("event-w1-off", ids.w1, "Mail off", false), appEvent("event-w2", ids.w2, "Calendar"),
+          appEvent("event-w3", ids.w3, "Third event"), appEvent("event-w5", ids.w5, "Fifth", false),
+        ] },
+        "app-triggers-events.json": { version: 1, triggers: [appEvent("event-w2-route", ids.w2, "Routed event", true, { automationId: ROUTE_2 })], deleted: [] },
+      }),
+    });
+    const { ids, move, state, record, agree, reboot, cross } = world;
+    const returning = (bot) => move(bot, { v: 1, state: "returning", team: CLOUD });
+    const arrived = (bot, on = []) => move(bot, { v: 1, state: "arrived", team: CLOUD, on });
+    const offHere = (answer) => answer.node.body.arrived.offHere;
+    const automationFiles = () => Promise.all(["webhooks.json", "webhooks-events.json", "app-triggers.json", "app-triggers-events.json"].map((name) => world.read(world.live.rust.dir, name)));
+
+    await t.test("what the bot had on there stays off here and is named", async () => {
+      const before = await automationFiles();
+      for (const bot of AUTOMATED) await returning(bot);
+      await reboot();
+      const none = await arrived("w5");
+      assert.deepEqual(offHere(none), { webhooks: [], appEvents: [], mcpServers: [] });
+      const first = await arrived("w1", ["webhook:hook-w1-on", "app-event:event-w1-on", "webhook:hook-w1-off", "app-event:event-w1-off"]);
+      assert.deepEqual(offHere(first).webhooks.map((hook) => hook.id), ["hook-w1-on", "hook-w1-off"], "disabled ones are named too");
+      assert.deepEqual(offHere(first).appEvents.map((event) => event.id), ["event-w1-on", "event-w1-off"]);
+      const routed = await arrived("w2", ["app-event:event-w2", "app-event:event-w2-route", "webhook:hook-w2-route", "webhook:hook-w2", "call:anything", "webhook:unknown"]);
+      assert.deepEqual(offHere(routed).webhooks.map((hook) => [hook.id, hook.name]), [["hook-w2", "  Padded  "], ["hook-w2-route", "Routed"]], "the saved name, and rows of the route file");
+      assert.deepEqual(offHere(routed).appEvents.map((event) => event.id), ["event-w2", "event-w2-route"]);
+      await agree("named");
+      assert.deepEqual(await automationFiles(), before, "no switch is written to a file");
+      for (const bot of ["w1", "w2", "w5"]) await state(bot);
+    });
+
+    await t.test("another bot's, and what was not on there, is not named", async () => {
+      const other = await arrived("w3", ["webhook:hook-w4", "app-event:event-w5", "webhook:hook-w1-on"]);
+      assert.deepEqual(offHere(other), { webhooks: [], appEvents: [], mcpServers: [] });
+      const own = await arrived("w4", ["webhook:hook-w4"]);
+      assert.deepEqual(offHere(own).webhooks.map((hook) => hook.id), ["hook-w4"]);
+      await agree("not named");
+    });
+
+    await t.test("an arrival asked again answers the kept facts, after a restart too", async () => {
+      await reboot();
+      for (const bot of ["w1", "w2", "w3", "w4", "w5"]) await arrived(bot, ["webhook:hook-w1-on"]);
+      await arrived("w6");
+      await agree("asked again");
+    });
+
+    await t.test("each opens the folder the other wrote", async () => {
+      await cross();
+      for (const bot of AUTOMATED) await state(bot);
+      await arrived("w6", ["webhook:hook-w1-on"]);
+      await agree("after the swap");
+      assert.ok((await record("w1")).movedTo === undefined);
+    });
+  });
+}

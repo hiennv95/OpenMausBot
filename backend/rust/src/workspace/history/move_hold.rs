@@ -15,7 +15,8 @@ const ARRIVALS_KEPT: usize = 50;
 const ARRIVALS: &str = "bot-arrivals.json";
 const ROUTINES: [&str; 2] = ["routines.json", "routines-events.json"];
 const WAITS: [&str; 2] = ["waits.json", "waits-events.json"];
-const OTHER_AUTOMATIONS: [&str; 2] = ["webhooks.json", "app-triggers.json"];
+const WEBHOOKS: [&str; 2] = ["webhooks.json", "webhooks-events.json"];
+const APP_EVENTS: [&str; 2] = ["app-triggers.json", "app-triggers-events.json"];
 const HISTORY_ROWS: [&str; 3] = ["runs", "routineRequestReceipts", "webhookRunReceipts"];
 
 /// What Rust has no way to do the way Node does, so the move stops where it is instead of pretending.
@@ -254,7 +255,7 @@ impl Moves<'_> {
     }
 
     fn on_file(&self, id: &str, enabled_only: bool) -> Step<bool> {
-        let files: Vec<&str> = [&ROUTINES[..], &OTHER_AUTOMATIONS, &WAITS].concat();
+        let files: Vec<&str> = [&ROUTINES[..], &WEBHOOKS, &APP_EVENTS, &WAITS].concat();
         self.names(id, &files, enabled_only)
     }
 
@@ -578,20 +579,64 @@ impl Moves<'_> {
         Ok(Ok(facts))
     }
 
+    /// The entries of one automation kind that this bot had on where it came from (`on`), by id and name.
+    fn named(
+        &self,
+        files: &[&str; 2],
+        list: &str,
+        kind: &str,
+        bot: &str,
+        on: &[String],
+    ) -> Step<Vec<Value>> {
+        let root = self.lease.open_root()?;
+        let unreadable = || Stop::Cannot("This bot's automations could not be read here.");
+        let mut named = Vec::new();
+        for name in files {
+            let bytes = match folder::read(&root, *name, MAX_AUTOMATION_BYTES) {
+                Ok(bytes) => bytes,
+                Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(error.into()),
+            };
+            let file: Value = parse(&bytes).map_err(|_| unreadable())?;
+            for row in file[list].as_array().into_iter().flatten() {
+                if row["botId"] != bot {
+                    continue;
+                }
+                let (Some(id), Some(label)) = (row["id"].as_str(), row["name"].as_str()) else {
+                    return Err(unreadable());
+                };
+                if on.iter().any(|key| {
+                    key.strip_prefix(kind)
+                        .and_then(|rest| rest.strip_prefix(':'))
+                        == Some(id)
+                }) {
+                    named.push(json!({"id": id, "name": label}));
+                }
+            }
+        }
+        Ok(named)
+    }
+
     fn arrival_facts(&self, bot: &Value, held: &Value, on: &[String]) -> Step<Value> {
-        if !on.is_empty() && self.on_file(text(bot, "id"), false)? {
+        let id = text(bot, "id");
+        if !self
+            .named(&ROUTINES, "routines", "routine", id, on)?
+            .is_empty()
+        {
             return Err(Stop::Cannot(
-                "This bot has routines, webhooks or app events that only the app's server can switch on.",
+                "This bot has routines that only the app's server can switch on.",
             ));
         }
+        let webhooks = self.named(&WEBHOOKS, "webhooks", "webhook", id, on)?;
+        let app_events = self.named(&APP_EVENTS, "triggers", "app-event", id, on)?;
         let mcp = match held.get("had").filter(|_| truthy(held.get("had"))) {
-            Some(had) => move_mcp::new_command_servers(&self.mounted(text(bot, "id"))?, bot, had),
+            Some(had) => move_mcp::new_command_servers(&self.mounted(id)?, bot, had),
             None => Vec::new(),
         };
         Ok(json!({
             "v": 1, "from": held["team"], "hold": held["at"], "at": self.now, "place": "computer",
             "on": {"routines": [], "webhooks": [], "appEvents": []},
-            "offHere": {"webhooks": [], "appEvents": [], "mcpServers": mcp},
+            "offHere": {"webhooks": webhooks, "appEvents": app_events, "mcpServers": mcp},
         }))
     }
 

@@ -1,0 +1,368 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 287
+Progress: resolved 613, reused 613, downloaded 0, added 536
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.9s using pnpm v10.33.0
+▶ MCP servers that arrive with a bot match pinned Node on format 2
+  ✔ the servers a bot did not use here before are switched off as it arrives (2126.72ms)
+  ✔ the same arrival asked again answers the same and changes nothing (11.156458ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (95.619708ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (160.313541ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (56.758583ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (52.310542ms)
+  ✔ each opens the folder the other wrote (1812.01925ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 2 (7919.832333ms)
+▶ MCP servers that arrive with a bot match pinned Node on format 3
+  ✔ the servers a bot did not use here before are switched off as it arrives (2280.665541ms)
+  ✔ the same arrival asked again answers the same and changes nothing (8.452792ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (223.07375ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (290.875041ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (115.131917ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (116.086833ms)
+  ✔ each opens the folder the other wrote (1817.395041ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 3 (8066.109041ms)
+▶ webhooks and app events that came with a bot stay off here, named like pinned Node on format 2
+  ✔ what the bot had on there stays off here and is named (1954.907583ms)
+  ✖ another bot's, and what was not on there, is not named (21.351333ms)
+  ✖ an arrival asked again answers the kept facts, after a restart too (1607.333417ms)
+  ✖ each opens the folder the other wrote (1605.819458ms)
+✖ webhooks and app events that came with a bot stay off here, named like pinned Node on format 2 (7881.621ms)
+▶ webhooks and app events that came with a bot stay off here, named like pinned Node on format 3
+  ✔ what the bot had on there stays off here and is named (1957.043834ms)
+  ✖ another bot's, and what was not on there, is not named (39.592625ms)
+  ✖ an arrival asked again answers the kept facts, after a restart too (1613.525791ms)
+  ✖ each opens the folder the other wrote (1606.070333ms)
+✖ webhooks and app events that came with a bot stay off here, named like pinned Node on format 3 (7889.183416ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 18
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32159.476125
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:304:13
+✖ another bot's, and what was not on there, is not named (21.351333ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/bot-moves/7f8407a6-3f82-4bd5-b8d1-1b583da977ea {"v":1,"state":"arrived","team":{"id":"my-cloud","name":"My Cloud"},"on":["webhook:hook-w4","app-event:event-w5","webhook:hook-w1-on"]}
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        arrived: {
+          at: '<ms>',
+          from: {
+  ...
+          offHere: {
+  +         appEvents: [
+  +           {
+  +             id: 'event-w5',
+  +             name: 'Fifth'
+  +           }
+  +         ],
+  -         appEvents: [],
+            mcpServers: [],
+  +         webhooks: [
+  +           {
+  +             id: 'hook-w1-on',
+  +             name: 'Orders'
+  +           },
+  +           {
+  +             id: 'hook-w4',
+  +             name: 'Fourth'
+  +           }
+  +         ]
+  -         webhooks: []
+          },
+          on: {
+            appEvents: [],
+            routines: [],
+            webhooks: []
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:305:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:304:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, arrived: [Object] } },
+    expected: { status: 200, body: { v: 1, arrived: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:312:13
+✖ an arrival asked again answers the kept facts, after a restart too (1607.333417ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/bot-moves/7f8407a6-3f82-4bd5-b8d1-1b583da977ea {"v":1,"state":"arrived","team":{"id":"my-cloud","name":"My Cloud"},"on":["webhook:hook-w1-on"]}
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        arrived: {
+          at: '<ms>',
+          from: {
+  ...
+          offHere: {
+  +         appEvents: [
+  +           {
+  +             id: 'event-w5',
+  +             name: 'Fifth'
+  +           }
+  +         ],
+  -         appEvents: [],
+            mcpServers: [],
+  +         webhooks: [
+  +           {
+  +             id: 'hook-w1-on',
+  +             name: 'Orders'
+  +           },
+  +           {
+  +             id: 'hook-w4',
+  +             name: 'Fourth'
+  +           }
+  +         ]
+  -         webhooks: []
+          },
+          on: {
+            appEvents: [],
+            routines: [],
+            webhooks: []
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:314:57)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:312:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, arrived: [Object] } },
+    expected: { status: 200, body: { v: 1, arrived: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:319:13
+✖ each opens the folder the other wrote (1605.819458ms)
+  AssertionError [ERR_ASSERTION]:  GET /api/bot-moves/7f8407a6-3f82-4bd5-b8d1-1b583da977ea 
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        arrived: {
+          at: '<ms>',
+          from: {
+  ...
+          offHere: {
+  +         appEvents: [],
+  -         appEvents: [
+  -           {
+  -             id: 'event-w5',
+  -             name: 'Fifth'
+  -           }
+  -         ],
+            mcpServers: [],
+  +         webhooks: []
+  -         webhooks: [
+  -           {
+  -             id: 'hook-w1-on',
+  -             name: 'Orders'
+  -           },
+  -           {
+  -             id: 'hook-w4',
+  -             name: 'Fourth'
+  -           }
+  -         ]
+          },
+          on: {
+            appEvents: [],
+            routines: [],
+            webhooks: []
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:321:36)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:319:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, movedTo: null, holding: false, arrived: [Object] } },
+    expected: { status: 200, body: { v: 1, movedTo: null, holding: false, arrived: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:304:13
+✖ another bot's, and what was not on there, is not named (39.592625ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/bot-moves/23633608-75d1-4698-8947-c2e2fcce26e9 {"v":1,"state":"arrived","team":{"id":"my-cloud","name":"My Cloud"},"on":["webhook:hook-w4","app-event:event-w5","webhook:hook-w1-on"]}
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        arrived: {
+          at: '<ms>',
+          from: {
+  ...
+          offHere: {
+  +         appEvents: [
+  +           {
+  +             id: 'event-w5',
+  +             name: 'Fifth'
+  +           }
+  +         ],
+  -         appEvents: [],
+            mcpServers: [],
+  +         webhooks: [
+  +           {
+  +             id: 'hook-w1-on',
+  +             name: 'Orders'
+  +           },
+  +           {
+  +             id: 'hook-w4',
+  +             name: 'Fourth'
+  +           }
+  +         ]
+  -         webhooks: []
+          },
+          on: {
+            appEvents: [],
+            routines: [],
+            webhooks: []
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:305:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:304:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, arrived: [Object] } },
+    expected: { status: 200, body: { v: 1, arrived: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:312:13
+✖ an arrival asked again answers the kept facts, after a restart too (1613.525791ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/bot-moves/23633608-75d1-4698-8947-c2e2fcce26e9 {"v":1,"state":"arrived","team":{"id":"my-cloud","name":"My Cloud"},"on":["webhook:hook-w1-on"]}
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        arrived: {
+          at: '<ms>',
+          from: {
+  ...
+          offHere: {
+  +         appEvents: [
+  +           {
+  +             id: 'event-w5',
+  +             name: 'Fifth'
+  +           }
+  +         ],
+  -         appEvents: [],
+            mcpServers: [],
+  +         webhooks: [
+  +           {
+  +             id: 'hook-w1-on',
+  +             name: 'Orders'
+  +           },
+  +           {
+  +             id: 'hook-w4',
+  +             name: 'Fourth'
+  +           }
+  +         ]
+  -         webhooks: []
+          },
+          on: {
+            appEvents: [],
+            routines: [],
+            webhooks: []
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:314:57)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:312:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, arrived: [Object] } },
+    expected: { status: 200, body: { v: 1, arrived: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:319:13
+✖ each opens the folder the other wrote (1606.070333ms)
+  AssertionError [ERR_ASSERTION]:  GET /api/bot-moves/23633608-75d1-4698-8947-c2e2fcce26e9 
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      body: {
+        arrived: {
+          at: '<ms>',
+          from: {
+  ...
+          offHere: {
+  +         appEvents: [],
+  -         appEvents: [
+  -           {
+  -             id: 'event-w5',
+  -             name: 'Fifth'
+  -           }
+  -         ],
+            mcpServers: [],
+  +         webhooks: []
+  -         webhooks: [
+  -           {
+  -             id: 'hook-w1-on',
+  -             name: 'Orders'
+  -           },
+  -           {
+  -             id: 'hook-w4',
+  -             name: 'Fourth'
+  -           }
+  -         ]
+          },
+          on: {
+            appEvents: [],
+            routines: [],
+            webhooks: []
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:321:36)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:319:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, movedTo: null, holding: false, arrived: [Object] } },
+    expected: { status: 200, body: { v: 1, movedTo: null, holding: false, arrived: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

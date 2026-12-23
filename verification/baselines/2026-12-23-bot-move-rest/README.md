@@ -35,3 +35,22 @@ arrival and `back` while `config.json` had any server.
   - A server's `runsOn` is not checked: valid or not, an entry that names a computer is left out, so no output can tell.
 - [mcp-regression.log](mcp-regression.log): this test, bot-move-states, bot-arrive, move-state, bot-move-size, the four
   bot-link tests, desktop-readiness and mobile-standalone-baseline: 267 tests, 265 pass, 0 skipped, 2 fail (`paired` and its suite).
+
+## 2. Webhooks and app events that come with a bot
+
+On a computer Node does not switch a webhook or an app event on when a bot arrives: it stays off, and the arrival's
+`offHere.webhooks` and `offHere.appEvents` name (id and name) the ones the bot had on where it came from (`on`). Rust refused
+an arrival whenever any automation file named the bot.
+
+- The arrival reads `webhooks.json`, `webhooks-events.json`, `app-triggers.json` and `app-triggers-events.json` (the route
+  files Node merges in) and names the rows of this bot that the request lists. Nothing is written to those files. A routine
+  of this bot that the request lists still answers 503 with words: switching it on needs a routine runner Rust does not have.
+- A hold now also refuses on an enabled webhook or app event that lives in a route file; before, only the main files counted.
+- [hooks-red.log](hooks-red.log): 10 of 26 fail on the MCP build (503 "This bot has routines, webhooks or app events that only
+  the app's server can switch on."); the 16 that pass are the MCP tests of section 1, run in the same file.
+- [hooks-green.log](hooks-green.log): 26 of 26 pass, 0 skipped. Disabled ones named too, saved names kept as written, rows of
+  the route files, another bot's rows and ids the request does not list left out, `call:` keys ignored, a restart in the
+  middle, the same request again, each server opening the folder the other wrote.
+- Defects (each reverted): [route files not read](hooks-defect-no-route-file.log), [another bot's rows named](hooks-defect-any-bot.log),
+  [everything named when the request lists nothing](hooks-defect-unlisted.log): each fails at the first arrival that shows it.
+- [hooks-regression.log](hooks-regression.log): the same set as section 1: 277 tests, 275 pass, 0 skipped, 2 fail (`paired` and its suite).

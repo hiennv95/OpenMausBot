@@ -21,6 +21,7 @@ export const CLOUD = { id: "my-cloud", name: "My Cloud" };
 export const LAPTOP = { id: "computer-laptop", name: "Laptop" };
 export const ACME = { id: "team-acme", name: "Acme" };
 const run = promisify(execFile);
+const AUTOMATION_FILES = ["bot-arrivals.json", "routines.json", "routines-events.json", "webhooks.json", "webhooks-events.json", "app-triggers.json", "app-triggers-events.json", "waits.json", "waits-events.json"];
 
 const TIME_KEYS = new Set(["at", "lapseAt", "hold"]);
 export const timeless = (value) => {
@@ -105,10 +106,10 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
         Object.assign(nodeConfig, settings);
         copyVerificationWorkspace(source, copy);
         copyFileSync(join(source, "environment-id"), join(copy, "environment-id"));
+        for (const name of AUTOMATION_FILES) {
+          try { copyFileSync(join(source, name), join(copy, name)); } catch (error) { if (error.code !== "ENOENT") throw error; }
+        }
       }, { starter: seeded.starter, members: [seeded.starter, ...Object.values(ids)] });
-    for (const name of ["bot-arrivals.json", "routines.json", "routines-events.json", "webhooks.json", "app-triggers.json", "waits.json"]) {
-      await copyFile(join(source, name), join(node.info.dataDir, name)).catch((error) => { if (error.code !== "ENOENT") throw error; });
-    }
     nodes.push({ node });
     return { node, url: node.info.url, dir: node.info.dataDir };
   };
@@ -183,7 +184,7 @@ export async function fixture(t, format, { names, arrange = "", config = () => (
     await stopAll();
     const crossRoot = await mkdtemp(join(tmpdir(), "omb-bot-move-cross-"));
     extraDirs.push(crossRoot);
-    for (const name of ["bots.json", "groups.json", "registry.db", "data-format.json", "messages.db", "registry.generation", "registry.db-wal", "messages.db-wal", "bot-arrivals.json", "config.json", "routines.json", "routines-events.json", "webhooks.json", "app-triggers.json", "waits.json"]) {
+    for (const name of ["bots.json", "groups.json", "registry.db", "data-format.json", "messages.db", "registry.generation", "registry.db-wal", "messages.db-wal", "bot-arrivals.json", "config.json", ...AUTOMATION_FILES]) {
       await copyFile(join(nodeDir, name), join(crossRoot, name)).catch((error) => { if (error.code !== "ENOENT") throw error; });
     }
     await copyFile(join(root, "config.json"), join(crossRoot, "config.json"));

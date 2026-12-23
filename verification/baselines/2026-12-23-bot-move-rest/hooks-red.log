@@ -1,0 +1,568 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 260
+Progress: resolved 613, reused 613, downloaded 0, added 573
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.9s using pnpm v10.33.0
+▶ MCP servers that arrive with a bot match pinned Node on format 2
+  ✔ the servers a bot did not use here before are switched off as it arrives (2385.053334ms)
+  ✔ the same arrival asked again answers the same and changes nothing (12.082209ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (111.306375ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (169.769834ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (58.852ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (52.919916ms)
+  ✔ each opens the folder the other wrote (2137.023041ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 2 (8326.478666ms)
+▶ MCP servers that arrive with a bot match pinned Node on format 3
+  ✔ the servers a bot did not use here before are switched off as it arrives (2231.246958ms)
+  ✔ the same arrival asked again answers the same and changes nothing (4.536209ms)
+  ✔ a bot that comes back to a place that ended switches off what it did not use here (231.441042ms)
+  ✔ an arrival that stopped half-way goes on from what it kept (290.701542ms)
+bot move: Permission denied (os error 13)
+  ✔ a write that fails leaves the bot held and nothing switched, and the same ask then goes through (117.4775ms)
+  ✔ a bot that arrives changes for phones and the app with the same frames (113.982458ms)
+  ✔ each opens the folder the other wrote (1662.842833ms)
+✔ MCP servers that arrive with a bot match pinned Node on format 3 (7791.113916ms)
+▶ webhooks and app events that came with a bot stay off here, named like pinned Node on format 2
+  ✖ what the bot had on there stays off here and is named (1722.164541ms)
+  ✖ another bot's, and what was not on there, is not named (6.084166ms)
+  ✖ an arrival asked again answers the kept facts, after a restart too (1608.838375ms)
+  ✖ each opens the folder the other wrote (1603.96025ms)
+✖ webhooks and app events that came with a bot stay off here, named like pinned Node on format 2 (7467.844417ms)
+▶ webhooks and app events that came with a bot stay off here, named like pinned Node on format 3
+  ✖ what the bot had on there stays off here and is named (1880.869291ms)
+  ✖ another bot's, and what was not on there, is not named (21.027958ms)
+  ✖ an arrival asked again answers the kept facts, after a restart too (1613.766375ms)
+  ✖ each opens the folder the other wrote (1606.781542ms)
+✖ webhooks and app events that came with a bot stay off here, named like pinned Node on format 3 (7786.663917ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 16
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31869.709625
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:287:13
+✖ what the bot had on there stays off here and is named (1722.164541ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/bot-moves/5d22fe59-c57c-49d0-b6a7-69b9985a7c75 {"v":1,"state":"arrived","team":{"id":"my-cloud","name":"My Cloud"},"on":["webhook:hook-w1-on","app-event:event-w1-on","webhook:hook-w1-off","app-event:event-w1-off"]}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This bot has routines, webhooks or app events that only the app's server can switch on."
+  -     arrived: {
+  -       at: '<ms>',
+  -       from: {
+  -         id: 'my-cloud',
+  -         name: 'My Cloud'
+  -       },
+  -       hold: '<ms>',
+  -       offHere: {
+  -         appEvents: [
+  -           {
+  -             id: 'event-w1-on',
+  -             name: 'Mail'
+  -           },
+  -           {
+  -             id: 'event-w1-off',
+  -             name: 'Mail off'
+  -           }
+  -         ],
+  -         mcpServers: [],
+  -         webhooks: [
+  -           {
+  -             id: 'hook-w1-on',
+  -             name: 'Orders'
+  -           },
+  -           {
+  -             id: 'hook-w1-off',
+  -             name: 'Quiet'
+  -           }
+  -         ]
+  -       },
+  -       on: {
+  -         appEvents: [],
+  -         routines: [],
+  -         webhooks: []
+  -       },
+  -       place: 'computer',
+  -       v: 1
+  -     },
+  -     v: 1
+      },
+  +   status: 503
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:293:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:287:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "This bot has routines, webhooks or app events that only the app's server can switch on." } },
+    expected: { status: 200, body: { v: 1, arrived: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:304:13
+✖ another bot's, and what was not on there, is not named (6.084166ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/bot-moves/608fee7b-9f4e-492c-8738-bfe1eb5113c1 {"v":1,"state":"arrived","team":{"id":"my-cloud","name":"My Cloud"},"on":["webhook:hook-w4","app-event:event-w5","webhook:hook-w1-on"]}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This bot has routines, webhooks or app events that only the app's server can switch on."
+  -     arrived: {
+  -       at: '<ms>',
+  -       from: {
+  -         id: 'my-cloud',
+  -         name: 'My Cloud'
+  -       },
+  -       hold: '<ms>',
+  -       offHere: {
+  -         appEvents: [],
+  -         mcpServers: [],
+  -         webhooks: []
+  -       },
+  -       on: {
+  -         appEvents: [],
+  -         routines: [],
+  -         webhooks: []
+  -       },
+  -       place: 'computer',
+  -       v: 1
+  -     },
+  -     v: 1
+      },
+  +   status: 503
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:305:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:304:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "This bot has routines, webhooks or app events that only the app's server can switch on." } },
+    expected: { status: 200, body: { v: 1, arrived: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:312:13
+✖ an arrival asked again answers the kept facts, after a restart too (1608.838375ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/bot-moves/5d22fe59-c57c-49d0-b6a7-69b9985a7c75 {"v":1,"state":"arrived","team":{"id":"my-cloud","name":"My Cloud"},"on":["webhook:hook-w1-on"]}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This bot has routines, webhooks or app events that only the app's server can switch on."
+  -     arrived: {
+  -       at: '<ms>',
+  -       from: {
+  -         id: 'my-cloud',
+  -         name: 'My Cloud'
+  -       },
+  -       hold: '<ms>',
+  -       offHere: {
+  -         appEvents: [
+  -           {
+  -             id: 'event-w1-on',
+  -             name: 'Mail'
+  -           },
+  -           {
+  -             id: 'event-w1-off',
+  -             name: 'Mail off'
+  -           }
+  -         ],
+  -         mcpServers: [],
+  -         webhooks: [
+  -           {
+  -             id: 'hook-w1-on',
+  -             name: 'Orders'
+  -           },
+  -           {
+  -             id: 'hook-w1-off',
+  -             name: 'Quiet'
+  -           }
+  -         ]
+  -       },
+  -       on: {
+  -         appEvents: [],
+  -         routines: [],
+  -         webhooks: []
+  -       },
+  -       place: 'computer',
+  -       v: 1
+  -     },
+  -     v: 1
+      },
+  +   status: 503
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:314:57)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:312:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "This bot has routines, webhooks or app events that only the app's server can switch on." } },
+    expected: { status: 200, body: { v: 1, arrived: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:319:13
+✖ each opens the folder the other wrote (1603.96025ms)
+  AssertionError [ERR_ASSERTION]:  GET /api/bot-moves/5d22fe59-c57c-49d0-b6a7-69b9985a7c75 
+  + actual - expected
+  
+    {
+      body: {
+  +     arrived: {
+  -     arrived: null,
+  -     holding: true,
+  -     movedTo: {
+          at: '<ms>',
+  +       from: {
+  -       back: true,
+  -       had: {
+  -         mcp: null
+  -       },
+  -       state: 'moving',
+  -       team: {
+            id: 'my-cloud',
+            name: 'My Cloud'
+          },
+  +       hold: '<ms>',
+  +       offHere: {
+  +         appEvents: [
+  +           {
+  +             id: 'event-w1-on',
+  +             name: 'Mail'
+  +           },
+  +           {
+  +             id: 'event-w1-off',
+  +             name: 'Mail off'
+  +           }
+  +         ],
+  +         mcpServers: [],
+  +         webhooks: [
+  +           {
+  +             id: 'hook-w1-on',
+  +             name: 'Orders'
+  +           },
+  +           {
+  +             id: 'hook-w1-off',
+  +             name: 'Quiet'
+  +           }
+  +         ]
+  +       },
+  +       on: {
+  +         appEvents: [],
+  +         routines: [],
+  +         webhooks: []
+  +       },
+  +       place: 'computer',
+  +       v: 1
+        },
+  +     holding: false,
+  +     movedTo: null,
+        v: 1
+      },
+      status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:321:36)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:319:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, movedTo: null, holding: false, arrived: [Object] } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object], holding: true, arrived: null } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:287:13
+✖ what the bot had on there stays off here and is named (1880.869291ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/bot-moves/52b7c370-aaf4-4c3c-92ca-278eaf0c4b9e {"v":1,"state":"arrived","team":{"id":"my-cloud","name":"My Cloud"},"on":["webhook:hook-w1-on","app-event:event-w1-on","webhook:hook-w1-off","app-event:event-w1-off"]}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This bot has routines, webhooks or app events that only the app's server can switch on."
+  -     arrived: {
+  -       at: '<ms>',
+  -       from: {
+  -         id: 'my-cloud',
+  -         name: 'My Cloud'
+  -       },
+  -       hold: '<ms>',
+  -       offHere: {
+  -         appEvents: [
+  -           {
+  -             id: 'event-w1-on',
+  -             name: 'Mail'
+  -           },
+  -           {
+  -             id: 'event-w1-off',
+  -             name: 'Mail off'
+  -           }
+  -         ],
+  -         mcpServers: [],
+  -         webhooks: [
+  -           {
+  -             id: 'hook-w1-on',
+  -             name: 'Orders'
+  -           },
+  -           {
+  -             id: 'hook-w1-off',
+  -             name: 'Quiet'
+  -           }
+  -         ]
+  -       },
+  -       on: {
+  -         appEvents: [],
+  -         routines: [],
+  -         webhooks: []
+  -       },
+  -       place: 'computer',
+  -       v: 1
+  -     },
+  -     v: 1
+      },
+  +   status: 503
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:293:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:287:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "This bot has routines, webhooks or app events that only the app's server can switch on." } },
+    expected: { status: 200, body: { v: 1, arrived: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:304:13
+✖ another bot's, and what was not on there, is not named (21.027958ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/bot-moves/d08135a2-6071-450f-a4b9-22f892370dbc {"v":1,"state":"arrived","team":{"id":"my-cloud","name":"My Cloud"},"on":["webhook:hook-w4","app-event:event-w5","webhook:hook-w1-on"]}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This bot has routines, webhooks or app events that only the app's server can switch on."
+  -     arrived: {
+  -       at: '<ms>',
+  -       from: {
+  -         id: 'my-cloud',
+  -         name: 'My Cloud'
+  -       },
+  -       hold: '<ms>',
+  -       offHere: {
+  -         appEvents: [],
+  -         mcpServers: [],
+  -         webhooks: []
+  -       },
+  -       on: {
+  -         appEvents: [],
+  -         routines: [],
+  -         webhooks: []
+  -       },
+  -       place: 'computer',
+  -       v: 1
+  -     },
+  -     v: 1
+      },
+  +   status: 503
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:305:21)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:304:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "This bot has routines, webhooks or app events that only the app's server can switch on." } },
+    expected: { status: 200, body: { v: 1, arrived: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:312:13
+✖ an arrival asked again answers the kept facts, after a restart too (1613.766375ms)
+  AssertionError [ERR_ASSERTION]:  POST /api/bot-moves/52b7c370-aaf4-4c3c-92ca-278eaf0c4b9e {"v":1,"state":"arrived","team":{"id":"my-cloud","name":"My Cloud"},"on":["webhook:hook-w1-on"]}
+  + actual - expected
+  
+    {
+      body: {
+  +     error: "This bot has routines, webhooks or app events that only the app's server can switch on."
+  -     arrived: {
+  -       at: '<ms>',
+  -       from: {
+  -         id: 'my-cloud',
+  -         name: 'My Cloud'
+  -       },
+  -       hold: '<ms>',
+  -       offHere: {
+  -         appEvents: [
+  -           {
+  -             id: 'event-w1-on',
+  -             name: 'Mail'
+  -           },
+  -           {
+  -             id: 'event-w1-off',
+  -             name: 'Mail off'
+  -           }
+  -         ],
+  -         mcpServers: [],
+  -         webhooks: [
+  -           {
+  -             id: 'hook-w1-on',
+  -             name: 'Orders'
+  -           },
+  -           {
+  -             id: 'hook-w1-off',
+  -             name: 'Quiet'
+  -           }
+  -         ]
+  -       },
+  -       on: {
+  -         appEvents: [],
+  -         routines: [],
+  -         webhooks: []
+  -       },
+  -       place: 'computer',
+  -       v: 1
+  -     },
+  -     v: 1
+      },
+  +   status: 503
+  -   status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:314:57)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:312:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 503, body: { error: "This bot has routines, webhooks or app events that only the app's server can switch on." } },
+    expected: { status: 200, body: { v: 1, arrived: [Object] } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/bot-move-rest.test.mjs:319:13
+✖ each opens the folder the other wrote (1606.781542ms)
+  AssertionError [ERR_ASSERTION]:  GET /api/bot-moves/52b7c370-aaf4-4c3c-92ca-278eaf0c4b9e 
+  + actual - expected
+  
+    {
+      body: {
+  +     arrived: {
+  -     arrived: null,
+  -     holding: true,
+  -     movedTo: {
+          at: '<ms>',
+  +       from: {
+  -       back: true,
+  -       had: {
+  -         mcp: null
+  -       },
+  -       state: 'moving',
+  -       team: {
+            id: 'my-cloud',
+            name: 'My Cloud'
+          },
+  +       hold: '<ms>',
+  +       offHere: {
+  +         appEvents: [
+  +           {
+  +             id: 'event-w1-on',
+  +             name: 'Mail'
+  +           },
+  +           {
+  +             id: 'event-w1-off',
+  +             name: 'Mail off'
+  +           }
+  +         ],
+  +         mcpServers: [],
+  +         webhooks: [
+  +           {
+  +             id: 'hook-w1-on',
+  +             name: 'Orders'
+  +           },
+  +           {
+  +             id: 'hook-w1-off',
+  +             name: 'Quiet'
+  +           }
+  +         ]
+  +       },
+  +       on: {
+  +         appEvents: [],
+  +         routines: [],
+  +         webhooks: []
+  +       },
+  +       place: 'computer',
+  +       v: 1
+        },
+  +     holding: false,
+  +     movedTo: null,
+        v: 1
+      },
+      status: 200
+    }
+  
+      at both (file://<worktree>/backend/rust/tests/differential/bot-move-rest-harness.mjs:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:321:36)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file://<worktree>/backend/rust/tests/differential/bot-move-rest.test.mjs:319:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { v: 1, movedTo: null, holding: false, arrived: [Object] } },
+    expected: { status: 200, body: { v: 1, movedTo: [Object], holding: true, arrived: null } },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
