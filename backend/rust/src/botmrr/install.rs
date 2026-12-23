@@ -3,7 +3,7 @@ use omb_backend::registry::{
     ApprovalSuggestion, BotDraft, FilePackage, RequiredApp, RoomDraft, RoomResponder,
 };
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 const MAX_SKILLS: usize = 120;
@@ -362,8 +362,8 @@ pub(crate) enum InstallTemplate {
 
 impl InstallTemplate {
     pub(crate) fn uploaded(body: &[u8]) -> Result<Self, PreviewError> {
-        let upload: Upload =
-            omb_backend::json_input::from_slice(body).map_err(|_| PreviewError::Invalid)?;
+        let upload: Upload = omb_backend::json_input::from_slice(body)
+            .map_err(|_| PreviewError::Refused(super::INVALID_BODY.into()))?;
         let (kind, content, files) = folder(&upload)?;
         Self::parse(kind, content, &mut |path, limit| {
             let content = files.get(path).ok_or(PreviewError::Invalid)?;
@@ -390,9 +390,32 @@ impl InstallTemplate {
                 #[derive(Deserialize)]
                 struct Format<'a> {
                     format: &'a str,
+                    version: Option<f64>,
                 }
                 let input: Format<'_> =
                     serde_json::from_str(content).map_err(|_| PreviewError::Invalid)?;
+                if input.format == "openmaus.package" && input.version == Some(1.0) {
+                    #[derive(Deserialize)]
+                    struct Envelope<'a> {
+                        #[serde(borrow)]
+                        package: &'a serde_json::value::RawValue,
+                    }
+                    let envelope: Envelope<'_> =
+                        serde_json::from_str(content).map_err(|_| PreviewError::Invalid)?;
+                    let (metadata, instructions) = upgrade_v1(envelope.package.get())?;
+                    let mut read_skill = |path: &str, limit: usize| {
+                        let body = instructions.get(path).ok_or(PreviewError::Invalid)?;
+                        if body.len() > limit {
+                            return Err(PreviewError::TooLarge);
+                        }
+                        Ok(body.clone())
+                    };
+                    return parse_metadata(metadata, true, &mut read_skill)
+                        .map(|team| Self::Team(Box::new(team)));
+                }
+                if input.format == "openmaus.package" && input.version.is_some_and(|v| v > 3.0) {
+                    return Err(PreviewError::Refused(super::NEWER_PACKAGE.into()));
+                }
                 if input.format != "openmaus.team" {
                     return Err(PreviewError::Unsupported);
                 }
@@ -591,7 +614,91 @@ fn parse_manifest(
     department: bool,
     read: &mut impl FnMut(&str, usize) -> Result<String, PreviewError>,
 ) -> Result<BotPackage, PreviewError> {
-    let mut metadata = frontmatter::read(markdown)?;
+    parse_metadata(frontmatter::read(markdown)?, department, read)
+}
+
+fn utf16_prefix(text: &str, units: usize) -> &str {
+    let mut used = 0;
+    for (index, ch) in text.char_indices() {
+        used += ch.len_utf16();
+        if used > units {
+            return &text[..index];
+        }
+    }
+    text
+}
+
+type UpgradedV1 = (
+    Map<String, Value>,
+    std::collections::HashMap<String, String>,
+);
+
+fn upgrade_v1(package: &str) -> Result<UpgradedV1, PreviewError> {
+    let mut package: Map<String, Value> = omb_backend::json_input::from_slice(package.as_bytes())
+        .map_err(|_| PreviewError::Invalid)?;
+    let leader = package.remove("chiefOfStaff");
+    let name = package
+        .get("name")
+        .and_then(Value::as_str)
+        .ok_or(PreviewError::Invalid)?;
+    let mut team = Map::new();
+    team.insert("name".into(), json!(utf16_prefix(name, 60).trim()));
+    if let Some(leader) = leader {
+        team.insert("leader".into(), leader);
+    }
+    package.insert("team".into(), Value::Object(team));
+    let release = package
+        .get("release")
+        .and_then(Value::as_str)
+        .ok_or(PreviewError::Invalid)?;
+    let normalized = release
+        .split('.')
+        .map(|part| part.parse::<u64>().map(|n| n.to_string()))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| PreviewError::Invalid)?
+        .join(".");
+    package.insert("release".into(), json!(normalized));
+    if let Some(routines) = package.get_mut("routines").and_then(Value::as_array_mut) {
+        for routine in routines.iter_mut().filter_map(Value::as_object_mut) {
+            routine.insert("enabledAfterInstall".into(), json!(false));
+        }
+    }
+    let mut instructions = std::collections::HashMap::new();
+    if let Some(skills) = package.remove("skills") {
+        let entries = skills
+            .get("entries")
+            .and_then(Value::as_array)
+            .ok_or(PreviewError::Invalid)?;
+        let mut names = Vec::new();
+        for entry in entries {
+            let name = entry
+                .get("name")
+                .and_then(Value::as_str)
+                .ok_or(PreviewError::Invalid)?;
+            let body = entry
+                .get("instructions")
+                .and_then(Value::as_str)
+                .ok_or(PreviewError::Invalid)?;
+            if entry
+                .get("files")
+                .is_some_and(|files| !files.as_array().is_some_and(Vec::is_empty))
+            {
+                return Err(PreviewError::Unsupported);
+            }
+            instructions.insert(format!("skills/{name}/SKILL.md"), body.to_owned());
+            names.push(json!(name));
+        }
+        package.insert("skills".into(), Value::Array(names));
+    }
+    package.insert("botmrr".into(), json!(2.0));
+    Ok((package, instructions))
+}
+
+fn parse_metadata(
+    mut metadata: Map<String, Value>,
+    department: bool,
+    read: &mut impl FnMut(&str, usize) -> Result<String, PreviewError>,
+) -> Result<BotPackage, PreviewError> {
     metadata.remove("publisher");
     if !department
         && metadata
@@ -618,6 +725,17 @@ fn parse_manifest(
                     return Err(PreviewError::Unsupported);
                 }
             }
+            if fields
+                .get("seed")
+                .is_some_and(|seed| !seed.as_object().is_some_and(serde_json::Map::is_empty))
+                || fields
+                    .get("appearance")
+                    .and_then(Value::as_object)
+                    .is_some_and(|look| look.keys().any(|key| key != "color"))
+            {
+                return Err(PreviewError::Unsupported);
+            }
+            fields.remove("seed");
             if fields
                 .get("skills")
                 .is_some_and(|value| value.as_array().is_some_and(Vec::is_empty))

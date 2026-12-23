@@ -6,7 +6,12 @@ const MAX_DEPTH: usize = 32;
 const MAX_NODES: usize = 32_768;
 
 pub(super) fn read(text: &str) -> Result<Map<String, Value>, PreviewError> {
-    read_yaml(block(text)?)
+    read_yaml(block(text)?).map_err(|error| match error {
+        PreviewError::Invalid => {
+            PreviewError::Refused("This Markdown has invalid YAML frontmatter".into())
+        }
+        other => other,
+    })
 }
 
 pub(super) fn block(text: &str) -> Result<&str, PreviewError> {

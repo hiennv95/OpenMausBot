@@ -75,6 +75,9 @@ pub(super) fn preview_json(content: &str) -> Result<Value, PreviewError> {
             crate::community_catalog::legacy_share_details(content.as_bytes())
                 .map_err(|_| PreviewError::Invalid)
         }
+        ("openmaus.package", version) if version > 3.0 => {
+            Err(PreviewError::Refused(super::NEWER_PACKAGE.into()))
+        }
         _ => Err(PreviewError::Invalid),
     }
 }

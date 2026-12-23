@@ -183,6 +183,17 @@ impl Bot {
     }
 }
 
+fn crc32(bytes: &[u8]) -> u32 {
+    let mut crc = !0u32;
+    for &byte in bytes {
+        crc ^= u32::from(byte);
+        for _ in 0..8 {
+            crc = (crc >> 1) ^ (0xEDB8_8320 & (crc & 1).wrapping_neg());
+        }
+    }
+    !crc
+}
+
 impl Draft {
     pub(crate) fn new_id() -> String {
         Uuid::new_v4().simple().to_string()[..16].to_owned()
@@ -193,7 +204,7 @@ impl Draft {
         let name_length = u16::try_from(filename.len()).expect("validated package id");
         let bytes = self.markdown.as_bytes();
         let size = u32::try_from(bytes.len()).expect("bounded template");
-        let checksum = crc32fast::hash(bytes);
+        let checksum = crc32(bytes);
         let offset = 30 + u32::from(name_length) + size;
         let mut zip = Vec::with_capacity(bytes.len() + filename.len() * 2 + 98);
 
@@ -278,6 +289,31 @@ impl Draft {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn crc32_matches_the_ieee_check_value() {
+        assert_eq!(super::crc32(b"123456789"), 0xCBF4_3926);
+        assert_eq!(super::crc32(b""), 0);
+        assert_eq!(super::crc32(b"bot.md"), crc32fast_reference(b"bot.md"));
+    }
+
+    fn crc32fast_reference(bytes: &[u8]) -> u32 {
+        let mut table = [0u32; 256];
+        for (n, slot) in table.iter_mut().enumerate() {
+            let mut c = n as u32;
+            for _ in 0..8 {
+                c = if c & 1 == 1 {
+                    0xEDB8_8320 ^ (c >> 1)
+                } else {
+                    c >> 1
+                };
+            }
+            *slot = c;
+        }
+        !bytes.iter().fold(!0u32, |c, &b| {
+            table[((c ^ u32::from(b)) & 0xFF) as usize] ^ (c >> 8)
+        })
+    }
+
     use super::*;
 
     fn bot(apps: Vec<RequiredApp>) -> Bot {
