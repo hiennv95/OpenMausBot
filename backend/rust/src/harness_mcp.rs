@@ -7,6 +7,7 @@ mod agents_call;
 mod bounds;
 mod capability;
 mod catalog;
+pub mod coordinate;
 mod hook;
 mod json;
 #[cfg(unix)]

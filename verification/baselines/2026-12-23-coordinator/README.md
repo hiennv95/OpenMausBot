@@ -115,3 +115,27 @@ and the row is settled when the turn ends. Nothing creates such a row yet throug
   `Destination bot task no longer exists`, `Source membership or task was removed`; outside work is not judged).
 - `wake-restart-all.log`: runtime-record, runtime-coordinator, handoff-run, -edges, -files, -stop, runtime-wake and
   coordinator-restart: 143 pass. `cargo test --lib` with pinned Node: 284 pass.
+
+# Commit 2a: the input of `coordinate_bots` (the tool still refuses)
+
+`harness_mcp/coordinate.rs` (a pure module; `agents_call::call` does not call it yet, so the tool still answers that it
+is not ported):
+
+- `bridge_body`: what the tool process checks before it posts (pinned `server/drivers/agents-call.ts`): blank arguments
+  left out, both spellings of the ids, the group and `done_when`, the bounds of the catalog, the "takes snake_case
+  arguments" words with the keys received, and the body it posts.
+- `route_call`: the route's reading of that body (the zod schema of `/api/internal/coordinate-bots`), with the specific
+  "is over its N-character limit" words when length is the only fault and the general words otherwise.
+- `api_answer` and `result_message`: `apiAnswer` and `coordinateResultMessage`.
+
+`coordinate-input.test.mjs` (3 tests, no server): 1500 generated argument sets go through pinned Node's own `callTool`
+with a stub harness (body posted, or the words it answered), 2500+ generated bodies go through the route's schema as
+the route declares it (zod 4.6.7, with `coordinateTooLong` and `fitsOnOneLine` imported from the pinned server), and the
+answers and result messages for every reply mode are compared. All equal. The route's schema is copied into the test,
+since the route lives inside `index.ts`; commit 2b compares the real route.
+`input-defect.log`: string length counted in UTF-16 units instead of code points (the mistake the first run of the test
+found); the route test fails. The fuzz target `coordinate_input` is added and type-checks (`cargo check --offline` in
+`fuzz/`); no fuzzer is installed here (no `cargo-fuzz`, no nightly), so it has not been run. `coordinate.rs` has a unit
+test that runs the target's checks on 20000 mutated inputs.
+`input-all.log`: this test with runtime-record, runtime-coordinator, handoff-run (4 files), runtime-wake and
+coordinator-restart: 146 pass.
