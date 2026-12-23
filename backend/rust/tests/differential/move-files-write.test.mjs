@@ -27,7 +27,8 @@ const tree = (dir) => {
     for (const name of readdirSync(at).sort()) {
       const full = join(at, name);
       const path = rel ? `${rel}/${name}` : name;
-      const info = lstatSync(full);
+      let info;
+      try { info = lstatSync(full); } catch (error) { if (error.code === "ENOENT") continue; throw error; }
       if (info.isDirectory()) walk(full, path);
       else out[path] = info.isSymbolicLink() ? "link" : sha(readFileSync(full));
     }

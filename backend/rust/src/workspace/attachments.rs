@@ -1233,6 +1233,136 @@ async fn receive_new(
     Ok(saved)
 }
 
+/// What a move's attachment write refuses: its status and message, and whether the store is full.
+#[derive(Debug)]
+pub(in crate::workspace) struct NamedRefusal {
+    pub status: StatusCode,
+    pub message: String,
+    pub full: bool,
+}
+
+fn named(status: StatusCode, message: &str) -> NamedRefusal {
+    NamedRefusal {
+        status,
+        message: message.to_owned(),
+        full: false,
+    }
+}
+
+fn named_too_large() -> NamedRefusal {
+    named(
+        StatusCode::PAYLOAD_TOO_LARGE,
+        &format!("attachments are limited to {FILE_MAX_BYTES} bytes"),
+    )
+}
+
+fn named_full() -> NamedRefusal {
+    let (status, message) = store_full(attachments_max_bytes());
+    NamedRefusal {
+        status,
+        message,
+        full: true,
+    }
+}
+
+fn regular_here(directory: &File, name: &str) -> Option<bool> {
+    statat(directory, name, AtFlags::SYMLINK_NOFOLLOW)
+        .ok()
+        .map(|stat| FileType::from_raw_mode(stat.st_mode) == FileType::RegularFile)
+}
+
+/// An attachment another computer's chats name, kept under that name: never over a file already here, never through a link,
+/// and never leaving a partial file behind. `Ok(false)` when the same name was here already.
+pub(in crate::workspace) async fn save_named(
+    directory: &File,
+    name: &str,
+    expected: Option<u64>,
+    mut stream: impl futures_util::Stream<Item = Result<Bytes, axum::Error>> + Unpin,
+) -> Result<bool, NamedRefusal> {
+    let not_regular = || {
+        named(
+            StatusCode::CONFLICT,
+            "attachment target exists and is not a regular file",
+        )
+    };
+    let failed = || named(StatusCode::INTERNAL_SERVER_ERROR, "couldn't save that file");
+    if expected.is_some_and(|bytes| bytes > FILE_MAX_BYTES) {
+        return Err(named_too_large());
+    }
+    if let Some(regular) = regular_here(directory, name) {
+        if !regular {
+            return Err(not_regular());
+        }
+        let mut bytes: u64 = 0;
+        while let Some(Ok(chunk)) = stream.next().await {
+            bytes = bytes.saturating_add(chunk.len() as u64);
+            if bytes > FILE_MAX_BYTES {
+                return Err(named_too_large());
+            }
+        }
+        return match regular_here(directory, name) {
+            None => Err(named(
+                StatusCode::CONFLICT,
+                "The attachment was removed during the retry. Retry the upload.",
+            )),
+            Some(false) => Err(not_regular()),
+            Some(true) => Ok(false),
+        };
+    }
+    if expected.is_some_and(|bytes| {
+        bytes > 0 && store_usage(directory).saturating_add(bytes) > attachments_max_bytes()
+    }) {
+        return Err(named_full());
+    }
+    let partial = format!(
+        ".openmaus-upload-{}-{}.partial",
+        uuid::Uuid::new_v4(),
+        uuid::Uuid::new_v4()
+    );
+    let file = File::from(
+        openat(
+            directory,
+            partial.as_str(),
+            OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+            Mode::RUSR | Mode::WUSR,
+        )
+        .map_err(|_| failed())?,
+    );
+    let _partial = PartialUpload {
+        directory: directory.try_clone().map_err(|_| failed())?,
+        name: partial.clone().into(),
+    };
+    let mut file = tokio::fs::File::from_std(file);
+    let mut bytes: u64 = 0;
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.map_err(|_| named(StatusCode::BAD_REQUEST, "upload failed"))?;
+        if bytes.saturating_add(chunk.len() as u64) > FILE_MAX_BYTES {
+            return Err(named_too_large());
+        }
+        if store_usage(directory).saturating_add(chunk.len() as u64) > attachments_max_bytes() {
+            return Err(named_full());
+        }
+        file.write_all(&chunk).await.map_err(|_| failed())?;
+        bytes += chunk.len() as u64;
+    }
+    file.flush().await.map_err(|_| failed())?;
+    drop(file);
+    match linkat(
+        directory,
+        partial.as_str(),
+        directory,
+        name,
+        AtFlags::empty(),
+    ) {
+        Ok(()) => Ok(true),
+        Err(rustix::io::Errno::EXIST) => match regular_here(directory, name) {
+            Some(true) => Ok(false),
+            _ => Err(not_regular()),
+        },
+        Err(_) => Err(failed()),
+    }
+}
+
 fn outside_route(request: &Request, uploads: &Uploads) -> Option<Response> {
     let name = request.uri().path().rsplit('/').next().unwrap_or_default();
     if name
@@ -1898,6 +2028,95 @@ mod tests {
         )
         .await;
         assert_eq!(status, StatusCode::CREATED);
+    }
+
+    #[tokio::test]
+    async fn a_named_attachment_is_kept_whole_and_never_over_what_is_there() {
+        let root = tempfile::tempdir().unwrap();
+        let directory = File::open(root.path()).unwrap();
+        let ok = |parts: &[&'static [u8]]| {
+            futures_util::stream::iter(
+                parts
+                    .iter()
+                    .map(|part| Ok::<_, axum::Error>(Bytes::from_static(part)))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        assert!(
+            save_named(&directory, "a.png", Some(4), ok(&[b"ab", b"cd"]))
+                .await
+                .unwrap()
+        );
+        assert!(
+            !save_named(&directory, "a.png", None, ok(&[b"zz"]))
+                .await
+                .unwrap()
+        );
+        assert_eq!(std::fs::read(root.path().join("a.png")).unwrap(), b"abcd");
+        std::fs::create_dir(root.path().join("d.png")).unwrap();
+        let refused = save_named(&directory, "d.png", None, ok(&[b"x"]))
+            .await
+            .unwrap_err();
+        assert_eq!(refused.status, StatusCode::CONFLICT);
+        let broken = futures_util::stream::iter([
+            Ok::<_, axum::Error>(Bytes::from_static(b"ab")),
+            Err(axum::Error::new(io::Error::other("hang-up"))),
+        ]);
+        assert!(save_named(&directory, "b.png", None, broken).await.is_err());
+        let left: Vec<_> = std::fs::read_dir(root.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect();
+        assert!(
+            !left
+                .iter()
+                .any(|name| name == "b.png" || name.ends_with(".partial")),
+            "{left:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_named_attachment_that_does_not_fit_is_refused_as_full_and_leaves_no_partial() {
+        let root = tempfile::tempdir().unwrap();
+        let directory = File::open(root.path()).unwrap();
+        File::create(root.path().join("filler.bin"))
+            .unwrap()
+            .set_len(attachments_max_bytes() - 6)
+            .unwrap();
+        let body = || {
+            futures_util::stream::iter([Ok::<_, axum::Error>(Bytes::from_static(b"0123456789"))])
+        };
+        let declared = save_named(&directory, "a.png", Some(10), body())
+            .await
+            .unwrap_err();
+        assert!(declared.full && declared.status == StatusCode::INSUFFICIENT_STORAGE);
+        let streamed = save_named(&directory, "b.png", None, body())
+            .await
+            .unwrap_err();
+        assert!(streamed.full);
+        assert!(
+            save_named(
+                &directory,
+                "c.png",
+                Some(3),
+                futures_util::stream::iter([Ok::<_, axum::Error>(Bytes::from_static(b"abc"))])
+            )
+            .await
+            .unwrap()
+        );
+        assert!(!root.path().join("a.png").exists() && !root.path().join("b.png").exists());
+        let partials = std::fs::read_dir(root.path())
+            .unwrap()
+            .filter(|entry| {
+                entry
+                    .as_ref()
+                    .unwrap()
+                    .file_name()
+                    .to_string_lossy()
+                    .ends_with(".partial")
+            })
+            .count();
+        assert_eq!(partials, 0);
     }
 
     #[tokio::test]

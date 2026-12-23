@@ -1,0 +1,101 @@
+Preparing upstream OSS 7e949472abb5b3d55549423665845e325070de2a with Node v26.13.0
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+.                                        | +613 ++++++++++++++++++++++++++++++++
+Progress: resolved 613, reused 613, downloaded 0, added 403
+Progress: resolved 613, reused 613, downloaded 0, added 613, done
+Done in 2.2s using pnpm v10.33.0
+▶ an attachment is kept under its name as Node keeps it, on format 2
+  ✔ a file is stored once, whole, private, and the same name again changes nothing (58.563208ms)
+  ✔ a body without a length is kept the same (10.391542ms)
+  ✔ a name that is not an attachment's is no attachment, whatever the method (267.149791ms)
+  ✖ a folder or a link in the way is a conflict, and nothing is written through it (18.705541ms)
+  ✔ a length past the limit is refused before the body is read (6.389542ms)
+  ✔ a hang-up part way leaves nothing of the file (13.86525ms)
+  ✔ a restart, a kill -9, and each server opening what the other kept (3333.355208ms)
+✖ an attachment is kept under its name as Node keeps it, on format 2 (6734.973209ms)
+▶ an attachment is kept under its name as Node keeps it, on format 3
+  ✔ a file is stored once, whole, private, and the same name again changes nothing (60.761959ms)
+  ✔ a body without a length is kept the same (10.791458ms)
+  ✔ a name that is not an attachment's is no attachment, whatever the method (310.372ms)
+  ✖ a folder or a link in the way is a conflict, and nothing is written through it (19.912125ms)
+  ✔ a length past the limit is refused before the body is read (6.458375ms)
+  ✔ a hang-up part way leaves nothing of the file (14.00275ms)
+  ✔ a restart, a kill -9, and each server opening what the other kept (3331.439041ms)
+✖ an attachment is kept under its name as Node keeps it, on format 3 (6280.251625ms)
+✔ every caller is answered as Node answers it, format 2, one owner (2605.086708ms)
+✔ every caller is answered as Node answers it, format 2, two admins (2574.571583ms)
+✔ every caller is answered as Node answers it, format 2, a member (2576.099417ms)
+✔ every caller is answered as Node answers it, format 3, one owner (2634.940917ms)
+✔ every caller is answered as Node answers it, format 3, two admins (2604.602917ms)
+✔ every caller is answered as Node answers it, format 3, a member (2604.792667ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 18
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28996.20775
+
+✖ failing tests:
+
+test at backend/rust/tests/differential/move-chats-attachment.test.mjs:72:13
+✖ a folder or a link in the way is a conflict, and nothing is written through it (18.705541ms)
+  AssertionError [ERR_ASSERTION]: tolink.png
+  + actual - expected
+  
+    {
+      body: {
+  +     stored: false
+  -     error: 'attachment target exists and is not a regular file'
+      },
+      cache: 'no-store',
+  +   status: 200
+  -   status: 409
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-attachment.test.mjs:30:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-attachment.test.mjs:81:79)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-attachment.test.mjs:72:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { stored: false }, cache: 'no-store' },
+    expected: { status: 409, body: { error: 'attachment target exists and is not a regular file' }, cache: 'no-store' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at backend/rust/tests/differential/move-chats-attachment.test.mjs:72:13
+✖ a folder or a link in the way is a conflict, and nothing is written through it (19.912125ms)
+  AssertionError [ERR_ASSERTION]: tolink.png
+  + actual - expected
+  
+    {
+      body: {
+  +     stored: false
+  -     error: 'attachment target exists and is not a regular file'
+      },
+      cache: 'no-store',
+  +   status: 200
+  -   status: 409
+    }
+  
+      at ask (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-attachment.test.mjs:30:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-attachment.test.mjs:81:79)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async TestContext.<anonymous> (file:///Volumes/CORSAIR/projects/openmuse/.claude/worktrees/agent-ace6b79fe9e6f87a2/backend/rust/tests/differential/move-chats-attachment.test.mjs:72:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { status: 200, body: { stored: false }, cache: 'no-store' },
+    expected: { status: 409, body: { error: 'attachment target exists and is not a regular file' }, cache: 'no-store' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

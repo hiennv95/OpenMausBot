@@ -166,7 +166,9 @@ pub(super) async fn serve(
         | "/chats/settings" | "/chats/owner" => {
             chats_route(&reads, &uri, &method, &caller, sub, body).await
         }
-        _ if sub.starts_with("/chats/") => attachment_route(&reads, &method, sub).await,
+        _ if sub.starts_with("/chats/") => {
+            attachment_route(&reads, &method, sub, &headers, body).await
+        }
         _ => no_route(&method, path),
     }
 }
@@ -400,7 +402,13 @@ async fn chats_route(
     }
 }
 
-async fn attachment_route(reads: &Reads, method: &Method, sub: &str) -> Response {
+async fn attachment_route(
+    reads: &Reads,
+    method: &Method,
+    sub: &str,
+    headers: &axum::http::HeaderMap,
+    body: Body,
+) -> Response {
     let Some(name) = sub
         .strip_prefix("/chats/attachment/")
         .filter(|name| !name.is_empty() && !name.contains('/'))
@@ -411,7 +419,7 @@ async fn attachment_route(reads: &Reads, method: &Method, sub: &str) -> Response
         return say(StatusCode::NOT_FOUND, "no such attachment");
     }
     if method == Method::POST {
-        return unserved();
+        return attachment_post(reads, name, headers, body).await;
     }
     if method != Method::GET {
         return not_allowed();
@@ -825,6 +833,58 @@ async fn chats_post(reads: &Reads, body: Body) -> Response {
         Err(_) => say(
             StatusCode::SERVICE_UNAVAILABLE,
             "Could not read this computer's chats.",
+        ),
+    }
+}
+
+async fn attachment_post(
+    reads: &Reads,
+    name: &str,
+    headers: &axum::http::HeaderMap,
+    body: Body,
+) -> Response {
+    let declared = headers
+        .get(header::CONTENT_LENGTH)
+        .and_then(|value| value.to_str().ok())
+        .map(js_data::number)
+        .filter(|length| length.fract() == 0.0 && (0.0..=9_007_199_254_740_991.0).contains(length))
+        .map(|length| length as u64);
+    let Some(permit) = reads.asset_slots.acquire().await else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    let folder = async {
+        let root = data_root(reads).await?;
+        tokio::task::spawn_blocking(move || {
+            crate::workspace::folder::ensure_private_dir(&root, "attachments")
+        })
+        .await
+        .map_err(io::Error::other)?
+    }
+    .await;
+    let folder = match folder {
+        Ok(folder) => folder,
+        Err(cause) => return io_failed("attachments", &cause),
+    };
+    let saved =
+        crate::workspace::attachments::save_named(&folder, name, declared, body.into_data_stream())
+            .await;
+    drop(permit);
+    match saved {
+        Ok(stored) => answer(
+            if stored {
+                StatusCode::CREATED
+            } else {
+                StatusCode::OK
+            },
+            json!({"stored": stored}),
+        ),
+        Err(refusal) => answer(
+            refusal.status,
+            if refusal.full {
+                json!({"error": refusal.message, "full": true})
+            } else {
+                json!({"error": refusal.message})
+            },
         ),
     }
 }
