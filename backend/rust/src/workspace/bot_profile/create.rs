@@ -301,12 +301,9 @@ fn save(
     {
         return error(StatusCode::NOT_IMPLEMENTED, "a bot model must be selected");
     }
-    let model = if arrival.is_some() {
+    let model = if let Some(arrival) = &arrival {
         if !settings.contains_key("color") {
-            settings.insert(
-                "color".into(),
-                json!(arrival.as_ref().expect("arrival").color),
-            );
+            settings.insert("color".into(), json!(arrival.color));
         }
         let require = body.get("requireAvailableModel") == Some(&Value::Bool(true));
         match arrive::offered(lease, require, named, model) {
